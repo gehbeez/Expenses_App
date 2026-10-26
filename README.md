@@ -13,3 +13,16 @@ The documents are planning instructions, not source code. App-store release, pri
 
 ## v1.1 update
 This folder includes accepted ADR-001 to ADR-008 (`docs/adr/`), `DECISIONS.md`, a revised `BACKLOG.md` / `backlog.csv`, and `CLAUDE.md` for Claude Code. Start with EP-001, then EP-003a.
+
+## Development (EP-001)
+Prerequisites: Node 22 (`.nvmrc`) and pnpm 12.15.0 (`packageManager` in `package.json`).
+
+```
+pnpm install --frozen-lockfile
+pnpm format:check
+pnpm lint
+pnpm typecheck
+pnpm test
+```
+
+Packages follow ADR-009. `packages/config` holds the shared TypeScript, ESLint and Vitest setup, including the dependency-boundary rule that lets `packages/domain` import only types from `packages/contracts`.

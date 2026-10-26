@@ -1,0 +1,32 @@
+id,epic,priority,release,task,dependencies,acceptance_criteria,status
+EP-001,Foundation,P0,R1,Initialize pnpm/Turborepo TypeScript workspace,,"Monorepo installs, lint/typecheck/test commands run in CI",Not started
+EP-002,Foundation,P0,R1,Set up shared domain and Zod contracts,EP-001,Pure domain package compiles independently of UI and cloud SDKs,Not started
+EP-003,Foundation,P0,R1,Define ADRs and resolve financial policy blockers,EP-001,"ADR-001 to ADR-008 accepted and filed in docs/adr; decision log covers balances, debt, FX, sync conflicts and privacy",Not started
+EP-003a,Foundation,P0,R1,"Technical spikes: SQLite encryption, IndexedDB persistence/eviction in browser matrix, domain package in Hermes/Node/browser/Deno, Arabic numeral and RTL amount rendering",EP-001,Written go/no-go per item; failures reopen ADR-008 or the web launch decision,Not started
+EP-004,Design,P0,R1,"Implement design tokens, navigation and bilingual RTL/LTR",EP-001,Arabic and English layouts work on mobile and web,Not started
+EP-005,Storage,P0,R1,Implement local SQLite mobile and IndexedDB web adapters,"EP-002,EP-003,EP-003a",CRUD works offline on mobile and web; web adapter requests persistent storage and shows export reminders,Not started
+EP-006,Finance,P0,R1,Implement currency-safe ledger and wallet posting engine,"EP-002,EP-003","Unit tests verify income, expense, transfers, reversals and idempotency",Not started
+EP-007,Finance,P0,R1,Create wallet and category repositories with migrations including localized AR/EN default category seed,"EP-005,EP-006",Wallet/category CRUD persists and migrations preserve data,Not started
+EP-008,Screens,P0,R1,S01 onboarding and local profile,"EP-004,EP-005",Local-only onboarding requires no network or login,Not started
+EP-009,Screens,P0,R1,S06-S07 wallet list and wallet detail with balance adjustment and opening-balance change flow,"EP-004,EP-007",Balances reconcile to posted ledger entries,Not started
+EP-010,Screens,P0,R1,S04-S05 transaction editor and details,"EP-006,EP-009",AT-01 and AT-02 pass offline,Not started
+EP-011,Screens,P0,R1,"S03 transaction history, search and filters S19",EP-010,"Pagination, date filters and empty states verified",Not started
+EP-012,Screens,P0,R1,S02 home dashboard and balance overview,EP-010,Aggregates reconcile with ledger for chosen time range,Not started
+EP-013,Budgets,P0,R1,S08-S09 budgets and category spending,"EP-010,EP-003",AT-05 passes and budget periods follow approved policy,Not started
+EP-014,Reports,P0,R1,"S10 statistics, priorities and trends","EP-012,EP-013",Daily/monthly summaries reconcile with transaction queries,Not started
+EP-015,Convenience,P0,R1,S11 categories and S12-S13 transaction templates,EP-010,Template prefill never posts without confirmation,Not started
+EP-016,Contacts,P1,R2,S14 contacts/groups and S15 debt ledger,"EP-010,EP-003",AT-08 partial settlement works without double counting,Not started
+EP-017,Attachments,P1,R2,S18 local receipt attachments and viewer,EP-010,Offline capture/view and safe deletion supported,Not started
+EP-018,Recurrence,P1,R2,S20 recurring transaction rules,"EP-010,EP-003",Recurrence generation idempotent across retries,Not started
+EP-019,Cloud,P0,R1,"Supabase schema, migrations and RLS policies","EP-007,EP-003,EP-003a",Tenant isolation and migration tests pass,Not started
+EP-020,Cloud,P0,R1,S17 opt-in authentication and local-to-cloud linking,"EP-019,EP-005",AT-04 and AT-10 pass without forced sign-in,Not started
+EP-021,Sync,P0,R1,"Build durable sync queue, cursors and idempotent push/pull","EP-019,EP-020",Offline retries converge with no duplicate ledger postings,Not started
+EP-022,Sync,P0,R1,Implement financial conflict review and resolution,"EP-021,EP-003",AT-03 detects conflicts without silent financial overwrite,Not started
+EP-023,Admin,P2,R1,Build protected Next.js admin portal and audit logging,EP-019,Roles enforced server-side; no unrestricted user financial access,Not started
+EP-024,Settings,P0,R1,"S16 settings, currencies, privacy and export","EP-004,EP-012",AT-07 and AT-09 pass; data export validated; export reminders for web users,Not started
+EP-025,Quality,P0,R1,"Cross-platform E2E, security and accessibility suite","EP-012,EP-013,EP-021,EP-024,EP-027,EP-028",AT-01 through AT-10 tested on supported platforms,Not started
+EP-026,Release,P2,R1,"Backup/restore, observability and store/web release readiness",EP-025,"Release checklist, recovery drill and rollback plan approved",Not started
+EP-027,Settings,P0,R1,CSV export and import with preview and duplicate handling (FR-013),EP-010,Round-trip export/import preserves ledger; duplicates previewed before commit,Not started
+EP-028,Settings,P0,R1,Local encrypted backup and restore (moved out of EP-026),"EP-005,EP-003a",Backup restores on a clean install across platforms; passphrase loss warning shown at creation,Not started
+EP-029,Settings,P2,R2,App lock with PIN and biometrics,"EP-004,EP-005",Auto-lock works; no data visible when locked,Not started
+EP-030,Finance,P1,R1,Manual exchange-rate table and cross-currency transfer UI,"EP-006,EP-009",AT-07 passes; stored rate immutable,Not started

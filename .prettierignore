@@ -1,0 +1,10 @@
+# Owner-authored planning docs and binaries are not reformatted.
+*.md
+*.docx
+*.zip
+*.csv
+pnpm-lock.yaml
+node_modules
+dist
+coverage
+.turbo

@@ -79,4 +79,4 @@ Nothing is installed inside the repository. Undo: `rm -rf ~/Android ~/.android` 
 - **A. Browser support matrix:** decided, proposed default; see ADR-010.
 - **B. Mobile device route:** decided, Android emulator (see above).
 - **C. iOS:** decided, not tested for the EP-003a spikes.
-- **D. Arabic digits default:** Arabic-Indic (٠١٢٣) or Western (0123). The spike shows both; needed before EP-004.
+- **D. Arabic digits default:** decided, Western digits (0123), with English as the default language; see ADR-011.

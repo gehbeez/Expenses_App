@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>EP-005 IndexedDB conformance</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "@expense-planner/contracts": "/dist/packages/contracts/src/index.js",
+          "@expense-planner/domain": "/dist/packages/domain/src/index.js",
+          "zod": "/vendor/zod/index.js",
+          "dexie": "/vendor/dexie.mjs"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <p id="status">loading…</p>
+    <script type="module">
+      import { runConformance } from '/dist/packages/data-access/src/testing/index.js';
+      import {
+        openDexieStore,
+        requestPersistentStorage,
+      } from '/dist/packages/data-access/src/indexeddb/index.js';
+      window.runEp005 = async () => ({
+        results: await runConformance((name) => openDexieStore(name), `conformance-${Date.now()}`),
+        health: await requestPersistentStorage(),
+      });
+      document.getElementById('status').textContent = 'ready';
+    </script>
+  </body>
+</html>

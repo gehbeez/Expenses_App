@@ -1,0 +1,141 @@
+import type { LedgerCommand, LedgerEntry, Uuid } from '@expense-planner/contracts';
+import {
+  applyLedgerCommand,
+  emptyLedger,
+  type ApplyResult,
+  type IdGenerator,
+  type LedgerState,
+  type ProcessedCommand,
+} from '@expense-planner/domain';
+import type { LocalStore, Page, StoreTx, TableName, TableRecords } from './store.ts';
+
+/** Bumped by every ledger commit; a commit based on an older revision is stale. */
+export const LEDGER_REVISION = 'ledger.revision';
+/** New transactions since the last export, for the web export reminder (EP-005). */
+export const TRANSACTIONS_SINCE_EXPORT = 'export.transactionsSinceExport';
+
+export interface LoadedLedger {
+  state: LedgerState;
+  revision: number;
+}
+
+export type CommitResult =
+  | { status: 'committed'; result: ApplyResult; ledger: LoadedLedger }
+  | { status: 'replayed' | 'rejected'; result: ApplyResult; ledger: LoadedLedger };
+
+async function readAll<N extends TableName>(
+  tx: StoreTx,
+  table: N,
+  ownerId: Uuid,
+): Promise<TableRecords[N][]> {
+  const all: TableRecords[N][] = [];
+  let after: string | null = null;
+  do {
+    const page: Page<TableRecords[N]> = await tx.list(table, {
+      ownerId,
+      includeDeleted: true,
+      after,
+      limit: 500,
+    });
+    all.push(...page.items);
+    after = page.next;
+  } while (after !== null);
+  return all;
+}
+
+async function readEntries(tx: StoreTx, ownerId: Uuid): Promise<LedgerEntry[]> {
+  const all: LedgerEntry[] = [];
+  let after: string | null = null;
+  do {
+    const page: Page<LedgerEntry> = await tx.listEntries({ ownerId, after, limit: 1000 });
+    all.push(...page.items);
+    after = page.next;
+  } while (after !== null);
+  return all;
+}
+
+async function revisionOf(tx: StoreTx): Promise<number> {
+  return Number((await tx.getMeta(LEDGER_REVISION)) ?? '0');
+}
+
+/**
+ * Persists the EP-006 ledger engine. Commands are applied to a state loaded from the
+ * store and written back in one transaction. Inside that transaction the stored
+ * revision must still match the one the state was loaded at; otherwise another tab or
+ * process committed first, so the ledger is reloaded and the command applied again.
+ */
+export class LedgerStore {
+  constructor(
+    private readonly store: LocalStore,
+    private readonly ownerId: Uuid,
+    private readonly ids: IdGenerator,
+  ) {}
+
+  async load(): Promise<LoadedLedger> {
+    return this.store.transaction(async (tx) => this.loadIn(tx));
+  }
+
+  private async loadIn(tx: StoreTx): Promise<LoadedLedger> {
+    const state = emptyLedger(await readAll(tx, 'wallets', this.ownerId));
+    const transactions = new Map(
+      (await readAll(tx, 'transactions', this.ownerId)).map((t) => [t.id, t]),
+    );
+    const transfers = new Map((await readAll(tx, 'transfers', this.ownerId)).map((t) => [t.id, t]));
+    return {
+      state: { ...state, transactions, transfers, entries: await readEntries(tx, this.ownerId) },
+      revision: await revisionOf(tx),
+    };
+  }
+
+  /**
+   * Applies a command against `ledger` and saves the outcome atomically. Retries once
+   * from a fresh load if the ledger was stale. Rejected commands write nothing.
+   */
+  async apply(ledger: LoadedLedger, command: LedgerCommand): Promise<CommitResult> {
+    const first = await this.tryCommit(ledger, command);
+    if (first !== 'stale') return first;
+    const second = await this.tryCommit(await this.load(), command);
+    if (second === 'stale') throw new Error('ledger changed twice during one commit');
+    return second;
+  }
+
+  private tryCommit(ledger: LoadedLedger, command: LedgerCommand): Promise<CommitResult | 'stale'> {
+    return this.store.transaction(async (tx) => {
+      if ((await revisionOf(tx)) !== ledger.revision) return 'stale';
+      // Processed commands are looked up in storage, so replays work after a restart.
+      const stored = await tx.getCommand(command.idempotencyKey);
+      const processed = new Map<string, ProcessedCommand>(
+        stored ? [[stored.key, { fingerprint: stored.fingerprint, outcome: stored.outcome }]] : [],
+      );
+      const result = applyLedgerCommand({ ...ledger.state, processed }, command, this.ids);
+      const state: LedgerState = { ...result.state, processed: new Map() };
+      if (result.replayed || !result.outcome.ok) {
+        return {
+          status: result.replayed ? 'replayed' : 'rejected',
+          result,
+          ledger: { state, revision: ledger.revision },
+        } as const;
+      }
+
+      const { outcome } = result;
+      for (const t of outcome.transactions) {
+        await tx.put('transactions', t, t.version === 0 ? null : t.version - 1);
+      }
+      for (const t of outcome.transfers) {
+        await tx.put('transfers', t, t.version === 0 ? null : t.version - 1);
+      }
+      await tx.appendEntries(outcome.entries);
+      const applied = result.state.processed.get(command.idempotencyKey);
+      if (!applied) throw new Error('ledger engine did not record the command');
+      await tx.putCommand({ key: command.idempotencyKey, ...applied });
+      const created = outcome.transactions.filter((t) => t.version === 0).length;
+      if (created > 0) {
+        const count = Number((await tx.getMeta(TRANSACTIONS_SINCE_EXPORT)) ?? '0');
+        await tx.setMeta(TRANSACTIONS_SINCE_EXPORT, String(count + created));
+      }
+      const revision = ledger.revision + 1;
+      await tx.setMeta(LEDGER_REVISION, String(revision));
+      return { status: 'committed', result, ledger: { state, revision } } as const;
+    });
+  }
+}

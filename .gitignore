@@ -11,3 +11,4 @@ playwright-report/
 spikes/mobile-sqlite/android/
 spikes/mobile-sqlite/ios/
 .expo/
+packages/data-access/browser-dist/

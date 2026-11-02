@@ -1,0 +1,10 @@
+{
+  "//": "Sources compile without Node types: they run in browsers (DOM) and on Hermes.",
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "lib": ["ES2022", "DOM"],
+    "types": []
+  },
+  "include": ["src"]
+}

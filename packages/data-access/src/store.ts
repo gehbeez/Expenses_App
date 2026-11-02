@@ -1,0 +1,145 @@
+import {
+  CategorySchema,
+  ProfileSchema,
+  TransactionSchema,
+  TransferSchema,
+  WalletSchema,
+  type Category,
+  type ErrorCode,
+  type LedgerEntry,
+  type Profile,
+  type Transaction,
+  type Transfer,
+  type Uuid,
+  type Wallet,
+} from '@expense-planner/contracts';
+import type { ProcessedCommand } from '@expense-planner/domain';
+
+/** Mutable record tables. Ledger entries and processed commands have their own methods. */
+export interface TableRecords {
+  profile: Profile;
+  wallets: Wallet;
+  categories: Category;
+  transactions: Transaction;
+  transfers: Transfer;
+}
+
+export type TableName = keyof TableRecords;
+
+export const TABLE_NAMES = [
+  'profile',
+  'wallets',
+  'categories',
+  'transactions',
+  'transfers',
+] as const satisfies readonly TableName[];
+
+/** Every write is validated against its contract schema before it reaches storage. */
+export const TABLE_SCHEMAS = {
+  profile: ProfileSchema,
+  wallets: WalletSchema,
+  categories: CategorySchema,
+  transactions: TransactionSchema,
+  transfers: TransferSchema,
+} as const;
+
+export interface Page<T> {
+  items: T[];
+  /** Pass as `after` to read the next page; null when there are no more items. */
+  next: string | null;
+}
+
+export interface ListOptions {
+  ownerId: Uuid;
+  /** Tombstoned records are hidden unless asked for. */
+  includeDeleted?: boolean;
+  after?: string | null;
+  limit?: number;
+}
+
+export interface EntryListOptions {
+  ownerId: Uuid;
+  walletId?: Uuid;
+  sourceId?: Uuid;
+  after?: string | null;
+  limit?: number;
+}
+
+export interface StoredCommand extends ProcessedCommand {
+  key: string;
+}
+
+/** Operations available inside one atomic transaction. */
+export interface StoreTx {
+  get<N extends TableName>(table: N, id: Uuid): Promise<TableRecords[N] | null>;
+  /** Stable order by id (UUID v7, so roughly creation order), paged by cursor. */
+  list<N extends TableName>(table: N, options: ListOptions): Promise<Page<TableRecords[N]>>;
+  /**
+   * Inserts or replaces a record. `expectedVersion` null means the record must not exist;
+   * a number must equal the stored version, otherwise VERSION_CONFLICT.
+   */
+  put<N extends TableName>(
+    table: N,
+    record: TableRecords[N],
+    expectedVersion: number | null,
+  ): Promise<void>;
+  /** Append-only: an existing entry id is rejected. Entries are never updated or deleted. */
+  appendEntries(entries: readonly LedgerEntry[]): Promise<void>;
+  /** In append order, paged by cursor. */
+  listEntries(options: EntryListOptions): Promise<Page<LedgerEntry>>;
+  getCommand(key: string): Promise<StoredCommand | null>;
+  putCommand(command: StoredCommand): Promise<void>;
+  getMeta(key: string): Promise<string | null>;
+  setMeta(key: string, value: string): Promise<void>;
+}
+
+/** One local database for one local profile (DECISIONS.md, EP-005). */
+export interface LocalStore {
+  readonly kind: 'sqlite' | 'indexeddb';
+  /** Runs `work` atomically: everything is written, or nothing if it throws. */
+  transaction<T>(work: (tx: StoreTx) => Promise<T>): Promise<T>;
+  close(): Promise<void>;
+}
+
+export const DEFAULT_PAGE_SIZE = 100;
+
+export class StoreError extends Error {
+  readonly code: ErrorCode;
+
+  constructor(code: ErrorCode, message: string) {
+    super(message);
+    this.name = 'StoreError';
+    this.code = code;
+  }
+}
+
+/** Parses a record with its contract schema; rejects invalid data before any write. */
+export function validated<N extends TableName>(table: N, record: unknown): TableRecords[N] {
+  const result = TABLE_SCHEMAS[table].safeParse(record);
+  if (!result.success) {
+    const issue = result.error.issues[0];
+    throw new StoreError(
+      'VALIDATION_ERROR',
+      `invalid ${table} record: ${issue?.path.join('.') ?? ''} ${issue?.message ?? ''}`.trim(),
+    );
+  }
+  return result.data as TableRecords[N];
+}
+
+/** Shared put rule for adapters: compares the stored version with the expected one. */
+export function checkExpectedVersion(
+  table: TableName,
+  id: Uuid,
+  stored: { version: number } | null,
+  expectedVersion: number | null,
+): void {
+  if (expectedVersion === null && stored !== null) {
+    throw new StoreError('VERSION_CONFLICT', `${table} ${id} already exists`);
+  }
+  if (expectedVersion !== null && stored?.version !== expectedVersion) {
+    throw new StoreError(
+      'VERSION_CONFLICT',
+      `${table} ${id}: expected version ${expectedVersion}, found ${stored?.version ?? 'none'}`,
+    );
+  }
+}

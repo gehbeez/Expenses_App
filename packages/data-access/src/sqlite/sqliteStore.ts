@@ -1,0 +1,203 @@
+import { LedgerEntrySchema, type LedgerEntry, type Uuid } from '@expense-planner/contracts';
+import {
+  DEFAULT_PAGE_SIZE,
+  StoreError,
+  checkExpectedVersion,
+  validated,
+  type EntryListOptions,
+  type ListOptions,
+  type LocalStore,
+  type Page,
+  type StoreTx,
+  type StoredCommand,
+  type TableName,
+  type TableRecords,
+} from '../store.ts';
+import { migrate, type SqlDriver, type SqlMigration, type SqlValue } from './driver.ts';
+import { SQLITE_MIGRATIONS } from './schema.ts';
+
+/** Columns besides the shared ones, filled from the record. */
+const EXTRA_COLUMNS: { [N in TableName]: (r: TableRecords[N]) => Record<string, SqlValue> } = {
+  profile: () => ({}),
+  wallets: () => ({}),
+  categories: () => ({}),
+  transactions: (r) => ({
+    wallet_id: r.walletId,
+    occurred_at: r.occurredAt,
+    occurred_local_date: r.occurredLocalDate,
+  }),
+  transfers: (r) => ({ occurred_at: r.occurredAt }),
+};
+
+function page<T>(rows: T[], limit: number, cursorOf: (row: T) => string): Page<T> {
+  const items = rows.slice(0, limit);
+  const last = items.at(-1);
+  return { items, next: rows.length > limit && last !== undefined ? cursorOf(last) : null };
+}
+
+class SqliteTx implements StoreTx {
+  constructor(private readonly db: SqlDriver) {}
+
+  async get<N extends TableName>(table: N, id: Uuid): Promise<TableRecords[N] | null> {
+    const [row] = await this.db.all<{ data: string }>(`SELECT data FROM ${table} WHERE id = ?`, [
+      id,
+    ]);
+    return row ? (JSON.parse(row.data) as TableRecords[N]) : null;
+  }
+
+  async list<N extends TableName>(table: N, o: ListOptions): Promise<Page<TableRecords[N]>> {
+    const limit = o.limit ?? DEFAULT_PAGE_SIZE;
+    const where = ['owner_id = ?'];
+    const params: SqlValue[] = [o.ownerId];
+    if (!o.includeDeleted) where.push('deleted_at IS NULL');
+    if (o.after) {
+      where.push('id > ?');
+      params.push(o.after);
+    }
+    const rows = await this.db.all<{ data: string }>(
+      `SELECT data FROM ${table} WHERE ${where.join(' AND ')} ORDER BY id LIMIT ?`,
+      [...params, limit + 1],
+    );
+    return page(
+      rows.map((r) => JSON.parse(r.data) as TableRecords[N]),
+      limit,
+      (r) => r.id,
+    );
+  }
+
+  async put<N extends TableName>(
+    table: N,
+    record: TableRecords[N],
+    expectedVersion: number | null,
+  ): Promise<void> {
+    const valid = validated(table, record);
+    const [stored] = await this.db.all<{ version: number }>(
+      `SELECT version FROM ${table} WHERE id = ?`,
+      [valid.id],
+    );
+    checkExpectedVersion(table, valid.id, stored ?? null, expectedVersion);
+    const columns: Record<string, SqlValue> = {
+      id: valid.id,
+      owner_id: valid.ownerId,
+      version: valid.version,
+      deleted_at: valid.deletedAt,
+      ...EXTRA_COLUMNS[table](valid),
+      data: JSON.stringify(valid),
+    };
+    const names = Object.keys(columns);
+    await this.db.run(
+      `INSERT OR REPLACE INTO ${table} (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`,
+      Object.values(columns),
+    );
+  }
+
+  async appendEntries(entries: readonly LedgerEntry[]): Promise<void> {
+    for (const entry of entries) {
+      const parsed = LedgerEntrySchema.safeParse(entry);
+      if (!parsed.success) {
+        throw new StoreError('VALIDATION_ERROR', `invalid ledger entry ${entry.id}`);
+      }
+      const [exists] = await this.db.all('SELECT 1 FROM ledger_entries WHERE id = ?', [entry.id]);
+      if (exists) throw new StoreError('VALIDATION_ERROR', `ledger entry ${entry.id} exists`);
+      await this.db.run(
+        'INSERT INTO ledger_entries (id, owner_id, wallet_id, source_id, occurred_at, data) VALUES (?, ?, ?, ?, ?, ?)',
+        [
+          entry.id,
+          entry.ownerId,
+          entry.walletId,
+          entry.sourceId,
+          entry.occurredAt,
+          JSON.stringify(parsed.data),
+        ],
+      );
+    }
+  }
+
+  async listEntries(o: EntryListOptions): Promise<Page<LedgerEntry>> {
+    const limit = o.limit ?? DEFAULT_PAGE_SIZE;
+    const where = ['owner_id = ?'];
+    const params: SqlValue[] = [o.ownerId];
+    if (o.walletId) {
+      where.push('wallet_id = ?');
+      params.push(o.walletId);
+    }
+    if (o.sourceId) {
+      where.push('source_id = ?');
+      params.push(o.sourceId);
+    }
+    if (o.after) {
+      where.push('seq > ?');
+      params.push(Number(o.after));
+    }
+    const rows = await this.db.all<{ seq: number; data: string }>(
+      `SELECT seq, data FROM ledger_entries WHERE ${where.join(' AND ')} ORDER BY seq LIMIT ?`,
+      [...params, limit + 1],
+    );
+    const result = page(rows, limit, (r) => String(r.seq));
+    return { items: result.items.map((r) => JSON.parse(r.data) as LedgerEntry), next: result.next };
+  }
+
+  async getCommand(key: string): Promise<StoredCommand | null> {
+    const [row] = await this.db.all<{ data: string }>(
+      'SELECT data FROM processed_commands WHERE key = ?',
+      [key],
+    );
+    return row ? (JSON.parse(row.data) as StoredCommand) : null;
+  }
+
+  async putCommand(command: StoredCommand): Promise<void> {
+    await this.db.run('INSERT INTO processed_commands (key, data) VALUES (?, ?)', [
+      command.key,
+      JSON.stringify(command),
+    ]);
+  }
+
+  async getMeta(key: string): Promise<string | null> {
+    const [row] = await this.db.all<{ value: string }>('SELECT value FROM meta WHERE key = ?', [
+      key,
+    ]);
+    return row?.value ?? null;
+  }
+
+  async setMeta(key: string, value: string): Promise<void> {
+    await this.db.run('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', [key, value]);
+  }
+}
+
+class SqliteStore implements LocalStore {
+  readonly kind = 'sqlite';
+  private queue: Promise<unknown> = Promise.resolve();
+
+  constructor(private readonly db: SqlDriver) {}
+
+  /** Transactions run one at a time on the single (keyed) connection. */
+  transaction<T>(work: (tx: StoreTx) => Promise<T>): Promise<T> {
+    const run = this.queue.then(async () => {
+      await this.db.exec('BEGIN IMMEDIATE');
+      try {
+        const result = await work(new SqliteTx(this.db));
+        await this.db.exec('COMMIT');
+        return result;
+      } catch (error) {
+        await this.db.exec('ROLLBACK');
+        throw error;
+      }
+    });
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  async close(): Promise<void> {
+    await this.queue;
+    await this.db.close();
+  }
+}
+
+/** Opens a store on a driver, applying pending schema migrations first. */
+export async function openSqliteStore(
+  driver: SqlDriver,
+  migrations: readonly SqlMigration[] = SQLITE_MIGRATIONS,
+): Promise<LocalStore> {
+  await migrate(driver, migrations);
+  return new SqliteStore(driver);
+}

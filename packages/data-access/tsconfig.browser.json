@@ -1,0 +1,15 @@
+{
+  "//": "Emits contracts, domain and data-access as browser ES modules for the Playwright conformance run.",
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "outDir": "browser-dist",
+    "rootDir": "../..",
+    "lib": ["ES2022", "DOM"],
+    "types": [],
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true
+  },
+  "include": ["../contracts/src", "../domain/src", "src"],
+  "exclude": ["src/sqlite/expoDriver.ts"]
+}

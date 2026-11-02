@@ -16,7 +16,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Storage
 
-- [ ] **EP-005** (P0, R1) Implement local SQLite mobile and IndexedDB web adapters. Dependencies: EP-002,EP-003,EP-003a. **Done when:** CRUD works offline on mobile and web; web adapter requests persistent storage and shows export reminders. **Status:** In progress (plan approved 2026-11-02).
+- [ ] **EP-005** (P0, R1) Implement local SQLite mobile and IndexedDB web adapters. Dependencies: EP-002,EP-003,EP-003a. **Done when:** CRUD works offline on mobile and web; web adapter requests persistent storage and shows export reminders. **Status:** In review (conformance 9/9 on SQLite/Node, Chromium, Firefox, WebKit and Android with SQLCipher; reminder banner ships with the web screens per DECISIONS.md).
 
 ## Finance
 

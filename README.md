@@ -30,4 +30,5 @@ Packages follow ADR-009:
 - `packages/config`: shared TypeScript, ESLint and Vitest setup, including the dependency-boundary rule. It lets `packages/domain` import only types from `packages/contracts`, and bans `crypto`, `Date.now`, `Math.random` and `Intl.PluralRules` there (EP-003a).
 - `packages/contracts`: Zod schemas, commands, error codes and the ISO 4217 currency table (EP-002).
 - `packages/domain`: pure money and date rules, and the ledger posting engine (EP-006). Its sources typecheck with ECMAScript types only (`tsconfig.src.json`). Tests run on Node; the spike version of this code passed on Hermes, browsers and Deno in EP-003a (EP-002).
-- `spikes/*`: EP-003a throwaway spikes; see `docs/spikes/EP-003a.md`.
+- `packages/data-access`: local storage (EP-005). `@expense-planner/data-access` has the LocalStore interface and LedgerStore; `/sqlite` and `/sqlite/expo` are the mobile adapter; `/indexeddb` is the web adapter; `/testing` is the conformance suite every adapter must pass. Browser run: `pnpm --filter @expense-planner/data-access test:browsers`.
+- `spikes/*`: EP-003a throwaway spikes; see `docs/spikes/EP-003a.md`. `spikes/mobile-sqlite` also runs the EP-005 conformance suite on Android.

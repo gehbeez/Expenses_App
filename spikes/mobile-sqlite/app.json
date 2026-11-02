@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "EP-003a Spike",
+    "slug": "ep003a-spike",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "android": {
+      "package": "dev.expenseplanner.spike"
+    },
+    "plugins": [["expo-sqlite", { "useSQLCipher": true }], "expo-secure-store"]
+  }
+}

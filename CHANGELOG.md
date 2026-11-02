@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- EP-002 In review: `@expense-planner/contracts` (Zod 4.6.7 schemas, ISO 4217 table from the official SIX list of 2026-09-17, command envelope, error codes) and `@expense-planner/domain` (checked money arithmetic, rates, amount parsing, local dates; Clock and IdGenerator ports). Domain boundary rule extended with the EP-003a bans.
 - EP-003a Done: PR #2 merged.
 - EP-003a In review: technical spikes with a go/no-go report (docs/spikes/EP-003a.md). SQLCipher on Android, IndexedDB on Chromium/Firefox/WebKit, domain probes on six runtimes, RTL amount rendering on web and Android: all GO, with conditions.
 - ADR-010 accepted: web browser support matrix.

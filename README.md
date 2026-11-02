@@ -25,4 +25,9 @@ pnpm typecheck
 pnpm test
 ```
 
-Packages follow ADR-009. `packages/config` holds the shared TypeScript, ESLint and Vitest setup, including the dependency-boundary rule that lets `packages/domain` import only types from `packages/contracts`.
+Packages follow ADR-009:
+
+- `packages/config`: shared TypeScript, ESLint and Vitest setup, including the dependency-boundary rule. It lets `packages/domain` import only types from `packages/contracts`, and bans `crypto`, `Date.now`, `Math.random` and `Intl.PluralRules` there (EP-003a).
+- `packages/contracts`: Zod schemas, commands, error codes and the ISO 4217 currency table (EP-002).
+- `packages/domain`: pure money and date rules. Its sources typecheck with ECMAScript types only (`tsconfig.src.json`), so they run on Hermes, browsers, Node and Deno (EP-002).
+- `spikes/*`: EP-003a throwaway spikes; see `docs/spikes/EP-003a.md`.

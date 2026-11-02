@@ -5,8 +5,8 @@ import {
   checkedMul,
   divRoundHalfAwayFromZero,
   parseDecimal,
-} from '../src/money.js';
-import { runProbes, showInvisible } from '../src/probes.js';
+} from '../src/money.ts';
+import { runProbes, showInvisible } from '../src/probes.ts';
 
 describe('spike money helpers (ADR-001)', () => {
   it('adds up to the safe-integer limit and rejects overflow', () => {

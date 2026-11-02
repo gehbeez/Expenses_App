@@ -1,7 +1,7 @@
 // EP-003a spike only: runtime probes for the APIs the domain package will rely on.
 // This file must stay free of Node, DOM, Deno and React Native APIs; anything outside
 // ECMAScript is looked up on globalThis and reported as missing when absent.
-import { applyRate, checkedAdd, divRoundHalfAwayFromZero } from './money.js';
+import { applyRate, checkedAdd, divRoundHalfAwayFromZero } from './money.ts';
 
 /** `invariant` probes must equal `expected`; `info` probes are compared across runtimes. */
 export type ProbeKind = 'invariant' | 'info';

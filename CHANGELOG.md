@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- EP-003a Done: PR #2 merged.
 - EP-003a In review: technical spikes with a go/no-go report (docs/spikes/EP-003a.md). SQLCipher on Android, IndexedDB on Chromium/Firefox/WebKit, domain probes on six runtimes, RTL amount rendering on web and Android: all GO, with conditions.
 - ADR-010 accepted: web browser support matrix.
 - ADR-011 accepted: English default language; Western digits on Arabic screens.

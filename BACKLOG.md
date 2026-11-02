@@ -16,11 +16,11 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Storage
 
-- [ ] **EP-005** (P0, R1) Implement local SQLite mobile and IndexedDB web adapters. Dependencies: EP-002,EP-003,EP-003a. **Done when:** CRUD works offline on mobile and web; web adapter requests persistent storage and shows export reminders.
+- [ ] **EP-005** (P0, R1) Implement local SQLite mobile and IndexedDB web adapters. Dependencies: EP-002,EP-003,EP-003a. **Done when:** CRUD works offline on mobile and web; web adapter requests persistent storage and shows export reminders. **Status:** In progress (plan approved 2026-11-02).
 
 ## Finance
 
-- [ ] **EP-006** (P0, R1) Implement currency-safe ledger and wallet posting engine. Dependencies: EP-002,EP-003. **Done when:** Unit tests verify income, expense, transfers, reversals and idempotency. **Status:** In review (pure posting engine; AT-01/02/06/07 scenarios and 500 seeded invariant runs).
+- [x] **EP-006** (P0, R1) Implement currency-safe ledger and wallet posting engine. Dependencies: EP-002,EP-003. **Done when:** Unit tests verify income, expense, transfers, reversals and idempotency. **Status:** Done (PR #4 merged 2026-11-02).
 - [ ] **EP-007** (P0, R1) Create wallet and category repositories with migrations including localized AR/EN default category seed. Dependencies: EP-005,EP-006. **Done when:** Wallet/category CRUD persists and migrations preserve data.
 
 ## Screens

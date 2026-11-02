@@ -1,10 +1,21 @@
 // Adapter conformance suite (EP-005). Framework-free so the same cases run under Vitest
 // (SQLite on Node), in browser pages (IndexedDB via Playwright) and in the Android app
 // (expo-sqlite with SQLCipher). Every LocalStore implementation must pass all cases.
-import type { LedgerCommand, Wallet } from '@expense-planner/contracts';
-import { walletBalance, type IdGenerator } from '@expense-planner/domain';
+import {
+  CategorySchema,
+  WalletSchema,
+  type LedgerCommand,
+  type Wallet,
+} from '@expense-planner/contracts';
+import { walletBalance, walletTotals, type IdGenerator } from '@expense-planner/domain';
 import { LedgerStore, TRANSACTIONS_SINCE_EXPORT } from '../ledgerStore.ts';
-import { StoreError, type LocalStore } from '../store.ts';
+import {
+  CategoryRepository,
+  WalletRepository,
+  categoryDisplayName,
+} from '../repositories/index.ts';
+import type { RepositoryContext } from '../repositories/index.ts';
+import { StoreError, readAll, type LocalStore } from '../store.ts';
 
 export interface ConformanceResult {
   name: string;
@@ -14,6 +25,15 @@ export interface ConformanceResult {
 
 /** Opens (or reopens) the store with this database name. */
 export type OpenStore = (name: string) => Promise<LocalStore>;
+
+/** v1-era records as an EP-005 build stored them, before the EP-007 fields existed. */
+export interface V1Records {
+  wallets: Record<string, unknown>[];
+  categories: Record<string, unknown>[];
+}
+
+/** Adapter hook: writes v1 records into a new database at schema v1, the old way. */
+export type WriteV1Records = (name: string, records: V1Records) => Promise<void>;
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
 const OWNER = uuid(0xa0);
@@ -94,7 +114,35 @@ async function rejectsWith(work: () => Promise<unknown>, code: string): Promise<
   throw new Error(`expected ${code}, but it succeeded`);
 }
 
-type Case = (open: OpenStore, db: string) => Promise<void>;
+type Case = (open: OpenStore, db: string, writeV1: WriteV1Records) => Promise<void>;
+
+function repos(store: LocalStore, start: number) {
+  const ctx: RepositoryContext = {
+    ownerId: OWNER,
+    deviceId: DEVICE,
+    ids: idsFrom(start),
+    now: () => NOW,
+  };
+  const ledger = new LedgerStore(store, OWNER, idsFrom(start + 0x10000));
+  return {
+    ledger,
+    wallets: new WalletRepository(store, ledger, ctx),
+    categories: new CategoryRepository(store, ctx),
+  };
+}
+
+const newWallet = (name: string, openingMinor = 0) => ({
+  name,
+  currency: 'SAR' as const,
+  type: 'cash' as const,
+  icon: null,
+  openingMinor,
+  ...WHEN,
+});
+
+async function rejectsAny(work: () => Promise<unknown>, code: string): Promise<void> {
+  return rejectsWith(work, code);
+}
 
 const CASES: [string, Case][] = [
   [
@@ -284,17 +332,271 @@ const CASES: [string, Case][] = [
       await store.close();
     },
   ],
+  [
+    'wallets: create posts the OPENING entry atomically; currency is fixed',
+    async (open, db) => {
+      const store = await open(db);
+      const { wallets, ledger } = repos(store, 0x1000);
+      const cash = await wallets.create(newWallet('Cash', 20000));
+      const bank = await wallets.create(newWallet('Bank'));
+      const loaded = await ledger.load();
+      assert(walletBalance(loaded.state.entries, cash.id) === 20000, 'opening not posted');
+      const openings = loaded.state.entries.filter((e) => e.entryType === 'OPENING');
+      assert(openings.length === 2, `expected 2 OPENING entries, got ${openings.length}`);
+      assert(cash.sortOrder === 0 && bank.sortOrder === 1, 'new wallets not appended in order');
+      const listed = (await wallets.list()).map((w) => w.name);
+      assert(JSON.stringify(listed) === '["Cash","Bank"]', `list order ${JSON.stringify(listed)}`);
+      const renamed = await wallets.update(cash.id, { name: ' Wallet ', type: 'bank' }, 0);
+      assert(renamed.name === 'Wallet' && renamed.currency === 'SAR', 'update changed currency');
+      assert(WalletSchema.safeParse(renamed).success, 'updated wallet is invalid');
+      await rejectsAny(() => wallets.update(cash.id, { name: 'X' }, 0), 'VERSION_CONFLICT');
+      await rejectsAny(() => wallets.create(newWallet('')), 'VALIDATION_ERROR');
+      assert((await wallets.list()).length === 2, 'a rejected create left a wallet behind');
+      await store.close();
+    },
+  ],
+  [
+    'wallets: archive blocks postings, unarchive restores them, reorder sticks',
+    async (open, db) => {
+      const store = await open(db);
+      const { wallets, ledger } = repos(store, 0x2000);
+      const a = await wallets.create(newWallet('A', 10000));
+      const b = await wallets.create(newWallet('B'));
+      const loaded = await ledger.load();
+      await wallets.archive(a.id, 0);
+      const spend = command('transaction.record', {
+        transactionId: uuid(0xb01),
+        kind: 'expense',
+        walletId: a.id,
+        categoryId: null,
+        amountMinor: 100,
+        note: null,
+        affectsBalance: true,
+        inReports: true,
+        ...WHEN,
+      });
+      const onArchived = await ledger.apply(loaded, spend);
+      assert(onArchived.status === 'rejected', 'a stale ledger posted to an archived wallet');
+      assert((await wallets.list()).length === 1, 'archived wallet still listed');
+      assert((await wallets.list({ includeArchived: true })).length === 2, 'archived wallet lost');
+      await wallets.unarchive(a.id, 1);
+      const posted = await ledger.apply(await ledger.load(), spend);
+      assert(posted.status === 'committed', 'posting after unarchive failed');
+      await wallets.reorder([b.id, a.id]);
+      const order = (await wallets.list()).map((w) => w.name).join(',');
+      assert(order === 'B,A', `order after reorder is ${order}`);
+      await rejectsAny(() => wallets.reorder([b.id]), 'VALIDATION_ERROR');
+      await store.close();
+    },
+  ],
+  [
+    'wallets: delete only without transactions; deleted wallets leave lists and totals',
+    async (open, db) => {
+      const store = await open(db);
+      const { wallets, ledger } = repos(store, 0x3000);
+      const used = await wallets.create(newWallet('Used', 5000));
+      const spare = await wallets.create(newWallet('Spare', 7000));
+      const spend = command('transaction.record', {
+        transactionId: uuid(0xc01),
+        kind: 'expense',
+        walletId: used.id,
+        categoryId: null,
+        amountMinor: 1000,
+        note: null,
+        affectsBalance: true,
+        inReports: true,
+        ...WHEN,
+      });
+      await ledger.apply(await ledger.load(), spend);
+      await rejectsAny(() => wallets.delete(used.id, 0), 'VALIDATION_ERROR');
+      const before = await ledger.load();
+      const totalBefore = walletTotals(before.state.wallets.values(), before.state.entries).get(
+        'SAR',
+      );
+      assert(totalBefore === 11000, `total before delete is ${String(totalBefore)}`);
+      await wallets.delete(spare.id, 0);
+      assert((await wallets.get(spare.id)) === null, 'deleted wallet still readable');
+      assert((await wallets.list({ includeArchived: true })).length === 1, 'deleted wallet listed');
+      const after = await ledger.load();
+      const totalAfter = walletTotals(after.state.wallets.values(), after.state.entries).get('SAR');
+      assert(totalAfter === 4000, `total after delete is ${String(totalAfter)}, expected 4000`);
+      const kept = await store.transaction((tx) => tx.get('wallets', spare.id));
+      assert(kept?.deletedAt === NOW, 'delete was physical, not a tombstone');
+      assert(
+        after.state.entries.some((e) => e.walletId === spare.id),
+        "the deleted wallet's ledger entries were removed",
+      );
+      await store.close();
+    },
+  ],
+  [
+    'categories: defaults seed once, follow the language, and keep user renames',
+    async (open, db) => {
+      const store = await open(db);
+      const { categories } = repos(store, 0x4000);
+      assert((await categories.seedDefaults()) === 21, 'expected 21 default categories');
+      assert((await categories.seedDefaults()) === 0, 'seeding twice added categories');
+      const expense = await categories.list({ kind: 'expense' });
+      const income = await categories.list({ kind: 'income' });
+      assert(expense.length === 16 && income.length === 5, 'wrong default counts');
+      const salary = income.find((c) => c.seedKey === 'salary');
+      assert(salary !== undefined, 'salary category missing');
+      assert(categoryDisplayName(salary, 'en') === 'Salary', 'English label wrong');
+      assert(categoryDisplayName(salary, 'ar') === 'الراتب', 'Arabic label wrong');
+      const renamed = await categories.update(salary.id, { name: 'Pay' }, 0);
+      assert(categoryDisplayName(renamed, 'ar') === 'Pay', 'a rename did not stick');
+      await categories.delete(renamed.id, 1);
+      assert((await categories.seedDefaults()) === 0, 'a deleted built-in came back');
+      await store.close();
+    },
+  ],
+  [
+    'categories: names unique per kind; parents same kind and never cyclic',
+    async (open, db) => {
+      const store = await open(db);
+      const { categories } = repos(store, 0x5000);
+      await categories.seedDefaults();
+      await rejectsAny(
+        () => categories.create({ kind: 'expense', name: ' groceries ' }),
+        'VALIDATION_ERROR',
+      );
+      await rejectsAny(
+        () => categories.create({ kind: 'expense', name: 'البقالة' }),
+        'VALIDATION_ERROR',
+      );
+      const pets = await categories.create({ kind: 'expense', name: 'Pets' });
+      const sameNameIncome = await categories.create({ kind: 'income', name: 'Pets' });
+      assert(sameNameIncome.kind === 'income', 'the same name in another kind was refused');
+      const food = await categories.create({
+        kind: 'expense',
+        name: 'Pet food',
+        parentId: pets.id,
+      });
+      await rejectsAny(
+        () => categories.update(pets.id, { parentId: food.id }, 0),
+        'VALIDATION_ERROR',
+      );
+      await rejectsAny(
+        () => categories.create({ kind: 'expense', name: 'Vet', parentId: sameNameIncome.id }),
+        'VALIDATION_ERROR',
+      );
+      assert(CategorySchema.safeParse(food).success, 'child category is invalid');
+      await store.close();
+    },
+  ],
+  [
+    'categories: in-use categories cannot be deleted; archived ones stay readable',
+    async (open, db) => {
+      const store = await open(db);
+      const { categories, wallets, ledger } = repos(store, 0x6000);
+      const wallet = await wallets.create(newWallet('Cash', 10000));
+      const gym = await categories.create({ kind: 'expense', name: 'Gym' });
+      const unused = await categories.create({ kind: 'expense', name: 'Unused' });
+      const spend = command('transaction.record', {
+        transactionId: uuid(0xd01),
+        kind: 'expense',
+        walletId: wallet.id,
+        categoryId: gym.id,
+        amountMinor: 500,
+        note: null,
+        affectsBalance: true,
+        inReports: true,
+        ...WHEN,
+      });
+      await ledger.apply(await ledger.load(), spend);
+      await rejectsAny(() => categories.delete(gym.id, 0), 'VALIDATION_ERROR');
+      await categories.archive(gym.id, 0);
+      assert(!(await categories.list()).some((c) => c.id === gym.id), 'archived category listed');
+      assert((await categories.get(gym.id))?.name === 'Gym', 'archived category not readable');
+      await categories.delete(unused.id, 0);
+      assert((await categories.get(unused.id)) === null, 'deleted category still readable');
+      await store.close();
+    },
+  ],
+  [
+    'migration: v1 wallets and categories are upgraded to v2 with nothing lost',
+    async (open, db, writeV1) => {
+      const v1 = {
+        ownerId: OWNER,
+        createdAt: NOW,
+        updatedAt: NOW,
+        schemaVersion: 1,
+        version: 3,
+        deletedAt: null,
+        deviceId: DEVICE,
+      };
+      await writeV1(db, {
+        wallets: [
+          { ...v1, id: uuid(0xe02), name: 'Second', currency: 'USD', archivedAt: null },
+          { ...v1, id: uuid(0xe01), name: 'First', currency: 'SAR', archivedAt: NOW },
+        ],
+        categories: [
+          {
+            ...v1,
+            id: uuid(0xe11),
+            kind: 'expense',
+            name: 'Food',
+            parentId: null,
+            icon: 'x',
+            archivedAt: null,
+          },
+          {
+            ...v1,
+            id: uuid(0xe12),
+            kind: 'expense',
+            name: 'Snacks',
+            parentId: uuid(0xe11),
+            icon: null,
+            archivedAt: null,
+          },
+          {
+            ...v1,
+            id: uuid(0xe13),
+            kind: 'income',
+            name: 'Pay',
+            parentId: null,
+            icon: null,
+            archivedAt: null,
+          },
+        ],
+      });
+      const store = await open(db);
+      const { wallets, categories } = repos(store, 0x7000);
+      const all = await wallets.list({ includeArchived: true });
+      assert(all.length === 2, `expected 2 wallets after migration, got ${all.length}`);
+      for (const w of all) {
+        assert(WalletSchema.safeParse(w).success, `wallet ${w.name} is not valid v2`);
+        assert(
+          w.schemaVersion === 2 && w.version === 3 && w.type === 'other',
+          'wallet not upgraded',
+        );
+      }
+      const first = all.find((w) => w.name === 'First');
+      assert(first?.sortOrder === 0 && first.archivedAt === NOW, 'wallet data or order lost');
+      const cats = await categories.list();
+      assert(cats.length === 3, `expected 3 categories, got ${cats.length}`);
+      for (const c of cats)
+        assert(CategorySchema.safeParse(c).success, `category ${String(c.name)} invalid`);
+      const snacks = cats.find((c) => c.name === 'Snacks');
+      assert(snacks?.parentId === uuid(0xe11) && snacks.sortOrder === 1, 'category data lost');
+      assert(cats.find((c) => c.name === 'Pay')?.sortOrder === 0, 'sort order not per kind');
+      const raw = await store.transaction((tx) => readAll(tx, 'wallets', OWNER));
+      assert(raw.length === 2, 'records were dropped');
+      await store.close();
+    },
+  ],
 ];
 
 /** Runs every case on a fresh database named `${prefix}-${index}`; never throws. */
 export async function runConformance(
   open: OpenStore,
   prefix: string,
+  writeV1: WriteV1Records,
 ): Promise<ConformanceResult[]> {
   const results: ConformanceResult[] = [];
   for (const [index, [name, run]] of CASES.entries()) {
     try {
-      await run(open, `${prefix}-${String(index)}`);
+      await run(open, `${prefix}-${String(index)}`, writeV1);
       results.push({ name, ok: true });
     } catch (error) {
       results.push({

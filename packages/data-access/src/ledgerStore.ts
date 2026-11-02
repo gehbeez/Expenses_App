@@ -1,4 +1,4 @@
-import type { LedgerCommand, LedgerEntry, Uuid } from '@expense-planner/contracts';
+import type { LedgerCommand, LedgerEntry, Uuid, Wallet } from '@expense-planner/contracts';
 import {
   applyLedgerCommand,
   emptyLedger,
@@ -7,7 +7,7 @@ import {
   type LedgerState,
   type ProcessedCommand,
 } from '@expense-planner/domain';
-import type { LocalStore, Page, StoreTx, TableName, TableRecords } from './store.ts';
+import { readAll, type LocalStore, type Page, type StoreTx } from './store.ts';
 
 /** Bumped by every ledger commit; a commit based on an older revision is stale. */
 export const LEDGER_REVISION = 'ledger.revision';
@@ -23,26 +23,6 @@ export type CommitResult =
   | { status: 'committed'; result: ApplyResult; ledger: LoadedLedger }
   | { status: 'replayed' | 'rejected'; result: ApplyResult; ledger: LoadedLedger };
 
-async function readAll<N extends TableName>(
-  tx: StoreTx,
-  table: N,
-  ownerId: Uuid,
-): Promise<TableRecords[N][]> {
-  const all: TableRecords[N][] = [];
-  let after: string | null = null;
-  do {
-    const page: Page<TableRecords[N]> = await tx.list(table, {
-      ownerId,
-      includeDeleted: true,
-      after,
-      limit: 500,
-    });
-    all.push(...page.items);
-    after = page.next;
-  } while (after !== null);
-  return all;
-}
-
 async function readEntries(tx: StoreTx, ownerId: Uuid): Promise<LedgerEntry[]> {
   const all: LedgerEntry[] = [];
   let after: string | null = null;
@@ -56,6 +36,19 @@ async function readEntries(tx: StoreTx, ownerId: Uuid): Promise<LedgerEntry[]> {
 
 async function revisionOf(tx: StoreTx): Promise<number> {
   return Number((await tx.getMeta(LEDGER_REVISION)) ?? '0');
+}
+
+/**
+ * Marks every loaded ledger as stale. Called by writes that change what the engine may
+ * post, such as archiving or deleting a wallet.
+ */
+export async function bumpLedgerRevision(tx: StoreTx): Promise<void> {
+  await tx.setMeta(LEDGER_REVISION, String((await revisionOf(tx)) + 1));
+}
+
+export interface ApplyOptions {
+  /** Saved in the same transaction as the command, which must then succeed (EP-007). */
+  newWallet?: Wallet;
 }
 
 /**
@@ -91,15 +84,23 @@ export class LedgerStore {
    * Applies a command against `ledger` and saves the outcome atomically. Retries once
    * from a fresh load if the ledger was stale. Rejected commands write nothing.
    */
-  async apply(ledger: LoadedLedger, command: LedgerCommand): Promise<CommitResult> {
-    const first = await this.tryCommit(ledger, command);
+  async apply(
+    ledger: LoadedLedger,
+    command: LedgerCommand,
+    options: ApplyOptions = {},
+  ): Promise<CommitResult> {
+    const first = await this.tryCommit(ledger, command, options);
     if (first !== 'stale') return first;
-    const second = await this.tryCommit(await this.load(), command);
+    const second = await this.tryCommit(await this.load(), command, options);
     if (second === 'stale') throw new Error('ledger changed twice during one commit');
     return second;
   }
 
-  private tryCommit(ledger: LoadedLedger, command: LedgerCommand): Promise<CommitResult | 'stale'> {
+  private tryCommit(
+    ledger: LoadedLedger,
+    command: LedgerCommand,
+    { newWallet }: ApplyOptions,
+  ): Promise<CommitResult | 'stale'> {
     return this.store.transaction(async (tx) => {
       if ((await revisionOf(tx)) !== ledger.revision) return 'stale';
       // Processed commands are looked up in storage, so replays work after a restart.
@@ -107,7 +108,9 @@ export class LedgerStore {
       const processed = new Map<string, ProcessedCommand>(
         stored ? [[stored.key, { fingerprint: stored.fingerprint, outcome: stored.outcome }]] : [],
       );
-      const result = applyLedgerCommand({ ...ledger.state, processed }, command, this.ids);
+      const wallets = new Map(ledger.state.wallets);
+      if (newWallet) wallets.set(newWallet.id, newWallet);
+      const result = applyLedgerCommand({ ...ledger.state, wallets, processed }, command, this.ids);
       const state: LedgerState = { ...result.state, processed: new Map() };
       if (result.replayed || !result.outcome.ok) {
         return {
@@ -118,6 +121,7 @@ export class LedgerStore {
       }
 
       const { outcome } = result;
+      if (newWallet) await tx.put('wallets', newWallet, null);
       for (const t of outcome.transactions) {
         await tx.put('transactions', t, t.version === 0 ? null : t.version - 1);
       }

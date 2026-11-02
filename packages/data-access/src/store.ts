@@ -143,3 +143,24 @@ export function checkExpectedVersion(
     );
   }
 }
+
+/** Reads every page of a table for one owner, including tombstoned records. */
+export async function readAll<N extends TableName>(
+  tx: StoreTx,
+  table: N,
+  ownerId: Uuid,
+): Promise<TableRecords[N][]> {
+  const all: TableRecords[N][] = [];
+  let after: string | null = null;
+  do {
+    const page: Page<TableRecords[N]> = await tx.list(table, {
+      ownerId,
+      includeDeleted: true,
+      after,
+      limit: 500,
+    });
+    all.push(...page.items);
+    after = page.next;
+  } while (after !== null);
+  return all;
+}

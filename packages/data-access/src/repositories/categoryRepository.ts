@@ -1,0 +1,263 @@
+import {
+  DEFAULT_CATEGORIES,
+  defaultCategoryLabel,
+  type Category,
+  type CategoryKind,
+  type Locale,
+  type Uuid,
+} from '@expense-planner/contracts';
+import { StoreError, readAll, type LocalStore, type StoreTx } from '../store.ts';
+import { RECORD_SCHEMA_VERSION, bySortOrder, type RepositoryContext } from './context.ts';
+
+export interface NewCategory {
+  kind: CategoryKind;
+  name: string;
+  parentId?: Uuid | null;
+  icon?: string | null;
+  color?: string | null;
+}
+
+/** Editable fields. The kind is fixed: income and expense categories never swap. */
+export interface CategoryChanges {
+  name?: string;
+  parentId?: Uuid | null;
+  icon?: string | null;
+  color?: string | null;
+}
+
+/** Name shown to the user: the custom name, or the built-in label in `locale`. */
+export function categoryDisplayName(category: Category, locale: Locale): string {
+  if (category.name !== null) return category.name;
+  return category.seedKey === null ? '' : defaultCategoryLabel(category.seedKey, locale);
+}
+
+const normalize = (name: string) => name.normalize('NFC').trim().toLocaleLowerCase('en');
+
+/** Every name a category answers to; unnamed built-ins answer to both labels. */
+function namesOf(category: Category): string[] {
+  if (category.name !== null) return [normalize(category.name)];
+  return (['en', 'ar'] as const).map((l) => normalize(categoryDisplayName(category, l)));
+}
+
+/**
+ * Categories (S11). Names are unique within a kind; parents share the kind and never
+ * form a cycle; a category in use cannot be deleted, only archived (S11).
+ */
+export class CategoryRepository {
+  constructor(
+    private readonly store: LocalStore,
+    private readonly ctx: RepositoryContext,
+  ) {}
+
+  async list(
+    options: { kind?: CategoryKind; includeArchived?: boolean } = {},
+  ): Promise<Category[]> {
+    const all = await this.store.transaction((tx) => readAll(tx, 'categories', this.ctx.ownerId));
+    return all
+      .filter(
+        (c) =>
+          c.deletedAt === null &&
+          (options.kind === undefined || c.kind === options.kind) &&
+          (options.includeArchived || c.archivedAt === null),
+      )
+      .sort((a, b) => (a.kind === b.kind ? bySortOrder(a, b) : a.kind < b.kind ? -1 : 1));
+  }
+
+  /** A category by id, archived ones included, so history stays readable (S11). */
+  async get(id: Uuid): Promise<Category | null> {
+    const category = await this.store.transaction((tx) => tx.get('categories', id));
+    return category && category.deletedAt === null ? category : null;
+  }
+
+  create(input: NewCategory): Promise<Category> {
+    return this.store.transaction(async (tx) => {
+      const all = await this.live(tx);
+      const now = this.ctx.now();
+      const category: Category = {
+        id: this.ctx.ids.newId(),
+        ownerId: this.ctx.ownerId,
+        createdAt: now,
+        updatedAt: now,
+        schemaVersion: RECORD_SCHEMA_VERSION,
+        version: 0,
+        deletedAt: null,
+        deviceId: this.ctx.deviceId,
+        kind: input.kind,
+        name: input.name.trim(),
+        seedKey: null,
+        parentId: input.parentId ?? null,
+        icon: input.icon ?? null,
+        color: input.color ?? null,
+        sortOrder: nextPosition(all, input.kind),
+        archivedAt: null,
+      };
+      this.checkRules(category, all);
+      await tx.put('categories', category, null);
+      return category;
+    });
+  }
+
+  update(id: Uuid, changes: CategoryChanges, expectedVersion: number): Promise<Category> {
+    return this.write(id, expectedVersion, (c) => ({
+      ...c,
+      ...(changes.name === undefined ? {} : { name: changes.name.trim() }),
+      ...(changes.parentId === undefined ? {} : { parentId: changes.parentId }),
+      ...(changes.icon === undefined ? {} : { icon: changes.icon }),
+      ...(changes.color === undefined ? {} : { color: changes.color }),
+    }));
+  }
+
+  archive(id: Uuid, expectedVersion: number): Promise<Category> {
+    return this.write(id, expectedVersion, (c) => ({ ...c, archivedAt: this.ctx.now() }));
+  }
+
+  unarchive(id: Uuid, expectedVersion: number): Promise<Category> {
+    return this.write(id, expectedVersion, (c) => ({ ...c, archivedAt: null }));
+  }
+
+  /** Sets the order of one kind's categories; `ids` must list each of them once. */
+  async reorder(kind: CategoryKind, ids: readonly Uuid[]): Promise<void> {
+    await this.store.transaction(async (tx) => {
+      const ofKind = (await this.live(tx)).filter((c) => c.kind === kind);
+      const known = new Set(ofKind.map((c) => c.id));
+      if (
+        ids.length !== known.size ||
+        new Set(ids).size !== ids.length ||
+        !ids.every((i) => known.has(i))
+      ) {
+        throw new StoreError('VALIDATION_ERROR', `reorder must list every ${kind} category once`);
+      }
+      for (const category of ofKind) {
+        const sortOrder = ids.indexOf(category.id);
+        if (sortOrder !== category.sortOrder) {
+          await tx.put('categories', this.touched({ ...category, sortOrder }), category.version);
+        }
+      }
+    });
+  }
+
+  /** Tombstones an unused category; one used by transactions or as a parent is archived instead. */
+  async delete(id: Uuid, expectedVersion: number): Promise<void> {
+    await this.store.transaction(async (tx) => {
+      const category = await this.existing(tx, id);
+      const usedByTransactions = (await readAll(tx, 'transactions', this.ctx.ownerId)).some(
+        (t) => t.categoryId === id,
+      );
+      const hasChildren = (await this.live(tx)).some((c) => c.parentId === id);
+      if (usedByTransactions || hasChildren) {
+        throw new StoreError(
+          'VALIDATION_ERROR',
+          'this category is in use; archive it or move its transactions first',
+        );
+      }
+      await tx.put(
+        'categories',
+        this.touched({ ...category, deletedAt: this.ctx.now() }),
+        expectedVersion,
+      );
+    });
+  }
+
+  /**
+   * Adds the built-in categories that are missing. Running it again adds nothing, and a
+   * built-in category the user deleted is not brought back.
+   */
+  seedDefaults(): Promise<number> {
+    return this.store.transaction(async (tx) => {
+      const all = await readAll(tx, 'categories', this.ctx.ownerId);
+      const seeded = new Set(all.map((c) => c.seedKey));
+      const live = all.filter((c) => c.deletedAt === null);
+      let created = 0;
+      for (const def of DEFAULT_CATEGORIES) {
+        if (seeded.has(def.key)) continue;
+        const now = this.ctx.now();
+        const category: Category = {
+          id: this.ctx.ids.newId(),
+          ownerId: this.ctx.ownerId,
+          createdAt: now,
+          updatedAt: now,
+          schemaVersion: RECORD_SCHEMA_VERSION,
+          version: 0,
+          deletedAt: null,
+          deviceId: this.ctx.deviceId,
+          kind: def.kind,
+          name: null,
+          seedKey: def.key,
+          parentId: null,
+          icon: def.icon,
+          color: null,
+          sortOrder: nextPosition(live, def.kind),
+          archivedAt: null,
+        };
+        await tx.put('categories', category, null);
+        live.push(category);
+        created++;
+      }
+      return created;
+    });
+  }
+
+  private live(tx: StoreTx): Promise<Category[]> {
+    return readAll(tx, 'categories', this.ctx.ownerId).then((all) =>
+      all.filter((c) => c.deletedAt === null),
+    );
+  }
+
+  private async existing(tx: StoreTx, id: Uuid): Promise<Category> {
+    const category = await tx.get('categories', id);
+    if (!category || category.deletedAt !== null) {
+      throw new StoreError('NOT_FOUND', `category ${id} not found`);
+    }
+    return category;
+  }
+
+  /** S11: unique name within the kind; parent of the same kind; no cycles. */
+  private checkRules(category: Category, all: readonly Category[]): void {
+    const others = all.filter((c) => c.id !== category.id && c.kind === category.kind);
+    const taken = new Set(others.flatMap(namesOf));
+    if (namesOf(category).some((n) => taken.has(n))) {
+      throw new StoreError('VALIDATION_ERROR', `a ${category.kind} category with this name exists`);
+    }
+    const byId = new Map(all.map((c) => [c.id, c]));
+    let parentId = category.parentId;
+    while (parentId !== null) {
+      if (parentId === category.id) {
+        throw new StoreError('VALIDATION_ERROR', 'a category cannot be inside itself');
+      }
+      const parent = byId.get(parentId);
+      if (!parent) throw new StoreError('NOT_FOUND', `parent category ${parentId} not found`);
+      if (parent.kind !== category.kind) {
+        throw new StoreError('VALIDATION_ERROR', 'a parent category must be of the same kind');
+      }
+      parentId = parent.parentId;
+    }
+  }
+
+  private touched(category: Category): Category {
+    return {
+      ...category,
+      version: category.version + 1,
+      updatedAt: this.ctx.now(),
+      deviceId: this.ctx.deviceId,
+      schemaVersion: RECORD_SCHEMA_VERSION,
+    };
+  }
+
+  private write(
+    id: Uuid,
+    expectedVersion: number,
+    change: (c: Category) => Category,
+  ): Promise<Category> {
+    return this.store.transaction(async (tx) => {
+      const all = await this.live(tx);
+      const changed = this.touched(change(await this.existing(tx, id)));
+      this.checkRules(changed, all);
+      await tx.put('categories', changed, expectedVersion);
+      return changed;
+    });
+  }
+}
+
+function nextPosition(all: readonly Category[], kind: CategoryKind): number {
+  return all.filter((c) => c.kind === kind).reduce((max, c) => Math.max(max, c.sortOrder + 1), 0);
+}

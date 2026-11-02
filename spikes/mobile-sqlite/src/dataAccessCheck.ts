@@ -3,7 +3,11 @@
 import { uuidV7Generator } from '@expense-planner/data-access';
 import { openSqliteStore } from '@expense-planner/data-access/sqlite';
 import { openExpoSqliteDriver } from '@expense-planner/data-access/sqlite/expo';
-import { runConformance, type ConformanceResult } from '@expense-planner/data-access/testing';
+import {
+  runConformance,
+  writeSqliteV1Records,
+  type ConformanceResult,
+} from '@expense-planner/data-access/testing';
 import * as Crypto from 'expo-crypto';
 import { loadOrCreateKey } from './sqliteSpike.ts';
 
@@ -29,6 +33,8 @@ export async function runDataAccessCheck(): Promise<DataAccessReport> {
   const results = await runConformance(
     async (name) => openSqliteStore(await openExpoSqliteDriver(`${name}.db`, key)),
     prefix,
+    async (name, records) =>
+      writeSqliteV1Records(await openExpoSqliteDriver(`${name}.db`, key), records),
   );
   const existing = `${prefix}-0.db`;
   return {

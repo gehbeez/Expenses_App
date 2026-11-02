@@ -8,7 +8,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 - [x] **EP-001** (P0, R1) Initialize pnpm/Turborepo TypeScript workspace. Dependencies: none. **Done when:** Monorepo installs, lint/typecheck/test commands run in CI. **Status:** Done (CI passed on GitHub, run 41496490179).
 - [ ] **EP-002** (P0, R1) Set up shared domain and Zod contracts. Dependencies: EP-001. **Done when:** Pure domain package compiles independently of UI and cloud SDKs.
 - [x] **EP-003** (P0, R1) Define ADRs and resolve financial policy blockers. Dependencies: EP-001. **Done when:** ADR-001 to ADR-008 accepted and filed in docs/adr; decision log covers balances, debt, FX, sync conflicts and privacy. **Status:** Done (ADR-001 to ADR-008 accepted 2026-10-25; see DECISIONS.md).
-- [ ] **EP-003a** (P0, R1) Technical spikes: SQLite encryption, IndexedDB persistence/eviction in browser matrix, domain package in Hermes/Node/browser/Deno, Arabic numeral and RTL amount rendering. Dependencies: EP-001. **Done when:** Written go/no-go per item; failures reopen ADR-008 or the web launch decision.
+- [ ] **EP-003a** (P0, R1) Technical spikes: SQLite encryption, IndexedDB persistence/eviction in browser matrix, domain package in Hermes/Node/browser/Deno, Arabic numeral and RTL amount rendering. Dependencies: EP-001. **Done when:** Written go/no-go per item; failures reopen ADR-008 or the web launch decision. **Status:** In progress (plan approved 2026-11-02: docs/spikes/EP-003a-plan.md).
 
 ## Design
 

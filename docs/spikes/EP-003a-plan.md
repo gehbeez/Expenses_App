@@ -1,6 +1,6 @@
 # EP-003a plan: technical spikes (P0, R1)
 
-- Status: Plan proposed 2026-11-02; awaiting product-owner approval. No spike code written yet.
+- Status: Plan approved by the product owner 2026-11-02 (A: proposed default, recorded as ADR-010; C: iOS not tested).
 - Done when: written go/no-go per item; failures reopen ADR-008 or the web launch decision.
 - Branch: `feat/ep-003a-spikes`, one commit per spike, merged through a PR.
 - Sources: blueprint Part III §29 (binding stack), §28 handoff checklist, open decisions list; ADR-001, ADR-008, ADR-009. The Technical Specification v1.1 is not yet in `docs/`.
@@ -11,7 +11,7 @@ Spike code is throwaway and lives under `spikes/`; nothing in `packages/` or `ap
 
 | Path                      | Purpose                                                                                                                     |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `spikes/portable-core/`   | Pure TypeScript sample (BigInt minor units, `Intl` number/date formatting, UUID, time zones) and a deterministic probe script |
+| `spikes/portable-core/`   | Pure TypeScript sample (ADR-001 safe-integer minor units with checked arithmetic and half-away-from-zero rounding, `Intl` number/date formatting, UUID, time zones) and a deterministic probe script |
 | `spikes/web-storage/`     | Dexie/IndexedDB test page, minimal Node `http` static server, Playwright tests                                               |
 | `spikes/mobile-sqlite/`   | Minimal Expo development build: encrypted SQLite, Hermes probe screen, AR/EN amount screen                                  |
 | `docs/spikes/EP-003a.md`  | Go/no-go report: pass/fail per platform, evidence, screenshots, recommendations                                             |
@@ -26,7 +26,7 @@ No migrations; no changes to `packages/config` or any ADR.
    NO-GO: ADR-008 fallback (OS file protection plus app lock); report for a decision on reopening ADR-008.
 2. **IndexedDB persistence and eviction (web).** Dexie. Check `navigator.storage.persist()` / `persisted()` / `estimate()`, survival across reload and browser restart, aborted-transaction rollback, 10,000-row write/read, private-window behavior. Safari's 7-day script-writable storage cap is documented from WebKit policy plus a manual device checklist.
    GO if every supported browser keeps data or fails detectably with a warning (export reminders as mitigation). NO-GO reopens web in R1.
-3. **Domain package across runtimes.** One probe suite on Node 22, Chromium, Firefox, WebKit, Deno and Hermes (Android): BigInt arithmetic, `Intl.NumberFormat` (`ar-SA`, `en`; `arab` and `latn` digits), `Intl.DateTimeFormat` with `Asia/Riyadh`, `crypto.randomUUID`, `TextEncoder`, `structuredClone`.
+3. **Domain package across runtimes.** One probe suite on Node 22, Chromium, Firefox, WebKit, Deno and Hermes (Android): ADR-001 checked safe-integer arithmetic and half-away-from-zero rounding (BigInt support recorded for information only), `Intl.NumberFormat` (`ar-SA`, `en`; `arab` and `latn` digits), `Intl.DateTimeFormat` with `Asia/Riyadh`, `crypto.randomUUID`, `TextEncoder`, `structuredClone`.
    GO if outputs are identical, or gaps are covered by a small pinned polyfill (for example `expo-crypto` if Hermes lacks `randomUUID`).
 4. **Arabic numerals and RTL amounts.** Positive, negative, zero, large and fractional amounts in SAR and USD inside RTL and LTR containers, on web (Playwright text assertions and screenshots) and Android (screenshots).
    GO if sign, digits and currency order are correct in both directions. Engine differences in `Intl` output decide whether we need our own formatter.
@@ -75,7 +75,7 @@ Nothing is installed inside the repository. Undo: `rm -rf ~/Android ~/.android` 
 
 ## Open questions for the product owner
 
-- **A. Browser support matrix** (open in the blueprint, not covered by an ADR). Proposed default: latest two versions of Chrome, Edge, Firefox and Safari (macOS), plus iOS Safari and Android Chrome; private mode may show a warning. To be recorded in an ADR once confirmed.
+- **A. Browser support matrix:** decided, proposed default; see ADR-010.
 - **B. Mobile device route:** decided, Android emulator (see above).
-- **C. iOS:** Mac or iPhone available, or accept iOS as not tested for the R1 spikes?
+- **C. iOS:** decided, not tested for the EP-003a spikes.
 - **D. Arabic digits default:** Arabic-Indic (٠١٢٣) or Western (0123). The spike shows both; needed before EP-004.

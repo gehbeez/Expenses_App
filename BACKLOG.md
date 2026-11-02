@@ -21,7 +21,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 ## Finance
 
 - [x] **EP-006** (P0, R1) Implement currency-safe ledger and wallet posting engine. Dependencies: EP-002,EP-003. **Done when:** Unit tests verify income, expense, transfers, reversals and idempotency. **Status:** Done (PR #4 merged 2026-11-02).
-- [ ] **EP-007** (P0, R1) Create wallet and category repositories with migrations including localized AR/EN default category seed. Dependencies: EP-005,EP-006. **Done when:** Wallet/category CRUD persists and migrations preserve data. **Status:** In progress (plan approved 2026-11-03).
+- [ ] **EP-007** (P0, R1) Create wallet and category repositories with migrations including localized AR/EN default category seed. Dependencies: EP-005,EP-006. **Done when:** Wallet/category CRUD persists and migrations preserve data. **Status:** In review (repositories, v1 -> v2 migrations and AR/EN default categories; conformance 16/16 on SQLite/Node, Chromium, Firefox, WebKit and Android).
 
 ## Screens
 

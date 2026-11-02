@@ -6,7 +6,7 @@ EP-003a,Foundation,P0,R1,"Technical spikes: SQLite encryption, IndexedDB persist
 EP-004,Design,P0,R1,"Implement design tokens, navigation and bilingual RTL/LTR",EP-001,Arabic and English layouts work on mobile and web,Not started
 EP-005,Storage,P0,R1,Implement local SQLite mobile and IndexedDB web adapters,"EP-002,EP-003,EP-003a",CRUD works offline on mobile and web; web adapter requests persistent storage and shows export reminders,Done
 EP-006,Finance,P0,R1,Implement currency-safe ledger and wallet posting engine,"EP-002,EP-003","Unit tests verify income, expense, transfers, reversals and idempotency",Done
-EP-007,Finance,P0,R1,Create wallet and category repositories with migrations including localized AR/EN default category seed,"EP-005,EP-006",Wallet/category CRUD persists and migrations preserve data,In progress
+EP-007,Finance,P0,R1,Create wallet and category repositories with migrations including localized AR/EN default category seed,"EP-005,EP-006",Wallet/category CRUD persists and migrations preserve data,In review
 EP-008,Screens,P0,R1,S01 onboarding and local profile,"EP-004,EP-005",Local-only onboarding requires no network or login,Not started
 EP-009,Screens,P0,R1,S06-S07 wallet list and wallet detail with balance adjustment and opening-balance change flow,"EP-004,EP-007",Balances reconcile to posted ledger entries,Not started
 EP-010,Screens,P0,R1,S04-S05 transaction editor and details,"EP-006,EP-009",AT-01 and AT-02 pass offline,Not started

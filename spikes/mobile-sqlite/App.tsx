@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { runProbes, type ProbeReport } from 'spike-portable-core';
 import { keyRows } from './src/amounts.ts';
+import { runDataAccessCheck } from './src/dataAccessCheck.ts';
 import { runSqliteSpike, type SqliteReport } from './src/sqliteSpike.ts';
 
 declare const HermesInternal: { getRuntimeProperties?: () => Record<string, string> } | undefined;
@@ -24,6 +25,10 @@ export default function App() {
       .then((report) => {
         console.log(`EP003A_SQLITE ${JSON.stringify(report)}`);
         setSqlite(report);
+        return runDataAccessCheck();
+      })
+      .then((report) => {
+        console.log(`EP005_DATA_ACCESS ${JSON.stringify(report)}`);
       })
       .catch((error: unknown) => {
         const message = error instanceof Error ? error.message : String(error);

@@ -1,0 +1,19 @@
+{
+  "results": [
+    { "name": "records: put, get and list in stable id order with paging", "ok": true },
+    { "name": "records: version checks reject stale and duplicate writes", "ok": true },
+    { "name": "records: tombstones hide records from lists but keep them", "ok": true },
+    { "name": "records: invalid data is rejected before anything is written", "ok": true },
+    { "name": "transactions: a failure part-way writes nothing", "ok": true },
+    { "name": "ledger entries: append-only, ordered, duplicates rejected", "ok": true },
+    {
+      "name": "ledger: AT-01 survives reopening, and a retry after reopening posts nothing",
+      "ok": true
+    },
+    { "name": "ledger: a stale copy (another tab) is reloaded before committing", "ok": true },
+    { "name": "ledger: rejected commands write nothing", "ok": true }
+  ],
+  "wrongKeyRejected": "Error code 26: file is not a database",
+  "noKeyRejected": "Error code 26: file is not a database",
+  "uuidSample": "01a19e12-1b04-7b0d-a5d3-a5f24d7a9fd9"
+}

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ar">
+  <head>
+    <meta charset="utf-8" />
+    <title>EP-003a RTL amounts spike</title>
+    <style>
+      body {
+        font:
+          18px/1.6 system-ui,
+          sans-serif;
+        margin: 16px;
+      }
+      .row {
+        border-bottom: 1px solid #ddd;
+        padding: 2px 4px;
+      }
+      .amount {
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">loading…</div>
+    <script type="module">
+      import * as spike from '/dist/render.js';
+      window.spike = spike;
+      document.body.dataset.ready = 'yes';
+    </script>
+  </body>
+</html>

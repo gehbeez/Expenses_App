@@ -32,6 +32,7 @@ class SpikeDb extends Dexie {
 
 const open = new Map<string, SpikeDb>();
 const versionChanges = new Map<string, number>();
+const closeEvents = new Map<string, number>();
 
 function db(name: string, version: 1 | 2 = 1): SpikeDb {
   const key = `${name}@${version}`;
@@ -41,6 +42,9 @@ function db(name: string, version: 1 | 2 = 1): SpikeDb {
     // Dexie closes the connection on versionchange so another tab can upgrade.
     instance.on('versionchange', () => {
       versionChanges.set(name, (versionChanges.get(name) ?? 0) + 1);
+    });
+    instance.on('close', () => {
+      closeEvents.set(name, (closeEvents.get(name) ?? 0) + 1);
     });
     open.set(key, instance);
   }
@@ -204,6 +208,11 @@ export async function openVersion(
 
 export function versionChangeCount(name: string): number {
   return versionChanges.get(name) ?? 0;
+}
+
+/** Dexie 'close' events: the connection was closed by the browser, not by the app. */
+export function closeEventCount(name: string): number {
+  return closeEvents.get(name) ?? 0;
 }
 
 export function isOpen(name: string, version: 1 | 2 = 1): boolean {

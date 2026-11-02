@@ -89,21 +89,50 @@ test('a retried put with the same key leaves one row', async ({ context }) => {
   expect(put.after).toBe(put.before + 1);
 });
 
-test('a schema upgrade in a second tab closes the old connection', async ({ context }) => {
+test('a schema upgrade in a second tab closes the old connection', async ({ browser }) => {
+  // A persistent profile, like a real browser: Playwright's temporary WebKit profile gives
+  // each page its own IndexedDB, so tabs there never share data.
+  const profile = mkdtempSync(join(tmpdir(), 'ep003a-upgrade-'));
+  const context = await browser.browserType().launchPersistentContext(profile);
+  await serve(context);
   const tabA = await openPage(context);
   await tabA.evaluate(() => window.spike.writeRows('upgrade', 50));
   const v1 = await tabA.evaluate(() => window.spike.openVersion('upgrade', 1));
   expect(v1.verno).toBe(1);
+  const tabABefore = await tabA.evaluate(() => window.spike.isOpen('upgrade', 1));
 
   const tabB = await openPage(context);
   const v2 = await tabB.evaluate(() => window.spike.openVersion('upgrade', 2));
-  const tabAState = await tabA.evaluate(() => ({
-    versionChanges: window.spike.versionChangeCount('upgrade'),
-    stillOpen: window.spike.isOpen('upgrade', 1),
-  }));
+  // The versionchange event reaches the other tab asynchronously.
+  const readTabA = () =>
+    tabA.evaluate(() => ({
+      versionChanges: window.spike.versionChangeCount('upgrade'),
+      stillOpen: window.spike.isOpen('upgrade', 1),
+      closeEvents: window.spike.closeEventCount('upgrade'),
+    }));
+  const waitStarted = Date.now();
+  await expect
+    .poll(
+      async () => {
+        const state = await readTabA();
+        return state.versionChanges + state.closeEvents > 0;
+      },
+      { timeout: 5_000 },
+    )
+    .toBe(true)
+    .catch(() => undefined);
+  const tabAState = {
+    openBeforeUpgrade: tabABefore,
+    ...(await readTabA()),
+    waitedMs: Date.now() - waitStarted,
+  };
   results['upgrade'] = { v1, v2, tabA: tabAState };
+  await context.close();
+  rmSync(profile, { recursive: true, force: true });
   expect(v2).toEqual({ verno: 2, count: 50, withCurrency: 50 });
-  expect(tabAState.versionChanges).toBe(1);
+  // Chromium and Firefox fire versionchange; WebKit closes the connection and Dexie fires
+  // 'close' instead. Either way the old tab is disconnected and can tell the user to reload.
+  expect(tabAState.versionChanges + tabAState.closeEvents).toBeGreaterThan(0);
   expect(tabAState.stillOpen).toBe(false);
 });
 

@@ -10,8 +10,8 @@
     "secureContext": true
   },
   "bulk": {
-    "writeMs": 1041,
-    "readMs": 213,
+    "writeMs": 1103,
+    "readMs": 205,
     "count": 10000
   },
   "abort": {
@@ -36,8 +36,11 @@
       "withCurrency": 50
     },
     "tabA": {
+      "openBeforeUpgrade": true,
       "versionChanges": 1,
-      "stillOpen": false
+      "stillOpen": false,
+      "closeEvents": 1,
+      "waitedMs": 12
     }
   },
   "restart": {

@@ -32,6 +32,9 @@ export function wallet(n: number, currency: CurrencyCode, archived = false): Wal
     deviceId: DEVICE,
     name: `Wallet ${n}`,
     currency,
+    type: 'cash',
+    icon: null,
+    sortOrder: n,
     archivedAt: archived ? ISSUED_AT : null,
   };
 }

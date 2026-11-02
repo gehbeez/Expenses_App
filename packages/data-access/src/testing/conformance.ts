@@ -37,6 +37,9 @@ function wallet(n: number, name = `Wallet ${n}`): Wallet {
     deviceId: DEVICE,
     name,
     currency: 'SAR',
+    type: 'cash',
+    icon: null,
+    sortOrder: n,
     archivedAt: null,
   };
 }

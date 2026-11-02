@@ -23,6 +23,7 @@ All eight accepted as written in docs/adr/: ADR-001, ADR-002, ADR-003, ADR-004, 
 - Default categories: the 16 expense and 5 income categories listed in the EP-007 plan, with English and Arabic labels; "Fees & charges" is the ADR-003 fee category. No refunds category while the refund workflow is open.
 - A wallet can be deleted only when it has no transactions or transfers (its own OPENING and ADJUSTMENT entries do not count); otherwise it can only be archived.
 - Deleting is never physical: the wallet is tombstoned, hidden, and its balance is excluded from all totals. Its ledger entries stay, as they are immutable.
+- A deleted wallet can be restored: it becomes visible again at the end of the list, its balance counts in totals again, and it accepts postings unless it was archived. Voided transactions still count as use, so such a wallet can only be archived.
 - Built-in categories store a seed key and show the label for the current language until the user renames them.
 
 ## Open items still needing outside input

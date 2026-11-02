@@ -33,7 +33,7 @@ export interface WalletChanges {
 /**
  * Wallets (S06/S07, FR-001). Creating a wallet posts its OPENING entry in the same
  * transaction. Deleting is a tombstone, allowed only without transactions or transfers,
- * and removes the wallet from totals (DECISIONS.md, EP-007).
+ * and removes the wallet from totals; a deleted wallet can be restored (DECISIONS.md, EP-007).
  */
 export class WalletRepository {
   constructor(
@@ -164,6 +164,40 @@ export class WalletRepository {
         expectedVersion,
       );
       await bumpLedgerRevision(tx);
+    });
+  }
+
+  /** Deleted wallets, newest deletion first, for a restore screen (EP-009). */
+  async listDeleted(): Promise<Wallet[]> {
+    const all = await this.store.transaction((tx) => readAll(tx, 'wallets', this.ctx.ownerId));
+    return all
+      .filter((w) => w.deletedAt !== null)
+      .sort((a, b) => ((a.deletedAt ?? '') < (b.deletedAt ?? '') ? 1 : -1));
+  }
+
+  /**
+   * Undoes a delete (product owner, 2026-11-03): the wallet is visible again at the end
+   * of the list, its balance counts in totals again, and it accepts postings unless it
+   * was archived before being deleted.
+   */
+  restore(id: Uuid, expectedVersion: number): Promise<Wallet> {
+    return this.store.transaction(async (tx) => {
+      const wallet = await tx.get('wallets', id);
+      if (!wallet) throw new StoreError('NOT_FOUND', `wallet ${id} not found`);
+      if (wallet.deletedAt === null) {
+        throw new StoreError('VALIDATION_ERROR', 'this wallet is not deleted');
+      }
+      const visible = (await readAll(tx, 'wallets', this.ctx.ownerId)).filter(
+        (w) => w.deletedAt === null,
+      );
+      const restored = this.touched({
+        ...wallet,
+        deletedAt: null,
+        sortOrder: visible.reduce((max, w) => Math.max(max, w.sortOrder + 1), 0),
+      });
+      await tx.put('wallets', restored, expectedVersion);
+      await bumpLedgerRevision(tx);
+      return restored;
     });
   }
 

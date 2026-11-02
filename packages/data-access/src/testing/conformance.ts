@@ -390,7 +390,7 @@ const CASES: [string, Case][] = [
     },
   ],
   [
-    'wallets: delete only without transactions; deleted wallets leave lists and totals',
+    'wallets: delete only without transactions; deleted wallets leave lists and totals; restore undoes it',
     async (open, db) => {
       const store = await open(db);
       const { wallets, ledger } = repos(store, 0x3000);
@@ -426,6 +426,37 @@ const CASES: [string, Case][] = [
         after.state.entries.some((e) => e.walletId === spare.id),
         "the deleted wallet's ledger entries were removed",
       );
+      const deleted = await wallets.listDeleted();
+      assert(
+        deleted.length === 1 && deleted[0]?.id === spare.id,
+        'deleted wallet not listed for restore',
+      );
+      await rejectsAny(() => wallets.restore(used.id, 0), 'VALIDATION_ERROR');
+      await rejectsAny(() => wallets.restore(spare.id, 0), 'VERSION_CONFLICT');
+      const restored = await wallets.restore(spare.id, 1);
+      assert(
+        restored.deletedAt === null && restored.version === 2,
+        'restore did not clear the tombstone',
+      );
+      assert(restored.sortOrder === 1, `restored wallet should be last, got ${restored.sortOrder}`);
+      assert((await wallets.list()).length === 2, 'restored wallet not listed');
+      assert((await wallets.listDeleted()).length === 0, 'restored wallet still listed as deleted');
+      const back = await ledger.load();
+      const totalBack = walletTotals(back.state.wallets.values(), back.state.entries).get('SAR');
+      assert(totalBack === 11000, `total after restore is ${String(totalBack)}, expected 11000`);
+      const income = command('transaction.record', {
+        transactionId: uuid(0xc02),
+        kind: 'income',
+        walletId: spare.id,
+        categoryId: null,
+        amountMinor: 300,
+        note: null,
+        affectsBalance: true,
+        inReports: true,
+        ...WHEN,
+      });
+      const posted = await ledger.apply(back, income);
+      assert(posted.status === 'committed', 'a restored wallet does not accept postings');
       await store.close();
     },
   ],

@@ -1,0 +1,215 @@
+{
+  "runtime": "node 22.22.1",
+  "results": [
+    {
+      "id": "money.add.max-safe",
+      "kind": "invariant",
+      "value": "9007199254740991",
+      "expected": "9007199254740991",
+      "ok": true
+    },
+    {
+      "id": "money.add.overflow",
+      "kind": "invariant",
+      "value": "RangeError",
+      "expected": "RangeError",
+      "ok": true
+    },
+    {
+      "id": "money.add.unsafe-input",
+      "kind": "invariant",
+      "value": "RangeError",
+      "expected": "RangeError",
+      "ok": true
+    },
+    {
+      "id": "money.round.half-away",
+      "kind": "invariant",
+      "value": "3,-3,4,-4,1,-1,0",
+      "expected": "3,-3,4,-4,1,-1,0",
+      "ok": true
+    },
+    {
+      "id": "money.rate.positive",
+      "kind": "invariant",
+      "value": "3754",
+      "expected": "3754",
+      "ok": true
+    },
+    {
+      "id": "money.rate.negative",
+      "kind": "invariant",
+      "value": "-3754",
+      "expected": "-3754",
+      "ok": true
+    },
+    {
+      "id": "money.rate.long-scale",
+      "kind": "invariant",
+      "value": "100000",
+      "expected": "100000",
+      "ok": true
+    },
+    {
+      "id": "tz.riyadh.date-boundary",
+      "kind": "invariant",
+      "value": "2026-04-01",
+      "expected": "2026-04-01",
+      "ok": true
+    },
+    {
+      "id": "tz.utc.date-boundary",
+      "kind": "invariant",
+      "value": "2026-03-31",
+      "expected": "2026-03-31",
+      "ok": true
+    },
+    {
+      "id": "date.iso-parse",
+      "kind": "invariant",
+      "value": "1774992600000",
+      "expected": "1774992600000",
+      "ok": true
+    },
+    {
+      "id": "intl.plural.ar",
+      "kind": "invariant",
+      "value": "zero,one,two,few,many,other",
+      "expected": "zero,one,two,few,many,other",
+      "ok": true
+    },
+    {
+      "id": "intl.number.en-grouping",
+      "kind": "invariant",
+      "value": "1,234,567.50",
+      "expected": "1,234,567.50",
+      "ok": true
+    },
+    {
+      "id": "text.utf8.arabic",
+      "kind": "invariant",
+      "value": "8",
+      "expected": "8",
+      "ok": true
+    },
+    {
+      "id": "crypto.randomUUID",
+      "kind": "invariant",
+      "value": "ok",
+      "expected": "ok",
+      "ok": true
+    },
+    {
+      "id": "crypto.getRandomValues",
+      "kind": "invariant",
+      "value": "ok",
+      "expected": "ok",
+      "ok": true
+    },
+    {
+      "id": "structuredClone",
+      "kind": "invariant",
+      "value": "ok",
+      "expected": "ok",
+      "ok": true
+    },
+    {
+      "id": "es2022.builtins",
+      "kind": "invariant",
+      "value": "ok",
+      "expected": "ok",
+      "ok": true
+    },
+    {
+      "id": "bigint",
+      "kind": "info",
+      "value": "18446744073709551616",
+      "ok": true
+    },
+    {
+      "id": "intl.currency.en.SAR",
+      "kind": "info",
+      "value": "SAR\\u00A01,234.50",
+      "ok": true
+    },
+    {
+      "id": "intl.currency.en.SAR.negative",
+      "kind": "info",
+      "value": "-SAR\\u00A01,234.50",
+      "ok": true
+    },
+    {
+      "id": "intl.currency.ar-SA.SAR",
+      "kind": "info",
+      "value": "\\u200F١٬٢٣٤٫٥٠\\u00A0ر.س.\\u200F",
+      "ok": true
+    },
+    {
+      "id": "intl.currency.ar-SA.SAR.negative",
+      "kind": "info",
+      "value": "\\u061C-\\u200F١٬٢٣٤٫٥٠\\u00A0ر.س.\\u200F",
+      "ok": true
+    },
+    {
+      "id": "intl.currency.ar-SA-latn.SAR",
+      "kind": "info",
+      "value": "\\u200F1,234.50\\u00A0ر.س.\\u200F",
+      "ok": true
+    },
+    {
+      "id": "intl.currency.ar-SA-arab.SAR",
+      "kind": "info",
+      "value": "\\u200F١٬٢٣٤٫٥٠\\u00A0ر.س.\\u200F",
+      "ok": true
+    },
+    {
+      "id": "intl.currency.ar-SA.KWD",
+      "kind": "info",
+      "value": "\\u200F١٫٢٣٤\\u00A0د.ك.\\u200F",
+      "ok": true
+    },
+    {
+      "id": "intl.currency.ar-SA.JPY",
+      "kind": "info",
+      "value": "\\u200F١٬٢٣٤\\u00A0JP¥",
+      "ok": true
+    },
+    {
+      "id": "intl.number.ar-SA.numberingSystem",
+      "kind": "info",
+      "value": "arab",
+      "ok": true
+    },
+    {
+      "id": "intl.date.ar-SA.calendar",
+      "kind": "info",
+      "value": "gregory",
+      "ok": true
+    },
+    {
+      "id": "intl.date.ar-SA.format",
+      "kind": "info",
+      "value": "١ أبريل ٢٠٢٦",
+      "ok": true
+    },
+    {
+      "id": "intl.date.ar-SA-gregory.format",
+      "kind": "info",
+      "value": "١ أبريل ٢٠٢٦",
+      "ok": true
+    },
+    {
+      "id": "intl.supportedValuesOf",
+      "kind": "info",
+      "value": "ok",
+      "ok": true
+    },
+    {
+      "id": "float.trap",
+      "kind": "info",
+      "value": "0.30000000000000004",
+      "ok": true
+    }
+  ],
+  "invariantFailures": 0
+}

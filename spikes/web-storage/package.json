@@ -1,0 +1,22 @@
+{
+  "name": "spike-web-storage",
+  "version": "0.0.0",
+  "private": true,
+  "description": "EP-003a spike: IndexedDB (Dexie) persistence, transactions and upgrades in Playwright browsers. Throwaway.",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test:browsers": "playwright test"
+  },
+  "dependencies": {
+    "dexie": "4.4.6"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1",
+    "@types/node": "26.6.5",
+    "eslint": "10.13.0",
+    "typescript": "6.0.3"
+  }
+}

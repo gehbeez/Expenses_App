@@ -1,6 +1,7 @@
 # EP-003a plan: technical spikes (P0, R1)
 
 - Status: Plan approved by the product owner 2026-11-02 (A: proposed default, recorded as ADR-010; C: iOS not tested).
+- Outcome: see [EP-003a.md](EP-003a.md).
 - Done when: written go/no-go per item; failures reopen ADR-008 or the web launch decision.
 - Branch: `feat/ep-003a-spikes`, one commit per spike, merged through a PR.
 - Sources: blueprint Part III §29 (binding stack), §28 handoff checklist, open decisions list; ADR-001, ADR-008, ADR-009. The Technical Specification v1.1 is not yet in `docs/`.

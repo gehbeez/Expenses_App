@@ -52,4 +52,26 @@ CREATE TABLE processed_commands (
 CREATE TABLE meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
 `,
   },
+  {
+    // EP-007: wallets gain type, icon and sortOrder; categories gain color, sortOrder and
+    // seedKey. Existing rows keep their data; sortOrder follows creation (id) order.
+    version: 2,
+    sql: `
+UPDATE wallets SET data = json_set(data,
+  '$.type', 'other',
+  '$.icon', json('null'),
+  '$.sortOrder', (SELECT count(*) FROM wallets w2 WHERE w2.owner_id = wallets.owner_id AND w2.id < wallets.id),
+  '$.schemaVersion', 2)
+WHERE json_extract(data, '$.schemaVersion') = 1;
+UPDATE categories SET data = json_set(data,
+  '$.color', json('null'),
+  '$.seedKey', json('null'),
+  '$.sortOrder', (SELECT count(*) FROM categories c2
+    WHERE c2.owner_id = categories.owner_id
+      AND json_extract(c2.data, '$.kind') = json_extract(categories.data, '$.kind')
+      AND c2.id < categories.id),
+  '$.schemaVersion', 2)
+WHERE json_extract(data, '$.schemaVersion') = 1;
+`,
+  },
 ];

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { activeEntries, applyLedgerCommand, emptyLedger, walletBalance } from '../src/index.ts';
+import {
+  activeEntries,
+  applyLedgerCommand,
+  emptyLedger,
+  walletBalance,
+  walletTotals,
+} from '../src/index.ts';
 import {
   WHEN,
   command,
@@ -55,6 +61,24 @@ describe('opening and adjustments (ADR-002)', () => {
     ]);
     expect(balance(down.state, A)).toBe(17550);
     expect(ok(down.state, adjust(17550), ids).outcome.entries).toEqual([]);
+  });
+});
+
+describe('wallet totals (DECISIONS.md, EP-007)', () => {
+  it('sum per currency, count archived wallets and leave out deleted ones', () => {
+    const { state } = start();
+    const wallets = [...state.wallets.values()];
+    expect(Object.fromEntries(walletTotals(wallets, state.entries))).toEqual({
+      SAR: 20000,
+      USD: 50000,
+    });
+    const deletedA = wallets.map((w) =>
+      w.id === uuid(A) ? { ...w, deletedAt: '2026-11-03T09:00:00.000Z' } : w,
+    );
+    expect(Object.fromEntries(walletTotals(deletedA, state.entries))).toEqual({
+      SAR: 0,
+      USD: 50000,
+    });
   });
 });
 

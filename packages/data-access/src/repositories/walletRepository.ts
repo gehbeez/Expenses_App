@@ -1,0 +1,231 @@
+import type {
+  CurrencyCode,
+  IanaTimeZone,
+  LocalDate,
+  UtcTimestamp,
+  Uuid,
+  Wallet,
+  WalletType,
+} from '@expense-planner/contracts';
+import { bumpLedgerRevision, type LedgerStore } from '../ledgerStore.ts';
+import { StoreError, readAll, type LocalStore, type StoreTx } from '../store.ts';
+import { RECORD_SCHEMA_VERSION, bySortOrder, type RepositoryContext } from './context.ts';
+
+export interface NewWallet {
+  name: string;
+  currency: CurrencyCode;
+  type: WalletType;
+  icon: string | null;
+  /** Signed opening balance in minor units; posted as the OPENING entry (ADR-002). */
+  openingMinor: number;
+  occurredAt: UtcTimestamp;
+  occurredTz: IanaTimeZone;
+  occurredLocalDate: LocalDate;
+}
+
+/** Editable fields. The currency is fixed once the wallet exists (S07). */
+export interface WalletChanges {
+  name?: string;
+  type?: WalletType;
+  icon?: string | null;
+}
+
+/**
+ * Wallets (S06/S07, FR-001). Creating a wallet posts its OPENING entry in the same
+ * transaction. Deleting is a tombstone, allowed only without transactions or transfers,
+ * and removes the wallet from totals; a deleted wallet can be restored (DECISIONS.md, EP-007).
+ */
+export class WalletRepository {
+  constructor(
+    private readonly store: LocalStore,
+    private readonly ledger: LedgerStore,
+    private readonly ctx: RepositoryContext,
+  ) {}
+
+  /** Visible wallets in list order; deleted wallets are never listed. */
+  async list(options: { includeArchived?: boolean } = {}): Promise<Wallet[]> {
+    const all = await this.store.transaction((tx) => readAll(tx, 'wallets', this.ctx.ownerId));
+    return all
+      .filter((w) => w.deletedAt === null && (options.includeArchived || w.archivedAt === null))
+      .sort(bySortOrder);
+  }
+
+  /** A wallet by id, or null if it does not exist or was deleted. */
+  async get(id: Uuid): Promise<Wallet | null> {
+    const wallet = await this.store.transaction((tx) => tx.get('wallets', id));
+    return wallet && wallet.deletedAt === null ? wallet : null;
+  }
+
+  async create(input: NewWallet, idempotencyKey: Uuid = this.ctx.ids.newId()): Promise<Wallet> {
+    const now = this.ctx.now();
+    const all = await this.store.transaction((tx) => readAll(tx, 'wallets', this.ctx.ownerId));
+    const wallet: Wallet = {
+      id: this.ctx.ids.newId(),
+      ownerId: this.ctx.ownerId,
+      createdAt: now,
+      updatedAt: now,
+      schemaVersion: RECORD_SCHEMA_VERSION,
+      version: 0,
+      deletedAt: null,
+      deviceId: this.ctx.deviceId,
+      name: input.name.trim(),
+      currency: input.currency,
+      type: input.type,
+      icon: input.icon,
+      sortOrder: all.reduce((max, w) => Math.max(max, w.sortOrder + 1), 0),
+      archivedAt: null,
+    };
+    const result = await this.ledger.apply(
+      await this.ledger.load(),
+      {
+        type: 'wallet.postOpening',
+        idempotencyKey,
+        actorId: this.ctx.ownerId,
+        deviceId: this.ctx.deviceId,
+        issuedAt: now,
+        payload: {
+          walletId: wallet.id,
+          amountMinor: input.openingMinor,
+          occurredAt: input.occurredAt,
+          occurredTz: input.occurredTz,
+          occurredLocalDate: input.occurredLocalDate,
+        },
+      },
+      { newWallet: wallet },
+    );
+    if (!result.result.outcome.ok) {
+      throw new StoreError(result.result.outcome.code, result.result.outcome.message);
+    }
+    return wallet;
+  }
+
+  update(id: Uuid, changes: WalletChanges, expectedVersion: number): Promise<Wallet> {
+    return this.write(id, expectedVersion, (w) => ({
+      ...w,
+      ...(changes.name === undefined ? {} : { name: changes.name.trim() }),
+      ...(changes.type === undefined ? {} : { type: changes.type }),
+      ...(changes.icon === undefined ? {} : { icon: changes.icon }),
+    }));
+  }
+
+  /** Archived wallets stay in history and totals but take no new postings (S06). */
+  archive(id: Uuid, expectedVersion: number): Promise<Wallet> {
+    return this.write(id, expectedVersion, (w) => ({ ...w, archivedAt: this.ctx.now() }));
+  }
+
+  unarchive(id: Uuid, expectedVersion: number): Promise<Wallet> {
+    return this.write(id, expectedVersion, (w) => ({ ...w, archivedAt: null }));
+  }
+
+  /** Sets the list order. `ids` must name every visible or archived wallet once. */
+  async reorder(ids: readonly Uuid[]): Promise<void> {
+    await this.store.transaction(async (tx) => {
+      const wallets = (await readAll(tx, 'wallets', this.ctx.ownerId)).filter(
+        (w) => w.deletedAt === null,
+      );
+      const known = new Set(wallets.map((w) => w.id));
+      if (
+        ids.length !== known.size ||
+        new Set(ids).size !== ids.length ||
+        !ids.every((i) => known.has(i))
+      ) {
+        throw new StoreError('VALIDATION_ERROR', 'reorder must list every wallet exactly once');
+      }
+      for (const wallet of wallets) {
+        const sortOrder = ids.indexOf(wallet.id);
+        if (sortOrder !== wallet.sortOrder) {
+          await tx.put('wallets', this.touched({ ...wallet, sortOrder }), wallet.version);
+        }
+      }
+    });
+  }
+
+  /**
+   * Tombstones a wallet that has no transactions or transfers. Its OPENING and ADJUSTMENT
+   * entries stay (they are immutable) but the wallet leaves every list and total.
+   */
+  async delete(id: Uuid, expectedVersion: number): Promise<void> {
+    await this.store.transaction(async (tx) => {
+      const wallet = await this.existing(tx, id);
+      const used =
+        (await readAll(tx, 'transactions', this.ctx.ownerId)).some((t) => t.walletId === id) ||
+        (await readAll(tx, 'transfers', this.ctx.ownerId)).some(
+          (t) => t.sourceWalletId === id || t.destinationWalletId === id,
+        );
+      if (used) {
+        throw new StoreError(
+          'VALIDATION_ERROR',
+          'this wallet has transactions or transfers; archive it instead',
+        );
+      }
+      await tx.put(
+        'wallets',
+        this.touched({ ...wallet, deletedAt: this.ctx.now() }),
+        expectedVersion,
+      );
+      await bumpLedgerRevision(tx);
+    });
+  }
+
+  /** Deleted wallets, newest deletion first, for a restore screen (EP-009). */
+  async listDeleted(): Promise<Wallet[]> {
+    const all = await this.store.transaction((tx) => readAll(tx, 'wallets', this.ctx.ownerId));
+    return all
+      .filter((w) => w.deletedAt !== null)
+      .sort((a, b) => ((a.deletedAt ?? '') < (b.deletedAt ?? '') ? 1 : -1));
+  }
+
+  /**
+   * Undoes a delete (product owner, 2026-11-03): the wallet is visible again at the end
+   * of the list, its balance counts in totals again, and it accepts postings unless it
+   * was archived before being deleted.
+   */
+  restore(id: Uuid, expectedVersion: number): Promise<Wallet> {
+    return this.store.transaction(async (tx) => {
+      const wallet = await tx.get('wallets', id);
+      if (!wallet) throw new StoreError('NOT_FOUND', `wallet ${id} not found`);
+      if (wallet.deletedAt === null) {
+        throw new StoreError('VALIDATION_ERROR', 'this wallet is not deleted');
+      }
+      const visible = (await readAll(tx, 'wallets', this.ctx.ownerId)).filter(
+        (w) => w.deletedAt === null,
+      );
+      const restored = this.touched({
+        ...wallet,
+        deletedAt: null,
+        sortOrder: visible.reduce((max, w) => Math.max(max, w.sortOrder + 1), 0),
+      });
+      await tx.put('wallets', restored, expectedVersion);
+      await bumpLedgerRevision(tx);
+      return restored;
+    });
+  }
+
+  private async existing(tx: StoreTx, id: Uuid): Promise<Wallet> {
+    const wallet = await tx.get('wallets', id);
+    if (!wallet || wallet.deletedAt !== null) {
+      throw new StoreError('NOT_FOUND', `wallet ${id} not found`);
+    }
+    return wallet;
+  }
+
+  private touched(wallet: Wallet): Wallet {
+    return {
+      ...wallet,
+      version: wallet.version + 1,
+      updatedAt: this.ctx.now(),
+      deviceId: this.ctx.deviceId,
+      schemaVersion: RECORD_SCHEMA_VERSION,
+    };
+  }
+
+  /** Versioned update of one wallet; the ledger reloads, since archiving changes postings. */
+  private write(id: Uuid, expectedVersion: number, change: (w: Wallet) => Wallet): Promise<Wallet> {
+    return this.store.transaction(async (tx) => {
+      const changed = this.touched(change(await this.existing(tx, id)));
+      await tx.put('wallets', changed, expectedVersion);
+      await bumpLedgerRevision(tx);
+      return changed;
+    });
+  }
+}

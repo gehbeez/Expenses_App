@@ -6,6 +6,7 @@ export * from './errors.ts';
 export * from './entities/profile.ts';
 export * from './entities/wallet.ts';
 export * from './entities/category.ts';
+export * from './entities/defaultCategories.ts';
 export * from './entities/occurrence.ts';
 export * from './entities/transaction.ts';
 export * from './entities/transfer.ts';

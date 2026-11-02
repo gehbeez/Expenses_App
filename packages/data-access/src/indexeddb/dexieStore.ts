@@ -18,6 +18,18 @@ import {
 
 type EntryRow = LedgerEntry & { seq?: number };
 
+/** IndexedDB schema v1 (EP-005); later versions only add upgrade steps. */
+export const INDEXEDDB_SCHEMA_V1 = {
+  profile: 'id, [ownerId+id]',
+  wallets: 'id, [ownerId+id]',
+  categories: 'id, [ownerId+id]',
+  transactions: 'id, [ownerId+id], [ownerId+occurredAt], walletId',
+  transfers: 'id, [ownerId+id], [ownerId+occurredAt]',
+  ledgerEntries: '++seq, &id, [ownerId+seq], walletId, sourceId',
+  commands: 'key',
+  meta: 'key',
+} as const;
+
 /**
  * IndexedDB schema versions, tracked separately from SQLite. Records are stored as
  * validated objects; ledger entries get an auto-increment `seq` for append order.
@@ -34,16 +46,45 @@ class ExpenseDb extends Dexie {
 
   constructor(name: string) {
     super(name);
-    this.version(1).stores({
-      profile: 'id, [ownerId+id]',
-      wallets: 'id, [ownerId+id]',
-      categories: 'id, [ownerId+id]',
-      transactions: 'id, [ownerId+id], [ownerId+occurredAt], walletId',
-      transfers: 'id, [ownerId+id], [ownerId+occurredAt]',
-      ledgerEntries: '++seq, &id, [ownerId+seq], walletId, sourceId',
-      commands: 'key',
-      meta: 'key',
-    });
+    this.version(1).stores(INDEXEDDB_SCHEMA_V1);
+    // EP-007: same fields as SQLite migration 2; modify() visits rows in id order.
+    this.version(2)
+      .stores({})
+      .upgrade((tx) => {
+        const next = new Map<string, number>();
+        const position = (group: string) => {
+          const n = next.get(group) ?? 0;
+          next.set(group, n + 1);
+          return n;
+        };
+        type V1 = Record<string, unknown> & { ownerId: string; schemaVersion: number };
+        return Promise.all([
+          tx
+            .table('wallets')
+            .toCollection()
+            .modify((w: V1) => {
+              if (w.schemaVersion !== 1) return;
+              Object.assign(w, {
+                type: 'other',
+                icon: null,
+                sortOrder: position(`w:${w.ownerId}`),
+                schemaVersion: 2,
+              });
+            }),
+          tx
+            .table('categories')
+            .toCollection()
+            .modify((c: V1 & { kind: string }) => {
+              if (c.schemaVersion !== 1) return;
+              Object.assign(c, {
+                color: null,
+                seedKey: null,
+                sortOrder: position(`c:${c.ownerId}:${c.kind}`),
+                schemaVersion: 2,
+              });
+            }),
+        ]);
+      });
   }
 
   table_<N extends TableName>(name: N): Table<TableRecords[N], string> {
@@ -196,4 +237,17 @@ export async function openDexieStore(
       return Promise.resolve();
     },
   };
+}
+
+/** Test helper: writes v1-era records into a new database at schema v1 (EP-007 migration test). */
+export async function writeIndexedDbV1Records(
+  name: string,
+  records: { wallets: object[]; categories: object[] },
+): Promise<void> {
+  const db = new Dexie(name);
+  db.version(1).stores(INDEXEDDB_SCHEMA_V1);
+  await db.open();
+  await db.table('wallets').bulkAdd(records.wallets);
+  await db.table('categories').bulkAdd(records.categories);
+  db.close();
 }

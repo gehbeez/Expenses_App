@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- EP-007 In review: WalletRepository and CategoryRepository, wallet/category schema v2 (type, icon, color, sortOrder, seedKey) with SQLite and IndexedDB migrations that keep v1 data, 21 built-in categories in English and Arabic, soft wallet delete that leaves totals (`walletTotals`), and wallet restore (`listDeleted`, `restore`).
+- EP-005 Done: PR #5 merged.
 - EP-005 In review: `@expense-planner/data-access` with the LocalStore interface, LedgerStore (atomic, revision-guarded persistence of the EP-006 engine), UUID v7 IDs, SQLite adapter (schema v1, migration runner, immutable ledger entries, SQLCipher expo driver) and IndexedDB adapter (Dexie, persistent-storage request, export reminder policy). Shared conformance suite passes on Node, Chromium, Firefox, WebKit and Android.
 - EP-006 Done: PR #4 merged.
 - EP-006 In review: pure ledger posting engine (`applyLedgerCommand`) with OPENING, ADJUSTMENT, POSTING and REVERSAL entries, two-leg transfers with linked fees, idempotent replay and version checks; ledger command schemas in contracts. Error codes aligned with blueprint §35 (`VALIDATION_ERROR`, `IDEMPOTENCY_REPLAY`, ...).

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { SQLITE_MIGRATIONS, migrate, openSqliteStore } from '../src/sqlite/index.ts';
-import { runConformance } from '../src/testing/index.ts';
+import { runConformance, writeSqliteV1Records } from '../src/testing/index.ts';
 import { nodeSqliteDriver } from './nodeSqliteDriver.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'ep005-sqlite-'));
@@ -15,15 +15,16 @@ describe('SQLite adapter on node:sqlite', () => {
     const results = await runConformance(
       (name) => openSqliteStore(nodeSqliteDriver(file(name))),
       'conformance',
+      (name, records) => writeSqliteV1Records(nodeSqliteDriver(file(name)), records),
     );
     expect(results.filter((r) => !r.ok)).toEqual([]);
-    expect(results.length).toBeGreaterThanOrEqual(9);
+    expect(results.length).toBe(16);
   });
 
   it('migrates to schema v1 once and records it in user_version', async () => {
     const driver = nodeSqliteDriver(file('migrate'));
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 0, to: 1 });
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 1, to: 1 });
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 0, to: 2 });
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 2, to: 2 });
     await driver.close();
   });
 
@@ -33,12 +34,12 @@ describe('SQLite adapter on node:sqlite', () => {
     await store.transaction((tx) => tx.setMeta('kept', 'yes'));
     await store.close();
 
-    const v2 = { version: 2, sql: 'ALTER TABLE wallets ADD COLUMN color TEXT;' };
-    const broken = { version: 3, sql: 'CREATE TABLE extra (x); SELECT no_such_function();' };
+    const v3 = { version: 3, sql: 'ALTER TABLE wallets ADD COLUMN color TEXT;' };
+    const broken = { version: 4, sql: 'CREATE TABLE extra (x); SELECT no_such_function();' };
     const driver = nodeSqliteDriver(path);
-    await expect(migrate(driver, [...SQLITE_MIGRATIONS, v2, broken])).rejects.toThrow();
+    await expect(migrate(driver, [...SQLITE_MIGRATIONS, v3, broken])).rejects.toThrow();
     const [row] = await driver.all<{ user_version: number }>('PRAGMA user_version');
-    expect(row?.user_version).toBe(2);
+    expect(row?.user_version).toBe(3);
     expect(await driver.all("SELECT name FROM sqlite_master WHERE name = 'extra'")).toEqual([]);
     expect(await driver.all("SELECT value FROM meta WHERE key = 'kept'")).toEqual([
       { value: 'yes' },

@@ -4,6 +4,9 @@ import {
   CURRENCY_EXPONENTS,
   CategorySchema,
   CurrencyCodeSchema,
+  DEFAULT_CATEGORIES,
+  FEES_CATEGORY_KEY,
+  defaultCategoryLabel,
   DecimalRateSchema,
   IanaTimeZoneSchema,
   LedgerEntrySchema,
@@ -50,7 +53,16 @@ const occurrence = {
   occurredLocalDate: '2026-04-01',
 };
 
-const wallet = { ...meta, id: ID.a, name: 'Cash', currency: 'SAR', archivedAt: null };
+const wallet = {
+  ...meta,
+  id: ID.a,
+  name: 'Cash',
+  currency: 'SAR',
+  type: 'cash',
+  icon: null,
+  sortOrder: 0,
+  archivedAt: null,
+};
 const transaction = {
   ...meta,
   ...occurrence,
@@ -206,8 +218,11 @@ describe('entities', () => {
       id: ID.a,
       kind: 'expense',
       name: 'Food',
+      seedKey: null,
       parentId: null,
       icon: null,
+      color: null,
+      sortOrder: 0,
       archivedAt: null,
     };
     expect(CategorySchema.safeParse(category).success).toBe(true);
@@ -296,5 +311,44 @@ describe('ledger commands (EP-006)', () => {
     expect(bad({ amountMinor: 0 })).toBe(false);
     expect(bad({ amountMinor: 12.5 })).toBe(false);
     expect(bad({ currency: 'SAR' })).toBe(false);
+  });
+});
+
+describe('wallet and category fields (EP-007)', () => {
+  it('validates wallet type and name length', () => {
+    expect(WalletSchema.safeParse({ ...wallet, type: 'savings' }).success).toBe(false);
+    expect(WalletSchema.safeParse({ ...wallet, name: 'x'.repeat(80) }).success).toBe(true);
+    expect(WalletSchema.safeParse({ ...wallet, name: 'x'.repeat(81) }).success).toBe(false);
+    expect(WalletSchema.safeParse({ ...wallet, sortOrder: -1 }).success).toBe(false);
+  });
+
+  it('allows a nameless category only when it is built in', () => {
+    const category = {
+      ...meta,
+      id: ID.a,
+      kind: 'expense',
+      name: null,
+      seedKey: 'groceries',
+      parentId: null,
+      icon: 'basket',
+      color: null,
+      sortOrder: 0,
+      archivedAt: null,
+    };
+    expect(CategorySchema.safeParse(category).success).toBe(true);
+    expect(CategorySchema.safeParse({ ...category, seedKey: null }).success).toBe(false);
+    expect(CategorySchema.safeParse({ ...category, seedKey: 'refunds' }).success).toBe(false);
+  });
+
+  it('ships the approved default categories in English and Arabic', () => {
+    expect(DEFAULT_CATEGORIES.filter((c) => c.kind === 'expense')).toHaveLength(16);
+    expect(DEFAULT_CATEGORIES.filter((c) => c.kind === 'income')).toHaveLength(5);
+    expect(new Set(DEFAULT_CATEGORIES.map((c) => c.key)).size).toBe(21);
+    for (const c of DEFAULT_CATEGORIES) {
+      expect(c.label.en.length, c.key).toBeGreaterThan(0);
+      expect(c.label.ar, c.key).toMatch(/^[\p{Script=Arabic} ]+$/u);
+    }
+    expect(defaultCategoryLabel(FEES_CATEGORY_KEY, 'en')).toBe('Fees & charges');
+    expect(defaultCategoryLabel('salary', 'ar')).toBe('الراتب');
   });
 });

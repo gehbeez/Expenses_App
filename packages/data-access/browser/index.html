@@ -21,9 +21,14 @@
       import {
         openDexieStore,
         requestPersistentStorage,
+        writeIndexedDbV1Records,
       } from '/dist/packages/data-access/src/indexeddb/index.js';
       window.runEp005 = async () => ({
-        results: await runConformance((name) => openDexieStore(name), `conformance-${Date.now()}`),
+        results: await runConformance(
+          (name) => openDexieStore(name),
+          `conformance-${Date.now()}`,
+          writeIndexedDbV1Records,
+        ),
         health: await requestPersistentStorage(),
       });
       document.getElementById('status').textContent = 'ready';

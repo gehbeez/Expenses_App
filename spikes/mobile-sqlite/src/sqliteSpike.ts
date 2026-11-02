@@ -25,7 +25,7 @@ function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function loadOrCreateKey(): Promise<{ key: string; created: boolean }> {
+export async function loadOrCreateKey(): Promise<{ key: string; created: boolean }> {
   const existing = await SecureStore.getItemAsync(KEY_NAME);
   if (existing) return { key: existing, created: false };
   const key = toHex(Crypto.getRandomBytes(32));

@@ -19,6 +19,12 @@ All eight accepted as written in docs/adr/: ADR-001, ADR-002, ADR-003, ADR-004, 
 - New record IDs are UUID v7 (time-ordered).
 - One local database per local profile. Web multi-tab safety uses a commit-time check with reload on conflict, not a single writer tab.
 
+## EP-007 wallet and category decisions (product owner, 2026-11-03)
+- Default categories: the 16 expense and 5 income categories listed in the EP-007 plan, with English and Arabic labels; "Fees & charges" is the ADR-003 fee category. No refunds category while the refund workflow is open.
+- A wallet can be deleted only when it has no transactions or transfers (its own OPENING and ADJUSTMENT entries do not count); otherwise it can only be archived.
+- Deleting is never physical: the wallet is tombstoned, hidden, and its balance is excluded from all totals. Its ledger entries stay, as they are immutable.
+- Built-in categories store a seed key and show the label for the current language until the user renames them.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008).
 - Refund workflow UI details, write-off reporting flag, Hijri date display.

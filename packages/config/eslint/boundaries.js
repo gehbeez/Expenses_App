@@ -5,6 +5,7 @@ const SCOPE = '@expense-planner';
 /**
  * ADR-009 dependency boundary: domain may import only types from contracts,
  * and nothing from other workspace packages, UI, storage or cloud SDKs (AGENTS.md).
+ * It also bans clock, randomness and APIs Hermes lacks (EP-003a report).
  */
 export default tseslint.config({
   files: ['packages/domain/**/*.{ts,tsx,js}', '**/packages/domain/**/*.{ts,tsx,js}'],
@@ -48,6 +49,22 @@ export default tseslint.config({
             message: 'AGENTS.md: domain must not import UI, storage or cloud SDKs.',
           },
         ],
+      },
+    ],
+    // EP-003a: domain stays deterministic and Hermes-safe. Inject Clock and IdGenerator.
+    'no-restricted-globals': [
+      'error',
+      { name: 'crypto', message: 'EP-003a: Hermes has no crypto; inject an IdGenerator.' },
+    ],
+    'no-restricted-properties': [
+      'error',
+      { object: 'globalThis', property: 'crypto', message: 'EP-003a: inject an IdGenerator.' },
+      { object: 'Date', property: 'now', message: 'Domain is deterministic; inject a Clock.' },
+      { object: 'Math', property: 'random', message: 'Domain is deterministic.' },
+      {
+        object: 'Intl',
+        property: 'PluralRules',
+        message: 'EP-003a: Hermes lacks Intl.PluralRules; plurals belong in the UI layer.',
       },
     ],
   },

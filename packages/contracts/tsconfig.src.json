@@ -1,0 +1,10 @@
+{
+  "//": "Sources compile with ECMAScript types only, so they run on Hermes, browsers, Node and Deno.",
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "lib": ["ES2022"],
+    "types": []
+  },
+  "include": ["src"]
+}

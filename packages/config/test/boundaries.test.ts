@@ -66,6 +66,24 @@ describe('ADR-009 domain boundary rule', () => {
     }
   });
 
+  it('rejects clock, randomness and APIs Hermes lacks (EP-003a)', async () => {
+    expect(await ruleIds('export const id = crypto.randomUUID();', DOMAIN_FILE)).toEqual([
+      'no-restricted-globals',
+    ]);
+    for (const code of [
+      'export const id = globalThis.crypto.randomUUID();',
+      'export const now = Date.now();',
+      'export const r = Math.random();',
+      "export const p = new Intl.PluralRules('ar');",
+    ]) {
+      expect(await ruleIds(code, DOMAIN_FILE), code).toEqual(['no-restricted-properties']);
+    }
+    expect(await ruleIds("export const f = new Intl.NumberFormat('en');", DOMAIN_FILE)).toEqual([]);
+    expect(
+      await ruleIds('export const now = Date.now();', 'packages/data-access/src/clock.ts'),
+    ).toEqual([]);
+  });
+
   it('does not restrict packages outside domain', async () => {
     expect(
       await ruleIds(

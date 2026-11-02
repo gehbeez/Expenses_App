@@ -1,0 +1,24 @@
+{
+  "name": "@expense-planner/domain",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pure, deterministic financial rules. No UI, storage, network or runtime-specific APIs (AGENTS.md, ADR-009).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.src.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@expense-planner/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.5",
+    "eslint": "10.13.0",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5"
+  }
+}

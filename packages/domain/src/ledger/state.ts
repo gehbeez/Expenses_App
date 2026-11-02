@@ -1,0 +1,69 @@
+import type {
+  ErrorCode,
+  LedgerCommand,
+  LedgerEntry,
+  MinorAmount,
+  Transaction,
+  Transfer,
+  Uuid,
+  Wallet,
+} from '@expense-planner/contracts';
+
+/**
+ * Reference model of one owner's ledger (EP-006). Storage adapters (EP-005, EP-007)
+ * persist the same data and call the same posting functions. Wallets are created by
+ * the wallet repository; the ledger only reads them.
+ */
+export interface LedgerState {
+  readonly wallets: ReadonlyMap<Uuid, Wallet>;
+  readonly transactions: ReadonlyMap<Uuid, Transaction>;
+  readonly transfers: ReadonlyMap<Uuid, Transfer>;
+  /** Append-only. Entries are never changed or removed. */
+  readonly entries: readonly LedgerEntry[];
+  /** Applied commands by idempotency key (ADR-007 keeps them at least 90 days). */
+  readonly processed: ReadonlyMap<string, ProcessedCommand>;
+}
+
+export interface ProcessedCommand {
+  readonly fingerprint: string;
+  readonly outcome: LedgerSuccess;
+}
+
+export interface NegativeBalanceWarning {
+  readonly code: 'NEGATIVE_BALANCE';
+  readonly walletId: Uuid;
+  readonly balanceMinor: MinorAmount;
+}
+
+export interface LedgerSuccess {
+  readonly ok: true;
+  readonly entries: readonly LedgerEntry[];
+  readonly transactions: readonly Transaction[];
+  readonly transfers: readonly Transfer[];
+  readonly warnings: readonly NegativeBalanceWarning[];
+}
+
+export interface LedgerFailure {
+  readonly ok: false;
+  readonly code: ErrorCode;
+  readonly message: string;
+}
+
+export interface ApplyResult {
+  readonly state: LedgerState;
+  readonly outcome: LedgerSuccess | LedgerFailure;
+  /** True when the idempotency key was already applied; state is then unchanged. */
+  readonly replayed: boolean;
+}
+
+export type { LedgerCommand };
+
+export function emptyLedger(wallets: Iterable<Wallet> = []): LedgerState {
+  return {
+    wallets: new Map([...wallets].map((w) => [w.id, w])),
+    transactions: new Map(),
+    transfers: new Map(),
+    entries: [],
+    processed: new Map(),
+  };
+}

@@ -1,0 +1,458 @@
+// Ledger posting engine (EP-006): applies one ledger command to a LedgerState and
+// returns the new state. Pure and deterministic given the injected IdGenerator: all
+// timestamps come from the command. Rules: ADR-001 (money), ADR-002 (opening, flags,
+// reversals), ADR-003 (transfers and fees), ADR-007 (idempotency, versions).
+import type {
+  AdjustBalanceCommand,
+  LedgerCommand,
+  LedgerEntry,
+  LedgerEntryType,
+  LedgerSourceType,
+  PostOpeningCommand,
+  RecordTransactionCommand,
+  RecordTransferCommand,
+  ReviseTransactionCommand,
+  ReviseTransferCommand,
+  Transaction,
+  TransactionInput,
+  Transfer,
+  TransferInput,
+  Uuid,
+  VoidTransactionCommand,
+  VoidTransferCommand,
+  Wallet,
+} from '@expense-planner/contracts';
+import { DomainError } from '../errors.ts';
+import { checkedSubtract } from '../money.ts';
+import type { IdGenerator } from '../ports.ts';
+import { activeEntries, walletBalance } from './balance.ts';
+import { fingerprint } from './fingerprint.ts';
+import type { ApplyResult, LedgerState, LedgerSuccess, NegativeBalanceWarning } from './state.ts';
+
+const SCHEMA_VERSION = 1;
+
+interface Draft {
+  entries: LedgerEntry[];
+  transactions: Transaction[];
+  transfers: Transfer[];
+  wallets: Set<Uuid>;
+}
+
+interface EntryFields {
+  deltaMinor: number;
+  entryType: LedgerEntryType;
+  sourceType: LedgerSourceType;
+  sourceId: Uuid;
+  affectsBalance: boolean;
+  inReports: boolean;
+  occurredAt: string;
+  occurredTz: string;
+  occurredLocalDate: string;
+}
+
+class Posting {
+  readonly draft: Draft = { entries: [], transactions: [], transfers: [], wallets: new Set() };
+
+  constructor(
+    private readonly state: LedgerState,
+    private readonly command: LedgerCommand,
+    private readonly ids: IdGenerator,
+  ) {}
+
+  wallet(id: Uuid): Wallet {
+    const wallet = this.state.wallets.get(id);
+    if (!wallet || wallet.deletedAt !== null) {
+      throw new DomainError('NOT_FOUND', `wallet ${id} not found`);
+    }
+    return wallet;
+  }
+
+  /** New postings need an active wallet; reversals do not. */
+  activeWallet(id: Uuid): Wallet {
+    const wallet = this.wallet(id);
+    if (wallet.archivedAt !== null) {
+      throw new DomainError('VALIDATION_ERROR', `wallet ${id} is archived`);
+    }
+    return wallet;
+  }
+
+  checkVersion(current: number): void {
+    const expected = this.command.expectedVersion;
+    if (expected === undefined) {
+      throw new DomainError('VALIDATION_ERROR', 'expectedVersion is required');
+    }
+    if (expected !== current) {
+      throw new DomainError('VERSION_CONFLICT', `expected version ${expected}, found ${current}`);
+    }
+  }
+
+  post(wallet: Wallet, fields: EntryFields): void {
+    this.draft.entries.push({
+      id: this.ids.newId(),
+      ownerId: wallet.ownerId,
+      createdAt: this.command.issuedAt,
+      schemaVersion: SCHEMA_VERSION,
+      deviceId: this.command.deviceId,
+      walletId: wallet.id,
+      currency: wallet.currency,
+      reversesEntryId: null,
+      ...fields,
+    });
+    this.draft.wallets.add(wallet.id);
+  }
+
+  /** Cancels every active entry of a record. Reversals keep the original date and flags. */
+  reverse(sourceId: Uuid): void {
+    for (const entry of activeEntries(this.state.entries, sourceId)) {
+      this.draft.entries.push({
+        ...entry,
+        id: this.ids.newId(),
+        createdAt: this.command.issuedAt,
+        deviceId: this.command.deviceId,
+        deltaMinor: checkedSubtract(0, entry.deltaMinor),
+        entryType: 'REVERSAL',
+        reversesEntryId: entry.id,
+      });
+      this.draft.wallets.add(entry.walletId);
+    }
+  }
+
+  transactionRecord(
+    input: TransactionInput,
+    wallet: Wallet,
+    previous: Transaction | undefined,
+    transferId: Uuid | null,
+  ): Transaction {
+    return {
+      id: input.transactionId,
+      ownerId: wallet.ownerId,
+      createdAt: previous?.createdAt ?? this.command.issuedAt,
+      updatedAt: this.command.issuedAt,
+      schemaVersion: SCHEMA_VERSION,
+      version: previous ? previous.version + 1 : 0,
+      deletedAt: null,
+      deviceId: this.command.deviceId,
+      occurredAt: input.occurredAt,
+      occurredTz: input.occurredTz,
+      occurredLocalDate: input.occurredLocalDate,
+      kind: input.kind,
+      walletId: wallet.id,
+      categoryId: input.categoryId,
+      amountMinor: input.amountMinor,
+      currency: wallet.currency,
+      note: input.note,
+      affectsBalance: input.affectsBalance,
+      inReports: input.inReports,
+      status: 'posted',
+      transferId,
+    };
+  }
+
+  postTransaction(transaction: Transaction, wallet: Wallet): void {
+    const amount = transaction.amountMinor;
+    this.post(wallet, {
+      deltaMinor: transaction.kind === 'income' ? amount : checkedSubtract(0, amount),
+      entryType: 'POSTING',
+      sourceType: 'transaction',
+      sourceId: transaction.id,
+      affectsBalance: transaction.affectsBalance,
+      inReports: transaction.inReports,
+      occurredAt: transaction.occurredAt,
+      occurredTz: transaction.occurredTz,
+      occurredLocalDate: transaction.occurredLocalDate,
+    });
+    this.draft.transactions.push(transaction);
+  }
+
+  voided<T extends Transaction | Transfer>(record: T): T {
+    return {
+      ...record,
+      status: 'void',
+      version: record.version + 1,
+      updatedAt: this.command.issuedAt,
+      deviceId: this.command.deviceId,
+    };
+  }
+
+  /** Builds and posts a transfer: two legs that are never income or expense (ADR-003). */
+  postTransfer(input: TransferInput, previous: Transfer | undefined): Transfer {
+    const source = this.activeWallet(input.sourceWalletId);
+    const destination = this.activeWallet(input.destinationWalletId);
+    if (source.id === destination.id) {
+      throw new DomainError('VALIDATION_ERROR', 'source and destination wallets must differ');
+    }
+    if (source.ownerId !== destination.ownerId) {
+      throw new DomainError('FORBIDDEN', 'wallets belong to different owners');
+    }
+    if (
+      source.currency === destination.currency &&
+      input.sourceAmountMinor !== input.destinationAmountMinor
+    ) {
+      throw new DomainError('VALIDATION_ERROR', 'same-currency transfer legs must be equal');
+    }
+    const transfer: Transfer = {
+      id: input.transferId,
+      ownerId: source.ownerId,
+      createdAt: previous?.createdAt ?? this.command.issuedAt,
+      updatedAt: this.command.issuedAt,
+      schemaVersion: SCHEMA_VERSION,
+      version: previous ? previous.version + 1 : 0,
+      deletedAt: null,
+      deviceId: this.command.deviceId,
+      occurredAt: input.occurredAt,
+      occurredTz: input.occurredTz,
+      occurredLocalDate: input.occurredLocalDate,
+      sourceWalletId: source.id,
+      destinationWalletId: destination.id,
+      sourceAmountMinor: input.sourceAmountMinor,
+      sourceCurrency: source.currency,
+      destinationAmountMinor: input.destinationAmountMinor,
+      destinationCurrency: destination.currency,
+      rate: input.rate,
+      note: input.note,
+      status: 'posted',
+    };
+    const leg = { entryType: 'POSTING', sourceType: 'transfer', sourceId: transfer.id } as const;
+    const flags = { affectsBalance: true, inReports: false };
+    const when = {
+      occurredAt: input.occurredAt,
+      occurredTz: input.occurredTz,
+      occurredLocalDate: input.occurredLocalDate,
+    };
+    this.post(source, {
+      ...leg,
+      ...flags,
+      ...when,
+      deltaMinor: checkedSubtract(0, input.sourceAmountMinor),
+    });
+    this.post(destination, { ...leg, ...flags, ...when, deltaMinor: input.destinationAmountMinor });
+    this.draft.transfers.push(transfer);
+    return transfer;
+  }
+
+  /** Records, revises or voids the fee expense that belongs to a transfer (ADR-003). */
+  settleFee(transfer: Transfer, input: TransferInput | null): void {
+    const oldFee = [...this.state.transactions.values()].find(
+      (t) => t.transferId === transfer.id && t.status === 'posted',
+    );
+    const fee = input?.fee ?? null;
+    if (oldFee) this.reverse(oldFee.id);
+    if (oldFee && fee?.transactionId !== oldFee.id) {
+      this.draft.transactions.push(this.voided(oldFee));
+    }
+    if (!input || !fee) return;
+    if (fee.transactionId !== oldFee?.id && this.state.transactions.has(fee.transactionId)) {
+      throw new DomainError('VALIDATION_ERROR', `transaction ${fee.transactionId} already exists`);
+    }
+    const source = this.activeWallet(transfer.sourceWalletId);
+    const feeInput: TransactionInput = {
+      transactionId: fee.transactionId,
+      kind: 'expense',
+      walletId: source.id,
+      categoryId: fee.categoryId,
+      amountMinor: fee.amountMinor,
+      note: null,
+      affectsBalance: true,
+      inReports: true,
+      occurredAt: input.occurredAt,
+      occurredTz: input.occurredTz,
+      occurredLocalDate: input.occurredLocalDate,
+    };
+    const previous = fee.transactionId === oldFee?.id ? oldFee : undefined;
+    this.postTransaction(this.transactionRecord(feeInput, source, previous, transfer.id), source);
+  }
+}
+
+function postOpening(p: Posting, state: LedgerState, c: PostOpeningCommand): void {
+  const wallet = p.activeWallet(c.payload.walletId);
+  if (state.entries.some((e) => e.walletId === wallet.id && e.entryType === 'OPENING')) {
+    throw new DomainError('VALIDATION_ERROR', `wallet ${wallet.id} already has an opening entry`);
+  }
+  // Posted even for 0, so every wallet has exactly one OPENING entry (product owner, 2026-11-02).
+  p.post(wallet, {
+    deltaMinor: c.payload.amountMinor,
+    entryType: 'OPENING',
+    sourceType: 'wallet',
+    sourceId: wallet.id,
+    affectsBalance: true,
+    inReports: false,
+    occurredAt: c.payload.occurredAt,
+    occurredTz: c.payload.occurredTz,
+    occurredLocalDate: c.payload.occurredLocalDate,
+  });
+}
+
+function adjustBalance(p: Posting, state: LedgerState, c: AdjustBalanceCommand): void {
+  const wallet = p.activeWallet(c.payload.walletId);
+  const delta = checkedSubtract(
+    c.payload.targetBalanceMinor,
+    walletBalance(state.entries, wallet.id),
+  );
+  if (delta === 0) return;
+  p.post(wallet, {
+    deltaMinor: delta,
+    entryType: 'ADJUSTMENT',
+    sourceType: 'wallet',
+    sourceId: wallet.id,
+    affectsBalance: true,
+    inReports: false,
+    occurredAt: c.payload.occurredAt,
+    occurredTz: c.payload.occurredTz,
+    occurredLocalDate: c.payload.occurredLocalDate,
+  });
+}
+
+function recordTransaction(p: Posting, state: LedgerState, c: RecordTransactionCommand): void {
+  if (state.transactions.has(c.payload.transactionId)) {
+    throw new DomainError('VALIDATION_ERROR', `transaction ${c.payload.transactionId} exists`);
+  }
+  const wallet = p.activeWallet(c.payload.walletId);
+  p.postTransaction(p.transactionRecord(c.payload, wallet, undefined, null), wallet);
+}
+
+function existingTransaction(state: LedgerState, id: Uuid): Transaction {
+  const transaction = state.transactions.get(id);
+  if (!transaction) throw new DomainError('NOT_FOUND', `transaction ${id} not found`);
+  if (transaction.status === 'void') {
+    throw new DomainError('VALIDATION_ERROR', `transaction ${id} is void`);
+  }
+  if (transaction.transferId !== null) {
+    throw new DomainError('VALIDATION_ERROR', 'a transfer fee changes through its transfer');
+  }
+  return transaction;
+}
+
+function reviseTransaction(p: Posting, state: LedgerState, c: ReviseTransactionCommand): void {
+  const existing = existingTransaction(state, c.payload.transactionId);
+  p.checkVersion(existing.version);
+  const wallet = p.activeWallet(c.payload.walletId);
+  p.reverse(existing.id);
+  p.postTransaction(p.transactionRecord(c.payload, wallet, existing, null), wallet);
+}
+
+function voidTransaction(p: Posting, state: LedgerState, c: VoidTransactionCommand): void {
+  const existing = existingTransaction(state, c.payload.transactionId);
+  p.checkVersion(existing.version);
+  p.reverse(existing.id);
+  p.draft.transactions.push(p.voided(existing));
+}
+
+function existingTransfer(state: LedgerState, id: Uuid): Transfer {
+  const transfer = state.transfers.get(id);
+  if (!transfer) throw new DomainError('NOT_FOUND', `transfer ${id} not found`);
+  if (transfer.status === 'void') {
+    throw new DomainError('VALIDATION_ERROR', `transfer ${id} is void`);
+  }
+  return transfer;
+}
+
+function recordTransfer(p: Posting, state: LedgerState, c: RecordTransferCommand): void {
+  if (state.transfers.has(c.payload.transferId)) {
+    throw new DomainError('VALIDATION_ERROR', `transfer ${c.payload.transferId} exists`);
+  }
+  p.settleFee(p.postTransfer(c.payload, undefined), c.payload);
+}
+
+function reviseTransfer(p: Posting, state: LedgerState, c: ReviseTransferCommand): void {
+  const existing = existingTransfer(state, c.payload.transferId);
+  p.checkVersion(existing.version);
+  p.reverse(existing.id);
+  p.settleFee(p.postTransfer(c.payload, existing), c.payload);
+}
+
+function voidTransfer(p: Posting, state: LedgerState, c: VoidTransferCommand): void {
+  const existing = existingTransfer(state, c.payload.transferId);
+  p.checkVersion(existing.version);
+  p.reverse(existing.id);
+  p.settleFee(existing, null);
+  p.draft.transfers.push(p.voided(existing));
+}
+
+function run(p: Posting, state: LedgerState, command: LedgerCommand): void {
+  switch (command.type) {
+    case 'wallet.postOpening':
+      return postOpening(p, state, command);
+    case 'wallet.adjustBalance':
+      return adjustBalance(p, state, command);
+    case 'transaction.record':
+      return recordTransaction(p, state, command);
+    case 'transaction.revise':
+      return reviseTransaction(p, state, command);
+    case 'transaction.void':
+      return voidTransaction(p, state, command);
+    case 'transfer.record':
+      return recordTransfer(p, state, command);
+    case 'transfer.revise':
+      return reviseTransfer(p, state, command);
+    case 'transfer.void':
+      return voidTransfer(p, state, command);
+  }
+}
+
+/**
+ * Applies a ledger command. A repeated idempotency key with the same content returns
+ * the original outcome and leaves the state unchanged; the same key with different
+ * content is rejected. Failures leave the state unchanged and are not recorded.
+ */
+export function applyLedgerCommand(
+  state: LedgerState,
+  command: LedgerCommand,
+  ids: IdGenerator,
+): ApplyResult {
+  const print = fingerprint(command);
+  const prior = state.processed.get(command.idempotencyKey);
+  if (prior) {
+    if (prior.fingerprint === print) return { state, outcome: prior.outcome, replayed: true };
+    return {
+      state,
+      outcome: {
+        ok: false,
+        code: 'IDEMPOTENCY_REPLAY',
+        message: 'idempotency key reused with a different command',
+      },
+      replayed: false,
+    };
+  }
+
+  const posting = new Posting(state, command, ids);
+  const { draft } = posting;
+  let entries: LedgerEntry[];
+  const warnings: NegativeBalanceWarning[] = [];
+  try {
+    run(posting, state, command);
+    entries = [...state.entries, ...draft.entries];
+    // Inside the try: a balance that leaves the safe-integer range rejects the command.
+    for (const walletId of draft.wallets) {
+      const balanceMinor = walletBalance(entries, walletId);
+      if (balanceMinor < 0) warnings.push({ code: 'NEGATIVE_BALANCE', walletId, balanceMinor });
+    }
+  } catch (error) {
+    if (error instanceof DomainError) {
+      return {
+        state,
+        outcome: { ok: false, code: error.code, message: error.message },
+        replayed: false,
+      };
+    }
+    throw error;
+  }
+
+  const outcome: LedgerSuccess = {
+    ok: true,
+    entries: draft.entries,
+    transactions: draft.transactions,
+    transfers: draft.transfers,
+    warnings,
+  };
+  const transactions = new Map(state.transactions);
+  for (const t of draft.transactions) transactions.set(t.id, t);
+  const transfers = new Map(state.transfers);
+  for (const t of draft.transfers) transfers.set(t.id, t);
+  const processed = new Map(state.processed);
+  processed.set(command.idempotencyKey, { fingerprint: print, outcome });
+  return {
+    state: { ...state, transactions, transfers, entries, processed },
+    outcome,
+    replayed: false,
+  };
+}

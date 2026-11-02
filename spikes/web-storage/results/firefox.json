@@ -1,0 +1,53 @@
+{
+  "browser": "157.0",
+  "storageInfo": {
+    "storageManager": true,
+    "persistedBefore": false,
+    "persistResult": "timeout",
+    "persistedAfter": false,
+    "quotaMB": 761,
+    "usageMB": 0,
+    "secureContext": true
+  },
+  "bulk": {
+    "writeMs": 2743,
+    "readMs": 290,
+    "count": 10000
+  },
+  "abort": {
+    "before": 1,
+    "afterThrow": 1,
+    "afterDuplicate": 1,
+    "duplicateError": "ConstraintError"
+  },
+  "idempotentPut": {
+    "before": 0,
+    "after": 1
+  },
+  "upgrade": {
+    "v1": {
+      "verno": 1,
+      "count": 50,
+      "withCurrency": 0
+    },
+    "v2": {
+      "verno": 2,
+      "count": 50,
+      "withCurrency": 50
+    },
+    "tabA": {
+      "openBeforeUpgrade": true,
+      "versionChanges": 1,
+      "stillOpen": false,
+      "closeEvents": 1,
+      "waitedMs": 100
+    }
+  },
+  "restart": {
+    "restored": 1000,
+    "persistedAfterRestart": false
+  },
+  "isolation": {
+    "rowsSeenByOtherContext": 0
+  }
+}

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>EP-003a web storage spike</title>
+    <script type="importmap">
+      { "imports": { "dexie": "/vendor/dexie.mjs" } }
+    </script>
+  </head>
+  <body>
+    <p id="status">loading…</p>
+    <script type="module">
+      import * as spike from '/dist/storage.js';
+      window.spike = spike;
+      document.getElementById('status').textContent = 'ready';
+    </script>
+  </body>
+</html>

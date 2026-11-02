@@ -7,6 +7,11 @@
 ## ADRs
 All eight accepted as written in docs/adr/: ADR-001, ADR-002, ADR-003, ADR-004, ADR-005, ADR-006, ADR-007, ADR-008.
 - ADR-009 (workspace package set) accepted 2026-10-26: domain, contracts, data-access, sync, ui, test-fixtures, config; domain imports only types from contracts.
+- ADR-010 (web browser support matrix) accepted 2026-11-02: latest two versions of Chrome, Edge, Firefox and Safari, plus iOS Safari and Android Chrome.
+
+## EP-003a spike decisions (2026-11-02)
+- Mobile spikes run on an Android emulator. iOS is accepted as not tested for the EP-003a spikes (no Mac available).
+- ADR-011 (default language and digits) accepted 2026-11-02: English is the default language; Arabic screens use Western digits (0123).
 
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008).

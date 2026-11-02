@@ -1,0 +1,27 @@
+{
+  "name": "spike-portable-core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "EP-003a spike: domain-style probes run on Node, browsers, Deno and Hermes. Throwaway.",
+  "type": "module",
+  "exports": {
+    ".": "./src/probes.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.src.json",
+    "test": "vitest run",
+    "probe:node": "node dist/cli.js > results/node.json",
+    "probe:deno": "docker run --rm -v \"$PWD/dist:/app:ro\" denoland/deno:2.9.7 run /app/cli.js > results/deno.json",
+    "test:browsers": "playwright test",
+    "compare": "node scripts/compare.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1",
+    "@types/node": "26.6.5",
+    "eslint": "10.13.0",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5"
+  }
+}

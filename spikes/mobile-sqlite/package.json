@@ -1,0 +1,27 @@
+{
+  "name": "spike-mobile-sqlite",
+  "version": "0.0.0",
+  "private": true,
+  "description": "EP-003a spike: SQLCipher via expo-sqlite with a Keystore key, Hermes probes and RTL amounts on Android. Throwaway.",
+  "main": "index.ts",
+  "scripts": {
+    "lint": "eslint index.ts App.tsx src",
+    "typecheck": "tsc -p tsconfig.json",
+    "prebuild:android": "expo prebuild --platform android --clean",
+    "android:release": "expo run:android --variant release"
+  },
+  "dependencies": {
+    "expo": "58.0.14",
+    "expo-crypto": "58.0.7",
+    "expo-secure-store": "58.0.2",
+    "expo-sqlite": "58.0.13",
+    "react": "19.3.0",
+    "react-native": "0.88.0",
+    "spike-portable-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "eslint": "10.13.0",
+    "typescript": "6.0.3"
+  }
+}

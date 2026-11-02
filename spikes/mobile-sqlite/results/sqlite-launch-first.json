@@ -1,0 +1,12 @@
+{
+  "launch": "first",
+  "keyCreated": true,
+  "cipherVersion": "4.17.0 community",
+  "rowsAtLaunch": 0,
+  "insertMs": 1595,
+  "rowsAfterWrite": 10000,
+  "wrongKeyError": "Error code 26: file is not a database",
+  "noKeyError": "Error code 26: file is not a database",
+  "rowsAfterReopen": 10000,
+  "sumMinor": -685000
+}

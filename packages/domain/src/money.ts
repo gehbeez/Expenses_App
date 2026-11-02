@@ -35,7 +35,7 @@ export function divideRoundHalfAwayFromZero(numerator: number, denominator: numb
   assertSafe(numerator, 'numerator');
   assertSafe(denominator, 'denominator');
   if (denominator <= 0) {
-    throw new DomainError('VALIDATION_FAILED', `denominator must be positive: ${denominator}`);
+    throw new DomainError('VALIDATION_ERROR', `denominator must be positive: ${denominator}`);
   }
   // `%` is exact for safe integers, so the quotient below is exact too.
   const remainder = numerator % denominator;
@@ -46,7 +46,7 @@ export function divideRoundHalfAwayFromZero(numerator: number, denominator: numb
 function parseUnsignedDecimal(text: string): { units: number; scale: number } {
   const match = /^(\d+)(?:\.(\d+))?$/.exec(text);
   if (!match) {
-    throw new DomainError('VALIDATION_FAILED', `not a decimal number: ${text}`);
+    throw new DomainError('VALIDATION_ERROR', `not a decimal number: ${text}`);
   }
   const fraction = match[2] ?? '';
   const units = Number(`${match[1] ?? ''}${fraction}`);
@@ -72,7 +72,7 @@ export function parseAmount(text: string, currency: CurrencyInfo): Money {
   const { units, scale } = parseUnsignedDecimal(text.trim());
   if (scale > currency.exponent) {
     throw new DomainError(
-      'VALIDATION_FAILED',
+      'VALIDATION_ERROR',
       `${currency.code} allows ${currency.exponent} decimal places, got ${scale}`,
     );
   }

@@ -54,7 +54,7 @@ describe('checked arithmetic (ADR-001)', () => {
     for (const [n, d, expected] of cases) {
       expect(divideRoundHalfAwayFromZero(n, d), `${n}/${d}`).toBe(expected);
     }
-    expect(codeOf(() => divideRoundHalfAwayFromZero(1, 0))).toBe('VALIDATION_FAILED');
+    expect(codeOf(() => divideRoundHalfAwayFromZero(1, 0))).toBe('VALIDATION_ERROR');
   });
 });
 
@@ -64,8 +64,8 @@ describe('rates', () => {
     expect(applyRate(-1001, '3.75')).toBe(-3754);
     expect(applyRate(26667, '3.749953')).toBe(100000);
     expect(applyRate(10, '0.1')).toBe(1);
-    expect(codeOf(() => applyRate(10, '1e3'))).toBe('VALIDATION_FAILED');
-    expect(codeOf(() => applyRate(10, '-1'))).toBe('VALIDATION_FAILED');
+    expect(codeOf(() => applyRate(10, '1e3'))).toBe('VALIDATION_ERROR');
+    expect(codeOf(() => applyRate(10, '-1'))).toBe('VALIDATION_ERROR');
   });
 });
 
@@ -80,13 +80,13 @@ describe('parseAmount', () => {
   });
 
   it('rejects extra decimals instead of rounding, and malformed input', () => {
-    expect(codeOf(() => parseAmount('12.5', JPY))).toBe('VALIDATION_FAILED');
-    expect(codeOf(() => parseAmount('0.005', SAR))).toBe('VALIDATION_FAILED');
+    expect(codeOf(() => parseAmount('12.5', JPY))).toBe('VALIDATION_ERROR');
+    expect(codeOf(() => parseAmount('0.005', SAR))).toBe('VALIDATION_ERROR');
     for (const bad of ['', '-5', '1,234.50', '12.', '.5', 'abc', '1e3', '١٢']) {
       expect(
         codeOf(() => parseAmount(bad, SAR)),
         bad,
-      ).toBe('VALIDATION_FAILED');
+      ).toBe('VALIDATION_ERROR');
     }
     expect(codeOf(() => parseAmount('99999999999999999', SAR))).toBe('AMOUNT_OVERFLOW');
   });

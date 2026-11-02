@@ -8,7 +8,7 @@ const LOCALE = 'en-US-u-nu-latn-ca-gregory';
 export function localDateOf(instant: UtcTimestamp, timeZone: IanaTimeZone): LocalDate {
   const epochMs = Date.parse(instant);
   if (Number.isNaN(epochMs)) {
-    throw new DomainError('VALIDATION_FAILED', `not a timestamp: ${instant}`);
+    throw new DomainError('VALIDATION_ERROR', `not a timestamp: ${instant}`);
   }
   let parts: Intl.DateTimeFormatPart[];
   try {
@@ -19,7 +19,7 @@ export function localDateOf(instant: UtcTimestamp, timeZone: IanaTimeZone): Loca
       day: '2-digit',
     }).formatToParts(epochMs);
   } catch {
-    throw new DomainError('VALIDATION_FAILED', `unknown time zone: ${timeZone}`);
+    throw new DomainError('VALIDATION_ERROR', `unknown time zone: ${timeZone}`);
   }
   const part = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((p) => p.type === type)?.value ?? '';

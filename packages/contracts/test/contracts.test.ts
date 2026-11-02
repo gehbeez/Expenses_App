@@ -7,6 +7,7 @@ import {
   DecimalRateSchema,
   IanaTimeZoneSchema,
   LedgerEntrySchema,
+  LedgerCommandSchema,
   LocalDateSchema,
   MinorAmountSchema,
   ProfileSchema,
@@ -230,5 +231,70 @@ describe('commands', () => {
     expect(CreateWallet.safeParse(without(command, 'idempotencyKey')).success).toBe(false);
     expect(CreateWallet.safeParse({ ...command, type: 'wallet.delete' }).success).toBe(false);
     expect(CreateWallet.safeParse({ ...command, expectedVersion: -1 }).success).toBe(false);
+  });
+});
+
+describe('ledger commands (EP-006)', () => {
+  const envelope = {
+    idempotencyKey: ID.c,
+    actorId: ID.owner,
+    deviceId: ID.device,
+    issuedAt: NOW,
+  };
+  const record = {
+    ...envelope,
+    type: 'transaction.record',
+    payload: {
+      transactionId: ID.b,
+      kind: 'expense',
+      walletId: ID.a,
+      categoryId: null,
+      amountMinor: 5000,
+      note: null,
+      affectsBalance: true,
+      inReports: true,
+      ...occurrence,
+    },
+  };
+
+  it('parse through the discriminated union', () => {
+    expect(LedgerCommandSchema.parse(record).type).toBe('transaction.record');
+    const transfer = {
+      ...envelope,
+      type: 'transfer.record',
+      payload: {
+        transferId: ID.c,
+        sourceWalletId: ID.a,
+        destinationWalletId: ID.b,
+        sourceAmountMinor: 10000,
+        destinationAmountMinor: 37500,
+        rate: '3.75',
+        note: null,
+        fee: { transactionId: ID.owner, amountMinor: 250, categoryId: ID.device },
+        ...occurrence,
+      },
+    };
+    expect(LedgerCommandSchema.safeParse(transfer).success).toBe(true);
+    expect(LedgerCommandSchema.safeParse({ ...record, type: 'transaction.delete' }).success).toBe(
+      false,
+    );
+  });
+
+  it('require expectedVersion to change an existing record', () => {
+    const revise = { ...record, type: 'transaction.revise' };
+    expect(LedgerCommandSchema.safeParse(revise).success).toBe(false);
+    expect(LedgerCommandSchema.safeParse({ ...revise, expectedVersion: 0 }).success).toBe(true);
+    const voidCmd = { ...envelope, type: 'transfer.void', payload: { transferId: ID.c } };
+    expect(LedgerCommandSchema.safeParse(voidCmd).success).toBe(false);
+    expect(LedgerCommandSchema.safeParse({ ...voidCmd, expectedVersion: 3 }).success).toBe(true);
+  });
+
+  it('reject non-positive amounts and currencies in the payload', () => {
+    const bad = (payload: object) =>
+      LedgerCommandSchema.safeParse({ ...record, payload: { ...record.payload, ...payload } })
+        .success;
+    expect(bad({ amountMinor: 0 })).toBe(false);
+    expect(bad({ amountMinor: 12.5 })).toBe(false);
+    expect(bad({ currency: 'SAR' })).toBe(false);
   });
 });

@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- EP-001 Done: CI passed on GitHub (run 41496490179).
+- EP-003 Done: ADR-001 to ADR-008 accepted and filed in docs/adr; decision log in DECISIONS.md.
 - EP-001: pnpm/Turborepo TypeScript workspace with format, lint, typecheck and test tasks; GitHub Actions CI.
 - EP-001: `@expense-planner/config` with shared ESLint config and the ADR-009 domain dependency-boundary rule.
 - ADR-009 accepted: workspace package set.

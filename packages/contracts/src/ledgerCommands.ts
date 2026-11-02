@@ -1,0 +1,115 @@
+import { z } from 'zod';
+import { commandSchema } from './commands.ts';
+import { TransactionKindSchema } from './entities/transaction.ts';
+import { occurrence } from './entities/occurrence.ts';
+import {
+  DecimalRateSchema,
+  MinorAmountSchema,
+  PositiveMinorAmountSchema,
+  UuidSchema,
+} from './primitives.ts';
+
+// Ledger commands (EP-006). Record IDs are chosen by the caller so a retried command
+// refers to the same record. Currencies are not sent: each record uses its wallet's
+// currency (ADR-001).
+
+const transactionFields = {
+  transactionId: UuidSchema,
+  kind: TransactionKindSchema,
+  walletId: UuidSchema,
+  categoryId: UuidSchema.nullable(),
+  amountMinor: PositiveMinorAmountSchema,
+  note: z.string().nullable(),
+  affectsBalance: z.boolean(),
+  inReports: z.boolean(),
+  ...occurrence,
+};
+
+/** Optional transfer fee: a separate expense from the source wallet (ADR-003). */
+const TransferFeeSchema = z.strictObject({
+  transactionId: UuidSchema,
+  amountMinor: PositiveMinorAmountSchema,
+  categoryId: UuidSchema,
+});
+
+const transferFields = {
+  transferId: UuidSchema,
+  sourceWalletId: UuidSchema,
+  destinationWalletId: UuidSchema,
+  sourceAmountMinor: PositiveMinorAmountSchema,
+  destinationAmountMinor: PositiveMinorAmountSchema,
+  rate: DecimalRateSchema.nullable(),
+  note: z.string().nullable(),
+  fee: TransferFeeSchema.nullable(),
+  ...occurrence,
+};
+
+const requireExpectedVersion = {
+  message: 'expectedVersion is required to change an existing record',
+  path: ['expectedVersion'],
+};
+
+export const PostOpeningCommandSchema = commandSchema(
+  'wallet.postOpening',
+  z.strictObject({ walletId: UuidSchema, amountMinor: MinorAmountSchema, ...occurrence }),
+);
+
+/** The user enters the real balance; an ADJUSTMENT entry posts the difference (ADR-002). */
+export const AdjustBalanceCommandSchema = commandSchema(
+  'wallet.adjustBalance',
+  z.strictObject({ walletId: UuidSchema, targetBalanceMinor: MinorAmountSchema, ...occurrence }),
+);
+
+export const RecordTransactionCommandSchema = commandSchema(
+  'transaction.record',
+  z.strictObject(transactionFields),
+);
+
+/** Full replacement of a transaction; may move it to another wallet. */
+export const ReviseTransactionCommandSchema = commandSchema(
+  'transaction.revise',
+  z.strictObject(transactionFields),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+export const VoidTransactionCommandSchema = commandSchema(
+  'transaction.void',
+  z.strictObject({ transactionId: UuidSchema }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+export const RecordTransferCommandSchema = commandSchema(
+  'transfer.record',
+  z.strictObject(transferFields),
+);
+
+export const ReviseTransferCommandSchema = commandSchema(
+  'transfer.revise',
+  z.strictObject(transferFields),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+export const VoidTransferCommandSchema = commandSchema(
+  'transfer.void',
+  z.strictObject({ transferId: UuidSchema }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+export const LedgerCommandSchema = z.discriminatedUnion('type', [
+  PostOpeningCommandSchema,
+  AdjustBalanceCommandSchema,
+  RecordTransactionCommandSchema,
+  ReviseTransactionCommandSchema,
+  VoidTransactionCommandSchema,
+  RecordTransferCommandSchema,
+  ReviseTransferCommandSchema,
+  VoidTransferCommandSchema,
+]);
+
+export type PostOpeningCommand = z.infer<typeof PostOpeningCommandSchema>;
+export type AdjustBalanceCommand = z.infer<typeof AdjustBalanceCommandSchema>;
+export type RecordTransactionCommand = z.infer<typeof RecordTransactionCommandSchema>;
+export type ReviseTransactionCommand = z.infer<typeof ReviseTransactionCommandSchema>;
+export type VoidTransactionCommand = z.infer<typeof VoidTransactionCommandSchema>;
+export type RecordTransferCommand = z.infer<typeof RecordTransferCommandSchema>;
+export type ReviseTransferCommand = z.infer<typeof ReviseTransferCommandSchema>;
+export type VoidTransferCommand = z.infer<typeof VoidTransferCommandSchema>;
+export type LedgerCommand = z.infer<typeof LedgerCommandSchema>;
+export type TransactionInput = RecordTransactionCommand['payload'];
+export type TransferInput = RecordTransferCommand['payload'];

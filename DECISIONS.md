@@ -51,6 +51,11 @@ All eight accepted as written in docs/adr/: ADR-001, ADR-002, ADR-003, ADR-004, 
 - ADR-004 stays as accepted: a repayment posts DEBT_REPAYMENT_OUT/IN with report_class NONE; it is never an expense or income, and never a transfer.
 - EP-016: before posting, the settlement screen states the wallet effect, that it is not counted as income or expense, and the remaining debt, e.g. "Pay 200 SAR to <contact> from Cash. Cash balance goes down by 200 SAR. This isn't counted as an expense. Remaining debt: 300 SAR."
 
+## Getting started (product owner, 2026-11-03)
+- EP-008 (S01): onboarding ends by offering to create the first wallet (name such as "Cash", default currency, optional opening balance as an OPENING entry per ADR-002). The step can be skipped.
+- EP-012 (S02): while there is no data, the dashboard shows a "Getting started" checklist instead of charts and totals: 1. Create a wallet (S07), 2. Log your first expense (S04), 3. Set a monthly budget (S09, optional); on web also 4. Export a backup. No "add categories" step, as defaults are seeded (EP-007).
+- Each step's completion is derived from data (a non-deleted wallet exists; a posted, non-voided transaction exists; an active budget exists; an export was made), never stored as a flag. Only "checklist dismissed" is stored, as a setting. The checklist disappears when all steps are done or it is dismissed.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008).
 - Refund workflow UI details, write-off reporting flag, Hijri date display.

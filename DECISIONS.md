@@ -56,6 +56,13 @@ All eight accepted as written in docs/adr/: ADR-001, ADR-002, ADR-003, ADR-004, 
 - EP-012 (S02): while there is no data, the dashboard shows a "Getting started" checklist instead of charts and totals: 1. Create a wallet (S07), 2. Log your first expense (S04), 3. Set a monthly budget (S09, optional); on web also 4. Export a backup. No "add categories" step, as defaults are seeded (EP-007).
 - Each step's completion is derived from data (a non-deleted wallet exists; a posted, non-voided transaction exists; an active budget exists; an export was made), never stored as a flag. Only "checklist dismissed" is stored, as a setting. The checklist disappears when all steps are done or it is dismissed.
 
+## Acceptance scenario OFFLINE-CHAOS-1 and test tooling (product owner, 2026-11-03)
+- Offline part (EP-010, Android and web; Phase 2 exit gate): offline from the start, create a wallet with an opening balance, add 5 expenses, edit 2, void 1, force-close, reopen offline. Expected: ledger holds exactly 1 OPENING, 5 original postings, 3 REVERSAL (2 edits + 1 void) and 2 replacement postings; history shows 4 active and 1 voided transaction; balance = opening minus the 4 active (edited) amounts and equals the sum of ledger entries.
+- Sync part (EP-021 done-when): reconnect and sync, plus the failure cases: app killed mid-push, network dropped mid-push, replay of an already-applied push (server answers IDEMPOTENCY_REPLAY, posts nothing), a second sync sends nothing, a second device pulls and matches entries and balances. The server's entry IDs and count equal the local ones after every retry.
+- Full scenario on all supported platforms in EP-025. On web, reopening offline depends on EP-031.
+- Mobile E2E uses Maestro (approved; pinned when first used in EP-010) against release builds.
+- Sync and RLS tests run against the local Supabase stack (CLI in Docker), never a cloud project.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008).
 - Refund workflow UI details, write-off reporting flag, Hijri date display.

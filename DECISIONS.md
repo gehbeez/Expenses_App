@@ -47,6 +47,11 @@ All eight accepted as written in docs/adr/: ADR-001, ADR-002, ADR-003, ADR-004, 
 - S04 (EP-010): turning on "exclude from balance" shows a hint that the transaction still counts in budgets and reports, with a link to the setting.
 - FX labels: transfers show the recorded rate and its date, e.g. "Rate 3.75, recorded on 3 Nov 2026" (EP-030); combined multi-currency totals show "Estimate at your rate of 3.75 (set 3 Nov 2026)" (EP-012).
 
+## Debt settlement display (product owner, 2026-11-03)
+- ADR-004 stays as accepted: a repayment posts DEBT_REPAYMENT_OUT/IN with report_class NONE; it is never an expense or income, and never a transfer.
+- EP-016: before posting, the settlement screen states the wallet effect, that it is not counted as income or expense, and the remaining debt, e.g. "Pay 200 SAR to <contact> from Cash. Cash balance goes down by 200 SAR. This isn't counted as an expense. Remaining debt: 300 SAR."
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008).
 - Refund workflow UI details, write-off reporting flag, Hijri date display.
+- Interest or fees within a debt repayment (e.g. borrow 500, repay 520): proposed as a separate linked expense in "Fees & charges" (ADR-003 pattern) with the principal settling the debt. Needs a decision before EP-016.

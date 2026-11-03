@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { MESSAGES, SCREEN_IDS, translate } from '../src/index.ts';
+
+const ARABIC_INDIC = /[٠-٩۰-۹]/;
+
+describe('message catalog', () => {
+  it('has the same keys in English and Arabic', () => {
+    expect(Object.keys(MESSAGES.ar).sort()).toEqual(Object.keys(MESSAGES.en).sort());
+  });
+
+  it('has no empty messages', () => {
+    for (const catalog of Object.values(MESSAGES)) {
+      for (const [key, value] of Object.entries(catalog)) {
+        expect(value.trim(), key).not.toBe('');
+      }
+    }
+  });
+
+  it('uses the same placeholders in both languages', () => {
+    const names = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+    for (const key of Object.keys(MESSAGES.en) as (keyof typeof MESSAGES.en)[]) {
+      expect(names(MESSAGES.ar[key]), key).toEqual(names(MESSAGES.en[key]));
+    }
+  });
+
+  it('uses Western digits in Arabic messages (ADR-011)', () => {
+    for (const [key, value] of Object.entries(MESSAGES.ar)) {
+      expect(value, key).not.toMatch(ARABIC_INDIC);
+    }
+  });
+
+  it('has a title for every screen S01-S20', () => {
+    for (const id of SCREEN_IDS) {
+      expect(MESSAGES.en[`screen.${id}`]).toBeTruthy();
+    }
+  });
+});
+
+describe('translate', () => {
+  it('fills placeholders', () => {
+    expect(translate('en', 'placeholder.body', { item: 'EP-010' })).toBe(
+      'This screen arrives with backlog item EP-010.',
+    );
+    expect(translate('ar', 'placeholder.body', { item: 'EP-010' })).toContain('EP-010');
+  });
+
+  it('leaves unknown placeholders as written', () => {
+    expect(translate('en', 'placeholder.body')).toContain('{item}');
+  });
+});

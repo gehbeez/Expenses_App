@@ -26,6 +26,45 @@ All eight accepted as written in docs/adr/: ADR-001, ADR-002, ADR-003, ADR-004, 
 - A deleted wallet can be restored: it becomes visible again at the end of the list, its balance counts in totals again, and it accepts postings unless it was archived. Voided transactions still count as use, so such a wallet can only be archived.
 - Built-in categories store a seed key and show the label for the current language until the user renames them.
 
+## EP-004 design decisions (product owner, 2026-11-03)
+- ADR-012 (visual style and themes) and ADR-013 (changing language and direction) accepted.
+- Translations use a small typed message catalog in `packages/ui` (no i18n library). Plural strings wait until a screen needs them; Hermes lacks `Intl.PluralRules`, so that screen raises the polyfill question.
+- System fonts only in R1.
+- Until S16 ships (EP-024), a temporary language switch sits on the More screen.
+- New dependencies approved for EP-004: Next.js and react-dom (web); expo-router and its peers (mobile); React Native Testing Library, jest-expo and Jest (mobile tests); @axe-core/playwright (web accessibility checks).
+
+## Architecture decisions (product owner, 2026-11-03)
+- ADR-014 (application package for use cases) accepted: adds `packages/application` to the ADR-009 package set. Use cases live there, behind ports that data-access implements; the package is created with EP-009.
+- ADR-015 (client state and live local queries) accepted: commit change events from application, TanStack Query as the read cache (`networkMode: 'always'`, no optimistic ledger writes), sync outside React. `@tanstack/react-query` approved as a dependency, pinned in EP-008.
+
+## Web storage decisions (product owner, 2026-11-03)
+- The web app requests persistent storage once, at the end of onboarding (S01, EP-008), not on first page load (Firefox shows a permission prompt). The result feeds the EP-005 storage-health check and export reminder policy.
+- New backlog item EP-031 (P0, R1): web PWA with manifest, offline service worker and install prompt. Installation makes a persistence grant more likely in Chromium and exempts iOS Home Screen apps from Safari's 7-day storage deletion. EP-025 now depends on it.
+- No permanent web storage banner. EP-008 (S01, web only) shows a one-time notice that data lives only in this browser and can be erased (clearing browsing data, private windows, low storage), with "export regularly or turn on sync". It covers private windows without detecting them (ADR-010). S16 (EP-024) repeats it with the storage status: persistence granted or not, last export date. Conditional export reminders (EP-005 policy) stay as decided.
+
+## Balance exclusion and FX display (product owner, 2026-11-03)
+- ADR-002, ADR-006 and ADR-001 stay as accepted.
+- Reporting rule for ADR-002: an entry counts in reports and budgets when `in_reports` is true AND (`affects_balance` is true OR the global setting includes balance-excluded entries, default include). Applies from EP-010 and EP-013.
+- S04 (EP-010): turning on "exclude from balance" shows a hint that the transaction still counts in budgets and reports, with a link to the setting.
+- FX labels: transfers show the recorded rate and its date, e.g. "Rate 3.75, recorded on 3 Nov 2026" (EP-030); combined multi-currency totals show "Estimate at your rate of 3.75 (set 3 Nov 2026)" (EP-012).
+
+## Debt settlement display (product owner, 2026-11-03)
+- ADR-004 stays as accepted: a repayment posts DEBT_REPAYMENT_OUT/IN with report_class NONE; it is never an expense or income, and never a transfer.
+- EP-016: before posting, the settlement screen states the wallet effect, that it is not counted as income or expense, and the remaining debt, e.g. "Pay 200 SAR to <contact> from Cash. Cash balance goes down by 200 SAR. This isn't counted as an expense. Remaining debt: 300 SAR."
+
+## Getting started (product owner, 2026-11-03)
+- EP-008 (S01): onboarding ends by offering to create the first wallet (name such as "Cash", default currency, optional opening balance as an OPENING entry per ADR-002). The step can be skipped.
+- EP-012 (S02): while there is no data, the dashboard shows a "Getting started" checklist instead of charts and totals: 1. Create a wallet (S07), 2. Log your first expense (S04), 3. Set a monthly budget (S09, optional); on web also 4. Export a backup. No "add categories" step, as defaults are seeded (EP-007).
+- Each step's completion is derived from data (a non-deleted wallet exists; a posted, non-voided transaction exists; an active budget exists; an export was made), never stored as a flag. Only "checklist dismissed" is stored, as a setting. The checklist disappears when all steps are done or it is dismissed.
+
+## Acceptance scenario OFFLINE-CHAOS-1 and test tooling (product owner, 2026-11-03)
+- Offline part (EP-010, Android and web; Phase 2 exit gate): offline from the start, create a wallet with an opening balance, add 5 expenses, edit 2, void 1, force-close, reopen offline. Expected: ledger holds exactly 1 OPENING, 5 original postings, 3 REVERSAL (2 edits + 1 void) and 2 replacement postings; history shows 4 active and 1 voided transaction; balance = opening minus the 4 active (edited) amounts and equals the sum of ledger entries.
+- Sync part (EP-021 done-when): reconnect and sync, plus the failure cases: app killed mid-push, network dropped mid-push, replay of an already-applied push (server answers IDEMPOTENCY_REPLAY, posts nothing), a second sync sends nothing, a second device pulls and matches entries and balances. The server's entry IDs and count equal the local ones after every retry.
+- Full scenario on all supported platforms in EP-025. On web, reopening offline depends on EP-031.
+- Mobile E2E uses Maestro (approved; pinned when first used in EP-010) against release builds.
+- Sync and RLS tests run against the local Supabase stack (CLI in Docker), never a cloud project.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008).
 - Refund workflow UI details, write-off reporting flag, Hijri date display.
+- Interest or fees within a debt repayment (e.g. borrow 500, repay 520): proposed as a separate linked expense in "Fees & charges" (ADR-003 pattern) with the principal settling the debt. Needs a decision before EP-016.

@@ -1,0 +1,10 @@
+{
+  "//": "ui sources compile with ECMAScript types only, so web and mobile can share them.",
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "lib": ["ES2022"],
+    "types": []
+  },
+  "include": ["src"]
+}

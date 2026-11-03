@@ -2,3 +2,6 @@ packages:
   - apps/*
   - packages/*
   - spikes/*
+# Install scripts stay off unless reviewed. @parcel/watcher (via Jest) ships prebuilt binaries.
+allowBuilds:
+  '@parcel/watcher': false

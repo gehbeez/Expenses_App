@@ -12,7 +12,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Design
 
-- [ ] **EP-004** (P0, R1) Implement design tokens, navigation and bilingual RTL/LTR. Dependencies: EP-001. **Done when:** Arabic and English layouts work on mobile and web.
+- [ ] **EP-004** (P0, R1) Implement design tokens, navigation and bilingual RTL/LTR. Dependencies: EP-001. **Done when:** Arabic and English layouts work on mobile and web. **Status:** In review (packages/ui, apps/web and apps/mobile; web E2E on Chromium, Firefox and WebKit; Android release build checked on the emulator, screenshots in docs/ep-004; iOS not tested).
 
 ## Storage
 
@@ -21,7 +21,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 ## Finance
 
 - [x] **EP-006** (P0, R1) Implement currency-safe ledger and wallet posting engine. Dependencies: EP-002,EP-003. **Done when:** Unit tests verify income, expense, transfers, reversals and idempotency. **Status:** Done (PR #4 merged 2026-11-02).
-- [ ] **EP-007** (P0, R1) Create wallet and category repositories with migrations including localized AR/EN default category seed. Dependencies: EP-005,EP-006. **Done when:** Wallet/category CRUD persists and migrations preserve data. **Status:** In review (repositories, v1 -> v2 migrations and AR/EN default categories; conformance 16/16 on SQLite/Node, Chromium, Firefox, WebKit and Android).
+- [x] **EP-007** (P0, R1) Create wallet and category repositories with migrations including localized AR/EN default category seed. Dependencies: EP-005,EP-006. **Done when:** Wallet/category CRUD persists and migrations preserve data. **Status:** Done (PR #6 merged 2026-11-02).
 
 ## Screens
 
@@ -75,7 +75,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Quality
 
-- [ ] **EP-025** (P0, R1) Cross-platform E2E, security and accessibility suite. Dependencies: EP-012,EP-013,EP-021,EP-024,EP-027,EP-028. **Done when:** AT-01 through AT-10 tested on supported platforms.
+- [ ] **EP-025** (P0, R1) Cross-platform E2E, security and accessibility suite. Dependencies: EP-012,EP-013,EP-021,EP-024,EP-027,EP-028,EP-031. **Done when:** AT-01 through AT-10 tested on supported platforms.
 
 ## Release
 
@@ -90,6 +90,10 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 ## Finance
 
 - [ ] **EP-030** (P1, R1) Manual exchange-rate table and cross-currency transfer UI. Dependencies: EP-006,EP-009. **Done when:** AT-07 passes; stored rate immutable.
+
+## Web
+
+- [ ] **EP-031** (P0, R1) Web PWA: manifest, offline service worker and install prompt. Dependencies: EP-004. **Done when:** after one online visit the web app loads and works offline in the ADR-010 browsers; it can be installed (Chromium) or added to the Home Screen (iOS Safari); an app update never leaves an old tab writing to a newer database.
 
 ## First agent prompt
 

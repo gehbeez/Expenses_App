@@ -3,10 +3,10 @@ EP-001,Foundation,P0,R1,Initialize pnpm/Turborepo TypeScript workspace,,"Monorep
 EP-002,Foundation,P0,R1,Set up shared domain and Zod contracts,EP-001,Pure domain package compiles independently of UI and cloud SDKs,Done
 EP-003,Foundation,P0,R1,Define ADRs and resolve financial policy blockers,EP-001,"ADR-001 to ADR-008 accepted and filed in docs/adr; decision log covers balances, debt, FX, sync conflicts and privacy",Done
 EP-003a,Foundation,P0,R1,"Technical spikes: SQLite encryption, IndexedDB persistence/eviction in browser matrix, domain package in Hermes/Node/browser/Deno, Arabic numeral and RTL amount rendering",EP-001,Written go/no-go per item; failures reopen ADR-008 or the web launch decision,Done
-EP-004,Design,P0,R1,"Implement design tokens, navigation and bilingual RTL/LTR",EP-001,Arabic and English layouts work on mobile and web,Not started
+EP-004,Design,P0,R1,"Implement design tokens, navigation and bilingual RTL/LTR",EP-001,Arabic and English layouts work on mobile and web,In review
 EP-005,Storage,P0,R1,Implement local SQLite mobile and IndexedDB web adapters,"EP-002,EP-003,EP-003a",CRUD works offline on mobile and web; web adapter requests persistent storage and shows export reminders,Done
 EP-006,Finance,P0,R1,Implement currency-safe ledger and wallet posting engine,"EP-002,EP-003","Unit tests verify income, expense, transfers, reversals and idempotency",Done
-EP-007,Finance,P0,R1,Create wallet and category repositories with migrations including localized AR/EN default category seed,"EP-005,EP-006",Wallet/category CRUD persists and migrations preserve data,In review
+EP-007,Finance,P0,R1,Create wallet and category repositories with migrations including localized AR/EN default category seed,"EP-005,EP-006",Wallet/category CRUD persists and migrations preserve data,Done
 EP-008,Screens,P0,R1,S01 onboarding and local profile,"EP-004,EP-005",Local-only onboarding requires no network or login,Not started
 EP-009,Screens,P0,R1,S06-S07 wallet list and wallet detail with balance adjustment and opening-balance change flow,"EP-004,EP-007",Balances reconcile to posted ledger entries,Not started
 EP-010,Screens,P0,R1,S04-S05 transaction editor and details,"EP-006,EP-009",AT-01 and AT-02 pass offline,Not started
@@ -24,9 +24,10 @@ EP-021,Sync,P0,R1,"Build durable sync queue, cursors and idempotent push/pull","
 EP-022,Sync,P0,R1,Implement financial conflict review and resolution,"EP-021,EP-003",AT-03 detects conflicts without silent financial overwrite,Not started
 EP-023,Admin,P2,R1,Build protected Next.js admin portal and audit logging,EP-019,Roles enforced server-side; no unrestricted user financial access,Not started
 EP-024,Settings,P0,R1,"S16 settings, currencies, privacy and export","EP-004,EP-012",AT-07 and AT-09 pass; data export validated; export reminders for web users,Not started
-EP-025,Quality,P0,R1,"Cross-platform E2E, security and accessibility suite","EP-012,EP-013,EP-021,EP-024,EP-027,EP-028",AT-01 through AT-10 tested on supported platforms,Not started
+EP-025,Quality,P0,R1,"Cross-platform E2E, security and accessibility suite","EP-012,EP-013,EP-021,EP-024,EP-027,EP-028,EP-031",AT-01 through AT-10 tested on supported platforms,Not started
 EP-026,Release,P2,R1,"Backup/restore, observability and store/web release readiness",EP-025,"Release checklist, recovery drill and rollback plan approved",Not started
 EP-027,Settings,P0,R1,CSV export and import with preview and duplicate handling (FR-013),EP-010,Round-trip export/import preserves ledger; duplicates previewed before commit,Not started
 EP-028,Settings,P0,R1,Local encrypted backup and restore (moved out of EP-026),"EP-005,EP-003a",Backup restores on a clean install across platforms; passphrase loss warning shown at creation,Not started
 EP-029,Settings,P2,R2,App lock with PIN and biometrics,"EP-004,EP-005",Auto-lock works; no data visible when locked,Not started
 EP-030,Finance,P1,R1,Manual exchange-rate table and cross-currency transfer UI,"EP-006,EP-009",AT-07 passes; stored rate immutable,Not started
+EP-031,Web,P0,R1,"Web PWA: manifest, offline service worker and install prompt",EP-004,"After one online visit the web app loads and works offline in the ADR-010 browsers; installable (Chromium) or added to Home Screen (iOS Safari); an update never leaves an old tab writing to a newer database",Not started

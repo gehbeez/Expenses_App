@@ -40,6 +40,47 @@ function namesOf(category: Category): string[] {
 }
 
 /**
+ * Adds the built-in categories that are missing, inside the caller's transaction, so a new
+ * profile and its categories commit together (EP-008). Running it again adds nothing, and a
+ * built-in category the user deleted is not brought back.
+ */
+export async function seedDefaultCategoriesIn(
+  tx: StoreTx,
+  ctx: RepositoryContext,
+): Promise<number> {
+  const all = await readAll(tx, 'categories', ctx.ownerId);
+  const seeded = new Set(all.map((c) => c.seedKey));
+  const live = all.filter((c) => c.deletedAt === null);
+  let created = 0;
+  for (const def of DEFAULT_CATEGORIES) {
+    if (seeded.has(def.key)) continue;
+    const now = ctx.now();
+    const category: Category = {
+      id: ctx.ids.newId(),
+      ownerId: ctx.ownerId,
+      createdAt: now,
+      updatedAt: now,
+      schemaVersion: RECORD_SCHEMA_VERSION,
+      version: 0,
+      deletedAt: null,
+      deviceId: ctx.deviceId,
+      kind: def.kind,
+      name: null,
+      seedKey: def.key,
+      parentId: null,
+      icon: def.icon,
+      color: null,
+      sortOrder: nextPosition(live, def.kind),
+      archivedAt: null,
+    };
+    await tx.put('categories', category, null);
+    live.push(category);
+    created++;
+  }
+  return created;
+}
+
+/**
  * Categories (S11). Names are unique within a kind; parents share the kind and never
  * form a cycle; a category in use cannot be deleted, only archived (S11).
  */
@@ -163,38 +204,7 @@ export class CategoryRepository {
    * built-in category the user deleted is not brought back.
    */
   seedDefaults(): Promise<number> {
-    return this.store.transaction(async (tx) => {
-      const all = await readAll(tx, 'categories', this.ctx.ownerId);
-      const seeded = new Set(all.map((c) => c.seedKey));
-      const live = all.filter((c) => c.deletedAt === null);
-      let created = 0;
-      for (const def of DEFAULT_CATEGORIES) {
-        if (seeded.has(def.key)) continue;
-        const now = this.ctx.now();
-        const category: Category = {
-          id: this.ctx.ids.newId(),
-          ownerId: this.ctx.ownerId,
-          createdAt: now,
-          updatedAt: now,
-          schemaVersion: RECORD_SCHEMA_VERSION,
-          version: 0,
-          deletedAt: null,
-          deviceId: this.ctx.deviceId,
-          kind: def.kind,
-          name: null,
-          seedKey: def.key,
-          parentId: null,
-          icon: def.icon,
-          color: null,
-          sortOrder: nextPosition(live, def.kind),
-          archivedAt: null,
-        };
-        await tx.put('categories', category, null);
-        live.push(category);
-        created++;
-      }
-      return created;
-    });
+    return this.store.transaction((tx) => seedDefaultCategoriesIn(tx, this.ctx));
   }
 
   private live(tx: StoreTx): Promise<Category[]> {

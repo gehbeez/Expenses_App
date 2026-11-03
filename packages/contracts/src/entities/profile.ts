@@ -5,8 +5,15 @@ import { CurrencyCodeSchema, IanaTimeZoneSchema } from '../primitives.ts';
 /** Interface languages; English is the default (ADR-011). */
 export const LocaleSchema = z.enum(['en', 'ar']);
 
+/** Optional display name from onboarding (S01): 1-80 characters after trimming. */
+export const ProfileNameSchema = z.string().trim().min(1).max(80);
+
+/** Profile records are schema version 2 from EP-008 (optional name added). */
+export const PROFILE_SCHEMA_VERSION = 2;
+
 export const ProfileSchema = z.strictObject({
   ...recordMeta,
+  name: ProfileNameSchema.nullable(),
   locale: LocaleSchema,
   baseCurrency: CurrencyCodeSchema,
   /** Defaults to the device time zone (ADR-005). */

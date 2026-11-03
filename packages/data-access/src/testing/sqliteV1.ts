@@ -1,7 +1,7 @@
 import { SQLITE_MIGRATIONS, migrate, type SqlDriver } from '../sqlite/index.ts';
 import type { V1Records } from './conformance.ts';
 
-/** Writes v1-era records the way the EP-005 build did, at schema v1 (EP-007 migration test). */
+/** Writes v1-era records the way the EP-005 build did, at schema v1 (migration tests). */
 export async function writeSqliteV1Records(driver: SqlDriver, records: V1Records): Promise<void> {
   await migrate(
     driver,
@@ -10,6 +10,7 @@ export async function writeSqliteV1Records(driver: SqlDriver, records: V1Records
   for (const [table, rows] of [
     ['wallets', records.wallets],
     ['categories', records.categories],
+    ['profile', records.profile ?? []],
   ] as const) {
     for (const row of rows) {
       await driver.run(

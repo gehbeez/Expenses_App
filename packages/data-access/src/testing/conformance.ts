@@ -3,6 +3,8 @@
 // (expo-sqlite with SQLCipher). Every LocalStore implementation must pass all cases.
 import {
   CategorySchema,
+  DEFAULT_CATEGORIES,
+  ProfileSchema,
   WalletSchema,
   type LedgerCommand,
   type Wallet,
@@ -11,6 +13,7 @@ import { walletBalance, walletTotals, type IdGenerator } from '@expense-planner/
 import { LedgerStore, TRANSACTIONS_SINCE_EXPORT } from '../ledgerStore.ts';
 import {
   CategoryRepository,
+  ProfileRepository,
   WalletRepository,
   categoryDisplayName,
 } from '../repositories/index.ts';
@@ -30,6 +33,8 @@ export type OpenStore = (name: string) => Promise<LocalStore>;
 export interface V1Records {
   wallets: Record<string, unknown>[];
   categories: Record<string, unknown>[];
+  /** Profiles as written before EP-008 added the optional name. */
+  profile?: Record<string, unknown>[];
 }
 
 /** Adapter hook: writes v1 records into a new database at schema v1, the old way. */
@@ -128,8 +133,16 @@ function repos(store: LocalStore, start: number) {
     ledger,
     wallets: new WalletRepository(store, ledger, ctx),
     categories: new CategoryRepository(store, ctx),
+    profile: new ProfileRepository(store, ctx),
   };
 }
+
+const newProfile = {
+  name: ' Sara ',
+  locale: 'ar' as const,
+  baseCurrency: 'SAR' as const,
+  timeZone: 'Asia/Riyadh',
+};
 
 const newWallet = (name: string, openingMinor = 0) => ({
   name,
@@ -613,6 +626,92 @@ const CASES: [string, Case][] = [
       assert(cats.find((c) => c.name === 'Pay')?.sortOrder === 0, 'sort order not per kind');
       const raw = await store.transaction((tx) => readAll(tx, 'wallets', OWNER));
       assert(raw.length === 2, 'records were dropped');
+      await store.close();
+    },
+  ],
+  [
+    'profile: created with the built-in categories in one transaction, only once',
+    async (open, db) => {
+      const store = await open(db);
+      const { profile, categories } = repos(store, 0x8000);
+      assert((await profile.get()) === null, 'new database has no profile');
+      await rejectsWith(
+        () => profile.createWithDefaults({ ...newProfile, timeZone: 'Mars/Olympus' }),
+        'VALIDATION_ERROR',
+      );
+      assert((await categories.list()).length === 0, 'failed create left categories behind');
+
+      const first = await profile.createWithDefaults(newProfile);
+      assert(first.created && first.profile.id === OWNER, 'profile id is the owner id');
+      assert(first.profile.name === 'Sara', 'name is trimmed');
+      assert(ProfileSchema.safeParse(first.profile).success, 'profile is valid');
+      const seeded = await categories.list();
+      assert(
+        seeded.length === DEFAULT_CATEGORIES.length,
+        `expected all built-ins, got ${seeded.length}`,
+      );
+
+      const again = await repos(store, 0x8100).profile.createWithDefaults({
+        ...newProfile,
+        name: 'Other',
+      });
+      assert(!again.created && again.profile.name === 'Sara', 'retry must not overwrite');
+      assert((await categories.list()).length === DEFAULT_CATEGORIES.length, 'no duplicates');
+      await store.close();
+
+      const reopened = await open(db);
+      assert((await repos(reopened, 0x8200).profile.get())?.locale === 'ar', 'profile persisted');
+      await reopened.close();
+    },
+  ],
+  [
+    'profile: update checks the version and keeps the other fields',
+    async (open, db) => {
+      const store = await open(db);
+      const { profile } = repos(store, 0x8300);
+      await rejectsWith(() => profile.update({ locale: 'en' }, 0), 'NOT_FOUND');
+      await profile.createWithDefaults({ ...newProfile, name: null });
+      const updated = await profile.update({ locale: 'en', name: ' Sam ' }, 0);
+      assert(updated.version === 1 && updated.locale === 'en', 'locale updated');
+      assert(updated.name === 'Sam' && updated.baseCurrency === 'SAR', 'other fields kept');
+      await rejectsWith(() => profile.update({ locale: 'ar' }, 0), 'VERSION_CONFLICT');
+      await rejectsWith(() => profile.update({ name: 'x'.repeat(81) }, 1), 'VALIDATION_ERROR');
+      const cleared = await profile.update({ name: null }, 1);
+      assert(cleared.name === null && cleared.locale === 'en', 'name cleared');
+      await store.close();
+    },
+  ],
+  [
+    'migration: a profile written before EP-008 gets name null (v3) with nothing lost',
+    async (open, db, writeV1) => {
+      await writeV1(db, {
+        wallets: [],
+        categories: [],
+        profile: [
+          {
+            id: OWNER,
+            ownerId: OWNER,
+            createdAt: NOW,
+            updatedAt: NOW,
+            schemaVersion: 1,
+            version: 4,
+            deletedAt: null,
+            deviceId: DEVICE,
+            locale: 'ar',
+            baseCurrency: 'KWD',
+            timeZone: 'Asia/Kuwait',
+          },
+        ],
+      });
+      const store = await open(db);
+      const migrated = await repos(store, 0x8400).profile.get();
+      assert(migrated !== null, 'profile kept');
+      assert(ProfileSchema.safeParse(migrated).success, 'migrated profile is valid');
+      assert(migrated.name === null && migrated.schemaVersion === 2, 'name added');
+      assert(
+        migrated.version === 4 && migrated.baseCurrency === 'KWD' && migrated.locale === 'ar',
+        'profile data lost',
+      );
       await store.close();
     },
   ],

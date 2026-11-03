@@ -74,4 +74,12 @@ UPDATE categories SET data = json_set(data,
 WHERE json_extract(data, '$.schemaVersion') = 1;
 `,
   },
+  {
+    // EP-008: profiles gain an optional name (S01). Existing profiles get null.
+    version: 3,
+    sql: `
+UPDATE profile SET data = json_set(data, '$.name', json('null'), '$.schemaVersion', 2)
+WHERE json_type(data, '$.name') IS NULL;
+`,
+  },
 ];

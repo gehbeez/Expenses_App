@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- EP-009 In review: S06 wallet list and S07 wallet detail on web and mobile. Opening-balance corrections (`wallet.correctOpening`, ADJUSTMENT entries with an adjustment kind; ADR-002 unchanged). Wallet use cases in `application` (overview with per-currency totals, detail with history and running balance, create, edit, adjust, correct opening, archive, delete/restore, reorder). Retries are safe in time: wallet commands check the idempotency key before applying. Conflicts are reported, never overwritten.
 - EP-008 Done: PR #8 merged.
 - EP-008 In review: S01 onboarding and local profile on web and mobile. New `@expense-planner/application` (ADR-014) with startApp, createLocalProfile, createFirstWallet and changeLanguage, change events and TanStack Query (ADR-015). Profile name and migration 3 (SQLite and IndexedDB); ProfileRepository creates the profile and default categories atomically. Mobile: SQLCipher database per profile with its key in Keystore, app registry, allowBackup false, reanimated/worklets excluded. Web: registry in localStorage, IndexedDB per profile, one-time storage notice and persistence request. Found on Android and fixed: Hermes has no Intl.DisplayNames (currency names now bundled); Android TextInput ignores writingDirection (LTR mark); Arabic negative example isolated; release builds could ship stale JavaScript.
 - EP-004 Done: PR #7 merged.

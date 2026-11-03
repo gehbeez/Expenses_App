@@ -1,0 +1,73 @@
+# EP-009: S06/S07 on Android in airplane mode. Create a wallet, adjust its balance, change
+# its opening balance; after a relaunch the balance still equals the ledger.
+appId: dev.expenseplanner.app
+---
+- setAirplaneMode: enabled
+- clearState
+- launchApp
+- tapOn: 'Continue'
+- scrollUntilVisible:
+    element:
+      text: 'Continue'
+- tapOn: 'Continue'
+- scrollUntilVisible:
+    element:
+      text: 'Continue offline'
+- tapOn: 'Continue offline'
+- scrollUntilVisible:
+    element:
+      text: 'Skip for now'
+- tapOn: 'Skip for now'
+- tapOn: 'Wallets'
+- assertVisible: 'No wallets yet. Add one to start tracking your money.'
+- tapOn: 'Add wallet'
+- tapOn:
+    id: 'wallet-name'
+- inputText: 'Cash'
+- scrollUntilVisible:
+    element:
+      id: 'wallet-opening'
+- tapOn:
+    id: 'wallet-opening'
+- inputText: '1000'
+# Enter closes the keyboard (hideKeyboard sends Back, which would leave the screen).
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Create wallet'
+- tapOn: 'Create wallet'
+- assertVisible: 'Opening balance'
+- assertVisible: '.*1,000\.00.*'
+- tapOn: 'Adjust balance'
+- tapOn:
+    id: 'wallet-amount'
+- inputText: '900'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Confirm'
+- tapOn: 'Confirm'
+- assertVisible: 'Balance adjustment'
+- scrollUntilVisible:
+    element:
+      text: 'Change opening balance'
+    direction: UP
+- tapOn: 'Change opening balance'
+- tapOn:
+    id: 'wallet-amount'
+- inputText: '1200'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Confirm'
+- tapOn: 'Confirm'
+- assertVisible: 'Opening balance corrected'
+- assertVisible: '.*1,100\.00.*'
+- takeScreenshot: docs/ep-009/android-wallet-detail
+- stopApp
+- launchApp
+- tapOn: 'Wallets'
+- assertVisible: 'Cash'
+- assertVisible: '.*1,100\.00.*'
+- takeScreenshot: docs/ep-009/android-wallet-list
+- setAirplaneMode: disabled

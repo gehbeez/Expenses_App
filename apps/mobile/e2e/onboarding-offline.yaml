@@ -18,8 +18,8 @@ appId: dev.expenseplanner.app
 - tapOn:
     id: 'profile-name'
 - inputText: 'Sara'
-# Dismiss the keyboard by tapping the heading: hideKeyboard sends Back, which leaves S01.
-- tapOn: 'Set up your profile'
+# Enter closes the keyboard (hideKeyboard sends Back, which would leave the screen).
+- pressKey: Enter
 - scrollUntilVisible:
     element:
       text: 'Continue'
@@ -33,7 +33,7 @@ appId: dev.expenseplanner.app
 - tapOn:
     id: 'wallet-opening'
 - inputText: '1.5'
-- tapOn: 'Add your first wallet'
+- pressKey: Enter
 - assertVisible: "KWD.1\\.500"
 - scrollUntilVisible:
     element:

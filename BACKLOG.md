@@ -26,7 +26,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 ## Screens
 
 - [x] **EP-008** (P0, R1) S01 onboarding and local profile. Dependencies: EP-004,EP-005. **Done when:** Local-only onboarding requires no network or login. **Status:** Done (PR #8 merged 2026-11-03).
-- [ ] **EP-009** (P0, R1) S06-S07 wallet list and wallet detail with balance adjustment and opening-balance change flow. Dependencies: EP-004,EP-007. **Done when:** Balances reconcile to posted ledger entries. **Status:** In progress.
+- [ ] **EP-009** (P0, R1) S06-S07 wallet list and wallet detail with balance adjustment and opening-balance change flow. Dependencies: EP-004,EP-007. **Done when:** Balances reconcile to posted ledger entries. **Status:** In review (S06/S07 on web and Android; balances derived from ledger entries and checked against their sum in application tests, conformance, Playwright and Maestro; screenshots in docs/ep-009; iOS not tested).
 - [ ] **EP-010** (P0, R1) S04-S05 transaction editor and details. Dependencies: EP-006,EP-009. **Done when:** AT-01 and AT-02 pass offline.
 - [ ] **EP-011** (P0, R1) S03 transaction history, search and filters S19. Dependencies: EP-010. **Done when:** Pagination, date filters and empty states verified.
 - [ ] **EP-012** (P0, R1) S02 home dashboard and balance overview. Dependencies: EP-010. **Done when:** Aggregates reconcile with ledger for chosen time range.

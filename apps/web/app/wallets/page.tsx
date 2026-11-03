@@ -1,5 +1,5 @@
-import { PlaceholderScreen } from '../../src/components/PlaceholderScreen.tsx';
+import { WalletsScreen } from '../../src/wallets/WalletsScreen.tsx';
 
 export default function WalletsPage() {
-  return <PlaceholderScreen screen="S06" />;
+  return <WalletsScreen />;
 }

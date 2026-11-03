@@ -1,0 +1,221 @@
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { expect, onboard, test } from './fixtures.ts';
+
+// EP-009: S06 wallet list and S07 wallet detail. Done-when: balances reconcile to posted
+// ledger entries. Moves use in-app links (WebKit here drops storage between page loads).
+
+const NBSP = ' ';
+
+async function toWallets(page: Page) {
+  await page.locator('[data-tab="wallets"]').click();
+  await expect(page.locator('[data-screen-id="S06"]')).toBeVisible();
+}
+
+async function addWallet(
+  page: Page,
+  {
+    name,
+    type = 'cash',
+    currency = 'SAR',
+    opening = '',
+  }: { name: string; type?: string; currency?: string; opening?: string },
+) {
+  await toWallets(page);
+  await page.getByRole('link', { name: 'Add wallet' }).click();
+  await page.getByLabel('Name').fill(name);
+  await page.getByLabel('Type').selectOption(type);
+  await page.getByLabel('Currency').selectOption(currency);
+  if (opening) await page.getByLabel('Opening balance').fill(opening);
+  await page.getByRole('button', { name: 'Create wallet' }).click();
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+}
+
+const row = (page: Page, name: string) => page.locator(`.wallet-row[data-wallet="${name}"]`);
+
+test('lists wallets with balances from the ledger and totals per currency', async ({ page }) => {
+  await onboard(page);
+  await toWallets(page);
+  await expect(page.getByText('No wallets yet.', { exact: false })).toBeVisible();
+  await addWallet(page, { name: 'Cash', opening: '1000' });
+  await addWallet(page, { name: 'Bank', type: 'bank', opening: '-250.5' });
+  await addWallet(page, { name: 'Travel', currency: 'USD', opening: '40' });
+  await toWallets(page);
+  await expect(row(page, 'Cash').getByTestId('amount')).toHaveText(`SAR${NBSP}1,000.00`);
+  await expect(row(page, 'Bank').getByTestId('amount')).toHaveText(`-SAR${NBSP}250.50`);
+  await expect(row(page, 'Bank')).toContainText('Negative balance');
+  await expect(row(page, 'Bank')).toContainText('Bank account');
+  await expect(page.getByTestId('totals').getByTestId('amount')).toHaveText([
+    `SAR${NBSP}749.50`,
+    `$40.00`,
+  ]);
+});
+
+test('adjusts the balance and changes the opening balance, with explainable history', async ({
+  page,
+}) => {
+  await onboard(page);
+  await addWallet(page, { name: 'Cash', opening: '1000' });
+
+  await page.getByRole('button', { name: 'Adjust balance' }).click();
+  await page.getByLabel('Actual balance').fill('900');
+  await expect(page.getByTestId('difference')).toContainText(`-SAR${NBSP}100.00`);
+  await page.getByRole('button', { name: 'Confirm' }).click();
+  await expect(page.getByTestId('balance')).toHaveText(`SAR${NBSP}900.00`);
+
+  await page.getByRole('button', { name: 'Change opening balance' }).click();
+  await page.getByLabel('New opening balance').fill('1000');
+  await expect(page.getByTestId('difference')).toHaveText(
+    'This is the current amount; nothing will change.',
+  );
+  await page.getByLabel('New opening balance').fill('1200');
+  await expect(page.getByTestId('difference')).toContainText(`SAR${NBSP}200.00`);
+  await page.getByRole('button', { name: 'Confirm' }).click();
+  await expect(page.getByTestId('balance')).toHaveText(`SAR${NBSP}1,100.00`);
+  await expect(page.getByTestId('opening')).toHaveText(`SAR${NBSP}1,200.00`);
+
+  const items = page.getByTestId('history').locator('li');
+  await expect(items).toHaveCount(3);
+  await expect(items.locator('.history-label')).toHaveText([
+    'Balance adjustment',
+    'Opening balance corrected',
+    'Opening balance',
+  ]);
+  // Running balance: newest first, and the latest equals the balance shown (done-when).
+  await expect(items.nth(0)).toContainText(`Balance after: SAR${NBSP}1,100.00`);
+  await expect(items.nth(1)).toContainText(`Balance after: SAR${NBSP}1,200.00`);
+  await expect(items.nth(2)).toContainText(`Balance after: SAR${NBSP}1,000.00`);
+
+  await toWallets(page);
+  await expect(row(page, 'Cash').getByTestId('amount')).toHaveText(`SAR${NBSP}1,100.00`);
+});
+
+test('explains invalid input', async ({ page }) => {
+  await onboard(page);
+  await toWallets(page);
+  await page.getByRole('link', { name: 'Add wallet' }).click();
+  await page.getByRole('button', { name: 'Create wallet' }).click();
+  await expect(page.locator('.field-error')).toHaveText('Enter a name of up to 80 characters.');
+  await page.getByLabel('Name').fill('Cash');
+  await page.getByLabel('Opening balance').fill('12.345');
+  await page.getByRole('button', { name: 'Create wallet' }).click();
+  await expect(page.locator('.field-error')).toHaveText(
+    'Enter an amount like 1250.50, with up to 2 decimal places.',
+  );
+  await page.getByLabel('Currency').selectOption('KWD');
+  await page.getByRole('button', { name: 'Create wallet' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Cash' })).toBeVisible();
+  await expect(page.getByTestId('balance')).toHaveText(`KWD${NBSP}12.345`);
+});
+
+test('archives, deletes, restores and reorders wallets', async ({ page }) => {
+  await onboard(page);
+  await addWallet(page, { name: 'A', opening: '10' });
+  await addWallet(page, { name: 'B', opening: '20' });
+  await addWallet(page, { name: 'C', opening: '30' });
+
+  await toWallets(page);
+  await page.getByRole('button', { name: 'Move C up' }).click();
+  await expect(page.locator('.wallet-list').first().locator('.wallet-name')).toHaveText([
+    'A',
+    'C',
+    'B',
+  ]);
+  await expect(page.getByRole('button', { name: 'Move A up' })).toBeDisabled();
+
+  await row(page, 'B').getByRole('link').click();
+  await page.getByRole('button', { name: 'Archive' }).click();
+  await expect(page.getByText('This wallet is archived.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Adjust balance' })).toHaveCount(0);
+  await toWallets(page);
+  await page.getByText('Archived (1)').click();
+  // Archived wallets still count in totals (EP-007).
+  await expect(page.getByTestId('totals').getByTestId('amount')).toHaveText(`SAR${NBSP}60.00`);
+
+  await row(page, 'A').getByRole('link').click();
+  await page.getByRole('button', { name: 'Delete wallet' }).click();
+  await expect(page.getByText('Delete A? You can restore it')).toBeVisible();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete wallet' }).click();
+  await expect(page.locator('[data-screen-id="S06"]')).toBeVisible();
+  await expect(page.getByTestId('totals').getByTestId('amount')).toHaveText(`SAR${NBSP}50.00`);
+  await page.getByText('Recently deleted (1)').click();
+  await page.getByRole('button', { name: 'Restore A' }).click();
+  await expect(page.getByTestId('totals').getByTestId('amount')).toHaveText(`SAR${NBSP}60.00`);
+});
+
+test('keeps wallets after a reload', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', 'Playwright WebKit here drops storage between page loads.');
+  await onboard(page);
+  await addWallet(page, { name: 'Cash', opening: '5' });
+  await page.reload();
+  await expect(page.getByTestId('balance')).toHaveText(`SAR${NBSP}5.00`);
+});
+
+test('reports a conflict instead of overwriting a change made in another tab', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', 'Playwright WebKit here gives each tab its own storage.');
+  await onboard(page);
+  await addWallet(page, { name: 'Cash', opening: '5' });
+  const url = page.url();
+  const other = await context.newPage();
+  await other.goto(url);
+  await other.getByRole('button', { name: 'Edit details' }).click();
+  await other.getByLabel('Name', { exact: true }).fill('Pocket');
+  await other.getByRole('button', { name: 'Save' }).click();
+  await expect(other.getByRole('heading', { level: 1, name: 'Pocket' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Edit details' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Wallet');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('.notice[role="alert"]')).toContainText(
+    'This wallet changed on another screen',
+  );
+  await page.getByRole('button', { name: 'Reload' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Pocket' })).toBeVisible();
+});
+
+test('shows wallets right to left in Arabic with Western digits', async ({ page }) => {
+  await onboard(page, { language: 'ar' });
+  await page.locator('[data-tab="wallets"]').click();
+  await page.getByRole('link', { name: 'إضافة محفظة' }).click();
+  await page.getByLabel('الاسم').fill('نقد');
+  await page.getByLabel('الرصيد الافتتاحي').fill('-87.25');
+  await page.getByRole('button', { name: 'إنشاء المحفظة' }).click();
+  await expect(page.getByTestId('balance')).toHaveText(`-87.25${NBSP}ر.س.`);
+  await expect(page.getByText('هذا الرصيد أقل من الصفر.')).toBeVisible();
+  await expect(page.getByTestId('history').locator('.history-label')).toHaveText([
+    'الرصيد الافتتاحي',
+  ]);
+  await expect(page.getByTestId('history')).not.toContainText(/[٠-٩]/);
+});
+
+for (const language of ['en', 'ar'] as const) {
+  test(`has no axe violations on S06 and S07 (${language})`, async ({ page }) => {
+    await onboard(page, { language });
+    await page.locator('[data-tab="wallets"]').click();
+    const check = async (where: string) => {
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+      expect(
+        results.violations,
+        `${where}: ${JSON.stringify(results.violations, null, 1)}`,
+      ).toEqual([]);
+    };
+    await check('S06 empty');
+    await page.locator('a[href="/wallets/new/"]').click();
+    await expect(page.locator('[data-screen-id="S07"]')).toBeVisible();
+    await check('S07 create');
+    await page.locator('#wallet-name').fill('Cash');
+    await page.locator('#wallet-opening').fill('-5');
+    await page.locator('button[type="submit"]').click();
+    await expect(page.getByTestId('balance')).toBeVisible();
+    await check('S07 detail');
+    await page.locator('[data-tab="wallets"]').click();
+    await expect(page.locator('.wallet-row')).toHaveCount(1);
+    await check('S06 list');
+  });
+}

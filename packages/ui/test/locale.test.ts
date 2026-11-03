@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_LANGUAGE,
   directionOf,
+  formatLocalDate,
   intlLocaleOf,
   parseLanguage,
   planLanguageChange,
@@ -48,5 +49,16 @@ describe('planLanguageChange (ADR-013)', () => {
   it('applies in place on the web', () => {
     expect(planLanguageChange('en', 'ar', 'web')).toBe('apply');
     expect(planLanguageChange('ar', 'en', 'web')).toBe('apply');
+  });
+});
+
+describe('formatLocalDate (ADR-005, ADR-011)', () => {
+  it('formats the calendar date without shifting it, Western digits in Arabic', () => {
+    expect(formatLocalDate('2026-11-04', 'en')).toBe('Nov 4, 2026');
+    const ar = formatLocalDate('2026-11-04', 'ar');
+    expect(ar).toContain('4');
+    expect(ar).toContain('2026');
+    expect(ar).not.toMatch(/[\u0660-\u0669]/);
+    expect(formatLocalDate('2026-01-01', 'en')).toBe('Jan 1, 2026');
   });
 });

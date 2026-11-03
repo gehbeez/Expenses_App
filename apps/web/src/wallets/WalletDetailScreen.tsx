@@ -1,0 +1,292 @@
+'use client';
+
+import {
+  adjustWalletBalance,
+  archiveWallet,
+  correctWalletOpening,
+  deleteWallet,
+  previewDifference,
+  unarchiveWallet,
+  updateWallet,
+  walletDetail,
+  type WalletDetail,
+} from '@expense-planner/application';
+import { formatLocalDate } from '@expense-planner/ui';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
+import { useServices } from '../app-state/AppProvider.tsx';
+import { AmountText } from '../components/AmountText.tsx';
+import { useLanguage } from '../language/LanguageProvider.tsx';
+import { AmountField, ProblemText, TypeSelect, problemOf, type Problem } from './parts.tsx';
+
+type Panel = 'edit' | 'adjust' | 'opening' | 'delete' | null;
+
+/** S07 wallet detail (EP-009). Every change goes through a use case; nothing is edited in place. */
+export function WalletDetailScreen() {
+  const id = useSearchParams().get('id') ?? '';
+  const { active } = useServices();
+  const { t } = useLanguage();
+  const detail = useQuery({
+    queryKey: ['wallets', 'detail', id],
+    queryFn: () => walletDetail(active, id),
+  });
+
+  if (detail.isPending) return <p role="status">{t('common.loading')}</p>;
+  if (detail.isError) {
+    return (
+      <section className="screen" data-screen-id="S07">
+        <h1 className="screen-title">{t('screen.S07')}</h1>
+        <ProblemText problem={problemOf(detail.error)} />
+      </section>
+    );
+  }
+  return <WalletView detail={detail.data} />;
+}
+
+function WalletView({ detail }: { detail: WalletDetail }) {
+  const { deps, active } = useServices();
+  const { language, t } = useLanguage();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { wallet, balanceMinor, openingMinor, history, inUse } = detail;
+  const money = (amountMinor: number) => ({ currency: wallet.currency, amountMinor });
+  const [panel, setPanel] = useState<Panel>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [name, setName] = useState(wallet.name);
+  const [type, setType] = useState<string>(wallet.type);
+  const [amount, setAmount] = useState('');
+  // New key each time a posting panel opens: one confirmation posts at most once.
+  const [key, setKey] = useState(() => deps.ids.newId());
+  const archived = wallet.archivedAt !== null;
+
+  const open = (next: Panel) => {
+    setPanel(next);
+    setProblem(null);
+    setAmount('');
+    setName(wallet.name);
+    setType(wallet.type);
+    setKey(deps.ids.newId());
+  };
+
+  const run = (work: () => Promise<unknown>, after?: () => void) => {
+    setBusy(true);
+    setProblem(null);
+    work()
+      .then(() => {
+        setPanel(null);
+        after?.();
+      })
+      .catch((error: unknown) => setProblem(problemOf(error)))
+      .finally(() => setBusy(false));
+  };
+
+  const base = panel === 'opening' ? openingMinor : balanceMinor;
+  const difference = previewDifference(amount, wallet, base);
+
+  return (
+    <section className="screen" data-screen-id="S07" aria-labelledby="screen-title">
+      <h1 id="screen-title" className="screen-title">
+        {wallet.name}
+      </h1>
+      <p className="screen-id">
+        {t(`walletType.${wallet.type}`)} · <bdi dir="ltr">{wallet.currency}</bdi>
+      </p>
+      {archived && <p className="hint">{t('wallet.archivedNote')}</p>}
+
+      <div className="card">
+        <p className="label">{t('wallet.balance')}</p>
+        <p className="balance" data-testid="balance">
+          <AmountText money={money(balanceMinor)} />
+        </p>
+        {balanceMinor < 0 && (
+          <p className="badge-warning" role="note">
+            {t('wallet.negativeWarning')}
+          </p>
+        )}
+        <p className="hint">
+          {t('wallet.opening')}:{' '}
+          <span data-testid="opening">
+            <AmountText money={money(openingMinor)} />
+          </span>
+        </p>
+      </div>
+
+      {problem === 'conflict' && (
+        <div role="alert" className="card notice">
+          <p>{t('wallet.error.conflict')}</p>
+          <button
+            type="button"
+            className="button-secondary"
+            onClick={() => {
+              setProblem(null);
+              void queryClient.invalidateQueries({ queryKey: ['wallets'] });
+            }}
+          >
+            {t('startup.reloadAction')}
+          </button>
+        </div>
+      )}
+
+      <div className="actions actions-start">
+        <button type="button" className="button-secondary" onClick={() => open('edit')}>
+          {t('wallet.edit')}
+        </button>
+        {!archived && (
+          <>
+            <button type="button" className="button-secondary" onClick={() => open('adjust')}>
+              {t('wallet.adjust')}
+            </button>
+            <button type="button" className="button-secondary" onClick={() => open('opening')}>
+              {t('wallet.correctOpening')}
+            </button>
+          </>
+        )}
+        <button
+          type="button"
+          className="button-secondary"
+          disabled={busy}
+          onClick={() =>
+            run(() =>
+              archived
+                ? unarchiveWallet(deps, active, wallet)
+                : archiveWallet(deps, active, wallet),
+            )
+          }
+        >
+          {t(archived ? 'wallet.unarchive' : 'wallet.archive')}
+        </button>
+        {!inUse && (
+          <button type="button" className="button-secondary" onClick={() => open('delete')}>
+            {t('wallet.delete')}
+          </button>
+        )}
+      </div>
+      {inUse && <p className="hint">{t('wallet.inUse')}</p>}
+
+      {panel === 'edit' && (
+        <form
+          className="card"
+          aria-label={t('wallet.edit')}
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            run(() => updateWallet(deps, active, wallet, { name, type }));
+          }}
+        >
+          <div className="field">
+            <label className="label" htmlFor="edit-name">
+              {t('wallet.name')}
+            </label>
+            <input
+              id="edit-name"
+              className="input"
+              value={name}
+              aria-invalid={problem === 'name'}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+          <TypeSelect value={type} onChange={setType} />
+          {problem !== 'conflict' && <ProblemText problem={problem} />}
+          <div className="actions">
+            <button type="button" className="button-secondary" onClick={() => setPanel(null)}>
+              {t('common.cancel')}
+            </button>
+            <button type="submit" className="button-primary" disabled={busy}>
+              {t('common.save')}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {(panel === 'adjust' || panel === 'opening') && (
+        <form
+          className="card"
+          aria-label={t(panel === 'adjust' ? 'wallet.adjust' : 'wallet.correctOpening')}
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            run(() =>
+              panel === 'adjust'
+                ? adjustWalletBalance(deps, active, wallet, amount, key)
+                : correctWalletOpening(deps, active, wallet, amount, key),
+            );
+          }}
+        >
+          <p className="hint">
+            {t(panel === 'adjust' ? 'wallet.adjust.body' : 'wallet.correctOpening.body')}
+          </p>
+          <AmountField
+            id="wallet-amount"
+            label={t(panel === 'adjust' ? 'wallet.adjust.actual' : 'wallet.correctOpening.new')}
+            value={amount}
+            onChange={setAmount}
+            invalid={problem === 'amount'}
+          />
+          {difference !== null && (
+            <p className="preview" data-testid="difference">
+              {difference === 0 ? (
+                t('wallet.noChange')
+              ) : (
+                <>
+                  {t('wallet.difference')}: <AmountText money={money(difference)} />
+                </>
+              )}
+            </p>
+          )}
+          {problem !== 'conflict' && <ProblemText problem={problem} currency={wallet.currency} />}
+          <div className="actions">
+            <button type="button" className="button-secondary" onClick={() => setPanel(null)}>
+              {t('common.cancel')}
+            </button>
+            <button type="submit" className="button-primary" disabled={busy}>
+              {t('common.confirm')}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {panel === 'delete' && (
+        <div className="card notice" role="alertdialog" aria-labelledby="delete-text">
+          <p id="delete-text">{t('wallet.deleteConfirm', { name: wallet.name })}</p>
+          {problem !== 'conflict' && <ProblemText problem={problem} />}
+          <div className="actions">
+            <button type="button" className="button-secondary" onClick={() => setPanel(null)}>
+              {t('common.cancel')}
+            </button>
+            <button
+              type="button"
+              className="button-primary"
+              disabled={busy}
+              onClick={() =>
+                run(
+                  () => deleteWallet(deps, active, wallet),
+                  () => router.push('/wallets/'),
+                )
+              }
+            >
+              {t('wallet.delete')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <h2 className="card-title section-title">{t('wallet.history')}</h2>
+      <ol className="history" data-testid="history">
+        {history.map(({ entry, kind, runningMinor }) => (
+          <li key={entry.id} className="history-item" data-kind={kind}>
+            <span className="history-label">{t(`history.${kind}`)}</span>
+            <span className="hint">{formatLocalDate(entry.occurredLocalDate, language)}</span>
+            <span className="history-delta">
+              <AmountText money={money(entry.deltaMinor)} />
+            </span>
+            <span className="hint">
+              {t('wallet.balanceAfter')}: <AmountText money={money(runningMinor)} />
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}

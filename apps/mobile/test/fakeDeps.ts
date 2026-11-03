@@ -11,6 +11,22 @@ import type { Profile, Uuid, Wallet } from '@expense-planner/contracts';
 const uuid = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
 const NOW = '2026-11-03T21:30:00.000Z';
 
+const unused = () => Promise.reject(new Error('not used by these tests'));
+const notUsedHere = {
+  get: unused,
+  update: unused,
+  archive: unused,
+  unarchive: unused,
+  reorder: unused,
+  delete: unused,
+  listDeleted: unused,
+  restore: unused,
+  inUse: unused,
+  adjustBalance: unused,
+  correctOpening: unused,
+  entries: unused,
+};
+
 /** In-memory ports for the real use cases: one "database" per profile, kept across opens. */
 export function fakeDeps(initial: Partial<RegistryState> = {}) {
   let state: RegistryState = {
@@ -50,6 +66,7 @@ export function fakeDeps(initial: Partial<RegistryState> = {}) {
           },
         },
         wallets: {
+          ...notUsedHere,
           list: () =>
             Promise.resolve(
               db.wallets.map((w, i): Wallet => ({

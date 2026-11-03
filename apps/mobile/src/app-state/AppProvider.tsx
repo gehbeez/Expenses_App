@@ -31,6 +31,7 @@ export type AppStatus =
 
 export interface AppContextValue {
   app: AppStatus;
+  deps: AppDeps;
   createProfile: (form: ProfileForm) => Promise<OpenProfile>;
   createWallet: (form: FirstWalletForm) => Promise<Wallet>;
   finishOnboarding: () => void;
@@ -83,7 +84,11 @@ export function AppProvider({
   useEffect(
     () =>
       deps.events.subscribe((entities: readonly ChangedEntity[]) => {
-        for (const entity of entities) void queryClient.invalidateQueries({ queryKey: [entity] });
+        for (const entity of entities) {
+          void queryClient.invalidateQueries({ queryKey: [entity] });
+          // Balances are derived from the ledger, so wallet views refresh with it.
+          if (entity === 'ledger') void queryClient.invalidateQueries({ queryKey: ['wallets'] });
+        }
       }),
     [deps, queryClient],
   );
@@ -139,6 +144,7 @@ export function AppProvider({
   const value = useMemo<AppContextValue>(
     () => ({
       app,
+      deps,
       async createProfile(form) {
         if (app.status !== 'onboarding') throw new Error('not onboarding');
         const created = await createLocalProfile(deps, app.deviceId, form);
@@ -182,4 +188,11 @@ export function useActiveProfile(): OpenProfile {
   const { app } = useApp();
   if (app.status !== 'ready') throw new Error('no active profile');
   return app.active;
+}
+
+/** Use-case dependencies and the open profile, for screens of the ready app (ADR-014). */
+export function useServices(): { deps: AppDeps; active: OpenProfile } {
+  const { app, deps } = useApp();
+  if (app.status !== 'ready') throw new Error('no active profile');
+  return { deps, active: app.active };
 }

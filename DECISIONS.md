@@ -33,6 +33,9 @@ All eight accepted as written in docs/adr/: ADR-001, ADR-002, ADR-003, ADR-004, 
 - Until S16 ships (EP-024), a temporary language switch sits on the More screen.
 - New dependencies approved for EP-004: Next.js and react-dom (web); expo-router and its peers (mobile); React Native Testing Library, jest-expo and Jest (mobile tests); @axe-core/playwright (web accessibility checks).
 
+## Architecture decisions (product owner, 2026-11-03)
+- ADR-014 (application package for use cases) accepted: adds `packages/application` to the ADR-009 package set. Use cases live there, behind ports that data-access implements; the package is created with EP-009.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008).
 - Refund workflow UI details, write-off reporting flag, Hijri date display.

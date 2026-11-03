@@ -47,10 +47,7 @@ test('a first visit shows S01 in English, left to right, step 1 of 4', async ({ 
   await expect(page.getByRole('navigation')).toHaveCount(0);
 });
 
-test('finishes offline, sends nothing, and lands on an empty Home', async ({
-  page,
-  context,
-}) => {
+test('finishes offline, sends nothing, and lands on an empty Home', async ({ page, context }) => {
   await page.goto('/');
   await expect(page.locator('[data-screen-id="S01"]')).toBeVisible();
   const sent: string[] = [];

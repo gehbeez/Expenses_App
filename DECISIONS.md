@@ -40,6 +40,7 @@ All eight accepted as written in docs/adr/: ADR-001, ADR-002, ADR-003, ADR-004, 
 ## Web storage decisions (product owner, 2026-11-03)
 - The web app requests persistent storage once, at the end of onboarding (S01, EP-008), not on first page load (Firefox shows a permission prompt). The result feeds the EP-005 storage-health check and export reminder policy.
 - New backlog item EP-031 (P0, R1): web PWA with manifest, offline service worker and install prompt. Installation makes a persistence grant more likely in Chromium and exempts iOS Home Screen apps from Safari's 7-day storage deletion. EP-025 now depends on it.
+- No permanent web storage banner. EP-008 (S01, web only) shows a one-time notice that data lives only in this browser and can be erased (clearing browsing data, private windows, low storage), with "export regularly or turn on sync". It covers private windows without detecting them (ADR-010). S16 (EP-024) repeats it with the storage status: persistence granted or not, last export date. Conditional export reminders (EP-005 policy) stay as decided.
 
 ## Balance exclusion and FX display (product owner, 2026-11-03)
 - ADR-002, ADR-006 and ADR-001 stay as accepted.
@@ -55,7 +56,6 @@ All eight accepted as written in docs/adr/: ADR-001, ADR-002, ADR-003, ADR-004, 
 - EP-008 (S01): onboarding ends by offering to create the first wallet (name such as "Cash", default currency, optional opening balance as an OPENING entry per ADR-002). The step can be skipped.
 - EP-012 (S02): while there is no data, the dashboard shows a "Getting started" checklist instead of charts and totals: 1. Create a wallet (S07), 2. Log your first expense (S04), 3. Set a monthly budget (S09, optional); on web also 4. Export a backup. No "add categories" step, as defaults are seeded (EP-007).
 - Each step's completion is derived from data (a non-deleted wallet exists; a posted, non-voided transaction exists; an active budget exists; an export was made), never stored as a flag. Only "checklist dismissed" is stored, as a setting. The checklist disappears when all steps are done or it is dismissed.
-- No permanent web storage banner. EP-008 (S01, web only) shows a one-time notice that data lives only in this browser and can be erased (clearing browsing data, private windows, low storage), with "export regularly or turn on sync". It covers private windows without detecting them (ADR-010). S16 (EP-024) repeats it with the storage status: persistence granted or not, last export date. Conditional export reminders (EP-005 policy) stay as decided.
 
 ## Acceptance scenario OFFLINE-CHAOS-1 and test tooling (product owner, 2026-11-03)
 - Offline part (EP-010, Android and web; Phase 2 exit gate): offline from the start, create a wallet with an opening balance, add 5 expenses, edit 2, void 1, force-close, reopen offline. Expected: ledger holds exactly 1 OPENING, 5 original postings, 3 REVERSAL (2 edits + 1 void) and 2 replacement postings; history shows 4 active and 1 voided transaction; balance = opening minus the 4 active (edited) amounts and equals the sum of ledger entries.

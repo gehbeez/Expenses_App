@@ -630,6 +630,85 @@ const CASES: [string, Case][] = [
     },
   ],
   [
+    'wallets: adjust and correct the opening; history keeps corrections at the opening date',
+    async (open, db) => {
+      const store = await open(db);
+      const { wallets } = repos(store, 0x9000);
+      const cash = await wallets.create(newWallet('Cash', 100000));
+      const later = {
+        occurredAt: '2026-11-02T08:00:00.000Z',
+        occurredTz: 'Asia/Riyadh',
+        occurredLocalDate: '2026-11-02',
+      };
+      const key = uuid(0x9100);
+      assert((await wallets.adjustBalance(cash.id, 90000, later, key)) === 90000, 'adjusted');
+      assert((await wallets.adjustBalance(cash.id, 90000, later, key)) === 90000, 'replay');
+      const corrected = await wallets.correctOpening(cash.id, 120000, uuid(0x9101));
+      assert(corrected === 110000, `balance after correction: ${corrected}`);
+      await rejectsWith(() => wallets.correctOpening(uuid(0x9fff), 1, uuid(0x9102)), 'NOT_FOUND');
+      await store.close();
+
+      const reopened = await open(db);
+      const history = await repos(reopened, 0x9200).wallets.entries(cash.id);
+      assert(
+        history
+          .map((e) => `${e.entryType}:${e.adjustmentKind ?? '-'}:${e.deltaMinor}`)
+          .join(' ') ===
+          'OPENING:-:100000 ADJUSTMENT:openingCorrection:20000 ADJUSTMENT:reconcile:-10000',
+        `history order: ${history.map((e) => e.entryType + ':' + String(e.deltaMinor)).join(' ')}`,
+      );
+      assert(history[1]?.occurredAt === WHEN.occurredAt, 'correction dated at the opening');
+      assert(
+        walletBalance(history, cash.id) === 110000,
+        'history sums to the balance (EP-009 done-when)',
+      );
+      await reopened.close();
+    },
+  ],
+  [
+    'wallets: a retry later in time (new issuedAt) posts nothing more',
+    async (open, db) => {
+      const store = await open(db);
+      let tick = 0;
+      const ctx: RepositoryContext = {
+        ownerId: OWNER,
+        deviceId: DEVICE,
+        ids: idsFrom(0x9600),
+        now: () => `2026-11-02T09:00:0${String(tick++ % 10)}.000Z`,
+      };
+      const wallets = new WalletRepository(
+        store,
+        new LedgerStore(store, OWNER, idsFrom(0x9700)),
+        ctx,
+      );
+      const createKey = uuid(0x9800);
+      const cash = await wallets.create(newWallet('Cash', 1000), createKey);
+      assert((await wallets.create(newWallet('Cash', 1000), createKey)).id === cash.id, 'create');
+      const adjustKey = uuid(0x9801);
+      await wallets.adjustBalance(cash.id, 700, WHEN, adjustKey);
+      assert((await wallets.adjustBalance(cash.id, 700, WHEN, adjustKey)) === 700, 'adjust');
+      const correctKey = uuid(0x9802);
+      await wallets.correctOpening(cash.id, 1500, correctKey);
+      assert((await wallets.correctOpening(cash.id, 1500, correctKey)) === 1200, 'correct');
+      const kinds = (await wallets.entries(cash.id)).map((e) => e.entryType);
+      assert(kinds.join() === 'OPENING,ADJUSTMENT,ADJUSTMENT', `entries: ${kinds.join()}`);
+      await store.close();
+    },
+  ],
+  [
+    'wallets: a repeated create with the same key returns the first wallet',
+    async (open, db) => {
+      const store = await open(db);
+      const { wallets } = repos(store, 0x9300);
+      const key = uuid(0x9400);
+      const first = await wallets.create(newWallet('Bank', 500), key);
+      const second = await repos(store, 0x9500).wallets.create(newWallet('Bank', 500), key);
+      assert(second.id === first.id, 'same wallet');
+      assert((await wallets.list()).length === 1, 'one wallet');
+      await store.close();
+    },
+  ],
+  [
     'profile: created with the built-in categories in one transaction, only once',
     async (open, db) => {
       const store = await open(db);

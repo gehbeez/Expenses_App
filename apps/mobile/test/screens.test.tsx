@@ -39,13 +39,16 @@ describe('Home (S02)', () => {
           } as never,
         },
       },
+      deps: {} as never,
       createProfile: jest.fn(),
       createWallet: jest.fn(),
       finishOnboarding: jest.fn(),
     };
     await renderIn(
       'ar',
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } })}
+      >
         <AppContext value={value}>
           <HomeScreen />
         </AppContext>

@@ -328,6 +328,9 @@ importers:
         specifier: workspace:*
         version: link:../domain
     devDependencies:
+      '@expense-planner/data-access':
+        specifier: workspace:*
+        version: link:../data-access
       '@types/node':
         specifier: 26.6.5
         version: 26.6.5

@@ -1,6 +1,7 @@
 import type {
   CurrencyCode,
   IanaTimeZone,
+  LedgerEntry,
   LocalDate,
   Locale,
   Profile,
@@ -55,9 +56,39 @@ export interface NewWalletInput {
   occurredLocalDate: LocalDate;
 }
 
+export interface WalletChangesInput {
+  name?: string;
+  type?: WalletType;
+}
+
+export interface Occurrence {
+  occurredAt: UtcTimestamp;
+  occurredTz: IanaTimeZone;
+  occurredLocalDate: LocalDate;
+}
+
+/** Wallet storage (EP-007, EP-009). Writes take the version the user saw. */
 export interface WalletRepositoryPort {
-  list(): Promise<Wallet[]>;
+  list(options?: { includeArchived?: boolean }): Promise<Wallet[]>;
+  get(id: Uuid): Promise<Wallet | null>;
   create(input: NewWalletInput, idempotencyKey: Uuid): Promise<Wallet>;
+  update(id: Uuid, changes: WalletChangesInput, expectedVersion: number): Promise<Wallet>;
+  archive(id: Uuid, expectedVersion: number): Promise<Wallet>;
+  unarchive(id: Uuid, expectedVersion: number): Promise<Wallet>;
+  reorder(ids: readonly Uuid[]): Promise<void>;
+  delete(id: Uuid, expectedVersion: number): Promise<void>;
+  listDeleted(): Promise<Wallet[]>;
+  restore(id: Uuid, expectedVersion: number): Promise<Wallet>;
+  inUse(id: Uuid): Promise<boolean>;
+  adjustBalance(
+    id: Uuid,
+    targetBalanceMinor: number,
+    when: Occurrence,
+    idempotencyKey: Uuid,
+  ): Promise<number>;
+  correctOpening(id: Uuid, openingMinor: number, idempotencyKey: Uuid): Promise<number>;
+  /** History order: occurrence time, then append order. */
+  entries(walletId: Uuid): Promise<LedgerEntry[]>;
 }
 
 /** Repositories of one open profile database. */

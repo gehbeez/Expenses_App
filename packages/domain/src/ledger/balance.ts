@@ -1,4 +1,5 @@
 import type {
+  AdjustmentKind,
   CurrencyCode,
   LedgerEntry,
   MinorAmount,
@@ -19,6 +20,27 @@ export function walletBalance(entries: readonly LedgerEntry[], walletId: Uuid): 
     }
   }
   return balance;
+}
+
+/** Kind of an ADJUSTMENT entry; entries from before EP-009 have none and count as reconcile. */
+export function adjustmentKindOf(entry: LedgerEntry): AdjustmentKind | null {
+  if (entry.entryType !== 'ADJUSTMENT') return null;
+  return entry.adjustmentKind ?? 'reconcile';
+}
+
+/**
+ * Opening balance as the user sees it (EP-009): the OPENING entry plus its corrections.
+ * Reconcile adjustments are not part of it.
+ */
+export function openingBalance(entries: readonly LedgerEntry[], walletId: Uuid): MinorAmount {
+  let opening = 0;
+  for (const entry of entries) {
+    if (entry.walletId !== walletId) continue;
+    if (entry.entryType === 'OPENING' || adjustmentKindOf(entry) === 'openingCorrection') {
+      opening = checkedAdd(opening, entry.deltaMinor);
+    }
+  }
+  return opening;
 }
 
 /** Entries of a record that no REVERSAL entry has cancelled yet. */

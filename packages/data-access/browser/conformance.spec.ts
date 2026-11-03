@@ -40,6 +40,6 @@ test('IndexedDB adapter passes the conformance suite', async ({ page, browserNam
     `${JSON.stringify({ browser: browser.version(), health, results }, null, 2)}\n`,
   );
   expect(results.filter((r) => !r.ok)).toEqual([]);
-  expect(results.length).toBe(19);
+  expect(results.length).toBe(22);
   expect(health.supported).toBe(true);
 });

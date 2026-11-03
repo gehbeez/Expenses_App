@@ -1,0 +1,96 @@
+// Real data-access repositories on an in-memory node:sqlite database, so wallet use cases
+// are tested against the actual ledger (EP-009 done-when: balances reconcile).
+import { DatabaseSync } from 'node:sqlite';
+import {
+  LedgerStore,
+  ProfileRepository,
+  WalletRepository,
+  type LocalStore,
+} from '@expense-planner/data-access';
+import {
+  openSqliteStore,
+  type SqlDriver,
+  type SqlValue,
+} from '@expense-planner/data-access/sqlite';
+import {
+  ChangeEvents,
+  createLocalProfile,
+  startApp,
+  type AppDeps,
+  type ChangedEntity,
+  type OpenProfile,
+  type RegistryState,
+} from '../src/index.ts';
+
+function memoryDriver(): SqlDriver {
+  const db = new DatabaseSync(':memory:');
+  const later = <T>(work: () => T): Promise<T> => new Promise((resolve) => resolve(work()));
+  return {
+    exec: (sql) => later(() => db.exec(sql)),
+    run: (sql, params: readonly SqlValue[] = []) =>
+      later(() => Number(db.prepare(sql).run(...params).changes)),
+    all: <T>(sql: string, params: readonly SqlValue[] = []) =>
+      later(() => db.prepare(sql).all(...params) as T[]),
+    close: () => later(() => db.close()),
+  };
+}
+
+export const uuid = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
+
+/** A clock that moves one second per reading, like a real one. */
+function movingClock(start = Date.parse('2026-11-04T09:00:00.000Z')) {
+  let ms = start;
+  return { now: () => new Date((ms += 1000)).toISOString() };
+}
+
+export async function onboardedProfile(baseCurrency = 'SAR') {
+  let state: RegistryState = {
+    deviceId: null,
+    activeProfileId: null,
+    pendingProfileId: null,
+    language: null,
+  };
+  const stores = new Map<string, LocalStore>();
+  let next = 1;
+  const ids = { newId: () => uuid(next++) };
+  const clock = movingClock();
+  const events = new ChangeEvents();
+  const emitted: (readonly ChangedEntity[])[] = [];
+  events.subscribe((e) => emitted.push(e));
+  const deps: AppDeps = {
+    registry: {
+      load: () => Promise.resolve({ ...state }),
+      update: (patch) => {
+        state = { ...state, ...patch };
+        return Promise.resolve();
+      },
+    },
+    opener: {
+      async open(profileId, deviceId) {
+        const store = stores.get(profileId) ?? (await openSqliteStore(memoryDriver()));
+        stores.set(profileId, store);
+        const ctx = { ownerId: profileId, deviceId, ids, now: clock.now };
+        const ledger = new LedgerStore(store, profileId, ids);
+        return {
+          profileId,
+          profiles: new ProfileRepository(store, ctx),
+          wallets: new WalletRepository(store, ledger, ctx),
+          close: () => Promise.resolve(),
+        };
+      },
+    },
+    ids,
+    clock,
+    events,
+    deviceTimeZone: () => 'Asia/Riyadh',
+  };
+  const { deviceId } = await startApp(deps);
+  const active: OpenProfile = await createLocalProfile(deps, deviceId, {
+    name: '',
+    locale: 'en',
+    baseCurrency,
+  });
+  emitted.length = 0;
+  const store = stores.get(active.profile.id) as LocalStore;
+  return { deps, active, emitted, store, ids, clock };
+}

@@ -4,6 +4,8 @@
 // reversals), ADR-003 (transfers and fees), ADR-007 (idempotency, versions).
 import type {
   AdjustBalanceCommand,
+  AdjustmentKind,
+  CorrectOpeningCommand,
   LedgerCommand,
   LedgerEntry,
   LedgerEntryType,
@@ -25,7 +27,7 @@ import type {
 import { DomainError } from '../errors.ts';
 import { checkedSubtract } from '../money.ts';
 import type { IdGenerator } from '../ports.ts';
-import { activeEntries, walletBalance } from './balance.ts';
+import { activeEntries, openingBalance, walletBalance } from './balance.ts';
 import { fingerprint } from './fingerprint.ts';
 import type { ApplyResult, LedgerState, LedgerSuccess, NegativeBalanceWarning } from './state.ts';
 
@@ -45,6 +47,8 @@ interface EntryFields {
   sourceId: Uuid;
   affectsBalance: boolean;
   inReports: boolean;
+  /** ADJUSTMENT entries only (EP-009). */
+  adjustmentKind?: AdjustmentKind;
   occurredAt: string;
   occurredTz: string;
   occurredLocalDate: string;
@@ -296,9 +300,37 @@ function adjustBalance(p: Posting, state: LedgerState, c: AdjustBalanceCommand):
     sourceId: wallet.id,
     affectsBalance: true,
     inReports: false,
+    adjustmentKind: 'reconcile',
     occurredAt: c.payload.occurredAt,
     occurredTz: c.payload.occurredTz,
     occurredLocalDate: c.payload.occurredLocalDate,
+  });
+}
+
+/**
+ * Changes the opening balance without touching the OPENING entry (ADR-002): posts the
+ * difference as an `openingCorrection` ADJUSTMENT dated like the OPENING entry, so the
+ * wallet's history reads as if it had opened with the new amount.
+ */
+function correctOpening(p: Posting, state: LedgerState, c: CorrectOpeningCommand): void {
+  const wallet = p.activeWallet(c.payload.walletId);
+  const opening = state.entries.find((e) => e.walletId === wallet.id && e.entryType === 'OPENING');
+  if (!opening) {
+    throw new DomainError('VALIDATION_ERROR', `wallet ${wallet.id} has no opening entry`);
+  }
+  const delta = checkedSubtract(c.payload.openingMinor, openingBalance(state.entries, wallet.id));
+  if (delta === 0) return;
+  p.post(wallet, {
+    deltaMinor: delta,
+    entryType: 'ADJUSTMENT',
+    sourceType: 'wallet',
+    sourceId: wallet.id,
+    affectsBalance: true,
+    inReports: false,
+    adjustmentKind: 'openingCorrection',
+    occurredAt: opening.occurredAt,
+    occurredTz: opening.occurredTz,
+    occurredLocalDate: opening.occurredLocalDate,
   });
 }
 
@@ -374,6 +406,8 @@ function run(p: Posting, state: LedgerState, command: LedgerCommand): void {
       return postOpening(p, state, command);
     case 'wallet.adjustBalance':
       return adjustBalance(p, state, command);
+    case 'wallet.correctOpening':
+      return correctOpening(p, state, command);
     case 'transaction.record':
       return recordTransaction(p, state, command);
     case 'transaction.revise':

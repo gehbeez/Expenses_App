@@ -5,22 +5,15 @@ import {
   profileFormError,
   type OnboardingField,
 } from '@expense-planner/application';
-import {
-  LANGUAGES,
-  MIN_TOUCH_TARGET,
-  RADIUS,
-  SPACE,
-  TYPE,
-  currencyOptions,
-  pickerCurrencies,
-} from '@expense-planner/ui';
-import { useMemo, useState } from 'react';
+import { LANGUAGES, MIN_TOUCH_TARGET, RADIUS, SPACE, TYPE } from '@expense-planner/ui';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
+import { CurrencyPicker } from '../components/CurrencyPicker.tsx';
 import { Field } from '../components/Field.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
@@ -36,7 +29,6 @@ export function Onboarding() {
   const active = app.status === 'onboarding' ? app.active : null;
   const [step, setStep] = useState<Step>(active ? 'wallet' : 'language');
   const [currency, setCurrency] = useState('SAR');
-  const [query, setQuery] = useState('');
   const [name, setName] = useState('');
   const [fieldError, setFieldError] = useState<OnboardingField | null>(null);
   const [failed, setFailed] = useState(false);
@@ -44,8 +36,6 @@ export function Onboarding() {
   const [walletName, setWalletName] = useState<string | null>(null);
   const [opening, setOpening] = useState('');
 
-  const options = useMemo(() => currencyOptions(language), [language]);
-  const shown = pickerCurrencies(options, query);
   const baseCurrency = active?.profile.baseCurrency ?? 'SAR';
   const preview = opening.trim() === '' ? null : previewOpeningBalance(opening, baseCurrency);
 
@@ -134,52 +124,13 @@ export function Onboarding() {
               testID="profile-name"
               error={fieldError === 'name' ? t('onboarding.error.name') : null}
             />
-            <Field
+            <CurrencyPicker
               label={t('onboarding.currency')}
               hint={t('onboarding.currency.hint')}
-              placeholder={t('onboarding.currency.search')}
-              value={query}
-              onChangeText={setQuery}
-              testID="currency-search"
+              value={currency}
+              onChange={setCurrency}
               error={fieldError === 'currency' ? t('onboarding.error.currency') : null}
             />
-            <View
-              accessibilityRole="radiogroup"
-              style={[
-                styles.choices,
-                { borderColor: colors.border, backgroundColor: colors.surface },
-              ]}
-            >
-              {shown.length === 0 && (
-                <Text style={[styles.choice, muted]}>{t('onboarding.currency.none')}</Text>
-              )}
-              {shown.map((option, i) => {
-                const selected = currency === option.code;
-                return (
-                  <Pressable
-                    key={option.code}
-                    testID={`currency-${option.code}`}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: selected }}
-                    accessibilityLabel={`${option.name}, ${option.code}`}
-                    onPress={() => setCurrency(option.code)}
-                    style={[
-                      styles.choice,
-                      i > 0 && {
-                        borderTopWidth: StyleSheet.hairlineWidth,
-                        borderTopColor: colors.border,
-                      },
-                      selected && { backgroundColor: colors.surfaceAlt },
-                    ]}
-                  >
-                    <Text style={[styles.choiceName, text, selected && styles.bold]}>
-                      {option.name}
-                    </Text>
-                    <Text style={[styles.caption, muted]}>{option.code}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
             <View style={styles.actions}>
               <Button kind="secondary" label={t('common.back')} onPress={() => go('language')} />
               <Button
@@ -305,21 +256,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  choices: {
-    marginTop: SPACE.sm,
-    borderWidth: 1,
-    borderRadius: RADIUS.md,
-    overflow: 'hidden',
-  },
-  choice: {
-    minHeight: MIN_TOUCH_TARGET,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACE.md,
-    paddingHorizontal: SPACE.md,
-  },
-  choiceName: { flex: 1, fontSize: TYPE.body.size },
-  bold: { fontWeight: '600' },
   actions: {
     flexDirection: 'row',
     flexWrap: 'wrap',

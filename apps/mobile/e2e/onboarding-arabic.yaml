@@ -19,8 +19,8 @@ appId: dev.expenseplanner.app
 - tapOn:
     id: 'profile-name'
 - inputText: 'Sara'
-# Dismiss the keyboard by tapping the heading: hideKeyboard sends Back, which leaves S01.
-- tapOn: 'أعدّ ملفك الشخصي'
+# Enter closes the keyboard (hideKeyboard sends Back, which would leave the screen).
+- pressKey: Enter
 - scrollUntilVisible:
     element:
       text: 'متابعة'
@@ -33,7 +33,7 @@ appId: dev.expenseplanner.app
 - tapOn:
     id: 'wallet-opening'
 - inputText: '-87.25'
-- tapOn: 'أضف محفظتك الأولى'
+- pressKey: Enter
 - takeScreenshot: docs/ep-008/android-ar-wallet
 - scrollUntilVisible:
     element:

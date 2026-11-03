@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   activeEntries,
+  adjustmentKindOf,
   applyLedgerCommand,
   emptyLedger,
+  openingBalance,
   walletBalance,
   walletTotals,
 } from '../src/index.ts';
@@ -57,10 +59,90 @@ describe('opening and adjustments (ADR-002)', () => {
       command('wallet.adjustBalance', { walletId: uuid(A), targetBalanceMinor: target, ...WHEN });
     const down = ok(state, adjust(17550), ids);
     expect(down.outcome.entries).toMatchObject([
-      { entryType: 'ADJUSTMENT', deltaMinor: -2450, inReports: false, affectsBalance: true },
+      {
+        entryType: 'ADJUSTMENT',
+        deltaMinor: -2450,
+        inReports: false,
+        affectsBalance: true,
+        adjustmentKind: 'reconcile',
+      },
     ]);
     expect(balance(down.state, A)).toBe(17550);
     expect(ok(down.state, adjust(17550), ids).outcome.entries).toEqual([]);
+  });
+});
+
+describe('opening-balance corrections (ADR-002, EP-009)', () => {
+  const correct = (openingMinor: number) =>
+    command('wallet.correctOpening', { walletId: uuid(A), openingMinor });
+
+  it('posts the difference as an openingCorrection dated like the OPENING entry', () => {
+    const { state, ids } = start();
+    const openingEntry = state.entries.find(
+      (e) => e.walletId === uuid(A) && e.entryType === 'OPENING',
+    );
+    const before = balance(state, A);
+    expect(openingBalance(state.entries, uuid(A))).toBe(openingEntry?.deltaMinor);
+
+    const up = ok(state, correct((openingEntry?.deltaMinor ?? 0) + 5000), ids);
+    expect(up.outcome.entries).toMatchObject([
+      {
+        entryType: 'ADJUSTMENT',
+        adjustmentKind: 'openingCorrection',
+        deltaMinor: 5000,
+        inReports: false,
+        affectsBalance: true,
+        occurredAt: openingEntry?.occurredAt,
+        occurredLocalDate: openingEntry?.occurredLocalDate,
+      },
+    ]);
+    expect(balance(up.state, A)).toBe(before + 5000);
+    expect(openingBalance(up.state.entries, uuid(A))).toBe((openingEntry?.deltaMinor ?? 0) + 5000);
+    // The OPENING entry itself never changes.
+    expect(up.state.entries.find((e) => e.id === openingEntry?.id)).toEqual(openingEntry);
+  });
+
+  it('measures from the corrected opening, ignores reconcile adjustments, and can go negative', () => {
+    const { state, ids } = start();
+    const reconciled = ok(
+      state,
+      command('wallet.adjustBalance', { walletId: uuid(A), targetBalanceMinor: 1, ...WHEN }),
+      ids,
+    ).state;
+    const first = ok(reconciled, correct(-30000), ids);
+    const second = ok(first.state, correct(-20000), ids);
+    expect(second.outcome.entries[0]?.deltaMinor).toBe(10000);
+    expect(openingBalance(second.state.entries, uuid(A))).toBe(-20000);
+    expect(ok(second.state, correct(-20000), ids).outcome.entries).toEqual([]);
+  });
+
+  it('is idempotent and rejects unknown or deleted wallets', () => {
+    const { state, ids } = start();
+    const once = correct(123);
+    const first = ok(state, once, ids);
+    const again = applyLedgerCommand(first.state, once, ids);
+    expect(again.replayed).toBe(true);
+    expect(again.state).toBe(first.state);
+    expect(
+      failureCode(
+        state,
+        command('wallet.correctOpening', { walletId: uuid(0xfff), openingMinor: 1 }),
+        ids,
+      ),
+    ).toBe('NOT_FOUND');
+  });
+
+  it('reads entries from before EP-009 (no kind) as reconcile', () => {
+    const { state, ids } = start();
+    const [entry] = ok(
+      state,
+      command('wallet.adjustBalance', { walletId: uuid(A), targetBalanceMinor: 1, ...WHEN }),
+      ids,
+    ).outcome.entries;
+    const legacy = { ...entry! };
+    delete legacy.adjustmentKind;
+    expect(adjustmentKindOf(legacy)).toBe('reconcile');
+    expect(adjustmentKindOf(state.entries[0]!)).toBeNull();
   });
 });
 

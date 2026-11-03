@@ -1,0 +1,212 @@
+import * as application from '@expense-planner/application';
+import type { Wallet } from '@expense-planner/contracts';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { Alert, type AlertButton } from 'react-native';
+import { AppContext, type AppContextValue } from '../src/app-state/AppProvider.tsx';
+import { NewWalletScreen } from '../src/wallets/NewWalletScreen.tsx';
+import { WalletDetailScreen } from '../src/wallets/WalletDetailScreen.tsx';
+import { WalletsScreen } from '../src/wallets/WalletsScreen.tsx';
+import { renderIn } from './helpers.tsx';
+
+// Screens only: the use cases are covered against real repositories in packages/application.
+jest.mock('@expense-planner/application', () => ({
+  ...jest.requireActual<typeof application>('@expense-planner/application'),
+  walletOverview: jest.fn(),
+  walletDetail: jest.fn(),
+  createWallet: jest.fn(),
+  moveWallet: jest.fn(),
+  adjustWalletBalance: jest.fn(),
+  deleteWallet: jest.fn(),
+  updateWallet: jest.fn(),
+}));
+const mockPush = jest.fn();
+const mockReplace = jest.fn();
+const mockBack = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, replace: mockReplace, back: mockBack }),
+}));
+
+const mocked = jest.mocked(application);
+afterEach(() => jest.clearAllMocks());
+
+const NBSP = ' ';
+const wallet = (over: Partial<Wallet> = {}): Wallet => ({
+  id: 'w1',
+  ownerId: 'p',
+  createdAt: '2026-11-04T09:00:00.000Z',
+  updatedAt: '2026-11-04T09:00:00.000Z',
+  schemaVersion: 2,
+  version: 0,
+  deletedAt: null,
+  deviceId: 'd',
+  name: 'Cash',
+  currency: 'SAR',
+  type: 'cash',
+  icon: null,
+  sortOrder: 0,
+  archivedAt: null,
+  ...over,
+});
+
+let keys = 0;
+const value: AppContextValue = {
+  app: {
+    status: 'ready',
+    deviceId: 'd',
+    active: { profile: { baseCurrency: 'SAR' } as never, session: {} as never },
+  },
+  deps: { ids: { newId: () => `key-${++keys}` } } as never,
+  createProfile: jest.fn(),
+  createWallet: jest.fn(),
+  finishOnboarding: jest.fn(),
+};
+
+function renderScreen(element: React.ReactElement, language: 'en' | 'ar' = 'en') {
+  // gcTime Infinity: no cache-cleanup timer left running after a test.
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+  });
+  return renderIn(
+    language,
+    <QueryClientProvider client={client}>
+      <AppContext value={value}>{element}</AppContext>
+    </QueryClientProvider>,
+  );
+}
+
+describe('S06 wallet list', () => {
+  beforeEach(() => {
+    mocked.walletOverview.mockResolvedValue({
+      active: [
+        { wallet: wallet(), balanceMinor: 100000 },
+        { wallet: wallet({ id: 'w2', name: 'Bank', type: 'bank' }), balanceMinor: -2550 },
+      ],
+      archived: [{ wallet: wallet({ id: 'w3', name: 'Old', archivedAt: 'x' }), balanceMinor: 0 }],
+      deleted: [],
+      totals: [{ currency: 'SAR', totalMinor: 97450 }],
+    });
+  });
+
+  it('shows balances, totals, the negative badge and the archived section', async () => {
+    await renderScreen(<WalletsScreen />);
+    expect(await screen.findByLabelText(`SAR${NBSP}974.50`)).toBeTruthy();
+    expect(screen.getByLabelText(`SAR${NBSP}1,000.00`)).toBeTruthy();
+    expect(screen.getByLabelText(`-SAR${NBSP}25.50`)).toBeTruthy();
+    expect(screen.getByText('Negative balance')).toBeTruthy();
+    expect(screen.queryByText('Old')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Archived (1)' }));
+    expect(screen.getByText('Old')).toBeTruthy();
+  });
+
+  it('moves a wallet and opens details', async () => {
+    mocked.moveWallet.mockResolvedValue();
+    await renderScreen(<WalletsScreen />);
+    expect(
+      await screen.findByRole('button', { name: 'Move Cash up', disabled: true }),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Move Bank up' }));
+    expect(mocked.moveWallet).toHaveBeenCalledWith(value.deps, expect.anything(), 'w2', 'up');
+    await fireEvent.press(screen.getByTestId('wallet-Cash'));
+    expect(mockPush).toHaveBeenCalledWith('/wallets/w1');
+  });
+
+  it('is translated in Arabic', async () => {
+    await renderScreen(<WalletsScreen />, 'ar');
+    expect(await screen.findByText('الإجماليات حسب العملة')).toBeTruthy();
+    expect(screen.getByText('رصيد سالب')).toBeTruthy();
+  });
+});
+
+describe('S07 create', () => {
+  it('creates with one key per form and opens the new wallet', async () => {
+    mocked.createWallet.mockResolvedValue(wallet({ id: 'new' }));
+    await renderScreen(<NewWalletScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Cash');
+    await fireEvent.press(screen.getByTestId('type-bank'));
+    await fireEvent.changeText(screen.getByLabelText('Opening balance'), '-87.25');
+    expect(screen.getByLabelText(`-SAR${NBSP}87.25`)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Create wallet' }));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/wallets/new'));
+    const [, , form, key] = mocked.createWallet.mock.calls[0]!;
+    expect(form).toEqual({ name: 'Cash', type: 'bank', currency: 'SAR', openingBalance: '-87.25' });
+    expect(key).toMatch(/^key-/);
+  });
+
+  it('shows the field problem', async () => {
+    mocked.createWallet.mockRejectedValue(new application.WalletError('name', 'x'));
+    await renderScreen(<NewWalletScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Create wallet' }));
+    expect(await screen.findByText('Enter a name of up to 80 characters.')).toBeTruthy();
+  });
+});
+
+describe('S07 detail', () => {
+  const entry = (kind: string, delta: number) => ({
+    id: kind,
+    entryType: kind === 'opening' ? 'OPENING' : 'ADJUSTMENT',
+    deltaMinor: delta,
+    occurredLocalDate: '2026-11-04',
+  });
+  const detail = (over: Partial<application.WalletDetail> = {}): application.WalletDetail => ({
+    wallet: wallet(),
+    balanceMinor: 110000,
+    openingMinor: 120000,
+    inUse: false,
+    history: [
+      { entry: entry('reconcile', -10000) as never, kind: 'reconcile', runningMinor: 110000 },
+      { entry: entry('corr', 20000) as never, kind: 'openingCorrection', runningMinor: 120000 },
+      { entry: entry('opening', 100000) as never, kind: 'opening', runningMinor: 100000 },
+    ],
+    ...over,
+  });
+
+  it('shows balance, opening and history, and adjusts with a confirmation', async () => {
+    mocked.walletDetail.mockResolvedValue(detail());
+    mocked.adjustWalletBalance.mockResolvedValue(90000);
+    await renderScreen(<WalletDetailScreen id="w1" />);
+    expect(await screen.findByText('Opening balance corrected')).toBeTruthy();
+    expect(within(screen.getByTestId('opening')).getByLabelText(`SAR${NBSP}1,200.00`)).toBeTruthy();
+    expect(screen.getAllByText('Balance after')).toHaveLength(3);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Adjust balance' }));
+    await fireEvent.changeText(screen.getByLabelText('Actual balance'), '900');
+    expect(screen.getByLabelText(`-SAR${NBSP}200.00`)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(mocked.adjustWalletBalance).toHaveBeenCalledTimes(1));
+    expect(mocked.adjustWalletBalance.mock.calls[0]?.[3]).toBe('900');
+  });
+
+  it('explains a conflict instead of overwriting', async () => {
+    mocked.walletDetail.mockResolvedValue(detail());
+    mocked.updateWallet.mockRejectedValue(new application.WalletError('conflict', 'x'));
+    await renderScreen(<WalletDetailScreen id="w1" />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Edit details' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(/This wallet changed on another screen/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy();
+  });
+
+  it('offers archive only when the wallet is in use, and warns about a negative balance', async () => {
+    mocked.walletDetail.mockResolvedValue(detail({ inUse: true, balanceMinor: -5 }));
+    await renderScreen(<WalletDetailScreen id="w1" />, 'ar');
+    expect(
+      await screen.findByText('هذه المحفظة عليها معاملات، لذا يمكن أرشفتها فقط.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'حذف المحفظة' })).toBeNull();
+    expect(screen.getByText('هذا الرصيد أقل من الصفر.')).toBeTruthy();
+  });
+
+  it('asks before deleting an unused wallet', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    mocked.walletDetail.mockResolvedValue(detail());
+    mocked.deleteWallet.mockResolvedValue();
+    await renderScreen(<WalletDetailScreen id="w1" />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Delete wallet' }));
+    const buttons = alert.mock.calls[0]?.[2] as AlertButton[];
+    expect(alert.mock.calls[0]?.[1]).toBe('Delete Cash? You can restore it from Recently deleted.');
+    buttons.find((b) => b.style === 'destructive')?.onPress?.();
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    alert.mockRestore();
+  });
+});

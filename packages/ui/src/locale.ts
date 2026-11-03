@@ -49,3 +49,17 @@ export function planLanguageChange(
   if (platform === 'native' && directionOf(current) !== directionOf(next)) return 'reload';
   return 'apply';
 }
+
+/**
+ * A calendar date (YYYY-MM-DD, ADR-005) for display, e.g. "4 Nov 2026" / "4 نوفمبر 2026",
+ * with Western digits on Arabic screens (ADR-011). Formatted in UTC so the date never shifts.
+ */
+export function formatLocalDate(localDate: string, language: Language): string {
+  const [y, m, d] = localDate.split('-').map(Number) as [number, number, number];
+  return new Intl.DateTimeFormat(intlLocaleOf(language), {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(y, m - 1, d)));
+}

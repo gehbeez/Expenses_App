@@ -1,6 +1,10 @@
 import type {
+  AdjustBalanceCommand,
+  CorrectOpeningCommand,
   CurrencyCode,
   IanaTimeZone,
+  LedgerCommand,
+  LedgerEntry,
   LocalDate,
   UtcTimestamp,
   Uuid,
@@ -8,7 +12,8 @@ import type {
   WalletType,
 } from '@expense-planner/contracts';
 import { bumpLedgerRevision, type LedgerStore } from '../ledgerStore.ts';
-import { StoreError, readAll, type LocalStore, type StoreTx } from '../store.ts';
+import { walletBalance } from '@expense-planner/domain';
+import { StoreError, readAll, type LocalStore, type Page, type StoreTx } from '../store.ts';
 import { RECORD_SCHEMA_VERSION, bySortOrder, type RepositoryContext } from './context.ts';
 
 export interface NewWallet {
@@ -57,6 +62,15 @@ export class WalletRepository {
   }
 
   async create(input: NewWallet, idempotencyKey: Uuid = this.ctx.ids.newId()): Promise<Wallet> {
+    // A retry with the same key (double tap, crash after commit) returns the wallet the
+    // first attempt created; a new wallet id would make it a different command.
+    const done = await this.store.transaction((tx) => tx.getCommand(idempotencyKey));
+    if (done) {
+      const createdId = done.outcome.entries[0]?.walletId;
+      const existing = createdId ? await this.get(createdId) : null;
+      if (!existing) throw new StoreError('NOT_FOUND', 'the wallet of this command is gone');
+      return existing;
+    }
     const now = this.ctx.now();
     const all = await this.store.transaction((tx) => readAll(tx, 'wallets', this.ctx.ownerId));
     const wallet: Wallet = {
@@ -97,6 +111,93 @@ export class WalletRepository {
       throw new StoreError(result.result.outcome.code, result.result.outcome.message);
     }
     return wallet;
+  }
+
+  /**
+   * The user enters the real balance; the difference is posted as a reconcile ADJUSTMENT
+   * (ADR-002). Returns the new balance. A retry with the same key posts nothing.
+   */
+  adjustBalance(
+    id: Uuid,
+    targetBalanceMinor: number,
+    when: { occurredAt: UtcTimestamp; occurredTz: IanaTimeZone; occurredLocalDate: LocalDate },
+    idempotencyKey: Uuid,
+  ): Promise<number> {
+    return this.applyWalletCommand(id, idempotencyKey, {
+      type: 'wallet.adjustBalance',
+      payload: { walletId: id, targetBalanceMinor, ...when },
+    });
+  }
+
+  /**
+   * The user changes the opening balance; the difference is posted as an openingCorrection
+   * ADJUSTMENT dated at the opening (EP-009). Returns the new balance.
+   */
+  correctOpening(id: Uuid, openingMinor: number, idempotencyKey: Uuid): Promise<number> {
+    return this.applyWalletCommand(id, idempotencyKey, {
+      type: 'wallet.correctOpening',
+      payload: { walletId: id, openingMinor },
+    });
+  }
+
+  /**
+   * The wallet's ledger entries in history order: by occurrence time, then by append order,
+   * so back-dated corrections sit where they happened (EP-009). Reads all entries of the
+   * wallet; per-wallet volumes are small enough for R1.
+   */
+  async entries(walletId: Uuid): Promise<LedgerEntry[]> {
+    const all = await this.store.transaction(async (tx) => {
+      const found: LedgerEntry[] = [];
+      let after: string | null = null;
+      do {
+        const page: Page<LedgerEntry> = await tx.listEntries({
+          ownerId: this.ctx.ownerId,
+          walletId,
+          after,
+          limit: 1000,
+        });
+        found.push(...page.items);
+        after = page.next;
+      } while (after !== null);
+      return found;
+    });
+    // Stable sort keeps append order for equal times.
+    return all
+      .map((entry, index) => ({ entry, index }))
+      .sort((a, b) =>
+        a.entry.occurredAt === b.entry.occurredAt
+          ? a.index - b.index
+          : a.entry.occurredAt < b.entry.occurredAt
+            ? -1
+            : 1,
+      )
+      .map(({ entry }) => entry);
+  }
+
+  private async applyWalletCommand(
+    id: Uuid,
+    idempotencyKey: Uuid,
+    command:
+      | { type: 'wallet.adjustBalance'; payload: AdjustBalanceCommand['payload'] }
+      | { type: 'wallet.correctOpening'; payload: CorrectOpeningCommand['payload'] },
+  ): Promise<number> {
+    // A retry (double tap, crash after commit) carries a later issuedAt, so it would not
+    // match the stored command: answer from the ledger instead of applying it again.
+    const done = await this.store.transaction((tx) => tx.getCommand(idempotencyKey));
+    const ledger = await this.ledger.load();
+    if (done) return walletBalance(ledger.state.entries, id);
+    const full: LedgerCommand = {
+      ...command,
+      idempotencyKey,
+      actorId: this.ctx.ownerId,
+      deviceId: this.ctx.deviceId,
+      issuedAt: this.ctx.now(),
+    };
+    const result = await this.ledger.apply(ledger, full);
+    if (!result.result.outcome.ok) {
+      throw new StoreError(result.result.outcome.code, result.result.outcome.message);
+    }
+    return walletBalance(result.ledger.state.entries, id);
   }
 
   update(id: Uuid, changes: WalletChanges, expectedVersion: number): Promise<Wallet> {
@@ -147,12 +248,7 @@ export class WalletRepository {
   async delete(id: Uuid, expectedVersion: number): Promise<void> {
     await this.store.transaction(async (tx) => {
       const wallet = await this.existing(tx, id);
-      const used =
-        (await readAll(tx, 'transactions', this.ctx.ownerId)).some((t) => t.walletId === id) ||
-        (await readAll(tx, 'transfers', this.ctx.ownerId)).some(
-          (t) => t.sourceWalletId === id || t.destinationWalletId === id,
-        );
-      if (used) {
+      if (await this.usedIn(tx, id)) {
         throw new StoreError(
           'VALIDATION_ERROR',
           'this wallet has transactions or transfers; archive it instead',
@@ -199,6 +295,23 @@ export class WalletRepository {
       await bumpLedgerRevision(tx);
       return restored;
     });
+  }
+
+  /**
+   * True when transactions or transfers use the wallet (voided ones included), so it can
+   * only be archived, not deleted (DECISIONS.md, EP-007). Lets S07 offer the right action.
+   */
+  inUse(id: Uuid): Promise<boolean> {
+    return this.store.transaction((tx) => this.usedIn(tx, id));
+  }
+
+  private async usedIn(tx: StoreTx, id: Uuid): Promise<boolean> {
+    return (
+      (await readAll(tx, 'transactions', this.ctx.ownerId)).some((t) => t.walletId === id) ||
+      (await readAll(tx, 'transfers', this.ctx.ownerId)).some(
+        (t) => t.sourceWalletId === id || t.destinationWalletId === id,
+      )
+    );
   }
 
   private async existing(tx: StoreTx, id: Uuid): Promise<Wallet> {

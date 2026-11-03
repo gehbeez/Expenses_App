@@ -1,0 +1,339 @@
+// S06 wallet list and S07 wallet detail (EP-009). Balances are always derived from the
+// ledger entries; screens never compute or store them (AGENTS.md).
+import {
+  CurrencyCodeSchema,
+  WalletTypeSchema,
+  type CurrencyCode,
+  type LedgerEntry,
+  type Uuid,
+  type Wallet,
+  type WalletType,
+} from '@expense-planner/contracts';
+import {
+  adjustmentKindOf,
+  checkedAdd,
+  localDateOf,
+  openingBalance,
+  walletBalance,
+} from '@expense-planner/domain';
+import { parseSignedAmountInput } from './amountInput.ts';
+import type { AppDeps, OpenProfile } from './onboarding.ts';
+
+export type WalletField = 'name' | 'type' | 'currency' | 'amount';
+
+/**
+ * Why a wallet action did not happen. `conflict`: the wallet changed elsewhere since the
+ * screen loaded (ADR-007); `inUse`: it has transactions, so it can only be archived.
+ */
+export type WalletProblem = WalletField | 'conflict' | 'inUse' | 'notFound';
+
+export class WalletError extends Error {
+  constructor(
+    readonly problem: WalletProblem,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'WalletError';
+  }
+}
+
+const codeOf = (error: unknown): unknown =>
+  typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined;
+
+/** Turns storage errors into problems the screens explain. */
+async function guarded<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    const code = codeOf(error);
+    if (code === 'VERSION_CONFLICT') throw new WalletError('conflict', String(error));
+    if (code === 'NOT_FOUND') throw new WalletError('notFound', String(error));
+    throw error;
+  }
+}
+
+export interface WalletSummary {
+  wallet: Wallet;
+  balanceMinor: number;
+}
+
+export interface CurrencyTotal {
+  currency: CurrencyCode;
+  totalMinor: number;
+}
+
+export interface WalletOverview {
+  active: WalletSummary[];
+  archived: WalletSummary[];
+  /** Deleted wallets, newest deletion first, for restoring (EP-007). */
+  deleted: Wallet[];
+  /** One total per currency; archived wallets count, deleted ones do not (EP-007). */
+  totals: CurrencyTotal[];
+}
+
+/** S06: every wallet with its balance from the ledger, and totals per currency. */
+export async function walletOverview({ session }: OpenProfile): Promise<WalletOverview> {
+  const wallets = await session.wallets.list({ includeArchived: true });
+  const summaries: WalletSummary[] = [];
+  for (const wallet of wallets) {
+    summaries.push({
+      wallet,
+      balanceMinor: walletBalance(await session.wallets.entries(wallet.id), wallet.id),
+    });
+  }
+  const totals = new Map<CurrencyCode, number>();
+  for (const { wallet, balanceMinor } of summaries) {
+    totals.set(wallet.currency, checkedAdd(totals.get(wallet.currency) ?? 0, balanceMinor));
+  }
+  return {
+    active: summaries.filter((s) => s.wallet.archivedAt === null),
+    archived: summaries.filter((s) => s.wallet.archivedAt !== null),
+    deleted: await session.wallets.listDeleted(),
+    totals: [...totals].map(([currency, totalMinor]) => ({ currency, totalMinor })),
+  };
+}
+
+export type HistoryKind = 'opening' | 'openingCorrection' | 'reconcile' | 'posting' | 'reversal';
+
+export interface HistoryItem {
+  entry: LedgerEntry;
+  kind: HistoryKind;
+  /** Balance after this entry; entries excluded from the balance leave it unchanged. */
+  runningMinor: number;
+}
+
+export interface WalletDetail {
+  wallet: Wallet;
+  balanceMinor: number;
+  /** OPENING plus opening corrections (EP-009). */
+  openingMinor: number;
+  /** Newest first. */
+  history: HistoryItem[];
+  /** True when transactions use the wallet: it can be archived but not deleted. */
+  inUse: boolean;
+}
+
+function kindOf(entry: LedgerEntry): HistoryKind {
+  switch (entry.entryType) {
+    case 'OPENING':
+      return 'opening';
+    case 'ADJUSTMENT':
+      return adjustmentKindOf(entry) === 'openingCorrection' ? 'openingCorrection' : 'reconcile';
+    case 'POSTING':
+      return 'posting';
+    case 'REVERSAL':
+      return 'reversal';
+  }
+}
+
+/** S07: the wallet, its balance and opening balance, and its history with running balance. */
+export async function walletDetail({ session }: OpenProfile, id: Uuid): Promise<WalletDetail> {
+  const wallet = await session.wallets.get(id);
+  if (!wallet) throw new WalletError('notFound', `wallet ${id} not found`);
+  const entries = await session.wallets.entries(id);
+  let running = 0;
+  const history = entries.map((entry): HistoryItem => {
+    if (entry.affectsBalance) running = checkedAdd(running, entry.deltaMinor);
+    return { entry, kind: kindOf(entry), runningMinor: running };
+  });
+  return {
+    wallet,
+    balanceMinor: walletBalance(entries, id),
+    openingMinor: openingBalance(entries, id),
+    history: history.reverse(),
+    inUse: await session.wallets.inUse(id),
+  };
+}
+
+export interface WalletForm {
+  name: string;
+  type: string;
+  currency: string;
+  /** Signed, as typed; empty means zero. */
+  openingBalance: string;
+}
+
+/** First problem in the S07 create form, or null. */
+export function walletFormError(form: WalletForm): WalletField | null {
+  const name = form.name.trim();
+  if (name === '' || name.length > 80) return 'name';
+  if (!WalletTypeSchema.safeParse(form.type).success) return 'type';
+  const currency = CurrencyCodeSchema.safeParse(form.currency);
+  if (!currency.success) return 'currency';
+  if (parseSignedAmountInput(form.openingBalance, currency.data) === null) return 'amount';
+  return null;
+}
+
+/**
+ * S07 create mode: the wallet and its OPENING entry in one commit. `idempotencyKey` comes
+ * from the form, so a repeated tap returns the same wallet.
+ */
+export async function createWallet(
+  deps: AppDeps,
+  { session, profile }: OpenProfile,
+  form: WalletForm,
+  idempotencyKey: Uuid,
+): Promise<Wallet> {
+  const problem = walletFormError(form);
+  if (problem) throw new WalletError(problem, `invalid ${problem}`);
+  const currency = form.currency as CurrencyCode;
+  const now = deps.clock.now();
+  const wallet = await guarded(() =>
+    session.wallets.create(
+      {
+        name: form.name.trim(),
+        currency,
+        type: form.type as WalletType,
+        icon: null,
+        openingMinor: parseSignedAmountInput(form.openingBalance, currency) ?? 0,
+        occurredAt: now,
+        occurredTz: profile.timeZone,
+        occurredLocalDate: localDateOf(now, profile.timeZone),
+      },
+      idempotencyKey,
+    ),
+  );
+  deps.events.emit(['wallets', 'ledger']);
+  return wallet;
+}
+
+/** Renames a wallet or changes its type; the currency never changes (S07). */
+export async function updateWallet(
+  deps: AppDeps,
+  { session }: OpenProfile,
+  wallet: Wallet,
+  changes: { name: string; type: string },
+): Promise<Wallet> {
+  const name = changes.name.trim();
+  if (name === '' || name.length > 80) throw new WalletError('name', 'invalid name');
+  const type = WalletTypeSchema.safeParse(changes.type);
+  if (!type.success) throw new WalletError('type', 'invalid type');
+  const updated = await guarded(() =>
+    session.wallets.update(wallet.id, { name, type: type.data }, wallet.version),
+  );
+  deps.events.emit(['wallets']);
+  return updated;
+}
+
+function amountOf(text: string, wallet: Wallet): number {
+  if (text.trim() === '') throw new WalletError('amount', 'enter an amount');
+  const minor = parseSignedAmountInput(text, wallet.currency);
+  if (minor === null) throw new WalletError('amount', 'invalid amount');
+  return minor;
+}
+
+/** Difference a target amount would post, for the confirmation step; null if invalid. */
+export function previewDifference(
+  text: string,
+  wallet: Wallet,
+  currentMinor: number,
+): number | null {
+  if (text.trim() === '') return null;
+  const target = parseSignedAmountInput(text, wallet.currency);
+  return target === null ? null : target - currentMinor;
+}
+
+/**
+ * "Adjust balance": the user enters the real balance; the difference is posted as a reconcile
+ * ADJUSTMENT dated now (ADR-002). Returns the new balance.
+ */
+export async function adjustWalletBalance(
+  deps: AppDeps,
+  { session, profile }: OpenProfile,
+  wallet: Wallet,
+  actualBalance: string,
+  idempotencyKey: Uuid,
+): Promise<number> {
+  const target = amountOf(actualBalance, wallet);
+  const now = deps.clock.now();
+  const balance = await guarded(() =>
+    session.wallets.adjustBalance(
+      wallet.id,
+      target,
+      {
+        occurredAt: now,
+        occurredTz: profile.timeZone,
+        occurredLocalDate: localDateOf(now, profile.timeZone),
+      },
+      idempotencyKey,
+    ),
+  );
+  deps.events.emit(['wallets', 'ledger']);
+  return balance;
+}
+
+/**
+ * "Change opening balance": the OPENING entry stays; the difference is posted as an
+ * openingCorrection dated at the opening (ADR-002, EP-009). Returns the new balance.
+ */
+export async function correctWalletOpening(
+  deps: AppDeps,
+  { session }: OpenProfile,
+  wallet: Wallet,
+  newOpening: string,
+  idempotencyKey: Uuid,
+): Promise<number> {
+  const opening = amountOf(newOpening, wallet);
+  const balance = await guarded(() =>
+    session.wallets.correctOpening(wallet.id, opening, idempotencyKey),
+  );
+  deps.events.emit(['wallets', 'ledger']);
+  return balance;
+}
+
+export async function archiveWallet(deps: AppDeps, { session }: OpenProfile, wallet: Wallet) {
+  const result = await guarded(() => session.wallets.archive(wallet.id, wallet.version));
+  deps.events.emit(['wallets']);
+  return result;
+}
+
+export async function unarchiveWallet(deps: AppDeps, { session }: OpenProfile, wallet: Wallet) {
+  const result = await guarded(() => session.wallets.unarchive(wallet.id, wallet.version));
+  deps.events.emit(['wallets']);
+  return result;
+}
+
+/** Deletes (tombstones) an unused wallet; a used one must be archived instead (EP-007). */
+export async function deleteWallet(
+  deps: AppDeps,
+  { session }: OpenProfile,
+  wallet: Wallet,
+): Promise<void> {
+  if (await session.wallets.inUse(wallet.id)) {
+    throw new WalletError('inUse', 'this wallet has transactions; archive it instead');
+  }
+  await guarded(() => session.wallets.delete(wallet.id, wallet.version));
+  deps.events.emit(['wallets', 'ledger']);
+}
+
+export async function restoreWallet(deps: AppDeps, { session }: OpenProfile, wallet: Wallet) {
+  const result = await guarded(() => session.wallets.restore(wallet.id, wallet.version));
+  deps.events.emit(['wallets', 'ledger']);
+  return result;
+}
+
+/**
+ * Moves a wallet one place up or down among the wallets shown with it (FR-001): active
+ * wallets move among active ones, archived among archived. Does nothing at either end.
+ */
+export async function moveWallet(
+  deps: AppDeps,
+  { session }: OpenProfile,
+  walletId: Uuid,
+  direction: 'up' | 'down',
+): Promise<void> {
+  const wallets = await session.wallets.list({ includeArchived: true });
+  const moving = wallets.find((w) => w.id === walletId);
+  if (!moving) return;
+  const archived = moving.archivedAt !== null;
+  const group = wallets.filter((w) => (w.archivedAt !== null) === archived);
+  const at = group.indexOf(moving);
+  const neighbour = group[direction === 'up' ? at - 1 : at + 1];
+  if (!neighbour) return;
+  const ids = wallets.map((w) => w.id);
+  const from = ids.indexOf(moving.id);
+  const to = ids.indexOf(neighbour.id);
+  [ids[from], ids[to]] = [neighbour.id, moving.id];
+  await guarded(() => session.wallets.reorder(ids));
+  deps.events.emit(['wallets']);
+}

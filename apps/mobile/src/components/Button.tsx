@@ -1,0 +1,53 @@
+import { MIN_TOUCH_TARGET, RADIUS, SPACE, TYPE } from '@expense-planner/ui';
+import { Pressable, StyleSheet, Text } from 'react-native';
+import { useTheme } from '../theme/useTheme.ts';
+
+export function Button({
+  label,
+  onPress,
+  kind = 'primary',
+  disabled = false,
+  testID,
+}: {
+  label: string;
+  onPress: () => void;
+  kind?: 'primary' | 'secondary';
+  disabled?: boolean;
+  testID?: string;
+}) {
+  const colors = useTheme();
+  const primary = kind === 'primary';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      testID={testID}
+      style={[
+        styles.button,
+        {
+          backgroundColor: primary ? colors.primary : colors.surface,
+          borderColor: primary ? colors.primary : colors.border,
+          opacity: disabled ? 0.6 : 1,
+        },
+      ]}
+    >
+      <Text style={[styles.label, { color: primary ? colors.onPrimary : colors.text }]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: {
+    minHeight: MIN_TOUCH_TARGET,
+    paddingHorizontal: SPACE.xl,
+    borderWidth: 1,
+    borderRadius: RADIUS.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  label: { fontSize: TYPE.label.size, lineHeight: TYPE.label.lineHeight, fontWeight: '600' },
+});

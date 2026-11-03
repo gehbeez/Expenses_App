@@ -1,0 +1,134 @@
+// Composition root for the mobile app (ADR-014): the only place that builds stores and
+// repositories. Screens use the app state and use cases, never these directly.
+import {
+  ChangeEvents,
+  type AppDeps,
+  type AppRegistry,
+  type ProfileOpener,
+  type RegistryState,
+} from '@expense-planner/application';
+import { LocaleSchema, UuidSchema, type UtcTimestamp, type Uuid } from '@expense-planner/contracts';
+import {
+  LedgerStore,
+  ProfileRepository,
+  WalletRepository,
+  uuidV7Generator,
+} from '@expense-planner/data-access';
+import { openSqliteStore } from '@expense-planner/data-access/sqlite';
+import { openExpoSqliteDriver, sqliteDatabaseName } from '@expense-planner/data-access/sqlite/expo';
+import { getRandomBytes } from 'expo-crypto';
+import * as SecureStore from 'expo-secure-store';
+import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
+
+/**
+ * Device registry in a small app-level database, outside every profile database: it is
+ * needed before a profile exists. It holds ids and the startup language, never financial
+ * data, so it is not encrypted.
+ */
+const REGISTRY_DATABASE = 'app-settings.db';
+const REGISTRY_KEYS: Record<keyof RegistryState, string> = {
+  deviceId: 'deviceId',
+  activeProfileId: 'activeProfileId',
+  pendingProfileId: 'pendingProfileId',
+  language: 'language',
+};
+
+let registryDb: Promise<SQLiteDatabase> | undefined;
+
+function openRegistry(): Promise<SQLiteDatabase> {
+  registryDb ??= openDatabaseAsync(REGISTRY_DATABASE).then(async (db) => {
+    await db.execAsync(
+      'CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL)',
+    );
+    return db;
+  });
+  return registryDb;
+}
+
+const parsed = <T>(
+  schema: { safeParse(v: unknown): { success: boolean; data?: T } },
+  v: unknown,
+) => {
+  const result = schema.safeParse(v);
+  return result.success ? (result.data as T) : null;
+};
+
+export const nativeRegistry: AppRegistry = {
+  async load() {
+    const db = await openRegistry();
+    const rows = await db.getAllAsync<{ key: string; value: string }>(
+      'SELECT key, value FROM app_settings',
+    );
+    const get = (key: keyof RegistryState) =>
+      rows.find((r) => r.key === REGISTRY_KEYS[key])?.value ?? null;
+    return {
+      deviceId: parsed(UuidSchema, get('deviceId')),
+      activeProfileId: parsed(UuidSchema, get('activeProfileId')),
+      pendingProfileId: parsed(UuidSchema, get('pendingProfileId')),
+      language: parsed(LocaleSchema, get('language')),
+    };
+  },
+  async update(patch) {
+    const db = await openRegistry();
+    await db.withTransactionAsync(async () => {
+      for (const [key, value] of Object.entries(patch) as [keyof RegistryState, string | null][]) {
+        if (value === null) {
+          await db.runAsync('DELETE FROM app_settings WHERE key = ?', REGISTRY_KEYS[key]);
+        } else {
+          await db.runAsync(
+            'INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+            REGISTRY_KEYS[key],
+            value,
+          );
+        }
+      }
+    });
+  },
+};
+
+const toHex = (bytes: Uint8Array) =>
+  Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+
+/**
+ * The profile database key: 256 random bits in Android Keystore / iOS Keychain, never
+ * backed up or synced (ADR-008, EP-003a). If the key is lost, the database cannot be opened.
+ */
+async function databaseKey(profileId: Uuid): Promise<string> {
+  const name = `ep.dbkey.${profileId}`;
+  const options = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
+  const existing = await SecureStore.getItemAsync(name, options);
+  if (existing) return existing;
+  const key = toHex(getRandomBytes(32));
+  await SecureStore.setItemAsync(name, key, options);
+  return key;
+}
+
+export function createMobileServices(): AppDeps {
+  const ids = uuidV7Generator((length) => getRandomBytes(length));
+  const now = (): UtcTimestamp => new Date().toISOString();
+  const opener: ProfileOpener = {
+    async open(profileId, deviceId) {
+      const driver = await openExpoSqliteDriver(
+        sqliteDatabaseName(profileId),
+        await databaseKey(profileId),
+      );
+      const store = await openSqliteStore(driver);
+      const ctx = { ownerId: profileId, deviceId, ids, now };
+      const ledger = new LedgerStore(store, profileId, ids);
+      return {
+        profileId,
+        profiles: new ProfileRepository(store, ctx),
+        wallets: new WalletRepository(store, ledger, ctx),
+        close: () => store.close(),
+      };
+    },
+  };
+  return {
+    registry: nativeRegistry,
+    opener,
+    ids,
+    clock: { now },
+    events: new ChangeEvents(),
+    deviceTimeZone: () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+  };
+}

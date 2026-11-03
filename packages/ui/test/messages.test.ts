@@ -29,6 +29,16 @@ describe('message catalog', () => {
     }
   });
 
+  it('isolates negative numbers in Arabic text so the minus stays on the left', () => {
+    // An unisolated "-300" in RTL text shows as "300-" (found on Android in EP-008).
+    for (const [key, value] of Object.entries(MESSAGES.ar)) {
+      for (const match of value.matchAll(/-\d/g)) {
+        const before = value.slice(0, match.index);
+        expect(before.endsWith('\u2066'), key).toBe(true);
+      }
+    }
+  });
+
   it('has a title for every screen S01-S20', () => {
     for (const id of SCREEN_IDS) {
       expect(MESSAGES.en[`screen.${id}`]).toBeTruthy();

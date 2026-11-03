@@ -3,14 +3,12 @@
 import {
   DEFAULT_LANGUAGE,
   directionOf,
-  planLanguageChange,
   translate,
   type Direction,
   type Language,
   type MessageKey,
 } from '@expense-planner/ui';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { webLanguageStore } from './webLanguageStore.ts';
+import { createContext, useContext, useEffect, useMemo } from 'react';
 
 interface LanguageContextValue {
   language: Language;
@@ -21,49 +19,36 @@ interface LanguageContextValue {
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
-export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguageState] = useState<Language>(DEFAULT_LANGUAGE);
-  // Until the saved choice is read, <html> keeps what the preload script set; writing the
-  // default first would flash LTR for a saved Arabic choice (ADR-013).
-  const [loaded, setLoaded] = useState(false);
-
+/**
+ * Shows the app in the chosen language. `language` is null until the saved choice is read;
+ * until then <html> keeps what the preload script set, so a saved Arabic choice does not
+ * flash LTR (ADR-013). Saving is the app state's job (changeLanguage use case).
+ */
+export function LanguageProvider({
+  language,
+  setLanguage,
+  children,
+}: {
+  language: Language | null;
+  setLanguage: (language: Language) => void;
+  children: React.ReactNode;
+}) {
   useEffect(() => {
-    let active = true;
-    void webLanguageStore.load().then((saved) => {
-      if (!active) return;
-      if (saved) setLanguageState(saved);
-      setLoaded(true);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!loaded) return;
+    if (language === null) return;
     const root = document.documentElement;
     root.lang = language;
     root.dir = directionOf(language);
-  }, [language, loaded]);
+  }, [language]);
 
-  const setLanguage = useCallback(
-    (next: Language) => {
-      // ADR-013: the web never reloads; save first, then apply in place.
-      if (planLanguageChange(language, next, 'web') === 'none') return;
-      void webLanguageStore.save(next).then(() => setLanguageState(next));
-    },
-    [language],
-  );
-
-  const value = useMemo<LanguageContextValue>(
-    () => ({
-      language,
-      direction: directionOf(language),
-      t: (key, params) => translate(language, key, params),
+  const value = useMemo<LanguageContextValue>(() => {
+    const shown = language ?? DEFAULT_LANGUAGE;
+    return {
+      language: shown,
+      direction: directionOf(shown),
+      t: (key, params) => translate(shown, key, params),
       setLanguage,
-    }),
-    [language, setLanguage],
-  );
+    };
+  }, [language, setLanguage]);
 
   return <LanguageContext value={value}>{children}</LanguageContext>;
 }

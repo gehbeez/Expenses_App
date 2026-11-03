@@ -1,0 +1,133 @@
+import type { Profile, Uuid, Wallet } from '@expense-planner/contracts';
+import {
+  ChangeEvents,
+  type AppDeps,
+  type AppRegistry,
+  type ChangedEntity,
+  type NewProfileInput,
+  type NewWalletInput,
+  type ProfileOpener,
+  type ProfileSession,
+  type RegistryState,
+} from '../src/index.ts';
+
+export const uuid = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
+export const NOW = '2026-11-03T21:30:00.000Z';
+
+export class MemoryRegistry implements AppRegistry {
+  state: RegistryState = {
+    deviceId: null,
+    activeProfileId: null,
+    pendingProfileId: null,
+    language: null,
+  };
+  writes: Partial<RegistryState>[] = [];
+
+  load() {
+    return Promise.resolve({ ...this.state });
+  }
+
+  update(patch: Partial<RegistryState>) {
+    this.writes.push(patch);
+    this.state = { ...this.state, ...patch };
+    return Promise.resolve();
+  }
+}
+
+/** One in-memory "database" per profile id, kept across opens like a real file. */
+export class MemoryDatabase {
+  profile: Profile | null = null;
+  wallets: Wallet[] = [];
+  walletCreates: { input: NewWalletInput; key: Uuid }[] = [];
+}
+
+export class MemoryOpener implements ProfileOpener {
+  readonly databases = new Map<Uuid, MemoryDatabase>();
+  opens: Uuid[] = [];
+  failNextOpen = false;
+
+  open(profileId: Uuid, deviceId: Uuid): Promise<ProfileSession> {
+    this.opens.push(profileId);
+    if (this.failNextOpen) {
+      this.failNextOpen = false;
+      return Promise.reject(new Error('disk full'));
+    }
+    let db = this.databases.get(profileId);
+    if (!db) {
+      db = new MemoryDatabase();
+      this.databases.set(profileId, db);
+    }
+    const data = db;
+    return Promise.resolve({
+      profileId,
+      profiles: {
+        get: () => Promise.resolve(data.profile),
+        createWithDefaults: (input: NewProfileInput) => {
+          if (data.profile) return Promise.resolve({ profile: data.profile, created: false });
+          data.profile = {
+            id: profileId,
+            ownerId: profileId,
+            createdAt: NOW,
+            updatedAt: NOW,
+            schemaVersion: 2,
+            version: 0,
+            deletedAt: null,
+            deviceId,
+            ...input,
+          };
+          return Promise.resolve({ profile: data.profile, created: true });
+        },
+        update: (changes: Partial<NewProfileInput>, expectedVersion: number) => {
+          if (!data.profile || data.profile.version !== expectedVersion) {
+            return Promise.reject(new Error('VERSION_CONFLICT'));
+          }
+          data.profile = { ...data.profile, ...changes, version: expectedVersion + 1 };
+          return Promise.resolve(data.profile);
+        },
+      },
+      wallets: {
+        list: () => Promise.resolve([...data.wallets]),
+        create: (input: NewWalletInput, key: Uuid) => {
+          data.walletCreates.push({ input, key });
+          const wallet: Wallet = {
+            id: uuid(0x900 + data.wallets.length),
+            ownerId: profileId,
+            createdAt: NOW,
+            updatedAt: NOW,
+            schemaVersion: 2,
+            version: 0,
+            deletedAt: null,
+            deviceId,
+            name: input.name,
+            currency: input.currency,
+            type: input.type,
+            icon: input.icon,
+            sortOrder: data.wallets.length,
+            archivedAt: null,
+          };
+          data.wallets.push(wallet);
+          return Promise.resolve(wallet);
+        },
+      },
+      close: () => Promise.resolve(),
+    });
+  }
+}
+
+export function makeDeps(timeZone = 'Asia/Riyadh') {
+  const registry = new MemoryRegistry();
+  const opener = new MemoryOpener();
+  const events = new ChangeEvents();
+  const emitted: (readonly ChangedEntity[])[] = [];
+  events.subscribe((entities) => emitted.push(entities));
+  let next = 1;
+  const deps: AppDeps = {
+    registry,
+    opener,
+    events,
+    ids: { newId: () => uuid(next++) },
+    clock: { now: () => NOW },
+    deviceTimeZone: () => timeZone,
+  };
+  return { deps, registry, opener, emitted };
+}

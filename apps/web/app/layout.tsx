@@ -1,8 +1,8 @@
 import { DEFAULT_LANGUAGE, directionOf, translate } from '@expense-planner/ui';
 import type { Metadata, Viewport } from 'next';
-import { AppShell } from '../src/components/AppShell.tsx';
-import { LanguageProvider } from '../src/language/LanguageProvider.tsx';
-import { PRELOAD_DIRECTION_SCRIPT } from '../src/language/webLanguageStore.ts';
+import { AppGate } from '../src/app-state/AppGate.tsx';
+import { AppProvider } from '../src/app-state/AppProvider.tsx';
+import { PRELOAD_DIRECTION_SCRIPT } from '../src/services/webServices.ts';
 import { THEME_CSS } from '../src/theme.ts';
 import './globals.css';
 
@@ -25,9 +25,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <style dangerouslySetInnerHTML={{ __html: THEME_CSS }} />
       </head>
       <body>
-        <LanguageProvider>
-          <AppShell>{children}</AppShell>
-        </LanguageProvider>
+        <AppProvider>
+          <AppGate>{children}</AppGate>
+        </AppProvider>
       </body>
     </html>
   );

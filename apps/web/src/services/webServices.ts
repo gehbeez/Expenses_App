@@ -1,0 +1,102 @@
+// Composition root for the web app (ADR-014): the only place that builds stores and
+// repositories. Screens use the app state and use cases, never these directly.
+import {
+  ChangeEvents,
+  type AppDeps,
+  type AppRegistry,
+  type ProfileOpener,
+  type RegistryState,
+} from '@expense-planner/application';
+import { LocaleSchema, UuidSchema, type UtcTimestamp } from '@expense-planner/contracts';
+import {
+  LedgerStore,
+  ProfileRepository,
+  WalletRepository,
+  uuidV7Generator,
+  webCryptoRandom,
+} from '@expense-planner/data-access';
+import { indexedDbName, openDexieStore } from '@expense-planner/data-access/indexeddb';
+
+/** localStorage keys of the device registry. It never holds financial data. */
+export const REGISTRY_KEYS = {
+  deviceId: 'ep.deviceId',
+  activeProfileId: 'ep.activeProfileId',
+  pendingProfileId: 'ep.pendingProfileId',
+  language: 'ep.language',
+} as const satisfies Record<keyof RegistryState, string>;
+
+function read(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function write(key: string, value: string | null): void {
+  try {
+    if (value === null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, value);
+  } catch {
+    // Storage blocked: the choice applies to this page only.
+  }
+}
+
+const parsed = <T>(
+  schema: { safeParse(v: unknown): { success: boolean; data?: T } },
+  v: unknown,
+) => {
+  const result = schema.safeParse(v);
+  return result.success ? (result.data as T) : null;
+};
+
+export const webRegistry: AppRegistry = {
+  load() {
+    return Promise.resolve({
+      deviceId: parsed(UuidSchema, read(REGISTRY_KEYS.deviceId)),
+      activeProfileId: parsed(UuidSchema, read(REGISTRY_KEYS.activeProfileId)),
+      pendingProfileId: parsed(UuidSchema, read(REGISTRY_KEYS.pendingProfileId)),
+      language: parsed(LocaleSchema, read(REGISTRY_KEYS.language)),
+    });
+  },
+  update(patch) {
+    for (const [key, value] of Object.entries(patch) as [keyof RegistryState, string | null][]) {
+      write(REGISTRY_KEYS[key], value);
+    }
+    return Promise.resolve();
+  },
+};
+
+/**
+ * Runs before first paint (ADR-013) so a saved Arabic choice opens right-to-left without a
+ * flash of the LTR layout. Kept tiny and dependency-free because it is inlined in <head>.
+ */
+export const PRELOAD_DIRECTION_SCRIPT = `try{if(localStorage.getItem(${JSON.stringify(
+  REGISTRY_KEYS.language,
+)})==='ar'){var h=document.documentElement;h.lang='ar';h.dir='rtl';}}catch(e){}`;
+
+export function createWebServices(onClosedByBrowser: () => void): AppDeps {
+  const ids = uuidV7Generator(webCryptoRandom());
+  const now = (): UtcTimestamp => new Date().toISOString();
+  const opener: ProfileOpener = {
+    async open(profileId, deviceId) {
+      const store = await openDexieStore(indexedDbName(profileId), { onClosedByBrowser });
+      const ctx = { ownerId: profileId, deviceId, ids, now };
+      const ledger = new LedgerStore(store, profileId, ids);
+      return {
+        profileId,
+        profiles: new ProfileRepository(store, ctx),
+        wallets: new WalletRepository(store, ledger, ctx),
+        close: () => store.close(),
+      };
+    },
+  };
+  return {
+    registry: webRegistry,
+    opener,
+    ids,
+    clock: { now },
+    events: new ChangeEvents(),
+    deviceTimeZone: () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+  };
+}

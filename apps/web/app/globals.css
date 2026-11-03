@@ -303,3 +303,137 @@ body {
   color: var(--color-text-muted);
   font-size: var(--type-caption-size);
 }
+
+.startup {
+  padding: var(--space-xxl) var(--space-lg);
+  color: var(--color-text-muted);
+}
+
+.onboarding {
+  max-inline-size: 560px;
+  margin-inline: auto;
+  padding: var(--space-xl) var(--space-lg) var(--space-xxl);
+}
+
+.onboarding h1:focus {
+  outline: none;
+}
+
+.field {
+  margin: var(--space-lg) 0 0;
+  padding: 0;
+  border: none;
+}
+
+.label {
+  display: block;
+  margin-block-end: var(--space-xs);
+  padding: 0;
+  font-weight: 600;
+}
+
+.input {
+  inline-size: 100%;
+  min-block-size: var(--touch-target);
+  padding-inline: var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--color-expense);
+}
+
+.choices {
+  display: grid;
+  max-block-size: 280px;
+  margin-block-start: var(--space-sm);
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-block-size: var(--touch-target);
+  padding-inline: var(--space-md);
+  cursor: pointer;
+}
+
+.choice + .choice {
+  border-block-start: 1px solid var(--color-border);
+}
+
+.choice-name {
+  flex: 1;
+}
+
+.choice-code {
+  color: var(--color-text-muted);
+  font-size: var(--type-caption-size);
+}
+
+.field-error {
+  margin-block: var(--space-xs) 0;
+  color: var(--color-expense);
+  font-size: var(--type-label-size);
+}
+
+.notice {
+  border-inline-start: 4px solid var(--color-warning);
+}
+
+.preview {
+  margin-block: var(--space-sm) 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  justify-content: flex-end;
+  margin-block-start: var(--space-xl);
+}
+
+.button-primary,
+.button-secondary {
+  min-block-size: var(--touch-target);
+  padding-inline: var(--space-xl);
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button-primary {
+  border: 1px solid var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.button-secondary {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.button-primary:disabled,
+.button-secondary:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.greeting {
+  margin-block: var(--space-md) 0;
+  font-size: var(--type-title-size);
+}
+
+.empty {
+  color: var(--color-text-muted);
+}

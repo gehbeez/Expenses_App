@@ -7,7 +7,8 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "android": {
-      "package": "dev.expenseplanner.app"
+      "package": "dev.expenseplanner.app",
+      "allowBackup": false
     },
     "ios": {
       "bundleIdentifier": "dev.expenseplanner.app"
@@ -15,6 +16,15 @@
     "extra": {
       "supportsRTL": true
     },
-    "plugins": ["expo-router", ["expo-sqlite", { "useSQLCipher": true }]]
+    "plugins": [
+      "expo-router",
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
+      "expo-secure-store"
+    ]
   }
 }

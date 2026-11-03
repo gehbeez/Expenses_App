@@ -1,0 +1,19 @@
+// Change events (ADR-015): published after each committed write so screens re-read. Sync
+// pulls and other-tab changes publish the same events. Screens never patch caches by hand.
+
+export type ChangedEntity = 'profile' | 'settings' | 'wallets' | 'categories' | 'ledger';
+
+export type ChangeListener = (entities: readonly ChangedEntity[]) => void;
+
+export class ChangeEvents {
+  private readonly listeners = new Set<ChangeListener>();
+
+  subscribe(listener: ChangeListener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  emit(entities: readonly ChangedEntity[]): void {
+    for (const listener of [...this.listeners]) listener(entities);
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "@expense-planner/application",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Use cases that screens call, behind ports implemented by data-access; publishes change events (ADR-014, ADR-015).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.src.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@expense-planner/contracts": "workspace:*",
+    "@expense-planner/domain": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.5",
+    "eslint": "10.13.0",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5"
+  }
+}

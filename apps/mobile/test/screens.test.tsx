@@ -1,5 +1,8 @@
 import { MORE_ITEMS, TABS } from '@expense-planner/ui';
 import { screen } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AppContext } from '../src/app-state/AppProvider.tsx';
+import { HomeScreen } from '../src/components/HomeScreen.tsx';
 import { MoreHub } from '../src/components/MoreHub.tsx';
 import { PlaceholderScreen } from '../src/components/PlaceholderScreen.tsx';
 import { renderIn } from './helpers.tsx';
@@ -20,12 +23,37 @@ describe('placeholder screens (S01-S20 traceability)', () => {
       expect(screen.getByRole('header')).toBeTruthy();
     });
   }
+});
 
-  it('shows sample amounts on Home in Arabic', async () => {
-    await renderIn('ar', <PlaceholderScreen screen="S02" sampleAmounts />);
-    expect(await screen.findByRole('header', { name: 'الرئيسية' })).toBeTruthy();
-    expect(screen.getAllByTestId('amount')).toHaveLength(3);
-    expect(screen.getByText('دخل')).toBeTruthy();
+describe('Home (S02)', () => {
+  it('greets the profile by name and says there is no data yet', async () => {
+    const value = {
+      app: {
+        status: 'ready' as const,
+        deviceId: 'd',
+        active: {
+          profile: {} as never,
+          session: {
+            profileId: 'p',
+            profiles: { get: () => Promise.resolve({ name: 'Sara' }) },
+          } as never,
+        },
+      },
+      createProfile: jest.fn(),
+      createWallet: jest.fn(),
+      finishOnboarding: jest.fn(),
+    };
+    await renderIn(
+      'ar',
+      <QueryClientProvider client={new QueryClient()}>
+        <AppContext value={value}>
+          <HomeScreen />
+        </AppContext>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText('مرحبًا، Sara')).toBeTruthy();
+    expect(screen.getByText('لا توجد معاملات بعد.')).toBeTruthy();
+    expect(screen.getByTestId('screen-S02')).toBeTruthy();
   });
 });
 

@@ -161,11 +161,27 @@ describe('entities', () => {
       ProfileSchema.safeParse({
         ...meta,
         id: ID.owner,
+        name: null,
         locale: 'en',
         baseCurrency: 'SAR',
         timeZone: 'Asia/Riyadh',
       }).success,
     ).toBe(true);
+  });
+
+  it('limit the optional profile name to 1-80 characters (S01)', () => {
+    const profile = {
+      ...meta,
+      id: ID.owner,
+      locale: 'ar',
+      baseCurrency: 'SAR',
+      timeZone: 'Asia/Riyadh',
+    };
+    expect(ProfileSchema.safeParse({ ...profile, name: 'سارة' }).success).toBe(true);
+    expect(ProfileSchema.safeParse({ ...profile, name: 'x'.repeat(80) }).success).toBe(true);
+    expect(ProfileSchema.safeParse({ ...profile, name: 'x'.repeat(81) }).success).toBe(false);
+    expect(ProfileSchema.safeParse({ ...profile, name: '   ' }).success).toBe(false);
+    expect(ProfileSchema.safeParse(profile).success).toBe(false);
   });
 
   it('reject unknown fields and missing tombstones', () => {

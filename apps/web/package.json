@@ -12,8 +12,12 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@expense-planner/application": "workspace:*",
     "@expense-planner/contracts": "workspace:*",
+    "@expense-planner/data-access": "workspace:*",
+    "@expense-planner/domain": "workspace:*",
     "@expense-planner/ui": "workspace:*",
+    "@tanstack/react-query": "5.105.2",
     "next": "16.4.3",
     "react": "19.3.0",
     "react-dom": "19.3.0"

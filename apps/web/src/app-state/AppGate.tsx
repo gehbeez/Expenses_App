@@ -1,0 +1,39 @@
+'use client';
+
+import { AppShell } from '../components/AppShell.tsx';
+import { useLanguage } from '../language/LanguageProvider.tsx';
+import { Onboarding } from '../onboarding/Onboarding.tsx';
+import { useApp } from './AppProvider.tsx';
+
+/** Shows onboarding until a profile exists (S01), then the app shell. */
+export function AppGate({ children }: { children: React.ReactNode }) {
+  const { app } = useApp();
+  const { t } = useLanguage();
+  switch (app.status) {
+    case 'loading':
+      return (
+        <p className="startup" role="status">
+          {t('startup.loading')}
+        </p>
+      );
+    case 'error':
+      return (
+        <p className="startup" role="alert">
+          {t('error.generic')}
+        </p>
+      );
+    case 'closedByBrowser':
+      return (
+        <div className="startup" role="alert">
+          <p>{t('startup.reload')}</p>
+          <button type="button" className="button-primary" onClick={() => window.location.reload()}>
+            {t('startup.reloadAction')}
+          </button>
+        </div>
+      );
+    case 'onboarding':
+      return <Onboarding />;
+    case 'ready':
+      return <AppShell>{children}</AppShell>;
+  }
+}

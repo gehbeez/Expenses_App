@@ -1,0 +1,10 @@
+{
+  "//": "application sources compile with ECMAScript types only: no DOM, Node, React Native or SDK types.",
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "lib": ["ES2022"],
+    "types": []
+  },
+  "include": ["src"]
+}

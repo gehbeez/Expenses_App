@@ -104,6 +104,61 @@ export default tseslint.config(
           property: 'PluralRules',
           message: 'EP-003a: Hermes lacks Intl.PluralRules; plurals wait for a polyfill decision.',
         },
+        {
+          object: 'Intl',
+          property: 'DisplayNames',
+          message: 'EP-008: Hermes lacks Intl.DisplayNames; ship names as data (currencyNames.ts).',
+        },
+      ],
+    },
+  },
+  /**
+   * ADR-014: application holds use cases behind ports. It may use domain and contracts only,
+   * no storage, sync, UI or platform SDK; clock, IDs and randomness come through ports.
+   */
+  {
+    files: [
+      'packages/application/src/**/*.{ts,tsx,js}',
+      '**/packages/application/src/**/*.{ts,tsx,js}',
+    ],
+    plugins: { '@typescript-eslint': tseslint.plugin },
+    languageOptions: { parser: tseslint.parser },
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                `${SCOPE}/*`,
+                `!${SCOPE}/contracts`,
+                `!${SCOPE}/contracts/*`,
+                `!${SCOPE}/domain`,
+                `!${SCOPE}/domain/*`,
+              ],
+              message: 'ADR-014: application may depend only on domain and contracts; use ports.',
+            },
+            {
+              group: PLATFORM_SDKS,
+              message:
+                'ADR-014: application is platform-free; adapters live in data-access or the apps.',
+            },
+          ],
+        },
+      ],
+      'no-restricted-globals': [
+        'error',
+        { name: 'crypto', message: 'ADR-014: inject an IdGenerator.' },
+      ],
+      'no-restricted-properties': [
+        'error',
+        { object: 'Date', property: 'now', message: 'ADR-014: inject a Clock.' },
+        { object: 'Math', property: 'random', message: 'ADR-014: inject an IdGenerator.' },
+        {
+          object: 'Intl',
+          property: 'PluralRules',
+          message: 'EP-003a: Hermes lacks Intl.PluralRules.',
+        },
       ],
     },
   },

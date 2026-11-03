@@ -1,5 +1,5 @@
-import { PlaceholderScreen } from '../src/components/PlaceholderScreen.tsx';
+import { HomeScreen } from '../src/components/HomeScreen.tsx';
 
 export default function HomePage() {
-  return <PlaceholderScreen screen="S02" sampleAmounts />;
+  return <HomeScreen />;
 }

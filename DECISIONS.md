@@ -34,7 +34,7 @@ All eight accepted as written in docs/adr/: ADR-001, ADR-002, ADR-003, ADR-004, 
 - New dependencies approved for EP-004: Next.js and react-dom (web); expo-router and its peers (mobile); React Native Testing Library, jest-expo and Jest (mobile tests); @axe-core/playwright (web accessibility checks).
 
 ## Architecture decisions (product owner, 2026-11-03)
-- ADR-014 (application package for use cases) accepted: adds `packages/application` to the ADR-009 package set. Use cases live there, behind ports that data-access implements; the package is created with EP-009.
+- ADR-014 (application package for use cases) accepted: adds `packages/application` to the ADR-009 package set. Use cases live there, behind ports that data-access implements; the package is created with EP-008 (onboarding is its first use case; approved 2026-11-03).
 - ADR-015 (client state and live local queries) accepted: commit change events from application, TanStack Query as the read cache (`networkMode: 'always'`, no optimistic ledger writes), sync outside React. `@tanstack/react-query` approved as a dependency, pinned in EP-008.
 
 ## Web storage decisions (product owner, 2026-11-03)
@@ -63,6 +63,12 @@ All eight accepted as written in docs/adr/: ADR-001, ADR-002, ADR-003, ADR-004, 
 - Full scenario on all supported platforms in EP-025. On web, reopening offline depends on EP-031.
 - Mobile E2E uses Maestro (approved; pinned when first used in EP-010) against release builds.
 - Sync and RLS tests run against the local Supabase stack (CLI in Docker), never a cloud project.
+
+## EP-008 decisions (product owner, 2026-11-03)
+- Android `allowBackup` is false: the database key lives in Keystore and is not backed up, so a restored database could not be decrypted. Backups are EP-028.
+- `react-native-reanimated` and `react-native-worklets` (optional peers of expo-router) are excluded from Android autolinking until a screen needs them.
+- New dependencies approved: `expo-secure-store` and `expo-crypto` (mobile), `@tanstack/react-query` (both apps), Maestro CLI (installed with its official installer into ~/.maestro).
+- The profile gets an optional name (1-80 characters or null). The device-level app registry holds the device ID, active profile ID and the startup language; the profile's locale is the source of truth.
 
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008).

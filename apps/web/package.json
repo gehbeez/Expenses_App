@@ -1,0 +1,30 @@
+{
+  "name": "@expense-planner/web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Consumer web app (Next.js static export). EP-004: shell, navigation, themes and Arabic/English layouts.",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@expense-planner/contracts": "workspace:*",
+    "@expense-planner/ui": "workspace:*",
+    "next": "16.4.5",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.64.1",
+    "@types/node": "26.6.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.13.0",
+    "typescript": "6.0.3"
+  }
+}

@@ -4,6 +4,7 @@ import type { MessageKey } from './en.ts';
 export const ar: Record<MessageKey, string> = {
   'app.name': 'مخطط المصروفات',
   'nav.main': 'التنقل الرئيسي',
+  'nav.skip': 'تخطَّ إلى المحتوى',
   'nav.home': 'الرئيسية',
   'nav.budget': 'الميزانية',
   'nav.add': 'إضافة',

@@ -2,6 +2,7 @@
 export const en = {
   'app.name': 'Expense Planner',
   'nav.main': 'Main navigation',
+  'nav.skip': 'Skip to content',
   'nav.home': 'Home',
   'nav.budget': 'Budget',
   'nav.add': 'Add',

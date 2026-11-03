@@ -35,6 +35,7 @@ All eight accepted as written in docs/adr/: ADR-001, ADR-002, ADR-003, ADR-004, 
 
 ## Architecture decisions (product owner, 2026-11-03)
 - ADR-014 (application package for use cases) accepted: adds `packages/application` to the ADR-009 package set. Use cases live there, behind ports that data-access implements; the package is created with EP-009.
+- ADR-015 (client state and live local queries) accepted: commit change events from application, TanStack Query as the read cache (`networkMode: 'always'`, no optimistic ledger writes), sync outside React. `@tanstack/react-query` approved as a dependency, pinned in EP-008.
 
 ## Web storage decisions (product owner, 2026-11-03)
 - The web app requests persistent storage once, at the end of onboarding (S01, EP-008), not on first page load (Firefox shows a permission prompt). The result feeds the EP-005 storage-health check and export reminder policy.

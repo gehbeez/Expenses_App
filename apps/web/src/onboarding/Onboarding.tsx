@@ -7,7 +7,7 @@ import {
   profileFormError,
   type OnboardingField,
 } from '@expense-planner/application';
-import { LANGUAGES, currencyOptions, filterCurrencies } from '@expense-planner/ui';
+import { LANGUAGES, currencyOptions, pickerCurrencies } from '@expense-planner/ui';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, type PersistenceResult } from '../app-state/AppProvider.tsx';
@@ -16,7 +16,6 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 
 type Step = 'language' | 'profile' | 'privacy' | 'wallet';
 const STEPS: readonly Step[] = ['language', 'profile', 'privacy', 'wallet'];
-const SHOWN_CURRENCIES = 40;
 
 /** S01 onboarding and local profile (EP-008). Works offline; nothing is uploaded. */
 export function Onboarding() {
@@ -41,7 +40,7 @@ export function Onboarding() {
   useEffect(() => heading.current?.focus(), [step]);
 
   const options = useMemo(() => currencyOptions(language), [language]);
-  const shown = filterCurrencies(options, query).slice(0, SHOWN_CURRENCIES);
+  const shown = pickerCurrencies(options, query);
   const baseCurrency = active?.profile.baseCurrency ?? 'SAR';
   const preview = opening.trim() === '' ? null : previewOpeningBalance(opening, baseCurrency);
 

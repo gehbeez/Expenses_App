@@ -12,7 +12,7 @@ export interface CurrencyOption {
 }
 
 /** SAR is the default (blueprint §18); it and nearby currencies are listed first. */
-const PREFERRED: readonly CurrencyCode[] = [
+export const PREFERRED_CURRENCIES: readonly CurrencyCode[] = [
   'SAR',
   'AED',
   'KWD',
@@ -28,8 +28,11 @@ const PREFERRED: readonly CurrencyCode[] = [
 
 export function currencyOptions(language: Language): CurrencyOption[] {
   const index = language === 'ar' ? 1 : 0;
-  const rest = CURRENCY_CODES.filter((c) => !PREFERRED.includes(c)).sort();
-  return [...PREFERRED, ...rest].map((code) => ({ code, name: CURRENCY_NAMES[code][index] }));
+  const rest = CURRENCY_CODES.filter((c) => !PREFERRED_CURRENCIES.includes(c)).sort();
+  return [...PREFERRED_CURRENCIES, ...rest].map((code) => ({
+    code,
+    name: CURRENCY_NAMES[code][index],
+  }));
 }
 
 const fold = (text: string) => text.normalize('NFKC').toLocaleLowerCase('en').trim();
@@ -42,4 +45,19 @@ export function filterCurrencies(
   const q = fold(query);
   if (q === '') return [...options];
   return options.filter((o) => fold(o.code).includes(q) || fold(o.name).includes(q));
+}
+
+/** Most matches a picker shows at once; typing narrows the list further. */
+export const MAX_SHOWN_CURRENCIES = 40;
+
+/**
+ * What a currency picker lists: the preferred currencies before anything is typed (a short
+ * list keeps the rest of the form on screen), otherwise the matches.
+ */
+export function pickerCurrencies(
+  options: readonly CurrencyOption[],
+  query: string,
+): CurrencyOption[] {
+  if (query.trim() === '') return options.slice(0, PREFERRED_CURRENCIES.length);
+  return filterCurrencies(options, query).slice(0, MAX_SHOWN_CURRENCIES);
 }

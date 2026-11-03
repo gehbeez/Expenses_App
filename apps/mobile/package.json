@@ -10,7 +10,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "jest",
     "prebuild:android": "expo prebuild --platform android --clean",
-    "android:release": "expo run:android --variant release"
+    "android:release": "pnpm android:clean-js && expo run:android --variant release",
+    "android:clean-js": "node -e \"for (const d of ['android/app/build/generated/assets/react','android/app/build/intermediates/assets']) require('node:fs').rmSync(d, { recursive: true, force: true })\""
   },
   "dependencies": {
     "@expense-planner/application": "workspace:*",

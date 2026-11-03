@@ -12,7 +12,7 @@ import {
   SPACE,
   TYPE,
   currencyOptions,
-  filterCurrencies,
+  pickerCurrencies,
 } from '@expense-planner/ui';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -27,7 +27,6 @@ import { useTheme } from '../theme/useTheme.ts';
 
 type Step = 'language' | 'profile' | 'privacy' | 'wallet';
 const STEPS: readonly Step[] = ['language', 'profile', 'privacy', 'wallet'];
-const SHOWN_CURRENCIES = 40;
 
 /** S01 onboarding and local profile (EP-008). Works offline; nothing is uploaded. */
 export function Onboarding() {
@@ -46,7 +45,7 @@ export function Onboarding() {
   const [opening, setOpening] = useState('');
 
   const options = useMemo(() => currencyOptions(language), [language]);
-  const shown = filterCurrencies(options, query).slice(0, SHOWN_CURRENCIES);
+  const shown = pickerCurrencies(options, query);
   const baseCurrency = active?.profile.baseCurrency ?? 'SAR';
   const preview = opening.trim() === '' ? null : previewOpeningBalance(opening, baseCurrency);
 
@@ -128,6 +127,14 @@ export function Onboarding() {
               {t('onboarding.profile.title')}
             </Text>
             <Field
+              label={t('onboarding.name')}
+              value={name}
+              onChangeText={setName}
+              autoComplete="name"
+              testID="profile-name"
+              error={fieldError === 'name' ? t('onboarding.error.name') : null}
+            />
+            <Field
               label={t('onboarding.currency')}
               hint={t('onboarding.currency.hint')}
               placeholder={t('onboarding.currency.search')}
@@ -173,14 +180,6 @@ export function Onboarding() {
                 );
               })}
             </View>
-            <Field
-              label={t('onboarding.name')}
-              value={name}
-              onChangeText={setName}
-              autoComplete="name"
-              testID="profile-name"
-              error={fieldError === 'name' ? t('onboarding.error.name') : null}
-            />
             <View style={styles.actions}>
               <Button kind="secondary" label={t('common.back')} onPress={() => go('language')} />
               <Button

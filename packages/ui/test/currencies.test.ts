@@ -1,6 +1,11 @@
 import { CURRENCY_CODES } from '@expense-planner/contracts';
 import { describe, expect, it } from 'vitest';
-import { currencyOptions, filterCurrencies } from '../src/index.ts';
+import {
+  PREFERRED_CURRENCIES,
+  currencyOptions,
+  filterCurrencies,
+  pickerCurrencies,
+} from '../src/index.ts';
 
 describe('currency options', () => {
   it('lists every ISO 4217 code once, SAR first', () => {
@@ -28,5 +33,12 @@ describe('currency options', () => {
     expect(filterCurrencies(options, 'zzzz')).toEqual([]);
     const ar = currencyOptions('ar');
     expect(filterCurrencies(ar, 'ريال').map((o) => o.code)).toContain('SAR');
+  });
+
+  it('lists the preferred currencies until something is typed', () => {
+    const options = currencyOptions('en');
+    expect(pickerCurrencies(options, '').map((o) => o.code)).toEqual([...PREFERRED_CURRENCIES]);
+    expect(pickerCurrencies(options, 'yen').map((o) => o.code)).toEqual(['JPY']);
+    expect(pickerCurrencies(options, 'a').length).toBeLessThanOrEqual(40);
   });
 });

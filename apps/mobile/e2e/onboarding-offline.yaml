@@ -6,6 +6,9 @@ appId: dev.expenseplanner.app
 - clearState
 - launchApp
 - assertVisible: 'Step 1 of 4'
+- scrollUntilVisible:
+    element:
+      text: 'Continue'
 - tapOn: 'Continue'
 - tapOn:
     id: 'currency-search'
@@ -15,16 +18,26 @@ appId: dev.expenseplanner.app
 - tapOn:
     id: 'profile-name'
 - inputText: 'Sara'
-- hideKeyboard
+# Dismiss the keyboard by tapping the heading: hideKeyboard sends Back, which leaves S01.
+- tapOn: 'Set up your profile'
+- scrollUntilVisible:
+    element:
+      text: 'Continue'
 - tapOn: 'Continue'
 - assertVisible: 'Your data stays on this device'
+- scrollUntilVisible:
+    element:
+      text: 'Continue offline'
 - tapOn: 'Continue offline'
 - assertVisible: 'Add your first wallet'
 - tapOn:
     id: 'wallet-opening'
 - inputText: '1.5'
-- hideKeyboard
+- tapOn: 'Add your first wallet'
 - assertVisible: "KWD.1\\.500"
+- scrollUntilVisible:
+    element:
+      text: 'Create wallet'
 - tapOn: 'Create wallet'
 - assertVisible: 'Hello, Sara'
 - assertVisible: 'No transactions yet.'

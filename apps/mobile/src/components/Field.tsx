@@ -2,6 +2,8 @@ import { MIN_TOUCH_TARGET, RADIUS, SPACE, TYPE } from '@expense-planner/ui';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { useTheme } from '../theme/useTheme.ts';
 
+const LRM = '\u200E';
+
 /** Labelled text field; the label is also the accessibility label of the input. */
 export function Field({
   label,
@@ -21,12 +23,17 @@ export function Field({
     ltr?: boolean;
   }) {
   const colors = useTheme();
-  const { ltr, ...rest } = input;
+  const { ltr, value, onChangeText, ...rest } = input;
   return (
     <View style={styles.field}>
       <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
       <TextInput
         {...rest}
+        // Android ignores writingDirection on TextInput, so an LTR field in an RTL layout
+        // starts with a left-to-right mark (stripped again on input); otherwise "-87.25"
+        // shows as "87.25-" (EP-008).
+        value={ltr && value !== undefined ? `${LRM}${value}` : value}
+        onChangeText={(text) => onChangeText?.(ltr ? text.replaceAll(LRM, '') : text)}
         testID={testID}
         accessibilityLabel={label}
         accessibilityHint={hint}

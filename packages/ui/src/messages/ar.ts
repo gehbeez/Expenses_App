@@ -75,7 +75,9 @@ export const ar: Record<MessageKey, string> = {
   'onboarding.wallet.name': 'اسم المحفظة',
   'onboarding.wallet.defaultName': 'نقد',
   'onboarding.wallet.opening': 'الرصيد الافتتاحي (اختياري)',
-  'onboarding.wallet.openingHint': 'استخدم علامة السالب للمبالغ المستحقة عليك، مثل -300.',
+  // The example is isolated (LRI ... PDI) so the minus stays left of 300 in RTL text.
+  'onboarding.wallet.openingHint':
+    'استخدم علامة السالب للمبالغ المستحقة عليك، مثل \u2066-300\u2069.',
   'onboarding.wallet.preview': 'الرصيد الافتتاحي',
   'onboarding.wallet.create': 'إنشاء المحفظة',
   'onboarding.error.walletName': 'أدخل اسمًا لا يزيد على 80 حرفًا.',

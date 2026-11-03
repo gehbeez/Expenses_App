@@ -40,6 +40,12 @@ All eight accepted as written in docs/adr/: ADR-001, ADR-002, ADR-003, ADR-004, 
 - The web app requests persistent storage once, at the end of onboarding (S01, EP-008), not on first page load (Firefox shows a permission prompt). The result feeds the EP-005 storage-health check and export reminder policy.
 - New backlog item EP-031 (P0, R1): web PWA with manifest, offline service worker and install prompt. Installation makes a persistence grant more likely in Chromium and exempts iOS Home Screen apps from Safari's 7-day storage deletion. EP-025 now depends on it.
 
+## Balance exclusion and FX display (product owner, 2026-11-03)
+- ADR-002, ADR-006 and ADR-001 stay as accepted.
+- Reporting rule for ADR-002: an entry counts in reports and budgets when `in_reports` is true AND (`affects_balance` is true OR the global setting includes balance-excluded entries, default include). Applies from EP-010 and EP-013.
+- S04 (EP-010): turning on "exclude from balance" shows a hint that the transaction still counts in budgets and reports, with a link to the setting.
+- FX labels: transfers show the recorded rate and its date, e.g. "Rate 3.75, recorded on 3 Nov 2026" (EP-030); combined multi-currency totals show "Estimate at your rate of 3.75 (set 3 Nov 2026)" (EP-012).
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008).
 - Refund workflow UI details, write-off reporting flag, Hijri date display.

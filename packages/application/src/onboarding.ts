@@ -169,6 +169,21 @@ function parseOpening(text: string, currency: CurrencyCode): number {
   }
 }
 
+/** Opening balance in minor units as the user types, or null while it is not valid yet. */
+export function previewOpeningBalance(text: string, currency: CurrencyCode): number | null {
+  try {
+    return parseOpening(text, currency);
+  } catch (error) {
+    if (error instanceof OnboardingError) return null;
+    throw error;
+  }
+}
+
+/** Decimal places the base currency allows, for the opening-balance message. */
+export function currencyDecimals(currency: CurrencyCode): number {
+  return currencyInfo(currency).exponent;
+}
+
 /**
  * Optional last onboarding step: the first wallet in the base currency, with its opening
  * balance posted as the OPENING entry (ADR-002). If the profile already has a wallet (a

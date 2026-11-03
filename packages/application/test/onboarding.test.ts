@@ -5,6 +5,8 @@ import {
   changeLanguage,
   createFirstWallet,
   createLocalProfile,
+  currencyDecimals,
+  previewOpeningBalance,
   profileFormError,
   startApp,
 } from '../src/index.ts';
@@ -235,5 +237,18 @@ describe('ChangeEvents (ADR-015)', () => {
     stop();
     events.emit(['ledger']);
     expect(seen).toEqual([['wallets']]);
+  });
+});
+
+describe('opening balance preview', () => {
+  it('follows the currency exponent and returns null for invalid input', () => {
+    expect(previewOpeningBalance('-87.25', 'SAR')).toBe(-8725);
+    expect(previewOpeningBalance('', 'SAR')).toBe(0);
+    expect(previewOpeningBalance('12.345', 'SAR')).toBeNull();
+    expect(previewOpeningBalance('12.345', 'KWD')).toBe(12345);
+    expect(previewOpeningBalance('-', 'SAR')).toBeNull();
+    expect([currencyDecimals('JPY'), currencyDecimals('SAR'), currencyDecimals('BHD')]).toEqual([
+      0, 2, 3,
+    ]);
   });
 });

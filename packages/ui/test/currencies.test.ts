@@ -1,0 +1,26 @@
+import { CURRENCY_CODES } from '@expense-planner/contracts';
+import { describe, expect, it } from 'vitest';
+import { currencyOptions, filterCurrencies } from '../src/index.ts';
+
+describe('currency options', () => {
+  it('lists every ISO 4217 code once, SAR first', () => {
+    const options = currencyOptions('en');
+    expect(options[0]?.code).toBe('SAR');
+    expect(options.map((o) => o.code).sort()).toEqual([...CURRENCY_CODES].sort());
+  });
+
+  it('names currencies in the interface language', () => {
+    expect(currencyOptions('en')[0]?.name).toBe('Saudi Riyal');
+    expect(currencyOptions('ar')[0]?.name).toMatch(/\p{Script=Arabic}/u);
+  });
+
+  it('filters by code or name, ignoring case', () => {
+    const options = currencyOptions('en');
+    expect(filterCurrencies(options, 'kwd').map((o) => o.code)).toEqual(['KWD']);
+    expect(filterCurrencies(options, 'dinar').map((o) => o.code)).toContain('BHD');
+    expect(filterCurrencies(options, '  ')).toHaveLength(options.length);
+    expect(filterCurrencies(options, 'zzzz')).toEqual([]);
+    const ar = currencyOptions('ar');
+    expect(filterCurrencies(ar, 'ريال').map((o) => o.code)).toContain('SAR');
+  });
+});

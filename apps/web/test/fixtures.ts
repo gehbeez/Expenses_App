@@ -1,7 +1,8 @@
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test as base } from '@playwright/test';
+import { expect, test as base, type Page } from '@playwright/test';
+import { translate, type Language, type MessageKey } from '@expense-planner/ui';
 
 // Serves the static export (out/) on http://localhost through Playwright routing, as in the
 // EP-003a spikes: WebKit here cannot reach a local Node HTTP server. Same files a browser
@@ -46,4 +47,35 @@ export const test = base.extend({
   },
 });
 
-export { expect } from '@playwright/test';
+export { expect };
+
+export const tr = (language: Language, key: MessageKey) => translate(language, key);
+
+export interface OnboardOptions {
+  language?: Language;
+  name?: string;
+  /** Opening balance to create the first wallet with; omit to skip the wallet step. */
+  opening?: string;
+}
+
+/** Completes S01 from a fresh browser context and lands on Home (S02). */
+export async function onboard(page: Page, options: OnboardOptions = {}): Promise<void> {
+  const language = options.language ?? 'en';
+  await page.goto('/');
+  await expect(page.locator('[data-screen-id="S01"]')).toBeVisible();
+  if (language === 'ar') await page.getByRole('radio', { name: 'العربية' }).click();
+  await page.getByRole('button', { name: tr(language, 'common.continue') }).click();
+  if (options.name) await page.getByLabel(tr(language, 'onboarding.name')).fill(options.name);
+  await page.getByRole('button', { name: tr(language, 'common.continue') }).click();
+  await page.getByRole('button', { name: tr(language, 'onboarding.continueOffline') }).click();
+  await expect(
+    page.getByRole('heading', { name: tr(language, 'onboarding.wallet.title') }),
+  ).toBeVisible();
+  if (options.opening === undefined) {
+    await page.getByRole('button', { name: tr(language, 'onboarding.skip') }).click();
+  } else {
+    await page.getByLabel(tr(language, 'onboarding.wallet.opening')).fill(options.opening);
+    await page.getByRole('button', { name: tr(language, 'onboarding.wallet.create') }).click();
+  }
+  await expect(page.locator('[data-screen-id="S02"]')).toBeVisible();
+}

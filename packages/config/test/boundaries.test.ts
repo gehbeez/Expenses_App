@@ -135,3 +135,54 @@ describe('EP-004 ui boundary rule', () => {
     expect(await ruleIds("import x from 'react-native';", 'apps/mobile/src/a.ts')).toEqual([]);
   });
 });
+
+const APP_FILE = 'packages/application/src/onboarding.ts';
+
+describe('ADR-014 application boundary rule', () => {
+  it('allows domain and contracts, including values', async () => {
+    expect(
+      await ruleIds(
+        "import { parseAmount } from '@expense-planner/domain';\nimport { currencyInfo } from '@expense-planner/contracts';",
+        APP_FILE,
+      ),
+    ).toEqual([]);
+  });
+
+  it('rejects storage, sync and UI packages, even as types', async () => {
+    for (const pkg of ['data-access', 'sync', 'ui', 'test-fixtures']) {
+      expect(await ruleIds(`import type { X } from '@expense-planner/${pkg}';`, APP_FILE)).toEqual([
+        RULE,
+      ]);
+    }
+  });
+
+  it('rejects platform SDKs', async () => {
+    for (const mod of [
+      'react',
+      'expo-sqlite',
+      'dexie',
+      'next/navigation',
+      '@supabase/supabase-js',
+    ]) {
+      expect(await ruleIds(`import x from '${mod}';`, APP_FILE), mod).toEqual([RULE]);
+    }
+  });
+
+  it('rejects the clock and randomness', async () => {
+    expect(await ruleIds('export const n = Date.now();', APP_FILE)).toEqual([
+      'no-restricted-properties',
+    ]);
+    expect(await ruleIds('export const id = crypto.randomUUID();', APP_FILE)).toEqual([
+      'no-restricted-globals',
+    ]);
+  });
+
+  it('does not restrict application tests', async () => {
+    expect(
+      await ruleIds(
+        "import x from '@expense-planner/data-access';",
+        'packages/application/test/a.ts',
+      ),
+    ).toEqual([]);
+  });
+});

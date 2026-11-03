@@ -17,6 +17,7 @@
     "@expense-planner/domain": "workspace:*"
   },
   "devDependencies": {
+    "@expense-planner/data-access": "workspace:*",
     "@types/node": "26.6.5",
     "eslint": "10.13.0",
     "typescript": "6.0.3",

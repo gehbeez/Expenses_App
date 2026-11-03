@@ -2,21 +2,16 @@
 import {
   CurrencyCodeSchema,
   ProfileNameSchema,
-  currencyInfo,
   type CurrencyCode,
   type Locale,
   type Profile,
   type Uuid,
   type Wallet,
 } from '@expense-planner/contracts';
-import {
-  DomainError,
-  localDateOf,
-  parseAmount,
-  type Clock,
-  type IdGenerator,
-} from '@expense-planner/domain';
+import type { Clock, IdGenerator } from '@expense-planner/domain';
+import { parseSignedAmountInput } from './amountInput.ts';
 import type { ChangeEvents } from './events.ts';
+import { createWallet } from './wallets.ts';
 import type { AppRegistry, ProfileOpener, ProfileSession } from './ports.ts';
 
 export interface AppDeps {
@@ -153,35 +148,9 @@ export interface FirstWalletForm {
   openingBalance: string;
 }
 
-function parseOpening(text: string, currency: CurrencyCode): number {
-  const trimmed = text.trim();
-  if (trimmed === '') return 0;
-  const negative = trimmed.startsWith('-');
-  try {
-    const { amountMinor } = parseAmount(
-      negative ? trimmed.slice(1) : trimmed,
-      currencyInfo(currency),
-    );
-    return negative ? -amountMinor : amountMinor;
-  } catch (error) {
-    if (error instanceof DomainError) throw new OnboardingError('openingBalance', error.message);
-    throw error;
-  }
-}
-
 /** Opening balance in minor units as the user types, or null while it is not valid yet. */
 export function previewOpeningBalance(text: string, currency: CurrencyCode): number | null {
-  try {
-    return parseOpening(text, currency);
-  } catch (error) {
-    if (error instanceof OnboardingError) return null;
-    throw error;
-  }
-}
-
-/** Decimal places the base currency allows, for the opening-balance message. */
-export function currencyDecimals(currency: CurrencyCode): number {
-  return currencyInfo(currency).exponent;
+  return parseSignedAmountInput(text, currency);
 }
 
 /**
@@ -196,25 +165,21 @@ export async function createFirstWallet(
 ): Promise<Wallet> {
   const name = form.name.trim();
   if (name === '' || name.length > 80) throw new OnboardingError('walletName', 'invalid name');
-  const openingMinor = parseOpening(form.openingBalance, profile.baseCurrency);
+  const openingMinor = parseSignedAmountInput(form.openingBalance, profile.baseCurrency);
+  if (openingMinor === null) throw new OnboardingError('openingBalance', 'invalid amount');
   const [existing] = await session.wallets.list();
   if (existing) return existing;
-  const now = deps.clock.now();
-  const wallet = await session.wallets.create(
+  return createWallet(
+    deps,
+    { session, profile },
     {
       name,
-      currency: profile.baseCurrency,
       type: 'cash',
-      icon: null,
-      openingMinor,
-      occurredAt: now,
-      occurredTz: profile.timeZone,
-      occurredLocalDate: localDateOf(now, profile.timeZone),
+      currency: profile.baseCurrency,
+      openingBalance: form.openingBalance,
     },
     deps.ids.newId(),
   );
-  deps.events.emit(['wallets', 'ledger']);
-  return wallet;
 }
 
 /**

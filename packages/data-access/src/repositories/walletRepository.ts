@@ -248,12 +248,7 @@ export class WalletRepository {
   async delete(id: Uuid, expectedVersion: number): Promise<void> {
     await this.store.transaction(async (tx) => {
       const wallet = await this.existing(tx, id);
-      const used =
-        (await readAll(tx, 'transactions', this.ctx.ownerId)).some((t) => t.walletId === id) ||
-        (await readAll(tx, 'transfers', this.ctx.ownerId)).some(
-          (t) => t.sourceWalletId === id || t.destinationWalletId === id,
-        );
-      if (used) {
+      if (await this.usedIn(tx, id)) {
         throw new StoreError(
           'VALIDATION_ERROR',
           'this wallet has transactions or transfers; archive it instead',
@@ -300,6 +295,23 @@ export class WalletRepository {
       await bumpLedgerRevision(tx);
       return restored;
     });
+  }
+
+  /**
+   * True when transactions or transfers use the wallet (voided ones included), so it can
+   * only be archived, not deleted (DECISIONS.md, EP-007). Lets S07 offer the right action.
+   */
+  inUse(id: Uuid): Promise<boolean> {
+    return this.store.transaction((tx) => this.usedIn(tx, id));
+  }
+
+  private async usedIn(tx: StoreTx, id: Uuid): Promise<boolean> {
+    return (
+      (await readAll(tx, 'transactions', this.ctx.ownerId)).some((t) => t.walletId === id) ||
+      (await readAll(tx, 'transfers', this.ctx.ownerId)).some(
+        (t) => t.sourceWalletId === id || t.destinationWalletId === id,
+      )
+    );
   }
 
   private async existing(tx: StoreTx, id: Uuid): Promise<Wallet> {

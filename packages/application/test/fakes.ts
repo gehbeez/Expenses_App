@@ -41,6 +41,24 @@ export class MemoryDatabase {
   walletCreates: { input: NewWalletInput; key: Uuid }[] = [];
 }
 
+const unused = () => Promise.reject(new Error('not used by onboarding tests'));
+
+/** Wallet port methods the onboarding tests never call. */
+const notUsedHere = {
+  get: unused,
+  update: unused,
+  archive: unused,
+  unarchive: unused,
+  reorder: unused,
+  delete: unused,
+  listDeleted: unused,
+  restore: unused,
+  inUse: unused,
+  adjustBalance: unused,
+  correctOpening: unused,
+  entries: unused,
+};
+
 export class MemoryOpener implements ProfileOpener {
   readonly databases = new Map<Uuid, MemoryDatabase>();
   opens: Uuid[] = [];
@@ -86,6 +104,7 @@ export class MemoryOpener implements ProfileOpener {
         },
       },
       wallets: {
+        ...notUsedHere,
         list: () => Promise.resolve([...data.wallets]),
         create: (input: NewWalletInput, key: Uuid) => {
           data.walletCreates.push({ input, key });

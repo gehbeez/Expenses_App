@@ -36,6 +36,8 @@ export const en = {
   'language.en': 'English',
   'language.ar': 'العربية',
   'language.reloadNotice': 'The app restarts to switch the layout direction.',
+  'language.restart': 'Restart',
+  'common.cancel': 'Cancel',
   'language.temporary': 'Temporary switch until Settings (S16) is built.',
   'amount.income': 'Income',
   'amount.expense': 'Expense',

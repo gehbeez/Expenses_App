@@ -38,6 +38,8 @@ export const ar: Record<MessageKey, string> = {
   'language.en': 'English',
   'language.ar': 'العربية',
   'language.reloadNotice': 'سيُعاد تشغيل التطبيق لتغيير اتجاه الواجهة.',
+  'language.restart': 'إعادة التشغيل',
+  'common.cancel': 'إلغاء',
   'language.temporary': 'مفتاح مؤقت إلى أن تُبنى شاشة الإعدادات (S16).',
   'amount.income': 'دخل',
   'amount.expense': 'مصروف',

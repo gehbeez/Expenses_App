@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "Expense Planner",
+    "slug": "expense-planner",
+    "scheme": "expenseplanner",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "dev.expenseplanner.app"
+    },
+    "ios": {
+      "bundleIdentifier": "dev.expenseplanner.app"
+    },
+    "extra": {
+      "supportsRTL": true
+    },
+    "plugins": ["expo-router", ["expo-sqlite", { "useSQLCipher": true }]]
+  }
+}

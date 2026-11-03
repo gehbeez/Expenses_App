@@ -12,7 +12,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Design
 
-- [ ] **EP-004** (P0, R1) Implement design tokens, navigation and bilingual RTL/LTR. Dependencies: EP-001. **Done when:** Arabic and English layouts work on mobile and web.
+- [ ] **EP-004** (P0, R1) Implement design tokens, navigation and bilingual RTL/LTR. Dependencies: EP-001. **Done when:** Arabic and English layouts work on mobile and web. **Status:** In review (packages/ui, apps/web and apps/mobile; web E2E on Chromium, Firefox and WebKit; Android release build checked on the emulator, screenshots in docs/ep-004; iOS not tested).
 
 ## Storage
 

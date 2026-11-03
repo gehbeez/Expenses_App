@@ -3,7 +3,7 @@ EP-001,Foundation,P0,R1,Initialize pnpm/Turborepo TypeScript workspace,,"Monorep
 EP-002,Foundation,P0,R1,Set up shared domain and Zod contracts,EP-001,Pure domain package compiles independently of UI and cloud SDKs,Done
 EP-003,Foundation,P0,R1,Define ADRs and resolve financial policy blockers,EP-001,"ADR-001 to ADR-008 accepted and filed in docs/adr; decision log covers balances, debt, FX, sync conflicts and privacy",Done
 EP-003a,Foundation,P0,R1,"Technical spikes: SQLite encryption, IndexedDB persistence/eviction in browser matrix, domain package in Hermes/Node/browser/Deno, Arabic numeral and RTL amount rendering",EP-001,Written go/no-go per item; failures reopen ADR-008 or the web launch decision,Done
-EP-004,Design,P0,R1,"Implement design tokens, navigation and bilingual RTL/LTR",EP-001,Arabic and English layouts work on mobile and web,Not started
+EP-004,Design,P0,R1,"Implement design tokens, navigation and bilingual RTL/LTR",EP-001,Arabic and English layouts work on mobile and web,In review
 EP-005,Storage,P0,R1,Implement local SQLite mobile and IndexedDB web adapters,"EP-002,EP-003,EP-003a",CRUD works offline on mobile and web; web adapter requests persistent storage and shows export reminders,Done
 EP-006,Finance,P0,R1,Implement currency-safe ledger and wallet posting engine,"EP-002,EP-003","Unit tests verify income, expense, transfers, reversals and idempotency",Done
 EP-007,Finance,P0,R1,Create wallet and category repositories with migrations including localized AR/EN default category seed,"EP-005,EP-006",Wallet/category CRUD persists and migrations preserve data,Done

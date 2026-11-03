@@ -1,0 +1,51 @@
+// Interface languages and their direction (ADR-011, ADR-013). Display only: stored values
+// stay locale-independent.
+
+export const LANGUAGES = ['en', 'ar'] as const;
+export type Language = (typeof LANGUAGES)[number];
+export type Direction = 'ltr' | 'rtl';
+
+/** ADR-011: English is preselected. */
+export const DEFAULT_LANGUAGE: Language = 'en';
+
+const DIRECTIONS: Record<Language, Direction> = { en: 'ltr', ar: 'rtl' };
+
+/** ADR-011: Arabic screens use Western digits, so every numeral uses `nu-latn`. */
+const INTL_LOCALES: Record<Language, string> = { en: 'en', ar: 'ar-SA-u-nu-latn' };
+
+export function directionOf(language: Language): Direction {
+  return DIRECTIONS[language];
+}
+
+/** BCP 47 tag for `Intl` formatters (amounts, dates, counts). */
+export function intlLocaleOf(language: Language): string {
+  return INTL_LOCALES[language];
+}
+
+export function parseLanguage(value: unknown): Language | null {
+  return typeof value === 'string' && (LANGUAGES as readonly string[]).includes(value)
+    ? (value as Language)
+    : null;
+}
+
+/** Saved language choice (ADR-013). Moves into SettingsRepository with EP-008/EP-024. */
+export interface LanguagePreferenceStore {
+  load(): Promise<Language | null>;
+  save(language: Language): Promise<void>;
+}
+
+/**
+ * ADR-013: what a language change needs. `reload` only on mobile when the direction
+ * changes; the web always applies in place.
+ */
+export type LanguageChange = 'none' | 'apply' | 'reload';
+
+export function planLanguageChange(
+  current: Language,
+  next: Language,
+  platform: 'web' | 'native',
+): LanguageChange {
+  if (current === next) return 'none';
+  if (platform === 'native' && directionOf(current) !== directionOf(next)) return 'reload';
+  return 'apply';
+}

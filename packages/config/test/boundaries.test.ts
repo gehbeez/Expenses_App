@@ -93,3 +93,45 @@ describe('ADR-009 domain boundary rule', () => {
     ).toEqual([]);
   });
 });
+
+const UI_FILE = 'packages/ui/src/amount.ts';
+
+describe('EP-004 ui boundary rule', () => {
+  it('allows contracts, including values', async () => {
+    expect(
+      await ruleIds("import { currencyInfo } from '@expense-planner/contracts';", UI_FILE),
+    ).toEqual([]);
+  });
+
+  it('rejects other workspace packages', async () => {
+    for (const pkg of ['domain', 'data-access', 'sync']) {
+      expect(await ruleIds(`import { x } from '@expense-planner/${pkg}';`, UI_FILE)).toEqual([
+        RULE,
+      ]);
+    }
+  });
+
+  it('rejects React, React Native, Next.js, Expo, storage and cloud SDKs', async () => {
+    for (const mod of [
+      'react',
+      'react-native',
+      'next/link',
+      'expo-router',
+      'dexie',
+      '@supabase/supabase-js',
+    ]) {
+      expect(await ruleIds(`import x from '${mod}';`, UI_FILE), mod).toEqual([RULE]);
+    }
+  });
+
+  it('rejects Intl.PluralRules (EP-003a)', async () => {
+    expect(await ruleIds("export const p = new Intl.PluralRules('ar');", UI_FILE)).toEqual([
+      'no-restricted-properties',
+    ]);
+  });
+
+  it('does not restrict ui tests or the apps', async () => {
+    expect(await ruleIds("import x from 'react';", 'packages/ui/test/a.test.ts')).toEqual([]);
+    expect(await ruleIds("import x from 'react-native';", 'apps/mobile/src/a.ts')).toEqual([]);
+  });
+});

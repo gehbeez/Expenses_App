@@ -26,6 +26,13 @@ All eight accepted as written in docs/adr/: ADR-001, ADR-002, ADR-003, ADR-004, 
 - A deleted wallet can be restored: it becomes visible again at the end of the list, its balance counts in totals again, and it accepts postings unless it was archived. Voided transactions still count as use, so such a wallet can only be archived.
 - Built-in categories store a seed key and show the label for the current language until the user renames them.
 
+## EP-004 design decisions (product owner, 2026-11-03)
+- ADR-012 (visual style and themes) and ADR-013 (changing language and direction) accepted.
+- Translations use a small typed message catalog in `packages/ui` (no i18n library). Plural strings wait until a screen needs them; Hermes lacks `Intl.PluralRules`, so that screen raises the polyfill question.
+- System fonts only in R1.
+- Until S16 ships (EP-024), a temporary language switch sits on the More screen.
+- New dependencies approved for EP-004: Next.js and react-dom (web); expo-router and its peers (mobile); React Native Testing Library, jest-expo and Jest (mobile tests); @axe-core/playwright (web accessibility checks).
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008).
 - Refund workflow UI details, write-off reporting flag, Hijri date display.

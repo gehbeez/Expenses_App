@@ -184,6 +184,32 @@ describe('entities', () => {
     expect(ProfileSchema.safeParse(profile).success).toBe(false);
   });
 
+  it('allow an adjustment kind on ADJUSTMENT entries only (EP-009)', () => {
+    const adjustment = {
+      ...entry,
+      entryType: 'ADJUSTMENT',
+      sourceType: 'wallet',
+      sourceId: entry.walletId,
+      reversesEntryId: null,
+    };
+    expect(LedgerEntrySchema.safeParse(adjustment).success).toBe(true);
+    for (const kind of ['reconcile', 'openingCorrection']) {
+      expect(LedgerEntrySchema.safeParse({ ...adjustment, adjustmentKind: kind }).success).toBe(
+        true,
+      );
+    }
+    expect(LedgerEntrySchema.safeParse({ ...adjustment, adjustmentKind: 'other' }).success).toBe(
+      false,
+    );
+    expect(
+      LedgerEntrySchema.safeParse({
+        ...adjustment,
+        entryType: 'OPENING',
+        adjustmentKind: 'reconcile',
+      }).success,
+    ).toBe(false);
+  });
+
   it('reject unknown fields and missing tombstones', () => {
     expect(WalletSchema.safeParse({ ...wallet, balanceMinor: 100 }).success).toBe(false);
     expect(WalletSchema.safeParse(without(wallet, 'deletedAt')).success).toBe(false);

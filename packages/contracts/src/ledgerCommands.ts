@@ -60,6 +60,15 @@ export const AdjustBalanceCommandSchema = commandSchema(
   z.strictObject({ walletId: UuidSchema, targetBalanceMinor: MinorAmountSchema, ...occurrence }),
 );
 
+/**
+ * The user changes the opening balance (ADR-002, EP-009): the OPENING entry stays and an
+ * `openingCorrection` ADJUSTMENT posts the difference, dated at the opening entry's date.
+ */
+export const CorrectOpeningCommandSchema = commandSchema(
+  'wallet.correctOpening',
+  z.strictObject({ walletId: UuidSchema, openingMinor: MinorAmountSchema }),
+);
+
 export const RecordTransactionCommandSchema = commandSchema(
   'transaction.record',
   z.strictObject(transactionFields),
@@ -94,6 +103,7 @@ export const VoidTransferCommandSchema = commandSchema(
 export const LedgerCommandSchema = z.discriminatedUnion('type', [
   PostOpeningCommandSchema,
   AdjustBalanceCommandSchema,
+  CorrectOpeningCommandSchema,
   RecordTransactionCommandSchema,
   ReviseTransactionCommandSchema,
   VoidTransactionCommandSchema,
@@ -104,6 +114,7 @@ export const LedgerCommandSchema = z.discriminatedUnion('type', [
 
 export type PostOpeningCommand = z.infer<typeof PostOpeningCommandSchema>;
 export type AdjustBalanceCommand = z.infer<typeof AdjustBalanceCommandSchema>;
+export type CorrectOpeningCommand = z.infer<typeof CorrectOpeningCommandSchema>;
 export type RecordTransactionCommand = z.infer<typeof RecordTransactionCommandSchema>;
 export type ReviseTransactionCommand = z.infer<typeof ReviseTransactionCommandSchema>;
 export type VoidTransactionCommand = z.infer<typeof VoidTransactionCommandSchema>;

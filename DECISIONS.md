@@ -70,6 +70,12 @@ All eight accepted as written in docs/adr/: ADR-001, ADR-002, ADR-003, ADR-004, 
 - New dependencies approved: `expo-secure-store` and `expo-crypto` (mobile), `@tanstack/react-query` (both apps), Maestro CLI (installed with its official installer into ~/.maestro).
 - The profile gets an optional name (1-80 characters or null). The device-level app registry holds the device ID, active profile ID and the startup language; the profile's locale is the source of truth.
 
+## EP-009 decisions (product owner, 2026-11-04)
+- Opening-balance changes (ADR-002): ADJUSTMENT entries carry an adjustment kind, `reconcile` (the user enters the real balance) or `openingCorrection` (the user changes the opening balance). Entries without the field count as `reconcile`. A new `wallet.correctOpening` command posts the difference dated at the wallet's opening date; the opening balance shown is the OPENING entry plus its corrections.
+- S06 shows one total per currency; the combined estimate in the base currency comes with EP-030 (manual rates).
+- Wallets are reordered with Move up / Move down buttons (accessible, no drag library).
+- Negative balances follow ADR-002: always allowed, with a visible warning; no per-wallet setting.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008).
 - Refund workflow UI details, write-off reporting flag, Hijri date display.

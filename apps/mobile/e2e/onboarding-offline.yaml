@@ -1,0 +1,36 @@
+# EP-008 / S01 acceptance: a new install finishes onboarding in airplane mode and sees an
+# empty dashboard; the profile and wallet survive a relaunch. Run against the release build.
+appId: dev.expenseplanner.app
+---
+- setAirplaneMode: enabled
+- clearState
+- launchApp
+- assertVisible: 'Step 1 of 4'
+- tapOn: 'Continue'
+- tapOn:
+    id: 'currency-search'
+- inputText: 'kuwait'
+- tapOn:
+    id: 'currency-KWD'
+- tapOn:
+    id: 'profile-name'
+- inputText: 'Sara'
+- hideKeyboard
+- tapOn: 'Continue'
+- assertVisible: 'Your data stays on this device'
+- tapOn: 'Continue offline'
+- assertVisible: 'Add your first wallet'
+- tapOn:
+    id: 'wallet-opening'
+- inputText: '1.5'
+- hideKeyboard
+- assertVisible: "KWD.1\\.500"
+- tapOn: 'Create wallet'
+- assertVisible: 'Hello, Sara'
+- assertVisible: 'No transactions yet.'
+- takeScreenshot: docs/ep-008/android-en-home-offline
+- stopApp
+- launchApp
+- assertVisible: 'Hello, Sara'
+- assertNotVisible: 'Step 1 of 4'
+- setAirplaneMode: disabled

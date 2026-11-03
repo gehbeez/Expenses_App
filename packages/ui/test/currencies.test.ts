@@ -9,9 +9,15 @@ describe('currency options', () => {
     expect(options.map((o) => o.code).sort()).toEqual([...CURRENCY_CODES].sort());
   });
 
-  it('names currencies in the interface language', () => {
+  it('names currencies from bundled data in both languages (Hermes has no DisplayNames)', () => {
     expect(currencyOptions('en')[0]?.name).toBe('Saudi Riyal');
-    expect(currencyOptions('ar')[0]?.name).toMatch(/\p{Script=Arabic}/u);
+    expect(currencyOptions('ar')[0]?.name).toBe('ريال سعودي');
+    expect(currencyOptions('ar').find((o) => o.code === 'KWD')?.name).toBe('دينار كويتي');
+    for (const language of ['en', 'ar'] as const) {
+      for (const option of currencyOptions(language)) {
+        expect(option.name.trim(), option.code).not.toBe('');
+      }
+    }
   });
 
   it('filters by code or name, ignoring case', () => {

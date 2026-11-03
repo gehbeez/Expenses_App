@@ -1,11 +1,13 @@
 // Currency choices for pickers (S01 base currency, later S07 and S16). Codes come from the
-// ISO 4217 table in contracts; names come from Intl.DisplayNames where the engine has it.
+// ISO 4217 table in contracts; names are bundled data, because Hermes has no
+// Intl.DisplayNames (found on Android in EP-008).
 import { CURRENCY_CODES, type CurrencyCode } from '@expense-planner/contracts';
-import { intlLocaleOf, type Language } from './locale.ts';
+import { CURRENCY_NAMES } from './currencyNames.ts';
+import type { Language } from './locale.ts';
 
 export interface CurrencyOption {
   code: CurrencyCode;
-  /** Localised name, or the code itself when the engine cannot name it. */
+  /** Name in the interface language. */
   name: string;
 }
 
@@ -24,19 +26,10 @@ const PREFERRED: readonly CurrencyCode[] = [
   'GBP',
 ];
 
-function namer(language: Language): (code: CurrencyCode) => string {
-  try {
-    const names = new Intl.DisplayNames([intlLocaleOf(language)], { type: 'currency' });
-    return (code) => names.of(code) ?? code;
-  } catch {
-    return (code) => code;
-  }
-}
-
 export function currencyOptions(language: Language): CurrencyOption[] {
-  const name = namer(language);
+  const index = language === 'ar' ? 1 : 0;
   const rest = CURRENCY_CODES.filter((c) => !PREFERRED.includes(c)).sort();
-  return [...PREFERRED, ...rest].map((code) => ({ code, name: name(code) }));
+  return [...PREFERRED, ...rest].map((code) => ({ code, name: CURRENCY_NAMES[code][index] }));
 }
 
 const fold = (text: string) => text.normalize('NFKC').toLocaleLowerCase('en').trim();

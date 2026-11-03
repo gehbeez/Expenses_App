@@ -1,0 +1,37 @@
+# EP-008 / S01 in Arabic: the restart prompt (ADR-013), onboarding right to left, then a
+# switch back to English that keeps the profile (AT-09).
+appId: dev.expenseplanner.app
+---
+- setAirplaneMode: enabled
+- clearState
+- launchApp
+- assertVisible: 'Step 1 of 4'
+- tapOn:
+    id: 'onboarding-language-ar'
+- assertVisible: 'The app restarts to switch the layout direction.'
+- tapOn: 'Restart'
+- assertVisible: 'الخطوة 1 من 4'
+- takeScreenshot: docs/ep-008/android-ar-step1
+- tapOn: 'متابعة'
+- tapOn:
+    id: 'profile-name'
+- inputText: 'Sara'
+- hideKeyboard
+- tapOn: 'متابعة'
+- tapOn: 'المتابعة دون اتصال'
+- assertVisible: 'أضف محفظتك الأولى'
+- tapOn:
+    id: 'wallet-opening'
+- inputText: '-87.25'
+- hideKeyboard
+- takeScreenshot: docs/ep-008/android-ar-wallet
+- tapOn: 'إنشاء المحفظة'
+- assertVisible: 'مرحبًا، Sara'
+- assertVisible: 'لا توجد معاملات بعد.'
+- tapOn: 'المزيد'
+- tapOn:
+    id: 'language-en'
+- tapOn: 'إعادة التشغيل'
+- assertVisible: 'Hello, Sara'
+- assertVisible: 'No transactions yet.'
+- setAirplaneMode: disabled

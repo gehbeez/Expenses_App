@@ -124,10 +124,16 @@ describe('EP-004 ui boundary rule', () => {
     }
   });
 
-  it('rejects Intl.PluralRules (EP-003a)', async () => {
+  it('rejects Intl.PluralRules and Intl.DisplayNames (missing on Hermes)', async () => {
     expect(await ruleIds("export const p = new Intl.PluralRules('ar');", UI_FILE)).toEqual([
       'no-restricted-properties',
     ]);
+    expect(
+      await ruleIds(
+        "export const n = new Intl.DisplayNames(['ar'], { type: 'currency' });",
+        UI_FILE,
+      ),
+    ).toEqual(['no-restricted-properties']);
   });
 
   it('does not restrict ui tests or the apps', async () => {

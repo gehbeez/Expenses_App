@@ -104,6 +104,11 @@ export default tseslint.config(
           property: 'PluralRules',
           message: 'EP-003a: Hermes lacks Intl.PluralRules; plurals wait for a polyfill decision.',
         },
+        {
+          object: 'Intl',
+          property: 'DisplayNames',
+          message: 'EP-008: Hermes lacks Intl.DisplayNames; ship names as data (currencyNames.ts).',
+        },
       ],
     },
   },

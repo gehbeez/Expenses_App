@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- EP-004 Done: PR #7 merged.
 - EP-004 In review: `@expense-planner/ui` (design tokens with WCAG AA contrast tests, en/ar locales with Western digits, typed EN/AR message catalog, the single amount formatter, navigation model S01–S20), `apps/web` (Next.js 16.4.3 static export: bottom bar / sidebar, light and dark themes, RTL/LTR, temporary language switch on More) and `apps/mobile` (Expo Router: bottom bar, themes, RTL via I18nManager with a confirmed restart). ADR-012 and ADR-013 accepted.
 - EP-007 Done: PR #6 merged.
 - EP-007 In review: WalletRepository and CategoryRepository, wallet/category schema v2 (type, icon, color, sortOrder, seedKey) with SQLite and IndexedDB migrations that keep v1 data, 21 built-in categories in English and Arabic, soft wallet delete that leaves totals (`walletTotals`), and wallet restore (`listDeleted`, `restore`).

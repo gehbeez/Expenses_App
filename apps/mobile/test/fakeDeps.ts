@@ -1,0 +1,100 @@
+import {
+  ChangeEvents,
+  type AppDeps,
+  type NewProfileInput,
+  type NewWalletInput,
+  type ProfileOpener,
+  type RegistryState,
+} from '@expense-planner/application';
+import type { Profile, Uuid, Wallet } from '@expense-planner/contracts';
+
+const uuid = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
+const NOW = '2026-11-03T21:30:00.000Z';
+
+/** In-memory ports for the real use cases: one "database" per profile, kept across opens. */
+export function fakeDeps(initial: Partial<RegistryState> = {}) {
+  let state: RegistryState = {
+    deviceId: null,
+    activeProfileId: null,
+    pendingProfileId: null,
+    language: null,
+    ...initial,
+  };
+  const databases = new Map<Uuid, { profile: Profile | null; wallets: NewWalletInput[] }>();
+  const opener: ProfileOpener = {
+    open(profileId, deviceId) {
+      const db = databases.get(profileId) ?? { profile: null, wallets: [] };
+      databases.set(profileId, db);
+      return Promise.resolve({
+        profileId,
+        profiles: {
+          get: () => Promise.resolve(db.profile),
+          createWithDefaults: (input: NewProfileInput) => {
+            db.profile ??= {
+              id: profileId,
+              ownerId: profileId,
+              createdAt: NOW,
+              updatedAt: NOW,
+              schemaVersion: 2,
+              version: 0,
+              deletedAt: null,
+              deviceId,
+              ...input,
+            };
+            return Promise.resolve({ profile: db.profile, created: true });
+          },
+          update: (changes: Partial<NewProfileInput>, expectedVersion: number) => {
+            if (!db.profile) return Promise.reject(new Error('NOT_FOUND'));
+            db.profile = { ...db.profile, ...changes, version: expectedVersion + 1 };
+            return Promise.resolve(db.profile);
+          },
+        },
+        wallets: {
+          list: () =>
+            Promise.resolve(
+              db.wallets.map((w, i): Wallet => ({
+                id: uuid(0x900 + i),
+                ownerId: profileId,
+                createdAt: NOW,
+                updatedAt: NOW,
+                schemaVersion: 2,
+                version: 0,
+                deletedAt: null,
+                deviceId,
+                name: w.name,
+                currency: w.currency,
+                type: w.type,
+                icon: w.icon,
+                sortOrder: i,
+                archivedAt: null,
+              })),
+            ),
+          create: async (input: NewWalletInput) => {
+            db.wallets.push(input);
+            const [wallet] = (
+              await opener.open(profileId, deviceId).then((s) => s.wallets.list())
+            ).slice(-1);
+            return wallet as Wallet;
+          },
+        },
+        close: () => Promise.resolve(),
+      });
+    },
+  };
+  let next = 1;
+  const deps: AppDeps = {
+    registry: {
+      load: () => Promise.resolve({ ...state }),
+      update: (patch) => {
+        state = { ...state, ...patch };
+        return Promise.resolve();
+      },
+    },
+    opener,
+    ids: { newId: () => uuid(next++) },
+    clock: { now: () => NOW },
+    events: new ChangeEvents(),
+    deviceTimeZone: () => 'Asia/Riyadh',
+  };
+  return { deps, databases, registry: () => state };
+}

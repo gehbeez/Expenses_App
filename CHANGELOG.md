@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- EP-010 In review: S04 transaction editor and S05 transaction detail on web and mobile. Transactions gain a priority (migration 4); notes are limited to 2,000 characters. TransactionRepository records, revises and voids transactions and transfers (with the ADR-003 fee); transfers between currencies take two amounts and store a derived rate (EP-010 decision). Application use cases open the editor (create, edit, duplicate dated now), save, show details and void. Retries are safe (one key per form, the first record returned on a replay); an untouched new entry is dated at the save instant. Mobile adds @react-native-community/datetimepicker. Web screens keep working offline within a session (route prefetch); the page title is translated. AT-01, AT-02 and OFFLINE-CHAOS-1 (offline part) pass on web and Android.
 - EP-009 Done: PR #9 merged.
 - EP-009 In review: S06 wallet list and S07 wallet detail on web and mobile. Opening-balance corrections (`wallet.correctOpening`, ADJUSTMENT entries with an adjustment kind; ADR-002 unchanged). Wallet use cases in `application` (overview with per-currency totals, detail with history and running balance, create, edit, adjust, correct opening, archive, delete/restore, reorder). Retries are safe in time: wallet commands check the idempotency key before applying. Conflicts are reported, never overwritten.
 - EP-008 Done: PR #8 merged.

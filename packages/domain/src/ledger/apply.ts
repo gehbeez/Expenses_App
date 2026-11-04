@@ -32,6 +32,8 @@ import { fingerprint } from './fingerprint.ts';
 import type { ApplyResult, LedgerState, LedgerSuccess, NegativeBalanceWarning } from './state.ts';
 
 const SCHEMA_VERSION = 1;
+/** Transaction records are version 2 from EP-010 (priority added). */
+const TRANSACTION_SCHEMA_VERSION = 2;
 
 interface Draft {
   entries: LedgerEntry[];
@@ -127,12 +129,15 @@ class Posting {
     previous: Transaction | undefined,
     transferId: Uuid | null,
   ): Transaction {
+    if (input.priority !== null && input.kind !== 'expense') {
+      throw new DomainError('VALIDATION_ERROR', 'only expenses have a priority (FR-003)');
+    }
     return {
       id: input.transactionId,
       ownerId: wallet.ownerId,
       createdAt: previous?.createdAt ?? this.command.issuedAt,
       updatedAt: this.command.issuedAt,
-      schemaVersion: SCHEMA_VERSION,
+      schemaVersion: TRANSACTION_SCHEMA_VERSION,
       version: previous ? previous.version + 1 : 0,
       deletedAt: null,
       deviceId: this.command.deviceId,
@@ -145,6 +150,7 @@ class Posting {
       amountMinor: input.amountMinor,
       currency: wallet.currency,
       note: input.note,
+      priority: input.priority,
       affectsBalance: input.affectsBalance,
       inReports: input.inReports,
       status: 'posted',
@@ -256,6 +262,7 @@ class Posting {
       categoryId: fee.categoryId,
       amountMinor: fee.amountMinor,
       note: null,
+      priority: null,
       affectsBalance: true,
       inReports: true,
       occurredAt: input.occurredAt,

@@ -72,6 +72,21 @@ describe('opening and adjustments (ADR-002)', () => {
   });
 });
 
+describe('priority (FR-003, EP-010)', () => {
+  it('keeps the priority on expenses and rejects it on income', () => {
+    const { state, ids } = start();
+    const posted = ok(state, expense(0x700, A, 500, { priority: 'discretionary' }), ids);
+    expect(posted.outcome.transactions[0]).toMatchObject({
+      priority: 'discretionary',
+      schemaVersion: 2,
+    });
+    expect(
+      failureCode(state, expense(0x701, A, 500, { kind: 'income', priority: 'normal' }), ids),
+    ).toBe('VALIDATION_ERROR');
+    expect(ok(state, expense(0x702, A, 500, { kind: 'income' }), ids).outcome.ok).toBe(true);
+  });
+});
+
 describe('opening-balance corrections (ADR-002, EP-009)', () => {
   const correct = (openingMinor: number) =>
     command('wallet.correctOpening', { walletId: uuid(A), openingMinor });

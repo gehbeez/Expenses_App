@@ -73,6 +73,7 @@ const transaction = {
   amountMinor: 1250,
   currency: 'SAR',
   note: null,
+  priority: 'essential',
   affectsBalance: true,
   inReports: true,
   status: 'posted',
@@ -216,6 +217,18 @@ describe('entities', () => {
     expect(WalletSchema.safeParse({ ...wallet, name: '   ' }).success).toBe(false);
   });
 
+  it('limit notes to 2,000 characters and priorities to the three levels (S04, FR-003)', () => {
+    expect(TransactionSchema.safeParse({ ...transaction, note: 'x'.repeat(2000) }).success).toBe(
+      true,
+    );
+    expect(TransactionSchema.safeParse({ ...transaction, note: 'x'.repeat(2001) }).success).toBe(
+      false,
+    );
+    expect(TransactionSchema.safeParse({ ...transaction, priority: 'urgent' }).success).toBe(false);
+    expect(TransactionSchema.safeParse({ ...transaction, priority: null }).success).toBe(true);
+    expect(TransferSchema.safeParse({ ...transfer, note: 'x'.repeat(2001) }).success).toBe(false);
+  });
+
   it('keep transaction amounts positive and in minor units', () => {
     expect(TransactionSchema.safeParse({ ...transaction, amountMinor: 0 }).success).toBe(false);
     expect(TransactionSchema.safeParse({ ...transaction, amountMinor: -5 }).success).toBe(false);
@@ -308,6 +321,7 @@ describe('ledger commands (EP-006)', () => {
       categoryId: null,
       amountMinor: 5000,
       note: null,
+      priority: null,
       affectsBalance: true,
       inReports: true,
       ...occurrence,

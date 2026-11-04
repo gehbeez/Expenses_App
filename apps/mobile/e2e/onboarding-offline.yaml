@@ -40,7 +40,7 @@ appId: dev.expenseplanner.app
       text: 'Create wallet'
 - tapOn: 'Create wallet'
 - assertVisible: 'Hello, Sara'
-- assertVisible: 'No transactions yet.'
+- assertVisible: 'Getting started'
 - takeScreenshot: docs/ep-008/android-en-home-offline
 - stopApp
 - launchApp

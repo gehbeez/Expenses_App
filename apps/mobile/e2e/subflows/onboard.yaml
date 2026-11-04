@@ -22,4 +22,4 @@ appId: dev.expenseplanner.app
     element:
       text: 'Create wallet'
 - tapOn: 'Create wallet'
-- assertVisible: 'No transactions yet.'
+- assertVisible: 'Getting started'

@@ -66,6 +66,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           void queryClient.invalidateQueries({ queryKey: [entity] });
           // Balances are derived from the ledger, so wallet views refresh with it.
           if (entity === 'ledger') void queryClient.invalidateQueries({ queryKey: ['wallets'] });
+          // The dashboard summarises everything, so any change refreshes it (EP-012).
+          void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
         }
       }),
     [deps, queryClient],

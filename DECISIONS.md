@@ -83,7 +83,18 @@ All eight accepted as written in docs/adr/: ADR-001, ADR-002, ADR-003, ADR-004, 
 - Transfers between wallets in different currencies: the user enters the amount leaving the source wallet and the amount arriving in the destination wallet; both are authoritative (ADR-001). The rate is derived as destination / source in major units, rounded half away from zero to 6 decimal places, stored with the transfer and only displayed. This moves the cross-currency transfer form from EP-030 into EP-010; EP-030 keeps the manual rate table, entering a rate instead of a destination amount (AT-07), and combined estimates.
 - The optional transfer fee (ADR-003) ships with EP-010: a linked expense in "Fees & charges" from the source wallet, in the source currency.
 
+## Templates and recurring transactions (product owner, 2026-11-04)
+Feature request "Transaction Templates and Recurring Transaction Management", reviewed against the blueprint (S12, S13, S20, FR-005, AC-04).
+- D1: templates first (EP-015, extended); recurring transactions move from R2 to R1 at P1 (EP-018), after EP-011 and EP-012 so generated entries appear in history and on the dashboard.
+- D2–D7: recorded in ADR-016 (accepted 2026-11-04): posting mode per rule, confirm-first by default; all missed occurrences posted on the next app open, dated on their scheduled dates, with a summary and a cap of 50 per rule (then confirm-first); a missing month day falls on the last day of the month; occurrences dated on their scheduled local date at 09:00 in the rule's zone; deterministic occurrence ids from (rule id, scheduled date); rule versions with an effective date for "future only" edits.
+- D8: payee/merchant and tags are deferred; contacts (EP-016) serve as the payee. Tags need a separate decision.
+- D9: an "Upcoming" view (7/30 days, overdue, expected income and expenses) ships as EP-032; reminders and a calendar view ship later as EP-033, after EP-031 (web notifications need the service worker) and with a new mobile dependency (expo-notifications) to approve then.
+- EP-015 adds to S12/S13: "Save as template" on S04, "Add from template", duplicate a template, search, sort (recent use or name) and a type filter. Using a template never posts by itself and defaults to today's date.
+- Recurring transfers between currencies are confirm-first only; the arriving amount is entered at confirmation.
+- Sync of templates, rules and occurrences, and conflicts between devices, are designed now (deterministic ids) and built in EP-021/EP-022.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008).
 - Refund workflow UI details, write-off reporting flag, Hijri date display.
+- Whether to add tags (and a payee field separate from contacts) to transactions.
 - Interest or fees within a debt repayment (e.g. borrow 500, repay 520): proposed as a separate linked expense in "Fees & charges" (ADR-003 pattern) with the principal settling the debt. Needs a decision before EP-016.

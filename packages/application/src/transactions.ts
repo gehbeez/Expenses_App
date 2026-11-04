@@ -21,6 +21,9 @@ import {
 } from '@expense-planner/contracts';
 import {
   DomainError,
+  categoryTree,
+  isCategoryArchived,
+  mainCategoryOf,
   deriveTransferRate,
   instantOf,
   localDateOf,
@@ -102,6 +105,10 @@ export interface CategoryOption {
   category: Category;
   /** Custom name, or the built-in label in the profile language (EP-007). */
   name: string;
+  /** The main category: its own id for a main category (ADR-017). */
+  mainId: Uuid;
+  /** "Main › Sub" for a subcategory, else the name. */
+  fullName: string;
 }
 
 /** What S04 needs to show and save the form. */
@@ -136,6 +143,40 @@ export type EditorRequest =
 export function categoryName(category: Category, locale: Locale): string {
   if (category.name !== null) return category.name;
   return category.seedKey === null ? '' : defaultCategoryLabel(category.seedKey, locale);
+}
+
+/** Separator between a main category and its subcategory in one label. */
+export const CATEGORY_PATH_SEPARATOR = ' › ';
+
+/** An option with its main category and "Main › Sub" label (ADR-017). */
+export function categoryOptionOf(
+  category: Category,
+  byId: ReadonlyMap<Uuid, Category>,
+  locale: Locale,
+): CategoryOption {
+  const name = categoryName(category, locale);
+  const mainId = mainCategoryOf(category.id, byId);
+  const main = mainId === category.id ? null : byId.get(mainId);
+  return {
+    category,
+    name,
+    mainId,
+    fullName: main ? `${categoryName(main, locale)}${CATEGORY_PATH_SEPARATOR}${name}` : name,
+  };
+}
+
+/** Options of one kind in tree order: each main category followed by its subcategories. */
+export function categoryOptionsInTreeOrder(
+  categories: readonly Category[],
+  kind: CategoryKind,
+  locale: Locale,
+  keep: (category: Category) => boolean = () => true,
+): CategoryOption[] {
+  const byId = new Map(categories.map((c) => [c.id, c]));
+  return categoryTree(categories, kind)
+    .flatMap((node) => [node.category, ...node.children])
+    .filter(keep)
+    .map((category) => categoryOptionOf(category, byId, locale));
 }
 
 function amountText(minor: number, currency: CurrencyCode): string {
@@ -263,13 +304,18 @@ export async function openTransactionEditor(
   }
 
   const all = await session.categories.list({ includeArchived: true });
+  const byId = new Map(all.map((c) => [c.id, c]));
+  // ADR-017: archived categories (or subcategories of archived mains) are not offered for new
+  // use; an edited record keeps its own category and that category's main category.
+  const keptId = editing ? (loaded?.categoryId ?? null) : null;
+  const keptMainId = keptId === null ? null : mainCategoryOf(keptId, byId);
   const options = (kind: CategoryKind): CategoryOption[] =>
-    all
-      .filter(
-        (c) =>
-          c.kind === kind && (c.archivedAt === null || (editing && c.id === loaded?.categoryId)),
-      )
-      .map((category) => ({ category, name: categoryName(category, profile.locale) }));
+    categoryOptionsInTreeOrder(
+      all,
+      kind,
+      profile.locale,
+      (c) => !isCategoryArchived(c.id, byId) || c.id === keptId || c.id === keptMainId,
+    );
 
   let form: TransactionForm;
   if (loaded) {
@@ -546,7 +592,15 @@ export async function entryDetail(open: OpenProfile, ref: EntryRef): Promise<Ent
       type: 'transaction',
       transaction: t,
       wallet: await walletOf(open, t.walletId),
-      category: category ? { category, name: categoryName(category, profile.locale) } : null,
+      category: category
+        ? categoryOptionOf(
+            category,
+            new Map(
+              (await session.categories.list({ includeArchived: true })).map((c) => [c.id, c]),
+            ),
+            profile.locale,
+          )
+        : null,
       feeOfTransferId: t.transferId,
       edited: t.version > 0 && t.status === 'posted',
       voided: t.status === 'void',

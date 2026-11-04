@@ -143,11 +143,35 @@ export interface TransactionRepositoryPort {
   ): Promise<TransferWithFeePort>;
 }
 
+export interface NewCategoryInput {
+  kind: CategoryKind;
+  name: string;
+  parentId?: Uuid | null;
+  icon?: string | null;
+  color?: string | null;
+}
+
+export interface CategoryChangesInput {
+  name?: string;
+  parentId?: Uuid | null;
+  icon?: string | null;
+  color?: string | null;
+}
+
+/** Categories (EP-007, ADR-017). Writes take the version the user saw. */
 export interface CategoryRepositoryPort {
   /** Live categories in list order; archived ones only when asked for. */
   list(options?: { kind?: CategoryKind; includeArchived?: boolean }): Promise<Category[]>;
   /** Archived ones included, so history stays readable. */
   get(id: Uuid): Promise<Category | null>;
+  create(input: NewCategoryInput): Promise<Category>;
+  update(id: Uuid, changes: CategoryChangesInput, expectedVersion: number): Promise<Category>;
+  archive(id: Uuid, expectedVersion: number): Promise<Category>;
+  unarchive(id: Uuid, expectedVersion: number): Promise<Category>;
+  /** Sets the order of one kind's categories; `ids` lists each of them once. */
+  reorder(kind: CategoryKind, ids: readonly Uuid[]): Promise<void>;
+  /** Tombstones an unused category; VALIDATION_ERROR when it is in use. */
+  delete(id: Uuid, expectedVersion: number): Promise<void>;
 }
 
 /** Repositories of one open profile database. */

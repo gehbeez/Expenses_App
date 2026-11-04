@@ -140,7 +140,16 @@ export class MemoryOpener implements ProfileOpener {
         reviseTransfer: unused,
         voidTransfer: unused,
       },
-      categories: { list: unused, get: unused },
+      categories: {
+        list: unused,
+        get: unused,
+        create: unused,
+        update: unused,
+        archive: unused,
+        unarchive: unused,
+        reorder: unused,
+        delete: unused,
+      },
       close: () => Promise.resolve(),
     });
   }

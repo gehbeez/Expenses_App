@@ -12,6 +12,7 @@ import {
 import {
   DEFAULT_REPORTING,
   compareNewestFirst,
+  expandCategoryIds,
   groupByDay,
   historyDateOf,
   historyIdOf,
@@ -23,7 +24,7 @@ import {
 } from '@expense-planner/domain';
 import type { OpenProfile } from './onboarding.ts';
 import type { OccurredRangePort, PagePort } from './ports.ts';
-import { categoryName, type EntryRef } from './transactions.ts';
+import { categoryOptionOf, categoryOptionsInTreeOrder, type EntryRef } from './transactions.ts';
 
 export const HISTORY_PAGE_SIZE = 50;
 const CHUNK = 100;
@@ -114,14 +115,16 @@ export async function transactionHistory(
   after: string | null = null,
   pageSize = HISTORY_PAGE_SIZE,
 ): Promise<HistoryPage> {
-  const categories = new Map(
-    (await session.categories.list({ includeArchived: true })).map((c) => [c.id, c]),
-  );
+  const allCategories = await session.categories.list({ includeArchived: true });
+  const categories = new Map(allCategories.map((c) => [c.id, c]));
+  // ADR-017: a main category in the filter includes its subcategories; labels are
+  // "Main › Sub", so a search for the main category's name finds its subcategories too.
+  filter = { ...filter, categoryIds: expandCategoryIds(filter.categoryIds, allCategories) };
   const ctx: FilterContext = {
     exponentOf: (currency) => currencyInfo(currency).exponent,
     categoryLabel: (id) => {
       const category = categories.get(id);
-      return category ? categoryName(category, profile.locale) : null;
+      return category ? categoryOptionOf(category, categories, profile.locale).fullName : null;
     },
   };
   const walletNames = new Map(
@@ -251,9 +254,10 @@ export async function historyFilterOptions({
   const wallets = await session.wallets.list({ includeArchived: true });
   const categories = await session.categories.list({ includeArchived: true });
   const of = (kind: CategoryKind) =>
-    categories
-      .filter((c) => c.kind === kind)
-      .map((c) => ({ id: c.id, name: categoryName(c, profile.locale) }));
+    categoryOptionsInTreeOrder(categories, kind, profile.locale).map((o) => ({
+      id: o.category.id,
+      name: o.fullName,
+    }));
   return {
     wallets: wallets.map((w) => ({ id: w.id, name: w.name })),
     categories: { expense: of('expense'), income: of('income') },

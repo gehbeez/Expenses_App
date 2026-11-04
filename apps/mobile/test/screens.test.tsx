@@ -1,5 +1,6 @@
+import * as application from '@expense-planner/application';
 import { MORE_ITEMS, TABS } from '@expense-planner/ui';
-import { screen } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppContext } from '../src/app-state/AppProvider.tsx';
 import { HomeScreen } from '../src/components/HomeScreen.tsx';
@@ -11,6 +12,31 @@ import { renderIn } from './helpers.tsx';
 jest.mock('expo-router', () => ({
   Link: ({ children }: { children: React.ReactNode }) => children,
 }));
+
+jest.mock('@expense-planner/application', () => ({
+  ...jest.requireActual<typeof application>('@expense-planner/application'),
+  dashboard: jest.fn(),
+}));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({
+  ...jest.requireActual<object>('expo-router'),
+  useRouter: () => ({ push: mockPush }),
+}));
+const mockedDashboard = jest.mocked(application.dashboard);
+
+const checklistView: application.DashboardView = {
+  currencies: [],
+  summary: null,
+  categoryNames: {},
+  checklist: {
+    visible: true,
+    steps: [
+      { id: 'wallet', done: true, optional: false },
+      { id: 'expense', done: false, optional: false },
+      { id: 'budget', done: false, optional: true },
+    ],
+  },
+};
 
 describe('placeholder screens (S01-S20 traceability)', () => {
   for (const tab of TABS.filter((t) => t.screen)) {
@@ -26,7 +52,68 @@ describe('placeholder screens (S01-S20 traceability)', () => {
 });
 
 describe('Home (S02)', () => {
-  it('greets the profile by name and says there is no data yet', async () => {
+  it('shows tiles and categories; a category opens history filtered to the period', async () => {
+    mockedDashboard.mockResolvedValue({
+      currencies: ['SAR'],
+      categoryNames: { c1: 'Food & dining', c2: 'Coffee shops' },
+      checklist: { visible: false, steps: [] },
+      summary: {
+        currency: 'SAR',
+        period: { from: '2026-11-01', to: '2026-11-30' },
+        openingMinor: 0,
+        closingMinor: 94000,
+        incomeMinor: 300000,
+        expenseMinor: 6000,
+        priorities: [{ priority: 'essential', totalMinor: 4000 }],
+        expenseCategories: [
+          {
+            categoryId: 'c1',
+            currency: 'SAR',
+            directMinor: 800,
+            totalMinor: 2000,
+            subcategories: [{ categoryId: 'c2', totalMinor: 1200 }],
+          },
+        ],
+        buckets: [
+          { from: '2026-11-04', to: '2026-11-04', incomeMinor: 300000, expenseMinor: 6000 },
+        ],
+      },
+    });
+    const value = {
+      app: {
+        status: 'ready' as const,
+        deviceId: 'd',
+        active: {
+          profile: {} as never,
+          session: { profileId: 'p', profiles: { get: () => Promise.resolve(null) } } as never,
+        },
+      },
+      deps: {} as never,
+      createProfile: jest.fn(),
+      createWallet: jest.fn(),
+      finishOnboarding: jest.fn(),
+    };
+    await renderIn(
+      'en',
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } })}
+      >
+        <AppContext value={value}>
+          <HomeScreen />
+        </AppContext>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText('Total income')).toBeTruthy();
+    expect(screen.getByText('Nov 1, 2026 – Nov 30, 2026')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('home-category-Food & dining'));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/more/transactions',
+      params: { from: '2026-11-01', to: '2026-11-30', type: 'expense', category: 'c1' },
+    });
+  });
+
+  it('greets the profile by name and shows the Getting started checklist', async () => {
+    mockedDashboard.mockResolvedValue(checklistView);
     const value = {
       app: {
         status: 'ready' as const,
@@ -55,7 +142,10 @@ describe('Home (S02)', () => {
       </QueryClientProvider>,
     );
     expect(await screen.findByText('مرحبًا، Sara')).toBeTruthy();
-    expect(screen.getByText('لا توجد معاملات بعد.')).toBeTruthy();
+    expect(await screen.findByText('لنبدأ')).toBeTruthy();
+    expect(screen.getByText('✓ تم')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('step-expense'));
+    expect(mockPush).toHaveBeenCalledWith('/add');
     expect(screen.getByTestId('screen-S02')).toBeTruthy();
   });
 });

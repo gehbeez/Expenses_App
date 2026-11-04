@@ -4,3 +4,4 @@ export * from './categoryRepository.ts';
 export * from './profileRepository.ts';
 export * from './transactionRepository.ts';
 export * from './templateRepository.ts';
+export * from './settingsRepository.ts';

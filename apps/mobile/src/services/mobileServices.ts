@@ -12,6 +12,7 @@ import {
   CategoryRepository,
   LedgerStore,
   ProfileRepository,
+  SettingsRepository,
   TemplateRepository,
   TransactionRepository,
   WalletRepository,
@@ -124,6 +125,7 @@ export function createMobileServices(): AppDeps {
         wallets: new WalletRepository(store, ledger, ctx),
         transactions: new TransactionRepository(store, ledger, ctx),
         templates: new TemplateRepository(store, ctx),
+        settings: new SettingsRepository(store),
         categories: new CategoryRepository(store, ctx),
         close: () => store.close(),
       };

@@ -77,7 +77,7 @@ test('finishes offline, sends nothing, and lands on an empty Home', async ({ pag
 
   await expect(page.locator('[data-screen-id="S02"]')).toBeVisible();
   await expect(page.getByText('Hello, Sara')).toBeVisible();
-  await expect(page.getByText('No transactions yet.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Getting started' })).toBeVisible();
   // AT-10 (local part): nothing was sent anywhere while onboarding.
   expect(sent).toEqual([]);
 });
@@ -119,7 +119,7 @@ test('onboards in Arabic: RTL at once, Arabic currency search, Western digits', 
 
   await page.getByRole('button', { name: 'إنشاء المحفظة' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('الرئيسية');
-  await expect(page.getByText('لا توجد معاملات بعد.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'لنبدأ' })).toBeVisible();
 });
 
 test('shows English amounts with the minus before the currency', async ({ page }) => {

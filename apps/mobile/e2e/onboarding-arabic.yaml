@@ -40,11 +40,11 @@ appId: dev.expenseplanner.app
       text: 'إنشاء المحفظة'
 - tapOn: 'إنشاء المحفظة'
 - assertVisible: 'مرحبًا، Sara'
-- assertVisible: 'لا توجد معاملات بعد.'
+- assertVisible: 'لنبدأ'
 - tapOn: 'المزيد'
 - tapOn:
     id: 'language-en'
 - tapOn: 'إعادة التشغيل'
 - assertVisible: 'Hello, Sara'
-- assertVisible: 'No transactions yet.'
+- assertVisible: 'Getting started'
 - setAirplaneMode: disabled

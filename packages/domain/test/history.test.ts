@@ -1,0 +1,235 @@
+import type {
+  CurrencyCode,
+  HistoryFilter,
+  Transaction,
+  Transfer,
+} from '@expense-planner/contracts';
+import { describe, expect, it } from 'vitest';
+import {
+  compareNewestFirst,
+  countsInReports,
+  flowTotals,
+  groupByDay,
+  matchesHistoryFilter,
+  normalizeSearchText,
+  type FilterContext,
+  type HistoryRecord,
+} from '../src/index.ts';
+import { DEVICE, ISSUED_AT, OWNER, uuid } from './ledgerFixtures.ts';
+
+const CASH = uuid(1);
+const BANK = uuid(2);
+const GROCERIES = uuid(10);
+const SALARY = uuid(11);
+const LABELS: Record<string, string> = { [GROCERIES]: 'Groceries', [SALARY]: 'الراتب' };
+
+const EXPONENTS: Partial<Record<CurrencyCode, number>> = { SAR: 2, USD: 2, JPY: 0, KWD: 3 };
+
+const ctx: FilterContext = {
+  exponentOf: (c) => EXPONENTS[c] ?? 2,
+  categoryLabel: (id) => LABELS[id] ?? null,
+};
+
+const meta = (n: number) => ({
+  id: uuid(0x1000 + n),
+  ownerId: OWNER,
+  createdAt: ISSUED_AT,
+  updatedAt: ISSUED_AT,
+  schemaVersion: 2,
+  version: 0,
+  deletedAt: null,
+  deviceId: DEVICE,
+});
+
+function tx(
+  n: number,
+  over: Partial<Transaction> = {},
+): { type: 'transaction'; transaction: Transaction } {
+  const date = over.occurredLocalDate ?? '2026-11-01';
+  return {
+    type: 'transaction',
+    transaction: {
+      ...meta(n),
+      occurredAt: `${date}T09:00:00.000Z`,
+      occurredTz: 'Asia/Riyadh',
+      occurredLocalDate: date,
+      kind: 'expense',
+      walletId: CASH,
+      categoryId: GROCERIES,
+      amountMinor: 1050,
+      currency: 'SAR',
+      note: null,
+      priority: null,
+      affectsBalance: true,
+      inReports: true,
+      status: 'posted',
+      transferId: null,
+      ...over,
+    },
+  };
+}
+
+function transfer(n: number, over: Partial<Transfer> = {}): HistoryRecord {
+  return {
+    type: 'transfer',
+    transfer: {
+      ...meta(n),
+      occurredAt: '2026-11-01T10:00:00.000Z',
+      occurredTz: 'Asia/Riyadh',
+      occurredLocalDate: '2026-11-01',
+      sourceWalletId: CASH,
+      destinationWalletId: BANK,
+      sourceAmountMinor: 20000,
+      sourceCurrency: 'SAR',
+      destinationAmountMinor: 20000,
+      destinationCurrency: 'SAR',
+      rate: null,
+      note: 'Move to savings',
+      status: 'posted',
+      ...over,
+    },
+  };
+}
+
+const NO_FILTER: HistoryFilter = {
+  text: '',
+  from: null,
+  to: null,
+  minAmount: null,
+  maxAmount: null,
+  types: [],
+  walletIds: [],
+  categoryIds: [],
+  priorities: [],
+};
+const filter = (f: Partial<HistoryFilter>): HistoryFilter => ({ ...NO_FILTER, ...f });
+const match = (item: HistoryRecord, f: Partial<HistoryFilter>) =>
+  matchesHistoryFilter(item, filter(f), ctx);
+
+describe('matchesHistoryFilter (FR-006)', () => {
+  it('matches everything with no filters, voided records included', () => {
+    expect(match(tx(1), {})).toBe(true);
+    expect(match(tx(2, { status: 'void' }), {})).toBe(true);
+    expect(match(transfer(3), {})).toBe(true);
+  });
+
+  it('treats the date range as inclusive local dates', () => {
+    const item = tx(1, { occurredLocalDate: '2026-11-05' });
+    expect(match(item, { from: '2026-11-05', to: '2026-11-05' })).toBe(true);
+    expect(match(item, { from: '2026-11-06' })).toBe(false);
+    expect(match(item, { to: '2026-11-04' })).toBe(false);
+  });
+
+  it('uses the recorded local date, not the UTC instant', () => {
+    // 22:30 UTC on 31 Oct is 1 Nov in Riyadh.
+    const item = tx(1, { occurredAt: '2026-10-31T22:30:00.000Z', occurredLocalDate: '2026-11-01' });
+    expect(match(item, { from: '2026-11-01', to: '2026-11-01' })).toBe(true);
+    expect(match(item, { to: '2026-10-31' })).toBe(false);
+  });
+
+  it('ORs within a facet and ANDs between facets', () => {
+    const food = tx(1);
+    const pay = tx(2, { kind: 'income', categoryId: SALARY, walletId: BANK });
+    expect(match(food, { types: ['expense', 'income'] })).toBe(true);
+    expect(match(pay, { types: ['expense', 'income'] })).toBe(true);
+    expect(match(food, { types: ['income'] })).toBe(false);
+    expect(match(food, { types: ['expense'], walletIds: [BANK] })).toBe(false);
+    expect(match(pay, { types: ['income'], walletIds: [CASH, BANK] })).toBe(true);
+    expect(match(pay, { categoryIds: [GROCERIES] })).toBe(false);
+  });
+
+  it('matches a transfer by type and by either wallet, never by category or priority', () => {
+    expect(match(transfer(1), { types: ['transfer'] })).toBe(true);
+    expect(match(transfer(1), { types: ['expense'] })).toBe(false);
+    expect(match(transfer(1), { walletIds: [BANK] })).toBe(true);
+    expect(match(transfer(1), { walletIds: [uuid(3)] })).toBe(false);
+    expect(match(transfer(1), { categoryIds: [GROCERIES] })).toBe(false);
+    expect(match(transfer(1), { priorities: ['none'] })).toBe(false);
+  });
+
+  it('matches priorities on expenses only, "none" meaning no priority', () => {
+    expect(match(tx(1, { priority: 'essential' }), { priorities: ['essential'] })).toBe(true);
+    expect(match(tx(1, { priority: 'essential' }), { priorities: ['normal'] })).toBe(false);
+    expect(match(tx(1), { priorities: ['none'] })).toBe(true);
+    expect(match(tx(1, { kind: 'income' }), { priorities: ['none'] })).toBe(false);
+  });
+
+  it('compares amounts exactly in each entry’s own currency', () => {
+    const sar = tx(1, { amountMinor: 1050 }); // 10.50 SAR
+    expect(match(sar, { minAmount: '10.5' })).toBe(true);
+    expect(match(sar, { minAmount: '10.51' })).toBe(false);
+    expect(match(sar, { maxAmount: '10.50' })).toBe(true);
+    expect(match(sar, { maxAmount: '10.499' })).toBe(false);
+    const jpy = tx(2, { currency: 'JPY' as CurrencyCode, amountMinor: 1050 }); // 1050 JPY
+    expect(match(jpy, { minAmount: '1000', maxAmount: '1050' })).toBe(true);
+    const kwd = tx(3, { currency: 'KWD' as CurrencyCode, amountMinor: 1050 }); // 1.050 KWD
+    expect(match(kwd, { minAmount: '1.05', maxAmount: '1.05' })).toBe(true);
+    expect(match(transfer(4), { minAmount: '200', maxAmount: '200' })).toBe(true);
+  });
+
+  it('searches notes and category names, ignoring case and Arabic marks', () => {
+    expect(match(tx(1, { note: 'Weekly SHOPPING' }), { text: 'shopping' })).toBe(true);
+    expect(match(tx(1), { text: 'grocer' })).toBe(true);
+    expect(match(tx(1), { text: 'rent' })).toBe(false);
+    expect(match(tx(2, { kind: 'income', categoryId: SALARY }), { text: 'الرَّاتب' })).toBe(true);
+    expect(match(tx(3, { note: 'إيجار الشقة' }), { text: 'ايجار' })).toBe(true);
+    expect(match(transfer(4), { text: 'savings' })).toBe(true);
+    expect(match(transfer(4), { text: 'groceries' })).toBe(false);
+    expect(match(tx(5), { text: '   ' })).toBe(true);
+  });
+});
+
+describe('normalizeSearchText', () => {
+  it('drops direction marks and tatweel and collapses spaces', () => {
+    expect(normalizeSearchText('‎  Big   Shop ')).toBe('big shop');
+    expect(normalizeSearchText('مـطـعـم')).toBe('مطعم');
+    expect(normalizeSearchText('مستشفى')).toBe('مستشفي');
+  });
+});
+
+describe('totals (S03, ADR-002)', () => {
+  it('adds income and expense per currency and skips transfers and voided entries', () => {
+    const items = [
+      tx(1, { amountMinor: 1000 }),
+      tx(2, { amountMinor: 250 }),
+      tx(3, { amountMinor: 999, status: 'void' }),
+      tx(4, { kind: 'income', categoryId: SALARY, amountMinor: 50000 }),
+      tx(5, { currency: 'USD' as CurrencyCode, amountMinor: 700 }),
+      transfer(6),
+    ];
+    expect(flowTotals(items)).toEqual([
+      { currency: 'SAR', incomeMinor: 50000, expenseMinor: 1250 },
+      { currency: 'USD', incomeMinor: 0, expenseMinor: 700 },
+    ]);
+  });
+
+  it('follows the reporting rule for balance-excluded and not-in-reports entries', () => {
+    const excluded = tx(1, { affectsBalance: false }).transaction;
+    expect(countsInReports(excluded, { includeBalanceExcluded: true })).toBe(true);
+    expect(countsInReports(excluded, { includeBalanceExcluded: false })).toBe(false);
+    const hidden = tx(2, { inReports: false }).transaction;
+    expect(countsInReports(hidden, { includeBalanceExcluded: true })).toBe(false);
+  });
+});
+
+describe('ordering and day groups', () => {
+  it('orders newest first with ties broken by id', () => {
+    const a = tx(1, { occurredAt: '2026-11-01T09:00:00.000Z' });
+    const b = tx(2, { occurredAt: '2026-11-01T09:00:00.000Z' });
+    const c = tx(3, { occurredAt: '2026-11-01T08:00:00.000Z' });
+    expect([c, a, b].sort(compareNewestFirst)).toEqual([b, a, c]);
+  });
+
+  it('groups days newest first with one group per date', () => {
+    const items = [
+      tx(1, { occurredLocalDate: '2026-11-03', amountMinor: 100 }),
+      tx(2, { occurredLocalDate: '2026-11-02', amountMinor: 200 }),
+      // entered in another zone: sorts between, but shares the date of the first group
+      tx(3, { occurredLocalDate: '2026-11-03', amountMinor: 300 }),
+    ];
+    const days = groupByDay(items);
+    expect(days.map((d) => d.date)).toEqual(['2026-11-03', '2026-11-02']);
+    expect(days[0]?.items).toHaveLength(2);
+    expect(days[0]?.totals).toEqual([{ currency: 'SAR', incomeMinor: 0, expenseMinor: 400 }]);
+  });
+});

@@ -1,0 +1,72 @@
+import { z } from 'zod';
+import { LocalDateSchema, UuidSchema } from './primitives.ts';
+
+/** S03 history row types: transfers are their own type, never income or expense. */
+export const HistoryTypeSchema = z.enum(['expense', 'income', 'transfer']);
+
+/** S19 priority facet: the three FR-003 priorities, or expenses without one. */
+export const PriorityFilterSchema = z.enum(['essential', 'normal', 'discretionary', 'none']);
+
+/** Amount bound as typed by the user, in major units of each entry's own currency. */
+export const FilterAmountSchema = z.string().regex(/^\d{1,15}(\.\d{1,6})?$/, 'not an amount');
+
+/** Exact comparison of two unsigned decimal strings ("10.5" vs "9.75"); no floating point. */
+export function compareDecimalStrings(a: string, b: string): number {
+  const scaled = (text: string) => {
+    const [whole = '0', fraction = ''] = text.split('.');
+    return BigInt(whole + fraction.padEnd(6, '0'));
+  };
+  const diff = scaled(a) - scaled(b);
+  return diff === 0n ? 0 : diff < 0n ? -1 : 1;
+}
+
+/**
+ * S19 search and filters (FR-006). Facets combine with AND; the choices within one facet
+ * combine with OR; an empty facet does not filter. Dates are inclusive local dates
+ * (ADR-005). Filtering only reads: it never changes records.
+ */
+export const HistoryFilterSchema = z
+  .strictObject({
+    text: z.string().max(200).default(''),
+    from: LocalDateSchema.nullable().default(null),
+    to: LocalDateSchema.nullable().default(null),
+    minAmount: FilterAmountSchema.nullable().default(null),
+    maxAmount: FilterAmountSchema.nullable().default(null),
+    types: z.array(HistoryTypeSchema).default([]),
+    walletIds: z.array(UuidSchema).default([]),
+    categoryIds: z.array(UuidSchema).default([]),
+    priorities: z.array(PriorityFilterSchema).default([]),
+  })
+  .refine((f) => f.from === null || f.to === null || f.from <= f.to, {
+    message: 'start date is after end date',
+    path: ['to'],
+  })
+  .refine(
+    (f) =>
+      f.minAmount === null ||
+      f.maxAmount === null ||
+      compareDecimalStrings(f.minAmount, f.maxAmount) <= 0,
+    { message: 'minimum is above maximum', path: ['maxAmount'] },
+  );
+
+export type HistoryType = z.infer<typeof HistoryTypeSchema>;
+export type PriorityFilter = z.infer<typeof PriorityFilterSchema>;
+export type HistoryFilter = z.output<typeof HistoryFilterSchema>;
+
+/** No filters: the full history. */
+export const EMPTY_HISTORY_FILTER: HistoryFilter = Object.freeze(HistoryFilterSchema.parse({}));
+
+/** True when no facet, text or bound is set. */
+export function isEmptyHistoryFilter(f: HistoryFilter): boolean {
+  return (
+    f.text.trim() === '' &&
+    f.from === null &&
+    f.to === null &&
+    f.minAmount === null &&
+    f.maxAmount === null &&
+    f.types.length === 0 &&
+    f.walletIds.length === 0 &&
+    f.categoryIds.length === 0 &&
+    f.priorities.length === 0
+  );
+}

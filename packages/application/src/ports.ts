@@ -1,10 +1,16 @@
 import type {
+  Category,
+  CategoryKind,
   CurrencyCode,
   IanaTimeZone,
   LedgerEntry,
   LocalDate,
   Locale,
   Profile,
+  Transaction,
+  TransactionInput,
+  Transfer,
+  TransferInput,
   UtcTimestamp,
   Uuid,
   Wallet,
@@ -91,11 +97,49 @@ export interface WalletRepositoryPort {
   entries(walletId: Uuid): Promise<LedgerEntry[]>;
 }
 
+export interface TransferWithFeePort {
+  transfer: Transfer;
+  fee: Transaction | null;
+}
+
+/** Transactions and transfers (EP-010). Each write takes the user action's idempotency key. */
+export interface TransactionRepositoryPort {
+  get(id: Uuid): Promise<Transaction | null>;
+  getTransfer(id: Uuid): Promise<TransferWithFeePort | null>;
+  record(input: TransactionInput, idempotencyKey: Uuid): Promise<Transaction>;
+  revise(
+    input: TransactionInput,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Transaction>;
+  void(id: Uuid, expectedVersion: number, idempotencyKey: Uuid): Promise<Transaction>;
+  recordTransfer(input: TransferInput, idempotencyKey: Uuid): Promise<TransferWithFeePort>;
+  reviseTransfer(
+    input: TransferInput,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<TransferWithFeePort>;
+  voidTransfer(
+    id: Uuid,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<TransferWithFeePort>;
+}
+
+export interface CategoryRepositoryPort {
+  /** Live categories in list order; archived ones only when asked for. */
+  list(options?: { kind?: CategoryKind; includeArchived?: boolean }): Promise<Category[]>;
+  /** Archived ones included, so history stays readable. */
+  get(id: Uuid): Promise<Category | null>;
+}
+
 /** Repositories of one open profile database. */
 export interface ProfileSession {
   readonly profileId: Uuid;
   readonly profiles: ProfileRepositoryPort;
   readonly wallets: WalletRepositoryPort;
+  readonly transactions: TransactionRepositoryPort;
+  readonly categories: CategoryRepositoryPort;
   close(): Promise<void>;
 }
 

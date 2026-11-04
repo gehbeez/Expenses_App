@@ -2,8 +2,10 @@
 // are tested against the actual ledger (EP-009 done-when: balances reconcile).
 import { DatabaseSync } from 'node:sqlite';
 import {
+  CategoryRepository,
   LedgerStore,
   ProfileRepository,
+  TransactionRepository,
   WalletRepository,
   type LocalStore,
 } from '@expense-planner/data-access';
@@ -43,7 +45,7 @@ function movingClock(start = Date.parse('2026-11-04T09:00:00.000Z')) {
   return { now: () => new Date((ms += 1000)).toISOString() };
 }
 
-export async function onboardedProfile(baseCurrency = 'SAR') {
+export async function onboardedProfile(baseCurrency = 'SAR', timeZone = 'Asia/Riyadh') {
   let state: RegistryState = {
     deviceId: null,
     activeProfileId: null,
@@ -75,6 +77,8 @@ export async function onboardedProfile(baseCurrency = 'SAR') {
           profileId,
           profiles: new ProfileRepository(store, ctx),
           wallets: new WalletRepository(store, ledger, ctx),
+          transactions: new TransactionRepository(store, ledger, ctx),
+          categories: new CategoryRepository(store, ctx),
           close: () => Promise.resolve(),
         };
       },
@@ -82,7 +86,7 @@ export async function onboardedProfile(baseCurrency = 'SAR') {
     ids,
     clock,
     events,
-    deviceTimeZone: () => 'Asia/Riyadh',
+    deviceTimeZone: () => timeZone,
   };
   const { deviceId } = await startApp(deps);
   const active: OpenProfile = await createLocalProfile(deps, deviceId, {

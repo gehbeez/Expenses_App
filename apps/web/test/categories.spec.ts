@@ -26,7 +26,7 @@ async function addCategory(page: Page, name: string, parent?: string) {
     await s11(page).getByRole('button', { name: 'Add category' }).first().click();
   }
   await page.getByLabel('Name', { exact: true }).fill(name);
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(row(page, name)).toBeVisible();
 }
 
@@ -50,7 +50,7 @@ test('creates main categories and subcategories offline; rejects a third level a
   await row(page, 'Food & dining').getByText('Actions for Food & dining').click();
   await row(page, 'Food & dining').getByRole('button', { name: 'Add subcategory' }).click();
   await page.getByLabel('Name', { exact: true }).fill('coffee SHOPS');
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(s11(page).getByRole('alert')).toHaveText(
     'A category with this name already exists here.',
   );
@@ -80,7 +80,7 @@ test('edits icon and color, archives and restores, and moves categories', async 
   await row(page, 'Food & dining').getByRole('button', { name: 'Edit' }).click();
   await page.getByLabel('Icon (optional)').selectOption({ label: '☕ Coffee' });
   await page.getByLabel('Color (optional)').selectOption({ label: 'Blue' });
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(row(page, 'Food & dining')).toContainText('☕');
 
   const names = () =>
@@ -119,7 +119,7 @@ test('S04: main category then optional subcategory; history shows Main › Sub',
   await expect(page.getByLabel('Subcategory (optional)')).toHaveCount(0);
   await page.getByLabel('Category', { exact: true }).selectOption({ label: 'Food & dining' });
   await page.getByLabel('Subcategory (optional)').selectOption({ label: 'Coffee shops' });
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Food & dining › Coffee shops')).toBeVisible();
 
   await tab(page, 'more');

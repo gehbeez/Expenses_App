@@ -10,7 +10,13 @@ import {
   type TransactionEditor,
   type TransactionForm,
 } from '@expense-planner/application';
-import { currencyDecimals } from '@expense-planner/application';
+import {
+  TemplateError,
+  currencyDecimals,
+  saveTemplate,
+  templateFormOf,
+  type TemplateProblem,
+} from '@expense-planner/application';
 import type { Priority } from '@expense-planner/contracts';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -113,6 +119,22 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
       <h1 id="screen-title" className="screen-title">
         {t(editor.mode === 'edit' ? 'tx.editTitle' : 'screen.S04')}
       </h1>
+      {editor.template ? (
+        <div className="card notice" role="note" data-testid="from-template">
+          <p>{t('tpl.from', { title: editor.template.title })}</p>
+          {editor.template.replaced.map((what) => (
+            <p key={what} className="field-error">
+              {t(`tpl.replace.${what}`)}
+            </p>
+          ))}
+        </div>
+      ) : (
+        editor.mode === 'create' && (
+          <p>
+            <Link href="/more/templates/">{t('tpl.addFrom')}</Link>
+          </p>
+        )
+      )}
       <form
         noValidate
         onSubmit={(event) => {
@@ -380,6 +402,83 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
           </button>
         </div>
       </form>
+      <SaveAsTemplate editor={editor} form={form} />
     </section>
+  );
+}
+
+/** "Save as template" (EP-015): stores the form's defaults; never posts anything. */
+function SaveAsTemplate({ editor, form }: { editor: TransactionEditor; form: TransactionForm }) {
+  const { deps, active } = useServices();
+  const { t } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState('');
+  const [status, setStatus] = useState<'saved' | TemplateProblem | 'generic' | null>(null);
+  const suggested =
+    editor.categories[form.type === 'transfer' ? 'expense' : form.type].find(
+      (o) => o.category.id === form.categoryId,
+    )?.name ?? (form.type === 'transfer' ? t('tx.type.transfer') : '');
+  return (
+    <div className="card">
+      {!open ? (
+        <button
+          type="button"
+          className="button-secondary"
+          onClick={() => {
+            setTitle(suggested);
+            setStatus(null);
+            setOpen(true);
+          }}
+        >
+          {t('tpl.saveAs')}
+        </button>
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            saveTemplate(
+              deps,
+              active,
+              { template: null, wallets: editor.wallets },
+              templateFormOf(form, title),
+            )
+              .then(() => {
+                setStatus('saved');
+                setOpen(false);
+              })
+              .catch((error: unknown) =>
+                setStatus(error instanceof TemplateError ? error.problem : 'generic'),
+              );
+          }}
+        >
+          <div className="field">
+            <label className="label" htmlFor="template-title">
+              {t('tpl.saveAsTitle')}
+            </label>
+            <input
+              id="template-title"
+              className="input"
+              value={title}
+              maxLength={80}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </div>
+          {status !== null && status !== 'saved' && (
+            <p className="field-error" role="alert">
+              {status === 'generic' ? t('error.generic') : t(`tpl.error.${status}`)}
+            </p>
+          )}
+          <div className="actions">
+            <button type="button" className="button-secondary" onClick={() => setOpen(false)}>
+              {t('common.cancel')}
+            </button>
+            <button type="submit" className="button-primary">
+              {t('tpl.saveAs')}
+            </button>
+          </div>
+        </form>
+      )}
+      {status === 'saved' && <p role="status">{t('tpl.saved')}</p>}
+    </div>
   );
 }

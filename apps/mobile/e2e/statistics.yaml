@@ -1,0 +1,28 @@
+# EP-014 in airplane mode: two expenses, then S10 shows the total, the daily average over the
+# one covered day, and a Groceries ranking that opens the same transactions in S03.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '500'
+- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '30' } }
+- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '12.50' } }
+- tapOn: 'More'
+- tapOn: 'More'
+- tapOn: 'Statistics'
+- scrollUntilVisible:
+    element:
+      id: 'stats-expense'
+- assertVisible: '.*SAR.42\.50.*'
+- scrollUntilVisible:
+    element:
+      text: 'Expenses by category'
+- takeScreenshot: docs/ep-014/android-statistics
+- tapOn:
+    id: 'ranking-expense-Groceries'
+- assertVisible:
+    id: 'screen-S03'
+- assertVisible: '.*SAR.12\.50.*'
+- assertVisible: '.*SAR.30\.00.*'
+- setAirplaneMode: disabled

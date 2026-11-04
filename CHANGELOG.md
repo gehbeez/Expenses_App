@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- EP-014 In review: S10 statistics on web and mobile. One currency at a time (never combined); presets (this month, last 3 months, this year) or a custom range; wallet and category filters (main categories include subcategories); income and expense rankings by main category with subcategories; daily and monthly averages over covered days only (from the first ledger entry to today; a partial month counts by its share of days, exact BigInt arithmetic); trend by day, week (Sunday) or month. Rows open S03 with the same filters, and totals reconcile with S03. Statistics and the dashboard keep the previous result on screen while new filters load.
 - EP-013 Done: PR #15 merged.
 - EP-013 In review: S08 budget overview and S09 budget editor on web and mobile (ADR-006): calendar-month budgets over one or more expense categories (subcategories included, ADR-017), no rollover, no wallet scope. Budget record, migration 6 (new table/store, existing data untouched), BudgetRepository with one active budget per category. Spent uses the ADR-002 reporting rule; status on track / approaching (80%) / exceeded (100%) in words and color; total budgeted skips nested budgets; overlaps warn in S09; cards open that month's expenses in S03. The dashboard's budget checklist step now ticks. AT-05 passes.
 - EP-012 Done: PR #14 merged.

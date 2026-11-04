@@ -74,7 +74,11 @@ export async function dashboard(
       done: transactions.some((t) => t.status === 'posted' && t.deletedAt === null),
       optional: false,
     },
-    { id: 'budget', done: false, optional: true },
+    {
+      id: 'budget',
+      done: (await session.budgets.list()).length > 0,
+      optional: true,
+    },
   ];
   const dismissed = (await session.settings.get(CHECKLIST_DISMISSED)) === 'true';
   const checklist = {

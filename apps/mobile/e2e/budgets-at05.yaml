@@ -1,0 +1,36 @@
+# AT-05 in airplane mode: a 1,000 SAR Groceries budget with 850 SAR spent shows 85% used and
+# "Approaching the limit" (ADR-006 warning at 80%).
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '5000'
+- tapOn: 'Budget'
+- assertVisible: 'No budgets yet.*'
+- tapOn:
+    id: 'budget-add'
+- tapOn:
+    id: 'budget-name'
+- inputText: 'Food'
+- pressKey: Enter
+- tapOn:
+    id: 'budget-amount'
+- inputText: '1000'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Groceries'
+- tapOn: 'Groceries'
+- scrollUntilVisible:
+    element:
+      id: 'budget-save'
+- tapOn:
+    id: 'budget-save'
+- assertVisible: '0% used'
+- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '850' } }
+- tapOn: 'Budget'
+- assertVisible: '85% used'
+- assertVisible: 'Approaching the limit'
+- takeScreenshot: docs/ep-013/android-at05
+- setAirplaneMode: disabled

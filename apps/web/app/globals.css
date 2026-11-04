@@ -836,3 +836,60 @@ details > summary {
   align-items: center;
   cursor: pointer;
 }
+
+/* S08 budgets (EP-013) */
+.month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-block-start: var(--space-lg);
+}
+
+.month-nav .section-title {
+  margin: 0;
+}
+
+.budget-card > .budget-categories,
+.budget-card > .meter,
+.budget-card > .budget-facts,
+.budget-card > .budget-actions,
+.budget-card > [data-testid='budget-used'] {
+  grid-column: 1 / -1;
+}
+
+.meter {
+  block-size: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.meter-fill {
+  display: block;
+  block-size: 100%;
+  background: var(--color-income);
+}
+
+.meter-fill.budget-approaching {
+  background: var(--color-warning);
+}
+
+.meter-fill.budget-exceeded {
+  background: var(--color-expense);
+}
+
+.badge.budget-approaching {
+  border-color: var(--color-warning);
+}
+
+.badge.budget-exceeded {
+  border-color: var(--color-expense);
+  color: var(--color-expense);
+}
+
+.budget-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg);
+}

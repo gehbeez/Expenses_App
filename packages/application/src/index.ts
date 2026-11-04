@@ -8,3 +8,4 @@ export * from './history.ts';
 export * from './categories.ts';
 export * from './templates.ts';
 export * from './dashboard.ts';
+export * from './budgets.ts';

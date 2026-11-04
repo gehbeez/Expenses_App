@@ -45,6 +45,7 @@ class ExpenseDb extends Dexie {
   declare transactions: Table<TableRecords['transactions'], string>;
   declare transfers: Table<TableRecords['transfers'], string>;
   declare templates: Table<TableRecords['templates'], string>;
+  declare budgets: Table<TableRecords['budgets'], string>;
   declare ledgerEntries: Table<EntryRow, number>;
   declare commands: Table<StoredCommand, string>;
   declare meta: Table<{ key: string; value: string }, string>;
@@ -116,6 +117,8 @@ class ExpenseDb extends Dexie {
       );
     // EP-015: same as SQLite migration 5, a new store for templates.
     this.version(5).stores({ templates: 'id, [ownerId+id]' });
+    // EP-013: same as SQLite migration 6, a new store for budgets.
+    this.version(6).stores({ budgets: 'id, [ownerId+id]' });
   }
 
   table_<N extends TableName>(name: N): Table<TableRecords[N], string> {

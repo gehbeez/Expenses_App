@@ -2,12 +2,14 @@ import {
   CategorySchema,
   ProfileSchema,
   TransactionSchema,
+  BudgetSchema,
   TemplateSchema,
   TransferSchema,
   WalletSchema,
   type Category,
   type ErrorCode,
   type LedgerEntry,
+  type Budget,
   type Profile,
   type Template,
   type Transaction,
@@ -25,6 +27,7 @@ export interface TableRecords {
   transactions: Transaction;
   transfers: Transfer;
   templates: Template;
+  budgets: Budget;
 }
 
 export type TableName = keyof TableRecords;
@@ -36,6 +39,7 @@ export const TABLE_NAMES = [
   'transactions',
   'transfers',
   'templates',
+  'budgets',
 ] as const satisfies readonly TableName[];
 
 /** Every write is validated against its contract schema before it reaches storage. */
@@ -46,6 +50,7 @@ export const TABLE_SCHEMAS = {
   transactions: TransactionSchema,
   transfers: TransferSchema,
   templates: TemplateSchema,
+  budgets: BudgetSchema,
 } as const;
 
 export interface Page<T> {

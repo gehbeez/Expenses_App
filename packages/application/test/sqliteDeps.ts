@@ -5,6 +5,7 @@ import {
   CategoryRepository,
   LedgerStore,
   ProfileRepository,
+  BudgetRepository,
   SettingsRepository,
   TemplateRepository,
   TransactionRepository,
@@ -82,6 +83,7 @@ export async function onboardedProfile(baseCurrency = 'SAR', timeZone = 'Asia/Ri
           transactions: new TransactionRepository(store, ledger, ctx),
           templates: new TemplateRepository(store, ctx),
           settings: new SettingsRepository(store),
+          budgets: new BudgetRepository(store, ctx),
           categories: new CategoryRepository(store, ctx),
           close: () => Promise.resolve(),
         };

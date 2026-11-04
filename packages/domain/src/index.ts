@@ -6,3 +6,4 @@ export * from './ledger/index.ts';
 export * from './history.ts';
 export * from './categories.ts';
 export * from './dashboard.ts';
+export * from './budgets.ts';

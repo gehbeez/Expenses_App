@@ -1,4 +1,5 @@
 import type {
+  Budget,
   Category,
   CategoryKind,
   CurrencyCode,
@@ -205,6 +206,21 @@ export interface SettingsRepositoryPort {
   set(key: string, value: string): Promise<void>;
 }
 
+export type BudgetInputPort = Pick<
+  Budget,
+  'name' | 'currency' | 'limitMinor' | 'categoryIds' | 'period'
+>;
+
+/** Budgets (EP-013, ADR-006). VALIDATION_ERROR when a category already has an active budget. */
+export interface BudgetRepositoryPort {
+  list(options?: { includeArchived?: boolean }): Promise<Budget[]>;
+  get(id: Uuid): Promise<Budget | null>;
+  create(input: BudgetInputPort): Promise<Budget>;
+  update(id: Uuid, input: BudgetInputPort, expectedVersion: number): Promise<Budget>;
+  archive(id: Uuid, expectedVersion: number): Promise<Budget>;
+  unarchive(id: Uuid, expectedVersion: number): Promise<Budget>;
+}
+
 /** Repositories of one open profile database. */
 export interface ProfileSession {
   readonly profileId: Uuid;
@@ -214,6 +230,7 @@ export interface ProfileSession {
   readonly categories: CategoryRepositoryPort;
   readonly templates: TemplateRepositoryPort;
   readonly settings: SettingsRepositoryPort;
+  readonly budgets: BudgetRepositoryPort;
   close(): Promise<void>;
 }
 

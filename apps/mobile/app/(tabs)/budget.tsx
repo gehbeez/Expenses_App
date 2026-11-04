@@ -1,5 +1,6 @@
-import { PlaceholderScreen } from '../../src/components/PlaceholderScreen.tsx';
+import { BudgetScreen } from '../../src/budgets/BudgetScreen.tsx';
 
-export default function BudgetScreen() {
-  return <PlaceholderScreen screen="S08" />;
+/** S08 (EP-013) on the Budget tab. */
+export default function BudgetTab() {
+  return <BudgetScreen />;
 }

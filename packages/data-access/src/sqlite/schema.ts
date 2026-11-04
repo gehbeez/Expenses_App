@@ -104,4 +104,18 @@ CREATE TABLE IF NOT EXISTS templates (
 CREATE INDEX IF NOT EXISTS templates_owner ON templates (owner_id, id);
 `,
   },
+  {
+    // EP-013: budgets (S08/S09, ADR-006). A new table; existing data is untouched.
+    version: 6,
+    sql: `
+CREATE TABLE IF NOT EXISTS budgets (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS budgets_owner ON budgets (owner_id, id);
+`,
+  },
 ];

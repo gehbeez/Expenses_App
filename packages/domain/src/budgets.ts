@@ -1,0 +1,155 @@
+// Budget rules (EP-013, ADR-006, ADR-017): spent, utilization and status per calendar month,
+// and totals that never count a nested budget twice.
+import type { Budget, Category, CurrencyCode, Transaction, Uuid } from '@expense-planner/contracts';
+import { expandCategoryIds, mainCategoryOf } from './categories.ts';
+import type { Period } from './dashboard.ts';
+import { DEFAULT_REPORTING, countsInReports, type ReportingOptions } from './history.ts';
+import { checkedAdd, checkedSubtract } from './money.ts';
+
+export type BudgetStatus = 'onTrack' | 'approaching' | 'exceeded';
+
+/** ADR-006 default warnings: 80% and 100% (a setting later, EP-024). */
+export const BUDGET_THRESHOLDS = Object.freeze({ warnBp: 8000, limitBp: 10000 });
+
+export interface BudgetUsage {
+  budget: Budget;
+  spentMinor: number;
+  /** limit − spent; negative when exceeded. */
+  remainingMinor: number;
+  /** Utilization in basis points, rounded down (8500 = 85%). */
+  utilizationBp: number;
+  status: BudgetStatus;
+  /** True when every category sits inside another budget's main categories (ADR-017). */
+  nested: boolean;
+}
+
+export interface BudgetTotals {
+  currency: CurrencyCode;
+  /** Limits of budgets that are not nested. */
+  budgetedMinor: number;
+  /** Spent across the union of the budgets' categories, each transaction once. */
+  spentMinor: number;
+}
+
+export interface BudgetOverview {
+  usages: BudgetUsage[];
+  totals: BudgetTotals[];
+}
+
+export function budgetStatus(utilizationBp: number): BudgetStatus {
+  if (utilizationBp >= BUDGET_THRESHOLDS.limitBp) return 'exceeded';
+  if (utilizationBp >= BUDGET_THRESHOLDS.warnBp) return 'approaching';
+  return 'onTrack';
+}
+
+/** Spent ÷ limit in basis points, rounded down, exact (BigInt). */
+export function utilizationOf(spentMinor: number, limitMinor: number): number {
+  if (spentMinor <= 0) return 0;
+  return Number((BigInt(spentMinor) * 10000n) / BigInt(limitMinor));
+}
+
+/** Category ids a budget covers: its categories and their subcategories. */
+export function budgetScope(budget: Budget, categories: readonly Category[]): Set<Uuid> {
+  return new Set(expandCategoryIds(budget.categoryIds, categories));
+}
+
+/** Expenses of one currency and period whose category is in `scope` (ADR-002 rule). */
+function spentIn(
+  scope: ReadonlySet<Uuid>,
+  currency: CurrencyCode,
+  period: Period,
+  transactions: readonly Transaction[],
+  options: ReportingOptions,
+): number {
+  let spent = 0;
+  for (const t of transactions) {
+    if (
+      t.kind === 'expense' &&
+      t.currency === currency &&
+      t.categoryId !== null &&
+      scope.has(t.categoryId) &&
+      t.occurredLocalDate >= period.from &&
+      t.occurredLocalDate <= period.to &&
+      countsInReports(t, options)
+    ) {
+      spent = checkedAdd(spent, t.amountMinor);
+    }
+  }
+  return spent;
+}
+
+/**
+ * A budget is nested when it has the same currency as another active budget and every one
+ * of its categories is a subcategory whose main category that other budget lists (ADR-017:
+ * a subcategory budget under a budgeted main category is a limit inside it).
+ */
+function isNested(budget: Budget, others: readonly Budget[], byId: ReadonlyMap<Uuid, Category>) {
+  return others.some(
+    (other) =>
+      other.id !== budget.id &&
+      other.currency === budget.currency &&
+      budget.categoryIds.every((id) => {
+        const main = mainCategoryOf(id, byId);
+        return main !== id && other.categoryIds.includes(main);
+      }),
+  );
+}
+
+/** Other active budgets whose covered categories meet `budget`'s (S09 warning, ADR-006). */
+export function budgetOverlaps(
+  budget: Pick<Budget, 'id' | 'categoryIds' | 'currency'>,
+  budgets: readonly Budget[],
+  categories: readonly Category[],
+): Budget[] {
+  const scope = new Set(expandCategoryIds(budget.categoryIds, categories));
+  return budgets.filter(
+    (b) =>
+      b.id !== budget.id &&
+      b.archivedAt === null &&
+      b.deletedAt === null &&
+      expandCategoryIds(b.categoryIds, categories).some((id) => scope.has(id)),
+  );
+}
+
+/** S08 for one calendar month: each active budget's usage and per-currency totals. */
+export function budgetOverview(
+  budgets: readonly Budget[],
+  transactions: readonly Transaction[],
+  categories: readonly Category[],
+  month: Period,
+  options: ReportingOptions = DEFAULT_REPORTING,
+): BudgetOverview {
+  const active = budgets.filter((b) => b.archivedAt === null && b.deletedAt === null);
+  const byId = new Map(categories.map((c) => [c.id, c]));
+  const usages = active.map((budget): BudgetUsage => {
+    const spentMinor = spentIn(
+      budgetScope(budget, categories),
+      budget.currency,
+      month,
+      transactions,
+      options,
+    );
+    const utilizationBp = utilizationOf(spentMinor, budget.limitMinor);
+    return {
+      budget,
+      spentMinor,
+      remainingMinor: checkedSubtract(budget.limitMinor, spentMinor),
+      utilizationBp,
+      status: budgetStatus(utilizationBp),
+      nested: isNested(budget, active, byId),
+    };
+  });
+  const currencies = [...new Set(active.map((b) => b.currency))].sort();
+  const totals = currencies.map((currency): BudgetTotals => {
+    const mine = usages.filter((u) => u.budget.currency === currency);
+    const union = new Set(mine.flatMap((u) => [...budgetScope(u.budget, categories)]));
+    return {
+      currency,
+      budgetedMinor: mine
+        .filter((u) => !u.nested)
+        .reduce((sum, u) => checkedAdd(sum, u.budget.limitMinor), 0),
+      spentMinor: spentIn(union, currency, month, transactions, options),
+    };
+  });
+  return { usages, totals };
+}

@@ -159,6 +159,14 @@ export class MemoryOpener implements ProfileOpener {
         delete: unused,
       },
       settings: { get: unused, set: unused },
+      budgets: {
+        list: unused,
+        get: unused,
+        create: unused,
+        update: unused,
+        archive: unused,
+        unarchive: unused,
+      },
       close: () => Promise.resolve(),
     });
   }

@@ -114,7 +114,13 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
           setBusy(true);
           setProblem(null);
           saveTransaction(deps, active, editor, form, key)
-            .then((ref) => router.replace(detailHref(ref)))
+            // An edit returns to the S05 it came from (refreshed by the change event); a new
+            // entry or a duplicate replaces the editor with its own S05.
+            .then((ref) =>
+              editor.mode === 'edit' && window.history.length > 1
+                ? router.back()
+                : router.replace(detailHref(ref)),
+            )
             .catch((e: unknown) => setProblem(txProblemOf(e)))
             .finally(() => setBusy(false));
         }}

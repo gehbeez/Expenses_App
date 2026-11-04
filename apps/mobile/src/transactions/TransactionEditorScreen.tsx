@@ -318,11 +318,14 @@ function EditorForm({
             setProblem(null);
             saveTransaction(deps, active, editor, form, key)
               .then((ref) => {
-                // On the Add tab S05 opens on top (Back returns) and the tab starts over;
-                // the edit/duplicate screen replaces itself with S05.
+                // On the Add tab S05 opens on top (Back returns) and the tab starts over. An
+                // edit returns to the S05 it came from (it refreshes from the change event);
+                // a duplicate is a new entry, so its S05 replaces the editor.
                 if (inTab) {
                   router.push(detailRoute(ref));
                   onSaved();
+                } else if (editor.mode === 'edit' && router.canGoBack()) {
+                  router.back();
                 } else {
                   router.replace(detailRoute(ref));
                 }

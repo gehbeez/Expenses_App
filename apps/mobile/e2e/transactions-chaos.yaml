@@ -13,7 +13,7 @@ appId: dev.expenseplanner.app
 - runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '50' } }
 - tapOn: 'Wallets'
 - tapOn: 'Cash'
-- assertVisible: '.*950\.00.*'
+- assertVisible: '.*850\.00.*'
 # Delete the 50 expense from the history.
 - scrollUntilVisible:
     element:
@@ -41,9 +41,11 @@ appId: dev.expenseplanner.app
     id: 'tx-save'
 - assertVisible: 'Edited'
 - back
+# Newest first: the 20 expense is above the 10 one, so scroll up.
 - scrollUntilVisible:
     element:
       text: '.*-SAR.20\.00.*'
+    direction: UP
 - tapOn: '.*-SAR.20\.00.*'
 - tapOn: 'Edit'
 - tapOn:

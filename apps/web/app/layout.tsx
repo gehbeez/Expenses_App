@@ -1,14 +1,10 @@
-import { DEFAULT_LANGUAGE, directionOf, translate } from '@expense-planner/ui';
-import type { Metadata, Viewport } from 'next';
+import { DEFAULT_LANGUAGE, directionOf } from '@expense-planner/ui';
+import type { Viewport } from 'next';
 import { AppGate } from '../src/app-state/AppGate.tsx';
 import { AppProvider } from '../src/app-state/AppProvider.tsx';
 import { PRELOAD_DIRECTION_SCRIPT } from '../src/services/webServices.ts';
 import { THEME_CSS } from '../src/theme.ts';
 import './globals.css';
-
-export const metadata: Metadata = {
-  title: translate(DEFAULT_LANGUAGE, 'app.name'),
-};
 
 export const viewport: Viewport = {
   width: 'device-width',

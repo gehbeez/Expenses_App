@@ -39,6 +39,12 @@ async function addExpense(page: Page, amount: string, category = 'Groceries') {
 
 const balance = (page: Page) => page.getByTestId('balance');
 
+/** Goes offline once the app has fetched the route files of every screen. */
+async function goOffline(page: Page) {
+  await page.waitForLoadState('networkidle');
+  await page.context().setOffline(true);
+}
+
 test('AT-01: a 50 SAR expense offline leaves 150 SAR and exactly one transaction', async ({
   page,
   context,
@@ -48,7 +54,7 @@ test('AT-01: a 50 SAR expense offline leaves 150 SAR and exactly one transaction
   await tab(page, 'add');
   await expect(page.locator('[data-screen-id="S04"]')).toBeVisible();
   await tab(page, 'wallets');
-  await context.setOffline(true);
+  await goOffline(page);
 
   await addExpense(page, '50');
   await expect(page.getByTestId('detail-amount')).toHaveText(`ExpenseSAR${NBSP}50.00`);
@@ -65,13 +71,10 @@ test('AT-01: a 50 SAR expense offline leaves 150 SAR and exactly one transaction
   }
 });
 
-test('AT-02: a 40 SAR transfer offline moves money without income or expense', async ({
-  page,
-  context,
-}) => {
+test('AT-02: a 40 SAR transfer offline moves money without income or expense', async ({ page }) => {
   await onboard(page, { opening: '100' });
   await addWallet(page, 'Bank', '0');
-  await context.setOffline(true);
+  await goOffline(page);
   await page.getByRole('link', { name: 'Transfer' }).click();
   await expect(page.getByRole('radio', { name: 'Transfer' })).toHaveAttribute(
     'aria-checked',
@@ -168,11 +171,11 @@ test('shows the exclusion hint and explains invalid input', async ({ page }) => 
   await expect(balance(page)).toHaveText(`SAR${NBSP}200.00`);
 });
 
-test('OFFLINE-CHAOS-1 offline part: 5 expenses, 2 edits, 1 delete', async ({ page, context }) => {
+test('OFFLINE-CHAOS-1 offline part: 5 expenses, 2 edits, 1 delete', async ({ page }) => {
   await onboard(page, { opening: '1000' });
   await tab(page, 'add');
   await expect(page.locator('[data-screen-id="S04"]')).toBeVisible();
-  await context.setOffline(true);
+  await goOffline(page);
   for (const amount of ['10', '20', '30', '40', '50']) await addExpense(page, amount);
 
   await openWallet(page, 'Cash');
@@ -224,6 +227,8 @@ for (const language of ['en', 'ar'] as const) {
   test(`has no axe violations on S04 and S05 (${language})`, async ({ page }) => {
     await onboard(page, { language, opening: '200' });
     const check = async (where: string) => {
+      // Analyse the settled page: Next restores the title just after a screen change.
+      await expect(page).toHaveTitle(/\S/);
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze();

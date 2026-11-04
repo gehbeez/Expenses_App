@@ -23,8 +23,14 @@ jest.mock('@react-native-community/datetimepicker', () => ({
 }));
 const mockReplace = jest.fn();
 const mockPush = jest.fn();
+const mockBack = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ replace: mockReplace, push: mockPush, back: jest.fn() }),
+  useRouter: () => ({
+    replace: mockReplace,
+    push: mockPush,
+    back: mockBack,
+    canGoBack: () => true,
+  }),
 }));
 
 const mocked = jest.mocked(application);
@@ -147,7 +153,24 @@ describe('S04 editor', () => {
     expect(mocked.saveTransaction.mock.calls[1]?.[4]).not.toBe(first?.[4]);
   });
 
-  it('on the edit screen: replaces itself with S05', async () => {
+  it('after an edit, returns to the S05 it came from', async () => {
+    mocked.openTransactionEditor.mockResolvedValue(
+      editor({ mode: 'edit', editing: { ref: { type: 'transaction', id: 't1' }, version: 0 } }),
+    );
+    mocked.saveTransaction.mockResolvedValue({ type: 'transaction', id: 't1' });
+    await renderScreen(
+      <TransactionEditorScreen
+        request={{ action: 'edit', ref: { type: 'transaction', id: 't1' } }}
+      />,
+    );
+    await fireEvent.changeText(await screen.findByLabelText('Amount'), '5');
+    await fireEvent.press(screen.getByTestId('tx-category-c1'));
+    await fireEvent.press(screen.getByTestId('tx-save'));
+    await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("a duplicate replaces its editor with the new entry's S05", async () => {
     mocked.openTransactionEditor.mockResolvedValue(editor());
     mocked.saveTransaction.mockResolvedValue({ type: 'transaction', id: 't1' });
     await renderScreen(<TransactionEditorScreen request={create} />);

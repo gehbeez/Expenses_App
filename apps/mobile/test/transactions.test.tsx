@@ -78,8 +78,28 @@ function editor(over: Partial<application.TransactionEditor> = {}): application.
     timeZone: 'Asia/Riyadh',
     wallets: [wallet('w1', 'Cash', 'SAR'), wallet('w2', 'Travel', 'USD')],
     categories: {
-      expense: [{ category: category('c1', 'expense', 'groceries'), name: 'Groceries' }],
-      income: [{ category: category('c2', 'income', 'salary'), name: 'Salary' }],
+      expense: [
+        {
+          category: category('c1', 'expense', 'groceries'),
+          name: 'Groceries',
+          mainId: 'c1',
+          fullName: 'Groceries',
+        },
+        {
+          category: { ...category('c3', 'expense', 'dining'), name: 'Coffee', parentId: 'c1' },
+          name: 'Coffee',
+          mainId: 'c1',
+          fullName: 'Groceries › Coffee',
+        },
+      ],
+      income: [
+        {
+          category: category('c2', 'income', 'salary'),
+          name: 'Salary',
+          mainId: 'c2',
+          fullName: 'Salary',
+        },
+      ],
     },
     feeCategoryId: 'fees',
     prefilledLocalDateTime: '2026-11-04T09:00',
@@ -124,6 +144,20 @@ function renderScreen(element: React.ReactElement, language: 'en' | 'ar' = 'en')
 const create = { action: 'create' } as const;
 
 describe('S04 editor', () => {
+  it('picks a main category, then an optional subcategory (ADR-017)', async () => {
+    mocked.openTransactionEditor.mockResolvedValue(editor());
+    mocked.saveTransaction.mockResolvedValue({ type: 'transaction', id: 't1' });
+    await renderScreen(<TransactionEditorScreen request={create} />);
+    await fireEvent.changeText(await screen.findByLabelText('Amount'), '7');
+    expect(screen.queryByTestId('tx-category-c3')).toBeNull(); // not a main category
+    expect(screen.queryByTestId('tx-subcategory-c3')).toBeNull();
+    await fireEvent.press(screen.getByTestId('tx-category-c1'));
+    await fireEvent.press(screen.getByTestId('tx-subcategory-c3'));
+    await fireEvent.press(screen.getByTestId('tx-save'));
+    await waitFor(() => expect(mocked.saveTransaction).toHaveBeenCalled());
+    expect(mocked.saveTransaction.mock.calls[0]?.[3]).toMatchObject({ categoryId: 'c3' });
+  });
+
   it('on the Add tab: opens S05 on top, then starts a fresh form with a new key', async () => {
     mocked.openTransactionEditor.mockResolvedValue(editor());
     mocked.saveTransaction.mockResolvedValue({ type: 'transaction', id: 't1' });
@@ -253,7 +287,12 @@ describe('S05 detail', () => {
     type: 'transaction',
     transaction,
     wallet: wallet('w1', 'Cash', 'SAR'),
-    category: { category: category('c1', 'expense', 'groceries'), name: 'Groceries' },
+    category: {
+      category: category('c1', 'expense', 'groceries'),
+      name: 'Groceries',
+      mainId: 'c1',
+      fullName: 'Groceries',
+    },
     feeOfTransferId: null,
     edited: true,
     voided: false,

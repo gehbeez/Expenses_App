@@ -108,6 +108,12 @@ function EditorForm({
   const isTransfer = form.type === 'transfer';
   const rate = previewTransferRate(editor, form);
   const preview = wallet ? parsePositiveAmount(form.amount, wallet.currency) : null;
+  // ADR-017: a main category, then an optional subcategory; one category id in the form.
+  const typeOptions = form.type === 'transfer' ? [] : editor.categories[form.type];
+  const selectedMainId = typeOptions.find((o) => o.category.id === form.categoryId)?.mainId ?? '';
+  const subcategories = typeOptions.filter(
+    (o) => o.mainId === selectedMainId && o.mainId !== o.category.id,
+  );
   const message = (field: TxProblem) =>
     problem === field
       ? t(TX_MESSAGES[field], {
@@ -241,14 +247,26 @@ function EditorForm({
       {form.type !== 'transfer' && (
         <ChoiceList
           label={t('tx.category')}
-          choices={editor.categories[form.type].map((o) => ({
-            value: o.category.id,
-            label: o.name,
-          }))}
-          value={form.categoryId}
+          choices={editor.categories[form.type]
+            .filter((o) => o.mainId === o.category.id)
+            .map((o) => ({ value: o.category.id, label: o.name }))}
+          value={selectedMainId}
           onChange={(categoryId) => set({ categoryId })}
           error={message('category')}
           testID="tx-category"
+        />
+      )}
+
+      {form.type !== 'transfer' && subcategories.length > 0 && (
+        <ChoiceList
+          label={t('tx.subcategory')}
+          choices={[
+            { value: selectedMainId, label: t('tx.subcategory.none') },
+            ...subcategories.map((o) => ({ value: o.category.id, label: o.name })),
+          ]}
+          value={form.categoryId}
+          onChange={(categoryId) => set({ categoryId })}
+          testID="tx-subcategory"
         />
       )}
 

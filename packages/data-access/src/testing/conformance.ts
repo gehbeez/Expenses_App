@@ -551,6 +551,65 @@ const CASES: [string, Case][] = [
     },
   ],
   [
+    'categories: two levels, names unique per parent, archived parents (ADR-017)',
+    async (open, db) => {
+      const store = await open(db);
+      const { categories } = repos(store, 0x5800);
+      await categories.seedDefaults();
+      const food = await categories.create({ kind: 'expense', name: 'Food & dining' });
+      const coffee = await categories.create({
+        kind: 'expense',
+        name: 'Coffee shops',
+        parentId: food.id,
+      });
+      // The same name under another parent, or as a subcategory of a built-in name, is fine.
+      const travel = await categories.create({ kind: 'expense', name: 'Trips' });
+      await categories.create({ kind: 'expense', name: 'Coffee shops', parentId: travel.id });
+      await categories.create({ kind: 'expense', name: 'Groceries', parentId: food.id });
+      await rejectsAny(
+        () => categories.create({ kind: 'expense', name: ' coffee SHOPS ', parentId: food.id }),
+        'VALIDATION_ERROR',
+      );
+      // No third level, and a main category with subcategories cannot move under another.
+      await rejectsAny(
+        () => categories.create({ kind: 'expense', name: 'Espresso', parentId: coffee.id }),
+        'VALIDATION_ERROR',
+      );
+      await rejectsAny(
+        () => categories.update(food.id, { parentId: travel.id }, 0),
+        'VALIDATION_ERROR',
+      );
+      // A subcategory can move to another main category (not onto a sibling's name), and
+      // back to the top level.
+      await rejectsAny(
+        () => categories.update(coffee.id, { parentId: travel.id }, 0),
+        'VALIDATION_ERROR',
+      );
+      const moved = await categories.update(
+        coffee.id,
+        { parentId: travel.id, name: 'Coffee & tea' },
+        0,
+      );
+      assert(moved.parentId === travel.id, 'subcategory not moved');
+      const promoted = await categories.update(moved.id, { parentId: null, name: 'Cafés' }, 1);
+      assert(promoted.parentId === null, 'subcategory not promoted');
+      // Archived main categories take no new subcategories; a subcategory waits for its parent.
+      const sub = await categories.create({ kind: 'expense', name: 'Bakery', parentId: food.id });
+      const archivedSub = await categories.archive(sub.id, 0);
+      await categories.archive(food.id, 0);
+      await rejectsAny(
+        () => categories.create({ kind: 'expense', name: 'Snacks', parentId: food.id }),
+        'VALIDATION_ERROR',
+      );
+      await rejectsAny(() => categories.unarchive(archivedSub.id, 1), 'VALIDATION_ERROR');
+      await categories.unarchive(food.id, 1);
+      await categories.unarchive(archivedSub.id, 1);
+      // A main category with subcategories is archived, never deleted.
+      await rejectsAny(() => categories.delete(food.id, 2), 'VALIDATION_ERROR');
+      await store.close();
+    },
+  ],
+  [
     'categories: in-use categories cannot be deleted; archived ones stay readable',
     async (open, db) => {
       const store = await open(db);

@@ -18,7 +18,7 @@ describe('SQLite adapter on node:sqlite', () => {
       (name, records) => writeSqliteV1Records(nodeSqliteDriver(file(name)), records),
     );
     expect(results.filter((r) => !r.ok)).toEqual([]);
-    expect(results.length).toBe(27);
+    expect(results.length).toBe(28);
   });
 
   it('migrates to the latest schema once and records it in user_version', async () => {

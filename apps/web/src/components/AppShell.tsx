@@ -1,27 +1,16 @@
 'use client';
 
-import { MORE_ITEMS, TABS, type TabInfo } from '@expense-planner/ui';
+import { TABS, type TabInfo } from '@expense-planner/ui';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { APP_ROUTES } from '../routes.ts';
 
 function isActive(tab: TabInfo, pathname: string): boolean {
   const path = pathname.replace(/\/+$/, '') || '/';
   return tab.path === '/' ? path === '/' : path === tab.path || path.startsWith(`${tab.path}/`);
 }
-
-/**
- * Every screen of the app. Their route files are fetched while online so that moving
- * between screens keeps working offline for the rest of the session (EP-010).
- */
-const APP_ROUTES = [
-  ...TABS.map((t) => t.path),
-  ...MORE_ITEMS.map((m) => m.path),
-  '/wallets/new',
-  '/wallets/detail',
-  '/transaction',
-].map((path) => (path === '/' ? '/' : `${path}/`));
 
 /**
  * Bottom bar on narrow screens, sidebar at the inline start on wide screens (blueprint §18).

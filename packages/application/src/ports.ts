@@ -102,8 +102,25 @@ export interface TransferWithFeePort {
   fee: Transaction | null;
 }
 
+export interface PagePort<T> {
+  items: T[];
+  /** Pass as `after` for the next page; null at the end. */
+  next: string | null;
+}
+
+/** Newest-first read (EP-011): inclusive UTC bounds and a cursor from a previous page. */
+export interface OccurredRangePort {
+  fromAt?: UtcTimestamp | null;
+  toAt?: UtcTimestamp | null;
+  after?: string | null;
+  limit?: number;
+}
+
 /** Transactions and transfers (EP-010). Each write takes the user action's idempotency key. */
 export interface TransactionRepositoryPort {
+  /** Newest first (occurredAt, then id, descending), voided included (EP-011). */
+  listByOccurred(range?: OccurredRangePort): Promise<PagePort<Transaction>>;
+  listTransfersByOccurred(range?: OccurredRangePort): Promise<PagePort<Transfer>>;
   get(id: Uuid): Promise<Transaction | null>;
   getTransfer(id: Uuid): Promise<TransferWithFeePort | null>;
   record(input: TransactionInput, idempotencyKey: Uuid): Promise<Transaction>;

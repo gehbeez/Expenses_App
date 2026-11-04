@@ -3,6 +3,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test as base, type Page } from '@playwright/test';
 import { translate, type Language, type MessageKey } from '@expense-planner/ui';
+import { APP_ROUTES } from '../src/routes.ts';
 
 // Serves the static export (out/) on http://localhost through Playwright routing, as in the
 // EP-003a spikes: WebKit here cannot reach a local Node HTTP server. Same files a browser
@@ -32,7 +33,20 @@ async function findFile(pathname: string): Promise<string | null> {
   return null;
 }
 
+/** Route files of each screen that arrived since the last full page load (per page). */
+const prefetched = new WeakMap<Page, Set<string>>();
+
 export const test = base.extend({
+  page: async ({ page }, use) => {
+    const seen = new Set<string>();
+    prefetched.set(page, seen);
+    page.on('domcontentloaded', () => seen.clear());
+    page.on('response', (response) => {
+      const { pathname } = new URL(response.url());
+      if (response.ok() && pathname.includes('__PAGE__')) seen.add(pathname);
+    });
+    await use(page);
+  },
   context: async ({ context }, use) => {
     await context.route(`${ORIGIN}/**`, async (route) => {
       const file = await findFile(new URL(route.request().url()).pathname);
@@ -48,6 +62,23 @@ export const test = base.extend({
 });
 
 export { expect };
+
+/**
+ * Goes offline once every screen's route file has arrived. Next.js prefetches them after
+ * the page is idle, so `networkidle` alone can be too early (EP-011, Firefox).
+ */
+export async function goOffline(page: Page): Promise<void> {
+  const seen = prefetched.get(page) ?? new Set<string>();
+  const missing = () =>
+    APP_ROUTES.filter(
+      (route) =>
+        ![...seen].some(
+          (path) => path.startsWith(route) && !path.slice(route.length).includes('/'),
+        ),
+    );
+  await expect.poll(missing, { timeout: 15_000 }).toEqual([]);
+  await page.context().setOffline(true);
+}
 
 export const tr = (language: Language, key: MessageKey) => translate(language, key);
 

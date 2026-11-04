@@ -3,6 +3,8 @@ import {
   DEFAULT_LANGUAGE,
   directionOf,
   formatDateTime,
+  formatDayHeading,
+  formatTime,
   formatLocalDate,
   intlLocaleOf,
   parseLanguage,
@@ -72,5 +74,18 @@ describe('formatDateTime (ADR-005)', () => {
     const ar = formatDateTime('2026-11-03T21:30:00.000Z', 'Asia/Riyadh', 'ar');
     expect(ar).toContain('2026');
     expect(ar).not.toMatch(/[\u0660-\u0669]/);
+  });
+});
+
+describe('S03 day headings and times (EP-011)', () => {
+  it('shows the weekday with the date and the time in the recorded zone', () => {
+    expect(formatDayHeading('2026-11-04', 'en')).toBe('Wed, Nov 4, 2026');
+    expect(formatTime('2026-11-03T21:30:00.000Z', 'Asia/Riyadh', 'en')).toBe('12:30 AM');
+  });
+
+  it('uses Western digits in Arabic (ADR-011)', () => {
+    expect(formatDayHeading('2026-11-04', 'ar')).toMatch(/4/);
+    expect(formatDayHeading('2026-11-04', 'ar')).not.toMatch(/[\u0660-\u0669]/);
+    expect(formatTime('2026-11-03T21:30:00.000Z', 'Asia/Riyadh', 'ar')).toMatch(/12:30/);
   });
 });

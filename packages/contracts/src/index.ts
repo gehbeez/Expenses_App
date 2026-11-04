@@ -12,3 +12,4 @@ export * from './entities/transaction.ts';
 export * from './entities/transfer.ts';
 export * from './entities/ledgerEntry.ts';
 export * from './ledgerCommands.ts';
+export * from './history.ts';

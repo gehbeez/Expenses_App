@@ -4,3 +4,4 @@ export * from './amountInput.ts';
 export * from './onboarding.ts';
 export * from './wallets.ts';
 export * from './transactions.ts';
+export * from './history.ts';

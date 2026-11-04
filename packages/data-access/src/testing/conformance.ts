@@ -966,6 +966,115 @@ const CASES: [string, Case][] = [
       await store.close();
     },
   ],
+  [
+    'history: dated records newest first, ties by id, cursor paging, bounds and tombstones (EP-011)',
+    async (open, db) => {
+      const store = await open(db);
+      const dated = (n: number, occurredAt: string, deletedAt: string | null = null) => ({
+        id: uuid(0x9000 + n),
+        ownerId: OWNER,
+        createdAt: NOW,
+        updatedAt: NOW,
+        schemaVersion: 2,
+        version: 0,
+        deletedAt,
+        deviceId: DEVICE,
+        occurredAt,
+        occurredTz: 'Asia/Riyadh',
+        occurredLocalDate: occurredAt.slice(0, 10),
+        kind: 'expense' as const,
+        walletId: uuid(1),
+        categoryId: null,
+        amountMinor: 100 + n,
+        currency: 'SAR' as const,
+        note: null,
+        priority: null,
+        affectsBalance: true,
+        inReports: true,
+        status: 'posted' as const,
+        transferId: null,
+      });
+      const t = (h: string) => `2026-11-0${h}:00:00.000Z`;
+      await store.transaction(async (tx) => {
+        await tx.put('transactions', dated(1, t('1T09')), null);
+        await tx.put('transactions', dated(2, t('3T09')), null);
+        await tx.put('transactions', dated(3, t('2T09')), null); // same time as 4 and 5
+        await tx.put('transactions', dated(5, t('2T09')), null);
+        await tx.put('transactions', dated(4, t('2T09')), null);
+        await tx.put('transactions', dated(6, t('4T09'), NOW), null); // tombstoned
+        await tx.put('transactions', { ...dated(7, t('1T09')), ownerId: uuid(0xa1) }, null);
+        await tx.put(
+          'transfers',
+          {
+            id: uuid(0x9100),
+            ownerId: OWNER,
+            createdAt: NOW,
+            updatedAt: NOW,
+            schemaVersion: 1,
+            version: 0,
+            deletedAt: null,
+            deviceId: DEVICE,
+            occurredAt: t('2T10'),
+            occurredTz: 'Asia/Riyadh',
+            occurredLocalDate: '2026-11-02',
+            sourceWalletId: uuid(1),
+            destinationWalletId: uuid(2),
+            sourceAmountMinor: 500,
+            sourceCurrency: 'SAR',
+            destinationAmountMinor: 500,
+            destinationCurrency: 'SAR',
+            rate: null,
+            note: null,
+            status: 'posted',
+          },
+          null,
+        );
+      });
+      const read = async (options: { fromAt?: string; toAt?: string } = {}) => {
+        const pages: number[][] = [];
+        let after: string | null = null;
+        do {
+          const page = await store.transaction((tx) =>
+            tx.listByOccurred('transactions', { ownerId: OWNER, after, limit: 2, ...options }),
+          );
+          pages.push(page.items.map((r) => r.amountMinor - 100));
+          after = page.next;
+        } while (after !== null);
+        return JSON.stringify(pages);
+      };
+      const all = await read();
+      assert(all === JSON.stringify([[2, 5], [4, 3], [1]]), `unexpected order ${all}`);
+      const bounded = await read({ fromAt: t('2T09'), toAt: t('2T09') });
+      assert(bounded === JSON.stringify([[5, 4], [3]]), `unexpected bounded pages ${bounded}`);
+      const upTo = await read({ toAt: t('2T09') });
+      assert(
+        upTo ===
+          JSON.stringify([
+            [5, 4],
+            [3, 1],
+          ]),
+        `unexpected toAt pages ${upTo}`,
+      );
+      const transfers = await store.transaction((tx) =>
+        tx.listByOccurred('transfers', { ownerId: OWNER }),
+      );
+      assert(transfers.items.length === 1 && transfers.next === null, 'transfers listed by time');
+      // A revision that moves the time moves the record.
+      await store.transaction((tx) =>
+        tx.put('transactions', { ...dated(1, t('5T09')), version: 1 }, 0),
+      );
+      const moved = await read();
+      assert(moved === JSON.stringify([[1, 2], [5, 4], [3]]), `revision not reordered ${moved}`);
+      await rejectsWith(
+        () =>
+          store.transaction((tx) =>
+            tx.listByOccurred('transactions', { ownerId: OWNER, after: 'garbage' }),
+          ),
+        'VALIDATION_ERROR',
+      );
+      await store.close();
+    },
+  ],
 ];
 
 /** Runs every case on a fresh database named `${prefix}-${index}`; never throws. */

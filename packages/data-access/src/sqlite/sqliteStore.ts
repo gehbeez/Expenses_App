@@ -3,6 +3,10 @@ import {
   DEFAULT_PAGE_SIZE,
   StoreError,
   checkExpectedVersion,
+  occurredCursor,
+  parseOccurredCursor,
+  type DatedTableName,
+  type OccurredListOptions,
   validated,
   type EntryListOptions,
   type ListOptions,
@@ -62,6 +66,37 @@ class SqliteTx implements StoreTx {
       rows.map((r) => JSON.parse(r.data) as TableRecords[N]),
       limit,
       (r) => r.id,
+    );
+  }
+
+  async listByOccurred<N extends DatedTableName>(
+    table: N,
+    o: OccurredListOptions,
+  ): Promise<Page<TableRecords[N]>> {
+    const limit = o.limit ?? DEFAULT_PAGE_SIZE;
+    const where = ['owner_id = ?', 'deleted_at IS NULL'];
+    const params: SqlValue[] = [o.ownerId];
+    if (o.fromAt) {
+      where.push('occurred_at >= ?');
+      params.push(o.fromAt);
+    }
+    if (o.toAt) {
+      where.push('occurred_at <= ?');
+      params.push(o.toAt);
+    }
+    if (o.after) {
+      const c = parseOccurredCursor(o.after);
+      where.push('(occurred_at < ? OR (occurred_at = ? AND id < ?))');
+      params.push(c.occurredAt, c.occurredAt, c.id);
+    }
+    const rows = await this.db.all<{ data: string }>(
+      `SELECT data FROM ${table} WHERE ${where.join(' AND ')} ORDER BY occurred_at DESC, id DESC LIMIT ?`,
+      [...params, limit + 1],
+    );
+    return page(
+      rows.map((r) => JSON.parse(r.data) as TableRecords[N]),
+      limit,
+      occurredCursor,
     );
   }
 

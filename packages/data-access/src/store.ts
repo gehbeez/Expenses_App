@@ -65,6 +65,35 @@ export interface EntryListOptions {
   limit?: number;
 }
 
+/** Tables of dated financial records (ADR-005 occurrence fields). */
+export type DatedTableName = 'transactions' | 'transfers';
+
+export interface OccurredListOptions extends OccurredRange {
+  ownerId: Uuid;
+}
+
+export interface OccurredRange {
+  /** Inclusive bounds on `occurredAt` (UTC ISO strings); null or absent = open. */
+  fromAt?: string | null;
+  toAt?: string | null;
+  /** `next` of a previous page: only records strictly after it in this order. */
+  after?: string | null;
+  limit?: number;
+}
+
+/** Cursor of `listByOccurred`: the last record's time and id. */
+export function occurredCursor(record: { occurredAt: string; id: string }): string {
+  return `${record.occurredAt}|${record.id}`;
+}
+
+export function parseOccurredCursor(cursor: string): { occurredAt: string; id: string } {
+  const [occurredAt, id, extra] = cursor.split('|');
+  if (!occurredAt || !id || extra !== undefined) {
+    throw new StoreError('VALIDATION_ERROR', `invalid cursor ${cursor}`);
+  }
+  return { occurredAt, id };
+}
+
 export interface StoredCommand extends ProcessedCommand {
   key: string;
 }
@@ -74,6 +103,14 @@ export interface StoreTx {
   get<N extends TableName>(table: N, id: Uuid): Promise<TableRecords[N] | null>;
   /** Stable order by id (UUID v7, so roughly creation order), paged by cursor. */
   list<N extends TableName>(table: N, options: ListOptions): Promise<Page<TableRecords[N]>>;
+  /**
+   * Dated records newest first: `occurredAt` descending, then id descending (a stable
+   * order). Tombstoned records are hidden. Paged by `occurredCursor` (EP-011).
+   */
+  listByOccurred<N extends DatedTableName>(
+    table: N,
+    options: OccurredListOptions,
+  ): Promise<Page<TableRecords[N]>>;
   /**
    * Inserts or replaces a record. `expectedVersion` null means the record must not exist;
    * a number must equal the stored version, otherwise VERSION_CONFLICT.

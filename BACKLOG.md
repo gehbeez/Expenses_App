@@ -27,8 +27,8 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 - [x] **EP-008** (P0, R1) S01 onboarding and local profile. Dependencies: EP-004,EP-005. **Done when:** Local-only onboarding requires no network or login. **Status:** Done (PR #8 merged 2026-11-03).
 - [x] **EP-009** (P0, R1) S06-S07 wallet list and wallet detail with balance adjustment and opening-balance change flow. Dependencies: EP-004,EP-007. **Done when:** Balances reconcile to posted ledger entries. **Status:** Done (PR #9 merged 2026-11-04).
-- [ ] **EP-010** (P0, R1) S04-S05 transaction editor and details. Dependencies: EP-006,EP-009. **Done when:** AT-01 and AT-02 pass offline. **Status:** In review (S04/S05 on web and Android; AT-01, AT-02 and the OFFLINE-CHAOS-1 offline part pass with the network off in Playwright on Chromium, Firefox and WebKit and in Maestro on the Android emulator in airplane mode; screenshots in docs/ep-010; iOS not tested; opening the web app offline needs EP-031).
-- [ ] **EP-011** (P0, R1) S03 transaction history, search and filters S19. Dependencies: EP-010. **Done when:** Pagination, date filters and empty states verified.
+- [x] **EP-010** (P0, R1) S04-S05 transaction editor and details. Dependencies: EP-006,EP-009. **Done when:** AT-01 and AT-02 pass offline. **Status:** Done (PR #10 merged 2026-11-04; iOS not tested; opening the web app offline needs EP-031).
+- [ ] **EP-011** (P0, R1) S03 transaction history, search and filters S19. Dependencies: EP-010. **Done when:** Pagination, date filters and empty states verified. **Status:** In review (S03/S19 on web and Android; paging, date filters and empty states pass offline in Playwright on Chromium, Firefox and WebKit and in Maestro on the Android emulator in airplane mode; screenshots in docs/ep-011; iOS not tested).
 - [ ] **EP-012** (P0, R1) S02 home dashboard and balance overview. Dependencies: EP-010. **Done when:** Aggregates reconcile with ledger for chosen time range.
 
 ## Budgets

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, onboard, test } from './fixtures.ts';
+import { expect, goOffline, onboard, test } from './fixtures.ts';
 
 // EP-010: S04 transaction editor and S05 detail. Done-when: AT-01 and AT-02 pass offline.
 // The page is loaded online first (offline loading needs EP-031); everything after that runs
@@ -38,12 +38,6 @@ async function addExpense(page: Page, amount: string, category = 'Groceries') {
 }
 
 const balance = (page: Page) => page.getByTestId('balance');
-
-/** Goes offline once the app has fetched the route files of every screen. */
-async function goOffline(page: Page) {
-  await page.waitForLoadState('networkidle');
-  await page.context().setOffline(true);
-}
 
 test('AT-01: a 50 SAR expense offline leaves 150 SAR and exactly one transaction', async ({
   page,

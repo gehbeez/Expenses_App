@@ -5,6 +5,10 @@ import {
   StoreError,
   TABLE_NAMES,
   checkExpectedVersion,
+  occurredCursor,
+  parseOccurredCursor,
+  type DatedTableName,
+  type OccurredListOptions,
   validated,
   type EntryListOptions,
   type ListOptions,
@@ -158,6 +162,33 @@ class DexieTx implements StoreTx {
       .limit(limit + 1)
       .toArray();
     return page(rows, limit, (r) => r.id);
+  }
+
+  async listByOccurred<N extends DatedTableName>(
+    table: N,
+    o: OccurredListOptions,
+  ): Promise<Page<TableRecords[N]>> {
+    const limit = o.limit ?? DEFAULT_PAGE_SIZE;
+    const cursor = o.after ? parseOccurredCursor(o.after) : null;
+    // The compound index orders equal times by primary key, so reverse() gives id descending.
+    let upper: string | typeof Dexie.maxKey = o.toAt ?? Dexie.maxKey;
+    if (cursor !== null && (o.toAt == null || cursor.occurredAt < o.toAt))
+      upper = cursor.occurredAt;
+    const records = this.trans.table(table) as Table<TableRecords[DatedTableName], string>;
+    const rows = await records
+      .where('[ownerId+occurredAt]')
+      .between([o.ownerId, o.fromAt ?? Dexie.minKey], [o.ownerId, upper], true, true)
+      .reverse()
+      .filter(
+        (r) =>
+          r.deletedAt === null &&
+          (cursor === null ||
+            r.occurredAt < cursor.occurredAt ||
+            (r.occurredAt === cursor.occurredAt && r.id < cursor.id)),
+      )
+      .limit(limit + 1)
+      .toArray();
+    return page(rows as TableRecords[N][], limit, occurredCursor);
   }
 
   async put<N extends TableName>(

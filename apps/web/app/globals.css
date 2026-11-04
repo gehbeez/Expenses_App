@@ -629,3 +629,76 @@ details > summary {
   margin: 0;
   text-align: end;
 }
+
+/* S03 transaction history and S19 filters (EP-011) */
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.search-row {
+  display: flex;
+  gap: var(--space-sm);
+  margin-block-start: var(--space-lg);
+}
+
+.search-row .input {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0 var(--space-md);
+}
+
+.check-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0 var(--space-md);
+}
+
+.history-day {
+  margin-block-start: var(--space-lg);
+}
+
+.day-heading {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-md);
+  padding-block: var(--space-sm);
+  background: var(--color-background);
+}
+
+.day-heading .section-title {
+  margin: 0;
+}
+
+.day-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.note-preview {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.amount-voided .amount-value {
+  text-decoration: line-through;
+}

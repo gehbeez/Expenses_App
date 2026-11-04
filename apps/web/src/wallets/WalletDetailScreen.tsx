@@ -13,10 +13,12 @@ import {
 } from '@expense-planner/application';
 import { formatLocalDate } from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { detailHref, editorHref } from '../transactions/parts.ts';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { AmountField, ProblemText, TypeSelect, problemOf, type Problem } from './parts.tsx';
 
@@ -126,6 +128,23 @@ function WalletView({ detail }: { detail: WalletDetail }) {
           >
             {t('startup.reloadAction')}
           </button>
+        </div>
+      )}
+
+      {!archived && (
+        <div className="actions actions-start">
+          <Link
+            className="button-primary link-button"
+            href={editorHref({ action: 'create', walletId: wallet.id })}
+          >
+            {t('wallet.addTransaction')}
+          </Link>
+          <Link
+            className="button-secondary link-button"
+            href={editorHref({ action: 'create', type: 'transfer', walletId: wallet.id })}
+          >
+            {t('wallet.transfer')}
+          </Link>
         </div>
       )}
 
@@ -276,7 +295,19 @@ function WalletView({ detail }: { detail: WalletDetail }) {
       <ol className="history" data-testid="history">
         {history.map(({ entry, kind, runningMinor }) => (
           <li key={entry.id} className="history-item" data-kind={kind}>
-            <span className="history-label">{t(`history.${kind}`)}</span>
+            {entry.sourceType === 'wallet' ? (
+              <span className="history-label">{t(`history.${kind}`)}</span>
+            ) : (
+              <Link
+                className="history-label"
+                href={detailHref({
+                  type: entry.sourceType === 'transfer' ? 'transfer' : 'transaction',
+                  id: entry.sourceId,
+                })}
+              >
+                {entry.sourceType === 'transfer' ? t('history.transfer') : t(`history.${kind}`)}
+              </Link>
+            )}
             <span className="hint">{formatLocalDate(entry.occurredLocalDate, language)}</span>
             <span className="history-delta">
               <AmountText money={money(entry.deltaMinor)} />

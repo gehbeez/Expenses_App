@@ -15,6 +15,7 @@ import { LedgerStore, TRANSACTIONS_SINCE_EXPORT } from '../ledgerStore.ts';
 import {
   CategoryRepository,
   ProfileRepository,
+  BudgetRepository,
   TemplateRepository,
   TransactionRepository,
   WalletRepository,
@@ -142,6 +143,7 @@ function repos(store: LocalStore, start: number) {
     profile: new ProfileRepository(store, ctx),
     transactions: new TransactionRepository(store, ledger, ctx),
     templates: new TemplateRepository(store, ctx),
+    budgets: new BudgetRepository(store, ctx),
   };
 }
 
@@ -1019,6 +1021,7 @@ const CASES: [string, Case][] = [
       const migrated = await repos(store, 0x8400).profile.get();
       // A database from before EP-015 gains the templates table (migration 5), empty.
       assert((await repos(store, 0x8500).templates.list()).length === 0, 'templates table');
+      assert((await repos(store, 0x8600).budgets.list()).length === 0, 'budgets table');
       assert(migrated !== null, 'profile kept');
       assert(ProfileSchema.safeParse(migrated).success, 'migrated profile is valid');
       assert(migrated.name === null && migrated.schemaVersion === 2, 'name added');
@@ -1180,6 +1183,44 @@ const CASES: [string, Case][] = [
         (await ledger.load()).state.entries.length === entriesBefore,
         'a template posted something',
       );
+      await store.close();
+    },
+  ],
+  [
+    'budgets: create, edit, archive; one active budget per category; nothing posts',
+    async (open, db) => {
+      const store = await open(db);
+      const { budgets, ledger } = repos(store, 0xb800);
+      const food = uuid(0xf01);
+      const rent = uuid(0xf02);
+      const before = (await ledger.load()).state.entries.length;
+      const input = {
+        name: ' Food ',
+        currency: 'SAR' as const,
+        limitMinor: 100000,
+        categoryIds: [food, food],
+        period: 'month' as const,
+      };
+      const created = await budgets.create(input);
+      assert(created.name === 'Food' && created.categoryIds.length === 1, 'budget fields');
+      await rejectsWith(() => budgets.create({ ...input, name: 'Again' }), 'VALIDATION_ERROR');
+      await rejectsWith(() => budgets.create({ ...input, limitMinor: 0 }), 'VALIDATION_ERROR');
+      await rejectsWith(() => budgets.create({ ...input, categoryIds: [] }), 'VALIDATION_ERROR');
+      const edited = await budgets.update(created.id, { ...input, limitMinor: 120000 }, 0);
+      assert(edited.limitMinor === 120000 && edited.version === 1, 'budget edit');
+      await rejectsWith(() => budgets.update(created.id, input, 0), 'VERSION_CONFLICT');
+      const rentBudget = await budgets.create({ ...input, name: 'Rent', categoryIds: [rent] });
+      await budgets.archive(created.id, 1);
+      assert((await budgets.list()).length === 1, 'archived budget hidden');
+      assert(
+        (await budgets.list({ includeArchived: true })).length === 2,
+        'archived listed on request',
+      );
+      // The category is free again while its budget is archived, so restoring it would clash.
+      await budgets.create({ ...input, name: 'Food 2' });
+      await rejectsWith(() => budgets.unarchive(created.id, 2), 'VALIDATION_ERROR');
+      assert(rentBudget.archivedAt === null, 'rent budget active');
+      assert((await ledger.load()).state.entries.length === before, 'a budget posted something');
       await store.close();
     },
   ],

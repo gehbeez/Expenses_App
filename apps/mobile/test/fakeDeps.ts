@@ -97,6 +97,8 @@ export function fakeDeps(initial: Partial<RegistryState> = {}) {
         transactions: {
           get: unused,
           getTransfer: unused,
+          listByOccurred: unused,
+          listTransfersByOccurred: unused,
           record: unused,
           revise: unused,
           void: unused,

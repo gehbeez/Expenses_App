@@ -13,12 +13,12 @@ appId: dev.expenseplanner.app
 - runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '50' } }
 - tapOn: 'Wallets'
 - tapOn: 'Cash'
-- assertVisible: '.*950\\.00.*'
+- assertVisible: '.*950\.00.*'
 # Delete the 50 expense from the history.
 - scrollUntilVisible:
     element:
-      text: '.*-SAR.50\\.00.*'
-- tapOn: '.*-SAR.50\\.00.*'
+      text: '.*-SAR.50\.00.*'
+- tapOn: '.*-SAR.50\.00.*'
 - tapOn: 'Delete'
 - tapOn: 'DELETE|Delete'
 - assertVisible: 'Deleted'
@@ -26,8 +26,8 @@ appId: dev.expenseplanner.app
 # Edit 10 -> 15 and 20 -> 25.
 - scrollUntilVisible:
     element:
-      text: '.*-SAR.10\\.00.*'
-- tapOn: '.*-SAR.10\\.00.*'
+      text: '.*-SAR.10\.00.*'
+- tapOn: '.*-SAR.10\.00.*'
 - tapOn: 'Edit'
 - tapOn:
     id: 'tx-amount'
@@ -43,8 +43,8 @@ appId: dev.expenseplanner.app
 - back
 - scrollUntilVisible:
     element:
-      text: '.*-SAR.20\\.00.*'
-- tapOn: '.*-SAR.20\\.00.*'
+      text: '.*-SAR.20\.00.*'
+- tapOn: '.*-SAR.20\.00.*'
 - tapOn: 'Edit'
 - tapOn:
     id: 'tx-amount'
@@ -60,8 +60,8 @@ appId: dev.expenseplanner.app
 - stopApp
 - launchApp
 - tapOn: 'Wallets'
-- assertVisible: '.*890\\.00.*'
+- assertVisible: '.*890\.00.*'
 - tapOn: 'Cash'
-- assertVisible: '.*890\\.00.*'
+- assertVisible: '.*890\.00.*'
 - takeScreenshot: docs/ep-010/android-chaos-wallet
 - setAirplaneMode: disabled

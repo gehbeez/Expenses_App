@@ -6,6 +6,7 @@ import type {
   TransferInput,
   Uuid,
 } from '@expense-planner/contracts';
+import type { LedgerSuccess } from '@expense-planner/domain';
 import { commitOnce, type LedgerStore } from '../ledgerStore.ts';
 import { StoreError, readAll, type LocalStore } from '../store.ts';
 import type { RepositoryContext } from './context.ts';
@@ -45,9 +46,13 @@ export class TransactionRepository {
     });
   }
 
+  /** Records a transaction; a retry with the same key returns the one first recorded. */
   async record(input: TransactionInput, idempotencyKey: Uuid): Promise<Transaction> {
-    await this.commit({ type: 'transaction.record', payload: input }, idempotencyKey);
-    return this.required(input.transactionId);
+    const outcome = await this.commit(
+      { type: 'transaction.record', payload: input },
+      idempotencyKey,
+    );
+    return this.required(outcome.transactions[0]?.id ?? input.transactionId);
   }
 
   async revise(
@@ -72,9 +77,10 @@ export class TransactionRepository {
     return this.required(id);
   }
 
+  /** Records a transfer; a retry with the same key returns the one first recorded. */
   async recordTransfer(input: TransferInput, idempotencyKey: Uuid): Promise<TransferWithFee> {
-    await this.commit({ type: 'transfer.record', payload: input }, idempotencyKey);
-    return this.requiredTransfer(input.transferId);
+    const outcome = await this.commit({ type: 'transfer.record', payload: input }, idempotencyKey);
+    return this.requiredTransfer(outcome.transfers[0]?.id ?? input.transferId);
   }
 
   async reviseTransfer(
@@ -103,8 +109,8 @@ export class TransactionRepository {
     command: Pick<LedgerCommand, 'type' | 'payload'>,
     idempotencyKey: Uuid,
     expectedVersion?: number,
-  ): Promise<void> {
-    await commitOnce(this.store, this.ledger, {
+  ): Promise<LedgerSuccess> {
+    const { outcome } = await commitOnce(this.store, this.ledger, {
       ...command,
       idempotencyKey,
       actorId: this.ctx.ownerId,
@@ -112,6 +118,7 @@ export class TransactionRepository {
       issuedAt: this.ctx.now(),
       ...(expectedVersion === undefined ? {} : { expectedVersion }),
     } as LedgerCommand);
+    return outcome;
   }
 
   private async required(id: Uuid): Promise<Transaction> {

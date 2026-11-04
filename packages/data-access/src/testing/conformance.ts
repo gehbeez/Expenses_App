@@ -782,8 +782,10 @@ const CASES: [string, Case][] = [
       const transactions = new TransactionRepository(store, ledger, ctx);
       const cash = await wallets.create(newWallet('Cash', 20000));
       const key = uuid(0xa400);
-      await transactions.record(expenseInput(0xa401, cash.id, 5000), key);
-      await transactions.record(expenseInput(0xa401, cash.id, 5000), key);
+      const first = await transactions.record(expenseInput(0xa401, cash.id, 5000), key);
+      // The retry is built again with a new transaction id, as a second tap would be.
+      const again = await transactions.record(expenseInput(0xa402, cash.id, 5000), key);
+      assert(again.id === first.id, 'the retry returns the first transaction');
       const entries = await wallets.entries(cash.id);
       assert(entries.length === 2, `exactly one posting (AT-01), got ${entries.length - 1}`);
       assert(walletBalance(entries, cash.id) === 15000, 'balance 150');

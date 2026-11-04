@@ -5,6 +5,7 @@ import {
   type ApplyResult,
   type IdGenerator,
   type LedgerState,
+  type LedgerSuccess,
   type ProcessedCommand,
 } from '@expense-planner/domain';
 import { StoreError, readAll, type LocalStore, type Page, type StoreTx } from './store.ts';
@@ -146,21 +147,25 @@ export class LedgerStore {
 
 /**
  * Commits a ledger command once per idempotency key (EP-009, EP-010). A retry carries a
- * later `issuedAt`, so applying it again would be rejected as a different command: when the
- * key was already processed, nothing is applied and `replayed` is true. Rejections become
- * StoreErrors with the ledger's error code.
+ * later `issuedAt` (and may carry new record ids), so applying it again would be rejected
+ * as a different command: when the key was already processed, nothing is applied and the
+ * first commit's outcome is returned. Rejections become StoreErrors with the ledger's code.
  */
 export async function commitOnce(
   store: LocalStore,
   ledger: LedgerStore,
   command: LedgerCommand,
-): Promise<{ replayed: boolean; state: LedgerState }> {
+): Promise<{ replayed: boolean; state: LedgerState; outcome: LedgerSuccess }> {
   const done = await store.transaction((tx) => tx.getCommand(command.idempotencyKey));
   const loaded = await ledger.load();
-  if (done) return { replayed: true, state: loaded.state };
+  if (done) return { replayed: true, state: loaded.state, outcome: done.outcome };
   const result = await ledger.apply(loaded, command);
   if (!result.result.outcome.ok) {
     throw new StoreError(result.result.outcome.code, result.result.outcome.message);
   }
-  return { replayed: result.status === 'replayed', state: result.ledger.state };
+  return {
+    replayed: result.status === 'replayed',
+    state: result.ledger.state,
+    outcome: result.result.outcome,
+  };
 }

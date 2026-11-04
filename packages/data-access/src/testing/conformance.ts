@@ -15,6 +15,7 @@ import { LedgerStore, TRANSACTIONS_SINCE_EXPORT } from '../ledgerStore.ts';
 import {
   CategoryRepository,
   ProfileRepository,
+  TemplateRepository,
   TransactionRepository,
   WalletRepository,
   categoryDisplayName,
@@ -140,6 +141,7 @@ function repos(store: LocalStore, start: number) {
     categories: new CategoryRepository(store, ctx),
     profile: new ProfileRepository(store, ctx),
     transactions: new TransactionRepository(store, ledger, ctx),
+    templates: new TemplateRepository(store, ctx),
   };
 }
 
@@ -1015,6 +1017,8 @@ const CASES: [string, Case][] = [
       });
       const store = await open(db);
       const migrated = await repos(store, 0x8400).profile.get();
+      // A database from before EP-015 gains the templates table (migration 5), empty.
+      assert((await repos(store, 0x8500).templates.list()).length === 0, 'templates table');
       assert(migrated !== null, 'profile kept');
       assert(ProfileSchema.safeParse(migrated).success, 'migrated profile is valid');
       assert(migrated.name === null && migrated.schemaVersion === 2, 'name added');
@@ -1131,6 +1135,48 @@ const CASES: [string, Case][] = [
           ),
         'VALIDATION_ERROR',
       );
+      await store.close();
+    },
+  ],
+  [
+    'templates: create, edit, mark used, delete; nothing posts; old databases gain the table',
+    async (open, db) => {
+      const store = await open(db);
+      const { templates, ledger, wallets } = repos(store, 0xa000);
+      const wallet = await wallets.create(newWallet('Cash', 10000));
+      const entriesBefore = (await ledger.load()).state.entries.length;
+      const input = {
+        title: ' Weekly groceries ',
+        type: 'expense' as const,
+        amountMinor: 25000,
+        walletId: wallet.id,
+        destinationWalletId: null,
+        destinationAmountMinor: null,
+        categoryId: null,
+        priority: 'essential' as const,
+        note: 'Market',
+        excludeFromBalance: false,
+        feeMinor: null,
+      };
+      const created = await templates.create(input);
+      assert(created.title === 'Weekly groceries' && created.useCount === 0, 'template fields');
+      const used = await templates.markUsed(created.id);
+      assert(used.useCount === 1 && used.lastUsedAt !== null && used.version === 1, 'mark used');
+      await rejectsWith(() => templates.update(created.id, input, 0), 'VERSION_CONFLICT');
+      const edited = await templates.update(created.id, { ...input, amountMinor: null }, 1);
+      assert(edited.amountMinor === null && edited.useCount === 1, 'edit keeps usage');
+      await rejectsWith(
+        () => templates.create({ ...input, type: 'transfer', categoryId: wallet.id }),
+        'VALIDATION_ERROR',
+      );
+      await rejectsWith(() => templates.create({ ...input, title: '  ' }), 'VALIDATION_ERROR');
+      assert((await templates.list()).length === 1, 'one template listed');
+      await templates.delete(created.id, 2);
+      assert(
+        (await templates.list()).length === 0 && (await templates.get(created.id)) === null,
+        'deleted',
+      );
+      assert((await ledger.load()).state.entries.length === entriesBefore, 'a template posted something');
       await store.close();
     },
   ],

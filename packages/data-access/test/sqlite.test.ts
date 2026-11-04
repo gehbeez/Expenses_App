@@ -18,13 +18,13 @@ describe('SQLite adapter on node:sqlite', () => {
       (name, records) => writeSqliteV1Records(nodeSqliteDriver(file(name)), records),
     );
     expect(results.filter((r) => !r.ok)).toEqual([]);
-    expect(results.length).toBe(28);
+    expect(results.length).toBe(29);
   });
 
   it('migrates to the latest schema once and records it in user_version', async () => {
     const driver = nodeSqliteDriver(file('migrate'));
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 0, to: 4 });
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 4, to: 4 });
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 0, to: 5 });
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 5, to: 5 });
     await driver.close();
   });
 
@@ -34,12 +34,12 @@ describe('SQLite adapter on node:sqlite', () => {
     await store.transaction((tx) => tx.setMeta('kept', 'yes'));
     await store.close();
 
-    const v5 = { version: 5, sql: 'ALTER TABLE wallets ADD COLUMN color TEXT;' };
-    const broken = { version: 6, sql: 'CREATE TABLE extra (x); SELECT no_such_function();' };
+    const v6 = { version: 6, sql: 'ALTER TABLE wallets ADD COLUMN color TEXT;' };
+    const broken = { version: 7, sql: 'CREATE TABLE extra (x); SELECT no_such_function();' };
     const driver = nodeSqliteDriver(path);
-    await expect(migrate(driver, [...SQLITE_MIGRATIONS, v5, broken])).rejects.toThrow();
+    await expect(migrate(driver, [...SQLITE_MIGRATIONS, v6, broken])).rejects.toThrow();
     const [row] = await driver.all<{ user_version: number }>('PRAGMA user_version');
-    expect(row?.user_version).toBe(5);
+    expect(row?.user_version).toBe(6);
     expect(await driver.all("SELECT name FROM sqlite_master WHERE name = 'extra'")).toEqual([]);
     expect(await driver.all("SELECT value FROM meta WHERE key = 'kept'")).toEqual([
       { value: 'yes' },

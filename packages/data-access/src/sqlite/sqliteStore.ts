@@ -31,6 +31,7 @@ const EXTRA_COLUMNS: { [N in TableName]: (r: TableRecords[N]) => Record<string, 
     occurred_local_date: r.occurredLocalDate,
   }),
   transfers: (r) => ({ occurred_at: r.occurredAt }),
+  templates: () => ({}),
 };
 
 function page<T>(rows: T[], limit: number, cursorOf: (row: T) => string): Page<T> {

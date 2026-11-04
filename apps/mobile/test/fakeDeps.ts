@@ -116,6 +116,14 @@ export function fakeDeps(initial: Partial<RegistryState> = {}) {
           reorder: unused,
           delete: unused,
         },
+        templates: {
+          list: unused,
+          get: unused,
+          create: unused,
+          update: unused,
+          markUsed: unused,
+          delete: unused,
+        },
         close: () => Promise.resolve(),
       });
     },

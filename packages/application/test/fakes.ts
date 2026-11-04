@@ -150,6 +150,14 @@ export class MemoryOpener implements ProfileOpener {
         reorder: unused,
         delete: unused,
       },
+      templates: {
+        list: unused,
+        get: unused,
+        create: unused,
+        update: unused,
+        markUsed: unused,
+        delete: unused,
+      },
       close: () => Promise.resolve(),
     });
   }

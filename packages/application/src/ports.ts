@@ -7,6 +7,7 @@ import type {
   LocalDate,
   Locale,
   Profile,
+  Template,
   Transaction,
   TransactionInput,
   Transfer,
@@ -174,6 +175,30 @@ export interface CategoryRepositoryPort {
   delete(id: Uuid, expectedVersion: number): Promise<void>;
 }
 
+export type TemplateInputPort = Omit<
+  Template,
+  | 'id'
+  | 'ownerId'
+  | 'createdAt'
+  | 'updatedAt'
+  | 'schemaVersion'
+  | 'version'
+  | 'deletedAt'
+  | 'deviceId'
+  | 'lastUsedAt'
+  | 'useCount'
+>;
+
+/** Transaction templates (EP-015): defaults only, never postings. */
+export interface TemplateRepositoryPort {
+  list(): Promise<Template[]>;
+  get(id: Uuid): Promise<Template | null>;
+  create(input: TemplateInputPort): Promise<Template>;
+  update(id: Uuid, input: TemplateInputPort, expectedVersion: number): Promise<Template>;
+  markUsed(id: Uuid): Promise<Template>;
+  delete(id: Uuid, expectedVersion: number): Promise<void>;
+}
+
 /** Repositories of one open profile database. */
 export interface ProfileSession {
   readonly profileId: Uuid;
@@ -181,6 +206,7 @@ export interface ProfileSession {
   readonly wallets: WalletRepositoryPort;
   readonly transactions: TransactionRepositoryPort;
   readonly categories: CategoryRepositoryPort;
+  readonly templates: TemplateRepositoryPort;
   close(): Promise<void>;
 }
 

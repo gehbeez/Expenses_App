@@ -1176,7 +1176,10 @@ const CASES: [string, Case][] = [
         (await templates.list()).length === 0 && (await templates.get(created.id)) === null,
         'deleted',
       );
-      assert((await ledger.load()).state.entries.length === entriesBefore, 'a template posted something');
+      assert(
+        (await ledger.load()).state.entries.length === entriesBefore,
+        'a template posted something',
+      );
       await store.close();
     },
   ],

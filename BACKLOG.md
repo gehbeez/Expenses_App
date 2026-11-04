@@ -41,7 +41,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Convenience
 
-- [ ] **EP-015** (P0, R1) S11 categories and S12-S13 transaction templates, with Save as template on S04, Add from template, duplicate, search, sort and type filter (DECISIONS.md, 2026-11-04), and the two-level category hierarchy (ADR-017). Dependencies: EP-010. **Done when:** Template prefill never posts without confirmation. **Status:** In progress.
+- [ ] **EP-015** (P0, R1) S11 categories and S12-S13 transaction templates, with Save as template on S04, Add from template, duplicate, search, sort and type filter (DECISIONS.md, 2026-11-04), and the two-level category hierarchy (ADR-017). Dependencies: EP-010. **Done when:** Template prefill never posts without confirmation. **Status:** In review (category hierarchy per ADR-017, S11, S12/S13 and S04 template actions on web and Android; template use posts only on Save, verified offline in Playwright on Chromium, Firefox and WebKit and in Maestro on the Android emulator in airplane mode; screenshots in docs/ep-015; iOS not tested).
 
 ## Contacts
 

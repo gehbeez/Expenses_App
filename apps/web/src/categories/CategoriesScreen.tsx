@@ -16,7 +16,12 @@ import {
   type CategoryProblem,
 } from '@expense-planner/application';
 import type { Category, CategoryKind } from '@expense-planner/contracts';
-import { CATEGORY_COLORS, CATEGORY_ICONS, type MessageKey } from '@expense-planner/ui';
+import {
+  CATEGORY_COLORS,
+  CATEGORY_ICONS,
+  categoryIconOf,
+  type MessageKey,
+} from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
@@ -266,7 +271,7 @@ function CategoryRow({
         {category.color && (
           <span className="category-swatch" style={{ background: category.color }} aria-hidden />
         )}
-        {category.icon && <span aria-hidden>{category.icon}</span>}
+        {categoryIconOf(category.icon) && <span aria-hidden>{category.icon}</span>}
         <span>{name}</span>
         {archived && <span className="badge">{t('cat.archived')}</span>}
       </span>

@@ -17,6 +17,7 @@ import type { Category, CategoryKind } from '@expense-planner/contracts';
 import {
   CATEGORY_COLORS,
   CATEGORY_ICONS,
+  categoryIconOf,
   RADIUS,
   SPACE,
   TYPE,
@@ -98,7 +99,7 @@ export function CategoriesScreen() {
       >
         <View style={styles.inline}>
           <Text style={[styles.name, { color: archived ? colors.textMuted : colors.text }]}>
-            {category.icon ? `${category.icon} ` : ''}
+            {categoryIconOf(category.icon) ? `${category.icon} ` : ''}
             {name}
             {archived ? ` · ${t('cat.archived')}` : ''}
           </Text>
@@ -202,35 +203,40 @@ export function CategoriesScreen() {
   };
 
   return (
-    <Screen title={t('screen.S11')} testID="screen-S11">
-      <View style={styles.actions}>
-        {(['expense', 'income'] as const).map((k) => (
+    // A new key when the form opens or closes starts the screen at the top.
+    <Screen key={editing ? 'editing' : 'list'} title={t('screen.S11')} testID="screen-S11">
+      {editing === null && (
+        <View style={styles.actions}>
+          {(['expense', 'income'] as const).map((k) => (
+            <Button
+              key={k}
+              kind={kind === k ? 'primary' : 'secondary'}
+              label={t(`cat.kind.${k}`)}
+              testID={`category-kind-${k}`}
+              onPress={() => {
+                setKind(k);
+                setEditing(null);
+              }}
+            />
+          ))}
           <Button
-            key={k}
-            kind={kind === k ? 'primary' : 'secondary'}
-            label={t(`cat.kind.${k}`)}
-            testID={`category-kind-${k}`}
+            label={t('cat.addMain')}
+            testID="category-add"
             onPress={() => {
-              setKind(k);
-              setEditing(null);
+              setProblem(null);
+              setEditing({ mode: 'create', parentId: null });
             }}
           />
-        ))}
-        <Button
-          label={t('cat.addMain')}
-          testID="category-add"
-          onPress={() => {
-            setProblem(null);
-            setEditing({ mode: 'create', parentId: null });
-          }}
+        </View>
+      )}
+      {editing === null && (
+        <Field
+          label={t('cat.search')}
+          value={query}
+          onChangeText={setQuery}
+          testID="category-search"
         />
-      </View>
-      <Field
-        label={t('cat.search')}
-        value={query}
-        onChangeText={setQuery}
-        testID="category-search"
-      />
+      )}
       {problem !== null && editing === null && (
         <Text accessibilityRole="alert" style={{ color: colors.expense }}>
           {problemText(problem)}
@@ -262,7 +268,8 @@ export function CategoriesScreen() {
           }
         />
       )}
-      {overview.isPending ? (
+      {/* While the form is open it stands alone, so it is never off screen above a long list. */}
+      {editing ? null : overview.isPending ? (
         <Text style={{ color: colors.textMuted }}>{t('common.loading')}</Text>
       ) : groups.length === 0 ? (
         <Text style={{ color: colors.textMuted }}>{t('cat.noResults')}</Text>

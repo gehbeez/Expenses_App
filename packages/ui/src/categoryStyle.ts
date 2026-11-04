@@ -45,3 +45,11 @@ export function categoryStyleLabel(value: string | null): MessageKey | null {
     null
   );
 }
+
+/**
+ * The icon to show for a category: one of CATEGORY_ICONS, else nothing. Built-in categories
+ * store an icon *name* (EP-007, for a later icon set), which is never shown as text.
+ */
+export function categoryIconOf(icon: string | null): string | null {
+  return CATEGORY_ICONS.some((choice) => choice.value === icon) ? icon : null;
+}

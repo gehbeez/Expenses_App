@@ -70,5 +70,9 @@ describe('category icon and color choices (EP-015)', () => {
     }
     expect(categoryStyleLabel('#1565C0')).toBe('color.blue');
     expect(categoryStyleLabel('unknown')).toBeNull();
+    const { categoryIconOf } = await import('../src/index.ts');
+    expect(categoryIconOf('☕')).toBe('☕');
+    expect(categoryIconOf('basket')).toBeNull(); // built-in icon name, not shown as text
+    expect(categoryIconOf(null)).toBeNull();
   });
 });

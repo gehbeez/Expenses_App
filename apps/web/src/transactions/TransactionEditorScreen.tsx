@@ -75,6 +75,12 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
   const rate = previewTransferRate(editor, form);
   const amountPreview = wallet ? parsePositiveAmount(form.amount, wallet.currency) : null;
   const categories = form.type === 'transfer' ? [] : editor.categories[form.type];
+  // ADR-017: pick a main category, then optionally one of its subcategories. The form keeps
+  // one category id; changing the main category drops a subcategory of another one.
+  const selected = categories.find((o) => o.category.id === form.categoryId);
+  const mainId = selected?.mainId ?? '';
+  const mains = categories.filter((o) => o.mainId === o.category.id);
+  const subs = categories.filter((o) => o.mainId === mainId && o.mainId !== o.category.id);
   const error = (field: TxProblem) =>
     problem === field ? (
       <p className="field-error" role="alert" id={`error-${field}`}>
@@ -242,18 +248,39 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
             <select
               id="tx-category"
               className="input"
-              value={form.categoryId}
+              value={mainId}
               aria-invalid={problem === 'category'}
               onChange={(e) => set({ categoryId: e.target.value })}
             >
               <option value="">{t('tx.chooseCategory')}</option>
-              {categories.map((o) => (
+              {mains.map((o) => (
                 <option key={o.category.id} value={o.category.id}>
                   {o.name}
                 </option>
               ))}
             </select>
             {error('category')}
+          </div>
+        )}
+
+        {!isTransfer && subs.length > 0 && (
+          <div className="field">
+            <label className="label" htmlFor="tx-subcategory">
+              {t('tx.subcategory')}
+            </label>
+            <select
+              id="tx-subcategory"
+              className="input"
+              value={form.categoryId === mainId ? '' : form.categoryId}
+              onChange={(e) => set({ categoryId: e.target.value || mainId })}
+            >
+              <option value="">{t('tx.subcategory.none')}</option>
+              {subs.map((o) => (
+                <option key={o.category.id} value={o.category.id}>
+                  {o.name}
+                </option>
+              ))}
+            </select>
           </div>
         )}
 

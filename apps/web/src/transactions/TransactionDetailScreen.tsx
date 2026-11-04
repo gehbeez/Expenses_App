@@ -134,7 +134,7 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
           ) : (
             <>
               <Fact label={t('tx.wallet')}>{detail.wallet?.name ?? '—'}</Fact>
-              <Fact label={t('tx.category')}>{detail.category?.name ?? '—'}</Fact>
+              <Fact label={t('tx.category')}>{detail.category?.fullName ?? '—'}</Fact>
               {detail.transaction.priority && (
                 <Fact label={t('tx.priority')}>{t(`priority.${detail.transaction.priority}`)}</Fact>
               )}

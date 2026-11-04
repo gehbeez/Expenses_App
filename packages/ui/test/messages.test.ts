@@ -58,3 +58,17 @@ describe('translate', () => {
     expect(translate('en', 'placeholder.body')).toContain('{item}');
   });
 });
+
+describe('category icon and color choices (EP-015)', () => {
+  it('names every choice in both languages, with no duplicates', async () => {
+    const { CATEGORY_COLORS, CATEGORY_ICONS, categoryStyleLabel } = await import('../src/index.ts');
+    const values = [...CATEGORY_ICONS, ...CATEGORY_COLORS].map((c) => c.value);
+    expect(new Set(values).size).toBe(values.length);
+    for (const choice of [...CATEGORY_ICONS, ...CATEGORY_COLORS]) {
+      expect(translate('en', choice.labelKey)).not.toBe('');
+      expect(translate('ar', choice.labelKey)).not.toBe(translate('en', choice.labelKey));
+    }
+    expect(categoryStyleLabel('#1565C0')).toBe('color.blue');
+    expect(categoryStyleLabel('unknown')).toBeNull();
+  });
+});

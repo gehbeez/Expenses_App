@@ -363,7 +363,8 @@ const styles = StyleSheet.create({
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.md },
   tile: {
     flexGrow: 1,
-    flexBasis: '45%',
+    // Full width: large amounts with their label never overflow a narrow phone.
+    flexBasis: '100%',
     padding: SPACE.md,
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: RADIUS.md,

@@ -1,0 +1,31 @@
+# EP-012 in airplane mode: the Getting started checklist, then the dashboard after an
+# expense: closing balance = 500 - 10 = 490 SAR, expense tile opens filtered history.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '500'
+- assertVisible: 'Getting started'
+- assertVisible: '✓ Done'
+- takeScreenshot: docs/ep-012/android-checklist
+- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '10' } }
+- tapOn: 'Home'
+- assertVisible: 'Total income'
+- assertVisible: 'Closing balance'
+- assertVisible: '.*SAR.490\.00.*'
+- scrollUntilVisible:
+    element:
+      text: 'Spending by category'
+- assertVisible: 'Groceries'
+- takeScreenshot: docs/ep-012/android-dashboard
+- scrollUntilVisible:
+    element:
+      id: 'tile-expense'
+    direction: UP
+- tapOn:
+    id: 'tile-expense'
+- assertVisible:
+    id: 'screen-S03'
+- assertVisible: '.*SAR.10\.00.*'
+- setAirplaneMode: disabled

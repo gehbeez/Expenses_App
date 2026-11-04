@@ -1,0 +1,409 @@
+'use client';
+
+import {
+  statisticsView,
+  type StatisticsQuery,
+  type StatisticsRange,
+} from '@expense-planner/application';
+import {
+  EMPTY_HISTORY_FILTER,
+  type CurrencyCode,
+  type HistoryFilter,
+} from '@expense-planner/contracts';
+import type { MainCategoryTotal, TrendUnit } from '@expense-planner/domain';
+import { formatAmount, formatLocalDate, toIsolatedText } from '@expense-planner/ui';
+import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
+import { useState } from 'react';
+import { useServices } from '../app-state/AppProvider.tsx';
+import { AmountText } from '../components/AmountText.tsx';
+import { historyHref } from '../history/HistoryScreen.tsx';
+import { useLanguage } from '../language/LanguageProvider.tsx';
+
+const RANGES = ['thisMonth', 'last3Months', 'thisYear', 'custom'] as const;
+const UNITS: readonly TrendUnit[] = ['day', 'week', 'month'];
+
+/**
+ * S10 statistics (EP-014): one currency at a time; income and expense rankings by main
+ * category with subcategories, daily and monthly averages over the days with data, and a
+ * trend by day, week or month. Rows open S03 with the same filters.
+ */
+export function StatisticsScreen() {
+  const { deps, active } = useServices();
+  const { language, t } = useLanguage();
+  const [query, setQuery] = useState<StatisticsQuery>({
+    range: { kind: 'thisMonth' },
+    currency: null,
+    walletIds: [],
+    categoryIds: [],
+    unit: 'day',
+  });
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [dateError, setDateError] = useState(false);
+  const view = useQuery({
+    queryKey: ['dashboard', 'statistics', query],
+    queryFn: () => statisticsView(deps, active, query),
+    // Keep the previous result (and the open filter panel) while new filters load.
+    placeholderData: (previous) => previous,
+  });
+  const set = (changes: Partial<StatisticsQuery>) => setQuery((q) => ({ ...q, ...changes }));
+  const s = view.data?.stats ?? null;
+  const text = (amountMinor: number) =>
+    s ? toIsolatedText(formatAmount({ currency: s.currency, amountMinor }, language)) : '';
+  const link = (f: Partial<HistoryFilter>) =>
+    s
+      ? historyHref({
+          ...EMPTY_HISTORY_FILTER,
+          from: s.period.from,
+          to: s.period.to,
+          walletIds: query.walletIds,
+          categoryIds: query.categoryIds,
+          ...f,
+        })
+      : '/more/transactions/';
+
+  const ranking = (title: string, totals: MainCategoryTotal[], kind: 'income' | 'expense') => {
+    const top = Math.max(1, ...totals.map((c) => c.totalMinor));
+    const nameOf = (id: string) => view.data?.categoryNames[id] ?? '';
+    return (
+      <div className="card" data-testid={`ranking-${kind}`}>
+        <h2 className="card-title">{title}</h2>
+        {totals.length === 0 ? (
+          <p className="empty">{t('stats.none')}</p>
+        ) : (
+          <ol className="bars">
+            {totals.map((c) => (
+              <li key={c.categoryId} data-category={nameOf(c.categoryId)}>
+                <Link
+                  className="bar-row"
+                  href={link({ types: [kind], categoryIds: [c.categoryId] })}
+                >
+                  <span className="bar-label">{nameOf(c.categoryId)}</span>
+                  <span className="bar-value">{text(c.totalMinor)}</span>
+                  <span
+                    className={`bar ${kind === 'income' ? 'bar-income' : ''}`}
+                    aria-hidden
+                    style={{ inlineSize: `${Math.round((c.totalMinor / top) * 100)}%` }}
+                  />
+                </Link>
+                {c.subcategories.length > 0 && (
+                  <details className="bar-details">
+                    <summary>{t('cat.expand', { name: nameOf(c.categoryId) })}</summary>
+                    <ul className="bars">
+                      {c.directMinor > 0 && (
+                        <li className="bar-row">
+                          <span className="bar-label">
+                            {t('home.direct', { name: nameOf(c.categoryId) })}
+                          </span>
+                          <span className="bar-value">{text(c.directMinor)}</span>
+                        </li>
+                      )}
+                      {c.subcategories.map((sub) => (
+                        <li key={sub.categoryId}>
+                          <Link
+                            className="bar-row"
+                            href={link({ types: [kind], categoryIds: [sub.categoryId] })}
+                          >
+                            <span className="bar-label">{nameOf(sub.categoryId)}</span>
+                            <span className="bar-value">{text(sub.totalMinor)}</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    );
+  };
+
+  const bucketTop = s
+    ? Math.max(1, ...s.buckets.flatMap((b) => [b.incomeMinor, b.expenseMinor]))
+    : 1;
+
+  return (
+    <section className="screen" data-screen-id="S10" aria-labelledby="screen-title">
+      <h1 id="screen-title" className="screen-title">
+        {t('screen.S10')}
+      </h1>
+      <div className="field-row">
+        <div className="field">
+          <label className="label" htmlFor="stats-range">
+            {t('home.period')}
+          </label>
+          <select
+            id="stats-range"
+            className="input"
+            value={query.range.kind}
+            onChange={(e) => {
+              const kind = e.target.value as StatisticsRange['kind'];
+              if (kind === 'custom') {
+                setFrom(s?.period.from ?? '');
+                setTo(s?.period.to ?? '');
+                set({
+                  range: { kind, period: s?.period ?? { from: '2026-01-01', to: '2026-12-31' } },
+                });
+              } else set({ range: { kind } });
+            }}
+          >
+            {RANGES.map((r) => (
+              <option key={r} value={r}>
+                {t(`stats.range.${r}`)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label className="label" htmlFor="stats-unit">
+            {t('stats.unit')}
+          </label>
+          <select
+            id="stats-unit"
+            className="input"
+            value={query.unit}
+            onChange={(e) => set({ unit: e.target.value as TrendUnit })}
+          >
+            {UNITS.map((u) => (
+              <option key={u} value={u}>
+                {t(`stats.unit.${u}`)}
+              </option>
+            ))}
+          </select>
+        </div>
+        {view.data && view.data.currencies.length > 1 && (
+          <div className="field">
+            <label className="label" htmlFor="stats-currency">
+              {t('home.currency')}
+            </label>
+            <select
+              id="stats-currency"
+              className="input"
+              value={s?.currency ?? ''}
+              onChange={(e) => set({ currency: e.target.value as CurrencyCode })}
+            >
+              {view.data.currencies.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
+      {query.range.kind === 'custom' && (
+        <form
+          className="field-row"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!from || !to || from > to) {
+              setDateError(true);
+              return;
+            }
+            setDateError(false);
+            set({ range: { kind: 'custom', period: { from, to } } });
+          }}
+        >
+          <div className="field">
+            <label className="label" htmlFor="stats-from">
+              {t('filter.from')}
+            </label>
+            <input
+              id="stats-from"
+              className="input"
+              type="date"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label className="label" htmlFor="stats-to">
+              {t('filter.to')}
+            </label>
+            <input
+              id="stats-to"
+              className="input"
+              type="date"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <button type="submit" className="button-secondary">
+              {t('home.apply')}
+            </button>
+          </div>
+          {dateError && (
+            <p className="field-error" role="alert">
+              {t('home.error.dates')}
+            </p>
+          )}
+        </form>
+      )}
+      {view.data && (
+        <details className="card">
+          <summary>{t('txlist.filters')}</summary>
+          <fieldset className="field">
+            <legend className="label">{t('filter.wallets')}</legend>
+            <div className="check-grid">
+              {view.data.wallets.map((w) => (
+                <label key={w.id} className="check">
+                  <input
+                    type="checkbox"
+                    checked={query.walletIds.includes(w.id)}
+                    onChange={() =>
+                      set({
+                        walletIds: query.walletIds.includes(w.id)
+                          ? query.walletIds.filter((x) => x !== w.id)
+                          : [...query.walletIds, w.id],
+                      })
+                    }
+                  />
+                  <span>{w.name}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="field">
+            <legend className="label">{t('filter.categories')}</legend>
+            <div className="check-grid">
+              {view.data.categories.map((c) => (
+                <label key={c.id} className="check">
+                  <input
+                    type="checkbox"
+                    checked={query.categoryIds.includes(c.id)}
+                    onChange={() =>
+                      set({
+                        categoryIds: query.categoryIds.includes(c.id)
+                          ? query.categoryIds.filter((x) => x !== c.id)
+                          : [...query.categoryIds, c.id],
+                      })
+                    }
+                  />
+                  <span>{c.name}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </details>
+      )}
+
+      {view.isPending ? (
+        <p role="status">{t('common.loading')}</p>
+      ) : view.isError ? (
+        <p className="field-error" role="alert">
+          {t('error.generic')}
+        </p>
+      ) : s === null ? (
+        <p className="empty card">{t('stats.noWallets')}</p>
+      ) : (
+        <>
+          <p className="hint" data-testid="stats-period">
+            {formatLocalDate(s.period.from, language)} – {formatLocalDate(s.period.to, language)} ·{' '}
+            {t('stats.currencyNote', { currency: s.currency })}
+          </p>
+          <div className="tiles">
+            <Link
+              className="card tile"
+              data-testid="stats-income"
+              href={link({ types: ['income'] })}
+            >
+              <span className="label">{t('stats.income')}</span>
+              <span className="balance">
+                <AmountText
+                  money={{ currency: s.currency, amountMinor: s.incomeMinor }}
+                  kind="income"
+                />
+              </span>
+            </Link>
+            <Link
+              className="card tile"
+              data-testid="stats-expense"
+              href={link({ types: ['expense'] })}
+            >
+              <span className="label">{t('stats.expense')}</span>
+              <span className="balance">
+                <AmountText
+                  money={{ currency: s.currency, amountMinor: s.expenseMinor }}
+                  kind="expense"
+                />
+              </span>
+            </Link>
+            <div className="card tile" data-testid="stats-net">
+              <p className="label">{t('stats.net')}</p>
+              <p className="balance">
+                <AmountText money={{ currency: s.currency, amountMinor: s.netMinor }} />
+              </p>
+            </div>
+          </div>
+          <div className="card" data-testid="stats-averages">
+            {s.coverage && s.daily && s.monthly ? (
+              <>
+                <dl className="facts">
+                  <div className="fact">
+                    <dt className="hint">{t('stats.dailyAvg')}</dt>
+                    <dd data-testid="avg-daily">
+                      {t('stats.expense')}: {text(s.daily.expenseMinor)} · {t('stats.income')}:{' '}
+                      {text(s.daily.incomeMinor)}
+                    </dd>
+                  </div>
+                  <div className="fact">
+                    <dt className="hint">{t('stats.monthlyAvg')}</dt>
+                    <dd data-testid="avg-monthly">
+                      {t('stats.expense')}: {text(s.monthly.expenseMinor)} · {t('stats.income')}:{' '}
+                      {text(s.monthly.incomeMinor)}
+                    </dd>
+                  </div>
+                </dl>
+                <p className="hint">
+                  {t('stats.coverage', {
+                    from: formatLocalDate(s.coverage.from, language),
+                    to: formatLocalDate(s.coverage.to, language),
+                  })}
+                </p>
+              </>
+            ) : (
+              <p className="empty">{t('stats.noCoverage')}</p>
+            )}
+          </div>
+          {ranking(t('stats.expenseRanking'), s.expense, 'expense')}
+          {ranking(t('stats.incomeRanking'), s.income, 'income')}
+          {s.buckets.length > 0 && (
+            <div className="card" data-testid="stats-trend">
+              <h2 className="card-title">{t('home.trend')}</h2>
+              <ul className="bars trend">
+                {s.buckets.map((b) => (
+                  <li key={b.from} className="trend-row">
+                    <Link className="bar-label" href={link({ from: b.from, to: b.to })}>
+                      {t('home.bucket', {
+                        date:
+                          b.from === b.to
+                            ? formatLocalDate(b.from, language)
+                            : `${formatLocalDate(b.from, language)} – ${formatLocalDate(b.to, language)}`,
+                        income: text(b.incomeMinor),
+                        expense: text(b.expenseMinor),
+                      })}
+                    </Link>
+                    <span
+                      className="bar bar-income"
+                      aria-hidden
+                      style={{ inlineSize: `${Math.round((b.incomeMinor / bucketTop) * 100)}%` }}
+                    />
+                    <span
+                      className="bar bar-expense"
+                      aria-hidden
+                      style={{ inlineSize: `${Math.round((b.expenseMinor / bucketTop) * 100)}%` }}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

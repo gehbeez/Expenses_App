@@ -1,0 +1,210 @@
+import {
+  TemplateError,
+  openTemplateEditor,
+  saveTemplate,
+  type TemplateEditor,
+  type TemplateForm,
+  type TemplateProblem,
+} from '@expense-planner/application';
+import type { HistoryType, Priority } from '@expense-planner/contracts';
+import { SPACE } from '@expense-planner/ui';
+import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, Switch, Text, View } from 'react-native';
+import { useServices } from '../app-state/AppProvider.tsx';
+import { Button } from '../components/Button.tsx';
+import { ChoiceList } from '../components/ChoiceList.tsx';
+import { Field } from '../components/Field.tsx';
+import { Screen } from '../components/Screen.tsx';
+import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useTheme } from '../theme/useTheme.ts';
+
+const TYPES: readonly HistoryType[] = ['expense', 'income', 'transfer'];
+const PRIORITIES: readonly Priority[] = ['essential', 'normal', 'discretionary'];
+
+/** S13 template editor (EP-015), above the tabs: no id creates, an id edits. */
+export function TemplateEditorScreen({ id }: { id: string | null }) {
+  const { active } = useServices();
+  const { t } = useLanguage();
+  const colors = useTheme();
+  const editor = useQuery({
+    queryKey: ['templates', 'editor', id ?? 'new'],
+    queryFn: () => openTemplateEditor(active, id),
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+  if (editor.isPending) return <Screen title={t('common.loading')}>{null}</Screen>;
+  if (editor.isError) {
+    return (
+      <Screen title={t('screen.S13')} testID="screen-S13">
+        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
+          {t('tpl.error.notFound')}
+        </Text>
+      </Screen>
+    );
+  }
+  return <EditorForm editor={editor.data} />;
+}
+
+function EditorForm({ editor }: { editor: TemplateEditor }) {
+  const { deps, active } = useServices();
+  const { t } = useLanguage();
+  const colors = useTheme();
+  const router = useRouter();
+  const [form, setForm] = useState<TemplateForm>(editor.form);
+  const [problem, setProblem] = useState<TemplateProblem | 'generic' | null>(null);
+  const [busy, setBusy] = useState(false);
+  const set = (changes: Partial<TemplateForm>) => setForm((f) => ({ ...f, ...changes }));
+  const isTransfer = form.type === 'transfer';
+  const categories = form.type === 'transfer' ? [] : editor.categories[form.type];
+  const source = editor.wallets.find((w) => w.id === form.walletId);
+  const destination = editor.wallets.find((w) => w.id === form.destinationWalletId);
+  const crossCurrency =
+    isTransfer && source && destination && source.currency !== destination.currency;
+  const err = (field: TemplateProblem) => (problem === field ? t(`tpl.error.${field}`) : null);
+  const walletChoices = [
+    { value: '', label: t('tpl.noWallet') },
+    ...editor.wallets.map((w) => ({ value: w.id, label: w.name, detail: w.currency })),
+  ];
+
+  return (
+    <Screen title={editor.template ? t('screen.S13') : t('tpl.add')} testID="screen-S13">
+      <Text style={{ color: colors.textMuted }}>{t('tpl.hint')}</Text>
+      <Field
+        label={t('tpl.title')}
+        value={form.title}
+        onChangeText={(title) => set({ title })}
+        error={err('title')}
+        testID="tpl-title"
+      />
+      <ChoiceList
+        label={t('tx.type')}
+        choices={TYPES.map((type) => ({ value: type, label: t(`tx.type.${type}`) }))}
+        value={form.type}
+        onChange={(v) => {
+          const type = v as HistoryType;
+          set({ type, categoryId: '', priority: type === 'expense' ? form.priority : null });
+        }}
+        testID="tpl-type"
+      />
+      <ChoiceList
+        label={isTransfer ? t('tx.source') : t('tpl.wallet')}
+        choices={walletChoices}
+        value={form.walletId}
+        onChange={(walletId) => set({ walletId })}
+        error={err('wallet')}
+        testID="tpl-wallet"
+      />
+      <Field
+        label={t('tpl.amount')}
+        value={form.amount}
+        onChangeText={(amount) => set({ amount })}
+        keyboardType="decimal-pad"
+        ltr
+        error={err('amount')}
+        testID="tpl-amount"
+      />
+      {isTransfer && (
+        <ChoiceList
+          label={t('tpl.destination')}
+          choices={walletChoices}
+          value={form.destinationWalletId}
+          onChange={(destinationWalletId) => set({ destinationWalletId })}
+          error={err('destinationWallet')}
+          testID="tpl-destination"
+        />
+      )}
+      {crossCurrency && (
+        <Field
+          label={t('tx.received')}
+          value={form.destinationAmount}
+          onChangeText={(destinationAmount) => set({ destinationAmount })}
+          keyboardType="decimal-pad"
+          ltr
+          error={err('destinationAmount')}
+          testID="tpl-received"
+        />
+      )}
+      {!isTransfer && (
+        <ChoiceList
+          label={t('tpl.category')}
+          choices={[
+            { value: '', label: t('tpl.noCategory') },
+            ...categories.map((o) => ({ value: o.category.id, label: o.fullName })),
+          ]}
+          value={form.categoryId}
+          onChange={(categoryId) => set({ categoryId })}
+          testID="tpl-category"
+        />
+      )}
+      {form.type === 'expense' && (
+        <ChoiceList
+          label={t('tx.priority')}
+          choices={[
+            { value: '', label: t('priority.none') },
+            ...PRIORITIES.map((p) => ({ value: p, label: t(`priority.${p}`) })),
+          ]}
+          value={form.priority ?? ''}
+          onChange={(v) => set({ priority: (v || null) as Priority | null })}
+          testID="tpl-priority"
+        />
+      )}
+      {isTransfer && (
+        <Field
+          label={t('tx.fee')}
+          value={form.fee}
+          onChangeText={(fee) => set({ fee })}
+          keyboardType="decimal-pad"
+          ltr
+          error={err('fee')}
+          testID="tpl-fee"
+        />
+      )}
+      {!isTransfer && (
+        <View style={styles.switchRow}>
+          <Text style={{ color: colors.text, flex: 1 }}>{t('tx.exclude')}</Text>
+          <Switch
+            accessibilityLabel={t('tx.exclude')}
+            value={form.excludeFromBalance}
+            onValueChange={(excludeFromBalance) => set({ excludeFromBalance })}
+          />
+        </View>
+      )}
+      <Field
+        label={t('tx.note')}
+        value={form.note}
+        onChangeText={(note) => set({ note })}
+        multiline
+        error={err('note')}
+        testID="tpl-note"
+      />
+      {(problem === 'conflict' || problem === 'notFound' || problem === 'generic') && (
+        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
+          {problem === 'generic' ? t('error.generic') : t(`tpl.error.${problem}`)}
+        </Text>
+      )}
+      <View style={styles.actions}>
+        <Button
+          label={t('common.save')}
+          disabled={busy}
+          testID="tpl-save"
+          onPress={() => {
+            setBusy(true);
+            setProblem(null);
+            saveTemplate(deps, active, editor, form)
+              .then(() => router.back())
+              .catch((e: unknown) => setProblem(e instanceof TemplateError ? e.problem : 'generic'))
+              .finally(() => setBusy(false));
+          }}
+        />
+        <Button kind="secondary" label={t('common.cancel')} onPress={() => router.back()} />
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  switchRow: { flexDirection: 'row', alignItems: 'center', marginTop: SPACE.lg, gap: SPACE.md },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.lg },
+});

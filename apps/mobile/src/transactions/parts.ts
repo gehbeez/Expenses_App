@@ -37,6 +37,13 @@ export const detailRoute = (ref: EntryRef) => ({
 
 /** Router target of S04: the Add tab creates; app/entry edits or duplicates. */
 export function editorRoute(request: EditorRequest) {
+  if (request.action === 'create' && request.templateId) {
+    // A template opens S04 above the tabs (from S12 on the More stack); EP-015.
+    return {
+      pathname: '/entry' as const,
+      params: { action: 'template', id: request.templateId },
+    };
+  }
   if (request.action === 'create') {
     return {
       pathname: '/add' as const,
@@ -58,6 +65,7 @@ export function requestFromParams(params: Record<string, string | undefined>): E
   if ((action === 'edit' || action === 'duplicate') && id) {
     return { action, ref: { type: type === 'transfer' ? 'transfer' : 'transaction', id } };
   }
+  if (action === 'template' && id) return { action: 'create', templateId: id };
   return {
     action: 'create',
     ...(type === 'expense' || type === 'income' || type === 'transfer' ? { type } : {}),

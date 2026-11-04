@@ -4,6 +4,7 @@ import {
   directionOf,
   formatDateTime,
   formatDayHeading,
+  formatMonth,
   formatTime,
   formatLocalDate,
   intlLocaleOf,
@@ -87,5 +88,12 @@ describe('S03 day headings and times (EP-011)', () => {
     expect(formatDayHeading('2026-11-04', 'ar')).toMatch(/4/);
     expect(formatDayHeading('2026-11-04', 'ar')).not.toMatch(/[\u0660-\u0669]/);
     expect(formatTime('2026-11-03T21:30:00.000Z', 'Asia/Riyadh', 'ar')).toMatch(/12:30/);
+  });
+});
+
+describe('formatMonth (EP-013)', () => {
+  it('names the month with Western digits in both languages', () => {
+    expect(formatMonth('2026-11', 'en')).toBe('November 2026');
+    expect(formatMonth('2026-11', 'ar')).toMatch(/2026/);
   });
 });

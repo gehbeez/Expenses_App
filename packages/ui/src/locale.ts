@@ -99,3 +99,13 @@ export function formatTime(instant: string, timeZone: string, language: Language
     timeZone,
   }).format(new Date(instant));
 }
+
+/** A calendar month "YYYY-MM" as "November 2026" (Western digits in Arabic, ADR-011). */
+export function formatMonth(month: string, language: Language): string {
+  const [y, m] = month.split('-').map(Number) as [number, number];
+  return new Intl.DateTimeFormat(intlLocaleOf(language), {
+    year: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(y, m - 1, 1)));
+}

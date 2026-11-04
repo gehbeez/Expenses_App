@@ -1,0 +1,229 @@
+'use client';
+
+import {
+  BudgetError,
+  archiveBudget,
+  budgetMonth,
+  currentMonth,
+  shiftMonth,
+  unarchiveBudget,
+  type BudgetCard,
+} from '@expense-planner/application';
+import { EMPTY_HISTORY_FILTER } from '@expense-planner/contracts';
+import { formatAmount, formatMonth, toIsolatedText } from '@expense-planner/ui';
+import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
+import { useState } from 'react';
+import { useServices } from '../app-state/AppProvider.tsx';
+import { AmountText } from '../components/AmountText.tsx';
+import { historyHref } from '../history/HistoryScreen.tsx';
+import { useLanguage } from '../language/LanguageProvider.tsx';
+
+export const budgetEditorHref = (id?: string) => (id ? `/budget/edit/?id=${id}` : '/budget/edit/');
+
+/**
+ * S08 budget overview (EP-013, ADR-006): one calendar month at a time; each budget's limit,
+ * spent, remaining, a bar and a status in words. A card opens that month's expenses in its
+ * categories (S03). Budgets never change transactions.
+ */
+export function BudgetScreen() {
+  const { deps, active } = useServices();
+  const { language, t } = useLanguage();
+  const [month, setMonth] = useState(() => currentMonth(deps, active));
+  const [problem, setProblem] = useState<string | null>(null);
+  const view = useQuery({
+    queryKey: ['dashboard', 'budgets', month],
+    queryFn: () => budgetMonth(active, month),
+  });
+  const run = (work: () => Promise<unknown>) => {
+    setProblem(null);
+    work().catch((error: unknown) =>
+      setProblem(
+        error instanceof BudgetError ? t(`bud.error.${error.problem}`) : t('error.generic'),
+      ),
+    );
+  };
+  const text = (currency: Parameters<typeof formatAmount>[0]['currency'], amountMinor: number) =>
+    toIsolatedText(formatAmount({ currency, amountMinor }, language));
+
+  return (
+    <section className="screen" data-screen-id="S08" aria-labelledby="screen-title">
+      <div className="screen-header">
+        <h1 id="screen-title" className="screen-title">
+          {t('screen.S08')}
+        </h1>
+        <Link className="button-primary link-button" href={budgetEditorHref()}>
+          {t('bud.add')}
+        </Link>
+      </div>
+      <div className="month-nav">
+        <button
+          type="button"
+          className="button-secondary"
+          aria-label={t('bud.prevMonth')}
+          onClick={() => setMonth(shiftMonth(month, -1))}
+        >
+          ‹
+        </button>
+        <h2 className="section-title" aria-live="polite" data-testid="month">
+          {formatMonth(month, language)}
+        </h2>
+        <button
+          type="button"
+          className="button-secondary"
+          aria-label={t('bud.nextMonth')}
+          onClick={() => setMonth(shiftMonth(month, 1))}
+        >
+          ›
+        </button>
+      </div>
+      <p className="hint">{t('bud.monthly')}</p>
+      {problem && (
+        <p className="field-error" role="alert">
+          {problem}
+        </p>
+      )}
+
+      {view.isPending ? (
+        <p role="status">{t('common.loading')}</p>
+      ) : view.isError ? (
+        <p className="field-error" role="alert">
+          {t('error.generic')}
+        </p>
+      ) : view.data.cards.length === 0 ? (
+        <div className="card" data-testid="budgets-empty">
+          <p className="empty">{t('bud.empty')}</p>
+          <Link className="button-primary link-button" href={budgetEditorHref()}>
+            {t('bud.add')}
+          </Link>
+        </div>
+      ) : (
+        <>
+          {view.data.totals.map((total) => (
+            <p key={total.currency} className="hint" data-testid="budget-totals">
+              {t('bud.totals', {
+                budgeted: text(total.currency, total.budgetedMinor),
+                spent: text(total.currency, total.spentMinor),
+              })}
+            </p>
+          ))}
+          <ul className="history" data-testid="budgets">
+            {view.data.cards.map((card) => (
+              <BudgetItem
+                key={card.budget.id}
+                card={card}
+                period={view.data.period}
+                onArchive={() => run(() => archiveBudget(deps, active, card.budget))}
+              />
+            ))}
+          </ul>
+        </>
+      )}
+
+      {view.data && view.data.archived.length > 0 && (
+        <details className="card">
+          <summary>{t('bud.archivedTitle')}</summary>
+          <ul className="history">
+            {view.data.archived.map((b) => (
+              <li key={b.id} className="history-item">
+                <span className="history-label">{b.name}</span>
+                <button
+                  type="button"
+                  className="button-secondary"
+                  onClick={() => run(() => unarchiveBudget(deps, active, b))}
+                >
+                  {t('bud.restore')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
+  );
+}
+
+function BudgetItem({
+  card,
+  period,
+  onArchive,
+}: {
+  card: BudgetCard;
+  period: { from: string; to: string };
+  onArchive: () => void;
+}) {
+  const { t } = useLanguage();
+  const { budget } = card;
+  const money = (amountMinor: number) => ({ currency: budget.currency, amountMinor });
+  const percent = Math.floor(card.utilizationBp / 100);
+  const over = card.remainingMinor < 0;
+  return (
+    <li
+      className="history-item budget-card"
+      data-testid="budget-card"
+      data-budget={budget.name}
+      data-status={card.status}
+    >
+      <Link
+        className="history-label"
+        href={historyHref({
+          ...EMPTY_HISTORY_FILTER,
+          from: period.from,
+          to: period.to,
+          types: ['expense'],
+          categoryIds: budget.categoryIds,
+        })}
+      >
+        {budget.name}
+      </Link>
+      <span className={`badge budget-${card.status}`}>{t(`bud.status.${card.status}`)}</span>
+      <span className="hint budget-categories">{card.categoryNames.join(' · ')}</span>
+      <div
+        className="meter"
+        role="meter"
+        aria-label={budget.name}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.min(percent, 100)}
+        aria-valuetext={t('bud.used', { percent: String(percent) })}
+      >
+        <span
+          className={`meter-fill budget-${card.status}`}
+          style={{ inlineSize: `${Math.min(percent, 100)}%` }}
+        />
+      </div>
+      <span className="hint" data-testid="budget-used">
+        {t('bud.used', { percent: String(percent) })}
+      </span>
+      <dl className="facts budget-facts">
+        <div className="fact">
+          <dt className="hint">{t('bud.limit')}</dt>
+          <dd>
+            <AmountText money={money(budget.limitMinor)} />
+          </dd>
+        </div>
+        <div className="fact">
+          <dt className="hint">{t('bud.spent')}</dt>
+          <dd data-testid="budget-spent">
+            <AmountText money={money(card.spentMinor)} />
+          </dd>
+        </div>
+        <div className="fact">
+          <dt className="hint">{over ? t('bud.over') : t('bud.remaining')}</dt>
+          <dd>
+            <AmountText money={money(Math.abs(card.remainingMinor))} />
+          </dd>
+        </div>
+      </dl>
+      {card.nested && <span className="hint budget-categories">{t('bud.nested')}</span>}
+      <div className="actions actions-start budget-actions">
+        <Link className="button-secondary link-button" href={budgetEditorHref(budget.id)}>
+          {t('bud.edit')}
+        </Link>
+        <button type="button" className="button-secondary" onClick={onArchive}>
+          {t('bud.archive')}
+        </button>
+      </div>
+    </li>
+  );
+}

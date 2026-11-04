@@ -76,6 +76,13 @@ All eight accepted as written in docs/adr/: ADR-001, ADR-002, ADR-003, ADR-004, 
 - Wallets are reordered with Move up / Move down buttons (accessible, no drag library).
 - Negative balances follow ADR-002: always allowed, with a visible warning; no per-wallet setting.
 
+## EP-010 decisions (product owner, 2026-11-04)
+- Deleting a transaction voids it (ADR-002: REVERSAL entries, the record stays as voided) after a confirmation dialog. No undo in R1.
+- Mobile date and time use `@react-native-community/datetimepicker` (approved new dependency); web uses the browser's `datetime-local` input.
+- Category is required for income and expenses and must match the type.
+- Transfers between wallets in different currencies: the user enters the amount leaving the source wallet and the amount arriving in the destination wallet; both are authoritative (ADR-001). The rate is derived as destination / source in major units, rounded half away from zero to 6 decimal places, stored with the transfer and only displayed. This moves the cross-currency transfer form from EP-030 into EP-010; EP-030 keeps the manual rate table, entering a rate instead of a destination amount (AT-07), and combined estimates.
+- The optional transfer fee (ADR-003) ships with EP-010: a linked expense in "Fees & charges" from the source wallet, in the source currency.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008).
 - Refund workflow UI details, write-off reporting flag, Hijri date display.

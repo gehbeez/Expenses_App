@@ -1,0 +1,246 @@
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { expect, onboard, test } from './fixtures.ts';
+
+// EP-010: S04 transaction editor and S05 detail. Done-when: AT-01 and AT-02 pass offline.
+// The page is loaded online first (offline loading needs EP-031); everything after that runs
+// with the network off. Moves use in-app links (WebKit here drops storage between loads).
+
+const NBSP = ' ';
+
+async function tab(page: Page, id: 'home' | 'add' | 'wallets' | 'more') {
+  await page.locator(`[data-tab="${id}"]`).click();
+}
+
+async function openWallet(page: Page, name: string) {
+  await tab(page, 'wallets');
+  await page.locator(`.wallet-row[data-wallet="${name}"]`).getByRole('link').click();
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+}
+
+async function addWallet(page: Page, name: string, opening: string, currency = 'SAR') {
+  await tab(page, 'wallets');
+  await page.getByRole('link', { name: 'Add wallet' }).click();
+  await page.getByLabel('Name').fill(name);
+  await page.getByLabel('Currency').selectOption(currency);
+  await page.getByLabel('Opening balance').fill(opening);
+  await page.getByRole('button', { name: 'Create wallet' }).click();
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+}
+
+async function addExpense(page: Page, amount: string, category = 'Groceries') {
+  await tab(page, 'add');
+  await expect(page.locator('[data-screen-id="S04"]')).toBeVisible();
+  await page.getByLabel('Amount').fill(amount);
+  await page.getByLabel('Category').selectOption({ label: category });
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
+}
+
+const balance = (page: Page) => page.getByTestId('balance');
+
+test('AT-01: a 50 SAR expense offline leaves 150 SAR and exactly one transaction', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  await onboard(page, { opening: '200' });
+  await tab(page, 'add');
+  await expect(page.locator('[data-screen-id="S04"]')).toBeVisible();
+  await tab(page, 'wallets');
+  await context.setOffline(true);
+
+  await addExpense(page, '50');
+  await expect(page.getByTestId('detail-amount')).toHaveText(`ExpenseSAR${NBSP}50.00`);
+  await openWallet(page, 'Cash');
+  await expect(balance(page)).toHaveText(`SAR${NBSP}150.00`);
+  await expect(page.getByTestId('history').locator('.history-item')).toHaveCount(2);
+
+  if (browserName !== 'webkit') {
+    // "Force-close and reopen": reload the app (online, as offline loading is EP-031).
+    await context.setOffline(false);
+    await page.reload();
+    await expect(balance(page)).toHaveText(`SAR${NBSP}150.00`);
+    await expect(page.getByTestId('history').locator('.history-item')).toHaveCount(2);
+  }
+});
+
+test('AT-02: a 40 SAR transfer offline moves money without income or expense', async ({
+  page,
+  context,
+}) => {
+  await onboard(page, { opening: '100' });
+  await addWallet(page, 'Bank', '0');
+  await context.setOffline(true);
+  await page.getByRole('link', { name: 'Transfer' }).click();
+  await expect(page.getByRole('radio', { name: 'Transfer' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await page.getByLabel('Amount').fill('40');
+  await page.getByLabel('From wallet').selectOption({ label: 'Bank (SAR)' });
+  await page.getByLabel('To wallet').selectOption({ label: 'Cash (SAR)' });
+  await page.getByLabel('From wallet').selectOption({ label: 'Cash (SAR)' });
+  await page.getByLabel('To wallet').selectOption({ label: 'Bank (SAR)' });
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Transfer' })).toBeVisible();
+
+  await openWallet(page, 'Cash');
+  await expect(balance(page)).toHaveText(`SAR${NBSP}60.00`);
+  await expect(page.getByTestId('history').locator('.history-label').first()).toHaveText(
+    'Transfer',
+  );
+  await openWallet(page, 'Bank');
+  await expect(balance(page)).toHaveText(`SAR${NBSP}40.00`);
+});
+
+test('records a fee and a transfer between currencies with its rate', async ({ page }) => {
+  await onboard(page, { opening: '100' });
+  await addWallet(page, 'Travel', '0', 'USD');
+  await openWallet(page, 'Cash');
+  await page.getByRole('link', { name: 'Transfer' }).click();
+  await page.getByLabel('Amount').fill('37.5');
+  await page.getByLabel('To wallet').selectOption({ label: 'Travel (USD)' });
+  await page.getByLabel('Amount received').fill('10');
+  await expect(page.getByTestId('rate')).toHaveText('Rate: 1 SAR = 0.266667 USD');
+  await page.getByLabel('Fee (optional)').fill('2');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByTestId('rate')).toHaveText('Rate: 1 SAR = 0.266667 USD');
+  await openWallet(page, 'Cash');
+  await expect(balance(page)).toHaveText(`SAR${NBSP}60.50`);
+  await openWallet(page, 'Travel');
+  await expect(balance(page)).toHaveText(`$10.00`);
+});
+
+test('edits, duplicates with today’s date, and deletes (voids) an entry', async ({ page }) => {
+  await onboard(page, { opening: '200' });
+  await tab(page, 'add');
+  await page.getByLabel('Amount').fill('20');
+  await page.getByLabel('Category').selectOption({ label: 'Groceries' });
+  await page.getByLabel('Date and time').fill('2026-01-15T08:00');
+  await page.getByLabel('Priority (optional)').selectOption('essential');
+  await page.getByLabel('Note (optional)').fill('market');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Essential')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Edit' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit entry' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Transfer' })).toBeDisabled();
+  await page.getByLabel('Amount').fill('25');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Edited', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('detail-amount')).toContainText(`SAR${NBSP}25.00`);
+
+  await page.getByRole('link', { name: 'Duplicate' }).click();
+  await expect(page.getByLabel('Note (optional)')).toHaveValue('market');
+  await expect(page.getByLabel('Date and time')).not.toHaveValue('2026-01-15T08:00');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByRole('alertdialog')).toContainText('The wallet balance is restored');
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByText('Deleted', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Edit' })).toHaveCount(0);
+
+  await openWallet(page, 'Cash');
+  await expect(balance(page)).toHaveText(`SAR${NBSP}175.00`);
+});
+
+test('shows the exclusion hint and explains invalid input', async ({ page }) => {
+  await onboard(page, { opening: '200' });
+  await tab(page, 'add');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('.field-error')).toHaveText(
+    'Enter an amount above zero, with up to 2 decimal places.',
+  );
+  await page.getByLabel('Amount').fill('5');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('.field-error')).toHaveText('Choose a category.');
+  await page.getByLabel('Category').selectOption({ label: 'Groceries' });
+  await page.getByLabel('Exclude from balance').check();
+  await expect(page.getByTestId('exclude-hint')).toHaveText(
+    'The wallet balance does not change. This entry still counts in budgets and reports.',
+  );
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Excluded from balance')).toBeVisible();
+  await openWallet(page, 'Cash');
+  await expect(balance(page)).toHaveText(`SAR${NBSP}200.00`);
+});
+
+test('OFFLINE-CHAOS-1 offline part: 5 expenses, 2 edits, 1 delete', async ({ page, context }) => {
+  await onboard(page, { opening: '1000' });
+  await tab(page, 'add');
+  await expect(page.locator('[data-screen-id="S04"]')).toBeVisible();
+  await context.setOffline(true);
+  for (const amount of ['10', '20', '30', '40', '50']) await addExpense(page, amount);
+
+  await openWallet(page, 'Cash');
+  const rows = page.getByTestId('history').locator('.history-item');
+  await expect(rows).toHaveCount(6);
+  // Newest first: 50, 40, 30, 20, 10, opening.
+  for (const [row, amount] of [
+    [4, '15'],
+    [3, '25'],
+  ] as const) {
+    await openWallet(page, 'Cash');
+    await rows.nth(row).getByRole('link').click();
+    await page.getByRole('link', { name: 'Edit' }).click();
+    await page.getByLabel('Amount').fill(amount);
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Edited', { exact: true })).toBeVisible();
+  }
+  await openWallet(page, 'Cash');
+  await rows.first().getByRole('link').click();
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByText('Deleted', { exact: true })).toBeVisible();
+
+  await openWallet(page, 'Cash');
+  // Wait for the refreshed history (change events refetch it) before counting.
+  await expect(balance(page)).toHaveText(`SAR${NBSP}890.00`);
+  await expect(rows).toHaveCount(11);
+  const kinds = await page
+    .getByTestId('history')
+    .locator('.history-item')
+    .evaluateAll((items) => items.map((i) => i.getAttribute('data-kind')));
+  const count = (kind: string) => kinds.filter((k) => k === kind).length;
+  expect([count('opening'), count('posting'), count('reversal')]).toEqual([1, 7, 3]);
+  await expect(rows.first()).toContainText(`Balance after: SAR${NBSP}890.00`);
+});
+
+test('S04 and S05 in Arabic: right to left, Western digits', async ({ page }) => {
+  await onboard(page, { language: 'ar', opening: '200' });
+  await tab(page, 'add');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('معاملة جديدة');
+  await page.getByLabel('المبلغ').fill('87.25');
+  await page.getByLabel('الفئة').selectOption({ label: 'البقالة' });
+  await page.getByRole('button', { name: 'حفظ' }).click();
+  await expect(page.getByTestId('detail-amount')).toContainText(`87.25${NBSP}ر.س.`);
+  await expect(page.locator('main')).not.toContainText(/[٠-٩]/);
+});
+
+for (const language of ['en', 'ar'] as const) {
+  test(`has no axe violations on S04 and S05 (${language})`, async ({ page }) => {
+    await onboard(page, { language, opening: '200' });
+    const check = async (where: string) => {
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+      expect(
+        results.violations,
+        `${where}: ${JSON.stringify(results.violations, null, 1)}`,
+      ).toEqual([]);
+    };
+    await tab(page, 'add');
+    await expect(page.locator('[data-screen-id="S04"]')).toBeVisible();
+    await check('S04 expense');
+    await page.locator('#tx-amount').fill('5');
+    await page.locator('#tx-category').selectOption({ index: 1 });
+    await page.locator('input[type="checkbox"]').check();
+    await check('S04 with hint');
+    await page.locator('button[type="submit"]').click();
+    await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
+    await check('S05');
+  });
+}

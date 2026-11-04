@@ -78,3 +78,24 @@ export function formatDateTime(instant: string, timeZone: string, language: Lang
     timeZone,
   }).format(new Date(instant));
 }
+
+/** S03 day heading with the weekday, e.g. "Wed, Nov 4, 2026" (Western digits in Arabic). */
+export function formatDayHeading(localDate: string, language: Language): string {
+  const [y, m, d] = localDate.split('-').map(Number) as [number, number, number];
+  return new Intl.DateTimeFormat(intlLocaleOf(language), {
+    weekday: 'short',
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(y, m - 1, d)));
+}
+
+/** Time of an instant in its recorded zone (ADR-005), e.g. "12:30 AM". */
+export function formatTime(instant: string, timeZone: string, language: Language): string {
+  return new Intl.DateTimeFormat(intlLocaleOf(language), {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone,
+  }).format(new Date(instant));
+}

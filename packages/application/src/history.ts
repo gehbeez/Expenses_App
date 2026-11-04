@@ -4,7 +4,7 @@ import {
   HistoryFilterSchema,
   currencyInfo,
   isEmptyHistoryFilter,
-  type Category,
+  type CategoryKind,
   type HistoryFilter,
   type LocalDate,
   type Uuid,
@@ -17,12 +17,13 @@ import {
   historyIdOf,
   historyTimeOf,
   matchesHistoryFilter,
+  type CurrencyFlow,
   type FilterContext,
-  type HistoryDay,
   type HistoryRecord,
 } from '@expense-planner/domain';
 import type { OpenProfile } from './onboarding.ts';
 import type { OccurredRangePort, PagePort } from './ports.ts';
+import { categoryName, type EntryRef } from './transactions.ts';
 
 export const HISTORY_PAGE_SIZE = 50;
 const CHUNK = 100;
@@ -32,12 +33,28 @@ const AFTER_MS = 12 * 3_600_000;
 
 export interface HistoryPage {
   items: HistoryRecord[];
+  rows: HistoryRow[];
   /** Pass to the next call; null when nothing older matches. */
   next: string | null;
 }
 
-/** Shows a category as the user sees it (seed label or the user's name for it). */
-export type CategoryLabel = (category: Category) => string;
+/** A history row with the names S03 shows; `ref` opens S05. */
+export interface HistoryRow {
+  record: HistoryRecord;
+  ref: EntryRef;
+  /** The wallet, or a transfer's source wallet. */
+  walletName: string;
+  destinationName: string | null;
+  categoryName: string | null;
+  /** The fee expense of a transfer (ADR-003). */
+  isFee: boolean;
+}
+
+export interface HistoryDayView {
+  date: LocalDate;
+  rows: HistoryRow[];
+  totals: CurrencyFlow[];
+}
 
 /** UTC bounds that surely contain every record of the local date range (ADR-005). */
 export function utcBoundsOf(
@@ -92,9 +109,8 @@ class Stream {
  * Read-only: filtering never writes (S19 acceptance).
  */
 export async function transactionHistory(
-  { session }: OpenProfile,
+  { session, profile }: OpenProfile,
   filter: HistoryFilter,
-  labelOf: CategoryLabel,
   after: string | null = null,
   pageSize = HISTORY_PAGE_SIZE,
 ): Promise<HistoryPage> {
@@ -105,9 +121,42 @@ export async function transactionHistory(
     exponentOf: (currency) => currencyInfo(currency).exponent,
     categoryLabel: (id) => {
       const category = categories.get(id);
-      return category ? labelOf(category) : null;
+      return category ? categoryName(category, profile.locale) : null;
     },
   };
+  const walletNames = new Map(
+    [
+      ...(await session.wallets.list({ includeArchived: true })),
+      ...(await session.wallets.listDeleted()),
+    ].map((w) => [w.id, w.name]),
+  );
+  const rowOf = (record: HistoryRecord): HistoryRow => {
+    if (record.type === 'transfer') {
+      const t = record.transfer;
+      return {
+        record,
+        ref: { type: 'transfer', id: t.id },
+        walletName: walletNames.get(t.sourceWalletId) ?? '',
+        destinationName: walletNames.get(t.destinationWalletId) ?? '',
+        categoryName: null,
+        isFee: false,
+      };
+    }
+    const t = record.transaction;
+    return {
+      record,
+      ref: { type: 'transaction', id: t.id },
+      walletName: walletNames.get(t.walletId) ?? '',
+      destinationName: null,
+      categoryName: t.categoryId === null ? null : ctx.categoryLabel(t.categoryId),
+      isFee: t.transferId !== null,
+    };
+  };
+  const done = (items: HistoryRecord[], next: string | null): HistoryPage => ({
+    items,
+    rows: items.map(rowOf),
+    next,
+  });
   const range = utcBoundsOf(filter.from, filter.to);
   const repo = session.transactions;
   const wantTransfers = filter.types.length === 0 || filter.types.includes('transfer');
@@ -154,7 +203,7 @@ export async function transactionHistory(
         newest = { stream, item };
       }
     }
-    if (newest === null) return { items, next: null };
+    if (newest === null) return done(items, null);
     if (!matchesHistoryFilter(newest.item, filter, ctx)) {
       newest.stream.take();
       continue;
@@ -163,7 +212,7 @@ export async function transactionHistory(
     // Full page: stop before the first match of an older day; it starts the next page.
     if (items.length >= pageSize && date !== lastDate) {
       const last = items.at(-1);
-      return { items, next: last ? cursorOf(last) : null };
+      return done(items, last ? cursorOf(last) : null);
     }
     newest.stream.take();
     items.push(newest.item);
@@ -172,19 +221,43 @@ export async function transactionHistory(
 }
 
 /** Day groups over all loaded pages, with S03 daily income and expense totals. */
-export function historyDays(pages: readonly HistoryPage[]): HistoryDay[] {
+export function historyDays(pages: readonly HistoryPage[]): HistoryDayView[] {
+  const rows = new Map(pages.flatMap((p) => p.rows).map((r) => [r.ref.id, r]));
   return groupByDay(
     pages.flatMap((p) => p.items),
     DEFAULT_REPORTING,
-  );
+  ).map((day) => ({
+    date: day.date,
+    totals: day.totals,
+    rows: day.items.map((item) => rows.get(historyIdOf(item)) as HistoryRow),
+  }));
 }
 
-/** The record's id for keys and its S05 route parameters. */
-export function historyRouteOf(item: HistoryRecord): {
-  type: 'transaction' | 'transfer';
+export interface FilterOption {
   id: Uuid;
-} {
-  return { type: item.type, id: historyIdOf(item) };
+  name: string;
+}
+
+export interface HistoryFilterOptions {
+  wallets: FilterOption[];
+  categories: Record<CategoryKind, FilterOption[]>;
+}
+
+/** S19 choices: wallets (archived included) and categories in list order. */
+export async function historyFilterOptions({
+  session,
+  profile,
+}: OpenProfile): Promise<HistoryFilterOptions> {
+  const wallets = await session.wallets.list({ includeArchived: true });
+  const categories = await session.categories.list({ includeArchived: true });
+  const of = (kind: CategoryKind) =>
+    categories
+      .filter((c) => c.kind === kind)
+      .map((c) => ({ id: c.id, name: categoryName(c, profile.locale) }));
+  return {
+    wallets: wallets.map((w) => ({ id: w.id, name: w.name })),
+    categories: { expense: of('expense'), income: of('income') },
+  };
 }
 
 // Filters in links (web query string, mobile route params), so a filtered S03 can be

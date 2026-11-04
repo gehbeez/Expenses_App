@@ -6,13 +6,18 @@ const slugOf = (path: string) => path.slice('/more/'.length);
 
 export const dynamicParams = false;
 
+/** Screens with their own route are left out (S03: more/transactions, EP-011). */
+const OWN_ROUTES = new Set(['transactions']);
+
 export function generateStaticParams() {
-  return MORE_ITEMS.map((item) => ({ item: slugOf(item.path) }));
+  return MORE_ITEMS.map((item) => ({ item: slugOf(item.path) })).filter(
+    (p) => !OWN_ROUTES.has(p.item),
+  );
 }
 
 export default async function MoreItemPage({ params }: { params: Promise<{ item: string }> }) {
   const { item } = await params;
-  const match = MORE_ITEMS.find((m) => slugOf(m.path) === item);
+  const match = MORE_ITEMS.find((m) => slugOf(m.path) === item && !OWN_ROUTES.has(item));
   if (!match) notFound();
   return <PlaceholderScreen screen={match.screen} />;
 }

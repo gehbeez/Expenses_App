@@ -10,6 +10,7 @@ import {
   createWallet,
   historyDays,
   historyFilterFromParams,
+  historyFilterOptions,
   historyFilterToParams,
   openTransactionEditor,
   transactionHistory,
@@ -86,14 +87,11 @@ async function setup() {
   return { ...ctx, cash, bank, groceries, salary, repo, expense, transfer };
 }
 
-const labelOf = (c: { name: string | null; seedKey: string | null }) =>
-  c.name ?? (c.seedKey === 'groceries' ? 'Groceries' : (c.seedKey ?? ''));
-
 async function readAll(active: OpenProfile, filter: HistoryFilter, pageSize?: number) {
   const pages: HistoryPage[] = [];
   let after: string | null = null;
   do {
-    const page = await transactionHistory(active, filter, labelOf, after, pageSize);
+    const page = await transactionHistory(active, filter, after, pageSize);
     pages.push(page);
     after = page.next;
   } while (after !== null);
@@ -143,7 +141,12 @@ describe('S03 transaction history (EP-011)', () => {
     const pages = await readAll(active, EMPTY_HISTORY_FILTER);
     expect(ids(pages[0]!.items)).toContain(gone.id);
     const [day] = historyDays(pages);
-    expect(day!.items).toHaveLength(3);
+    expect(day!.rows).toHaveLength(3);
+    expect(day!.rows.map((r) => [r.walletName, r.destinationName, r.categoryName])).toEqual([
+      ['Cash', 'Bank', null],
+      ['Cash', null, 'Groceries'],
+      ['Cash', null, 'Groceries'],
+    ]);
     expect(day!.totals).toEqual([
       { currency: 'SAR', incomeMinor: 0, expenseMinor: kept.amountMinor },
     ]);
@@ -225,13 +228,25 @@ describe('S03 transaction history (EP-011)', () => {
     });
     const started = Date.now();
     const filtered = await readAll(active, HistoryFilterSchema.parse({ text: 'rare' }));
-    const first = await transactionHistory(active, EMPTY_HISTORY_FILTER, labelOf);
+    const first = await transactionHistory(active, EMPTY_HISTORY_FILTER);
     const elapsed = Date.now() - started;
     expect(filtered.flatMap((p) => p.items)).toHaveLength(9);
     expect(first.items.length).toBeGreaterThanOrEqual(50);
     expect(elapsed).toBeLessThan(5000);
     expect((await repo.listByOccurred({ limit: 1 })).items).toHaveLength(1);
   }, 60_000);
+});
+
+describe('S19 filter options', () => {
+  it('lists wallets and categories by kind with their shown names', async () => {
+    const { active } = await setup();
+    const options = await historyFilterOptions(active);
+    expect(options.wallets.map((w) => w.name)).toEqual(['Cash', 'Bank']);
+    expect(options.categories.expense.map((c) => c.name)).toContain('Groceries');
+    expect(options.categories.income.map((c) => c.name)).toContain('Salary');
+    expect(options.categories.expense).toHaveLength(16);
+    expect(options.categories.income).toHaveLength(5);
+  });
 });
 
 describe('history filters in links', () => {

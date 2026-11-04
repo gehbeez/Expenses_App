@@ -34,6 +34,8 @@ export function BudgetScreen() {
   const view = useQuery({
     queryKey: ['dashboard', 'budgets', month],
     queryFn: () => budgetMonth(active, month),
+    // Keep the previous month on screen while the next one loads.
+    placeholderData: (previous) => previous,
   });
   const run = (work: () => Promise<unknown>) => {
     setProblem(null);

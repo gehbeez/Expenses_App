@@ -84,7 +84,7 @@ describe('S08 budgets (EP-013)', () => {
     await waitFor(() =>
       expect(mocked.budgetMonth).toHaveBeenLastCalledWith(expect.anything(), '2026-12'),
     );
-    await fireEvent.press(screen.getByTestId('budget-edit-Food'));
+    await fireEvent.press(await screen.findByTestId('budget-edit-Food'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/budget-edit', params: { id: 'b1' } });
   });
 

@@ -5,6 +5,7 @@ import {
   CategorySchema,
   DEFAULT_CATEGORIES,
   ProfileSchema,
+  TransactionSchema,
   WalletSchema,
   type LedgerCommand,
   type Wallet,
@@ -14,6 +15,7 @@ import { LedgerStore, TRANSACTIONS_SINCE_EXPORT } from '../ledgerStore.ts';
 import {
   CategoryRepository,
   ProfileRepository,
+  TransactionRepository,
   WalletRepository,
   categoryDisplayName,
 } from '../repositories/index.ts';
@@ -35,6 +37,8 @@ export interface V1Records {
   categories: Record<string, unknown>[];
   /** Profiles as written before EP-008 added the optional name. */
   profile?: Record<string, unknown>[];
+  /** Transactions as written before EP-010 added the priority. */
+  transactions?: Record<string, unknown>[];
 }
 
 /** Adapter hook: writes v1 records into a new database at schema v1, the old way. */
@@ -97,6 +101,7 @@ const expense = (id: number, w: number, amountMinor: number) =>
     categoryId: null,
     amountMinor,
     note: null,
+    priority: null,
     affectsBalance: true,
     inReports: true,
     ...WHEN,
@@ -134,8 +139,22 @@ function repos(store: LocalStore, start: number) {
     wallets: new WalletRepository(store, ledger, ctx),
     categories: new CategoryRepository(store, ctx),
     profile: new ProfileRepository(store, ctx),
+    transactions: new TransactionRepository(store, ledger, ctx),
   };
 }
+
+const expenseInput = (n: number, walletId: string, amountMinor: number) => ({
+  transactionId: uuid(n),
+  kind: 'expense' as const,
+  walletId,
+  categoryId: null,
+  amountMinor,
+  note: null,
+  priority: 'normal' as const,
+  affectsBalance: true,
+  inReports: true,
+  ...WHEN,
+});
 
 const newProfile = {
   name: ' Sara ',
@@ -384,6 +403,7 @@ const CASES: [string, Case][] = [
         categoryId: null,
         amountMinor: 100,
         note: null,
+        priority: null,
         affectsBalance: true,
         inReports: true,
         ...WHEN,
@@ -416,6 +436,7 @@ const CASES: [string, Case][] = [
         categoryId: null,
         amountMinor: 1000,
         note: null,
+        priority: null,
         affectsBalance: true,
         inReports: true,
         ...WHEN,
@@ -464,6 +485,7 @@ const CASES: [string, Case][] = [
         categoryId: null,
         amountMinor: 300,
         note: null,
+        priority: null,
         affectsBalance: true,
         inReports: true,
         ...WHEN,
@@ -543,6 +565,7 @@ const CASES: [string, Case][] = [
         categoryId: gym.id,
         amountMinor: 500,
         note: null,
+        priority: null,
         affectsBalance: true,
         inReports: true,
         ...WHEN,
@@ -705,6 +728,153 @@ const CASES: [string, Case][] = [
       const second = await repos(store, 0x9500).wallets.create(newWallet('Bank', 500), key);
       assert(second.id === first.id, 'same wallet');
       assert((await wallets.list()).length === 1, 'one wallet');
+      await store.close();
+    },
+  ],
+  [
+    'transactions: record, revise across wallets and void keep balances equal to the ledger',
+    async (open, db) => {
+      const store = await open(db);
+      const { wallets, transactions } = repos(store, 0xa000);
+      const cash = await wallets.create(newWallet('Cash', 20000));
+      const bank = await wallets.create(newWallet('Bank', 0));
+      const balance = async (id: string) => walletBalance(await wallets.entries(id), id);
+
+      const spent = await transactions.record(expenseInput(0xa100, cash.id, 5000), uuid(0xa101));
+      assert(spent.priority === 'normal' && spent.schemaVersion === 2, 'priority stored');
+      assert((await balance(cash.id)) === 15000, 'AT-01: 200 - 50 = 150');
+
+      const moved = await transactions.revise(
+        { ...expenseInput(0xa100, bank.id, 7000), priority: null },
+        0,
+        uuid(0xa102),
+      );
+      assert(moved.version === 1 && moved.walletId === bank.id, 'revised');
+      assert((await balance(cash.id)) === 20000 && (await balance(bank.id)) === -7000, 'moved');
+      await rejectsWith(
+        () => transactions.revise(expenseInput(0xa100, bank.id, 1), 0, uuid(0xa103)),
+        'VERSION_CONFLICT',
+      );
+
+      const voided = await transactions.void(spent.id, 1, uuid(0xa104));
+      assert(voided.status === 'void', 'voided');
+      assert((await balance(bank.id)) === 0, 'void restores the balance');
+      const kinds = (await wallets.entries(bank.id)).map((e) => e.entryType).join();
+      assert(kinds === 'OPENING,POSTING,REVERSAL', `bank entries: ${kinds}`);
+      // The transaction now belongs to Bank; voided, it still counts as use (EP-007).
+      assert(await wallets.inUse(bank.id), 'a voided transaction still counts as use');
+      await store.close();
+    },
+  ],
+  [
+    'transactions: a retry later in time posts nothing more',
+    async (open, db) => {
+      const store = await open(db);
+      let tick = 0;
+      const ctx: RepositoryContext = {
+        ownerId: OWNER,
+        deviceId: DEVICE,
+        ids: idsFrom(0xa200),
+        now: () => `2026-11-04T09:00:0${String(tick++ % 10)}.000Z`,
+      };
+      const ledger = new LedgerStore(store, OWNER, idsFrom(0xa300));
+      const wallets = new WalletRepository(store, ledger, ctx);
+      const transactions = new TransactionRepository(store, ledger, ctx);
+      const cash = await wallets.create(newWallet('Cash', 20000));
+      const key = uuid(0xa400);
+      await transactions.record(expenseInput(0xa401, cash.id, 5000), key);
+      await transactions.record(expenseInput(0xa401, cash.id, 5000), key);
+      const entries = await wallets.entries(cash.id);
+      assert(entries.length === 2, `exactly one posting (AT-01), got ${entries.length - 1}`);
+      assert(walletBalance(entries, cash.id) === 15000, 'balance 150');
+      await store.close();
+    },
+  ],
+  [
+    'transfers: same currency with a fee, cross currency with a rate, revise and void',
+    async (open, db) => {
+      const store = await open(db);
+      const { wallets, transactions, categories } = repos(store, 0xa500);
+      await categories.seedDefaults();
+      const fees = (await categories.list()).find((c) => c.seedKey === 'fees');
+      assert(fees !== undefined, 'fees category seeded');
+      const a = await wallets.create(newWallet('A', 10000));
+      const b = await wallets.create(newWallet('B', 0));
+      const usd = await wallets.create({ ...newWallet('USD', 0), currency: 'USD' });
+      const balance = async (id: string) => walletBalance(await wallets.entries(id), id);
+      const transfer = (n: number, to: string, src: number, dst: number, extra = {}) => ({
+        transferId: uuid(n),
+        sourceWalletId: a.id,
+        destinationWalletId: to,
+        sourceAmountMinor: src,
+        destinationAmountMinor: dst,
+        rate: null,
+        note: null,
+        fee: null,
+        ...WHEN,
+        ...extra,
+      });
+
+      const sent = await transactions.recordTransfer(
+        transfer(0xa600, b.id, 4000, 4000, {
+          fee: { transactionId: uuid(0xa601), amountMinor: 100, categoryId: fees.id },
+        }),
+        uuid(0xa602),
+      );
+      assert(sent.fee?.amountMinor === 100 && sent.fee.categoryId === fees.id, 'fee linked');
+      assert((await balance(a.id)) === 5900 && (await balance(b.id)) === 4000, 'AT-02 legs + fee');
+
+      const fx = await transactions.recordTransfer(
+        transfer(0xa700, usd.id, 3750, 1000, { rate: '0.266667' }),
+        uuid(0xa701),
+      );
+      assert(fx.transfer.rate === '0.266667' && fx.transfer.destinationCurrency === 'USD', 'rate');
+      assert((await balance(usd.id)) === 1000, 'destination amount is authoritative');
+
+      await transactions.reviseTransfer(transfer(0xa600, b.id, 3000, 3000), 0, uuid(0xa603));
+      assert((await balance(a.id)) === 3250 && (await balance(b.id)) === 3000, 'revised, fee gone');
+      assert((await transactions.getTransfer(uuid(0xa600)))?.fee === null, 'fee removed');
+      await transactions.voidTransfer(uuid(0xa600), 1, uuid(0xa604));
+      assert((await balance(a.id)) === 6250 && (await balance(b.id)) === 0, 'void');
+      await store.close();
+    },
+  ],
+  [
+    'migration: transactions written before EP-010 get priority null (v4) with nothing lost',
+    async (open, db, writeV1) => {
+      await writeV1(db, {
+        wallets: [],
+        categories: [],
+        transactions: [
+          {
+            id: uuid(0xa800),
+            ownerId: OWNER,
+            createdAt: NOW,
+            updatedAt: NOW,
+            schemaVersion: 1,
+            version: 2,
+            deletedAt: null,
+            deviceId: DEVICE,
+            ...WHEN,
+            kind: 'expense',
+            walletId: uuid(0xa801),
+            categoryId: null,
+            amountMinor: 1234,
+            currency: 'SAR',
+            note: 'kept',
+            affectsBalance: true,
+            inReports: true,
+            status: 'posted',
+            transferId: null,
+          },
+        ],
+      });
+      const store = await open(db);
+      const migrated = await repos(store, 0xa900).transactions.get(uuid(0xa800));
+      assert(migrated !== null, 'transaction kept');
+      assert(TransactionSchema.safeParse(migrated).success, 'migrated transaction is valid');
+      assert(migrated.priority === null && migrated.schemaVersion === 2, 'priority added');
+      assert(migrated.note === 'kept' && migrated.version === 2, 'data lost');
       await store.close();
     },
   ],

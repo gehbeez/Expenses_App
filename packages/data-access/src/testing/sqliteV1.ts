@@ -25,5 +25,21 @@ export async function writeSqliteV1Records(driver: SqlDriver, records: V1Records
       );
     }
   }
+  for (const row of records.transactions ?? []) {
+    await driver.run(
+      `INSERT INTO transactions (id, owner_id, version, deleted_at, wallet_id, occurred_at, occurred_local_date, data)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        String(row['id']),
+        String(row['ownerId']),
+        Number(row['version']),
+        null,
+        String(row['walletId']),
+        String(row['occurredAt']),
+        String(row['occurredLocalDate']),
+        JSON.stringify(row),
+      ],
+    );
+  }
   await driver.close();
 }

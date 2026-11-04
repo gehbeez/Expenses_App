@@ -118,26 +118,44 @@ function renderScreen(element: React.ReactElement, language: 'en' | 'ar' = 'en')
 const create = { action: 'create' } as const;
 
 describe('S04 editor', () => {
-  it('saves an expense with one form key and opens S05', async () => {
+  it('on the Add tab: opens S05 on top, then starts a fresh form with a new key', async () => {
     mocked.openTransactionEditor.mockResolvedValue(editor());
     mocked.saveTransaction.mockResolvedValue({ type: 'transaction', id: 't1' });
-    await renderScreen(<TransactionEditorScreen request={create} />);
+    await renderScreen(<TransactionEditorScreen request={create} inTab />);
     await fireEvent.changeText(await screen.findByLabelText('Amount'), '50');
     expect(screen.getByLabelText(`SAR${NBSP}50.00`)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('tx-category-c1'));
     await fireEvent.press(screen.getByTestId('tx-priority-essential'));
     expect(screen.getByText('Nov 4, 2026, 9:00 AM')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('tx-save'));
-    await fireEvent.press(screen.getByTestId('tx-save'));
     await waitFor(() =>
-      expect(mockReplace).toHaveBeenCalledWith({
+      expect(mockPush).toHaveBeenCalledWith({
         pathname: '/transaction',
         params: { type: 'transaction', id: 't1' },
       }),
     );
-    const [first, second] = mocked.saveTransaction.mock.calls;
+    expect(mockReplace).not.toHaveBeenCalled();
+    const [first] = mocked.saveTransaction.mock.calls;
     expect(first?.[3]).toMatchObject({ amount: '50', categoryId: 'c1', priority: 'essential' });
-    expect(first?.[4]).toBe(second?.[4]);
+    // After the save the tab opened a fresh editor: empty amount, a new key for the next entry.
+    await waitFor(() => expect(mocked.openTransactionEditor).toHaveBeenCalledTimes(2));
+    expect((await screen.findByLabelText('Amount')).props.value).toBe('\u200E');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '7');
+    await fireEvent.press(screen.getByTestId('tx-category-c1'));
+    await fireEvent.press(screen.getByTestId('tx-save'));
+    await waitFor(() => expect(mocked.saveTransaction).toHaveBeenCalledTimes(2));
+    expect(mocked.saveTransaction.mock.calls[1]?.[4]).not.toBe(first?.[4]);
+  });
+
+  it('on the edit screen: replaces itself with S05', async () => {
+    mocked.openTransactionEditor.mockResolvedValue(editor());
+    mocked.saveTransaction.mockResolvedValue({ type: 'transaction', id: 't1' });
+    await renderScreen(<TransactionEditorScreen request={create} />);
+    await fireEvent.changeText(await screen.findByLabelText('Amount'), '5');
+    await fireEvent.press(screen.getByTestId('tx-category-c1'));
+    await fireEvent.press(screen.getByTestId('tx-save'));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1));
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it('shows the exclusion hint and field problems', async () => {

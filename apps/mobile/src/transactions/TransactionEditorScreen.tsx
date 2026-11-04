@@ -43,12 +43,24 @@ const FIELD_PROBLEMS = new Set<TxProblem>([
   'fee',
 ]);
 
-/** S04 add/edit transaction (EP-010). `request` comes from the route. */
-export function TransactionEditorScreen({ request }: { request: EditorRequest }) {
+/**
+ * S04 add/edit transaction (EP-010). `request` comes from the route. `inTab` is true on the
+ * Add tab, which stays mounted: S05 opens on top and the tab starts a fresh form.
+ */
+export function TransactionEditorScreen({
+  request,
+  inTab = false,
+}: {
+  request: EditorRequest;
+  inTab?: boolean;
+}) {
   const { deps, active } = useServices();
   const { t } = useLanguage();
+  // The Add tab stays mounted: each save starts a new round, so the next entry gets a fresh
+  // editor (new record ids) and a new idempotency key instead of replaying the last save.
+  const [round, setRound] = useState(0);
   const editor = useQuery({
-    queryKey: ['transactions', 'editor', JSON.stringify(request)],
+    queryKey: ['transactions', 'editor', JSON.stringify(request), round],
     queryFn: () => openTransactionEditor(deps, active, request),
     staleTime: Infinity,
     gcTime: 0,
@@ -61,10 +73,25 @@ export function TransactionEditorScreen({ request }: { request: EditorRequest })
       </Screen>
     );
   }
-  return <EditorForm key={JSON.stringify(request)} editor={editor.data} />;
+  return (
+    <EditorForm
+      key={`${JSON.stringify(request)}:${String(round)}`}
+      editor={editor.data}
+      inTab={inTab}
+      onSaved={() => setRound((r) => r + 1)}
+    />
+  );
 }
 
-function EditorForm({ editor }: { editor: TransactionEditor }) {
+function EditorForm({
+  editor,
+  inTab,
+  onSaved,
+}: {
+  editor: TransactionEditor;
+  inTab: boolean;
+  onSaved: () => void;
+}) {
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
   const colors = useTheme();
@@ -290,7 +317,16 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
             setBusy(true);
             setProblem(null);
             saveTransaction(deps, active, editor, form, key)
-              .then((ref) => router.replace(detailRoute(ref)))
+              .then((ref) => {
+                // On the Add tab S05 opens on top (Back returns) and the tab starts over;
+                // the edit/duplicate screen replaces itself with S05.
+                if (inTab) {
+                  router.push(detailRoute(ref));
+                  onSaved();
+                } else {
+                  router.replace(detailRoute(ref));
+                }
+              })
               .catch((e: unknown) => setProblem(txProblemOf(e)))
               .finally(() => setBusy(false));
           }}

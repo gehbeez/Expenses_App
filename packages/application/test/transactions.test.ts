@@ -231,6 +231,31 @@ describe('OFFLINE-CHAOS-1, offline part (DECISIONS.md)', () => {
   });
 });
 
+describe('S04 dates', () => {
+  it('dates an entry left at the prefilled time at the save instant, after the opening', async () => {
+    const { deps, active, ids, groceries } = await setup();
+    const { ref } = await save(
+      deps,
+      active,
+      { action: 'create' },
+      { amount: '5', categoryId: groceries },
+    );
+    const detail = await entryDetail(active, ref);
+    const opening = (await walletDetail(active, ids['Cash']!)).history.find(
+      (h) => h.kind === 'opening',
+    );
+    expect(
+      detail.type === 'transaction' && detail.transaction.occurredAt > opening!.entry.occurredAt,
+    ).toBe(true);
+    // Newest first: the expense sits above the opening, with the right running balance.
+    const history = (await walletDetail(active, ids['Cash']!)).history;
+    expect(history.map((h) => [h.kind, h.runningMinor])).toEqual([
+      ['posting', 19500],
+      ['opening', 20000],
+    ]);
+  });
+});
+
 describe('S04 rules', () => {
   it('names the first problem and saves nothing', async () => {
     const { deps, active, ids, groceries, salary } = await setup({

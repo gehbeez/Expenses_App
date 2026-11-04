@@ -119,6 +119,12 @@ export interface TransactionEditor {
   categories: Record<CategoryKind, CategoryOption[]>;
   /** The ADR-003 fee category, or null if the user deleted it. */
   feeCategoryId: Uuid | null;
+  /**
+   * The date and time a new entry was prefilled with ("now", to the minute), or null when
+   * editing. Left unchanged, the entry is dated at the exact moment it is saved, so it never
+   * sorts before something created a few seconds earlier, such as the wallet's opening.
+   */
+  prefilledLocalDateTime: string | null;
   form: TransactionForm;
 }
 
@@ -302,6 +308,7 @@ export async function openTransactionEditor(
     wallets,
     categories: { expense: options('expense'), income: options('income') },
     feeCategoryId: all.find((c) => c.seedKey === FEES_CATEGORY_KEY)?.id ?? null,
+    prefilledLocalDateTime: editing ? null : nowLocal,
     form,
   };
 }
@@ -356,7 +363,7 @@ type Built =
   { type: 'transaction'; input: TransactionInput } | { type: 'transfer'; input: TransferInput };
 
 /** Checks the form and builds the ledger command payload; throws the first problem. */
-function build(editor: TransactionEditor, form: TransactionForm): Built {
+function build(editor: TransactionEditor, form: TransactionForm, now: string | null): Built {
   const fail = (field: TransactionField): never => {
     throw new TransactionError(field, `invalid ${field}`);
   };
@@ -372,6 +379,7 @@ function build(editor: TransactionEditor, form: TransactionForm): Built {
     if (error instanceof DomainError) fail('date');
     throw error;
   }
+  if (now !== null && form.localDateTime === editor.prefilledLocalDateTime) occurredAt = now;
   const when = {
     occurredAt: occurredAt!,
     occurredTz: editor.timeZone,
@@ -441,7 +449,7 @@ export function transactionFormError(
   form: TransactionForm,
 ): TransactionField | null {
   try {
-    build(editor, form);
+    build(editor, form, null);
     return null;
   } catch (error) {
     if (error instanceof TransactionError) return error.problem as TransactionField;
@@ -461,7 +469,7 @@ export async function saveTransaction(
   form: TransactionForm,
   idempotencyKey: Uuid,
 ): Promise<EntryRef> {
-  const built = build(editor, form);
+  const built = build(editor, form, deps.clock.now());
   const editing = editor.editing;
   if (editing && (editing.ref.type === 'transfer') !== (built.type === 'transfer')) {
     throw new TransactionError('typeChange', 'an edit cannot turn a transfer into a transaction');

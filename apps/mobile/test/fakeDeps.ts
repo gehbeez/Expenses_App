@@ -124,6 +124,7 @@ export function fakeDeps(initial: Partial<RegistryState> = {}) {
           markUsed: unused,
           delete: unused,
         },
+        settings: { get: unused, set: unused },
         close: () => Promise.resolve(),
       });
     },

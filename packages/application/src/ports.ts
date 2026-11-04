@@ -199,6 +199,12 @@ export interface TemplateRepositoryPort {
   delete(id: Uuid, expectedVersion: number): Promise<void>;
 }
 
+/** Per-profile settings stored as text (EP-012). */
+export interface SettingsRepositoryPort {
+  get(key: string): Promise<string | null>;
+  set(key: string, value: string): Promise<void>;
+}
+
 /** Repositories of one open profile database. */
 export interface ProfileSession {
   readonly profileId: Uuid;
@@ -207,6 +213,7 @@ export interface ProfileSession {
   readonly transactions: TransactionRepositoryPort;
   readonly categories: CategoryRepositoryPort;
   readonly templates: TemplateRepositoryPort;
+  readonly settings: SettingsRepositoryPort;
   close(): Promise<void>;
 }
 

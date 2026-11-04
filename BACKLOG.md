@@ -41,7 +41,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Convenience
 
-- [ ] **EP-015** (P0, R1) S11 categories and S12-S13 transaction templates. Dependencies: EP-010. **Done when:** Template prefill never posts without confirmation.
+- [ ] **EP-015** (P0, R1) S11 categories and S12-S13 transaction templates, with Save as template on S04, Add from template, duplicate, search, sort and type filter (DECISIONS.md, 2026-11-04). Dependencies: EP-010. **Done when:** Template prefill never posts without confirmation.
 
 ## Contacts
 
@@ -53,7 +53,9 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Recurrence
 
-- [ ] **EP-018** (P1, R2) S20 recurring transaction rules. Dependencies: EP-010,EP-003. **Done when:** Recurrence generation idempotent across retries.
+- [ ] **EP-018** (P1, R1) S20 recurring transaction rules per ADR-016: recurrence engine, rule storage and migration, automatic and confirm-first modes, catch-up on app open, S20 list and detail with pause, resume, skip, stop, duplicate and history. Dependencies: EP-010,EP-003,EP-011,EP-012,EP-015. **Done when:** Recurrence generation idempotent across retries; pending occurrences never affect balances or reports until confirmed.
+- [ ] **EP-032** (P1, R1) Upcoming transactions view (7 and 30 days, custom range, overdue pending, expected income and expenses) and "Make recurring" from S04, S05 and templates. Dependencies: EP-018. **Done when:** Upcoming totals match the rules' scheduled occurrences and never count as actual transactions.
+- [ ] **EP-033** (P2, R2) Recurring reminders (local notifications) and calendar view. Dependencies: EP-032,EP-031. **Done when:** Reminders fire offline on mobile and on installed web apps; no reminder for skipped, paused or stopped occurrences.
 
 ## Cloud
 

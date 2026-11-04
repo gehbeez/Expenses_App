@@ -63,3 +63,18 @@ export function formatLocalDate(localDate: string, language: Language): string {
     timeZone: 'UTC',
   }).format(new Date(Date.UTC(y, m - 1, d)));
 }
+
+/**
+ * An instant shown in its recorded time zone (ADR-005), e.g. "Nov 4, 2026, 12:30 AM", with
+ * Western digits on Arabic screens (ADR-011).
+ */
+export function formatDateTime(instant: string, timeZone: string, language: Language): string {
+  return new Intl.DateTimeFormat(intlLocaleOf(language), {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone,
+  }).format(new Date(instant));
+}

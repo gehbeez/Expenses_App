@@ -9,8 +9,10 @@ import {
 } from '@expense-planner/application';
 import { LocaleSchema, UuidSchema, type UtcTimestamp } from '@expense-planner/contracts';
 import {
+  CategoryRepository,
   LedgerStore,
   ProfileRepository,
+  TransactionRepository,
   WalletRepository,
   uuidV7Generator,
   webCryptoRandom,
@@ -87,6 +89,8 @@ export function createWebServices(onClosedByBrowser: () => void): AppDeps {
         profileId,
         profiles: new ProfileRepository(store, ctx),
         wallets: new WalletRepository(store, ledger, ctx),
+        transactions: new TransactionRepository(store, ledger, ctx),
+        categories: new CategoryRepository(store, ctx),
         close: () => store.close(),
       };
     },

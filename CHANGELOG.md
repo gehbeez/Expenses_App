@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- EP-011 Done: PR #12 merged. ADR-017 (category hierarchy) accepted.
 - EP-011 In review: S03 transaction history and S19 search and filters on web and mobile. Transactions and transfers merged newest first, grouped by day with income and expense totals per currency (transfers and voided entries excluded, ADR-002 reporting rule in `domain`), pages of 50 that end on a whole day, "Load more", empty and no-results states. Filters (FR-006): text in notes and category names (case and Arabic marks ignored), inclusive local date range, amount bounds in each entry's own currency, type, wallet, category and priority; AND between facets, OR within one; kept in the address/route parameters. New `listByOccurred` store method on SQLite and IndexedDB (no migration). Web offline tests now wait for every route file before going offline (Next.js prefetches after network idle).
 - EP-010 Done: PR #10 merged.
 - Decisions: templates and recurring transactions (DECISIONS.md, 2026-11-04). EP-015 extended (Save as template, Add from template, duplicate, search, sort, type filter); EP-018 moves to P1, R1 per ADR-016 (accepted); new EP-032 (Upcoming view, Make recurring) and EP-033 (reminders and calendar, R2).

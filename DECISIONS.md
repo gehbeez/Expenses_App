@@ -93,6 +93,12 @@ Feature request "Transaction Templates and Recurring Transaction Management", re
 - Recurring transfers between currencies are confirm-first only; the arriving amount is entered at confirmation.
 - Sync of templates, rules and occurrences, and conflicts between devices, are designed now (deterministic ids) and built in EP-021/EP-022.
 
+## Category hierarchy, dashboard and templates (product owner, 2026-11-04)
+- ADR-017 (category hierarchy) accepted: two levels, one category id per transaction, roll-up totals without double counting, budget aggregation, archive and sync rules. Custom categories keep one name; the 21 built-in categories stay main categories; a subcategory may move to another main category with a warning.
+- Order: EP-015 (hierarchy, S11, then templates) before EP-012.
+- EP-012: "This week" starts on Sunday (a setting in S16 later). The web "Export a backup" checklist step waits until export exists (EP-027).
+- A category in use can only be archived in R1; moving its transactions to another category is a later item.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008).
 - Refund workflow UI details, write-off reporting flag, Hijri date display.

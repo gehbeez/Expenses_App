@@ -1,5 +1,11 @@
-import { PlaceholderScreen } from '../../src/components/PlaceholderScreen.tsx';
+import { Suspense } from 'react';
+import { TransactionEditorScreen } from '../../src/transactions/TransactionEditorScreen.tsx';
 
+// S04: create by default; ?edit= or ?duplicate= open an existing entry (static export).
 export default function AddPage() {
-  return <PlaceholderScreen screen="S04" />;
+  return (
+    <Suspense>
+      <TransactionEditorScreen />
+    </Suspense>
+  );
 }

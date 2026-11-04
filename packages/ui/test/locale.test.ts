@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_LANGUAGE,
   directionOf,
+  formatDateTime,
   formatLocalDate,
   intlLocaleOf,
   parseLanguage,
@@ -60,5 +61,16 @@ describe('formatLocalDate (ADR-005, ADR-011)', () => {
     expect(ar).toContain('2026');
     expect(ar).not.toMatch(/[\u0660-\u0669]/);
     expect(formatLocalDate('2026-01-01', 'en')).toBe('Jan 1, 2026');
+  });
+});
+
+describe('formatDateTime (ADR-005)', () => {
+  it('shows the instant in its recorded zone, Western digits in Arabic', () => {
+    expect(formatDateTime('2026-11-03T21:30:00.000Z', 'Asia/Riyadh', 'en')).toBe(
+      'Nov 4, 2026, 12:30 AM',
+    );
+    const ar = formatDateTime('2026-11-03T21:30:00.000Z', 'Asia/Riyadh', 'ar');
+    expect(ar).toContain('2026');
+    expect(ar).not.toMatch(/[\u0660-\u0669]/);
   });
 });

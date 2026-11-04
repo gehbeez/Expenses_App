@@ -3,3 +3,4 @@ export * from './events.ts';
 export * from './amountInput.ts';
 export * from './onboarding.ts';
 export * from './wallets.ts';
+export * from './transactions.ts';

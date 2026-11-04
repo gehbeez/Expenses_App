@@ -1,8 +1,9 @@
 'use client';
 
-import { TABS, type TabInfo } from '@expense-planner/ui';
+import { MORE_ITEMS, TABS, type TabInfo } from '@expense-planner/ui';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 
 function isActive(tab: TabInfo, pathname: string): boolean {
@@ -11,12 +12,28 @@ function isActive(tab: TabInfo, pathname: string): boolean {
 }
 
 /**
+ * Every screen of the app. Their route files are fetched while online so that moving
+ * between screens keeps working offline for the rest of the session (EP-010).
+ */
+const APP_ROUTES = [
+  ...TABS.map((t) => t.path),
+  ...MORE_ITEMS.map((m) => m.path),
+  '/wallets/new',
+  '/wallets/detail',
+  '/transaction',
+].map((path) => (path === '/' ? '/' : `${path}/`));
+
+/**
  * Bottom bar on narrow screens, sidebar at the inline start on wide screens (blueprint §18).
  * The layout switch is pure CSS (globals.css), so both layouts share one DOM order.
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { t } = useLanguage();
   const pathname = usePathname();
+  const router = useRouter();
+  useEffect(() => {
+    for (const route of APP_ROUTES) router.prefetch(route);
+  }, [router]);
   return (
     <div className="shell">
       <a className="skip-link" href="#main">

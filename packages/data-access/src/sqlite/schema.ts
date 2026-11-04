@@ -82,4 +82,12 @@ UPDATE profile SET data = json_set(data, '$.name', json('null'), '$.schemaVersio
 WHERE json_type(data, '$.name') IS NULL;
 `,
   },
+  {
+    // EP-010: transactions gain an optional priority (FR-003). Existing rows get null.
+    version: 4,
+    sql: `
+UPDATE transactions SET data = json_set(data, '$.priority', json('null'), '$.schemaVersion', 2)
+WHERE json_type(data, '$.priority') IS NULL;
+`,
+  },
 ];

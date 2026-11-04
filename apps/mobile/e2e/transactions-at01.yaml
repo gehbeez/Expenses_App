@@ -1,0 +1,26 @@
+# EP-010 / AT-01 offline expense: 200 SAR wallet, airplane mode, 50 SAR expense, force-close
+# and reopen: balance 150 SAR and exactly one transaction.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '200'
+- runFlow:
+    file: subflows/expense.yaml
+    env:
+      AMOUNT: '50'
+- takeScreenshot: docs/ep-010/android-at01-detail
+- stopApp
+- launchApp
+- tapOn: 'Wallets'
+- tapOn: 'Cash'
+- assertVisible: '.*150\.00.*'
+- scrollUntilVisible:
+    element:
+      text: 'History'
+- assertVisible: 'Transaction'
+- assertNotVisible:
+    id: 'history-reversal'
+- takeScreenshot: docs/ep-010/android-at01-wallet
+- setAirplaneMode: disabled

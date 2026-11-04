@@ -50,7 +50,14 @@ export function LanguageProvider({
     };
   }, [language, setLanguage]);
 
-  return <LanguageContext value={value}>{children}</LanguageContext>;
+  return (
+    <LanguageContext value={value}>
+      {/* The one page title, in the current language. React keeps it in <head> on every
+          screen; prefetched route data may come without a title (EP-010). */}
+      <title>{translate(value.language, 'app.name')}</title>
+      {children}
+    </LanguageContext>
+  );
 }
 
 export function useLanguage(): LanguageContextValue {

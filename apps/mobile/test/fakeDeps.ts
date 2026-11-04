@@ -94,6 +94,17 @@ export function fakeDeps(initial: Partial<RegistryState> = {}) {
             return wallet as Wallet;
           },
         },
+        transactions: {
+          get: unused,
+          getTransfer: unused,
+          record: unused,
+          revise: unused,
+          void: unused,
+          recordTransfer: unused,
+          reviseTransfer: unused,
+          voidTransfer: unused,
+        },
+        categories: { list: unused, get: unused },
         close: () => Promise.resolve(),
       });
     },

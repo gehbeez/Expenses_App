@@ -1,0 +1,45 @@
+# EP-010 / AT-02 offline transfer: Cash 100 SAR to a new Bank wallet, 40 SAR, airplane mode.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '100'
+- tapOn: 'Wallets'
+- tapOn: 'Add wallet'
+- tapOn:
+    id: 'wallet-name'
+- inputText: 'Bank'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Create wallet'
+- tapOn: 'Create wallet'
+- assertVisible: 'Opening balance'
+# Tapping the active tab returns to the wallet list.
+- tapOn: 'Wallets'
+- tapOn: 'Cash'
+- tapOn:
+    id: 'wallet-transfer'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '40'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'To wallet'
+- tapOn:
+    text: 'Bank, SAR'
+    index: 1
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'Stored on this device only'
+- back
+- tapOn: 'Wallets'
+- assertVisible: '.*60\.00.*'
+- assertVisible: '.*40\.00.*'
+- takeScreenshot: docs/ep-010/android-at02-wallets
+- setAirplaneMode: disabled

@@ -66,6 +66,7 @@ export const expense = (id: number, walletN: number, amountMinor: number, extra 
     categoryId: null,
     amountMinor,
     note: null,
+    priority: null,
     affectsBalance: true,
     inReports: true,
     ...WHEN,

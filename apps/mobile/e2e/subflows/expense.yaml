@@ -1,0 +1,21 @@
+# Records a Groceries expense of ${AMOUNT} from the Add tab, checks S05, and goes back.
+appId: dev.expenseplanner.app
+---
+- tapOn: 'Add'
+- tapOn:
+    id: 'tx-amount'
+- inputText: ${AMOUNT}
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Groceries'
+- tapOn: 'Groceries'
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'Stored on this device only'
+- back
+- assertVisible:
+    id: 'tx-amount'

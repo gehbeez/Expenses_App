@@ -97,6 +97,18 @@ class ExpenseDb extends Dexie {
             Object.assign(p, { name: null, schemaVersion: 2 });
           }),
       );
+    // EP-010: same as SQLite migration 4.
+    this.version(4)
+      .stores({})
+      .upgrade((tx) =>
+        tx
+          .table('transactions')
+          .toCollection()
+          .modify((t: Record<string, unknown>) => {
+            if ('priority' in t) return;
+            Object.assign(t, { priority: null, schemaVersion: 2 });
+          }),
+      );
   }
 
   table_<N extends TableName>(name: N): Table<TableRecords[N], string> {
@@ -254,7 +266,7 @@ export async function openDexieStore(
 /** Test helper: writes v1-era records into a new database at schema v1 (migration tests). */
 export async function writeIndexedDbV1Records(
   name: string,
-  records: { wallets: object[]; categories: object[]; profile?: object[] },
+  records: { wallets: object[]; categories: object[]; profile?: object[]; transactions?: object[] },
 ): Promise<void> {
   const db = new Dexie(name);
   db.version(1).stores(INDEXEDDB_SCHEMA_V1);
@@ -262,5 +274,6 @@ export async function writeIndexedDbV1Records(
   await db.table('wallets').bulkAdd(records.wallets);
   await db.table('categories').bulkAdd(records.categories);
   await db.table('profile').bulkAdd(records.profile ?? []);
+  await db.table('transactions').bulkAdd(records.transactions ?? []);
   db.close();
 }

@@ -197,6 +197,8 @@ for (const language of ['en', 'ar'] as const) {
     await onboard(page, { language });
     await page.locator('[data-tab="wallets"]').click();
     const check = async (where: string) => {
+      // Analyse the settled page: Next restores the title just after a screen change.
+      await expect(page).toHaveTitle(/\S/);
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze();

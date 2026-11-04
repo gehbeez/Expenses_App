@@ -1,0 +1,66 @@
+import {
+  TransactionError,
+  type EditorRequest,
+  type EntryRef,
+  type TransactionProblem,
+} from '@expense-planner/application';
+import type { MessageKey } from '@expense-planner/ui';
+
+export type TxProblem = TransactionProblem | 'generic';
+
+export function txProblemOf(error: unknown): TxProblem {
+  return error instanceof TransactionError ? error.problem : 'generic';
+}
+
+export const TX_MESSAGES: Record<TxProblem, MessageKey> = {
+  amount: 'tx.error.amount',
+  wallet: 'tx.error.wallet',
+  destinationWallet: 'tx.error.destinationWallet',
+  destinationAmount: 'tx.error.destinationAmount',
+  category: 'tx.error.category',
+  date: 'tx.error.date',
+  note: 'tx.error.note',
+  fee: 'tx.error.fee',
+  conflict: 'tx.error.conflict',
+  notFound: 'tx.error.notFound',
+  voided: 'tx.error.voided',
+  feeOfTransfer: 'tx.error.feeOfTransfer',
+  typeChange: 'tx.error.typeChange',
+  generic: 'error.generic',
+};
+
+/** Router target of S05 for an entry. */
+export const detailRoute = (ref: EntryRef) => ({
+  pathname: '/transaction' as const,
+  params: { type: ref.type, id: ref.id },
+});
+
+/** Router target of S04: the Add tab creates; app/entry edits or duplicates. */
+export function editorRoute(request: EditorRequest) {
+  if (request.action === 'create') {
+    return {
+      pathname: '/add' as const,
+      params: {
+        ...(request.type ? { type: request.type } : {}),
+        ...(request.walletId ? { wallet: request.walletId } : {}),
+      },
+    };
+  }
+  return {
+    pathname: '/entry' as const,
+    params: { action: request.action, type: request.ref.type, id: request.ref.id },
+  };
+}
+
+/** Reads an S04 request from route parameters. */
+export function requestFromParams(params: Record<string, string | undefined>): EditorRequest {
+  const { action, type, id, wallet } = params;
+  if ((action === 'edit' || action === 'duplicate') && id) {
+    return { action, ref: { type: type === 'transfer' ? 'transfer' : 'transaction', id } };
+  }
+  return {
+    action: 'create',
+    ...(type === 'expense' || type === 'income' || type === 'transfer' ? { type } : {}),
+    ...(wallet ? { walletId: wallet } : {}),
+  };
+}

@@ -3,7 +3,6 @@ import type {
   CorrectOpeningCommand,
   CurrencyCode,
   IanaTimeZone,
-  LedgerCommand,
   LedgerEntry,
   LocalDate,
   UtcTimestamp,
@@ -11,7 +10,7 @@ import type {
   Wallet,
   WalletType,
 } from '@expense-planner/contracts';
-import { bumpLedgerRevision, type LedgerStore } from '../ledgerStore.ts';
+import { bumpLedgerRevision, commitOnce, type LedgerStore } from '../ledgerStore.ts';
 import { walletBalance } from '@expense-planner/domain';
 import { StoreError, readAll, type LocalStore, type Page, type StoreTx } from '../store.ts';
 import { RECORD_SCHEMA_VERSION, bySortOrder, type RepositoryContext } from './context.ts';
@@ -181,23 +180,14 @@ export class WalletRepository {
       | { type: 'wallet.adjustBalance'; payload: AdjustBalanceCommand['payload'] }
       | { type: 'wallet.correctOpening'; payload: CorrectOpeningCommand['payload'] },
   ): Promise<number> {
-    // A retry (double tap, crash after commit) carries a later issuedAt, so it would not
-    // match the stored command: answer from the ledger instead of applying it again.
-    const done = await this.store.transaction((tx) => tx.getCommand(idempotencyKey));
-    const ledger = await this.ledger.load();
-    if (done) return walletBalance(ledger.state.entries, id);
-    const full: LedgerCommand = {
+    const { state } = await commitOnce(this.store, this.ledger, {
       ...command,
       idempotencyKey,
       actorId: this.ctx.ownerId,
       deviceId: this.ctx.deviceId,
       issuedAt: this.ctx.now(),
-    };
-    const result = await this.ledger.apply(ledger, full);
-    if (!result.result.outcome.ok) {
-      throw new StoreError(result.result.outcome.code, result.result.outcome.message);
-    }
-    return walletBalance(result.ledger.state.entries, id);
+    });
+    return walletBalance(state.entries, id);
   }
 
   update(id: Uuid, changes: WalletChanges, expectedVersion: number): Promise<Wallet> {

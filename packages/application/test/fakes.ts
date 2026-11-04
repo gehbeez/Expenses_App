@@ -128,6 +128,17 @@ export class MemoryOpener implements ProfileOpener {
           return Promise.resolve(wallet);
         },
       },
+      transactions: {
+        get: unused,
+        getTransfer: unused,
+        record: unused,
+        revise: unused,
+        void: unused,
+        recordTransfer: unused,
+        reviseTransfer: unused,
+        voidTransfer: unused,
+      },
+      categories: { list: unused, get: unused },
       close: () => Promise.resolve(),
     });
   }

@@ -206,6 +206,7 @@ describe('editing, archiving, deleting, restoring, ordering', () => {
         categoryId: null,
         amountMinor: 1000,
         note: null,
+        priority: null,
         affectsBalance: true,
         inReports: true,
         occurredAt: '2026-11-04T10:00:00.000Z',

@@ -1,0 +1,25 @@
+# Fresh install in airplane mode: onboarding in English with a "Cash" wallet opened with
+# ${OPENING} SAR, ending on Home.
+appId: dev.expenseplanner.app
+---
+- setAirplaneMode: enabled
+- clearState
+- launchApp
+- tapOn: 'Continue'
+- scrollUntilVisible:
+    element:
+      text: 'Continue'
+- tapOn: 'Continue'
+- scrollUntilVisible:
+    element:
+      text: 'Continue offline'
+- tapOn: 'Continue offline'
+- tapOn:
+    id: 'wallet-opening'
+- inputText: ${OPENING}
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Create wallet'
+- tapOn: 'Create wallet'
+- assertVisible: 'No transactions yet.'

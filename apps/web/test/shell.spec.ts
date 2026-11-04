@@ -126,6 +126,15 @@ test.describe('Arabic (RTL)', () => {
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('More');
   });
+
+  test('titles the page in the current language on every screen', async ({ page }) => {
+    await onboard(page);
+    await expect(page).toHaveTitle('Expense Planner');
+    await switchToArabic(page);
+    await expect(page).toHaveTitle('مخطط المصروفات');
+    await openTab(page, 'wallets');
+    await expect(page).toHaveTitle('مخطط المصروفات');
+  });
 });
 
 test.describe('navigation and accessibility', () => {
@@ -175,6 +184,8 @@ test.describe('navigation and accessibility', () => {
         for (const tab of ['home', 'more'] as const) {
           await openTab(page, tab);
           await expect(page.locator('html')).toHaveAttribute('lang', language);
+          // Analyse the settled page: Next restores the title just after a screen change.
+          await expect(page).toHaveTitle(/\S/);
           const results = await new AxeBuilder({ page })
             .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
             .analyze();

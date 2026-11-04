@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { commandSchema } from './commands.ts';
-import { TransactionKindSchema } from './entities/transaction.ts';
+import { NoteSchema, PrioritySchema, TransactionKindSchema } from './entities/transaction.ts';
 import { occurrence } from './entities/occurrence.ts';
 import {
   DecimalRateSchema,
@@ -19,7 +19,9 @@ const transactionFields = {
   walletId: UuidSchema,
   categoryId: UuidSchema.nullable(),
   amountMinor: PositiveMinorAmountSchema,
-  note: z.string().nullable(),
+  note: NoteSchema,
+  /** Expenses only (FR-003); the ledger rejects a priority on income. */
+  priority: PrioritySchema.nullable(),
   affectsBalance: z.boolean(),
   inReports: z.boolean(),
   ...occurrence,
@@ -39,7 +41,7 @@ const transferFields = {
   sourceAmountMinor: PositiveMinorAmountSchema,
   destinationAmountMinor: PositiveMinorAmountSchema,
   rate: DecimalRateSchema.nullable(),
-  note: z.string().nullable(),
+  note: NoteSchema,
   fee: TransferFeeSchema.nullable(),
   ...occurrence,
 };

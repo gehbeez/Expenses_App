@@ -183,6 +183,8 @@ for (const language of ['en', 'ar'] as const) {
     await page.goto('/');
     if (language === 'ar') await page.getByRole('radio', { name: 'العربية' }).click();
     const check = async (step: string) => {
+      // Analyse the settled page: Next restores the title just after a screen change.
+      await expect(page).toHaveTitle(/\S/);
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze();

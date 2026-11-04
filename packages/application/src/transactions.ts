@@ -1,0 +1,606 @@
+// S04 transaction editor and S05 transaction details (EP-010). Every save is one ledger
+// command (record, revise or void, ADR-002) carrying the form's idempotency key; screens
+// never touch balances. Transfers and their optional fee follow ADR-001 and ADR-003.
+import {
+  FEES_CATEGORY_KEY,
+  currencyInfo,
+  defaultCategoryLabel,
+  type Category,
+  type CategoryKind,
+  type CurrencyCode,
+  type DecimalRate,
+  type IanaTimeZone,
+  type Locale,
+  type Priority,
+  type Transaction,
+  type TransactionInput,
+  type Transfer,
+  type TransferInput,
+  type Uuid,
+  type Wallet,
+} from '@expense-planner/contracts';
+import {
+  DomainError,
+  deriveTransferRate,
+  instantOf,
+  localDateOf,
+  localDateTimeOf,
+  parseAmount,
+} from '@expense-planner/domain';
+import type { AppDeps, OpenProfile } from './onboarding.ts';
+import type { TransferWithFeePort } from './ports.ts';
+
+export type EntryType = 'expense' | 'income' | 'transfer';
+
+export const NOTE_MAX_LENGTH = 2000;
+
+/** The S04 form as the user edits it. Amounts are unsigned text in the wallet's currency. */
+export interface TransactionForm {
+  type: EntryType;
+  amount: string;
+  /** The wallet, or the source wallet of a transfer. */
+  walletId: string;
+  destinationWalletId: string;
+  /** Only for transfers between wallets in different currencies (EP-010). */
+  destinationAmount: string;
+  categoryId: string;
+  /** "YYYY-MM-DDTHH:mm" in the editor's time zone. */
+  localDateTime: string;
+  priority: Priority | null;
+  note: string;
+  /** Transfer fee in the source currency; empty means no fee (ADR-003). */
+  fee: string;
+  /** "Exclude from balance" (ADR-002); not offered for transfers. */
+  excludeFromBalance: boolean;
+}
+
+export type TransactionField =
+  | 'amount'
+  | 'wallet'
+  | 'destinationWallet'
+  | 'destinationAmount'
+  | 'category'
+  | 'date'
+  | 'note'
+  | 'fee';
+
+/**
+ * Why a transaction action did not happen. `conflict`: it changed elsewhere since the screen
+ * loaded (ADR-007); `voided`: it was voided and can no longer change.
+ */
+export type TransactionProblem =
+  TransactionField | 'conflict' | 'notFound' | 'voided' | 'feeOfTransfer' | 'typeChange';
+
+export class TransactionError extends Error {
+  constructor(
+    readonly problem: TransactionProblem,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'TransactionError';
+  }
+}
+
+const codeOf = (error: unknown): unknown =>
+  typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined;
+
+async function guarded<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    const code = codeOf(error);
+    if (code === 'VERSION_CONFLICT') throw new TransactionError('conflict', String(error));
+    if (code === 'NOT_FOUND') throw new TransactionError('notFound', String(error));
+    throw error;
+  }
+}
+
+/** What S04 or S05 is showing: a transaction (income or expense) or a transfer. */
+export type EntryRef = { type: 'transaction' | 'transfer'; id: Uuid };
+
+export interface CategoryOption {
+  category: Category;
+  /** Custom name, or the built-in label in the profile language (EP-007). */
+  name: string;
+}
+
+/** What S04 needs to show and save the form. */
+export interface TransactionEditor {
+  mode: 'create' | 'edit';
+  /** Set when editing: the record and the version the user saw. */
+  editing: { ref: EntryRef; version: number } | null;
+  /** Record ids chosen once per form, so a repeated save refers to the same records. */
+  ids: { transaction: Uuid; transfer: Uuid; fee: Uuid };
+  /** Time zone the date and time are entered in (ADR-005). */
+  timeZone: IanaTimeZone;
+  /** Active wallets, plus the edited record's wallets if they are archived. */
+  wallets: Wallet[];
+  /** Categories per kind; an archived category stays listed when the record uses it. */
+  categories: Record<CategoryKind, CategoryOption[]>;
+  /** The ADR-003 fee category, or null if the user deleted it. */
+  feeCategoryId: Uuid | null;
+  /**
+   * The date and time a new entry was prefilled with ("now", to the minute), or null when
+   * editing. Left unchanged, the entry is dated at the exact moment it is saved, so it never
+   * sorts before something created a few seconds earlier, such as the wallet's opening.
+   */
+  prefilledLocalDateTime: string | null;
+  form: TransactionForm;
+}
+
+export type EditorRequest =
+  | { action: 'create'; walletId?: Uuid; type?: EntryType }
+  | { action: 'edit' | 'duplicate'; ref: EntryRef };
+
+/** Category name in a language: the custom name, or the built-in label (EP-007). */
+export function categoryName(category: Category, locale: Locale): string {
+  if (category.name !== null) return category.name;
+  return category.seedKey === null ? '' : defaultCategoryLabel(category.seedKey, locale);
+}
+
+function amountText(minor: number, currency: CurrencyCode): string {
+  const { exponent } = currencyInfo(currency);
+  if (exponent === 0) return String(minor);
+  const digits = String(minor).padStart(exponent + 1, '0');
+  return `${digits.slice(0, -exponent)}.${digits.slice(-exponent)}`;
+}
+
+function emptyForm(type: EntryType, walletId: string, localDateTime: string): TransactionForm {
+  return {
+    type,
+    amount: '',
+    walletId,
+    destinationWalletId: '',
+    destinationAmount: '',
+    categoryId: '',
+    localDateTime,
+    priority: null,
+    note: '',
+    fee: '',
+    excludeFromBalance: false,
+  };
+}
+
+function formOfTransaction(t: Transaction, localDateTime: string): TransactionForm {
+  return {
+    ...emptyForm(t.kind, t.walletId, localDateTime),
+    amount: amountText(t.amountMinor, t.currency),
+    categoryId: t.categoryId ?? '',
+    priority: t.kind === 'expense' ? t.priority : null,
+    note: t.note ?? '',
+    excludeFromBalance: !t.affectsBalance,
+  };
+}
+
+function formOfTransfer({ transfer: t, fee }: TransferWithFeePort, localDateTime: string) {
+  return {
+    ...emptyForm('transfer', t.sourceWalletId, localDateTime),
+    amount: amountText(t.sourceAmountMinor, t.sourceCurrency),
+    destinationWalletId: t.destinationWalletId,
+    destinationAmount:
+      t.sourceCurrency === t.destinationCurrency
+        ? ''
+        : amountText(t.destinationAmountMinor, t.destinationCurrency),
+    note: t.note ?? '',
+    fee: fee ? amountText(fee.amountMinor, fee.currency) : '',
+  };
+}
+
+interface Loaded {
+  form: TransactionForm;
+  version: number;
+  occurredAt: string;
+  occurredTz: IanaTimeZone;
+  walletIds: Uuid[];
+  categoryId: Uuid | null;
+  feeId: Uuid | null;
+  voided: boolean;
+  ref: EntryRef;
+}
+
+async function loadRecord(open: OpenProfile, ref: EntryRef): Promise<Loaded> {
+  const { session } = open;
+  if (ref.type === 'transaction') {
+    const t = await session.transactions.get(ref.id);
+    if (!t) throw new TransactionError('notFound', `transaction ${ref.id} not found`);
+    // A fee changes through its transfer (ADR-003).
+    if (t.transferId !== null) return loadRecord(open, { type: 'transfer', id: t.transferId });
+    return {
+      form: formOfTransaction(t, localDateTimeOf(t.occurredAt, t.occurredTz)),
+      version: t.version,
+      occurredAt: t.occurredAt,
+      occurredTz: t.occurredTz,
+      walletIds: [t.walletId],
+      categoryId: t.categoryId,
+      feeId: null,
+      voided: t.status === 'void',
+      ref,
+    };
+  }
+  const found = await session.transactions.getTransfer(ref.id);
+  if (!found) throw new TransactionError('notFound', `transfer ${ref.id} not found`);
+  const t = found.transfer;
+  return {
+    form: formOfTransfer(found, localDateTimeOf(t.occurredAt, t.occurredTz)),
+    version: t.version,
+    occurredAt: t.occurredAt,
+    occurredTz: t.occurredTz,
+    walletIds: [t.sourceWalletId, t.destinationWalletId],
+    categoryId: null,
+    feeId: found.fee?.id ?? null,
+    voided: t.status === 'void',
+    ref,
+  };
+}
+
+/**
+ * Opens S04: a new entry (dated now), an edit of an existing one, or a duplicate. A duplicate
+ * copies everything except the date, which is now (FR-005), and gets new ids.
+ */
+export async function openTransactionEditor(
+  deps: AppDeps,
+  open: OpenProfile,
+  request: EditorRequest,
+): Promise<TransactionEditor> {
+  const { session, profile } = open;
+  const now = deps.clock.now();
+  const nowLocal = localDateTimeOf(now, profile.timeZone);
+  let loaded: Loaded | null = null;
+  if (request.action !== 'create') {
+    loaded = await loadRecord(open, request.ref);
+    if (request.action === 'edit' && loaded.voided) {
+      throw new TransactionError('voided', `${loaded.ref.type} ${loaded.ref.id} is void`);
+    }
+  }
+  const editing = request.action === 'edit' && loaded !== null;
+
+  const active = await session.wallets.list();
+  const wallets = [...active];
+  for (const id of loaded?.walletIds ?? []) {
+    if (wallets.some((w) => w.id === id)) continue;
+    const wallet = await session.wallets.get(id);
+    if (wallet && editing) wallets.push(wallet);
+  }
+
+  const all = await session.categories.list({ includeArchived: true });
+  const options = (kind: CategoryKind): CategoryOption[] =>
+    all
+      .filter(
+        (c) =>
+          c.kind === kind && (c.archivedAt === null || (editing && c.id === loaded?.categoryId)),
+      )
+      .map((category) => ({ category, name: categoryName(category, profile.locale) }));
+
+  let form: TransactionForm;
+  if (loaded) {
+    form = editing ? loaded.form : { ...loaded.form, localDateTime: nowLocal };
+    if (!editing) {
+      // Archived wallets and categories are not offered for a new entry.
+      if (!active.some((w) => w.id === form.walletId)) form = { ...form, walletId: '' };
+      if (form.destinationWalletId && !active.some((w) => w.id === form.destinationWalletId)) {
+        form = { ...form, destinationWalletId: '' };
+      }
+      if (
+        form.type !== 'transfer' &&
+        !options(form.type).some((o) => o.category.id === form.categoryId)
+      ) {
+        form = { ...form, categoryId: '' };
+      }
+    }
+  } else {
+    const req = request as Extract<EditorRequest, { action: 'create' }>;
+    const walletId = active.some((w) => w.id === req.walletId)
+      ? (req.walletId as Uuid)
+      : (active[0]?.id ?? '');
+    form = emptyForm(req.type ?? 'expense', walletId, nowLocal);
+  }
+
+  return {
+    mode: editing ? 'edit' : 'create',
+    editing: editing && loaded ? { ref: loaded.ref, version: loaded.version } : null,
+    ids: {
+      transaction: editing && loaded?.ref.type === 'transaction' ? loaded.ref.id : deps.ids.newId(),
+      transfer: editing && loaded?.ref.type === 'transfer' ? loaded.ref.id : deps.ids.newId(),
+      fee: (editing ? loaded?.feeId : null) ?? deps.ids.newId(),
+    },
+    // An edit keeps the zone the entry was recorded in (ADR-005).
+    timeZone: editing && loaded ? loaded.occurredTz : profile.timeZone,
+    wallets,
+    categories: { expense: options('expense'), income: options('income') },
+    feeCategoryId: all.find((c) => c.seedKey === FEES_CATEGORY_KEY)?.id ?? null,
+    prefilledLocalDateTime: editing ? null : nowLocal,
+    form,
+  };
+}
+
+/** A positive amount in minor units of `currency`, or null if the text is not one. */
+export function parsePositiveAmount(text: string, currency: CurrencyCode): number | null {
+  if (text.trim() === '') return null;
+  try {
+    const { amountMinor } = parseAmount(text, currencyInfo(currency));
+    return amountMinor > 0 ? amountMinor : null;
+  } catch (error) {
+    if (error instanceof DomainError) return null;
+    throw error;
+  }
+}
+
+/** The instant the form's date and time stand for, for display; null while invalid. */
+export function instantOfForm(editor: TransactionEditor, form: TransactionForm): string | null {
+  try {
+    return instantOf(form.localDateTime, editor.timeZone);
+  } catch (error) {
+    if (error instanceof DomainError) return null;
+    throw error;
+  }
+}
+
+/** True when the form is a transfer between wallets in different currencies. */
+export function isCrossCurrency(editor: TransactionEditor, form: TransactionForm): boolean {
+  if (form.type !== 'transfer') return false;
+  const source = editor.wallets.find((w) => w.id === form.walletId);
+  const destination = editor.wallets.find((w) => w.id === form.destinationWalletId);
+  return !!source && !!destination && source.currency !== destination.currency;
+}
+
+/** The rate a cross-currency transfer would record, for display; null when incomplete. */
+export function previewTransferRate(
+  editor: TransactionEditor,
+  form: TransactionForm,
+): DecimalRate | null {
+  if (!isCrossCurrency(editor, form)) return null;
+  const source = editor.wallets.find((w) => w.id === form.walletId) as Wallet;
+  const destination = editor.wallets.find((w) => w.id === form.destinationWalletId) as Wallet;
+  const s = parsePositiveAmount(form.amount, source.currency);
+  const d = parsePositiveAmount(form.destinationAmount, destination.currency);
+  if (s === null || d === null) return null;
+  try {
+    return deriveTransferRate(
+      { currency: source.currency, amountMinor: s },
+      { currency: destination.currency, amountMinor: d },
+      {
+        source: currencyInfo(source.currency).exponent,
+        destination: currencyInfo(destination.currency).exponent,
+      },
+    );
+  } catch (error) {
+    if (error instanceof DomainError) return null;
+    throw error;
+  }
+}
+
+type Built =
+  { type: 'transaction'; input: TransactionInput } | { type: 'transfer'; input: TransferInput };
+
+/** Checks the form and builds the ledger command payload; throws the first problem. */
+function build(editor: TransactionEditor, form: TransactionForm, now: string | null): Built {
+  const fail = (field: TransactionField): never => {
+    throw new TransactionError(field, `invalid ${field}`);
+  };
+  // Archived wallets may stay on an edited record only where they already were.
+  const usable = (id: string) => editor.wallets.find((w) => w.id === id);
+  const wallet = usable(form.walletId) ?? fail('wallet');
+  if (wallet.archivedAt !== null) fail('wallet');
+  const amountMinor = parsePositiveAmount(form.amount, wallet.currency) ?? fail('amount');
+  let occurredAt: string;
+  try {
+    occurredAt = instantOf(form.localDateTime, editor.timeZone);
+  } catch (error) {
+    if (error instanceof DomainError) fail('date');
+    throw error;
+  }
+  if (now !== null && form.localDateTime === editor.prefilledLocalDateTime) occurredAt = now;
+  const when = {
+    occurredAt: occurredAt!,
+    occurredTz: editor.timeZone,
+    occurredLocalDate: localDateOf(occurredAt!, editor.timeZone),
+  };
+  const trimmedNote = form.note.trim();
+  if (trimmedNote.length > NOTE_MAX_LENGTH) fail('note');
+  const note = trimmedNote === '' ? null : trimmedNote;
+
+  if (form.type === 'transfer') {
+    const destination = usable(form.destinationWalletId) ?? fail('destinationWallet');
+    if (destination.archivedAt !== null || destination.id === wallet.id) {
+      fail('destinationWallet');
+    }
+    let destinationAmountMinor = amountMinor;
+    let rate: DecimalRate | null = null;
+    if (destination.currency !== wallet.currency) {
+      destinationAmountMinor =
+        parsePositiveAmount(form.destinationAmount, destination.currency) ??
+        fail('destinationAmount');
+      rate = previewTransferRate(editor, form) ?? fail('destinationAmount');
+    }
+    let fee: TransferInput['fee'] = null;
+    if (form.fee.trim() !== '') {
+      const feeMinor = parsePositiveAmount(form.fee, wallet.currency) ?? fail('fee');
+      const categoryId = editor.feeCategoryId ?? fail('fee');
+      fee = { transactionId: editor.ids.fee, amountMinor: feeMinor, categoryId };
+    }
+    return {
+      type: 'transfer',
+      input: {
+        transferId: editor.ids.transfer,
+        sourceWalletId: wallet.id,
+        destinationWalletId: destination.id,
+        sourceAmountMinor: amountMinor,
+        destinationAmountMinor,
+        rate,
+        note,
+        fee,
+        ...when,
+      },
+    };
+  }
+
+  const kind = form.type;
+  if (!editor.categories[kind].some((o) => o.category.id === form.categoryId)) fail('category');
+  return {
+    type: 'transaction',
+    input: {
+      transactionId: editor.ids.transaction,
+      kind,
+      walletId: wallet.id,
+      categoryId: form.categoryId,
+      amountMinor,
+      note,
+      priority: kind === 'expense' ? form.priority : null,
+      affectsBalance: !form.excludeFromBalance,
+      inReports: true,
+      ...when,
+    },
+  };
+}
+
+/** First problem in the S04 form, or null. */
+export function transactionFormError(
+  editor: TransactionEditor,
+  form: TransactionForm,
+): TransactionField | null {
+  try {
+    build(editor, form, null);
+    return null;
+  } catch (error) {
+    if (error instanceof TransactionError) return error.problem as TransactionField;
+    throw error;
+  }
+}
+
+/**
+ * Saves S04: records a new entry or revises the edited one (reversal and replacement in one
+ * commit, ADR-002). `idempotencyKey` belongs to the form, so a repeated tap posts nothing
+ * more. An edit cannot turn a transaction into a transfer or back. Returns what S05 opens.
+ */
+export async function saveTransaction(
+  deps: AppDeps,
+  { session }: OpenProfile,
+  editor: TransactionEditor,
+  form: TransactionForm,
+  idempotencyKey: Uuid,
+): Promise<EntryRef> {
+  const built = build(editor, form, deps.clock.now());
+  const editing = editor.editing;
+  if (editing && (editing.ref.type === 'transfer') !== (built.type === 'transfer')) {
+    throw new TransactionError('typeChange', 'an edit cannot turn a transfer into a transaction');
+  }
+  const ref = await guarded(async (): Promise<EntryRef> => {
+    if (built.type === 'transfer') {
+      const saved = editing
+        ? await session.transactions.reviseTransfer(built.input, editing.version, idempotencyKey)
+        : await session.transactions.recordTransfer(built.input, idempotencyKey);
+      return { type: 'transfer', id: saved.transfer.id };
+    }
+    const saved = editing
+      ? await session.transactions.revise(built.input, editing.version, idempotencyKey)
+      : await session.transactions.record(built.input, idempotencyKey);
+    return { type: 'transaction', id: saved.id };
+  });
+  deps.events.emit(['transactions', 'ledger']);
+  return ref;
+}
+
+export type SyncState = 'localOnly';
+
+interface DetailCommon {
+  /** True once revised (version above 0). */
+  edited: boolean;
+  voided: boolean;
+  createdAt: string;
+  updatedAt: string;
+  /** Always local only until sync ships (EP-021). */
+  syncState: SyncState;
+}
+
+export interface TransactionDetail extends DetailCommon {
+  type: 'transaction';
+  transaction: Transaction;
+  wallet: Wallet | null;
+  category: CategoryOption | null;
+  /** Set when this expense is a transfer's fee (ADR-003): edit and delete go through it. */
+  feeOfTransferId: Uuid | null;
+}
+
+export interface TransferDetail extends DetailCommon {
+  type: 'transfer';
+  transfer: Transfer;
+  source: Wallet | null;
+  destination: Wallet | null;
+  fee: Transaction | null;
+}
+
+export type EntryDetail = TransactionDetail | TransferDetail;
+
+async function walletOf(open: OpenProfile, id: Uuid): Promise<Wallet | null> {
+  return (await open.session.wallets.get(id)) ?? null;
+}
+
+/** S05: everything shown about a transaction or transfer, voided ones included. */
+export async function entryDetail(open: OpenProfile, ref: EntryRef): Promise<EntryDetail> {
+  const { session, profile } = open;
+  if (ref.type === 'transaction') {
+    const t = await session.transactions.get(ref.id);
+    if (!t) throw new TransactionError('notFound', `transaction ${ref.id} not found`);
+    const category = t.categoryId ? await session.categories.get(t.categoryId) : null;
+    return {
+      type: 'transaction',
+      transaction: t,
+      wallet: await walletOf(open, t.walletId),
+      category: category ? { category, name: categoryName(category, profile.locale) } : null,
+      feeOfTransferId: t.transferId,
+      edited: t.version > 0 && t.status === 'posted',
+      voided: t.status === 'void',
+      createdAt: t.createdAt,
+      updatedAt: t.updatedAt,
+      syncState: 'localOnly',
+    };
+  }
+  const found = await session.transactions.getTransfer(ref.id);
+  if (!found) throw new TransactionError('notFound', `transfer ${ref.id} not found`);
+  const t = found.transfer;
+  return {
+    type: 'transfer',
+    transfer: t,
+    source: await walletOf(open, t.sourceWalletId),
+    destination: await walletOf(open, t.destinationWalletId),
+    fee: found.fee,
+    edited: t.version > 0 && t.status === 'posted',
+    voided: t.status === 'void',
+    createdAt: t.createdAt,
+    updatedAt: t.updatedAt,
+    syncState: 'localOnly',
+  };
+}
+
+/**
+ * S05 "Delete": voids the entry after the screen's confirmation (EP-010). REVERSAL entries
+ * cancel it in the ledger and the record stays as voided (ADR-002). A transfer's fee is
+ * voided with it; a fee alone changes only through its transfer (ADR-003).
+ */
+export async function voidEntry(
+  deps: AppDeps,
+  { session }: OpenProfile,
+  detail: EntryDetail,
+  idempotencyKey: Uuid,
+): Promise<void> {
+  if (detail.voided) throw new TransactionError('voided', 'already voided');
+  if (detail.type === 'transaction' && detail.feeOfTransferId !== null) {
+    throw new TransactionError('feeOfTransfer', 'a fee is removed by editing its transfer');
+  }
+  await guarded(async () => {
+    if (detail.type === 'transfer') {
+      await session.transactions.voidTransfer(
+        detail.transfer.id,
+        detail.transfer.version,
+        idempotencyKey,
+      );
+    } else {
+      await session.transactions.void(
+        detail.transaction.id,
+        detail.transaction.version,
+        idempotencyKey,
+      );
+    }
+  });
+  deps.events.emit(['transactions', 'ledger']);
+}

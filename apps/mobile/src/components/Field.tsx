@@ -18,7 +18,7 @@ export function Field({
   testID?: string;
 } & Pick<
   TextInputProps,
-  'value' | 'onChangeText' | 'keyboardType' | 'placeholder' | 'autoComplete'
+  'value' | 'onChangeText' | 'keyboardType' | 'placeholder' | 'autoComplete' | 'multiline'
 > & {
     ltr?: boolean;
   }) {

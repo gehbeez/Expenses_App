@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { NoteSchema } from './transaction.ts';
 import { recordMeta } from '../meta.ts';
 import {
   CurrencyCodeSchema,
@@ -25,7 +26,7 @@ export const TransferSchema = z
     destinationAmountMinor: PositiveMinorAmountSchema,
     destinationCurrency: CurrencyCodeSchema,
     rate: DecimalRateSchema.nullable(),
-    note: z.string().nullable(),
+    note: NoteSchema,
     status: TransactionStatusSchema,
   })
   .refine((t) => t.sourceWalletId !== t.destinationWalletId, {

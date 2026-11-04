@@ -1,0 +1,69 @@
+# OFFLINE-CHAOS-1, offline part (DECISIONS.md): 5 expenses, 2 edits, 1 delete in airplane
+# mode, force-close and reopen: balance 1000 - (15 + 25 + 30 + 40) = 890 SAR.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1000'
+- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '10' } }
+- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '20' } }
+- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '30' } }
+- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '40' } }
+- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '50' } }
+- tapOn: 'Wallets'
+- tapOn: 'Cash'
+- assertVisible: '.*850\.00.*'
+# Delete the 50 expense from the history.
+- scrollUntilVisible:
+    element:
+      text: '.*-SAR.50\.00.*'
+- tapOn: '.*-SAR.50\.00.*'
+- tapOn: 'Delete'
+- tapOn: 'DELETE|Delete'
+- assertVisible: 'Deleted'
+- back
+# Edit 10 -> 15 and 20 -> 25.
+- scrollUntilVisible:
+    element:
+      text: '.*-SAR.10\.00.*'
+- tapOn: '.*-SAR.10\.00.*'
+- tapOn: 'Edit'
+- tapOn:
+    id: 'tx-amount'
+- eraseText: 10
+- inputText: '15'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'Edited'
+- back
+# Newest first: the 20 expense is above the 10 one, so scroll up.
+- scrollUntilVisible:
+    element:
+      text: '.*-SAR.20\.00.*'
+    direction: UP
+- tapOn: '.*-SAR.20\.00.*'
+- tapOn: 'Edit'
+- tapOn:
+    id: 'tx-amount'
+- eraseText: 10
+- inputText: '25'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'Edited'
+- stopApp
+- launchApp
+- tapOn: 'Wallets'
+- assertVisible: '.*890\.00.*'
+- tapOn: 'Cash'
+- assertVisible: '.*890\.00.*'
+- takeScreenshot: docs/ep-010/android-chaos-wallet
+- setAirplaneMode: disabled

@@ -1,0 +1,305 @@
+import * as application from '@expense-planner/application';
+import type { Category, Transaction, Wallet } from '@expense-planner/contracts';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Alert, type AlertButton } from 'react-native';
+import { AppContext, type AppContextValue } from '../src/app-state/AppProvider.tsx';
+import { TransactionDetailScreen } from '../src/transactions/TransactionDetailScreen.tsx';
+import { TransactionEditorScreen } from '../src/transactions/TransactionEditorScreen.tsx';
+import { renderIn } from './helpers.tsx';
+
+// Screens only: the use cases run against real repositories in packages/application.
+jest.mock('@expense-planner/application', () => ({
+  ...jest.requireActual<typeof application>('@expense-planner/application'),
+  openTransactionEditor: jest.fn(),
+  saveTransaction: jest.fn(),
+  entryDetail: jest.fn(),
+  voidEntry: jest.fn(),
+}));
+jest.mock('@react-native-community/datetimepicker', () => ({
+  __esModule: true,
+  default: () => null,
+  DateTimePickerAndroid: { open: jest.fn() },
+}));
+const mockReplace = jest.fn();
+const mockPush = jest.fn();
+const mockBack = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({
+    replace: mockReplace,
+    push: mockPush,
+    back: mockBack,
+    canGoBack: () => true,
+  }),
+}));
+
+const mocked = jest.mocked(application);
+afterEach(() => jest.clearAllMocks());
+
+const NBSP = ' ';
+const meta = {
+  ownerId: 'p',
+  createdAt: '2026-11-04T09:00:00.000Z',
+  updatedAt: '2026-11-04T09:00:00.000Z',
+  schemaVersion: 2,
+  version: 0,
+  deletedAt: null,
+  deviceId: 'd',
+};
+const wallet = (id: string, name: string, currency: 'SAR' | 'USD'): Wallet => ({
+  ...meta,
+  id,
+  name,
+  currency,
+  type: 'cash',
+  icon: null,
+  sortOrder: 0,
+  archivedAt: null,
+});
+const category = (id: string, kind: 'expense' | 'income', seedKey: string): Category =>
+  ({
+    ...meta,
+    id,
+    kind,
+    name: null,
+    seedKey,
+    parentId: null,
+    icon: null,
+    color: null,
+    sortOrder: 0,
+    archivedAt: null,
+  }) as Category;
+
+function editor(over: Partial<application.TransactionEditor> = {}): application.TransactionEditor {
+  return {
+    mode: 'create',
+    editing: null,
+    ids: { transaction: 't1', transfer: 'tr1', fee: 'f1' },
+    timeZone: 'Asia/Riyadh',
+    wallets: [wallet('w1', 'Cash', 'SAR'), wallet('w2', 'Travel', 'USD')],
+    categories: {
+      expense: [{ category: category('c1', 'expense', 'groceries'), name: 'Groceries' }],
+      income: [{ category: category('c2', 'income', 'salary'), name: 'Salary' }],
+    },
+    feeCategoryId: 'fees',
+    prefilledLocalDateTime: '2026-11-04T09:00',
+    form: {
+      type: 'expense',
+      amount: '',
+      walletId: 'w1',
+      destinationWalletId: '',
+      destinationAmount: '',
+      categoryId: '',
+      localDateTime: '2026-11-04T09:00',
+      priority: null,
+      note: '',
+      fee: '',
+      excludeFromBalance: false,
+    },
+    ...over,
+  };
+}
+
+let keys = 0;
+const value: AppContextValue = {
+  app: { status: 'ready', deviceId: 'd', active: { profile: {} as never, session: {} as never } },
+  deps: { ids: { newId: () => `key-${++keys}` } } as never,
+  createProfile: jest.fn(),
+  createWallet: jest.fn(),
+  finishOnboarding: jest.fn(),
+};
+
+function renderScreen(element: React.ReactElement, language: 'en' | 'ar' = 'en') {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+  });
+  return renderIn(
+    language,
+    <QueryClientProvider client={client}>
+      <AppContext value={value}>{element}</AppContext>
+    </QueryClientProvider>,
+  );
+}
+
+const create = { action: 'create' } as const;
+
+describe('S04 editor', () => {
+  it('on the Add tab: opens S05 on top, then starts a fresh form with a new key', async () => {
+    mocked.openTransactionEditor.mockResolvedValue(editor());
+    mocked.saveTransaction.mockResolvedValue({ type: 'transaction', id: 't1' });
+    await renderScreen(<TransactionEditorScreen request={create} inTab />);
+    await fireEvent.changeText(await screen.findByLabelText('Amount'), '50');
+    expect(screen.getByLabelText(`SAR${NBSP}50.00`)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('tx-category-c1'));
+    await fireEvent.press(screen.getByTestId('tx-priority-essential'));
+    expect(screen.getByText('Nov 4, 2026, 9:00 AM')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('tx-save'));
+    await waitFor(() =>
+      expect(mockPush).toHaveBeenCalledWith({
+        pathname: '/transaction',
+        params: { type: 'transaction', id: 't1' },
+      }),
+    );
+    expect(mockReplace).not.toHaveBeenCalled();
+    const [first] = mocked.saveTransaction.mock.calls;
+    expect(first?.[3]).toMatchObject({ amount: '50', categoryId: 'c1', priority: 'essential' });
+    // After the save the tab opened a fresh editor: empty amount, a new key for the next entry.
+    await waitFor(() => expect(mocked.openTransactionEditor).toHaveBeenCalledTimes(2));
+    expect((await screen.findByLabelText('Amount')).props.value).toBe('\u200E');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '7');
+    await fireEvent.press(screen.getByTestId('tx-category-c1'));
+    await fireEvent.press(screen.getByTestId('tx-save'));
+    await waitFor(() => expect(mocked.saveTransaction).toHaveBeenCalledTimes(2));
+    expect(mocked.saveTransaction.mock.calls[1]?.[4]).not.toBe(first?.[4]);
+  });
+
+  it('after an edit, returns to the S05 it came from', async () => {
+    mocked.openTransactionEditor.mockResolvedValue(
+      editor({ mode: 'edit', editing: { ref: { type: 'transaction', id: 't1' }, version: 0 } }),
+    );
+    mocked.saveTransaction.mockResolvedValue({ type: 'transaction', id: 't1' });
+    await renderScreen(
+      <TransactionEditorScreen
+        request={{ action: 'edit', ref: { type: 'transaction', id: 't1' } }}
+      />,
+    );
+    await fireEvent.changeText(await screen.findByLabelText('Amount'), '5');
+    await fireEvent.press(screen.getByTestId('tx-category-c1'));
+    await fireEvent.press(screen.getByTestId('tx-save'));
+    await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("a duplicate replaces its editor with the new entry's S05", async () => {
+    mocked.openTransactionEditor.mockResolvedValue(editor());
+    mocked.saveTransaction.mockResolvedValue({ type: 'transaction', id: 't1' });
+    await renderScreen(<TransactionEditorScreen request={create} />);
+    await fireEvent.changeText(await screen.findByLabelText('Amount'), '5');
+    await fireEvent.press(screen.getByTestId('tx-category-c1'));
+    await fireEvent.press(screen.getByTestId('tx-save'));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1));
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('shows the exclusion hint and field problems', async () => {
+    mocked.openTransactionEditor.mockResolvedValue(editor());
+    mocked.saveTransaction.mockRejectedValue(new application.TransactionError('amount', 'x'));
+    await renderScreen(<TransactionEditorScreen request={create} />);
+    await fireEvent(await screen.findByTestId('tx-exclude'), 'valueChange', true);
+    expect(screen.getByTestId('tx-exclude-hint').props.children).toBe(
+      'The wallet balance does not change. This entry still counts in budgets and reports.',
+    );
+    await fireEvent.press(screen.getByTestId('tx-save'));
+    expect(
+      await screen.findByText('Enter an amount above zero, with up to 2 decimal places.'),
+    ).toBeTruthy();
+  });
+
+  it('asks for the received amount between currencies and shows the rate', async () => {
+    mocked.openTransactionEditor.mockResolvedValue(editor());
+    await renderScreen(<TransactionEditorScreen request={create} />);
+    await fireEvent.press(await screen.findByTestId('tx-type-transfer'));
+    expect(screen.queryByText('Category')).toBeNull();
+    expect(screen.getByText('Fee (optional)')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '37.5');
+    await fireEvent.press(screen.getByTestId('tx-destination-w2'));
+    await fireEvent.changeText(screen.getByLabelText('Amount received'), '10');
+    expect(screen.getByTestId('tx-rate').props.children).toBe('Rate: 1 SAR = 0.266667 USD');
+  });
+
+  it('locks the transfer type when editing an expense, in Arabic', async () => {
+    mocked.openTransactionEditor.mockResolvedValue(
+      editor({ mode: 'edit', editing: { ref: { type: 'transaction', id: 't1' }, version: 0 } }),
+    );
+    await renderScreen(
+      <TransactionEditorScreen
+        request={{ action: 'edit', ref: { type: 'transaction', id: 't1' } }}
+      />,
+      'ar',
+    );
+    expect(await screen.findByText('تعديل القيد')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'تحويل', disabled: true })).toBeTruthy();
+  });
+
+  it('sends the user to add a wallet first when there is none', async () => {
+    mocked.openTransactionEditor.mockResolvedValue(editor({ wallets: [] }));
+    await renderScreen(<TransactionEditorScreen request={create} />);
+    expect(await screen.findByText('Add a wallet before recording entries.')).toBeTruthy();
+  });
+});
+
+describe('S05 detail', () => {
+  const transaction: Transaction = {
+    ...meta,
+    id: 't1',
+    occurredAt: '2026-11-03T21:30:00.000Z',
+    occurredTz: 'Asia/Riyadh',
+    occurredLocalDate: '2026-11-04',
+    kind: 'expense',
+    walletId: 'w1',
+    categoryId: 'c1',
+    amountMinor: 5000,
+    currency: 'SAR',
+    note: 'market',
+    priority: 'essential',
+    affectsBalance: false,
+    inReports: true,
+    status: 'posted',
+    transferId: null,
+  };
+  const detail = (
+    over: Partial<application.TransactionDetail> = {},
+  ): application.TransactionDetail => ({
+    type: 'transaction',
+    transaction,
+    wallet: wallet('w1', 'Cash', 'SAR'),
+    category: { category: category('c1', 'expense', 'groceries'), name: 'Groceries' },
+    feeOfTransferId: null,
+    edited: true,
+    voided: false,
+    createdAt: transaction.createdAt,
+    updatedAt: transaction.updatedAt,
+    syncState: 'localOnly',
+    ...over,
+  });
+
+  it('shows the facts and deletes after a confirmation', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    mocked.entryDetail.mockResolvedValue(detail());
+    mocked.voidEntry.mockResolvedValue();
+    await renderScreen(<TransactionDetailScreen entry={{ type: 'transaction', id: 't1' }} />);
+    expect(await screen.findByText('Groceries')).toBeTruthy();
+    for (const text of [
+      'Essential',
+      'Excluded from balance',
+      'market',
+      'Edited',
+      'Stored on this device only',
+    ]) {
+      expect(screen.getByText(text)).toBeTruthy();
+    }
+    expect(screen.getByText('Nov 4, 2026, 12:30 AM')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
+    const buttons = alert.mock.calls[0]?.[2] as AlertButton[];
+    buttons.find((b) => b.style === 'destructive')?.onPress?.();
+    await waitFor(() => expect(mocked.voidEntry).toHaveBeenCalledTimes(1));
+    alert.mockRestore();
+  });
+
+  it('offers no edit or delete for a voided entry or a fee, and links a fee to its transfer', async () => {
+    mocked.entryDetail.mockResolvedValue(detail({ voided: true, edited: false }));
+    await renderScreen(<TransactionDetailScreen entry={{ type: 'transaction', id: 't1' }} />);
+    expect(await screen.findByText('Deleted')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Duplicate' })).toBeTruthy();
+
+    mocked.entryDetail.mockResolvedValue(detail({ feeOfTransferId: 'tr1' }));
+    await renderScreen(<TransactionDetailScreen entry={{ type: 'transaction', id: 'fee' }} />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Open transfer' }));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/transaction',
+      params: { type: 'transfer', id: 'tr1' },
+    });
+  });
+});

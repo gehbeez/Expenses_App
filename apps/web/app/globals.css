@@ -568,3 +568,64 @@ details > summary {
   display: flex;
   align-items: center;
 }
+
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.textarea {
+  min-block-size: calc(var(--touch-target) * 2);
+  padding-block: var(--space-sm);
+  resize: vertical;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-block-size: var(--touch-target);
+  cursor: pointer;
+}
+
+.check input {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+.badges {
+  display: flex;
+  gap: var(--space-sm);
+  margin: 0;
+}
+
+.badge {
+  padding: 2px var(--space-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  font-size: var(--type-caption-size);
+}
+
+.badge-voided {
+  border-color: var(--color-expense);
+  color: var(--color-expense);
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-sm);
+  margin: var(--space-md) 0 0;
+}
+
+.fact {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.fact dd {
+  margin: 0;
+  text-align: end;
+}

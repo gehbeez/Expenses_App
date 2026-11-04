@@ -49,5 +49,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { fontSize: TYPE.label.size, lineHeight: TYPE.label.lineHeight, fontWeight: '600' },
+  // Bold (700), not 600: Android fakes semi-bold and under-measures it, clipping words.
+  label: { fontSize: TYPE.label.size, lineHeight: TYPE.label.lineHeight, fontWeight: '700' },
 });

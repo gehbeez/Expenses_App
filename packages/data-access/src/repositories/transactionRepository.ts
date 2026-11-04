@@ -8,7 +8,7 @@ import type {
 } from '@expense-planner/contracts';
 import type { LedgerSuccess } from '@expense-planner/domain';
 import { commitOnce, type LedgerStore } from '../ledgerStore.ts';
-import { StoreError, readAll, type LocalStore } from '../store.ts';
+import { StoreError, readAll, type LocalStore, type OccurredRange, type Page } from '../store.ts';
 import type { RepositoryContext } from './context.ts';
 
 export interface TransferWithFee {
@@ -44,6 +44,20 @@ export class TransactionRepository {
         ) ?? null;
       return { transfer, fee };
     });
+  }
+
+  /** Transactions newest first, voided included, paged by cursor (S03, EP-011). */
+  listByOccurred(range: OccurredRange = {}): Promise<Page<Transaction>> {
+    return this.store.transaction((tx) =>
+      tx.listByOccurred('transactions', { ...range, ownerId: this.ctx.ownerId }),
+    );
+  }
+
+  /** Transfers newest first, voided included, paged by cursor (S03, EP-011). */
+  listTransfersByOccurred(range: OccurredRange = {}): Promise<Page<Transfer>> {
+    return this.store.transaction((tx) =>
+      tx.listByOccurred('transfers', { ...range, ownerId: this.ctx.ownerId }),
+    );
   }
 
   /** Records a transaction; a retry with the same key returns the one first recorded. */

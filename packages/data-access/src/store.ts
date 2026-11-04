@@ -68,8 +68,11 @@ export interface EntryListOptions {
 /** Tables of dated financial records (ADR-005 occurrence fields). */
 export type DatedTableName = 'transactions' | 'transfers';
 
-export interface OccurredListOptions {
+export interface OccurredListOptions extends OccurredRange {
   ownerId: Uuid;
+}
+
+export interface OccurredRange {
   /** Inclusive bounds on `occurredAt` (UTC ISO strings); null or absent = open. */
   fromAt?: string | null;
   toAt?: string | null;

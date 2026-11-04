@@ -131,6 +131,8 @@ export class MemoryOpener implements ProfileOpener {
       transactions: {
         get: unused,
         getTransfer: unused,
+        listByOccurred: unused,
+        listTransfersByOccurred: unused,
         record: unused,
         revise: unused,
         void: unused,

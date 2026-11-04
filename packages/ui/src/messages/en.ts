@@ -395,6 +395,27 @@ export const en = {
   'bud.error.taken': 'One of these categories already has an active budget.',
   'bud.error.conflict': 'This budget changed elsewhere. Reload and try again.',
   'bud.error.notFound': 'This budget no longer exists.',
+  'stats.range.thisMonth': 'This month',
+  'stats.range.last3Months': 'Last 3 months',
+  'stats.range.thisYear': 'This year',
+  'stats.range.custom': 'Custom range',
+  'stats.unit': 'Group by',
+  'stats.unit.day': 'Day',
+  'stats.unit.week': 'Week',
+  'stats.unit.month': 'Month',
+  'stats.income': 'Income',
+  'stats.expense': 'Expenses',
+  'stats.net': 'Net',
+  'stats.dailyAvg': 'Daily average',
+  'stats.monthlyAvg': 'Monthly average',
+  'stats.coverage': 'Averages cover {from} – {to}: the days with data so far.',
+  'stats.noCoverage': 'No data in this period yet, so there are no averages.',
+  'stats.incomeRanking': 'Income by category',
+  'stats.expenseRanking': 'Expenses by category',
+  'stats.none': 'Nothing recorded for these filters.',
+  'stats.noWallets': 'Add a wallet to see statistics.',
+  'stats.currencyNote':
+    'Amounts are in {currency}; other currencies are shown separately, never combined.',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -33,11 +33,11 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Budgets
 
-- [ ] **EP-013** (P0, R1) S08-S09 budgets and category spending. Dependencies: EP-010,EP-003. **Done when:** AT-05 passes and budget periods follow approved policy. **Status:** In review (S08/S09 on web and Android per ADR-006 and ADR-017; AT-05 passes offline in Playwright on Chromium, Firefox and WebKit and in Maestro on the Android emulator in airplane mode; screenshot in docs/ep-013; iOS not tested).
+- [x] **EP-013** (P0, R1) S08-S09 budgets and category spending. Dependencies: EP-010,EP-003. **Done when:** AT-05 passes and budget periods follow approved policy. **Status:** Done (PR #15 merged 2026-11-04; iOS not tested).
 
 ## Reports
 
-- [ ] **EP-014** (P0, R1) S10 statistics, priorities and trends. Dependencies: EP-012,EP-013. **Done when:** Daily/monthly summaries reconcile with transaction queries.
+- [ ] **EP-014** (P0, R1) S10 statistics, priorities and trends. Dependencies: EP-012,EP-013. **Done when:** Daily/monthly summaries reconcile with transaction queries. **Status:** In review (S10 on web and Android: rankings, averages over covered days, trends by day/week/month, filters; totals reconcile with S03 for the same filters; offline in Playwright on Chromium, Firefox and WebKit and in Maestro on the Android emulator in airplane mode; screenshot in docs/ep-014; CSV export waits for EP-027; iOS not tested).
 
 ## Convenience
 

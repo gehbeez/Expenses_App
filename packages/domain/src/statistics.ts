@@ -1,0 +1,172 @@
+// S10 statistics (EP-014): rankings, averages over covered days only, and trends.
+import type {
+  Category,
+  CurrencyCode,
+  LocalDate,
+  Transaction,
+  Uuid,
+} from '@expense-planner/contracts';
+import { rollUpByCategory, type MainCategoryTotal } from './categories.ts';
+import { periodOf, type FlowBucket, type Period } from './dashboard.ts';
+import { DEFAULT_REPORTING, countsInReports, type ReportingOptions } from './history.ts';
+import { checkedAdd, checkedSubtract } from './money.ts';
+
+export type TrendUnit = 'day' | 'week' | 'month';
+
+export interface StatisticsInput {
+  currency: CurrencyCode;
+  period: Period;
+  transactions: readonly Transaction[];
+  categories: readonly Category[];
+  /** Empty means every wallet. */
+  walletIds: readonly Uuid[];
+  /** Already expanded to subcategories (expandCategoryIds); empty means every category. */
+  categoryIds: readonly Uuid[];
+  /** First day with data (the earliest ledger entry), or null when there is none. */
+  firstDate: LocalDate | null;
+  today: LocalDate;
+  unit: TrendUnit;
+  options?: ReportingOptions;
+}
+
+export interface Averages {
+  incomeMinor: number;
+  expenseMinor: number;
+}
+
+export interface Statistics {
+  currency: CurrencyCode;
+  period: Period;
+  /** Days of the period that have data and are not in the future; null when none. */
+  coverage: Period | null;
+  incomeMinor: number;
+  expenseMinor: number;
+  netMinor: number;
+  income: MainCategoryTotal[];
+  expense: MainCategoryTotal[];
+  /** Total ÷ covered days; null without coverage. */
+  daily: Averages | null;
+  /** Total ÷ covered months, a partial month counted by its share of days (DECISIONS.md). */
+  monthly: Averages | null;
+  /** Buckets over the covered days only: no invented zeroes outside the data (blueprint S10). */
+  buckets: FlowBucket[];
+}
+
+const MS_PER_DAY = 86_400_000;
+const dayNumber = (date: LocalDate) => Date.parse(`${date}T00:00:00.000Z`) / MS_PER_DAY;
+const dateOf = (day: number) => new Date(day * MS_PER_DAY).toISOString().slice(0, 10);
+const max = (a: LocalDate, b: LocalDate) => (a > b ? a : b);
+const min = (a: LocalDate, b: LocalDate) => (a < b ? a : b);
+
+/** Exact a × b ÷ c rounded half away from zero, in BigInt (no binary floating point). */
+function mulDivRound(a: bigint, b: bigint, c: bigint): number {
+  const n = a * b;
+  const q = n / c;
+  const r = n % c;
+  const rounded = 2n * (r < 0n ? -r : r) >= c ? q + (n < 0n ? -1n : 1n) : q;
+  return Number(rounded);
+}
+
+// Month lengths 28–31 share this common multiple, so month shares add up exactly.
+const MONTH_LCM = (28n * 29n * 30n * 31n) / 2n;
+
+/** Covered months scaled by MONTH_LCM: each month adds (covered days ÷ days in month). */
+function scaledMonths(coverage: Period): bigint {
+  let total = 0n;
+  let day = dayNumber(coverage.from);
+  const last = dayNumber(coverage.to);
+  while (day <= last) {
+    const month = periodOf('month', dateOf(day));
+    const end = Math.min(dayNumber(month.to), last);
+    const covered = BigInt(end - day + 1);
+    const length = BigInt(dayNumber(month.to) - dayNumber(month.from) + 1);
+    total += (covered * MONTH_LCM) / length;
+    day = end + 1;
+  }
+  return total;
+}
+
+function bucketsOf(coverage: Period, unit: TrendUnit): FlowBucket[] {
+  const buckets: FlowBucket[] = [];
+  let day = dayNumber(coverage.from);
+  const last = dayNumber(coverage.to);
+  while (day <= last) {
+    const date = dateOf(day);
+    const end =
+      unit === 'day'
+        ? day
+        : dayNumber((unit === 'week' ? periodOf('week', date) : periodOf('month', date)).to);
+    const to = Math.min(end, last);
+    buckets.push({ from: date, to: dateOf(to), incomeMinor: 0, expenseMinor: 0 });
+    day = to + 1;
+  }
+  return buckets;
+}
+
+/**
+ * S10 for one currency (never combined, blueprint S10), period and optional wallets and
+ * categories. Uses the ADR-002 reporting rule like S02 and S03, so totals reconcile with the
+ * history screen for the same filters.
+ */
+export function statistics(input: StatisticsInput): Statistics {
+  const { currency, period } = input;
+  const options = input.options ?? DEFAULT_REPORTING;
+  const wallets = new Set(input.walletIds);
+  const categories = new Set(input.categoryIds);
+  const selected = input.transactions.filter(
+    (t) =>
+      t.currency === currency &&
+      t.occurredLocalDate >= period.from &&
+      t.occurredLocalDate <= period.to &&
+      (wallets.size === 0 || wallets.has(t.walletId)) &&
+      (categories.size === 0 || (t.categoryId !== null && categories.has(t.categoryId))) &&
+      countsInReports(t, options),
+  );
+  let incomeMinor = 0;
+  let expenseMinor = 0;
+  for (const t of selected) {
+    if (t.kind === 'income') incomeMinor = checkedAdd(incomeMinor, t.amountMinor);
+    else expenseMinor = checkedAdd(expenseMinor, t.amountMinor);
+  }
+  const from = input.firstDate === null ? null : max(period.from, input.firstDate);
+  const to = min(period.to, input.today);
+  const coverage = from !== null && from <= to ? { from, to } : null;
+
+  let daily: Averages | null = null;
+  let monthly: Averages | null = null;
+  let buckets: FlowBucket[] = [];
+  if (coverage) {
+    const days = BigInt(dayNumber(coverage.to) - dayNumber(coverage.from) + 1);
+    daily = {
+      incomeMinor: mulDivRound(BigInt(incomeMinor), 1n, days),
+      expenseMinor: mulDivRound(BigInt(expenseMinor), 1n, days),
+    };
+    const months = scaledMonths(coverage);
+    monthly = {
+      incomeMinor: mulDivRound(BigInt(incomeMinor), MONTH_LCM, months),
+      expenseMinor: mulDivRound(BigInt(expenseMinor), MONTH_LCM, months),
+    };
+    buckets = bucketsOf(coverage, input.unit);
+    for (const t of selected) {
+      const bucket = buckets.find(
+        (b) => t.occurredLocalDate >= b.from && t.occurredLocalDate <= b.to,
+      );
+      if (!bucket) continue; // future-dated or before the data: counted in totals only
+      if (t.kind === 'income') bucket.incomeMinor = checkedAdd(bucket.incomeMinor, t.amountMinor);
+      else bucket.expenseMinor = checkedAdd(bucket.expenseMinor, t.amountMinor);
+    }
+  }
+  return {
+    currency,
+    period,
+    coverage,
+    incomeMinor,
+    expenseMinor,
+    netMinor: checkedSubtract(incomeMinor, expenseMinor),
+    income: rollUpByCategory(selected, input.categories, 'income', options),
+    expense: rollUpByCategory(selected, input.categories, 'expense', options),
+    daily,
+    monthly,
+    buckets,
+  };
+}

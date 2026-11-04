@@ -35,6 +35,8 @@ export function HomeScreen() {
     // Refreshed by every change event (AppProvider, ADR-015).
     queryKey: ['dashboard', period, currency],
     queryFn: () => dashboard(deps, active, period, currency),
+    // Keep the previous summary on screen while another period or currency loads.
+    placeholderData: (previous) => previous,
   });
   const name = active.profile.name;
   return (

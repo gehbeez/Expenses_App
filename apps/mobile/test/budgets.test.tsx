@@ -80,7 +80,7 @@ describe('S08 budgets (EP-013)', () => {
     expect(await screen.findByText('85% used')).toBeTruthy();
     expect(screen.getByText('Approaching the limit')).toBeTruthy();
     expect(screen.getByText('November 2026')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('budget-next'));
+    await fireEvent.press(screen.getByLabelText('Next month'));
     await waitFor(() =>
       expect(mocked.budgetMonth).toHaveBeenLastCalledWith(expect.anything(), '2026-12'),
     );

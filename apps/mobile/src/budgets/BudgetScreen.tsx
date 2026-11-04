@@ -63,6 +63,7 @@ export function BudgetScreen() {
         <Button
           kind="secondary"
           label="‹"
+          accessibilityLabel={t('bud.prevMonth')}
           onPress={() => setMonth(shiftMonth(month, -1))}
           testID="budget-prev"
         />
@@ -77,6 +78,7 @@ export function BudgetScreen() {
         <Button
           kind="secondary"
           label="›"
+          accessibilityLabel={t('bud.nextMonth')}
           onPress={() => setMonth(shiftMonth(month, 1))}
           testID="budget-next"
         />

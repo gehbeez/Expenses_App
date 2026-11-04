@@ -8,18 +8,22 @@ export function Button({
   kind = 'primary',
   disabled = false,
   testID,
+  accessibilityLabel,
 }: {
   label: string;
   onPress: () => void;
   kind?: 'primary' | 'secondary';
   disabled?: boolean;
   testID?: string;
+  /** Spoken name when the visible label is a symbol (e.g. "‹"). */
+  accessibilityLabel?: string;
 }) {
   const colors = useTheme();
   const primary = kind === 'primary';
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}

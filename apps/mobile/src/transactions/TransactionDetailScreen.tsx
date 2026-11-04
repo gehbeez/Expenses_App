@@ -144,7 +144,7 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         ) : (
           <>
             {fact(t('tx.wallet'), detail.wallet?.name ?? '—')}
-            {fact(t('tx.category'), detail.category?.name ?? '—')}
+            {fact(t('tx.category'), detail.category?.fullName ?? '—')}
             {detail.transaction.priority &&
               fact(t('tx.priority'), t(`priority.${detail.transaction.priority}`))}
             {!detail.transaction.affectsBalance && fact(t('tx.exclude'), t('tx.excluded'))}

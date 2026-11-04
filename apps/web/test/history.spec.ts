@@ -43,7 +43,7 @@ async function addEntry(
     await page.getByLabel('Date and time').fill(`${dayAhead(options.days)}T12:00`);
   }
   if (options.note) await page.getByLabel('Note (optional)').fill(options.note);
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
 }
 

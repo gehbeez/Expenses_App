@@ -11,4 +11,5 @@ export const APP_ROUTES: readonly string[] = [
   '/wallets/new',
   '/wallets/detail',
   '/transaction',
+  '/template',
 ].map((path) => (path === '/' ? '/' : `${path}/`));

@@ -21,6 +21,9 @@ import {
 } from '@expense-planner/contracts';
 import {
   DomainError,
+  categoryTree,
+  isCategoryArchived,
+  mainCategoryOf,
   deriveTransferRate,
   instantOf,
   localDateOf,
@@ -102,6 +105,10 @@ export interface CategoryOption {
   category: Category;
   /** Custom name, or the built-in label in the profile language (EP-007). */
   name: string;
+  /** The main category: its own id for a main category (ADR-017). */
+  mainId: Uuid;
+  /** "Main › Sub" for a subcategory, else the name. */
+  fullName: string;
 }
 
 /** What S04 needs to show and save the form. */
@@ -125,11 +132,18 @@ export interface TransactionEditor {
    * sorts before something created a few seconds earlier, such as the wallet's opening.
    */
   prefilledLocalDateTime: string | null;
+  /**
+   * Set when the form was filled from a template (EP-015). `replaced` lists defaults that
+   * point at an archived or deleted wallet or category and were left empty to be chosen again.
+   */
+  template: { id: Uuid; title: string; replaced: TemplateReplacement[] } | null;
   form: TransactionForm;
 }
 
+export type TemplateReplacement = 'wallet' | 'destinationWallet' | 'category';
+
 export type EditorRequest =
-  | { action: 'create'; walletId?: Uuid; type?: EntryType }
+  | { action: 'create'; walletId?: Uuid; type?: EntryType; templateId?: Uuid }
   | { action: 'edit' | 'duplicate'; ref: EntryRef };
 
 /** Category name in a language: the custom name, or the built-in label (EP-007). */
@@ -138,7 +152,42 @@ export function categoryName(category: Category, locale: Locale): string {
   return category.seedKey === null ? '' : defaultCategoryLabel(category.seedKey, locale);
 }
 
-function amountText(minor: number, currency: CurrencyCode): string {
+/** Separator between a main category and its subcategory in one label. */
+export const CATEGORY_PATH_SEPARATOR = ' › ';
+
+/** An option with its main category and "Main › Sub" label (ADR-017). */
+export function categoryOptionOf(
+  category: Category,
+  byId: ReadonlyMap<Uuid, Category>,
+  locale: Locale,
+): CategoryOption {
+  const name = categoryName(category, locale);
+  const mainId = mainCategoryOf(category.id, byId);
+  const main = mainId === category.id ? null : byId.get(mainId);
+  return {
+    category,
+    name,
+    mainId,
+    fullName: main ? `${categoryName(main, locale)}${CATEGORY_PATH_SEPARATOR}${name}` : name,
+  };
+}
+
+/** Options of one kind in tree order: each main category followed by its subcategories. */
+export function categoryOptionsInTreeOrder(
+  categories: readonly Category[],
+  kind: CategoryKind,
+  locale: Locale,
+  keep: (category: Category) => boolean = () => true,
+): CategoryOption[] {
+  const byId = new Map(categories.map((c) => [c.id, c]));
+  return categoryTree(categories, kind)
+    .flatMap((node) => [node.category, ...node.children])
+    .filter(keep)
+    .map((category) => categoryOptionOf(category, byId, locale));
+}
+
+/** Minor units as plain form text in major units ("12.50"). */
+export function amountText(minor: number, currency: CurrencyCode): string {
   const { exponent } = currencyInfo(currency);
   if (exponent === 0) return String(minor);
   const digits = String(minor).padStart(exponent + 1, '0');
@@ -263,15 +312,21 @@ export async function openTransactionEditor(
   }
 
   const all = await session.categories.list({ includeArchived: true });
+  const byId = new Map(all.map((c) => [c.id, c]));
+  // ADR-017: archived categories (or subcategories of archived mains) are not offered for new
+  // use; an edited record keeps its own category and that category's main category.
+  const keptId = editing ? (loaded?.categoryId ?? null) : null;
+  const keptMainId = keptId === null ? null : mainCategoryOf(keptId, byId);
   const options = (kind: CategoryKind): CategoryOption[] =>
-    all
-      .filter(
-        (c) =>
-          c.kind === kind && (c.archivedAt === null || (editing && c.id === loaded?.categoryId)),
-      )
-      .map((category) => ({ category, name: categoryName(category, profile.locale) }));
+    categoryOptionsInTreeOrder(
+      all,
+      kind,
+      profile.locale,
+      (c) => !isCategoryArchived(c.id, byId) || c.id === keptId || c.id === keptMainId,
+    );
 
   let form: TransactionForm;
+  let fromTemplate: TransactionEditor['template'] = null;
   if (loaded) {
     form = editing ? loaded.form : { ...loaded.form, localDateTime: nowLocal };
     if (!editing) {
@@ -293,6 +348,45 @@ export async function openTransactionEditor(
       ? (req.walletId as Uuid)
       : (active[0]?.id ?? '');
     form = emptyForm(req.type ?? 'expense', walletId, nowLocal);
+    if (req.templateId) {
+      // FR-005: a template fills the form, dated now; nothing is saved until the user does.
+      const t = await session.templates.get(req.templateId);
+      if (!t) throw new TransactionError('notFound', `template ${req.templateId} not found`);
+      const replaced: TemplateReplacement[] = [];
+      const live = (id: Uuid | null, what: TemplateReplacement) => {
+        if (id === null) return '';
+        if (active.some((w) => w.id === id)) return id;
+        replaced.push(what);
+        return '';
+      };
+      const source = live(t.walletId, 'wallet');
+      const currency = (id: string) => active.find((w) => w.id === id)?.currency;
+      const text = (minor: number | null, id: string) => {
+        const c = currency(id);
+        return minor === null || c === undefined ? '' : amountText(minor, c);
+      };
+      let categoryId = '';
+      if (t.type !== 'transfer' && t.categoryId !== null) {
+        if (options(t.type).some((o) => o.category.id === t.categoryId)) categoryId = t.categoryId;
+        else replaced.push('category');
+      }
+      const destination =
+        t.type === 'transfer' ? live(t.destinationWalletId, 'destinationWallet') : '';
+      form = {
+        type: t.type,
+        amount: text(t.amountMinor, source),
+        walletId: source,
+        destinationWalletId: destination,
+        destinationAmount: text(t.destinationAmountMinor, destination),
+        categoryId,
+        localDateTime: nowLocal,
+        priority: t.type === 'expense' ? t.priority : null,
+        note: t.note ?? '',
+        fee: t.type === 'transfer' ? text(t.feeMinor, source) : '',
+        excludeFromBalance: t.excludeFromBalance,
+      };
+      fromTemplate = { id: t.id, title: t.title, replaced };
+    }
   }
 
   return {
@@ -309,6 +403,7 @@ export async function openTransactionEditor(
     categories: { expense: options('expense'), income: options('income') },
     feeCategoryId: all.find((c) => c.seedKey === FEES_CATEGORY_KEY)?.id ?? null,
     prefilledLocalDateTime: editing ? null : nowLocal,
+    template: fromTemplate,
     form,
   };
 }
@@ -481,6 +576,13 @@ export async function saveTransaction(
 ): Promise<EntryRef> {
   const built = build(editor, form, deps.clock.now());
   const editing = editor.editing;
+  // A retried save of a form filled from a template must not count as another use.
+  const alreadySaved =
+    editor.template !== null &&
+    !editing &&
+    (built.type === 'transfer'
+      ? (await session.transactions.getTransfer(editor.ids.transfer)) !== null
+      : (await session.transactions.get(editor.ids.transaction)) !== null);
   if (editing && (editing.ref.type === 'transfer') !== (built.type === 'transfer')) {
     throw new TransactionError('typeChange', 'an edit cannot turn a transfer into a transaction');
   }
@@ -497,6 +599,13 @@ export async function saveTransaction(
     return { type: 'transaction', id: saved.id };
   });
   deps.events.emit(['transactions', 'ledger']);
+  if (editor.template && !editing && !alreadySaved) {
+    // S12 "recent use". The transaction is already saved; a failure here must not undo it.
+    await session.templates.markUsed(editor.template.id).then(
+      () => deps.events.emit(['templates']),
+      () => undefined,
+    );
+  }
   return ref;
 }
 
@@ -546,7 +655,15 @@ export async function entryDetail(open: OpenProfile, ref: EntryRef): Promise<Ent
       type: 'transaction',
       transaction: t,
       wallet: await walletOf(open, t.walletId),
-      category: category ? { category, name: categoryName(category, profile.locale) } : null,
+      category: category
+        ? categoryOptionOf(
+            category,
+            new Map(
+              (await session.categories.list({ includeArchived: true })).map((c) => [c.id, c]),
+            ),
+            profile.locale,
+          )
+        : null,
       feeOfTransferId: t.transferId,
       edited: t.version > 0 && t.status === 'posted',
       voided: t.status === 'void',

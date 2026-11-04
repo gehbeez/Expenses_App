@@ -81,8 +81,8 @@ export async function seedDefaultCategoriesIn(
 }
 
 /**
- * Categories (S11). Names are unique within a kind; parents share the kind and never
- * form a cycle; a category in use cannot be deleted, only archived (S11).
+ * Categories (S11): two levels with names unique within a kind and parent (ADR-017); a
+ * category in use cannot be deleted, only archived.
  */
 export class CategoryRepository {
   constructor(
@@ -222,24 +222,39 @@ export class CategoryRepository {
   }
 
   /** S11: unique name within the kind; parent of the same kind; no cycles. */
+  /**
+   * ADR-017: two levels at most, parents of the same kind and live, names unique (ignoring
+   * case and both built-in labels) within the same kind and parent.
+   */
   private checkRules(category: Category, all: readonly Category[]): void {
-    const others = all.filter((c) => c.id !== category.id && c.kind === category.kind);
-    const taken = new Set(others.flatMap(namesOf));
+    const siblings = all.filter(
+      (c) => c.id !== category.id && c.kind === category.kind && c.parentId === category.parentId,
+    );
+    const taken = new Set(siblings.flatMap(namesOf));
     if (namesOf(category).some((n) => taken.has(n))) {
       throw new StoreError('VALIDATION_ERROR', `a ${category.kind} category with this name exists`);
     }
-    const byId = new Map(all.map((c) => [c.id, c]));
-    let parentId = category.parentId;
-    while (parentId !== null) {
-      if (parentId === category.id) {
-        throw new StoreError('VALIDATION_ERROR', 'a category cannot be inside itself');
-      }
-      const parent = byId.get(parentId);
-      if (!parent) throw new StoreError('NOT_FOUND', `parent category ${parentId} not found`);
-      if (parent.kind !== category.kind) {
-        throw new StoreError('VALIDATION_ERROR', 'a parent category must be of the same kind');
-      }
-      parentId = parent.parentId;
+    if (category.parentId === null) return;
+    if (category.parentId === category.id) {
+      throw new StoreError('VALIDATION_ERROR', 'a category cannot be inside itself');
+    }
+    const parent = all.find((c) => c.id === category.parentId);
+    if (!parent)
+      throw new StoreError('NOT_FOUND', `parent category ${category.parentId} not found`);
+    if (parent.kind !== category.kind) {
+      throw new StoreError('VALIDATION_ERROR', 'a parent category must be of the same kind');
+    }
+    if (parent.parentId !== null) {
+      throw new StoreError('VALIDATION_ERROR', 'a subcategory cannot have subcategories');
+    }
+    if (all.some((c) => c.id !== category.id && c.parentId === category.id)) {
+      throw new StoreError(
+        'VALIDATION_ERROR',
+        'a category with subcategories cannot become a subcategory',
+      );
+    }
+    if (parent.archivedAt !== null && category.archivedAt === null) {
+      throw new StoreError('VALIDATION_ERROR', 'the main category is archived');
     }
   }
 

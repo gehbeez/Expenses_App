@@ -28,7 +28,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 - [x] **EP-008** (P0, R1) S01 onboarding and local profile. Dependencies: EP-004,EP-005. **Done when:** Local-only onboarding requires no network or login. **Status:** Done (PR #8 merged 2026-11-03).
 - [x] **EP-009** (P0, R1) S06-S07 wallet list and wallet detail with balance adjustment and opening-balance change flow. Dependencies: EP-004,EP-007. **Done when:** Balances reconcile to posted ledger entries. **Status:** Done (PR #9 merged 2026-11-04).
 - [x] **EP-010** (P0, R1) S04-S05 transaction editor and details. Dependencies: EP-006,EP-009. **Done when:** AT-01 and AT-02 pass offline. **Status:** Done (PR #10 merged 2026-11-04; iOS not tested; opening the web app offline needs EP-031).
-- [ ] **EP-011** (P0, R1) S03 transaction history, search and filters S19. Dependencies: EP-010. **Done when:** Pagination, date filters and empty states verified. **Status:** In review (S03/S19 on web and Android; paging, date filters and empty states pass offline in Playwright on Chromium, Firefox and WebKit and in Maestro on the Android emulator in airplane mode; screenshots in docs/ep-011; iOS not tested).
+- [x] **EP-011** (P0, R1) S03 transaction history, search and filters S19. Dependencies: EP-010. **Done when:** Pagination, date filters and empty states verified. **Status:** Done (PR #12 merged 2026-11-04; iOS not tested).
 - [ ] **EP-012** (P0, R1) S02 home dashboard and balance overview. Dependencies: EP-010. **Done when:** Aggregates reconcile with ledger for chosen time range.
 
 ## Budgets
@@ -41,7 +41,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Convenience
 
-- [ ] **EP-015** (P0, R1) S11 categories and S12-S13 transaction templates, with Save as template on S04, Add from template, duplicate, search, sort and type filter (DECISIONS.md, 2026-11-04). Dependencies: EP-010. **Done when:** Template prefill never posts without confirmation.
+- [ ] **EP-015** (P0, R1) S11 categories and S12-S13 transaction templates, with Save as template on S04, Add from template, duplicate, search, sort and type filter (DECISIONS.md, 2026-11-04), and the two-level category hierarchy (ADR-017). Dependencies: EP-010. **Done when:** Template prefill never posts without confirmation. **Status:** In review (category hierarchy per ADR-017, S11, S12/S13 and S04 template actions on web and Android; template use posts only on Save, verified offline in Playwright on Chromium, Firefox and WebKit and in Maestro on the Android emulator in airplane mode; screenshots in docs/ep-015; iOS not tested).
 
 ## Contacts
 

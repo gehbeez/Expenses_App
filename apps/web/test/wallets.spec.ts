@@ -164,12 +164,12 @@ test('reports a conflict instead of overwriting a change made in another tab', a
   await other.goto(url);
   await other.getByRole('button', { name: 'Edit details' }).click();
   await other.getByLabel('Name', { exact: true }).fill('Pocket');
-  await other.getByRole('button', { name: 'Save' }).click();
+  await other.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(other.getByRole('heading', { level: 1, name: 'Pocket' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Edit details' }).click();
   await page.getByLabel('Name', { exact: true }).fill('Wallet');
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('.notice[role="alert"]')).toContainText(
     'This wallet changed on another screen',
   );

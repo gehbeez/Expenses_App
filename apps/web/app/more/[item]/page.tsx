@@ -6,8 +6,8 @@ const slugOf = (path: string) => path.slice('/more/'.length);
 
 export const dynamicParams = false;
 
-/** Screens with their own route are left out (S03: more/transactions, EP-011). */
-const OWN_ROUTES = new Set(['transactions']);
+/** Screens with their own route are left out (S03 EP-011; S11, S12 EP-015). */
+const OWN_ROUTES = new Set(['transactions', 'categories', 'templates']);
 
 export function generateStaticParams() {
   return MORE_ITEMS.map((item) => ({ item: slugOf(item.path) })).filter(

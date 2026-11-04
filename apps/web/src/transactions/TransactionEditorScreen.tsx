@@ -10,7 +10,13 @@ import {
   type TransactionEditor,
   type TransactionForm,
 } from '@expense-planner/application';
-import { currencyDecimals } from '@expense-planner/application';
+import {
+  TemplateError,
+  currencyDecimals,
+  saveTemplate,
+  templateFormOf,
+  type TemplateProblem,
+} from '@expense-planner/application';
 import type { Priority } from '@expense-planner/contracts';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -75,6 +81,12 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
   const rate = previewTransferRate(editor, form);
   const amountPreview = wallet ? parsePositiveAmount(form.amount, wallet.currency) : null;
   const categories = form.type === 'transfer' ? [] : editor.categories[form.type];
+  // ADR-017: pick a main category, then optionally one of its subcategories. The form keeps
+  // one category id; changing the main category drops a subcategory of another one.
+  const selected = categories.find((o) => o.category.id === form.categoryId);
+  const mainId = selected?.mainId ?? '';
+  const mains = categories.filter((o) => o.mainId === o.category.id);
+  const subs = categories.filter((o) => o.mainId === mainId && o.mainId !== o.category.id);
   const error = (field: TxProblem) =>
     problem === field ? (
       <p className="field-error" role="alert" id={`error-${field}`}>
@@ -107,6 +119,22 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
       <h1 id="screen-title" className="screen-title">
         {t(editor.mode === 'edit' ? 'tx.editTitle' : 'screen.S04')}
       </h1>
+      {editor.template ? (
+        <div className="card notice" role="note" data-testid="from-template">
+          <p>{t('tpl.from', { title: editor.template.title })}</p>
+          {editor.template.replaced.map((what) => (
+            <p key={what} className="field-error">
+              {t(`tpl.replace.${what}`)}
+            </p>
+          ))}
+        </div>
+      ) : (
+        editor.mode === 'create' && (
+          <p>
+            <Link href="/more/templates/">{t('tpl.addFrom')}</Link>
+          </p>
+        )
+      )}
       <form
         noValidate
         onSubmit={(event) => {
@@ -242,18 +270,39 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
             <select
               id="tx-category"
               className="input"
-              value={form.categoryId}
+              value={mainId}
               aria-invalid={problem === 'category'}
               onChange={(e) => set({ categoryId: e.target.value })}
             >
               <option value="">{t('tx.chooseCategory')}</option>
-              {categories.map((o) => (
+              {mains.map((o) => (
                 <option key={o.category.id} value={o.category.id}>
                   {o.name}
                 </option>
               ))}
             </select>
             {error('category')}
+          </div>
+        )}
+
+        {!isTransfer && subs.length > 0 && (
+          <div className="field">
+            <label className="label" htmlFor="tx-subcategory">
+              {t('tx.subcategory')}
+            </label>
+            <select
+              id="tx-subcategory"
+              className="input"
+              value={form.categoryId === mainId ? '' : form.categoryId}
+              onChange={(e) => set({ categoryId: e.target.value || mainId })}
+            >
+              <option value="">{t('tx.subcategory.none')}</option>
+              {subs.map((o) => (
+                <option key={o.category.id} value={o.category.id}>
+                  {o.name}
+                </option>
+              ))}
+            </select>
           </div>
         )}
 
@@ -353,6 +402,83 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
           </button>
         </div>
       </form>
+      <SaveAsTemplate editor={editor} form={form} />
     </section>
+  );
+}
+
+/** "Save as template" (EP-015): stores the form's defaults; never posts anything. */
+function SaveAsTemplate({ editor, form }: { editor: TransactionEditor; form: TransactionForm }) {
+  const { deps, active } = useServices();
+  const { t } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState('');
+  const [status, setStatus] = useState<'saved' | TemplateProblem | 'generic' | null>(null);
+  const suggested =
+    editor.categories[form.type === 'transfer' ? 'expense' : form.type].find(
+      (o) => o.category.id === form.categoryId,
+    )?.name ?? (form.type === 'transfer' ? t('tx.type.transfer') : '');
+  return (
+    <div className="card">
+      {!open ? (
+        <button
+          type="button"
+          className="button-secondary"
+          onClick={() => {
+            setTitle(suggested);
+            setStatus(null);
+            setOpen(true);
+          }}
+        >
+          {t('tpl.saveAs')}
+        </button>
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            saveTemplate(
+              deps,
+              active,
+              { template: null, wallets: editor.wallets },
+              templateFormOf(form, title),
+            )
+              .then(() => {
+                setStatus('saved');
+                setOpen(false);
+              })
+              .catch((error: unknown) =>
+                setStatus(error instanceof TemplateError ? error.problem : 'generic'),
+              );
+          }}
+        >
+          <div className="field">
+            <label className="label" htmlFor="template-title">
+              {t('tpl.saveAsTitle')}
+            </label>
+            <input
+              id="template-title"
+              className="input"
+              value={title}
+              maxLength={80}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </div>
+          {status !== null && status !== 'saved' && (
+            <p className="field-error" role="alert">
+              {status === 'generic' ? t('error.generic') : t(`tpl.error.${status}`)}
+            </p>
+          )}
+          <div className="actions">
+            <button type="button" className="button-secondary" onClick={() => setOpen(false)}>
+              {t('common.cancel')}
+            </button>
+            <button type="submit" className="button-primary">
+              {t('tpl.saveAs')}
+            </button>
+          </div>
+        </form>
+      )}
+      {status === 'saved' && <p role="status">{t('tpl.saved')}</p>}
+    </div>
   );
 }

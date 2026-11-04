@@ -33,7 +33,7 @@ async function addExpense(page: Page, amount: string, category = 'Groceries') {
   await expect(page.locator('[data-screen-id="S04"]')).toBeVisible();
   await page.getByLabel('Amount').fill(amount);
   await page.getByLabel('Category').selectOption({ label: category });
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
 }
 
@@ -79,7 +79,7 @@ test('AT-02: a 40 SAR transfer offline moves money without income or expense', a
   await page.getByLabel('To wallet').selectOption({ label: 'Cash (SAR)' });
   await page.getByLabel('From wallet').selectOption({ label: 'Cash (SAR)' });
   await page.getByLabel('To wallet').selectOption({ label: 'Bank (SAR)' });
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Transfer' })).toBeVisible();
 
   await openWallet(page, 'Cash');
@@ -101,7 +101,7 @@ test('records a fee and a transfer between currencies with its rate', async ({ p
   await page.getByLabel('Amount received').fill('10');
   await expect(page.getByTestId('rate')).toHaveText('Rate: 1 SAR = 0.266667 USD');
   await page.getByLabel('Fee (optional)').fill('2');
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByTestId('rate')).toHaveText('Rate: 1 SAR = 0.266667 USD');
   await openWallet(page, 'Cash');
   await expect(balance(page)).toHaveText(`SAR${NBSP}60.50`);
@@ -117,21 +117,21 @@ test('edits, duplicates with today’s date, and deletes (voids) an entry', asyn
   await page.getByLabel('Date and time').fill('2026-01-15T08:00');
   await page.getByLabel('Priority (optional)').selectOption('essential');
   await page.getByLabel('Note (optional)').fill('market');
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Essential')).toBeVisible();
 
   await page.getByRole('link', { name: 'Edit' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Edit entry' })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Transfer' })).toBeDisabled();
   await page.getByLabel('Amount').fill('25');
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Edited', { exact: true })).toBeVisible();
   await expect(page.getByTestId('detail-amount')).toContainText(`SAR${NBSP}25.00`);
 
   await page.getByRole('link', { name: 'Duplicate' }).click();
   await expect(page.getByLabel('Note (optional)')).toHaveValue('market');
   await expect(page.getByLabel('Date and time')).not.toHaveValue('2026-01-15T08:00');
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
 
   await page.getByRole('button', { name: 'Delete' }).click();
@@ -147,19 +147,19 @@ test('edits, duplicates with today’s date, and deletes (voids) an entry', asyn
 test('shows the exclusion hint and explains invalid input', async ({ page }) => {
   await onboard(page, { opening: '200' });
   await tab(page, 'add');
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('.field-error')).toHaveText(
     'Enter an amount above zero, with up to 2 decimal places.',
   );
   await page.getByLabel('Amount').fill('5');
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('.field-error')).toHaveText('Choose a category.');
   await page.getByLabel('Category').selectOption({ label: 'Groceries' });
   await page.getByLabel('Exclude from balance').check();
   await expect(page.getByTestId('exclude-hint')).toHaveText(
     'The wallet balance does not change. This entry still counts in budgets and reports.',
   );
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Excluded from balance')).toBeVisible();
   await openWallet(page, 'Cash');
   await expect(balance(page)).toHaveText(`SAR${NBSP}200.00`);
@@ -184,7 +184,7 @@ test('OFFLINE-CHAOS-1 offline part: 5 expenses, 2 edits, 1 delete', async ({ pag
     await rows.nth(row).getByRole('link').click();
     await page.getByRole('link', { name: 'Edit' }).click();
     await page.getByLabel('Amount').fill(amount);
-    await page.getByRole('button', { name: 'Save' }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText('Edited', { exact: true })).toBeVisible();
   }
   await openWallet(page, 'Cash');
@@ -212,7 +212,7 @@ test('S04 and S05 in Arabic: right to left, Western digits', async ({ page }) =>
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('معاملة جديدة');
   await page.getByLabel('المبلغ').fill('87.25');
   await page.getByLabel('الفئة').selectOption({ label: 'البقالة' });
-  await page.getByRole('button', { name: 'حفظ' }).click();
+  await page.getByRole('button', { name: 'حفظ', exact: true }).click();
   await expect(page.getByTestId('detail-amount')).toContainText(`87.25${NBSP}ر.س.`);
   await expect(page.locator('main')).not.toContainText(/[٠-٩]/);
 });

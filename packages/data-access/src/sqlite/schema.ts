@@ -90,4 +90,18 @@ UPDATE transactions SET data = json_set(data, '$.priority', json('null'), '$.sch
 WHERE json_type(data, '$.priority') IS NULL;
 `,
   },
+  {
+    // EP-015: transaction templates (S12/S13). A new table; existing data is untouched.
+    version: 5,
+    sql: `
+CREATE TABLE IF NOT EXISTS templates (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS templates_owner ON templates (owner_id, id);
+`,
+  },
 ];

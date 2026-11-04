@@ -1,0 +1,105 @@
+# EP-015 in airplane mode: a main category and a subcategory (ADR-017), an expense in the
+# subcategory, "Save as template", then "Use" fills S04 and posts only on Save.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '500'
+- tapOn: 'More'
+- tapOn: 'Categories'
+- tapOn:
+    id: 'category-add'
+- tapOn:
+    id: 'category-name'
+- inputText: 'Food and dining'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'category-save'
+- tapOn:
+    id: 'category-save'
+- scrollUntilVisible:
+    element:
+      text: 'Actions for Food and dining'
+- tapOn: 'Actions for Food and dining'
+- tapOn:
+    id: 'category-add-sub'
+- assertVisible: 'Add subcategory to Food and dining'
+- tapOn:
+    id: 'category-name'
+- inputText: 'Coffee shops'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'category-save'
+- tapOn:
+    id: 'category-save'
+- scrollUntilVisible:
+    element:
+      text: 'Coffee shops'
+- takeScreenshot: docs/ep-015/android-categories
+# An expense in the subcategory.
+- tapOn: 'Add'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '18'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Food and dining'
+- tapOn: 'Food and dining'
+- scrollUntilVisible:
+    element:
+      text: 'Coffee shops'
+- tapOn: 'Coffee shops'
+# Save as template first: it posts nothing.
+- scrollUntilVisible:
+    element:
+      id: 'tx-save-template'
+- tapOn:
+    id: 'tx-save-template'
+- tapOn:
+    id: 'tpl-title'
+- eraseText: 40
+- inputText: 'Coffee'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'tpl-save'
+- tapOn:
+    id: 'tpl-save'
+- assertVisible: 'Template saved.'
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+    direction: UP
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'Food and dining › Coffee shops'
+- back
+# Use the template: S04 is filled; it posts only when saved. The More tab keeps its place,
+# so a second tap returns to the More menu.
+- tapOn: 'More'
+- tapOn: 'More'
+- tapOn: 'Templates'
+- assertVisible: 'Coffee'
+- tapOn:
+    id: 'tpl-use-Coffee'
+- assertVisible:
+    id: 'from-template'
+- takeScreenshot: docs/ep-015/android-from-template
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'Food and dining › Coffee shops'
+- back
+- back
+- tapOn: 'More'
+- tapOn: 'More'
+- tapOn: 'Transactions'
+- assertVisible: '.*SAR.36\.00.*'
+- takeScreenshot: docs/ep-015/android-history
+- setAirplaneMode: disabled

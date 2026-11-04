@@ -38,6 +38,7 @@ export function editorHref(request: EditorRequest): string {
     const params = new URLSearchParams();
     if (request.type) params.set('type', request.type);
     if (request.walletId) params.set('wallet', request.walletId);
+    if (request.templateId) params.set('template', request.templateId);
     const query = params.toString();
     return query ? `/add/?${query}` : '/add/';
   }
@@ -57,9 +58,11 @@ export function requestFromParams(params: URLSearchParams): EditorRequest {
   }
   const type = params.get('type');
   const walletId = params.get('wallet');
+  const templateId = params.get('template');
   return {
     action: 'create',
     ...(type === 'expense' || type === 'income' || type === 'transfer' ? { type } : {}),
     ...(walletId ? { walletId } : {}),
+    ...(templateId ? { templateId } : {}),
   };
 }

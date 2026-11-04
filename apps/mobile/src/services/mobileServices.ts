@@ -12,6 +12,7 @@ import {
   CategoryRepository,
   LedgerStore,
   ProfileRepository,
+  TemplateRepository,
   TransactionRepository,
   WalletRepository,
   uuidV7Generator,
@@ -122,6 +123,7 @@ export function createMobileServices(): AppDeps {
         profiles: new ProfileRepository(store, ctx),
         wallets: new WalletRepository(store, ledger, ctx),
         transactions: new TransactionRepository(store, ledger, ctx),
+        templates: new TemplateRepository(store, ctx),
         categories: new CategoryRepository(store, ctx),
         close: () => store.close(),
       };

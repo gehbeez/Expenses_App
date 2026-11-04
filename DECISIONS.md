@@ -99,6 +99,11 @@ Feature request "Transaction Templates and Recurring Transaction Management", re
 - EP-012: "This week" starts on Sunday (a setting in S16 later). The web "Export a backup" checklist step waits until export exists (EP-027).
 - A category in use can only be archived in R1; moving its transactions to another category is a later item.
 
+## Budgets and statistics (product owner, 2026-11-04)
+- EP-013 follows ADR-006: calendar-month budgets, no rollover, no wallet scope, one or more expense categories (subcategories included, ADR-017). A category is listed directly in only one active budget; a main-category budget plus a subcategory budget is allowed with a warning, and "total budgeted" skips a budget nested inside another's main categories. Status: on track below 80%, approaching from 80%, exceeded from 100% (thresholds become a setting in EP-024).
+- Editing a budget's limit applies to past months too (no limit history in R1).
+- EP-014: monthly average counts a partial month by its share of days; periods before the first entry or after today are not counted. CSV export of statistics waits for EP-027.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008).
 - Refund workflow UI details, write-off reporting flag, Hijri date display.

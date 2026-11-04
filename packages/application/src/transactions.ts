@@ -325,6 +325,16 @@ export function parsePositiveAmount(text: string, currency: CurrencyCode): numbe
   }
 }
 
+/** The instant the form's date and time stand for, for display; null while invalid. */
+export function instantOfForm(editor: TransactionEditor, form: TransactionForm): string | null {
+  try {
+    return instantOf(form.localDateTime, editor.timeZone);
+  } catch (error) {
+    if (error instanceof DomainError) return null;
+    throw error;
+  }
+}
+
 /** True when the form is a transfer between wallets in different currencies. */
 export function isCrossCurrency(editor: TransactionEditor, form: TransactionForm): boolean {
   if (form.type !== 'transfer') return false;

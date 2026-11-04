@@ -13,13 +13,14 @@ import { RADIUS, SPACE, TYPE, formatLocalDate, translate } from '@expense-planne
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
+import { detailRoute, editorRoute } from '../transactions/parts.ts';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { ErrorText, TypeChoice, problemOf, useProblemText, type Problem } from './parts.tsx';
@@ -147,6 +148,24 @@ function WalletView({ detail }: { detail: WalletDetail }) {
         </Card>
       )}
 
+      {!archived && (
+        <View style={styles.actions}>
+          <Button
+            label={t('wallet.addTransaction')}
+            testID="wallet-add-entry"
+            onPress={() => router.push(editorRoute({ action: 'create', walletId: wallet.id }))}
+          />
+          <Button
+            kind="secondary"
+            label={t('wallet.transfer')}
+            testID="wallet-transfer"
+            onPress={() =>
+              router.push(editorRoute({ action: 'create', type: 'transfer', walletId: wallet.id }))
+            }
+          />
+        </View>
+      )}
+
       <View style={styles.actions}>
         <Button kind="secondary" label={t('wallet.edit')} onPress={() => open('edit')} />
         {!archived && (
@@ -243,13 +262,25 @@ function WalletView({ detail }: { detail: WalletDetail }) {
         {t('wallet.history')}
       </Text>
       {history.map(({ entry, kind, runningMinor }) => (
-        <View
+        <Pressable
           key={entry.id}
           testID={`history-${kind}`}
+          accessibilityRole={entry.sourceType === 'wallet' ? undefined : 'link'}
+          disabled={entry.sourceType === 'wallet'}
+          onPress={() =>
+            router.push(
+              detailRoute({
+                type: entry.sourceType === 'transfer' ? 'transfer' : 'transaction',
+                id: entry.sourceId,
+              }),
+            )
+          }
           style={[styles.item, { backgroundColor: colors.surface, borderColor: colors.border }]}
         >
           <View style={styles.inline}>
-            <Text style={[styles.label, { color: colors.text }]}>{t(`history.${kind}`)}</Text>
+            <Text style={[styles.label, { color: colors.text }]}>
+              {entry.sourceType === 'transfer' ? t('history.transfer') : t(`history.${kind}`)}
+            </Text>
             <AmountText money={money(entry.deltaMinor)} />
           </View>
           <View style={styles.inline}>
@@ -261,7 +292,7 @@ function WalletView({ detail }: { detail: WalletDetail }) {
           <View style={styles.end}>
             <AmountText money={money(runningMinor)} />
           </View>
-        </View>
+        </Pressable>
       ))}
     </Screen>
   );

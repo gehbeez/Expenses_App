@@ -1,5 +1,9 @@
-import { PlaceholderScreen } from '../../src/components/PlaceholderScreen.tsx';
+import { useLocalSearchParams } from 'expo-router';
+import { TransactionEditorScreen } from '../../src/transactions/TransactionEditorScreen.tsx';
+import { requestFromParams } from '../../src/transactions/parts.ts';
 
+/** Add tab: S04 in create mode, optionally for a wallet or as a transfer. */
 export default function AddScreen() {
-  return <PlaceholderScreen screen="S04" />;
+  const params = useLocalSearchParams<{ type?: string; wallet?: string }>();
+  return <TransactionEditorScreen request={requestFromParams(params)} />;
 }

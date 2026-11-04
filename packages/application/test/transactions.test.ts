@@ -5,6 +5,7 @@ import {
   archiveWallet,
   createWallet,
   entryDetail,
+  instantOfForm,
   openTransactionEditor,
   previewTransferRate,
   saveTransaction,
@@ -253,6 +254,17 @@ describe('S04 dates', () => {
       ['posting', 19500],
       ['opening', 20000],
     ]);
+  });
+});
+
+describe('instantOfForm', () => {
+  it('reads the form date in the editor zone, null while invalid', async () => {
+    const { deps, active } = await setup();
+    const editor = await openTransactionEditor(deps, active, { action: 'create' });
+    expect(instantOfForm(editor, { ...editor.form, localDateTime: '2026-11-04T00:30' })).toBe(
+      '2026-11-03T21:30:00.000Z',
+    );
+    expect(instantOfForm(editor, { ...editor.form, localDateTime: '2026-02-30T00:30' })).toBeNull();
   });
 });
 

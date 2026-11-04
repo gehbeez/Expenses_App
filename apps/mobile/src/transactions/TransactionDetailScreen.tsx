@@ -1,0 +1,230 @@
+import {
+  entryDetail,
+  voidEntry,
+  type EntryDetail,
+  type EntryRef,
+} from '@expense-planner/application';
+import { RADIUS, SPACE, TYPE, formatDateTime, translate } from '@expense-planner/ui';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Alert, StyleSheet, Text, View } from 'react-native';
+import { useServices } from '../app-state/AppProvider.tsx';
+import { AmountText } from '../components/AmountText.tsx';
+import { Button } from '../components/Button.tsx';
+import { Card } from '../components/Card.tsx';
+import { Screen } from '../components/Screen.tsx';
+import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useTheme } from '../theme/useTheme.ts';
+import { ErrorText } from '../wallets/parts.tsx';
+import { TX_MESSAGES, detailRoute, editorRoute, txProblemOf, type TxProblem } from './parts.ts';
+
+/** S05 transaction detail (EP-010). */
+export function TransactionDetailScreen({ entry }: { entry: EntryRef }) {
+  const { active } = useServices();
+  const { t } = useLanguage();
+  const detail = useQuery({
+    queryKey: ['transactions', 'detail', entry.type, entry.id],
+    queryFn: () => entryDetail(active, entry),
+  });
+  if (detail.isPending) return <Screen title={t('common.loading')}>{null}</Screen>;
+  if (detail.isError) {
+    return (
+      <Screen title={t('screen.S05')} testID="screen-S05">
+        <ErrorText text={t(TX_MESSAGES[txProblemOf(detail.error)])} />
+      </Screen>
+    );
+  }
+  return <DetailView detail={detail.data} entry={entry} />;
+}
+
+function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef }) {
+  const { deps, active } = useServices();
+  const { language, t } = useLanguage();
+  const colors = useTheme();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [problem, setProblem] = useState<TxProblem | null>(null);
+  const record = detail.type === 'transfer' ? detail.transfer : detail.transaction;
+  const when = (instant: string) => formatDateTime(instant, record.occurredTz, language);
+  const isFee = detail.type === 'transaction' && detail.feeOfTransferId !== null;
+  const changeable = !detail.voided && !isFee;
+  const title =
+    detail.type === 'transfer'
+      ? t('tx.type.transfer')
+      : t(detail.transaction.kind === 'income' ? 'tx.type.income' : 'tx.type.expense');
+
+  const fact = (label: string, value: React.ReactNode, testID?: string) => (
+    <View style={styles.fact} key={label} {...(testID ? { testID } : {})}>
+      <Text style={[styles.caption, { color: colors.textMuted }]}>{label}</Text>
+      {typeof value === 'string' ? <Text style={{ color: colors.text }}>{value}</Text> : value}
+    </View>
+  );
+
+  const confirmDelete = () =>
+    Alert.alert(translate(language, 'tx.delete'), translate(language, 'tx.deleteConfirm'), [
+      { text: translate(language, 'common.cancel'), style: 'cancel' },
+      {
+        text: translate(language, 'tx.delete'),
+        style: 'destructive',
+        onPress: () => {
+          setProblem(null);
+          voidEntry(deps, active, detail, deps.ids.newId()).catch((e: unknown) =>
+            setProblem(txProblemOf(e)),
+          );
+        },
+      },
+    ]);
+
+  return (
+    <Screen title={title} testID="screen-S05">
+      <View style={styles.badges}>
+        {detail.edited && (
+          <Text style={[styles.badge, { color: colors.textMuted, borderColor: colors.border }]}>
+            {t('tx.edited')}
+          </Text>
+        )}
+        {detail.voided && (
+          <Text style={[styles.badge, { color: colors.expense, borderColor: colors.expense }]}>
+            {t('tx.voided')}
+          </Text>
+        )}
+      </View>
+      <Card>
+        <View testID="detail-amount">
+          {detail.type === 'transfer' ? (
+            <AmountText
+              money={{
+                currency: detail.transfer.sourceCurrency,
+                amountMinor: detail.transfer.sourceAmountMinor,
+              }}
+            />
+          ) : (
+            <AmountText
+              money={{
+                currency: detail.transaction.currency,
+                amountMinor: detail.transaction.amountMinor,
+              }}
+              kind={detail.transaction.kind}
+            />
+          )}
+        </View>
+        {detail.type === 'transfer' ? (
+          <>
+            {fact(t('tx.source'), detail.source?.name ?? '—')}
+            {fact(t('tx.destination'), detail.destination?.name ?? '—')}
+            {detail.transfer.sourceCurrency !== detail.transfer.destinationCurrency &&
+              fact(
+                t('tx.received'),
+                <AmountText
+                  money={{
+                    currency: detail.transfer.destinationCurrency,
+                    amountMinor: detail.transfer.destinationAmountMinor,
+                  }}
+                />,
+              )}
+            {detail.transfer.rate &&
+              fact(
+                t('tx.type.transfer'),
+                t('tx.rate', {
+                  from: detail.transfer.sourceCurrency,
+                  rate: detail.transfer.rate,
+                  to: detail.transfer.destinationCurrency,
+                }),
+                'detail-rate',
+              )}
+            {detail.fee &&
+              fact(
+                t('tx.fee'),
+                <AmountText
+                  money={{ currency: detail.fee.currency, amountMinor: detail.fee.amountMinor }}
+                />,
+              )}
+          </>
+        ) : (
+          <>
+            {fact(t('tx.wallet'), detail.wallet?.name ?? '—')}
+            {fact(t('tx.category'), detail.category?.name ?? '—')}
+            {detail.transaction.priority &&
+              fact(t('tx.priority'), t(`priority.${detail.transaction.priority}`))}
+            {!detail.transaction.affectsBalance && fact(t('tx.exclude'), t('tx.excluded'))}
+          </>
+        )}
+        {fact(t('tx.dateTime'), when(record.occurredAt))}
+        {record.note !== null && fact(t('tx.note'), record.note)}
+        {fact(t('tx.created'), when(record.createdAt))}
+        {detail.edited && fact(t('tx.updated'), when(record.updatedAt))}
+        {fact(t('tx.sync'), t('tx.localOnly'))}
+      </Card>
+
+      {isFee && detail.type === 'transaction' && detail.feeOfTransferId && (
+        <View style={styles.actions}>
+          <Text style={{ color: colors.textMuted }}>{t('tx.feeOf')}</Text>
+          <Button
+            kind="secondary"
+            label={t('tx.openTransfer')}
+            onPress={() =>
+              router.push(detailRoute({ type: 'transfer', id: detail.feeOfTransferId! }))
+            }
+          />
+        </View>
+      )}
+
+      {problem === 'conflict' ? (
+        <Card>
+          <ErrorText text={t('tx.error.conflict')} />
+          <Button
+            kind="secondary"
+            label={t('startup.reloadAction')}
+            onPress={() => {
+              setProblem(null);
+              void queryClient.invalidateQueries({ queryKey: ['transactions'] });
+            }}
+          />
+        </Card>
+      ) : (
+        problem !== null && <ErrorText text={t(TX_MESSAGES[problem])} />
+      )}
+
+      <View style={styles.actions}>
+        {changeable && (
+          <Button
+            kind="secondary"
+            label={t('tx.edit')}
+            onPress={() => router.push(editorRoute({ action: 'edit', ref: entry }))}
+          />
+        )}
+        <Button
+          kind="secondary"
+          label={t('tx.duplicate')}
+          onPress={() => router.push(editorRoute({ action: 'duplicate', ref: entry }))}
+        />
+        {changeable && <Button kind="secondary" label={t('tx.delete')} onPress={confirmDelete} />}
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  caption: { fontSize: TYPE.caption.size, lineHeight: TYPE.caption.lineHeight },
+  fact: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: SPACE.md,
+  },
+  badges: { flexDirection: 'row', gap: SPACE.sm },
+  badge: {
+    paddingHorizontal: SPACE.sm,
+    borderWidth: 1,
+    borderRadius: RADIUS.pill,
+    fontSize: TYPE.caption.size,
+  },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: SPACE.sm,
+    marginTop: SPACE.lg,
+  },
+});

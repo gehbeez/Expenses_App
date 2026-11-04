@@ -1,0 +1,330 @@
+import {
+  currencyDecimals,
+  isCrossCurrency,
+  instantOfForm,
+  openTransactionEditor,
+  parsePositiveAmount,
+  previewTransferRate,
+  saveTransaction,
+  type EditorRequest,
+  type EntryType,
+  type TransactionEditor,
+  type TransactionForm,
+} from '@expense-planner/application';
+import type { Priority } from '@expense-planner/contracts';
+import { MIN_TOUCH_TARGET, RADIUS, SPACE, TYPE, formatDateTime } from '@expense-planner/ui';
+import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { useServices } from '../app-state/AppProvider.tsx';
+import { AmountText } from '../components/AmountText.tsx';
+import { Button } from '../components/Button.tsx';
+import { Card } from '../components/Card.tsx';
+import { ChoiceList } from '../components/ChoiceList.tsx';
+import { DateTimeField } from '../components/DateTimeField.tsx';
+import { Field } from '../components/Field.tsx';
+import { Screen } from '../components/Screen.tsx';
+import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useTheme } from '../theme/useTheme.ts';
+import { ErrorText } from '../wallets/parts.tsx';
+import { TX_MESSAGES, detailRoute, txProblemOf, type TxProblem } from './parts.ts';
+
+const TYPES: readonly EntryType[] = ['expense', 'income', 'transfer'];
+const PRIORITIES: readonly Priority[] = ['essential', 'normal', 'discretionary'];
+const FIELD_PROBLEMS = new Set<TxProblem>([
+  'amount',
+  'wallet',
+  'destinationWallet',
+  'destinationAmount',
+  'category',
+  'date',
+  'note',
+  'fee',
+]);
+
+/** S04 add/edit transaction (EP-010). `request` comes from the route. */
+export function TransactionEditorScreen({ request }: { request: EditorRequest }) {
+  const { deps, active } = useServices();
+  const { t } = useLanguage();
+  const editor = useQuery({
+    queryKey: ['transactions', 'editor', JSON.stringify(request)],
+    queryFn: () => openTransactionEditor(deps, active, request),
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+  if (editor.isPending) return <Screen title={t('common.loading')}>{null}</Screen>;
+  if (editor.isError) {
+    return (
+      <Screen title={t('screen.S04')} testID="screen-S04">
+        <ErrorText text={t(TX_MESSAGES[txProblemOf(editor.error)])} />
+      </Screen>
+    );
+  }
+  return <EditorForm key={JSON.stringify(request)} editor={editor.data} />;
+}
+
+function EditorForm({ editor }: { editor: TransactionEditor }) {
+  const { deps, active } = useServices();
+  const { language, t } = useLanguage();
+  const colors = useTheme();
+  const router = useRouter();
+  const [form, setForm] = useState<TransactionForm>(editor.form);
+  const [problem, setProblem] = useState<TxProblem | null>(null);
+  const [busy, setBusy] = useState(false);
+  // One key per form: a repeated save posts once (S04 acceptance).
+  const [key] = useState(() => deps.ids.newId());
+  const set = (changes: Partial<TransactionForm>) => setForm((f) => ({ ...f, ...changes }));
+
+  const wallet = editor.wallets.find((w) => w.id === form.walletId);
+  const destination = editor.wallets.find((w) => w.id === form.destinationWalletId);
+  const isTransfer = form.type === 'transfer';
+  const rate = previewTransferRate(editor, form);
+  const preview = wallet ? parsePositiveAmount(form.amount, wallet.currency) : null;
+  const message = (field: TxProblem) =>
+    problem === field
+      ? t(TX_MESSAGES[field], {
+          digits: String(
+            currencyDecimals(
+              (field === 'destinationAmount' ? destination : wallet)?.currency ?? 'SAR',
+            ),
+          ),
+        })
+      : null;
+  const walletChoices = editor.wallets.map((w) => ({
+    value: w.id,
+    label: w.name,
+    detail: w.currency,
+  }));
+  const instant = instantOfForm(editor, form);
+
+  if (editor.wallets.length === 0) {
+    return (
+      <Screen title={t('screen.S04')} testID="screen-S04">
+        <Text style={{ color: colors.textMuted }}>{t('tx.noWallets')}</Text>
+        <View style={styles.actions}>
+          <Button label={t('wallets.add')} onPress={() => router.push('/wallets/new')} />
+        </View>
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen title={t(editor.mode === 'edit' ? 'tx.editTitle' : 'screen.S04')} testID="screen-S04">
+      <View
+        style={styles.segments}
+        accessibilityRole="radiogroup"
+        accessibilityLabel={t('tx.type')}
+      >
+        {TYPES.map((type) => {
+          const selected = form.type === type;
+          // An edit cannot turn a transfer into a transaction or back (EP-010).
+          const disabled = editor.mode === 'edit' && (type === 'transfer') !== isTransfer;
+          return (
+            <Pressable
+              key={type}
+              testID={`tx-type-${type}`}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: selected, disabled }}
+              disabled={disabled}
+              onPress={() => set({ type, categoryId: '' })}
+              style={[
+                styles.segment,
+                {
+                  backgroundColor: selected ? colors.primary : colors.surfaceAlt,
+                  borderColor: selected ? colors.primary : colors.border,
+                  opacity: disabled ? 0.4 : 1,
+                },
+              ]}
+            >
+              <Text style={{ color: selected ? colors.onPrimary : colors.text }}>
+                {t(`tx.type.${type}`)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <Field
+        label={t('tx.amount')}
+        value={form.amount}
+        onChangeText={(amount) => set({ amount })}
+        keyboardType="numbers-and-punctuation"
+        ltr
+        testID="tx-amount"
+        error={message('amount')}
+      />
+      {preview !== null && wallet && (
+        <Card>
+          <AmountText money={{ currency: wallet.currency, amountMinor: preview }} />
+        </Card>
+      )}
+
+      <ChoiceList
+        label={t(isTransfer ? 'tx.from' : 'tx.wallet')}
+        choices={walletChoices}
+        value={form.walletId}
+        onChange={(walletId) => set({ walletId })}
+        error={message('wallet')}
+        testID="tx-wallet"
+      />
+
+      {isTransfer && (
+        <>
+          <ChoiceList
+            label={t('tx.to')}
+            choices={walletChoices.filter((c) => c.value !== form.walletId)}
+            value={form.destinationWalletId}
+            onChange={(destinationWalletId) => set({ destinationWalletId })}
+            error={message('destinationWallet')}
+            testID="tx-destination"
+          />
+          {isCrossCurrency(editor, form) && destination && (
+            <>
+              <Field
+                label={t('tx.received')}
+                hint={t('tx.received.hint')}
+                value={form.destinationAmount}
+                onChangeText={(destinationAmount) => set({ destinationAmount })}
+                keyboardType="numbers-and-punctuation"
+                ltr
+                testID="tx-received"
+                error={message('destinationAmount')}
+              />
+              {rate && wallet && (
+                <Text style={[styles.body, { color: colors.text }]} testID="tx-rate">
+                  {t('tx.rate', { from: wallet.currency, rate, to: destination.currency })}
+                </Text>
+              )}
+            </>
+          )}
+          <Field
+            label={t('tx.fee')}
+            hint={t('tx.fee.hint')}
+            value={form.fee}
+            onChangeText={(fee) => set({ fee })}
+            keyboardType="numbers-and-punctuation"
+            ltr
+            testID="tx-fee"
+            error={message('fee')}
+          />
+        </>
+      )}
+
+      {form.type !== 'transfer' && (
+        <ChoiceList
+          label={t('tx.category')}
+          choices={editor.categories[form.type].map((o) => ({
+            value: o.category.id,
+            label: o.name,
+          }))}
+          value={form.categoryId}
+          onChange={(categoryId) => set({ categoryId })}
+          error={message('category')}
+          testID="tx-category"
+        />
+      )}
+
+      <DateTimeField
+        label={t('tx.dateTime')}
+        value={form.localDateTime}
+        onChange={(localDateTime) => set({ localDateTime })}
+        display={instant ? formatDateTime(instant, editor.timeZone, language) : form.localDateTime}
+        error={message('date')}
+      />
+
+      {form.type === 'expense' && (
+        <ChoiceList
+          label={t('tx.priority')}
+          choices={[
+            { value: '', label: t('priority.none') },
+            ...PRIORITIES.map((p) => ({ value: p, label: t(`priority.${p}`) })),
+          ]}
+          value={form.priority ?? ''}
+          onChange={(p) => set({ priority: (p || null) as Priority | null })}
+          testID="tx-priority"
+        />
+      )}
+
+      <Field
+        label={t('tx.note')}
+        value={form.note}
+        onChangeText={(note) => set({ note })}
+        multiline
+        testID="tx-note"
+        error={message('note')}
+      />
+
+      {!isTransfer && (
+        <View style={styles.field}>
+          <View style={styles.switchRow}>
+            <Text style={[styles.body, styles.grow, { color: colors.text }]}>
+              {t('tx.exclude')}
+            </Text>
+            <Switch
+              testID="tx-exclude"
+              accessibilityLabel={t('tx.exclude')}
+              value={form.excludeFromBalance}
+              onValueChange={(excludeFromBalance) => set({ excludeFromBalance })}
+            />
+          </View>
+          {form.excludeFromBalance && (
+            <Text style={[styles.hint, { color: colors.textMuted }]} testID="tx-exclude-hint">
+              {t('tx.exclude.hint')}
+            </Text>
+          )}
+        </View>
+      )}
+
+      {problem !== null && !FIELD_PROBLEMS.has(problem) && (
+        <ErrorText text={t(TX_MESSAGES[problem])} />
+      )}
+
+      <View style={styles.actions}>
+        <Button kind="secondary" label={t('common.cancel')} onPress={() => router.back()} />
+        <Button
+          label={t('common.save')}
+          disabled={busy}
+          testID="tx-save"
+          onPress={() => {
+            setBusy(true);
+            setProblem(null);
+            saveTransaction(deps, active, editor, form, key)
+              .then((ref) => router.replace(detailRoute(ref)))
+              .catch((e: unknown) => setProblem(txProblemOf(e)))
+              .finally(() => setBusy(false));
+          }}
+        />
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  segments: { flexDirection: 'row', gap: SPACE.sm, marginTop: SPACE.sm },
+  segment: {
+    flex: 1,
+    minHeight: MIN_TOUCH_TARGET,
+    borderWidth: 1,
+    borderRadius: RADIUS.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  field: { marginTop: SPACE.lg, gap: SPACE.xs },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.md,
+    minHeight: MIN_TOUCH_TARGET,
+  },
+  grow: { flex: 1 },
+  body: { fontSize: TYPE.body.size, lineHeight: TYPE.body.lineHeight },
+  hint: { fontSize: TYPE.caption.size, lineHeight: TYPE.caption.lineHeight },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+    gap: SPACE.sm,
+    marginTop: SPACE.xl,
+  },
+});

@@ -195,6 +195,8 @@ The preferred dashboard is one more record field or setting, decided in the EP-0
 
 ## 8. Financial calculation and reconciliation rules
 
+**Updated by ADR-025 (2026-11-05):** operating expenses are net of refunds, refund entries are operating, INV-D3 gains a term for cross-currency refunds, and INV-D19 to INV-D22 are added. ADR-026 adds wallet classification fields. The order in section 12 is replaced by the R1 order in DECISIONS.md (2026-11-05).
+
 **Cash-flow class of each ledger entry**
 
 | Class | Entries | Income or expense? |

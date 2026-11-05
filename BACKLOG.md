@@ -45,27 +45,27 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Contacts
 
-- [ ] **EP-016** (P1, R2) S14 contacts/groups and S15 debt ledger. Dependencies: EP-010,EP-003. **Done when:** AT-08 partial settlement works without double counting.
+- [ ] **EP-016** (P1, R2) S14 contacts/groups and S15 debt ledger, using capital movements (ADR-019) and interest and principal rules (ADR-021). Dependencies: EP-010,EP-003,EP-035,EP-036. **Done when:** AT-08 partial settlement works without double counting.
 
 ## Attachments
 
-- [ ] **EP-017** (P1, R2) S18 local receipt attachments and viewer. Dependencies: EP-010. **Done when:** Offline capture/view and safe deletion supported.
+- [ ] **EP-017** (P1, R2) S18 local receipt attachments and viewer, with manually entered receipts and line items. Dependencies: EP-010,EP-036,EP-048. **Done when:** Offline capture/view and safe deletion supported; a confirmed receipt matches its payment's total.
 
 ## Recurrence
 
-- [ ] **EP-018** (P1, R1) S20 recurring transaction rules per ADR-016: recurrence engine, rule storage and migration, automatic and confirm-first modes, catch-up on app open, S20 list and detail with pause, resume, skip, stop, duplicate and history. Dependencies: EP-010,EP-003,EP-011,EP-012,EP-015. **Done when:** Recurrence generation idempotent across retries; pending occurrences never affect balances or reports until confirmed.
+- [ ] **EP-018** (P1, R1) S20 recurring transaction rules per ADR-016: recurrence engine, rule storage and migration, automatic and confirm-first modes, catch-up on app open, S20 list and detail with pause, resume, skip, stop, duplicate and history. Dependencies: EP-010,EP-003,EP-011,EP-012,EP-015,EP-036. **Done when:** Recurrence generation idempotent across retries; pending occurrences never affect balances or reports until confirmed.
 - [ ] **EP-032** (P1, R1) Upcoming transactions view (7 and 30 days, custom range, overdue pending, expected income and expenses) and "Make recurring" from S04, S05 and templates. Dependencies: EP-018. **Done when:** Upcoming totals match the rules' scheduled occurrences and never count as actual transactions.
 - [ ] **EP-033** (P2, R2) Recurring reminders (local notifications) and calendar view. Dependencies: EP-032,EP-031. **Done when:** Reminders fire offline on mobile and on installed web apps; no reminder for skipped, paused or stopped occurrences.
 
 ## Cloud
 
-- [ ] **EP-019** (P0, R1) Supabase schema, migrations and RLS policies. Dependencies: EP-007,EP-003,EP-003a. **Done when:** Tenant isolation and migration tests pass.
+- [ ] **EP-019** (P0, R1) Supabase schema, migrations and RLS policies, including movements and record links. Dependencies: EP-007,EP-003,EP-003a,EP-034,EP-035,EP-036,EP-037. **Done when:** Tenant isolation and migration tests pass.
 - [ ] **EP-020** (P0, R1) S17 opt-in authentication and local-to-cloud linking. Dependencies: EP-019,EP-005. **Done when:** AT-04 and AT-10 pass without forced sign-in.
 
 ## Sync
 
-- [ ] **EP-021** (P0, R1) Build durable sync queue, cursors and idempotent push/pull. Dependencies: EP-019,EP-020. **Done when:** Offline retries converge with no duplicate ledger postings.
-- [ ] **EP-022** (P0, R1) Implement financial conflict review and resolution. Dependencies: EP-021,EP-003. **Done when:** AT-03 detects conflicts without silent financial overwrite.
+- [ ] **EP-021** (P0, R1) Build durable sync queue, cursors and idempotent push/pull, including the ADR-018 holding table and minimum-format check, and sync classes for financial, category, metadata and link records (ADR-020). Dependencies: EP-019,EP-020. **Done when:** Offline retries converge with no duplicate ledger postings; an older client keeps correct balances and loses nothing when it receives newer data.
+- [ ] **EP-022** (P0, R1) Implement financial and category conflict review and resolution (ADR-007, ADR-020). Dependencies: EP-021,EP-003. **Done when:** AT-03 detects conflicts without silent financial overwrite; a conflicting category change asks the user and leaves balances unchanged.
 
 ## Admin
 
@@ -85,8 +85,8 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Settings
 
-- [ ] **EP-027** (P0, R1) CSV export and import with preview and duplicate handling (FR-013). Dependencies: EP-010. **Done when:** Round-trip export/import preserves ledger; duplicates previewed before commit.
-- [ ] **EP-028** (P0, R1) Local encrypted backup and restore (moved out of EP-026). Dependencies: EP-005,EP-003a. **Done when:** Backup restores on a clean install across platforms; passphrase loss warning shown at creation.
+- [ ] **EP-027** (P0, R1) CSV export and import with preview and duplicate handling (FR-013). Dependencies: EP-010,EP-035,EP-036. **Done when:** Round-trip export/import preserves ledger; duplicates previewed before commit.
+- [ ] **EP-028** (P0, R1) Local encrypted backup and restore (moved out of EP-026), with a versioned file format (ADR-018). Dependencies: EP-005,EP-003a,EP-034,EP-035,EP-036. **Done when:** Backup restores on a clean install across platforms; passphrase loss warning shown at creation; an older app refuses a newer backup.
 - [ ] **EP-029** (P2, R2) App lock with PIN and biometrics. Dependencies: EP-004,EP-005. **Done when:** Auto-lock works; no data visible when locked.
 
 ## Finance
@@ -96,6 +96,27 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 ## Web
 
 - [ ] **EP-031** (P0, R1) Web PWA: manifest, offline service worker and install prompt. Dependencies: EP-004. **Done when:** after one online visit the web app loads and works offline in the ADR-010 browsers; it can be installed (Chromium) or added to the Home Screen (iOS Safari); an app update never leaves an old tab writing to a newer database.
+
+## Architecture foundation (approved 2026-11-05; before cloud sync)
+
+- [ ] **EP-034** (P0, R1) Forward compatibility of stored data (ADR-018): safe handling of unknown entry types and kinds, unknown fields kept on write, read-only newer records, refusal of newer databases, data format number and schema change guard. Dependencies: EP-005,EP-006. **Done when:** A fixture with newer-format entries keeps balances correct and hides nothing from the wallet history; a save keeps unknown fields; existing behaviour is unchanged; no database migration.
+- [ ] **EP-035** (P0, R1) Capital movements (ADR-019): `movements` table, ledger entry types and commands, wallet history and "in use" support, with no module screens. Dependencies: EP-034. **Done when:** A movement changes the balance by its amount and never changes income, expense, budgets or category totals, including after revise, void and duplicate retry; existing ledger rows are unchanged by the migration.
+- [ ] **EP-036** (P0, R1) Metadata edits and record links (ADR-020): annotate commands, S04 saves category and metadata changes without posting, `record_links`, deterministic ids and `origin`. Dependencies: EP-034. **Done when:** Changing a category, note or priority adds no ledger entries; OFFLINE-CHAOS-1 still passes; links are idempotent across retries.
+- [ ] **EP-037** (P0, R1) Indexed lookups and performance baseline: lookup by index in both adapters, benchmark at 10,000 and 50,000 entries, and scoped ledger loading if the targets are missed. Dependencies: EP-035,EP-036. **Done when:** Results are recorded against the blueprint targets (save at most 500 ms p95, dashboard at most 2 s p95), on a named device or labelled emulator-only; balances match the full ledger.
+
+## Future modules (approved for planning 2026-11-05; not started, none to be implemented until separately planned)
+
+- [ ] **EP-038** (P1, R2) Loans and installment schedules (ADR-021). Dependencies: EP-016,EP-018. **Done when:** Lifetime expenses equal cash paid plus principal outstanding; schedules never post by themselves.
+- [ ] **EP-039** (P1, R2) Tags, events and trips, with event budgets. Dependencies: EP-036,EP-037. **Done when:** Event and tag totals reconcile with transaction queries; event budgets never join "total budgeted".
+- [ ] **EP-040** (P1, R2) Family members and transaction attribution. Dependencies: EP-016,EP-036. **Done when:** Attribution shares total exactly 100% and person totals reconcile with transaction totals.
+- [ ] **EP-041** (P1, R2) Debit cards and credit card terms linked to wallets; manual only, no bank connection. Dependencies: EP-036. **Done when:** A card adds no balance of its own; at most the last four digits are stored.
+- [ ] **EP-042** (P2, R2) Assets: acquisition, ownership share, running costs, valuation, depreciation, disposal and loss (ADR-019, ADR-023). Dependencies: EP-035,EP-036. **Done when:** Purchase and sale change wallets through movements only; valuation changes post nothing.
+- [ ] **EP-043** (P2, R2) Gold and foreign-currency portfolios with manual prices and weighted-average cost (ADR-023). Dependencies: EP-035,EP-030. **Done when:** Cost and realized gain match worked examples exactly; trades never count as income or expense.
+- [ ] **EP-044** (P2, R2) Net worth view (ADR-023). Dependencies: EP-016,EP-042,EP-043. **Done when:** Each asset, holding, debt and wallet counts exactly once.
+- [ ] **EP-045** (P2, R2) Merchants, products, price history and ratings (ADR-020). Dependencies: EP-017,EP-037. **Done when:** Price comparisons are per currency and unit, with no inferred conversion.
+- [ ] **EP-046** (P2, R2) Receipt text extraction: spike, then feature. Dependencies: EP-017,EP-048, legal review, provider approval. **Done when:** Extracted data is only a draft until the user confirms it.
+- [ ] **EP-047** (P2, R2) Voice and chat transaction drafts. Dependencies: EP-036, legal review, provider approval. **Done when:** Drafts open S04 and never post without confirmation; manual entry works offline without them.
+- [ ] **EP-048** (P1, R2) Transaction groups and category allocations (ADR-022). Dependencies: EP-036,EP-013,EP-014. **Done when:** Allocations sum exactly to the payment, one ledger entry is posted per payment, and category totals and budgets count each line once.
 
 ## First agent prompt
 

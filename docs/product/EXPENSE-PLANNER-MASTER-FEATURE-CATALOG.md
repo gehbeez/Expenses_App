@@ -13,8 +13,8 @@
 | Source Git commit | `a034904` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
-| Implemented | 35 |
-| Partially implemented | 30 |
+| Implemented | 36 |
+| Partially implemented | 29 |
 | Planned | 92 |
 | Proposed | 21 |
 | Open decisions | 32 |
@@ -25,15 +25,15 @@ This Markdown file is the source of truth. The HTML and PDF versions, and the he
 
 ## Executive Summary
 
-Core finance, categories, budgets, templates, local storage and the two-language interface are built and merged. Everything else listed here is designed, planned or proposed, and none of it should be read as finished. The largest risks are refunds, which are missing while shipped reports depend on them, clipped amounts on the web dashboard, and the absence of export and cloud sync. iOS has never been run.
+Core finance, categories, budgets, templates, local storage and the two-language interface are built and merged. Everything else listed here is designed, planned or proposed, and none of it should be read as finished. The largest risks are refunds, which are missing while shipped reports depend on them, and the absence of export and cloud sync. iOS has never been run.
 
 <!-- generated:summary -->
 
 | Measure | Count |
 |---|---:|
 | Total features documented | 184 |
-| Implemented, merged into `main` | 35 |
-| Partially implemented | 30 |
+| Implemented, merged into `main` | 36 |
+| Partially implemented | 29 |
 | of which built only on a local branch | 0 |
 | Approved but not implemented | 90 |
 | Proposed (rules await ADR acceptance) | 21 |
@@ -65,11 +65,11 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 16. Offline, Synchronization and Security | 22 | 6 | 4 | 0 | 12 | 0 | 0 |
 | 17. Settings and User Experience | 12 | 5 | 4 | 0 | 3 | 0 | 0 |
 | 18. Other Proposals | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
-| 19. Design System and User Experience | 13 | 0 | 12 | 0 | 1 | 0 | 0 |
+| 19. Design System and User Experience | 13 | 1 | 11 | 0 | 1 | 0 | 0 |
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-05:** `main` includes PR #23, EP-035 capital movements, though no screen creates a movement yet. EP-069 is in open PR #24, verified locally and not merged.
+**Where the code is, as of 2026-11-05:** `main` includes PR #24, EP-069. Nothing is on a local branch or in an open PR. EP-036 is next.
 
 ## How to Read This Catalog
 
@@ -375,7 +375,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-19.06 | 19 | Accessibility target | Partial | Accepted | P0 | R1 | ADR-012, ADR-035 | EP-004, EP-025 | None |
 | F-19.07 | 19 | Localization of the interface | Partial | Accepted | P0 | R1 | ADR-011, ADR-013 | EP-004, EP-069 | F-16.20 |
 | F-19.08 | 19 | UX states | Partial | Accepted | P1 | R1 | ADR-035, ADR-007 | EP-071, EP-021, EP-022, EP-074 | F-19.03 |
-| F-19.09 | 19 | Web UI defect fixes and layout guards | Partial (open PR #24) | Accepted | P0 | R1 | ADR-035 | EP-069 | None |
+| F-19.09 | 19 | Web UI defect fixes and layout guards | Implemented | Accepted | P0 | R1 | ADR-035 | EP-069 | None |
 | F-19.10 | 19 | Iconography | Partial | Pending Decision | P2 | R2 | ADR-035, ADR-012 | EP-073 | F-19.01 |
 | F-19.11 | 19 | Navigation architecture | Partial | Accepted | P1 | R1 | ADR-024, ADR-035 | EP-004, EP-050 | F-17.08 |
 | F-19.12 | 19 | Customization | Planned | Pending Decision | P2 | R1 | ADR-024 | EP-053, EP-024 | F-15.16, F-19.02 |
@@ -390,8 +390,8 @@ Releases follow the repository's approved releases. The status bars count the fe
 ### R1 — Financial and Application Foundation
 
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
-- **Done recently:** capital movements (EP-035)
-- **Next:** UI defect fixes (EP-069), metadata and record links (EP-036), refunds (EP-063), credit wallet display (EP-064), performance baseline (EP-037)
+- **Done recently:** capital movements (EP-035), UI defect fixes (EP-069)
+- **Next:** metadata and record links (EP-036), refunds (EP-063), credit wallet display (EP-064), performance baseline (EP-037)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051; EP-053 if confirmed
 - **Design system, R1 parts only:** EP-070, EP-071, EP-072
@@ -456,19 +456,19 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 184 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 35 |
-| Partially implemented | 30 |
-| In progress (local branch or open PR) | 1 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 36 |
+| Partially implemented | 29 |
+| In progress (local branch or open PR) | 0 |
 | Approved but not started | 90 |
 | Proposed | 21 |
 | Pending decision | 9 |
 | Blocked | 7 |
-| R1 completion | 35 of 99 features; 18 of 45 backlog items Done |
+| R1 completion | 36 of 99 features; 19 of 45 backlog items Done |
 | R2 completion | 0 of 82 features; 0 of 30 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
-| Open PRs | 1 |
+| Open PRs | 0 |
 | Outstanding decisions | 32 |
-| Critical defects | 2 |
+| Critical defects | 0 |
 
 <!-- /generated:progress -->
 
@@ -478,16 +478,15 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| [#24](https://github.com/gehbeez/Expenses_App/pull/24) | EP-069: UI defect corrections | Open, verified locally, awaiting approval |
+| None | | |
 
 ### Critical defects
 
-Open defects that make a figure unreadable, or a choice invisible, on a delivered screen. These were measured on web in Chromium on 2026-11-05.
+Open defects that make a figure unreadable, or a choice invisible, on a delivered screen. D1 and D2 were fixed by EP-069.
 
 | Defect | Summary | Screens | Backlog |
 |---|---|---|---|
-| D1 | Amounts overflow their tiles | S02, S10 | EP-069, fix in open PR #24 |
-| D2 | Selected option looks the same as the others | S01, S04, S11, S13 | EP-069, fix in open PR #24 |
+| None | | | |
 
 ### Latest release
 
@@ -644,7 +643,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-001, ADR-002, ADR-005. Backlog: EP-010. Other: S04, S05; AT-01; `packages/contracts/src/entities/transaction.ts`; `packages/application/test/transactions.test.ts`; `apps/mobile/e2e/transactions-at01.yaml`; `apps/mobile/test/transactions.test.tsx`; `packages/domain/test/time.test.ts`
 - **Acceptance Criteria:** AT-01 passes offline. A retry after failure posts nothing new.
-- **Open Questions:** Known defect: on web, the selected type is not visibly marked (F-19.09, EP-069).
+- **Open Questions:** None
 
 #### F-01.08 Priority and exclude from balance
 
@@ -2967,7 +2966,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-024. Backlog: EP-012, EP-050, EP-051. Other: S02; `packages/domain/test/dashboard.test.ts`; `apps/web/test/dashboard.spec.ts`; `apps/mobile/e2e/dashboard.yaml`
 - **Acceptance Criteria:** Today's aggregates reconcile with the ledger. Existing S02 tests pass unchanged after the move.
-- **Open Questions:** Known defect: web amounts overflow their tiles (F-19.09, EP-069).
+- **Open Questions:** None
 
 #### F-15.02 Income & Expense Dashboard
 
@@ -2988,7 +2987,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R2
 - **Related References:** ADRs: ADR-024. Backlog: EP-014, EP-054. Other: S10; `packages/domain/test/statistics.test.ts`; `apps/web/test/statistics.spec.ts`; `apps/mobile/e2e/statistics.yaml`; `apps/mobile/test/statistics.test.tsx`; `packages/application/test/statistics.test.ts`
 - **Acceptance Criteria:** Totals reconcile with S03 for the same filters.
-- **Open Questions:** Known defects: web amounts overflow their tiles, fixed in open PR #24 (F-19.09). D7: the monthly average crashes the screen near the largest supported amounts (EP-049).
+- **Open Questions:** D7: the monthly average crashes the screen near the largest supported amounts (EP-049).
 
 #### F-15.03 Assets Dashboard
 
@@ -3980,7 +3979,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-024. Backlog: EP-004. Other: `packages/ui/src/navigation.ts`; `apps/mobile/test/bottomBar.test.tsx`; `apps/web/test/shell.spec.ts`; `docs/architecture/screen-inventory.md`; `apps/mobile/test/screens.test.tsx`; `packages/ui/test/navigation.test.ts`
 - **Acceptance Criteria:** Same destinations on mobile and web, in both directions.
-- **Open Questions:** Known defect: screen ids appear on More (F-19.09). Grouping More is open (F-19.11).
+- **Open Questions:** Grouping More is open (F-19.11).
 
 #### F-17.09 Search and filters
 
@@ -4043,7 +4042,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-013, ADR-024. Backlog: EP-004, EP-069, EP-072. Other: `apps/web/test/shell.spec.ts`
 - **Acceptance Criteria:** No horizontal page scroll at phone width, in either direction.
-- **Open Questions:** Sideways scroll at 400 px on S02, S04, S10 and S13 (EP-069), one breakpoint and no tablet layout (F-19.05).
+- **Open Questions:** One breakpoint and no tablet layout (F-19.05). Sideways scroll was fixed by EP-069.
 
 #### F-17.12 Reset data
 
@@ -4269,7 +4268,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Localization; Arabic RTL and English LTR support; Mirrored navigation; Appropriate financial formatting
 - **Business Value:** The main audience reads Arabic.
 - **User Scenario:** In Arabic, the bottom bar mirrors and amounts stay readable with Western digits.
-- **Functional Requirements:** Works on delivered screens, with logical layout only, one formatter and a typed catalog with matching keys. Arabic shows the same layout defects as English on web (D1, D3).
+- **Functional Requirements:** Works on delivered screens, with logical layout only, one formatter and a typed catalog with matching keys. Layout guards run in both languages on web.
 - **Business Rules:** See F-16.20. Layouts wrap and never truncate money.
 - **Financial Impact:** None.
 - **Dependencies:** F-16.20
@@ -4315,13 +4314,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Fixes only, with no redesign and no ledger or schema change. Automated guards in both languages. Measured on 2026-11-05 in Chromium.
 - **Financial Impact:** None on stored values. Figures become readable.
 - **Dependencies:** None
-- **Implementation Status:** Partial (open PR #24)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: ADR-035. Backlog: EP-069. Other: S02, S04, S10, S11, S13; `docs/architecture/ep-069-plan.md`; `docs/design/UI-UX-GAP-ANALYSIS.md`; `docs/design/screenshots/defect-web-s02-clipped-en.png`; `docs/ep-069/verification.md`; `apps/web/test/layout.spec.ts`; `apps/mobile/e2e/layout-long-amounts.yaml`
 - **Acceptance Criteria:** No amount exceeds its container and no page scrolls sideways at 320, 375, 400, 800, 1024 and 1280 px in either language. A selected option is visibly different.
-- **Open Questions:** Verified locally and awaiting merge approval. TalkBack, iOS and real Safari not run.
+- **Open Questions:** None. TalkBack, iOS and real Safari were not run; see `docs/ep-069/verification.md`.
 
 #### F-19.10 Iconography
 
@@ -4440,8 +4439,8 @@ From [tokens.ts](../../packages/ui/src/tokens.ts). Text pairs are checked by a u
 | Web components | Missing | CSS classes used directly |
 | Mobile components | Partial | 14 shared components |
 | Financial components | Partial | `AmountText` shared in concept; the rest per screen |
-| Responsive | Partial, with defects | One breakpoint; sideways scroll on 4 screens at 400 px |
-| RTL and LTR | Exists, with the same defects | Logical layout, mirrored navigation |
+| Responsive | Partial | One breakpoint; no sideways scroll at tested widths since EP-069 |
+| RTL and LTR | Exists | Logical layout, mirrored navigation, layout guards in both languages |
 | Accessibility | Partial, **not compliant by claim** | axe: 0 violations on 13 routes, both languages and themes, Chromium, 400 px, 2026-11-05. No TalkBack, VoiceOver or full keyboard test |
 | Forms | Exists | Field errors, one at a time; decimals rejected, never rounded |
 | Loading and empty | Exists | Consistent text, with actions on empty lists |
@@ -4458,7 +4457,7 @@ From [tokens.ts](../../packages/ui/src/tokens.ts). Text pairs are checked by a u
 | Text input | CSS class | `Field` | Component on both |
 | Dropdown or picker | Native select | `ChoiceList`, `CurrencyPicker` | Native on web, sheet on mobile |
 | Check list | Native, full-height row | `CheckList` | Keep |
-| Segmented control | CSS (defect D2) | Styles per screen | Component on both |
+| Segmented control | CSS | Styles per screen | Component on both |
 | Date and time | Native | `DateField`, `DateTimeField` | Keep native |
 | Card | CSS class | `Card` | Component on both |
 | Dialog | `window.confirm` and inline panels | `Alert.alert` | One pattern per platform |
@@ -4467,7 +4466,7 @@ From [tokens.ts](../../packages/ui/src/tokens.ts). Text pairs are checked by a u
 | Amount | `AmountText` | `AmountText` | Keep; containers must fit it |
 | Wallet card, transaction row, category picker | Per screen | Per screen | Shared contract |
 | Currency input | `AmountField` | `Field` with options | One component |
-| KPI card, charts | Per screen (defect D1) | Per screen | EP-050 |
+| KPI card, charts | Per screen | Per screen | EP-050 |
 | Filters | S19 | S19 | EP-052 |
 
 ### Screen inventory
@@ -4477,18 +4476,18 @@ Each screen links to its [full specification](../design/SCREEN-INVENTORY.md): pu
 | Screen | Name | Status | Backlog |
 |---|---|---|---|
 | [S01](../design/SCREEN-INVENTORY.md#s01) | Onboarding | Delivered | EP-008 |
-| [S02](../design/SCREEN-INVENTORY.md#s02) | Home | Delivered, defect D1 | EP-012, EP-050, EP-051 |
+| [S02](../design/SCREEN-INVENTORY.md#s02) | Home | Delivered | EP-012, EP-050, EP-051 |
 | [S03](../design/SCREEN-INVENTORY.md#s03) | Transactions | Delivered | EP-011 |
-| [S04](../design/SCREEN-INVENTORY.md#s04) | New or edit transaction | Delivered, defect D2 | EP-010, EP-015 |
+| [S04](../design/SCREEN-INVENTORY.md#s04) | New or edit transaction | Delivered | EP-010, EP-015 |
 | [S05](../design/SCREEN-INVENTORY.md#s05) | Transaction details | Delivered | EP-010 |
 | [S06](../design/SCREEN-INVENTORY.md#s06) | Wallets | Delivered | EP-009 |
 | [S07](../design/SCREEN-INVENTORY.md#s07) | Wallet details | Delivered | EP-009 |
 | [S08](../design/SCREEN-INVENTORY.md#s08) | Budgets | Delivered | EP-013 |
 | [S09](../design/SCREEN-INVENTORY.md#s09) | Edit budget | Delivered | EP-013 |
-| [S10](../design/SCREEN-INVENTORY.md#s10) | Statistics | Delivered, defect D1 | EP-014 |
-| [S11](../design/SCREEN-INVENTORY.md#s11) | Categories | Delivered, defect D2 | EP-015 |
+| [S10](../design/SCREEN-INVENTORY.md#s10) | Statistics | Delivered | EP-014 |
+| [S11](../design/SCREEN-INVENTORY.md#s11) | Categories | Delivered | EP-015 |
 | [S12](../design/SCREEN-INVENTORY.md#s12) | Templates | Delivered | EP-015 |
-| [S13](../design/SCREEN-INVENTORY.md#s13) | Edit template | Delivered, defect D2 | EP-015 |
+| [S13](../design/SCREEN-INVENTORY.md#s13) | Edit template | Delivered | EP-015 |
 | [S14](../design/SCREEN-INVENTORY.md#s14) | Contacts and people | Not built | EP-016, EP-040 |
 | [S15](../design/SCREEN-INVENTORY.md#s15) | Debts | Not built | EP-016, EP-038 |
 | [S16](../design/SCREEN-INVENTORY.md#s16) | Settings | Placeholder | EP-024 |
@@ -4510,12 +4509,12 @@ Full list in the [Gap Analysis](../design/UI-UX-GAP-ANALYSIS.md).
 
 | ID | Gap | Severity | Backlog |
 |---|---|---|---|
-| D1 | S02 and S10 amounts overflow their tiles on web, by up to 62 px | High | EP-069 |
-| D2 | Selected option invisible on web S01, S04, S11 and S13 | High | EP-069 |
-| D3 | Page scrolls sideways at 400 px on S02, S04, S10 and S13 | Medium | EP-069 |
-| D4 | Links ignore tokens and are 20 px tall | Medium | EP-069 |
+| D1 | S02 and S10 amounts overflow their tiles on web, by up to 62 px | High, fixed by EP-069 | EP-069 |
+| D2 | Selected option invisible on web S01, S04, S11 and S13 | High, fixed by EP-069 | EP-069 |
+| D3 | Page scrolls sideways at 400 px on S02, S04, S10 and S13 | Medium, fixed by EP-069 | EP-069 |
+| D4 | Links ignore tokens and are 20 px tall | Medium, fixed by EP-069 | EP-069 |
 | D5 | Credit wallets show a negative-balance warning | Medium | EP-064 |
-| D6 | Developer screen ids and backlog ids appear on More and placeholders | Low | EP-069 |
+| D6 | Developer screen ids and backlog ids appear on More and placeholders | Low, fixed by EP-069 | EP-069 |
 | D7 | S10 crashes near the largest supported amounts | Low | EP-049 |
 | G17 | A crashed screen shows an untranslated default page | Medium | EP-071 |
 | I1 | S04 on mobile is very long, because lists are fully expanded | Medium | EP-070 |
@@ -4548,7 +4547,9 @@ Nothing here is built yet. The owner approved EP-069 as a high-priority R1 task 
 
 **These are real captures, not proposed designs.** No proposed designs have been drawn. Web images were taken on 2026-11-05 from `main`, with invented data. Android images come from earlier backlog items and may predate later changes. iOS has none.
 
-#### Known defects
+#### Defects before EP-069
+
+These show the state before the fix. After images are in `docs/ep-069/`.
 
 ![Web S02 at 1280 px: amounts overflow their tiles (D1)](../design/screenshots/defect-web-s02-clipped-en.png)
 ![Web S02 in Arabic at 400 px: amounts overflow (D1, D3)](../design/screenshots/defect-web-s02-clipped-ar.png)
@@ -4793,7 +4794,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
-| 1.0 | 2026-11-05 | PR #24, open | Status update, with no requirement change: F-19.09 in an open PR; D7 and the error page recorded |
+| 1.0 | 2026-11-05 | PR #24 | Status update, with no requirement change: F-19.09 Implemented, EP-069 Done; D7 and the error page recorded |
 | 1.0 | 2026-11-05 | PR #23 | Status update, with no requirement change: F-01.15 capital movements Implemented, EP-035 Done, migration 7 on `main` |
 | 1.0 | 2026-11-05 | Tag `catalog-baseline-v1.0` | Approved as the requirements baseline. ADR-035 accepted, EP-036 decisions recorded, Project Progress Dashboard and report header added, 7 priorities aligned |
 | 0.2 | 2026-11-05 | `649b58c` (PR #21) | Draft: Design System and UI/UX module, 184 features |

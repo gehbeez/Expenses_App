@@ -14,7 +14,7 @@ This document changes no screen. The current look stays; the proposal adds to it
 1. **Tokens first.** Every colour, size and spacing value comes from `packages/ui`. **Exists.**
 2. **One specification, two implementations.** A component has one written contract, and is built natively for web and for React Native. **Proposed.**
 3. **No new UI framework** without approval. **Exists today, and stays.**
-4. **Money is always readable.** An amount never clips, wraps mid-number or relies on colour alone. **Partial:** see D1.
+4. **Money is always readable.** An amount never clips, wraps mid-number or relies on colour alone. **Exists** since EP-069.
 5. **Platform conventions win for interaction, tokens for look.** Date pickers and other system controls stay native, while colour, type and spacing stay consistent.
 
 ## Foundations
@@ -83,7 +83,7 @@ Navigation is text with one "+" glyph. Categories use 16 emoji with spoken names
 | Text input | CSS class | `Field` | **Partial.** `Field` on both, with label, hint and error |
 | Dropdown or picker | Native `<select>` | `ChoiceList`, `CurrencyPicker` | **Partial.** `Select`: native on web, sheet on mobile |
 | Checkbox and list | Native, `.check`, with a full-height row | `CheckList` | **Exists.** Keep |
-| Segmented control | `.segment` (defect D2) | Styles per screen | **Partial.** `SegmentedControl` on both |
+| Segmented control | `.segment` | Styles per screen | **Partial.** `SegmentedControl` on both |
 | Date and time | Native input | `DateField`, `DateTimeField` | **Exists.** Native on both |
 | Card | CSS class | `Card` | **Partial.** `Card` on both |
 | Dialog | Three patterns | `Alert.alert` | **Proposed.** One confirm pattern per platform |
@@ -98,13 +98,13 @@ Navigation is text with one "+" glyph. Categories use 16 emoji with spoken names
 
 | Component | Today | Target |
 |---|---|---|
-| `AmountText` | **Exists** on both; the single way to show money | Keep. Add a rule that its container wraps or stacks, fixing D1 |
+| `AmountText` | **Exists** on both; the single way to show money | Keep. Its container wraps or stacks (EP-069) |
 | `CurrencyInput` | **Partial.** Amount fields with a preview, written per screen | One component, with decimals from the currency and an isolated left-to-right number |
 | `WalletCard` | **Partial.** Written per platform | Name, type, balance, status; "Amount owed" for credit (ADR-026) |
 | `TransactionRow` | **Partial.** Written per screen | Type, amount, category, wallet, date, voided and refunded states |
 | `CategoryPicker` | **Partial.** Main then sub in S04 | Shared, two-level, with archived handling (ADR-017) |
 | Recurrence controls | **Proposed,** EP-018 | Schedule, end, mode, status |
-| `KpiCard` | **Partial.** S02 tiles (defect D1) | Typed view data (ADR-024), EP-050 |
+| `KpiCard` | **Partial.** S02 tiles | Typed view data (ADR-024), EP-050 |
 | Charts | **Partial.** Bars on both, written per screen | Bars with text values, EP-050. No chart library without approval |
 | Filters | **Partial.** S19 sheet | `FilterSpec`, EP-052 |
 | `BudgetMeter` | **Partial.** S08 | Text and meter, stops at 0% for display (ADR-025) |
@@ -116,7 +116,7 @@ The system must support all planned modules. Each new module reuses these compon
 
 | Class | Width | Today | Target |
 |---|---|---|---|
-| Compact (phone) | Below 600 | **Exists,** with D1 and D3 | One column, bottom bar |
+| Compact (phone) | Below 600 | **Exists** | One column, bottom bar |
 | Medium (tablet) | 600 to 1023 | **Partial:** phone layout stretched | Bottom bar or rail, two-column cards |
 | Wide (desktop) | 1024 and up | **Partial:** sidebar with a fixed narrow column | Sidebar, grid for dashboards, tables |
 

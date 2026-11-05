@@ -100,9 +100,16 @@ test.describe('Arabic (RTL)', () => {
     expect(xs).toEqual([...xs].sort((a, b) => b - a));
   });
 
-  test('applies the saved direction before the app script runs', async ({ page }) => {
+  test('applies the saved direction before the app script runs', async ({ page, browserName }) => {
     // App scripts blocked: only the inline preload script can set the direction.
     await page.addInitScript(() => window.localStorage.setItem('ep.language', 'ar'));
+    if (browserName === 'webkit') {
+      // Playwright WebKit here can lose that value before the page's own scripts run (a probe
+      // read it back, then saw null, in 9 of 60 runs), so WebKit reads a stubbed value.
+      await page.addInitScript(() => {
+        Storage.prototype.getItem = (key) => (key === 'ep.language' ? 'ar' : null);
+      });
+    }
     await page.route('**/_next/static/**/*.js', (route) => route.abort());
     await page.goto('/wallets/');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');

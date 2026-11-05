@@ -28,7 +28,8 @@ async function addWallet(
   await page.getByLabel('Currency').selectOption(currency);
   if (opening) await page.getByLabel('Opening balance').fill(opening);
   await page.getByRole('button', { name: 'Create wallet' }).click();
-  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  // Exact: wallet "A" would otherwise match the form's own title and move on during the save.
+  await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible();
 }
 
 const row = (page: Page, name: string) => page.locator(`.wallet-row[data-wallet="${name}"]`);

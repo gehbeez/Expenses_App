@@ -10,6 +10,8 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    // WebKit runs the longest flows close to the default 30 s under load (a whole-test limit
+    // only; each assertion still fails after 5 s).
+    { name: 'webkit', timeout: 60_000, use: { ...devices['Desktop Safari'] } },
   ],
 });

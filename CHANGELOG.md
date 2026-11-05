@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- EP-034 verification: fixed the unstable web tests and the Maestro `wallets.yaml` flow (test changes only); causes, the remaining flaky test, skipped tests and the SQLite save cost are in docs/ep-034/verification.md.
 - EP-034 In review: forward compatibility of stored data (ADR-018). Balances count entries of unknown types; unknown kinds stay out of reports; wallet history shows a neutral row for entries from a newer version; saves keep unknown fields; records and databases from a newer version are read-only or refused with an update message in English and Arabic; a stored-schema guard test. No database migration, and no ledger or stored data changed.
 - Decisions: architecture foundation and future modules (DECISIONS.md, 2026-11-05). ADR-018 to ADR-023 proposed. Backlog gains EP-034 to EP-037 (foundation before cloud sync) and EP-038 to EP-048 (future modules, not started). No application code or stored data changed.
 - Fix: the mobile budget test failed on CI (it looked for a card while the next month was loading); budget screens now keep the previous month visible while loading. EP-014 Done: PR #16 merged (its CI run had failed on this test).

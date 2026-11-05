@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- EP-034 Done: PR #18 merged.
+- Decisions: ADR-019 to ADR-024 accepted (DECISIONS.md, 2026-11-05), with definitions of available cash (including when `other` wallets count), total wallet holdings and net worth, and the rules for movements in the export reminder and wallet history. Adds the dashboard architecture, the ADR review, a screen inventory with S21 onward reserved, the EP-035 plan and EP-049 to EP-062 (R1 foundation separate from future dashboards). EP-021 now depends on EP-049. Documentation only: no application code or stored data changed.
 - EP-034 verification: fixed the unstable web tests and the Maestro `wallets.yaml` flow (test changes only); causes, the remaining flaky test, skipped tests and the SQLite save cost are in docs/ep-034/verification.md.
 - EP-034 In review: forward compatibility of stored data (ADR-018). Balances count entries of unknown types; unknown kinds stay out of reports; wallet history shows a neutral row for entries from a newer version; saves keep unknown fields; records and databases from a newer version are read-only or refused with an update message in English and Arabic; a stored-schema guard test. No database migration, and no ledger or stored data changed.
 - Decisions: architecture foundation and future modules (DECISIONS.md, 2026-11-05). ADR-018 to ADR-023 proposed. Backlog gains EP-034 to EP-037 (foundation before cloud sync) and EP-038 to EP-048 (future modules, not started). No application code or stored data changed.

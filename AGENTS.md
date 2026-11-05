@@ -4,7 +4,7 @@
 Read `Expense_Planner_AI_Ready_Development_Blueprint_v1_0.docx` before implementation. This file defines the implementation contract and execution rules. Where the blueprint is ambiguous, record an ADR and ask for a product decision rather than inventing irreversible financial behavior. Never use screenshot sample names, phone numbers, or amounts as seed data.
 
 ## Accepted decisions (binding)
-ADR-001 to ADR-015 are accepted and live in `docs/adr/`; `DECISIONS.md` records the release decisions (cloud sync and web both ship in R1). Do not change an accepted ADR. If one seems wrong or incomplete, stop and propose a superseding ADR for the product owner. `BACKLOG.md` is the current backlog (v1.1) and replaces any earlier version. The Technical Specification v1.1 in `docs/` explains the reasoning behind the ADRs.
+ADR-001 to ADR-024 are accepted and live in `docs/adr/`; `DECISIONS.md` records the release decisions (cloud sync and web both ship in R1). Do not change an accepted ADR. If one seems wrong or incomplete, stop and propose a superseding ADR for the product owner. `BACKLOG.md` is the current backlog (v1.1) and replaces any earlier version. The Technical Specification v1.1 in `docs/` explains the reasoning behind the ADRs.
 
 ## Product and stack
 Build an offline-first personal finance app for Android, iOS and Web, with optional cloud sync. Use a TypeScript monorepo (pnpm workspaces + Turborepo): `apps/mobile` (Expo/React Native), `apps/web` (Next.js), `apps/admin` (Next.js); `packages/domain`, `packages/contracts`, `packages/application`, `packages/data-access`, `packages/sync`, `packages/ui`, `packages/test-fixtures`, `packages/config` (package set per ADR-009 and ADR-014: validation is merged into contracts, ui-tokens into ui; domain may import only types from contracts; application holds the use cases and may import only domain and contracts; both enforced by dependency-boundary lint rules); `supabase/migrations`, `supabase/functions`, `docs/adr`. Use Supabase PostgreSQL, Auth, Storage and Row-Level Security. Mobile persistence: SQLite. Web persistence: IndexedDB (do not assume SQLite works in all browsers). Zod for input validation. Select a maintained data access adapter for each runtime and pin its version; the domain layer must not import Supabase, Expo, Next.js or storage SDKs.
@@ -38,7 +38,7 @@ Build an offline-first personal finance app for Android, iOS and Web, with optio
 - Cross-device sync converges without duplicate postings; unresolved financial conflicts are visible and safely blocked.
 - A second user cannot read/write another user's rows, receipts or admin operations.
 - Android, iOS and responsive Web support Arabic/English, accessibility labels and error/empty/loading states.
-- Every delivered screen has traceable screen ID S01–S20 and relevant test IDs AT-01–AT-10 from the blueprint.
+- Every delivered screen has traceable screen ID (S01–S20, and S21 onward for dashboards; see `docs/architecture/screen-inventory.md`) and relevant test IDs AT-01–AT-10 from the blueprint.
 
 ## Explicit non-goals unless separately approved
 Direct bank connectivity, real-money transfers, AI-generated financial advice, public social features, automated FX fetching, production subscription billing and shared family ledgers.

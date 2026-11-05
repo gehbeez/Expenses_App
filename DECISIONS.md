@@ -122,18 +122,21 @@ Reviewed the Architecture Readiness Assessment for asset, receipt, price, invest
 - Loan interest is an expense; principal repayments are debt settlements (ADR-021).
 
 ## Review of ADR-019 to ADR-023 and dashboards (product owner, 2026-11-05)
-ADR-019 to ADR-024 now hold these decisions and stay Proposed until the owner accepts their final wording.
+ADR-019 to ADR-024 hold these decisions and were accepted by the owner on 2026-11-05, replacing their earlier "approved in principle" status. EP-034 is approved and merged (PR #18).
 - Financed purchases (ADR-021): direct amount changes and voids are blocked while repayments are active. Corrections use a confirmed, atomic command that keeps the audit history, shows the links between purchase, debt and repayments, and never lets principal go negative.
 - Holdings in other currencies (ADR-023): one cost currency per holding; the original amount and currency are kept, with an explicit rate and date when conversion is needed. A missing rate is never inferred. Cost stays separate from market value, with realized and unrealized gains and partial sales. Manual rates and prices first; automatic pricing may be considered later.
 - Older apps and allocated receipts (ADR-022): read-only; balances stay correct; records are never lost or silently left out, as reports show they may be incomplete and ask the user to update. The warning ships in EP-049, before sync.
 - Savings (ADR-024): the primary metric is operating savings (operating income minus operating expenses). Net cash flow, investment contributions, asset acquisitions, debt principal repayments, available cash and net worth stay separate, with shared definitions on every platform.
 - R1 scope: EP-049 to EP-052, subject to the assessment in docs/architecture/dashboard-architecture.md. EP-053 is evaluated after them and joins R1 only if low risk, not delaying sync, and passing its tests. No specialized dashboards in R1.
 - Screen ids: S01 to S20 stay; new dashboards use S21 onward (docs/architecture/screen-inventory.md).
-- Balances: follow S06, per currency, with archived wallets in total holdings and deleted wallets excluded. Available cash stays distinct from credit limits and investment valuations.
+- Balances, per currency unless an explicit rate is available, with labels that name each figure:
+  - Available cash: active cash and bank wallets; excludes credit, investment, archived and deleted wallets.
+  - Total wallet holdings: active and archived wallets, with credit liabilities shown separately, no credit limits added, and investment wallets counted once.
+  - Net worth: cash, investments and other owned assets minus outstanding liabilities, with each position counted once.
+- The wallet refresh race gets a separate small fix before EP-035: no conflicting actions while wallet data refreshes, and stale records refresh before consequential actions. The owner's requirements for it were cut off in the message of 2026-11-05 and must be confirmed before the fix is planned.
 - EP-037 also measures the SQLite read and parse EP-034 added to saves, plus dashboard load, filtering, drill-down, refresh and indexed against full-table lookups. No stored summaries or caches without evidence.
 
 ## Open items still needing outside input
-- Available cash: confirm that it leaves out credit wallets, investment wallets and archived wallets (proposed reading of the balances decision above).
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Refund workflow UI details, write-off reporting flag, Hijri date display.
 - Whether contacts and family members share one `people` entity (proposed in the assessment; decide when planning EP-016).

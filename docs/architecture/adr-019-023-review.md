@@ -1,6 +1,6 @@
 # Review of ADR-019 to ADR-023 against accepted ADRs
 
-Date: 2026-11-05. Status: decisions made by the product owner and written into the ADRs, which stay Proposed until accepted.
+Date: 2026-11-05. Status: decisions made by the product owner and written into the ADRs, which were accepted on 2026-11-05.
 
 **Result:** no direct contradiction blocks them. Their partial supersessions are declared. Three gaps were decided, and four small corrections were made. None of them needs existing data to be changed.
 

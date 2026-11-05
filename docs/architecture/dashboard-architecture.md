@@ -1,6 +1,6 @@
 # Dashboard architecture: assessment and proposal
 
-Date: 2026-11-05. Status: **approved in principle by the product owner, with the decisions of 2026-11-05 included. Nothing here is implemented**, except where a section says "exists today". The decisions are in [ADR-024](../adr/ADR-024.md), which is awaiting acceptance.
+Date: 2026-11-05. Status: **accepted by the product owner. Nothing here is implemented**, except where a section says "exists today". The decisions are in [ADR-024](../adr/ADR-024.md).
 
 **Summary:** the financial rules are already centralized and tested, so no rewrite is needed. What is missing is a shared way to load data, describe widgets and apply filters. Build these underneath the current screens first, without visible change, then add indicators. Specialized dashboards ship with their modules.
 
@@ -49,7 +49,7 @@ Date: 2026-11-05. Status: **approved in principle by the product owner, with the
 
 | Group | Indicator | Source | Available |
 |---|---|---|---|
-| Financial overview | Available cash, total holdings | Wallet totals, section 8 | Today's data |
+| Financial overview | Available cash, total wallet holdings, credit liabilities | Wallet totals, section 8 | Today's data |
 | | Monthly income and expenses | `dashboardSummary` | Today's data |
 | | Operating savings and rate | Operating income minus operating expenses, section 8 | Today's data |
 | | Net cash flow | Closing minus opening | Today's data |
@@ -221,10 +221,11 @@ A reversal takes the class of its source record.
 | Investment contributions | `HOLDING_BUY` minus `HOLDING_SELL` |
 | Asset acquisitions | `ASSET_BUY` minus `ASSET_SELL` |
 | Debt principal repayments | `DEBT_REPAYMENT_OUT`, without interest |
-| Total holdings | Active and archived wallets, not deleted, as on S06; archived balances shown separately where useful |
-| Available cash | Active wallets only, excluding credit wallets and wallets flagged as investments |
+| Total wallet holdings | Active and archived wallets, excluding credit and deleted wallets; each investment wallet counted once; archived balances shown separately where useful |
+| Credit liabilities | Balances of credit wallets, shown separately |
+| Available cash | Active cash and bank wallets only. Excludes credit, investment, archived and deleted wallets |
 | Credit limit | Never a balance and never available cash (EP-041) |
-| Net worth | The ADR-023 function, each item from one source |
+| Net worth | Cash, investments and other owned assets minus outstanding liabilities (ADR-023), each position counted once |
 | Loan interest | An operating expense when paid |
 | Loan principal | Capital: debt principal; never an expense |
 | Asset valuation, investment valuation | Not cash; their dashboards and net worth only |
@@ -253,7 +254,7 @@ These terms live once, in `packages/domain` and the message catalog, so every pl
 | INV-D15 | Loan principal and interest stay separate records: principal is never an expense, and interest is never principal. |
 | INV-D16 | A combined or converted figure has an explicit rate and shows its basis; with no rate it is not shown. |
 | INV-D17 | A report that leaves out a record it cannot fully read says it may be incomplete. |
-| INV-D18 | Available cash never includes credit limits or investment valuations, and total holdings equal S06. |
+| INV-D18 | Available cash never includes credit limits or investment valuations, and total wallet holdings plus credit liabilities equal the S06 total. |
 
 | Owner requirement | Invariants | First tested |
 |---|---|---|
@@ -351,8 +352,9 @@ EP-049 to EP-052 stay focused on reusable architecture and add no stored data. E
 
 | Stage | Items | Gate |
 |---|---|---|
-| A | EP-034 | Owner's final merge approval |
-| B | This document, ADR-019 to ADR-024 | Owner accepts the ADRs |
+| A | EP-034 | Done (PR #18) |
+| B | This document, ADR-019 to ADR-024 | ADRs accepted; docs PR to merge |
+| Before C | Wallet refresh race fix | Separate small fix, approved 2026-11-05 |
 | C | EP-035, EP-036, then EP-037 | Plan approved for each |
 | D | EP-049; then EP-050 and EP-052; then EP-051; EP-053 evaluated | Plan approved for each |
 | E | EP-019, EP-020, EP-021, EP-022 | EP-049 done; contracts below stable |
@@ -376,6 +378,4 @@ EP-049 to EP-052 stay focused on reusable architecture and add no stored data. E
 1. Operating savings is the primary metric, and capital figures stay separate.
 2. EP-049 to EP-052 are in R1, subject to the assessment above. EP-053 is decided after them. No specialized dashboards ship in R1.
 3. New screens use S21 onward, and S01 to S20 stay.
-4. Balances follow S06 per currency, with no automatic combination.
-
-**One point to confirm:** available cash leaves out credit wallets and wallets flagged as investments. It also leaves out archived wallets, which still count in total holdings. This is our reading of decision 7.
+4. Available cash, total wallet holdings, credit liabilities and net worth are kept apart per currency, with no automatic combination (section 8).

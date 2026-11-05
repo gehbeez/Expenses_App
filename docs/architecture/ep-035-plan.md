@@ -1,6 +1,6 @@
 # EP-035 implementation plan: capital movements
 
-Date: 2026-11-05. Status: **for product owner approval. Nothing here is implemented.** It needs PR #18 merged and ADR-019 accepted first.
+Date: 2026-11-05. Status: **for product owner approval. Nothing here is implemented.** PR #18 is merged and ADR-019 is accepted. It also waits for the wallet refresh race fix and approval of this plan.
 
 **Goal:** add the record, ledger entry types and commands that let cash move as a capital movement (ADR-019), without any module screens. A movement changes a wallet's balance and never changes income, expense, budgets or category totals.
 

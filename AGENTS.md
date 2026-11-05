@@ -4,7 +4,7 @@
 Read `Expense_Planner_AI_Ready_Development_Blueprint_v1_0.docx` before implementation. This file defines the implementation contract and execution rules. Where the blueprint is ambiguous, record an ADR and ask for a product decision rather than inventing irreversible financial behavior. Never use screenshot sample names, phone numbers, or amounts as seed data.
 
 ## Accepted decisions (binding)
-ADR-001 to ADR-027 are accepted and ADR-028 to ADR-035 are proposed; all live in `docs/adr/`; `DECISIONS.md` records the release decisions (cloud sync and web both ship in R1). Do not change an accepted ADR. If one seems wrong or incomplete, stop and propose a superseding ADR for the product owner. `BACKLOG.md` is the current backlog (v1.1) and replaces any earlier version. The Technical Specification v1.1 that ADR-001 to ADR-009 cite is a missing reference (see DECISIONS.md, 2026-11-05); do not reconstruct it.
+ADR-001 to ADR-027 and ADR-035 are accepted and ADR-028 to ADR-034 are proposed; all live in `docs/adr/`; `DECISIONS.md` records the release decisions (cloud sync and web both ship in R1). Do not change an accepted ADR. If one seems wrong or incomplete, stop and propose a superseding ADR for the product owner. `BACKLOG.md` is the current backlog (v1.1) and replaces any earlier version. The Technical Specification v1.1 that ADR-001 to ADR-009 cite is a missing reference (see DECISIONS.md, 2026-11-05); do not reconstruct it.
 
 ## Product and stack
 Build an offline-first personal finance app for Android, iOS and Web, with optional cloud sync. Use a TypeScript monorepo (pnpm workspaces + Turborepo): `apps/mobile` (Expo/React Native), `apps/web` (Next.js), `apps/admin` (Next.js); `packages/domain`, `packages/contracts`, `packages/application`, `packages/data-access`, `packages/sync`, `packages/ui`, `packages/test-fixtures`, `packages/config` (package set per ADR-009 and ADR-014: validation is merged into contracts, ui-tokens into ui; domain may import only types from contracts; application holds the use cases and may import only domain and contracts; both enforced by dependency-boundary lint rules); `supabase/migrations`, `supabase/functions`, `docs/adr`. Use Supabase PostgreSQL, Auth, Storage and Row-Level Security. Mobile persistence: SQLite. Web persistence: IndexedDB (do not assume SQLite works in all browsers). Zod for input validation. Select a maintained data access adapter for each runtime and pin its version; the domain layer must not import Supabase, Expo, Next.js or storage SDKs.
@@ -46,6 +46,14 @@ Direct bank connectivity, real-money transfers, AI-generated financial advice, p
 ## Product decisions to escalate before implementing irreversible logic
 The items below are now covered by accepted ADR-001 to ADR-008. Escalate only anything NOT covered by an ADR.
 Opening balance semantics; transfer fee accounting; debt settlement ledger posting; default budget rollover; time zone/date boundary; FX conversion policy; cross-device concurrent financial edit policy; admin access to financial data; encryption and backup recovery design. Document provisional defaults as assumptions, never as confirmed requirements.
+
+## Master Feature Catalog (mandatory, living reference)
+`docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md` is the requirements baseline and the source of truth. Whenever a feature is added, implemented, modified, tested, merged, deferred, removed or reclassified, or an ADR affects it:
+- Update its entry, in the same PR where practical, then run `node scripts/build-catalog.mjs --pdf`. CI runs `--check`, so a stale catalog fails.
+- Mark a feature Implemented only when its code is merged into `main` and its required tests have passed. Otherwise state where the code is: local branch, open PR, or `main`.
+- Update as needed: backlog and roadmap, `DECISIONS.md` and ADRs, `docs/design/SCREEN-INVENTORY.md`, design documents, open PRs and critical defects in the progress dashboard, and the Change History with date and commit.
+- After each relevant merge, republish the private review page with `--fragment <file> --ref <source text>`. It does not update by itself. Never publish the catalog publicly without approval.
+- A change to an approved requirement needs the owner's approval and raises the catalog version.
 
 ## Status reporting and approval protocol
 Work on exactly one backlog item at a time, and follow this loop for every item:

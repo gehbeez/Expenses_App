@@ -1,6 +1,6 @@
 # Screen Inventory
 
-Date: 2026-11-05. Status: draft for product owner review. S01 to S20 come from the blueprint and do not change; S21 onward are reserved for dashboards. Requirements traceability stays in [docs/architecture/screen-inventory.md](../architecture/screen-inventory.md).
+Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 to S20 come from the blueprint and do not change; S21 onward are reserved for dashboards. Requirements traceability stays in [docs/architecture/screen-inventory.md](../architecture/screen-inventory.md).
 
 **Delivered** means merged into `main`, on web and Android. **iOS has never been tested on any screen.** Planned screens are descriptions for planning, not designs. Their rules come from the linked ADRs. All users are individuals managing their own money, so "target users" names only what differs.
 

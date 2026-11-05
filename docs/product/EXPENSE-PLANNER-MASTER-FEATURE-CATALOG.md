@@ -1,8 +1,27 @@
 # Expense Planner — Master Feature Catalog & Product Requirements
 
-**Version 0.2, 2026-11-05. Status: draft for product owner review. It becomes the requirements baseline only after the owner approves it.**
+<!-- meta: version=1.0; updated=2026-11-05; baseline=v1.0, approved by the product owner on 2026-11-05 -->
 
-This Markdown file is the source of truth. The HTML and PDF versions, and the summary, matrix and traceability sections here, are generated from it by `node scripts/build-catalog.mjs --pdf`.
+**Status: approved as the initial requirements baseline, version 1.0, on 2026-11-05.** Baseline approval does not mark anything as built and does not accept unresolved designs: each feature keeps its real implementation status, and open items stay listed below. See Baseline and Change Control.
+
+<!-- generated:header -->
+
+| Report | Value |
+|---|---|
+| Catalog version | 1.0 |
+| Last updated | 2026-11-05 |
+| Source Git commit | `649b58c` on `main` |
+| Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
+| Documented features | 184 |
+| Implemented | 34 |
+| Partially implemented | 30 |
+| Planned | 93 |
+| Proposed | 21 |
+| Open decisions | 32 |
+
+<!-- /generated:header -->
+
+This Markdown file is the source of truth. The HTML and PDF versions, and the header, summary, matrix, progress and traceability sections here, are generated from it by `node scripts/build-catalog.mjs --pdf`.
 
 ## Executive Summary
 
@@ -14,10 +33,10 @@ Core finance, categories, budgets, templates, local storage and the two-language
 |---|---:|
 | Total features documented | 184 |
 | Implemented, merged into `main` | 34 |
-| Partially implemented | 29 |
-| of which built only on a local branch | 1 |
+| Partially implemented | 30 |
+| of which built only on a local branch | 0 |
 | Approved but not implemented | 91 |
-| Proposed (rules await ADR acceptance) | 29 |
+| Proposed (rules await ADR acceptance) | 21 |
 | Pending decision, not implemented | 9 |
 | of which missing requirements (no rule or backlog item) | 3 |
 | R1 features | 99 |
@@ -46,11 +65,11 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 16. Offline, Synchronization and Security | 22 | 6 | 4 | 0 | 12 | 0 | 0 |
 | 17. Settings and User Experience | 12 | 5 | 4 | 0 | 3 | 0 | 0 |
 | 18. Other Proposals | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
-| 19. Design System and User Experience | 13 | 0 | 10 | 0 | 2 | 1 | 0 |
+| 19. Design System and User Experience | 13 | 0 | 11 | 0 | 2 | 0 | 0 |
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-05:** `main` includes PR #20. EP-035 (capital movements) exists only on the local branch `ep-035-capital-movements`, not pushed, with unit tests passing and its web E2E, browser conformance, Android upgrade and Maestro checks unconfirmed. Nothing in this catalog changed application code.
+**Where the code is, as of 2026-11-05:** `main` includes PR #21. EP-035 (capital movements) is in open PR #23, verified on web and the Android emulator, and not merged. Nothing in this catalog changed application code.
 
 ## How to Read This Catalog
 
@@ -59,7 +78,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | Status | Meaning |
 |---|---|
 | Implemented | Code and tests are merged into `main`. It may not have been re-tested on every platform for this catalog. iOS has never been tested. |
-| Partial | Part of it is merged into `main`, or the code exists only on a local branch, which is then stated: "Partial (local branch)". |
+| Partial | Part of it is merged into `main`. When the code is not on `main` yet, the status says where: "Partial (local branch)" or "Partial (open PR #23)". Those also count as in progress. |
 | Designed | Rules are in an accepted ADR or an approved plan. No code on `main`. |
 | Planned | A backlog item exists, without detailed rules. No code. |
 | Proposed | Rules are drafted in a proposed ADR. No code. |
@@ -69,11 +88,13 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Status | Meaning |
 |---|---|
-| Accepted | The owner approved it: an accepted ADR, the backlog, or an explicit decision. ADR-025 to ADR-027 take effect when the documentation PR merges. |
+| Accepted | The owner approved the feature's scope: an accepted ADR, the backlog, or an explicit decision. If its rules are in a proposed ADR, those rules stay proposed until that ADR is accepted. |
 | Proposed | The owner approved the scope, but the rules are in a proposed ADR that still needs acceptance. |
 | Pending Decision | The owner still has to decide whether or how it applies. |
 
-**Priority and release.** P0 to P2 and R1 and R2 come from `BACKLOG.md`. P3 and Future are used only for requests with no backlog item. A feature with work left in another release is listed under the release of its remaining work.
+**Priority and release.** P0 to P2 and R1 and R2 come from `BACKLOG.md`. P3 and Future are used only for requests with no backlog item. A feature with work left in another release is listed under the release of its remaining work. One feature ranks below its backlog item, because the owner deferred it: F-19.02, the optional manual theme choice.
+
+**Header counts.** "Planned" counts features with the status Designed or Planned.
 
 **Field added.** Each entry also has a **Covers** field that lists the requested items merged into it, so every item you listed can be found by search.
 
@@ -99,7 +120,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-01.12 | 1 | Transaction history | Implemented | Accepted | P0 | R1 | ADR-018 | EP-011 | F-01.07, F-01.09 |
 | F-01.13 | 1 | Editing, corrections and voiding | Implemented | Accepted | P0 | R1 | ADR-002, ADR-007 | EP-010 | F-01.07, F-01.20 |
 | F-01.14 | 1 | Metadata edits and record links | Designed | Accepted | P0 | R1 | ADR-020, ADR-028 | EP-036 | F-01.13 |
-| F-01.15 | 1 | Capital movements | Partial (local branch) | Accepted | P0 | R1 | ADR-019, ADR-004 | EP-035 | F-16.05 |
+| F-01.15 | 1 | Capital movements | Partial (open PR #23) | Accepted | P0 | R1 | ADR-019, ADR-004 | EP-035 | F-16.05 |
 | F-01.16 | 1 | Refunds linked to an expense | Designed | Accepted | P0 | R1 | ADR-025, ADR-006, ADR-001 | EP-063 | F-01.15, F-01.14 |
 | F-01.17 | 1 | Unlinked refunds | Designed | Accepted | P0 | R1 | ADR-025 | EP-063 | F-01.16 |
 | F-01.18 | 1 | Transfer-fee refunds | Designed | Accepted | P0 | R1 | ADR-025, ADR-003 | EP-063 | F-01.16, F-01.09 |
@@ -119,7 +140,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-02.05 | 2 | Monthly budgets | Implemented | Accepted | P0 | R1 | ADR-006, ADR-017 | EP-013 | F-02.01, F-01.07 |
 | F-02.06 | 2 | Budget utilization and budget versus actual | Implemented | Accepted | P0 | R1 | ADR-006, ADR-025 | EP-013, EP-063 | F-02.05 |
 | F-02.07 | 2 | Category aggregation and reports | Implemented | Accepted | P0 | R1 | ADR-017 | EP-012, EP-014, EP-015 | F-02.01 |
-| F-02.08 | 2 | Nested and overlapping budgets | Implemented | Accepted | P1 | R1 | ADR-006, ADR-017 | EP-013 | F-02.05 |
+| F-02.08 | 2 | Nested and overlapping budgets | Implemented | Accepted | P0 | R1 | ADR-006, ADR-017 | EP-013 | F-02.05 |
 
 ### Matrix: 3. Transaction Templates
 
@@ -129,7 +150,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-03.02 | 3 | Save a transaction as a template | Implemented | Accepted | P0 | R1 | None | EP-015 | F-03.01, F-01.07 |
 | F-03.03 | 3 | Add a transaction from a template | Implemented | Accepted | P0 | R1 | ADR-017 | EP-015 | F-03.01 |
 | F-03.04 | 3 | Edit, duplicate and delete templates | Implemented | Accepted | P0 | R1 | None | EP-015 | F-03.01 |
-| F-03.05 | 3 | Template search, sort and type filter | Implemented | Accepted | P1 | R1 | None | EP-015 | F-03.01 |
+| F-03.05 | 3 | Template search, sort and type filter | Implemented | Accepted | P0 | R1 | None | EP-015 | F-03.01 |
 | F-03.06 | 3 | Template archive and favourites | Planned | Accepted | P2 | R2 | None | EP-065 | F-03.05 |
 
 ### Matrix: 4. Recurring Transactions
@@ -168,7 +189,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-06.03 | 6 | Contacts and groups | Planned | Accepted | P1 | R2 | ADR-028 | EP-016 | F-06.01 |
 | F-06.04 | 6 | Percentage allocations | Designed | Accepted | P1 | R2 | ADR-028, ADR-020 | EP-036, EP-040 | F-06.01, F-01.14 |
 | F-06.05 | 6 | Amount allocations | Designed | Accepted | P1 | R2 | ADR-028 | EP-036, EP-040 | F-06.04 |
-| F-06.06 | 6 | Family member budgets | Proposed | Proposed | P2 | R2 | ADR-028, ADR-006 | EP-040 | F-06.02, F-02.05 |
+| F-06.06 | 6 | Family member budgets | Proposed | Proposed | P1 | R2 | ADR-028, ADR-006 | EP-040 | F-06.02, F-02.05 |
 | F-06.07 | 6 | Spending by person and household analytics | Planned | Accepted | P2 | R2 | ADR-024, ADR-028 | EP-040, EP-058 | F-06.04, F-15.06 |
 
 ### Matrix: 7. Assets
@@ -198,7 +219,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-08.06 | 8 | Overdue installments and debt reminders | Proposed | Proposed | P1 | R2 | ADR-030 | EP-038, EP-057 | F-08.04, F-04.11 |
 | F-08.07 | 8 | Settlement history | Designed | Accepted | P1 | R2 | ADR-004, ADR-021 | EP-016 | F-08.05 |
 | F-08.08 | 8 | Linked purchases, assets and corrections | Designed | Accepted | P1 | R2 | ADR-021 | EP-038 | F-08.02 |
-| F-08.09 | 8 | Debt write-offs | Designed | Pending Decision | P2 | R2 | ADR-004 | EP-016 | F-08.01 |
+| F-08.09 | 8 | Debt write-offs | Designed | Pending Decision | P1 | R2 | ADR-004 | EP-016 | F-08.01 |
 
 ### Matrix: 9. Investments
 
@@ -241,7 +262,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-12.03 | 12 | Receipt line items, quantities and unit prices | Proposed | Proposed | P1 | R2 | ADR-033 | EP-017 | F-12.02, F-12.04 |
 | F-12.04 | 12 | Multiple category allocations | Designed | Accepted | P1 | R2 | ADR-022 | EP-048 | F-01.14, F-02.05 |
 | F-12.05 | 12 | Transaction groups | Designed | Accepted | P1 | R2 | ADR-022 | EP-048 | F-12.04 |
-| F-12.06 | 12 | Duplicate receipt detection | Proposed | Proposed | P2 | R2 | ADR-033 | EP-017 | F-12.01 |
+| F-12.06 | 12 | Duplicate receipt detection | Proposed | Proposed | P1 | R2 | ADR-033 | EP-017 | F-12.01 |
 | F-12.07 | 12 | Attachment storage, privacy and asset attachments | Proposed | Proposed | P1 | R2 | ADR-033, ADR-008 | EP-017, EP-019 | F-16.08 |
 
 ### Matrix: 13. AI Features
@@ -322,7 +343,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
 | F-17.01 | 17 | Onboarding | Implemented | Accepted | P0 | R1 | ADR-008, ADR-011 | EP-008 | F-16.03 |
-| F-17.02 | 17 | Getting started checklist | Implemented | Accepted | P1 | R1 | None | EP-012 | F-15.01 |
+| F-17.02 | 17 | Getting started checklist | Implemented | Accepted | P0 | R1 | None | EP-012 | F-15.01 |
 | F-17.03 | 17 | User preferences and language selection | Partial | Accepted | P0 | R1 | ADR-013 | EP-004, EP-024 | F-16.20 |
 | F-17.04 | 17 | Currency preferences | Partial | Accepted | P0 | R1 | ADR-001 | EP-008, EP-024 | F-17.01 |
 | F-17.05 | 17 | Financial settings | Planned | Accepted | P0 | R1 | ADR-002, ADR-006 | EP-024 | F-01.08, F-02.06 |
@@ -332,7 +353,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-17.09 | 17 | Search and filters | Implemented | Accepted | P0 | R1 | ADR-017 | EP-011 | F-01.12 |
 | F-17.10 | 17 | Accessibility | Partial | Accepted | P0 | R1 | ADR-012 | EP-004, EP-025 | None |
 | F-17.11 | 17 | Responsive layouts | Partial | Accepted | P0 | R1 | ADR-013, ADR-024 | EP-004, EP-069, EP-072 | F-17.08 |
-| F-17.12 | 17 | Reset data | Planned | Accepted | P1 | R1 | None | EP-024 | F-16.15 |
+| F-17.12 | 17 | Reset data | Planned | Accepted | P0 | R1 | None | EP-024 | F-16.15 |
 
 ### Matrix: 18. Other Proposals
 
@@ -346,19 +367,19 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
-| F-19.01 | 19 | Design foundations | Partial | Proposed | P1 | R1 | ADR-012, ADR-035 | EP-004, EP-070 | None |
+| F-19.01 | 19 | Design foundations | Partial | Accepted | P1 | R1 | ADR-012, ADR-035 | EP-004, EP-070 | None |
 | F-19.02 | 19 | Themes | Partial | Accepted | P2 | R1 | ADR-012 | EP-004, EP-024 | F-19.01 |
-| F-19.03 | 19 | Core components | Partial | Proposed | P1 | R1 | ADR-035 | EP-070, EP-074 | F-19.01 |
-| F-19.04 | 19 | Financial components | Partial | Proposed | P1 | R1 | ADR-035, ADR-024 | EP-070, EP-050, EP-052, EP-018 | F-19.03 |
-| F-19.05 | 19 | Responsive layouts for mobile, tablet and desktop | Partial | Proposed | P1 | R1 | ADR-035, ADR-024 | EP-072, EP-074 | F-19.01 |
-| F-19.06 | 19 | Accessibility target | Partial | Proposed | P0 | R1 | ADR-012, ADR-035 | EP-004, EP-025 | None |
+| F-19.03 | 19 | Core components | Partial | Accepted | P1 | R1 | ADR-035 | EP-070, EP-074 | F-19.01 |
+| F-19.04 | 19 | Financial components | Partial | Accepted | P1 | R1 | ADR-035, ADR-024 | EP-070, EP-050, EP-052, EP-018 | F-19.03 |
+| F-19.05 | 19 | Responsive layouts for mobile, tablet and desktop | Partial | Accepted | P1 | R1 | ADR-035, ADR-024 | EP-072, EP-074 | F-19.01 |
+| F-19.06 | 19 | Accessibility target | Partial | Accepted | P0 | R1 | ADR-012, ADR-035 | EP-004, EP-025 | None |
 | F-19.07 | 19 | Localization of the interface | Partial | Accepted | P0 | R1 | ADR-011, ADR-013 | EP-004, EP-069 | F-16.20 |
-| F-19.08 | 19 | UX states | Partial | Proposed | P1 | R1 | ADR-035, ADR-007 | EP-071, EP-021, EP-022, EP-074 | F-19.03 |
+| F-19.08 | 19 | UX states | Partial | Accepted | P1 | R1 | ADR-035, ADR-007 | EP-071, EP-021, EP-022, EP-074 | F-19.03 |
 | F-19.09 | 19 | Web UI defect fixes and layout guards | Planned | Accepted | P0 | R1 | ADR-035 | EP-069 | None |
 | F-19.10 | 19 | Iconography | Partial | Pending Decision | P2 | R2 | ADR-035, ADR-012 | EP-073 | F-19.01 |
-| F-19.11 | 19 | Navigation architecture | Partial | Proposed | P1 | R1 | ADR-024, ADR-035 | EP-004, EP-050 | F-17.08 |
+| F-19.11 | 19 | Navigation architecture | Partial | Accepted | P1 | R1 | ADR-024, ADR-035 | EP-004, EP-050 | F-17.08 |
 | F-19.12 | 19 | Customization | Planned | Pending Decision | P2 | R1 | ADR-024 | EP-053, EP-024 | F-15.16, F-19.02 |
-| F-19.13 | 19 | Design documentation and screen inventory | Proposed | Proposed | P1 | R1 | ADR-035 | EP-070 | None |
+| F-19.13 | 19 | Design documentation and screen inventory | Partial | Accepted | P1 | R1 | ADR-035 | EP-070 | None |
 
 <!-- /generated:matrix -->
 
@@ -369,7 +390,7 @@ Releases follow the repository's approved releases. The status bars count the fe
 ### R1 — Financial and Application Foundation
 
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
-- **Next:** UI defect fixes (EP-069), credit wallet display (EP-064), capital movements (EP-035), metadata and record links (EP-036), refunds (EP-063), performance baseline (EP-037)
+- **Next:** capital movements (EP-035), UI defect fixes (EP-069), metadata and record links (EP-036), refunds (EP-063), credit wallet display (EP-064), performance baseline (EP-037)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051; EP-053 if confirmed
 - **Design system, R1 parts only:** EP-070, EP-071, EP-072
@@ -408,23 +429,69 @@ Releases follow the repository's approved releases. The status bars count the fe
 | Admin portal (EP-023) | Not stated | R1, P2 | Keeps R1. |
 | Dashboard preferences (EP-053) | Advanced | R1 only if confirmed | Stays conditional. |
 
-### Recommended R1 sequence
+### Approved development sequence
 
-Each step needs its own approved plan. Steps keep their stated dependencies.
+Approved by the owner on 2026-11-05. Each step needs its own approved plan, and steps keep their stated dependencies. The order is reassessed when dependencies or critical defects require it.
 
-1. Documentation PR, then the owner approves this catalog.
-2. Rerun the EP-035 checks, then its PR.
-3. EP-069, web UI defects, approved to follow EP-035 ([plan](../architecture/ep-069-plan.md)), then EP-064, credit wallet display.
-4. EP-036, metadata and links, after the plan's 3 questions.
-5. EP-063, refunds, after its plan.
-6. EP-037, so benchmarks include refunds.
-7. EP-018, then EP-032, recurring.
-8. EP-049, then the R1 part of EP-070, then EP-050 and EP-052, then EP-051; evaluate EP-053. The R1 parts of EP-071 and EP-072 run alongside.
-9. EP-030, EP-024, EP-027, EP-028, EP-031.
-10. EP-019 to EP-022, then EP-023.
-11. EP-025, then EP-026. Testing on iOS needs a Mac before this step.
+1. EP-035, capital movements.
+2. EP-069, existing UI defects ([plan](../architecture/ep-069-plan.md)).
+3. EP-036, metadata editing and record links ([plan](../architecture/ep-036-plan.md)).
+4. EP-063, refunds, after its plan.
+5. EP-064, credit wallet display.
+6. EP-037, performance and benchmarks.
+7. EP-018 and EP-032, recurring transactions.
+8. EP-049 to EP-052, the dashboard foundation, with the R1 part of EP-070 before EP-050. The R1 parts of EP-071 and EP-072 run alongside.
+9. Remaining R1: EP-030, EP-024, EP-027, EP-028, EP-031, then cloud sync (EP-019 to EP-022), EP-023, EP-025 and EP-026. Testing on iOS needs a Mac before EP-025 can finish.
+10. R2 modules and design enhancements.
 
-The owner limited design work before sync to essential R1 needs (see Design System and UI/UX). No sync item depends on a design item: EP-019 to EP-022 can proceed if design work runs late.
+No sync item depends on a design item: EP-019 to EP-022 can proceed if design work runs late.
+
+## Project Progress Dashboard
+
+For managing development; it is not a financial dashboard. Every figure comes from repository evidence: feature statuses, `BACKLOG.md` and the tables below. There are no estimated percentages. Completion means features with the status Implemented, or backlog items marked Done.
+
+<!-- generated:progress -->
+
+| Measure | Evidence |
+|---|---|
+| Total documented features | 184 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 34 |
+| Partially implemented | 30 |
+| In progress (local branch or open PR) | 1 |
+| Approved but not started | 91 |
+| Proposed | 21 |
+| Pending decision | 9 |
+| Blocked | 7 |
+| R1 completion | 34 of 99 features; 17 of 45 backlog items Done |
+| R2 completion | 0 of 82 features; 0 of 30 backlog items Done |
+| Features completed in the latest release | None; no release has shipped |
+| Open PRs | 2 |
+| Outstanding decisions | 32 |
+| Critical defects | 2 |
+
+<!-- /generated:progress -->
+
+<!-- include:progress-widget -->
+
+### Open PRs
+
+| PR | Title | State |
+|---|---|---|
+| [#22](https://github.com/gehbeez/Expenses_App/pull/22) | Docs: requirements baseline v1.0, ADR-035 accepted, progress dashboard | Open, awaiting approval |
+| [#23](https://github.com/gehbeez/Expenses_App/pull/23) | EP-035: capital movements | Open, verified locally, awaiting approval |
+
+### Critical defects
+
+Open defects that make a figure unreadable, or a choice invisible, on a delivered screen. These were measured on web in Chromium on 2026-11-05.
+
+| Defect | Summary | Screens | Backlog |
+|---|---|---|---|
+| D1 | Amounts overflow their tiles | S02, S10 | EP-069 |
+| D2 | Selected option looks the same as the others | S01, S04, S11, S13 | EP-069 |
+
+### Latest release
+
+No release has shipped. The most recent merges to `main` are in the Change History.
 
 ## Feature Catalog
 
@@ -714,7 +781,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Metadata and record links; Category changes without reversal
 - **Business Value:** Reversal rows for a note change confuse users, and every later module needs links.
 - **User Scenario:** Correcting a category from Food to Household adds no rows to wallet history.
-- **Functional Requirements:** Commands `transaction.annotate` and `transfer.annotate`. `record_links` with deterministic ids and optional percentage or fixed-amount shares. `origin` on new transactions. A save with no changes does nothing (recommended; awaiting answer).
+- **Functional Requirements:** Commands `transaction.annotate` and `transfer.annotate`. `record_links` with deterministic ids, a validated and extensible registry of relationship types, and optional percentage or fixed-amount shares. `origin` on new transactions. A save with no changes does nothing: no ledger entry, reversal, version or timestamp change, and no audit event. Genuine metadata edits show "Edited". Earlier metadata values are kept in an append-only `record_revisions` table.
 - **Business Rules:** A ledger field change is still a revise. Today every edit, even an unchanged save, posts a reversal: balances stay correct but the history is noisy.
 - **Financial Impact:** None on balances. Reports move a category's amount at once, with the same totals.
 - **Dependencies:** F-01.13
@@ -724,7 +791,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-020, ADR-028. Backlog: EP-036. Other: S04, S05, S07; `docs/architecture/ep-036-plan.md`
 - **Acceptance Criteria:** Changing a category, note or priority adds no ledger entries. OFFLINE-CHAOS-1 still passes. Links are idempotent across retries.
-- **Open Questions:** The 3 questions in the EP-036 plan are unanswered: open link types, no-change saves, and the "Edited" badge.
+- **Open Questions:** None
 
 #### F-01.15 Capital movements
 
@@ -739,13 +806,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** One entry per movement with `affectsBalance` true and `inReports` false. Direction comes from the purpose. Running costs stay expenses.
 - **Financial Impact:** Moves balances and net cash flow. Never touches income, expense, budgets or category totals.
 - **Dependencies:** F-16.05
-- **Implementation Status:** Partial (local branch)
+- **Implementation Status:** Partial (open PR #23)
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: ADR-019, ADR-004. Backlog: EP-035. Other: S07; `docs/architecture/ep-035-plan.md`
 - **Acceptance Criteria:** A movement changes the balance by its amount and never changes reports, including after revise, void and retry. Existing ledger rows are unchanged by the migration.
-- **Open Questions:** Built on the unpushed branch `ep-035-capital-movements`, with unit tests passing. Web E2E, browser conformance, the Android upgrade and Maestro are unconfirmed.
+- **Open Questions:** Verified locally and awaiting merge approval. No screen creates a movement yet, so writing one to the encrypted database on a device stays unverified until a module exists. iOS not tested.
 
 #### F-01.16 Refunds linked to an expense
 
@@ -1058,7 +1125,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Dependencies:** F-02.05
 - **Implementation Status:** Implemented
 - **Approval Status:** Accepted
-- **Priority:** P1
+- **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: ADR-006, ADR-017. Backlog: EP-013. Other: S08, S09; `packages/domain/test/budgets.test.ts`
 - **Acceptance Criteria:** Nested budgets never add to totals.
@@ -1165,7 +1232,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Dependencies:** F-03.01
 - **Implementation Status:** Implemented
 - **Approval Status:** Accepted
-- **Priority:** P1
+- **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: None. Backlog: EP-015. Other: S12; `packages/application/test/templates.test.ts`
 - **Acceptance Criteria:** Search, sort and filter work offline and pass axe checks.
@@ -1675,7 +1742,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Dependencies:** F-06.02, F-02.05
 - **Implementation Status:** Proposed
 - **Approval Status:** Proposed
-- **Priority:** P2
+- **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-028, ADR-006. Backlog: EP-040. Other: S09, S22
 - **Acceptance Criteria:** A member budget matches that person's attributed spending, and total budgeted does not change.
@@ -2099,7 +2166,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Dependencies:** F-08.01
 - **Implementation Status:** Designed
 - **Approval Status:** Pending Decision
-- **Priority:** P2
+- **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-004. Backlog: EP-016. Other: S15
 - **Acceptance Criteria:** A write-off closes the debt and changes no balance.
@@ -2590,7 +2657,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Dependencies:** F-12.01
 - **Implementation Status:** Proposed
 - **Approval Status:** Proposed
-- **Priority:** P2
+- **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-033. Backlog: EP-017. Other: S18
 - **Acceptance Criteria:** A repeated receipt warns, and the user can still save.
@@ -2639,6 +2706,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Related References:** ADRs: ADR-034. Backlog: EP-046. Other: S04, S18
 - **Acceptance Criteria:** Extracted data is only a draft until the user confirms it.
 - **Open Questions:** Provider, and on-device or server processing.
+- **Blocked By:** AI provider, paid-service approval and legal review (OD-22, OD-24)
 
 #### F-13.02 Merchant and product extraction
 
@@ -2660,6 +2728,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Related References:** ADRs: ADR-034. Backlog: EP-046. Other: S18
 - **Acceptance Criteria:** Extracted values appear in review and are editable.
 - **Open Questions:** None beyond ADR-034's acceptance.
+- **Blocked By:** AI provider, paid-service approval and legal review (OD-22, OD-24)
 
 #### F-13.03 Suggested categories
 
@@ -2681,6 +2750,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Related References:** ADRs: ADR-034. Backlog: EP-068. Other: S04
 - **Acceptance Criteria:** A suggestion can always be changed before saving.
 - **Open Questions:** None beyond ADR-034's acceptance.
+- **Blocked By:** AI provider, paid-service approval and legal review (OD-22, OD-24)
 
 #### F-13.04 Voice and chat transaction entry
 
@@ -2702,6 +2772,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Related References:** ADRs: ADR-034, ADR-020. Backlog: EP-047. Other: S04
 - **Acceptance Criteria:** Drafts open S04 and never post without confirmation.
 - **Open Questions:** Provider.
+- **Blocked By:** AI provider, paid-service approval and legal review (OD-22, OD-24)
 
 #### F-13.05 AI drafts and user confirmation
 
@@ -2744,6 +2815,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Related References:** ADRs: ADR-034. Backlog: EP-068. Other: S02, S10
 - **Acceptance Criteria:** Each figure matches its source dashboard, and no insight gives investment advice.
 - **Open Questions:** Can insights run on the device with no provider?
+- **Blocked By:** AI provider decision, unless insights run on the device (OD-22, OD-23)
 
 #### F-13.07 AI privacy and provider controls
 
@@ -2765,6 +2837,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Related References:** ADRs: ADR-034, ADR-008. Backlog: EP-046, EP-047, EP-068. Other: S16
 - **Acceptance Criteria:** Nothing leaves the device before opt-in, verified by a network test.
 - **Open Questions:** Provider, on-device or server, paid-service approval, legal review.
+- **Blocked By:** AI provider, paid-service approval and legal review (OD-22, OD-24)
 
 ### Module 14: Product and Price Intelligence
 
@@ -3716,6 +3789,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Related References:** ADRs: ADR-010. Backlog: EP-025, EP-026. Other: AT-01 to AT-10; `apps/web/playwright.config.ts`; `.github/workflows/ci.yml`
 - **Acceptance Criteria:** AT-01 to AT-10 tested on supported platforms. Release checklist approved.
 - **Open Questions:** How will iOS be tested? It needs a Mac.
+- **Blocked By:** iOS needs a Mac (OD-31)
 
 #### F-16.22 Modular architecture and package boundaries
 
@@ -3776,7 +3850,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Dependencies:** F-15.01
 - **Implementation Status:** Implemented
 - **Approval Status:** Accepted
-- **Priority:** P1
+- **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: None. Backlog: EP-012. Other: S02; `apps/web/test/dashboard.spec.ts`
 - **Acceptance Criteria:** Steps complete by themselves, and the list disappears when done or dismissed.
@@ -3986,7 +4060,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Dependencies:** F-16.15
 - **Implementation Status:** Planned
 - **Approval Status:** Accepted
-- **Priority:** P1
+- **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: None. Backlog: EP-024. Other: S16
 - **Acceptance Criteria:** Reset needs confirmation, and logout never triggers it.
@@ -4074,12 +4148,12 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Financial Impact:** None.
 - **Dependencies:** None
 - **Implementation Status:** Partial
-- **Approval Status:** Proposed
+- **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-012, ADR-035. Backlog: EP-004, EP-070. Other: `packages/ui/src/tokens.ts`; `packages/ui/test/tokens.test.ts`; `apps/web/src/theme.ts`; `docs/design/DESIGN-SYSTEM.md`
 - **Acceptance Criteria:** Every proposed token has light and dark values, and text pairs pass the contrast test. The category palette joins that test.
-- **Open Questions:** Accept ADR-035?
+- **Open Questions:** None
 
 #### F-19.02 Themes
 
@@ -4116,12 +4190,12 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Financial Impact:** None.
 - **Dependencies:** F-19.01
 - **Implementation Status:** Partial
-- **Approval Status:** Proposed
+- **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-035. Backlog: EP-070, EP-074. Other: `apps/mobile/src/components/Button.tsx`; `apps/web/app/globals.css`; `docs/design/DESIGN-SYSTEM.md`
 - **Acceptance Criteria:** Each component has a written contract and an implementation on both platforms, and existing screen tests pass unchanged.
-- **Open Questions:** None beyond ADR-035's acceptance.
+- **Open Questions:** None
 
 #### F-19.04 Financial components
 
@@ -4137,12 +4211,12 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Financial Impact:** Display only, though a clipped figure misleads (F-19.09).
 - **Dependencies:** F-19.03
 - **Implementation Status:** Partial
-- **Approval Status:** Proposed
+- **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-035, ADR-024. Backlog: EP-070, EP-050, EP-052, EP-018. Other: `packages/ui/src/amount.ts`; `apps/web/src/components/AmountText.tsx`; `apps/mobile/src/components/AmountText.tsx`; `packages/ui/test/amount.test.ts`
 - **Acceptance Criteria:** Each planned module reuses them, and an amount never clips at any width in either language.
-- **Open Questions:** None beyond ADR-035's acceptance.
+- **Open Questions:** None
 
 #### F-19.05 Responsive layouts for mobile, tablet and desktop
 
@@ -4158,7 +4232,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Financial Impact:** None.
 - **Dependencies:** F-19.01
 - **Implementation Status:** Partial
-- **Approval Status:** Proposed
+- **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-035, ADR-024. Backlog: EP-072, EP-074. Other: S02; `apps/web/app/globals.css`
@@ -4179,7 +4253,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Financial Impact:** None.
 - **Dependencies:** None
 - **Implementation Status:** Partial
-- **Approval Status:** Proposed
+- **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: ADR-012, ADR-035. Backlog: EP-004, EP-025. Other: `packages/ui/test/tokens.test.ts`; `docs/design/UI-UX-GUIDELINES.md`
@@ -4221,12 +4295,12 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Financial Impact:** None directly; conflict states show what is excluded from balances.
 - **Dependencies:** F-19.03
 - **Implementation Status:** Partial
-- **Approval Status:** Proposed
+- **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-035, ADR-007. Backlog: EP-071, EP-021, EP-022, EP-074. Other: `docs/design/UI-UX-GUIDELINES.md`
 - **Acceptance Criteria:** Every screen specifies each state that applies, and each state is tested.
-- **Open Questions:** None beyond ADR-035's acceptance.
+- **Open Questions:** None
 
 #### F-19.09 Web UI defect fixes and layout guards
 
@@ -4247,7 +4321,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-035. Backlog: EP-069. Other: S02, S04, S10, S11, S13; `docs/architecture/ep-069-plan.md`; `docs/design/UI-UX-GAP-ANALYSIS.md`; `docs/design/screenshots/defect-web-s02-clipped-en.png`
 - **Acceptance Criteria:** No amount exceeds its container and no page scrolls sideways at 320, 375, 400, 800, 1024 and 1280 px in either language. A selected option is visibly different.
-- **Open Questions:** Approved to follow EP-035. The implementation plan awaits approval.
+- **Open Questions:** None. Approved; it follows EP-035.
 
 #### F-19.10 Iconography
 
@@ -4284,7 +4358,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Financial Impact:** None.
 - **Dependencies:** F-17.08
 - **Implementation Status:** Partial
-- **Approval Status:** Proposed
+- **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-024, ADR-035. Backlog: EP-004, EP-050. Other: `packages/ui/src/navigation.ts`; `docs/design/SCREEN-INVENTORY.md`; `docs/design/UI-UX-GUIDELINES.md`
@@ -4325,8 +4399,8 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A screen's status changes in the same PR as the screen.
 - **Financial Impact:** None.
 - **Dependencies:** None
-- **Implementation Status:** Proposed
-- **Approval Status:** Proposed
+- **Implementation Status:** Partial
+- **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-035. Backlog: EP-070. Other: `docs/design/DESIGN-SYSTEM.md`; `docs/design/UI-UX-GUIDELINES.md`; `docs/design/SCREEN-INVENTORY.md`; `docs/design/UI-UX-GAP-ANALYSIS.md`
@@ -4337,7 +4411,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 
 The current UI has a real foundation: shared tokens, one amount formatter and a two-language catalog. It is not yet a complete design system. Web has no component layer, patterns differ between web and mobile, and the audit found user-facing defects. **No accessibility compliance is claimed.** Everything under "Proposed" is a plan for review and is not built. This documentation changes no screen.
 
-**Documents:** [Design System](../design/DESIGN-SYSTEM.md), [UI and UX Guidelines](../design/UI-UX-GUIDELINES.md), [Screen Inventory](../design/SCREEN-INVENTORY.md), [Gap Analysis](../design/UI-UX-GAP-ANALYSIS.md), [ADR-035](../adr/ADR-035.md).
+**Documents:** [Design System](../design/DESIGN-SYSTEM.md), [UI and UX Guidelines](../design/UI-UX-GUIDELINES.md), [Screen Inventory](../design/SCREEN-INVENTORY.md), [Gap Analysis](../design/UI-UX-GAP-ANALYSIS.md), [ADR-035](../adr/ADR-035.md), accepted.
 
 ### Design foundations (exist in code)
 
@@ -4452,7 +4526,7 @@ Full list in the [Gap Analysis](../design/UI-UX-GAP-ANALYSIS.md).
 
 ### Proposed improvements
 
-These are proposals, and nothing here is built, except that the owner approved EP-069 as a high-priority R1 task on 2026-11-05. The owner limited other design work before sync to essential R1 needs, with no new UI framework and no redesign. The [EP-069 plan](../architecture/ep-069-plan.md) has the fixes and the test plan.
+Nothing here is built yet. The owner approved EP-069 as a high-priority R1 task and accepted ADR-035 on 2026-11-05, and limited other design work before sync to essential R1 needs, with no new UI framework and no redesign. The [EP-069 plan](../architecture/ep-069-plan.md) has the fixes and the test plan.
 
 | Item | R1 Required | R1 Optional, nonblocking | R2 Planned |
 |---|---|---|---|
@@ -4516,14 +4590,12 @@ These are proposals, and nothing here is built, except that the owner approved E
 
 ## Open Decisions Register
 
+These stay open. Baseline approval does not decide them.
+
 | ID | Decision | Affects | Recommendation |
 |---|---|---|---|
-| OD-01 | Approve this catalog as the requirements baseline | All | Review, then approve |
 | OD-02 | Accept ADR-028 to ADR-034 | R2 modules | Accept each before its module is planned |
 | OD-03 | Approve the EP-063 implementation plan | Refunds | Plan follows the PR |
-| OD-04 | EP-036 plan: should link types be an open list? | F-01.14 | Yes |
-| OD-05 | EP-036 plan: should a save with no changes do nothing? | F-01.14 | Yes |
-| OD-06 | EP-036 plan: should a category or note edit still show "Edited"? | F-01.14 | Yes |
 | OD-07 | Amount shares when a transaction changes (ADR-028) | F-06.05 | Edit succeeds, set marked for review, nothing rescales |
 | OD-08 | Is a person's phone number synced? | F-06.01 | Decide in the privacy review |
 | OD-09 | Can a merchant ever be a person? | F-11.03, F-06.01 | Keep them separate, as in ADR-020 |
@@ -4551,11 +4623,21 @@ These are proposals, and nothing here is built, except that the owner approved E
 | OD-31 | How will iOS be tested? | F-16.21 | Needs a Mac; release blocker |
 | OD-32 | Offer a final export before reset? | F-17.12 | Yes |
 | OD-33 | Supply the Technical Specification v1.1? | Reference only | Optional; see the gap report |
-| OD-34 | Accept ADR-035; the direction is approved in principle | Module 19 | Accept once its text is reviewed |
-| OD-35 | Approve the EP-069 implementation plan | F-19.09 | Review `docs/architecture/ep-069-plan.md` |
 | OD-36 | Icon set, and whether it needs a new dependency | F-19.10 | Decide when planning EP-073 |
 | OD-37 | How to group the growing More menu | F-19.11 | Decide in the EP-050 plan |
 | OD-38 | A mobile accessibility linter (new dependency) | F-19.06 | Decide when planning EP-025 |
+
+### Resolved decisions
+
+| ID | Decision | Affects | Outcome | Date |
+|---|---|---|---|---|
+| OD-01 | Approve this catalog as the requirements baseline | All | Approved as baseline v1.0 | 2026-11-05 |
+| OD-04 | EP-036 plan: should link types be an open list? | F-01.14 | Yes: a validated, extensible registry | 2026-11-05 |
+| OD-05 | EP-036 plan: should a save with no changes do nothing? | F-01.14 | Yes: no ledger entry, reversal, version or timestamp change, and no audit event | 2026-11-05 |
+| OD-06 | EP-036 plan: should a category or note edit still show "Edited"? | F-01.14 | Yes: genuine metadata edits show "Edited" | 2026-11-05 |
+| OD-34 | Accept ADR-035; the direction is approved in principle | Module 19 | ADR-035 accepted | 2026-11-05 |
+| OD-35 | Approve the EP-069 implementation plan | F-19.09 | EP-069 plan approved | 2026-11-05 |
+| OD-40 | How modification history is kept for metadata edits | F-01.14 | An append-only `record_revisions` table, added in EP-036 | 2026-11-05 |
 
 ## Requirements Gap Report
 
@@ -4624,7 +4706,7 @@ These are proposals, and nothing here is built, except that the owner approved E
 
 ### Unapproved requirements
 
-Listed so they are not lost; nothing here should be built until decided: F-18.01, F-18.02 and F-18.03. Rules in ADR-028 to ADR-034 marked "for approval" or "proposed" are also not yet decided.
+Listed so they are not lost; nothing here should be built until decided: F-18.01, F-18.02 and F-18.03. Rules in ADR-028 to ADR-034 marked "for approval" or "proposed" are also not yet decided, and F-07.06, F-08.09, F-13.07, F-15.16, F-19.10 and F-19.12 are pending a decision.
 
 ### Test gaps
 
@@ -4634,7 +4716,6 @@ Listed so they are not lost; nothing here should be built until decided: F-18.01
 | AT-08 debt settlement | Feature not built | EP-016 |
 | AT-07 through the screens | Only domain level today | EP-030 |
 | INV-D14 credit card repayment | Test missing; transfers are otherwise covered | EP-049 |
-| Web E2E, browser conformance and Maestro for EP-035 | Not confirmed | Before the EP-035 PR |
 | iOS | Never run | EP-025, needs a Mac |
 | Performance | Never measured | EP-037 |
 
@@ -4662,13 +4743,57 @@ Listed so they are not lost; nothing here should be built until decided: F-18.01
 
 ### Not reviewed
 
-Android was not re-run for the UI audit, Firefox and WebKit were not measured, and screen readers have never been tested; see the [Gap Analysis](../design/UI-UX-GAP-ANALYSIS.md).
+Android was not re-run for the UI audit itself, Firefox and WebKit were not measured, and screen readers have never been tested; see the [Gap Analysis](../design/UI-UX-GAP-ANALYSIS.md).
 
 The 35 reference screenshots in the project folder's `PIC` directory were not opened for this catalog. The blueprint's Appendix A traces 11 of them. They may be worth a separate pass if you think a feature in them was missed. Screenshot values must never be used as data.
 
 ### Non-goals, unless separately approved
 
 Direct bank connectivity, real-money transfers, AI-generated financial advice, public social features, automated FX fetching, production subscription billing, and shared family ledgers.
+
+## Baseline and Change Control
+
+| Item | Value |
+|---|---|
+| Baseline version | v1.0 |
+| Approved | By the product owner, 2026-11-05 |
+| Previous draft | [Version 0.2](archive/CATALOG-v0.2-draft-649b58c.md), from commit `649b58c` |
+| Baseline commit | The merge commit of the PR that records this approval, tagged `catalog-baseline-v1.0` |
+
+**What the approval covers:** the features, their scope, and their release and priority classification. **What it does not cover:** it does not mark anything as built, does not accept the open decisions above, and does not accept rules in proposed ADRs (ADR-028 to ADR-034).
+
+### Final consistency verification
+
+| Check | Result |
+|---|---|
+| Traceability | All backlog items, ADRs, screens, acceptance tests, stored models and test files are referenced; see Traceability |
+| Release against the backlog | No mismatches. Every R1 or R2 feature has a backlog item in that release; Future features have none |
+| Priority against the backlog | 7 features differed and were aligned to their backlog items. F-19.02 stays lower, as the owner deferred it |
+| Implementation status against the backlog | No feature marked Implemented lacks a Done backlog item, and no unbuilt feature has only Done items |
+| Scope accepted, rules still proposed | F-06.03, F-06.05, F-12.01, F-12.02, F-13.01, F-13.02, F-13.05, F-13.06, F-14.01, F-14.02, F-14.03 and F-17.07: scope is accepted, while their rules in ADR-028, ADR-030, ADR-033 and ADR-034 stay proposed |
+| Financial rules against accepted ADRs | No conflict found, by reading the entries against the ADRs. This is a review by reading, not a mechanical proof. Current behaviour that later items change is described as such: refunds (F-01.19) and reversals on metadata edits (F-01.13, F-01.14) |
+| Unresolved decisions | All listed in the Open Decisions Register |
+
+The build now fails on an unknown backlog item, a release mismatch, or a feature marked Implemented with no Done backlog item.
+
+### Keeping the catalog current
+
+This is a standing project rule, also in `AGENTS.md`.
+
+- Update the catalog whenever a feature is added, implemented, modified, tested, merged, deferred, removed or reclassified, or an ADR affects it, in the same PR where practical.
+- A feature is Implemented only when its code is merged into `main` and its required tests have passed. Say whether code is on a local branch, in an open PR, or on `main`, and list what remains untested.
+- Regenerate with `node scripts/build-catalog.mjs --pdf`. CI runs `--check`, so a stale Markdown or HTML catalog fails the build. CI does not rebuild the PDF.
+- Update the backlog, decision log, ADRs, screen inventory and design documents when affected, and add a row to the Change History.
+- The private review page does not update by itself. It is republished by hand after each relevant merge, showing the commit it came from.
+- A change to an approved requirement needs the owner's approval, and raises the catalog version.
+
+### Change History
+
+| Version | Date | Commit | Change |
+|---|---|---|---|
+| 1.0 | 2026-11-05 | Tag `catalog-baseline-v1.0` | Approved as the requirements baseline. ADR-035 accepted, EP-036 decisions recorded, Project Progress Dashboard and report header added, 7 priorities aligned |
+| 0.2 | 2026-11-05 | `649b58c` (PR #21) | Draft: Design System and UI/UX module, 184 features |
+| 0.1 | 2026-11-05 | PR #21, first commits | Draft: 171 features |
 
 ## Traceability
 

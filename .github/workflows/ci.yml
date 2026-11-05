@@ -20,6 +20,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
+      - run: node scripts/build-catalog.mjs --check
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test

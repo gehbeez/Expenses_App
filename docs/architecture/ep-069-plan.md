@@ -1,6 +1,6 @@
 # EP-069 implementation plan: UI defect corrections
 
-Date: 2026-11-05. Status: **for product owner review. Nothing here is implemented.** It starts after EP-035 is verified and merged and this plan is approved, in its own PR.
+Date: 2026-11-05. Status: **plan approved by the product owner on 2026-11-05. Nothing here is implemented.** It starts after EP-035 is verified and merged, in its own PR, and merges only with the owner's approval.
 
 **Goal:** fix the five defects below, without a redesign. No financial logic, ledger, schema or stored data changes.
 

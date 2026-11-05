@@ -1,6 +1,6 @@
 # EP-036 implementation plan: metadata edits and record links
 
-Date: 2026-11-05. Status: **for product owner review. Nothing here is implemented.** It starts after EP-035 is merged and this plan is approved.
+Date: 2026-11-05. Status: **plan decisions approved by the product owner on 2026-11-05. Nothing here is implemented.** It starts after EP-069 in the approved sequence.
 
 **Goal:** changing a category, note or priority stops posting reversals (ADR-020), and any record can be linked to another without touching money. There are no module screens.
 
@@ -17,7 +17,7 @@ Date: 2026-11-05. Status: **for product owner review. Nothing here is implemente
 | domain | `ledger/apply.ts` | The two commands: version check and record update, with no entries |
 | domain | New `ledger/fieldClass.ts` | `changeClass(before, input)` returns `none`, `metadata` or `ledger` |
 | domain | New `uuidV5.ts` | Pure UUID v5 with SHA-1, using no dependency, checked against RFC 4122 examples |
-| data-access | `store.ts`, `sqlite/schema.ts`, `sqlite/sqliteStore.ts`, `indexeddb/dexieStore.ts` | `record_links` table, migration 8 on both adapters |
+| data-access | `store.ts`, `sqlite/schema.ts`, `sqlite/sqliteStore.ts`, `indexeddb/dexieStore.ts` | `record_links` and `record_revisions` tables, migration 8 on both adapters |
 | data-access | `repositories/transactionRepository.ts` | `annotate` and `annotateTransfer` |
 | data-access | `repositories/recordLinkRepository.ts` (new) | Link, unlink, list by source, list by target |
 | application | `transactions.ts` | `saveTransaction` picks the command from `changeClass`; new records get `origin` |
@@ -115,8 +115,21 @@ The owner approved both share types in the EP-036 data structure; family screens
 
 Added tests: a link with both share fields is rejected; `shareSetStatus` over percentage, amount, mixed and rounding cases.
 
-## Questions for the product owner
+## Decisions (product owner, 2026-11-05)
 
-1. **Should link types be an open list?** Recommended: store source type, target type and link type as short strings, with known values as constants. A fixed list makes every new type a restricting change (ADR-018), which would make links read-only on older apps.
-2. **Should a save with no changes do nothing?** Recommended: yes. Today it posts a reversal and shows "Edited" for no reason.
-3. **Should an edit that changes only a category or note still show "Edited" on S05?** Recommended: yes. The version rises, and the user did change the record.
+**A. Extensible link types: approved.** A validated registry in `packages/contracts` lists the supported relationships: source type, link type and target type. It covers assets, debts, people, merchants, events and later modules, and adding a relationship needs no schema change.
+- A new local write must match the registry, so an invalid relationship is rejected.
+- A stored link with an unknown type, from a newer app, is kept and read-only (ADR-018). It is never dropped or rewritten.
+- Links never create ledger entries, whatever their type.
+
+**B. A save with no changes does nothing: approved.** It posts no ledger entry or reversal, does not raise the version, does not change `updatedAt`, and creates no audit event. S05 opens.
+
+**C. Edited indicator: approved.** A genuine category, note or other metadata change raises the version and shows "Edited" on S05. It posts no ledger entries. A category change moves the amount in category reports and budgets at once, with the same overall totals. Tests must cover S02, S03, S08 and S10.
+
+Added tests: the registry rejects an invalid relationship and keeps an unknown stored one; a no-change save leaves version, `updatedAt` and ledger identical; a category change moves budget and report amounts.
+
+## Modification history (product owner, 2026-11-05, OD-40)
+
+**Decided:** an append-only `record_revisions` table, added in migration 8 with `record_links`. Each genuine category or metadata change adds one row: the record, the changed fields, their earlier values, the version and the time. Rows are never changed, and they have no effect on money or the ledger. A save with no changes adds no row. Its sync rule is set in EP-021.
+
+Added tests: a metadata edit adds exactly one revision with the earlier values; a no-change save adds none; a retry adds none; revisions survive a restart; the ledger is unchanged.

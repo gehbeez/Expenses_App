@@ -221,3 +221,85 @@ for (const language of ['en', 'ar'] as const) {
     await check('S06 list');
   });
 }
+
+// ADR-018: stored data is changed directly, as a newer app or sync would write it.
+test('counts an entry from a newer version and shows it without a link (FC-09)', async ({
+  page,
+}) => {
+  await onboard(page);
+  await addWallet(page, { name: 'Cash', opening: '1000' });
+  await page.evaluate(async () => {
+    const walletId = new URLSearchParams(window.location.search).get('id');
+    const profile = window.localStorage.getItem('ep.activeProfileId');
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(`expense-planner-${String(profile)}`);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(new Error('cannot open'));
+    });
+    const now = new Date().toISOString();
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction('ledgerEntries', 'readwrite');
+      transaction.objectStore('ledgerEntries').add({
+        id: '00000000-0000-4000-8000-00000000f001',
+        ownerId: profile,
+        createdAt: now,
+        schemaVersion: 9,
+        deviceId: profile,
+        occurredAt: now,
+        occurredTz: 'UTC',
+        occurredLocalDate: now.slice(0, 10),
+        walletId,
+        deltaMinor: -5000,
+        currency: 'SAR',
+        entryType: 'ENTRY_FROM_THE_FUTURE',
+        sourceType: 'sourceFromTheFuture',
+        sourceId: '00000000-0000-4000-8000-00000000f002',
+        reversesEntryId: null,
+        affectsBalance: true,
+        inReports: false,
+      });
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(new Error('cannot write'));
+    });
+    database.close();
+  });
+
+  // An adjustment refreshes the screen from storage; the difference includes the new entry.
+  await page.getByRole('button', { name: 'Adjust balance' }).click();
+  await page.getByLabel('Actual balance').fill('900');
+  await page.getByRole('button', { name: 'Confirm' }).click();
+  const newer = page.locator('.history-item[data-kind="other"]');
+  await expect(newer).toContainText('Entry from a newer version');
+  await expect(newer.getByRole('link')).toHaveCount(0);
+  await expect(page.locator('.history-item[data-kind="reconcile"]')).toContainText(
+    `-SAR${NBSP}50.00`,
+  );
+});
+
+for (const [language, message] of [
+  ['en', 'Update the app to continue'],
+  ['ar', 'حدّث التطبيق للمتابعة'],
+] as const) {
+  test(`asks to update when the database is newer than the app (${language})`, async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName === 'webkit', 'WebKit here drops storage between page loads');
+    await onboard(page, { language });
+    await page.evaluate(async () => {
+      const profile = window.localStorage.getItem('ep.activeProfileId');
+      await new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open(`expense-planner-${String(profile)}`, 990);
+        request.onsuccess = () => {
+          request.result.close();
+          resolve();
+        };
+        request.onerror = () => reject(new Error('cannot upgrade'));
+      });
+    });
+    await page.reload();
+    await expect(page.locator('.startup[role="alert"]')).toContainText(message);
+    await expect(page.locator('html')).toHaveAttribute('dir', language === 'ar' ? 'rtl' : 'ltr');
+    await expect(page.locator('[data-screen-id="S02"]')).toHaveCount(0);
+  });
+}

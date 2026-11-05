@@ -261,25 +261,20 @@ function WalletView({ detail }: { detail: WalletDetail }) {
       <Text accessibilityRole="header" style={[styles.section, { color: colors.text }]}>
         {t('wallet.history')}
       </Text>
-      {history.map(({ entry, kind, runningMinor }) => (
+      {history.map(({ entry, kind, link, runningMinor }) => (
         <Pressable
           key={entry.id}
           testID={`history-${kind}`}
-          accessibilityRole={entry.sourceType === 'wallet' ? undefined : 'link'}
-          disabled={entry.sourceType === 'wallet'}
-          onPress={() =>
-            router.push(
-              detailRoute({
-                type: entry.sourceType === 'transfer' ? 'transfer' : 'transaction',
-                id: entry.sourceId,
-              }),
-            )
-          }
+          accessibilityRole={link === null ? undefined : 'link'}
+          disabled={link === null}
+          onPress={() => {
+            if (link) router.push(detailRoute(link));
+          }}
           style={[styles.item, { backgroundColor: colors.surface, borderColor: colors.border }]}
         >
           <View style={styles.inline}>
             <Text style={[styles.label, { color: colors.text }]}>
-              {entry.sourceType === 'transfer' ? t('history.transfer') : t(`history.${kind}`)}
+              {link?.type === 'transfer' ? t('history.transfer') : t(`history.${kind}`)}
             </Text>
             <AmountText money={money(entry.deltaMinor)} />
           </View>

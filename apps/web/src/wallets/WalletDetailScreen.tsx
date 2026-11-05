@@ -293,19 +293,13 @@ function WalletView({ detail }: { detail: WalletDetail }) {
 
       <h2 className="card-title section-title">{t('wallet.history')}</h2>
       <ol className="history" data-testid="history">
-        {history.map(({ entry, kind, runningMinor }) => (
+        {history.map(({ entry, kind, link, runningMinor }) => (
           <li key={entry.id} className="history-item" data-kind={kind}>
-            {entry.sourceType === 'wallet' ? (
+            {link === null ? (
               <span className="history-label">{t(`history.${kind}`)}</span>
             ) : (
-              <Link
-                className="history-label"
-                href={detailHref({
-                  type: entry.sourceType === 'transfer' ? 'transfer' : 'transaction',
-                  id: entry.sourceId,
-                })}
-              >
-                {entry.sourceType === 'transfer' ? t('history.transfer') : t(`history.${kind}`)}
+              <Link className="history-label" href={detailHref(link)}>
+                {link.type === 'transfer' ? t('history.transfer') : t(`history.${kind}`)}
               </Link>
             )}
             <span className="hint">{formatLocalDate(entry.occurredLocalDate, language)}</span>

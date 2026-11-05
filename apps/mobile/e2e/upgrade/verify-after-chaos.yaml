@@ -1,0 +1,36 @@
+# EP-035 upgrade check: after OFFLINE-CHAOS-1 on the main build (migration 6), the EP-035
+# build (migration 7) is installed over it. Data, history and new postings must all work.
+appId: dev.expenseplanner.app
+---
+- setAirplaneMode: enabled
+- launchApp
+- assertNotVisible: 'Continue offline'
+- tapOn: 'Wallets'
+- assertVisible: '.*890\.00.*'
+- tapOn: 'Cash'
+- assertVisible: '.*890\.00.*'
+- scrollUntilVisible:
+    element:
+      text: 'Reversal'
+- assertVisible: 'Reversal'
+- back
+- tapOn: 'Add'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '10'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Groceries'
+- tapOn: 'Groceries'
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'Stored on this device only'
+- stopApp
+- launchApp
+- tapOn: 'Wallets'
+- assertVisible: '.*880\.00.*'
+- setAirplaneMode: disabled

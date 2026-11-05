@@ -1,6 +1,6 @@
 # Expense Planner - implementation backlog (v1.1, 2026-10-25)
 
-Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-027 are accepted and ADR-028 to ADR-034 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
+Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-027 are accepted and ADR-028 to ADR-035 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
 
 
 ## Foundation
@@ -73,11 +73,11 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Settings
 
-- [ ] **EP-024** (P0, R1) S16 settings, currencies, privacy and export. Dependencies: EP-004,EP-012,EP-030. **Done when:** AT-07 and AT-09 pass; data export validated; export reminders for web users.
+- [ ] **EP-024** (P0, R1) S16 settings, currencies, privacy and export; manual theme choice (ADR-012). Dependencies: EP-004,EP-012,EP-030. **Done when:** AT-07 and AT-09 pass; data export validated; export reminders for web users.
 
 ## Quality
 
-- [ ] **EP-025** (P0, R1) Cross-platform E2E, security and accessibility suite. Dependencies: EP-012,EP-013,EP-021,EP-024,EP-027,EP-028,EP-031,EP-051,EP-052,EP-018,EP-030,EP-032,EP-063,EP-064. **Done when:** AT-01 through AT-10 tested on supported platforms.
+- [ ] **EP-025** (P0, R1) Cross-platform E2E, security and accessibility suite; WCAG 2.2 AA audit with TalkBack, VoiceOver, keyboard and 200% text on each platform (docs/design/UI-UX-GUIDELINES.md). Dependencies: EP-012,EP-013,EP-021,EP-024,EP-027,EP-028,EP-031,EP-051,EP-052,EP-018,EP-030,EP-032,EP-063,EP-064,EP-069,EP-071,EP-072. **Done when:** AT-01 through AT-10 tested on supported platforms.
 
 ## Release
 
@@ -121,8 +121,8 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 ## Dashboard foundation for R1 (approved in principle 2026-11-05; see docs/architecture/dashboard-architecture.md; ADR-024 accepted)
 
 - [ ] **EP-049** (P1, R1) Shared analytics core: cash-flow classes, shared terms, consistency invariants and one data loader. The only visible change is an "incomplete report" warning when a report leaves out records the app cannot fully read (ADR-022); refund cash-flow rule and the INV-D14 credit card repayment test (ADR-025). Dependencies: EP-035,EP-036,EP-037,EP-063. **Done when:** Every ledger entry falls in exactly one class and the classes sum to closing minus opening; S02, S08 and S10 otherwise show the same figures as before; the warning appears in English and Arabic for a fixture with newer records; benchmarks are rerun against EP-037.
-- [ ] **EP-050** (P1, R1) Dashboard framework: dashboard and widget registries, data contracts, reusable KPI cards, charts and tables taken from today's screens, and drill-down. S02 moves onto them with no redesign. Dependencies: EP-049. **Done when:** Existing S02 tests pass unchanged on web and mobile; a widget with no data is not shown.
-- [ ] **EP-051** (P1, R1) Main dashboard indicators from existing data: wallet balances (available cash, total wallet holdings and credit liabilities), monthly income and expenses, operating savings, net cash flow and budget utilization; wallet classification fields (ADR-026). Dependencies: EP-050,EP-013. **Done when:** Each indicator reconciles with its source screen in English and Arabic, on web and mobile; no placeholder amount appears.
+- [ ] **EP-050** (P1, R1) Dashboard framework: dashboard and widget registries, data contracts, reusable KPI cards, charts and tables taken from today's screens, and drill-down. S02 moves onto them with no redesign; uses the EP-070 components. Dependencies: EP-049,EP-070. **Done when:** Existing S02 tests pass unchanged on web and mobile; a widget with no data is not shown.
+- [ ] **EP-051** (P1, R1) Main dashboard indicators from existing data: wallet balances (available cash, total wallet holdings and credit liabilities), monthly income and expenses, operating savings, net cash flow and budget utilization; wallet classification fields (ADR-026). Dependencies: EP-050,EP-013,EP-072. **Done when:** Each indicator reconciles with its source screen in English and Arabic, on web and mobile; no placeholder amount appears.
 - [ ] **EP-052** (P1, R1) Shared filter engine for S03, S10 and dashboards, starting with today's facets and currency. Dependencies: EP-049,EP-037. **Done when:** Existing history links and filters still work; main categories include their subcategories; filter benchmarks are rerun against EP-037.
 - [ ] **EP-053** (P2, R1 only if confirmed after EP-052) Dashboard preferences: widget visibility and order, preferred dashboard, default period and currencies, per form factor; stored locally and synced when EP-021 allows. Dependencies: EP-050. **Done when:** Preferences survive a restart offline; unknown widget ids are kept, not dropped; two devices cannot create duplicate records.
 
@@ -146,6 +146,14 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 - [ ] **EP-066** (P2, R2) Excel export, as well as CSV (needs dependency approval). Dependencies: EP-027. **Done when:** An exported workbook matches the CSV export figure for figure; export stays local.
 - [ ] **EP-067** (P2, R2) Automatic encrypted backup to the user's own Google Drive or iCloud (needs its own ADR, privacy review and sign-in approval). Dependencies: EP-028. **Done when:** Backups are encrypted before leaving the device; a restore matches the source; turning it off stops uploads; no data reaches our servers.
 - [ ] **EP-068** (P2, R2) AI category suggestions and factual spending insights, with no advice (ADR-034). Dependencies: EP-046,EP-047,EP-049. **Done when:** A suggestion can always be changed; every figure in an insight matches its source dashboard; no insight gives personalized investment advice.
+
+## Added by the UI audit (2026-11-05)
+
+- [ ] **EP-069** (P0, R1) Web UI defect fixes: clipped amounts on S02 and S10, invisible selected option, sideways scroll at phone width, unstyled links and screen ids shown to users, with automated layout guards; no redesign (docs/design/UI-UX-GAP-ANALYSIS.md). Dependencies: EP-004. **Done when:** No amount exceeds its container and no page scrolls sideways at 400, 800 and 1280 px, in English and Arabic; a selected option is visibly different; guards run in CI or the web E2E suite.
+- [ ] **EP-070** (P1, R1) Design system foundation per ADR-035: complete tokens, written component contracts, core and financial components on web and mobile, migrated as screens are touched; no new UI framework and no redesign. Dependencies: EP-069. **Done when:** Each listed component exists on both platforms; existing screen tests pass unchanged; the category palette passes contrast tests.
+- [ ] **EP-071** (P1, R1) UX states: Retry on errors, success feedback, one confirmation pattern per platform, focus on errors and route changes, a shared banner; offline, sync and conflict states follow EP-021 and EP-022. Dependencies: EP-070. **Done when:** Every screen in docs/design/SCREEN-INVENTORY.md has each applicable state tested in English and Arabic.
+- [ ] **EP-072** (P1, R1) Responsive layouts for phone, tablet and desktop, with wide grids for dashboards. Dependencies: EP-070. **Done when:** No sideways scroll at any tested width; content uses the available width from 1024 px; both languages tested.
+- [ ] **EP-073** (P2, R2) One icon set for navigation, actions and built-in categories (needs dependency approval). Dependencies: EP-070. **Done when:** Icons have labels or spoken names, pass contrast and mirror correctly on all platforms.
 
 ## First agent prompt
 

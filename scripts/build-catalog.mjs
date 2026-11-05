@@ -78,6 +78,15 @@ function parseFeatures(md) {
 
 function validate(features) {
   const errors = [];
+  const text = readFileSync(MD, 'utf8');
+  for (const m of text.matchAll(/\]\(((?:\.\.?\/)[^)#\s]+)(#[^)\s]*)?\)/g)) {
+    if (!existsSync(resolve(dirname(MD), m[1]))) errors.push(`broken link ${m[1]}`);
+  }
+  const inventory = readFileSync(join(ROOT, 'docs/design/SCREEN-INVENTORY.md'), 'utf8');
+  for (let n = 1; n <= 27; n++) {
+    const id = `S${String(n).padStart(2, '0')}`;
+    if (!inventory.includes(`### ${id}\n`)) errors.push(`screen inventory is missing ${id}`);
+  }
   const ids = new Set(features.map((f) => f.id));
   if (ids.size !== features.length) errors.push('duplicate feature ids');
   for (const f of features) {
@@ -274,8 +283,14 @@ function replaceBlock(md, name, body) {
 }
 
 // Markdown to HTML, for the small subset this document uses.
+let rewriteLink = (href) => href;
+let rewriteImage = (src) => src;
 function inline(text) {
   return esc(text)
+    .replace(
+      /\[([^\]]+)\]\(([^)\s]+)\)/g,
+      (_, label, href) => `<a href="${rewriteLink(href)}">${label}</a>`,
+    )
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 }
@@ -290,7 +305,23 @@ function renderBlocks(md) {
   const out = [];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
+    if (line.startsWith('<!-- include:swatches')) {
+      out.push(swatches());
+      continue;
+    }
     if (!line.trim() || line.startsWith('<!--')) continue;
+    if (line.startsWith('![')) {
+      const figures = [];
+      while (i < lines.length && lines[i].startsWith('![')) {
+        const m = lines[i++].match(/^!\[([^\]]*)\]\(([^)]+)\)/);
+        figures.push(
+          `<figure><img loading="lazy" src="${rewriteImage(m[2])}" alt="${esc(m[1])}"><figcaption>${esc(m[1])}</figcaption></figure>`,
+        );
+      }
+      i--;
+      out.push(`<div class="shots">${figures.join('')}</div>`);
+      continue;
+    }
     const heading = line.match(/^(#{1,4}) (.+)$/);
     if (heading) {
       const lvl = heading[1].length;
@@ -337,6 +368,24 @@ function renderBlocks(md) {
     out.push(`<p>${inline(line)}</p>`);
   }
   return out.join('\n');
+}
+
+function swatches() {
+  const source = readFileSync(join(ROOT, 'packages/ui/src/tokens.ts'), 'utf8');
+  const theme = (name) =>
+    Object.fromEntries(
+      [
+        ...source.match(new RegExp(`${name}: \\{([^}]*)\\}`))[1].matchAll(/(\w+): '(#[0-9A-F]+)'/g),
+      ].map((m) => [m[1], m[2]]),
+    );
+  const light = theme('light');
+  const dark = theme('dark');
+  return `<div class="swatches">${Object.keys(light)
+    .map(
+      (k) =>
+        `<div class="swatch"><span class="chip" style="background:${light[k]}" title="Light ${light[k]}"></span><span class="chip" style="background:${dark[k]}" title="Dark ${dark[k]}"></span><code>${k}</code><small>${light[k]} / ${dark[k]}</small></div>`,
+    )
+    .join('')}</div>`;
 }
 
 const statusClass = (f) => `s-${statusWord(f).toLowerCase()}`;
@@ -437,6 +486,11 @@ details.feature dt{color:var(--muted);font-size:13px}details.feature dd{margin:0
 .lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .lane{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px 14px 10px;min-width:0}
 .lane h3{margin:10px 0 6px;font-size:15.5px}.lane ul{margin:0;padding-inline-start:18px;font-size:13.5px}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:10px 0}
+.swatch{display:grid;grid-template-columns:22px 22px minmax(0,1fr);gap:2px 6px;align-items:center}.swatch code{background:none;padding:0}.swatch small{grid-column:3;color:var(--muted);font-size:11.5px}
+.chip{width:22px;height:22px;border-radius:5px;border:1px solid var(--line);grid-row:span 2}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin:10px 0}
+.shots figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px;min-width:0}.shots img{display:block;width:100%;height:220px;object-fit:contain;object-position:top;background:var(--alt);border-radius:6px}.shots figcaption{font-size:12.5px;color:var(--muted);margin-top:6px}
 .print{display:none}
 @media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}nav.rail{position:static;max-height:none;display:none}.lanes{grid-template-columns:minmax(0,1fr)}details.feature dl{grid-template-columns:minmax(0,1fr)}details.feature dt{margin-top:6px;font-weight:600}.filters{position:static}}
 @media print{nav.rail,.filters{display:none!important}.wrap{display:block;max-width:none;padding:0}body{background:#fff;color:#000;font-size:11pt}details.feature,.table,.lane{background:#fff}details.feature>summary{break-after:avoid}details.feature dl{grid-template-columns:125px minmax(0,1fr);gap:2px 10px;padding:2px 10px 8px}details.feature dt{margin-top:0;font-weight:400;font-size:9pt}details.feature dd{font-size:10pt}.lanes{grid-template-columns:repeat(3,minmax(0,1fr))}.lane{break-inside:avoid}.table{overflow:visible}details.feature>summary::before{content:none}th{white-space:normal}}
@@ -526,6 +580,16 @@ function htmlParts(md, features, opts) {
   return { content, script: opts.forPrint ? '' : `<script>${JS}</script>` };
 }
 
+const GITHUB = 'https://github.com/gehbeez/Expenses_App/blob/docs-master-feature-catalog/docs/';
+const toRepoPath = (href) => href.replace(/^(\.\.\/)+/, '');
+const fragmentImage = (src) => `shots/${toRepoPath(src).replace(/\//g, '-')}`;
+const bareLink = (href) =>
+  href.startsWith('../..')
+    ? GITHUB.replace('docs/', '') + toRepoPath(href)
+    : href.startsWith('../')
+      ? GITHUB + toRepoPath(href)
+      : href;
+
 function fullHtml(md, features, opts) {
   const { content, script } = htmlParts(md, features, opts);
   return `<!doctype html>
@@ -567,7 +631,15 @@ function main() {
   writeFileSync(`${BASE}.html`, html);
   const fragmentAt = args.indexOf('--fragment');
   if (fragmentAt >= 0) {
+    rewriteLink = bareLink;
+    rewriteImage = fragmentImage;
     const { content, script } = htmlParts(md, features, { forPrint: false });
+    rewriteLink = (href) => href;
+    rewriteImage = (src) => src;
+    const files = {};
+    for (const m of md.matchAll(/^!\[[^\]]*\]\(([^)]+)\)/gm))
+      files[fragmentImage(m[1])] = join('docs', toRepoPath(m[1]));
+    writeFileSync(`${args[fragmentAt + 1]}.files.json`, JSON.stringify(files, null, 1));
     writeFileSync(
       args[fragmentAt + 1],
       `<title>${TITLE}</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n<style>${CSS}</style>\n${content}\n${script}\n`,
@@ -576,7 +648,9 @@ function main() {
   if (args.includes('--pdf')) {
     const dir = mkdtempSync(join(tmpdir(), 'catalog-'));
     const tmp = join(dir, 'print.html');
+    rewriteImage = (src) => pathToFileURL(resolve(dirname(MD), src)).href;
     writeFileSync(tmp, fullHtml(md, features, { forPrint: true }));
+    rewriteImage = (src) => src;
     execFileSync(
       'google-chrome',
       [

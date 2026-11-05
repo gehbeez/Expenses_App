@@ -1,0 +1,312 @@
+# Screen Inventory
+
+Date: 2026-11-05. Status: draft for product owner review. S01 to S20 come from the blueprint and do not change; S21 onward are reserved for dashboards. Requirements traceability stays in [docs/architecture/screen-inventory.md](../architecture/screen-inventory.md).
+
+**Delivered** means merged into `main`, on web and Android. **iOS has never been tested on any screen.** Planned screens are descriptions for planning, not designs. Their rules come from the linked ADRs. All users are individuals managing their own money, so "target users" names only what differs.
+
+## Summary
+
+| Screen | Name | Status | Web route | Mobile route | Backlog |
+|---|---|---|---|---|---|
+| S01 | Welcome and onboarding | Delivered | `/` (first run) | `entry` | EP-008 |
+| S02 | Home | Delivered, defect D1 | `/` | `(tabs)/index` | EP-012, EP-050, EP-051 |
+| S03 | Transactions | Delivered | `/more/transactions` | `more/transactions` | EP-011 |
+| S04 | New or edit transaction | Delivered, defect D2 | `/add`, `/transaction` | `(tabs)/add`, `transaction` | EP-010, EP-015 |
+| S05 | Transaction details | Delivered | `/transaction` | `transaction` | EP-010 |
+| S06 | Wallets | Delivered | `/wallets` | `wallets/index` | EP-009 |
+| S07 | Wallet details and new wallet | Delivered | `/wallets/detail`, `/wallets/new` | `wallets/[id]`, `wallets/new` | EP-009 |
+| S08 | Budgets | Delivered | `/budget` | `(tabs)/budget` | EP-013 |
+| S09 | Edit budget | Delivered | `/budget/edit` | `budget-edit` | EP-013 |
+| S10 | Statistics | Delivered, defect D1 | `/more/statistics` | `more/statistics` | EP-014 |
+| S11 | Categories | Delivered, defect D2 | `/more/categories` | `more/categories` | EP-015 |
+| S12 | Templates | Delivered | `/more/templates` | `more/templates` | EP-015 |
+| S13 | Edit template | Delivered, defect D2 | `/template` | `template` | EP-015 |
+| None | More menu | Delivered, defect D6 | `/more` | `more/index` | EP-004 |
+| S14 | Contacts and people | Not built | None | None | EP-016, EP-040 |
+| S15 | Debts | Not built | None | None | EP-016, EP-038 |
+| S16 | Settings | Placeholder | `/more/settings` | `more/[item]` | EP-024 |
+| S17 | Cloud and sync | Placeholder | `/more/sync` | `more/[item]` | EP-020 |
+| S18 | Receipts | Not built | None | None | EP-017 |
+| S19 | Search and filters | Delivered | Inside S03 | Inside S03 | EP-011 |
+| S20 | Recurring transactions | Not built | None | None | EP-018 |
+| S21 | Debt & Installment dashboard | Not built | None | None | EP-057 |
+| S22 | Family Spending dashboard | Not built | None | None | EP-058 |
+| S23 | Assets dashboard | Not built | None | None | EP-059 |
+| S24 | Investment dashboard | Not built | None | None | EP-060 |
+| S25 | Events & Trips dashboard | Not built | None | None | EP-061 |
+| S26 | Merchant & Product Price dashboard | Not built | None | None | EP-062 |
+| S27 | Net Worth dashboard | Not built | None | None | EP-044 |
+
+## Delivered screens
+
+### S01
+
+**Welcome and onboarding.** Features F-17.01.
+- **Purpose:** start with no account.
+- **Target users:** new users.
+- **Main actions:** choose a language and currency, optional name, continue offline, create a first wallet or skip.
+- **Components:** segmented language choice, currency picker, field, primary and secondary buttons, web data notice.
+- **Navigation:** shown when no profile exists. Ends at S02.
+- **Data:** language, base currency, optional name and first wallet.
+- **Rules:** no network needed. Name is 1-80 characters. Web requests persistent storage once.
+- **States:** startup loading, field errors, startup error. Empty and offline not applicable.
+- **Web and mobile:** web shows the one-time storage notice, mobile does not need it. Web lists currencies natively, mobile uses a picker.
+- **Arabic and English:** yes; a mobile direction change reloads the app, after telling the user. **Defect D2** on web language choice.
+
+### S02
+
+**Home.** Features F-15.01, F-17.02.
+- **Purpose:** the first answer to "how am I doing?"
+- **Main actions:** choose period and currency, open filtered transactions, hide the checklist.
+- **Components:** tiles, bars, cards, period picker, checklist.
+- **Navigation:** Home tab. Tiles and categories open S03.
+- **Data:** opening and closing balance, income, expenses, priorities, categories, trend.
+- **Rules:** one currency and period per view. Reconciles with the ledger.
+- **States:** loading text, error text, no data message, Getting started checklist.
+- **Web and mobile:** the same content; web tiles sit in a grid, mobile stacks them.
+- **Arabic and English:** yes. **Defect D1:** amounts overflow tiles on web.
+
+### S03
+
+**Transactions.** Features F-01.12.
+- **Purpose:** browse everything by day.
+- **Main actions:** open an entry, open filters, load more, add.
+- **Components:** day heading, transaction row, filter button.
+- **Navigation:** More; from S02, S07 and S08 filtered.
+- **Data:** rows with amount, category, wallet, time, note preview; daily totals.
+- **Rules:** transfers are never summed as income or expense. Voided rows are marked.
+- **States:** loading, error, empty, no results with a way to clear.
+- **Web and mobile:** the same.
+- **Arabic and English:** yes.
+
+### S04
+
+**New or edit transaction.** Features F-01.07 to F-01.10, F-03.02, F-03.03.
+- **Purpose:** record income, an expense or a transfer.
+- **Main actions:** save, cancel, save as template, add from template.
+- **Components:** segmented type, currency input and preview, wallet and category pickers, date and time, priority, note, exclude toggle, fee.
+- **Navigation:** Add tab, S05 Edit or Duplicate, S12 Use. Save opens S05.
+- **Data:** the form, and the wallet's currency.
+- **Rules:** amount above 0 within the currency's decimals; category matches type; note up to 2,000 characters; different wallets for a transfer. One save, one posting.
+- **States:** field errors, version conflict with reload, loading.
+- **Web and mobile:** web uses native selects and `datetime-local`; mobile uses full lists and the native picker.
+- **Arabic and English:** yes; amounts are typed left to right. **Defects D2, D3, D4** on web.
+
+### S05
+
+**Transaction details.** Features F-01.13.
+- **Purpose:** inspect and correct an entry.
+- **Main actions:** edit, duplicate, delete with confirmation.
+- **Components:** facts list, amount, badges, confirmation.
+- **Navigation:** from S03, S07 and after saving S04.
+- **Data:** type, amount, wallet, category, date, priority, note, rate, status, created and updated times, and a "stored on this device" line.
+- **Rules:** delete voids through reversals and the record stays as voided. A fee changes through its transfer.
+- **States:** loading, not found, conflict, voided.
+- **Web and mobile:** web uses an inline panel, mobile a native alert.
+- **Arabic and English:** yes.
+
+### S06
+
+**Wallets.** Features F-01.01 to F-01.04.
+- **Purpose:** see all wallets and balances.
+- **Main actions:** open, add, move up and down.
+- **Components:** wallet card, totals card, move buttons.
+- **Navigation:** Wallets tab.
+- **Data:** name, type, currency, balance, per-currency totals.
+- **Rules:** totals are per currency, with archived wallets counted and deleted ones not. Totals add credit debt to cash (ADR-026).
+- **States:** loading, error, empty.
+- **Web and mobile:** the header button sits beside the title on web, below it on mobile.
+- **Arabic and English:** yes. **Defect D5,** and move buttons under target on web.
+
+### S07
+
+**Wallet details and new wallet.** Features F-01.01, F-01.05, F-01.15.
+- **Purpose:** manage one wallet.
+- **Main actions:** rename, adjust balance, change opening balance, archive, delete, restore, transfer.
+- **Components:** balance, history list, fields, panels, confirmation.
+- **Navigation:** from S06.
+- **Data:** balance, history with reversals and neutral rows for newer records.
+- **Rules:** a wallet in use can only be archived. Actions wait for a refresh, and stale edits show a conflict.
+- **States:** loading, not found, conflict, field errors, negative warning.
+- **Web and mobile:** the same actions; confirmation differs.
+- **Arabic and English:** yes. **Defect D5.**
+
+### S08
+
+**Budgets.** Features F-02.05, F-02.06, F-02.08.
+- **Purpose:** planned against actual spending.
+- **Main actions:** change month, create, open a budget's transactions.
+- **Components:** budget card, meter, status label, month navigation.
+- **Navigation:** Budget tab.
+- **Data:** limit, spent, remaining, utilization, status, totals.
+- **Rules:** approaching from 80%, exceeded from 100%. Nested budgets do not add to totals. Refund netting arrives with EP-063.
+- **States:** loading, error, empty.
+- **Web and mobile:** the same.
+- **Arabic and English:** yes.
+
+### S09
+
+**Edit budget.** Features F-02.05, F-02.08.
+- **Purpose:** define a budget.
+- **Main actions:** save, archive, restore.
+- **Components:** field, currency input, category check list.
+- **Navigation:** from S08.
+- **Data:** name, limit, currency, categories.
+- **Rules:** at least one category; a category is directly in one active budget; overlaps warn.
+- **States:** loading, not found, field errors.
+- **Web and mobile:** the web checkbox is 20 px, with the row not a full target.
+- **Arabic and English:** yes.
+
+### S10
+
+**Statistics.** Features F-15.02, F-02.07.
+- **Purpose:** explore trends.
+- **Main actions:** choose range, grouping and currency; open S03.
+- **Components:** pickers, tiles, bars, details.
+- **Navigation:** More.
+- **Data:** totals, averages, categories, trend.
+- **Rules:** one currency at a time; no invented zeros outside the data's coverage.
+- **States:** loading, error, no data.
+- **Web and mobile:** the same.
+- **Arabic and English:** yes. **Defects D1, D3** on web.
+
+### S11
+
+**Categories.** Features F-02.01 to F-02.04.
+- **Purpose:** manage categories.
+- **Main actions:** add, rename, style, move, reorder, archive, restore, delete.
+- **Components:** type switch, tree rows, icon and colour pickers.
+- **Navigation:** More.
+- **Data:** both levels, with icon, colour and archived state.
+- **Rules:** two levels; names unique within kind and parent; used categories can only be archived.
+- **States:** loading, error, empty, field errors.
+- **Web and mobile:** web deletes with `window.confirm`, mobile with an alert.
+- **Arabic and English:** yes. **Defect D2** on web.
+
+### S12
+
+**Templates.** Features F-03.03 to F-03.05.
+- **Purpose:** reuse common entries.
+- **Main actions:** use, add, edit, duplicate, delete, search, filter, sort.
+- **Components:** template card, search, filters.
+- **Navigation:** More, and S04 Add from template.
+- **Data:** title, type, amount, wallet, category.
+- **Rules:** a template never posts. Using one fills S04.
+- **States:** loading, error, empty, no results.
+- **Web and mobile:** web deletes with `window.confirm`.
+- **Arabic and English:** yes.
+
+### S13
+
+**Edit template.** Features F-03.01, F-03.04.
+- **Purpose:** save defaults.
+- **Main actions:** save, cancel.
+- **Components:** the same fields as S04, all optional except title.
+- **Navigation:** from S12.
+- **Data:** template fields.
+- **Rules:** title 1-80 characters. May point at archived items; S04 asks for a replacement.
+- **States:** loading, not found, field errors.
+- **Web and mobile:** as S04.
+- **Arabic and English:** yes. **Defects D2, D3** on web.
+
+### S19
+
+**Search and filters.** Features F-17.09.
+- **Purpose:** find transactions.
+- **Main actions:** apply, reset.
+- **Components:** text search, date range, amount range, check lists.
+- **Navigation:** inside S03.
+- **Data:** the filter.
+- **Rules:** AND between facets, OR within one; inclusive dates; filtering never changes records.
+- **States:** field errors; results show in S03.
+- **Web and mobile:** the same; focus moves to the sheet's heading on web.
+- **Arabic and English:** yes.
+
+## Placeholder screens
+
+### S16
+
+**Settings.** Features F-17.03 to F-17.06, F-17.12, F-16.13, F-16.17. A placeholder today, EP-024.
+- **Purpose:** language, theme, currency, rates, financial settings, export, backup, privacy, reset.
+- **Target users:** all; web users rely on export.
+- **Components, planned:** grouped list, pickers, confirmation.
+- **States, planned:** storage status, last export, reminder due.
+- **Web and mobile:** the storage items are web only.
+
+### S17
+
+**Cloud and sync.** Features F-16.09 to F-16.11. A placeholder today, EP-020.
+- **Purpose:** optional account and sync status.
+- **Target users:** users who opt in.
+- **Components, planned:** sign-in form, status list, conflict list.
+- **Data, planned:** sync state, last synced, pending count.
+- **Rules:** never uploads before opt-in. Disconnecting keeps local data.
+- **States, planned:** local only, synced, pending, conflict, error.
+
+## Planned screens
+
+Not built. For each, English and Arabic, web and mobile, and every UX state in the [guidelines](UI-UX-GUIDELINES.md) are required.
+
+### S14
+
+**Contacts and people.** Features F-06.01 to F-06.03. EP-016, EP-040, ADR-028. Create, edit and archive people, groups, optional import. Refusing permission never blocks manual entry. Entry: More, and pickers on S04.
+
+### S15
+
+**Debts.** Features F-08.01, F-08.05 to F-08.09. EP-016, EP-038, ADR-004, ADR-021, ADR-030. Debts owed and receivable, settlement, history, schedules. Settlement states its wallet effect first. Entry: More.
+
+### S18
+
+**Receipts.** Features F-12.01 to F-12.07. EP-017, ADR-033. Capture, view, remove, line items, duplicate warning. Permissions asked when used. Entry: S04, S05, assets.
+
+### S20
+
+**Recurring transactions.** Features F-04.01 to F-04.11. EP-018, EP-032, ADR-016, ADR-027. List by status, editor, pending confirmation, history, upcoming. Pending items never look like posted ones. Entry: More, S04, S05, S12. `navigation.ts` still labels it "Later".
+
+### S21
+
+**Debt & Installment dashboard.** Features F-15.07. Keeps expenses, cash payments and obligations apart (ADR-021). Entry: dashboard list, S15.
+
+### S22
+
+**Family Spending dashboard.** Features F-15.06, F-06.07. Totals by person, saying when rows can overlap. Entry: dashboard list.
+
+### S23
+
+**Assets dashboard.** Features F-15.03, F-07.06. Attributable values marked as estimates. Entry: dashboard list.
+
+### S24
+
+**Investment dashboard.** Features F-15.08, F-09.07. Cost, value and gains; value hidden when a rate is missing. Entry: dashboard list.
+
+### S25
+
+**Events & Trips dashboard.** Features F-15.09, F-10.02 to F-10.05. Budget against actual; event totals never add to overall spending. Entry: dashboard list.
+
+### S26
+
+**Merchant & Product Price dashboard.** Features F-15.10, F-11.05, F-14.02 to F-14.05. Per currency and unit, no inferred conversion. Entry: dashboard list.
+
+### S27
+
+**Net Worth dashboard.** Features F-15.04. Each item counted once; combined totals only as labelled estimates. Entry: dashboard list.
+
+## Screenshots
+
+These are **actual screenshots of implemented screens**, not proposed designs. Web images were taken on 2026-11-05 from `main`, with invented data. Android images come from earlier backlog items and may predate later changes.
+
+| Screen | Web | Android |
+|---|---|---|
+| S02 | [Checklist](screenshots/web-s02-checklist.png), [tablet](screenshots/web-tablet-s02.png), [dark phone](screenshots/webphone-dark-s02.png) | [Dashboard](../ep-012/android-dashboard.png), [checklist](../ep-012/android-checklist.png), [Arabic](../ep-004/android-ar-home.png) |
+| S03 | [History](screenshots/web-s03-history.png) | [History](../ep-011/android-history.png), [empty](../ep-011/android-empty.png), [no results](../ep-011/android-no-results.png), [voided](../ep-011/android-voided.png) |
+| S04 | [Phone](screenshots/webphone-s04-editor.png), [Arabic](screenshots/webphone-ar-s04.png) | [From a template](../ep-015/android-from-template.png) |
+| S05 | [Phone](screenshots/webphone-s05-detail.png) | [Detail](../ep-010/android-at01-detail.png) |
+| S06 | [Wallets](screenshots/web-s06-wallets.png), [empty](screenshots/webphone-s06-empty.png), [Arabic](screenshots/webphone-ar-s06.png) | [List](../ep-009/android-wallet-list.png) |
+| S07 | [Wallet](screenshots/web-s07-wallet.png) | [Detail](../ep-009/android-wallet-detail.png) |
+| S08, S09 | [Empty](screenshots/web-s08-budgets-empty.png), [editor](screenshots/web-s09-budget-editor.png) | [AT-05](../ep-013/android-at05.png) |
+| S10 | [Statistics](screenshots/web-s10-statistics.png) | [Statistics](../ep-014/android-statistics.png) |
+| S11 | [Categories](screenshots/web-s11-categories.png) | [Categories](../ep-015/android-categories.png) |
+| S12, S13 | [Templates](screenshots/web-s12-templates.png), [editor](screenshots/web-s13-template-editor.png) | None |
+| More, S16 | [More](screenshots/web-more.png), [Arabic](screenshots/webphone-ar-more.png), [placeholder](screenshots/web-s16-placeholder.png) | [Arabic dark](../ep-004/android-ar-more-dark.png) |
+| S19 | [Filters](screenshots/webphone-s19-filters.png) | None |
+| S01 | Not included | [Arabic](../ep-008/android-ar-step1.png) |

@@ -2,6 +2,8 @@
 
 Date: 2026-11-05. S01 to S20 come from the blueprint and do not change. S21 onward are reserved for dashboards and are added to [navigation.ts](../../packages/ui/src/navigation.ts) only when each screen ships. "iOS not tested" applies to every delivered screen.
 
+The full specification of every screen is in [docs/design/SCREEN-INVENTORY.md](../design/SCREEN-INVENTORY.md). This file keeps the requirements traceability.
+
 ## Existing screens
 
 | Screen | Title | Backlog | Status |

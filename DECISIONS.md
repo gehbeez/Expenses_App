@@ -155,6 +155,11 @@ Sections 1 to 18 were verified against the code. The full record is the Master F
 - **Technical Specification v1.1** is not in the repository, its history, or the project folder. ADR-001 to ADR-009 cite it as their source but state their decisions in full, and later documents supersede it, so it is recorded as a missing reference and blocks nothing. It is not to be reconstructed. The owner may supply it.
 - **Shareable catalog:** Markdown, HTML and PDF in the PR, plus a private claude.ai page. GitHub Pages is not used.
 
+## Design system and UI audit (product owner request, 2026-11-05)
+The owner asked for a Design System and UI/UX module and four documents (docs/design/). No application code changes, and no redesign. ADR-035 is proposed: tokens stay in `packages/ui`; one component contract, built natively on each platform; no new UI framework; automated layout guards; no accessibility compliance claimed without an audit.
+- The audit found web defects, measured in Chromium: amounts overflow tiles on S02 and S10, the selected option is invisible on S01, S04, S11 and S13, pages scroll sideways at 400 px, some links ignore tokens, and screen ids show on More. Backlog: EP-069 to EP-073. **Proposed, for approval:** EP-069 first in the order below, as it affects financial figures; EP-070 before EP-050; EP-072 before EP-051.
+- Proposed R1 order: EP-035; EP-069; EP-064; EP-036; EP-063; EP-037; EP-018; EP-032; EP-049; EP-070; EP-050 and EP-052; EP-072; EP-051; EP-071; evaluate EP-053; EP-030, EP-024, EP-027, EP-028, EP-031; EP-019 to EP-022; EP-023; EP-025; EP-026.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

@@ -6,22 +6,22 @@ This Markdown file is the source of truth. The HTML and PDF versions, and the su
 
 ## Executive Summary
 
-Core finance, categories, budgets, templates, local storage and the two-language interface are built and merged. Everything else listed here is designed, planned or proposed, and none of it should be read as finished. The largest risks are refunds, which are missing while shipped reports depend on them, and the absence of export and cloud sync. iOS has never been run.
+Core finance, categories, budgets, templates, local storage and the two-language interface are built and merged. Everything else listed here is designed, planned or proposed, and none of it should be read as finished. The largest risks are refunds, which are missing while shipped reports depend on them, clipped amounts on the web dashboard, and the absence of export and cloud sync. iOS has never been run.
 
 <!-- generated:summary -->
 
 | Measure | Count |
 |---|---:|
-| Total features documented | 171 |
-| Implemented, merged into `main` | 35 |
-| Partially implemented | 18 |
+| Total features documented | 184 |
+| Implemented, merged into `main` | 34 |
+| Partially implemented | 29 |
 | of which built only on a local branch | 1 |
 | Approved but not implemented | 90 |
-| Proposed (rules await ADR acceptance) | 21 |
-| Pending decision, not implemented | 7 |
+| Proposed (rules await ADR acceptance) | 30 |
+| Pending decision, not implemented | 9 |
 | of which missing requirements (no rule or backlog item) | 3 |
-| R1 features | 87 |
-| R2 features | 81 |
+| R1 features | 99 |
+| R2 features | 82 |
 | Future features | 3 |
 
 The rows Implemented, Partial, Approved but not implemented, Proposed and Pending decision add up to the total. A feature counts in one of these only.
@@ -44,8 +44,9 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 14. Product and Price Intelligence | 5 | 0 | 0 | 0 | 3 | 2 | 0 |
 | 15. Dashboards and Analytics | 19 | 0 | 5 | 7 | 7 | 0 | 0 |
 | 16. Offline, Synchronization and Security | 22 | 6 | 4 | 0 | 12 | 0 | 0 |
-| 17. Settings and User Experience | 12 | 6 | 3 | 0 | 3 | 0 | 0 |
+| 17. Settings and User Experience | 12 | 5 | 4 | 0 | 3 | 0 | 0 |
 | 18. Other Proposals | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
+| 19. Design System and User Experience | 13 | 0 | 10 | 0 | 2 | 1 | 0 |
 
 <!-- /generated:summary -->
 
@@ -330,7 +331,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-17.08 | 17 | Navigation | Implemented | Accepted | P0 | R1 | ADR-024 | EP-004 | None |
 | F-17.09 | 17 | Search and filters | Implemented | Accepted | P0 | R1 | ADR-017 | EP-011 | F-01.12 |
 | F-17.10 | 17 | Accessibility | Partial | Accepted | P0 | R1 | ADR-012 | EP-004, EP-025 | None |
-| F-17.11 | 17 | Responsive layouts | Implemented | Accepted | P0 | R1 | ADR-013, ADR-024 | EP-004 | F-17.08 |
+| F-17.11 | 17 | Responsive layouts | Partial | Accepted | P0 | R1 | ADR-013, ADR-024 | EP-004, EP-069, EP-072 | F-17.08 |
 | F-17.12 | 17 | Reset data | Planned | Accepted | P1 | R1 | None | EP-024 | F-16.15 |
 
 ### Matrix: 18. Other Proposals
@@ -341,6 +342,24 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-18.02 | 18 | Hijri date display | Missing | Pending Decision | P3 | Future | ADR-005 | None | None |
 | F-18.03 | 18 | Fast-entry refinements | Missing | Pending Decision | P3 | Future | None | None | F-01.07 |
 
+### Matrix: 19. Design System and User Experience
+
+| Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
+|---|---|---|---|---|---|---|---|---|---|
+| F-19.01 | 19 | Design foundations | Partial | Proposed | P1 | R1 | ADR-012, ADR-035 | EP-004, EP-070 | None |
+| F-19.02 | 19 | Themes | Partial | Accepted | P2 | R1 | ADR-012 | EP-004, EP-024 | F-19.01 |
+| F-19.03 | 19 | Core components | Partial | Proposed | P1 | R1 | ADR-035 | EP-070 | F-19.01 |
+| F-19.04 | 19 | Financial components | Partial | Proposed | P1 | R1 | ADR-035, ADR-024 | EP-070, EP-050, EP-052, EP-018 | F-19.03 |
+| F-19.05 | 19 | Responsive layouts for mobile, tablet and desktop | Partial | Proposed | P1 | R1 | ADR-035, ADR-024 | EP-072 | F-19.01 |
+| F-19.06 | 19 | Accessibility target | Partial | Proposed | P0 | R1 | ADR-012, ADR-035 | EP-004, EP-025 | None |
+| F-19.07 | 19 | Localization of the interface | Partial | Accepted | P0 | R1 | ADR-011, ADR-013 | EP-004, EP-069 | F-16.20 |
+| F-19.08 | 19 | UX states | Partial | Proposed | P1 | R1 | ADR-035, ADR-007 | EP-071, EP-021, EP-022 | F-19.03 |
+| F-19.09 | 19 | Web UI defect fixes and layout guards | Planned | Proposed | P0 | R1 | ADR-035 | EP-069 | None |
+| F-19.10 | 19 | Iconography | Partial | Pending Decision | P2 | R2 | ADR-035, ADR-012 | EP-073 | F-19.01 |
+| F-19.11 | 19 | Navigation architecture | Partial | Proposed | P1 | R1 | ADR-024, ADR-035 | EP-004, EP-050 | F-17.08 |
+| F-19.12 | 19 | Customization | Planned | Pending Decision | P2 | R1 | ADR-024 | EP-053, EP-024 | F-15.16, F-19.02 |
+| F-19.13 | 19 | Design documentation and screen inventory | Proposed | Proposed | P1 | R1 | ADR-035 | EP-070 | None |
+
 <!-- /generated:matrix -->
 
 ## Roadmap
@@ -350,9 +369,10 @@ Releases follow the repository's approved releases. The status bars count the fe
 ### R1 — Financial and Application Foundation
 
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
-- **Next:** credit wallet display (EP-064), capital movements (EP-035), metadata and record links (EP-036), refunds (EP-063), performance baseline (EP-037)
+- **Next:** UI defect fixes (EP-069), credit wallet display (EP-064), capital movements (EP-035), metadata and record links (EP-036), refunds (EP-063), performance baseline (EP-037)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051; EP-053 if confirmed
+- **Design system:** EP-070, EP-071, EP-072
 - **Local features:** rate table (EP-030), settings (EP-024), export (EP-027), backup (EP-028), web PWA (EP-031)
 - **Cloud:** EP-019 to EP-022, admin (EP-023)
 - **Release:** cross-platform suite (EP-025), readiness (EP-026)
@@ -368,7 +388,7 @@ Releases follow the repository's approved releases. The status bars count the fe
 - **AI:** EP-046, EP-047, EP-068
 - **Reminders:** EP-033
 - **Dashboards:** EP-054 to EP-062
-- **Convenience:** EP-029, EP-065, EP-066, EP-067
+- **Convenience:** EP-029, EP-065, EP-066, EP-067, icons (EP-073)
 
 ### Future — Intelligent Financial Management
 
@@ -393,15 +413,17 @@ Each step needs its own approved plan. Steps keep their stated dependencies.
 
 1. Documentation PR, then the owner approves this catalog.
 2. Rerun the EP-035 checks, then its PR.
-3. EP-064, credit wallet display.
+3. EP-069, web UI defects, then EP-064, credit wallet display.
 4. EP-036, metadata and links, after the plan's 3 questions.
 5. EP-063, refunds, after its plan.
 6. EP-037, so benchmarks include refunds.
 7. EP-018, then EP-032, recurring.
-8. EP-049, then EP-050 and EP-052, then EP-051; evaluate EP-053.
+8. EP-049, then EP-070, then EP-050 and EP-052, then EP-072, then EP-051, then EP-071; evaluate EP-053.
 9. EP-030, EP-024, EP-027, EP-028, EP-031.
 10. EP-019 to EP-022, then EP-023.
 11. EP-025, then EP-026. Testing on iOS needs a Mac before this step.
+
+The design items add work before sync. EP-069 is small. EP-070 and EP-072 are the larger additions, and you may prefer to limit them to what the R1 dashboards need.
 
 ## Feature Catalog
 
@@ -554,7 +576,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-001, ADR-002, ADR-005. Backlog: EP-010. Other: S04, S05; AT-01; `packages/contracts/src/entities/transaction.ts`; `packages/application/test/transactions.test.ts`; `apps/mobile/e2e/transactions-at01.yaml`; `apps/mobile/test/transactions.test.tsx`; `packages/domain/test/time.test.ts`
 - **Acceptance Criteria:** AT-01 passes offline. A retry after failure posts nothing new.
-- **Open Questions:** None
+- **Open Questions:** Known defect: on web, the selected type is not visibly marked (F-19.09, EP-069).
 
 #### F-01.08 Priority and exclude from balance
 
@@ -2871,7 +2893,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-024. Backlog: EP-012, EP-050, EP-051. Other: S02; `packages/domain/test/dashboard.test.ts`; `apps/web/test/dashboard.spec.ts`; `apps/mobile/e2e/dashboard.yaml`
 - **Acceptance Criteria:** Today's aggregates reconcile with the ledger. Existing S02 tests pass unchanged after the move.
-- **Open Questions:** None
+- **Open Questions:** Known defect: web amounts overflow their tiles (F-19.09, EP-069).
 
 #### F-15.02 Income & Expense Dashboard
 
@@ -2892,7 +2914,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R2
 - **Related References:** ADRs: ADR-024. Backlog: EP-014, EP-054. Other: S10; `packages/domain/test/statistics.test.ts`; `apps/web/test/statistics.spec.ts`; `apps/mobile/e2e/statistics.yaml`; `apps/mobile/test/statistics.test.tsx`; `packages/application/test/statistics.test.ts`
 - **Acceptance Criteria:** Totals reconcile with S03 for the same filters.
-- **Open Questions:** None
+- **Open Questions:** Known defect: web amounts overflow their tiles (F-19.09, EP-069).
 
 #### F-15.03 Assets Dashboard
 
@@ -3883,7 +3905,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-024. Backlog: EP-004. Other: `packages/ui/src/navigation.ts`; `apps/mobile/test/bottomBar.test.tsx`; `apps/web/test/shell.spec.ts`; `docs/architecture/screen-inventory.md`; `apps/mobile/test/screens.test.tsx`; `packages/ui/test/navigation.test.ts`
 - **Acceptance Criteria:** Same destinations on mobile and web, in both directions.
-- **Open Questions:** None
+- **Open Questions:** Known defect: screen ids appear on More (F-19.09). Grouping More is open (F-19.11).
 
 #### F-17.09 Search and filters
 
@@ -3940,13 +3962,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** No hard-coded left or right.
 - **Financial Impact:** None.
 - **Dependencies:** F-17.08
-- **Implementation Status:** Implemented
+- **Implementation Status:** Partial
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
-- **Related References:** ADRs: ADR-013, ADR-024. Backlog: EP-004. Other: `apps/web/test/shell.spec.ts`
+- **Related References:** ADRs: ADR-013, ADR-024. Backlog: EP-004, EP-069, EP-072. Other: `apps/web/test/shell.spec.ts`
 - **Acceptance Criteria:** No horizontal page scroll at phone width, in either direction.
-- **Open Questions:** None
+- **Open Questions:** Sideways scroll at 400 px on S02, S04, S10 and S13 (EP-069), one breakpoint and no tablet layout (F-19.05).
 
 #### F-17.12 Reset data
 
@@ -4035,6 +4057,459 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Open Questions:** Are these wanted?
 
 
+### Module 19: Design System and User Experience
+
+#### F-19.01 Design foundations
+
+- **Feature ID:** F-19.01
+- **Feature Name:** Design foundations
+- **Module:** 19. Design System and User Experience
+- **Description:** Shared colour, type, spacing, radius and touch-target tokens for web and mobile.
+- **Covers:** Design foundations; Color palette; Semantic colors; Typography; Spacing scale; Elevation; Borders; Existing design tokens
+- **Business Value:** Web, Android and iOS look like one product, and contrast can be tested.
+- **User Scenario:** A developer styles a new card only with tokens, and it works in both themes and languages.
+- **Functional Requirements:** `packages/ui/src/tokens.ts` holds 12 colours per theme, a spacing, radius and type scale, a 48 px target and a 1024 px breakpoint. Web receives them as CSS variables and mobile through `useTheme`. Proposed additions: link, info, danger, disabled and overlay colours, and border-width and breakpoint tokens.
+- **Business Rules:** No hard-coded colours outside the category palette. Existing token values do not change without a decision.
+- **Financial Impact:** None.
+- **Dependencies:** None
+- **Implementation Status:** Partial
+- **Approval Status:** Proposed
+- **Priority:** P1
+- **Release:** R1
+- **Related References:** ADRs: ADR-012, ADR-035. Backlog: EP-004, EP-070. Other: `packages/ui/src/tokens.ts`; `packages/ui/test/tokens.test.ts`; `apps/web/src/theme.ts`; `docs/design/DESIGN-SYSTEM.md`
+- **Acceptance Criteria:** Every proposed token has light and dark values, and text pairs pass the contrast test. The category palette joins that test.
+- **Open Questions:** Accept ADR-035?
+
+#### F-19.02 Themes
+
+- **Feature ID:** F-19.02
+- **Feature Name:** Themes
+- **Module:** 19. Design System and User Experience
+- **Description:** Light mode, dark mode, and following the device.
+- **Covers:** Themes; Light mode; Dark mode; System preference; Dark mode support; Theme selection
+- **Business Value:** Comfortable use in any light.
+- **User Scenario:** A user chooses Dark in Settings, whatever the phone is set to.
+- **Functional Requirements:** Light, dark and following the device exist on both platforms. A manual choice is proposed in S16 (ADR-012 allows it).
+- **Business Rules:** Web uses a media query and mobile `useColorScheme`. A dark web axe scan had 0 violations on 13 routes on 2026-11-05.
+- **Financial Impact:** None.
+- **Dependencies:** F-19.01
+- **Implementation Status:** Partial
+- **Approval Status:** Accepted
+- **Priority:** P2
+- **Release:** R1
+- **Related References:** ADRs: ADR-012. Backlog: EP-004, EP-024. Other: S16; `apps/mobile/src/theme/useTheme.ts`; `apps/web/test/shell.spec.ts`
+- **Acceptance Criteria:** A manual choice overrides the device and survives a restart.
+- **Open Questions:** None
+
+#### F-19.03 Core components
+
+- **Feature ID:** F-19.03
+- **Feature Name:** Core components
+- **Module:** 19. Design System and User Experience
+- **Description:** Buttons, inputs, dropdowns, cards, dialogs, tabs, tables, navigation and notifications.
+- **Covers:** Core components; Buttons; Inputs; Dropdowns; Cards; Dialogs; Tabs; Tables; Notifications; Reusable UI components; Component inventory; Component libraries
+- **Business Value:** Consistency and less code as modules arrive.
+- **User Scenario:** A new debt screen reuses Field, Card and Dialog, and looks at home at once.
+- **Functional Requirements:** Mobile has 14 shared components. Web has CSS classes and no component layer. Dialogs, sheets, tables and banners do not exist as components. No third-party UI library on either platform, and none is proposed.
+- **Business Rules:** One contract, one implementation per platform. Migrate as screens are touched, with no redesign.
+- **Financial Impact:** None.
+- **Dependencies:** F-19.01
+- **Implementation Status:** Partial
+- **Approval Status:** Proposed
+- **Priority:** P1
+- **Release:** R1
+- **Related References:** ADRs: ADR-035. Backlog: EP-070. Other: `apps/mobile/src/components/Button.tsx`; `apps/web/app/globals.css`; `docs/design/DESIGN-SYSTEM.md`
+- **Acceptance Criteria:** Each component has a written contract and an implementation on both platforms, and existing screen tests pass unchanged.
+- **Open Questions:** None beyond ADR-035's acceptance.
+
+#### F-19.04 Financial components
+
+- **Feature ID:** F-19.04
+- **Feature Name:** Financial components
+- **Module:** 19. Design System and User Experience
+- **Description:** Wallet cards, currency inputs, transaction rows, category selectors, recurrence controls, KPI cards, charts and filters.
+- **Covers:** Financial components; Wallet cards; Currency inputs; Transaction lists; Category selectors; Recurring transaction controls; Financial KPI cards; Charts; Forms, validation, and financial input components
+- **Business Value:** Money always looks and behaves the same.
+- **User Scenario:** A KPI card, a wallet card and a refund row all show amounts the same way, and none clips.
+- **Functional Requirements:** `AmountText` and `formatAmount` exist on both platforms and are the only way to show money. The others are written per screen and platform. Web and mobile charts are bars, and mobile's S02 trend is text only.
+- **Business Rules:** Amount inputs reject too many decimals, never round. No chart library without approval. Recurrence controls come with EP-018, KPI cards and charts with EP-050, filters with EP-052.
+- **Financial Impact:** Display only, though a clipped figure misleads (F-19.09).
+- **Dependencies:** F-19.03
+- **Implementation Status:** Partial
+- **Approval Status:** Proposed
+- **Priority:** P1
+- **Release:** R1
+- **Related References:** ADRs: ADR-035, ADR-024. Backlog: EP-070, EP-050, EP-052, EP-018. Other: `packages/ui/src/amount.ts`; `apps/web/src/components/AmountText.tsx`; `apps/mobile/src/components/AmountText.tsx`; `packages/ui/test/amount.test.ts`
+- **Acceptance Criteria:** Each planned module reuses them, and an amount never clips at any width in either language.
+- **Open Questions:** None beyond ADR-035's acceptance.
+
+#### F-19.05 Responsive layouts for mobile, tablet and desktop
+
+- **Feature ID:** F-19.05
+- **Feature Name:** Responsive layouts for mobile, tablet and desktop
+- **Module:** 19. Design System and User Experience
+- **Description:** Layout classes for phone, tablet and desktop.
+- **Covers:** Layouts; Responsive Mobile, Tablet, and Desktop layouts; Responsive behavior
+- **Business Value:** The dashboards need more than one narrow column.
+- **User Scenario:** A desktop user sees dashboard cards side by side, and a tablet user two columns.
+- **Functional Requirements:** One breakpoint exists: bottom bar below 1024 px, sidebar above, with content capped at 720 px. Mobile has no tablet layout. Proposed: compact below 600, medium to 1023, wide from 1024.
+- **Business Rules:** The page never scrolls sideways; only tables scroll inside their own container.
+- **Financial Impact:** None.
+- **Dependencies:** F-19.01
+- **Implementation Status:** Partial
+- **Approval Status:** Proposed
+- **Priority:** P1
+- **Release:** R1
+- **Related References:** ADRs: ADR-035, ADR-024. Backlog: EP-072. Other: S02; `apps/web/app/globals.css`
+- **Acceptance Criteria:** No sideways page scroll at 400, 800 and 1280 px in either language, by an automated check.
+- **Open Questions:** Should mobile tablets get their own layout in R1?
+
+#### F-19.06 Accessibility target
+
+- **Feature ID:** F-19.06
+- **Feature Name:** Accessibility target
+- **Module:** 19. Design System and User Experience
+- **Description:** WCAG 2.2 AA as the target, with keyboard, screen-reader, contrast and touch rules. No compliance is claimed.
+- **Covers:** Accessibility; WCAG 2.2 AA as a target; Keyboard navigation; Screen-reader labels; Contrast; Touch accessibility; Accessibility compliance
+- **Business Value:** Everyone should be able to manage their money.
+- **User Scenario:** A blind user records an expense with TalkBack, and hears the type, amount and category.
+- **Functional Requirements:** Exists: token contrast tests, labels and roles in code, skip link, focus style, web axe tests. Not done: TalkBack, VoiceOver, a full keyboard pass, 200% text, any mobile scanner.
+- **Business Rules:** Compliance is stated only after an audit. Scans miss real problems: axe reported 0 violations with defect D2 present.
+- **Financial Impact:** None.
+- **Dependencies:** None
+- **Implementation Status:** Partial
+- **Approval Status:** Proposed
+- **Priority:** P0
+- **Release:** R1
+- **Related References:** ADRs: ADR-012, ADR-035. Backlog: EP-004, EP-025. Other: `packages/ui/test/tokens.test.ts`; `docs/design/UI-UX-GUIDELINES.md`
+- **Acceptance Criteria:** EP-025's audit records evidence for each WCAG 2.2 AA criterion on web, Android and iOS.
+- **Open Questions:** How will iOS be audited? It needs a Mac.
+
+#### F-19.07 Localization of the interface
+
+- **Feature ID:** F-19.07
+- **Feature Name:** Localization of the interface
+- **Module:** 19. Design System and User Experience
+- **Description:** Full Arabic RTL and English LTR, with mirrored navigation and correct financial formatting.
+- **Covers:** Localization; Arabic RTL and English LTR support; Mirrored navigation; Appropriate financial formatting
+- **Business Value:** The main audience reads Arabic.
+- **User Scenario:** In Arabic, the bottom bar mirrors and amounts stay readable with Western digits.
+- **Functional Requirements:** Works on delivered screens, with logical layout only, one formatter and a typed catalog with matching keys. Arabic shows the same layout defects as English on web (D1, D3).
+- **Business Rules:** See F-16.20. Layouts wrap and never truncate money.
+- **Financial Impact:** None.
+- **Dependencies:** F-16.20
+- **Implementation Status:** Partial
+- **Approval Status:** Accepted
+- **Priority:** P0
+- **Release:** R1
+- **Related References:** ADRs: ADR-011, ADR-013. Backlog: EP-004, EP-069. Other: `packages/ui/src/locale.ts`; `apps/mobile/src/language/direction.ts`
+- **Acceptance Criteria:** Layout guards pass in Arabic as well as English.
+- **Open Questions:** None
+
+#### F-19.08 UX states
+
+- **Feature ID:** F-19.08
+- **Feature Name:** UX states
+- **Module:** 19. Design System and User Experience
+- **Description:** Loading, empty, success, error, offline, sync pending, conflict and recovery.
+- **Covers:** UX States; Loading, empty, error, and offline states; Synchronization pending; Conflict; Recovery; Success
+- **Business Value:** Users always know what is happening, especially with money.
+- **User Scenario:** A sync conflict shows a banner on the record, with a way to resolve it.
+- **Functional Requirements:** Exists: loading text, empty states, field errors, version conflict with reload, update prompt. Missing: Retry on errors, general success feedback, offline and sync indicators, conflict review.
+- **Business Rules:** Conflicted amounts are clearly marked (ADR-007). Offline never blocks local work.
+- **Financial Impact:** None directly; conflict states show what is excluded from balances.
+- **Dependencies:** F-19.03
+- **Implementation Status:** Partial
+- **Approval Status:** Proposed
+- **Priority:** P1
+- **Release:** R1
+- **Related References:** ADRs: ADR-035, ADR-007. Backlog: EP-071, EP-021, EP-022. Other: `docs/design/UI-UX-GUIDELINES.md`
+- **Acceptance Criteria:** Every screen specifies each state that applies, and each state is tested.
+- **Open Questions:** None beyond ADR-035's acceptance.
+
+#### F-19.09 Web UI defect fixes and layout guards
+
+- **Feature ID:** F-19.09
+- **Feature Name:** Web UI defect fixes and layout guards
+- **Module:** 19. Design System and User Experience
+- **Description:** Fix clipped amounts, invisible selection, sideways scroll, unstyled links and visible screen ids, and test for them.
+- **Covers:** Visual inconsistencies; Visual and accessibility gaps
+- **Business Value:** A financial figure that cannot be read is a real defect in a finance app.
+- **User Scenario:** Total income shows in full inside its tile at any width.
+- **Functional Requirements:** D1: S02 and S10 amounts overflow tiles by up to 62 px. D2: the selected option is invisible on S01, S04, S11 and S13. D3: sideways scroll at 400 px on S02, S04, S10 and S13. D4: links use the browser's blue and are 20 px tall. D6: screen ids appear on More.
+- **Business Rules:** Fixes only, with no redesign. Automated guards in both languages. Measured on 2026-11-05 in Chromium.
+- **Financial Impact:** None on stored values. Figures become readable.
+- **Dependencies:** None
+- **Implementation Status:** Planned
+- **Approval Status:** Proposed
+- **Priority:** P0
+- **Release:** R1
+- **Related References:** ADRs: ADR-035. Backlog: EP-069. Other: S02, S04, S10, S11, S13; `docs/design/UI-UX-GAP-ANALYSIS.md`; `docs/design/screenshots/defect-web-s02-clipped-en.png`
+- **Acceptance Criteria:** No amount exceeds its container and no page scrolls sideways at 400, 800 and 1280 px in either language. A selected option is visibly different.
+- **Open Questions:** Approve EP-069 ahead of EP-036?
+
+#### F-19.10 Iconography
+
+- **Feature ID:** F-19.10
+- **Feature Name:** Iconography
+- **Module:** 19. Design System and User Experience
+- **Description:** One icon set for navigation, actions and categories.
+- **Covers:** Iconography; Icons
+- **Business Value:** Faster recognition, and a consistent look across platforms.
+- **User Scenario:** The bottom bar shows an icon and a label, on all platforms.
+- **Functional Requirements:** Today navigation is text with a "+", and categories use 16 emoji that vary per platform. Built-in categories store an icon name that is never shown.
+- **Business Rules:** Icons always have a label or spoken name. Directional icons mirror. A new dependency needs approval.
+- **Financial Impact:** None.
+- **Dependencies:** F-19.01
+- **Implementation Status:** Partial
+- **Approval Status:** Pending Decision
+- **Priority:** P2
+- **Release:** R2
+- **Related References:** ADRs: ADR-035, ADR-012. Backlog: EP-073. Other: `packages/ui/src/categoryStyle.ts`; `packages/contracts/src/entities/defaultCategories.ts`
+- **Acceptance Criteria:** Icons appear on all platforms, and pass contrast and mirror correctly.
+- **Open Questions:** Which icon set, and can it avoid a new dependency?
+
+#### F-19.11 Navigation architecture
+
+- **Feature ID:** F-19.11
+- **Feature Name:** Navigation architecture
+- **Module:** 19. Design System and User Experience
+- **Description:** Screen hierarchy, user journeys and consistent navigation.
+- **Covers:** Navigation Architecture; Screen hierarchy; User journeys; Consistent navigation patterns; Implemented screens and navigation
+- **Business Value:** The app must stay simple as modules are added.
+- **User Scenario:** A user finds Debts under a clear group, rather than in a list of 18 items.
+- **Functional Requirements:** Five destinations exist on both platforms. More grows from 6 to about 18 destinations with the modules, so it needs grouping. Decided in the EP-050 plan.
+- **Business Rules:** Screen ids do not change. Links navigate and buttons act.
+- **Financial Impact:** None.
+- **Dependencies:** F-17.08
+- **Implementation Status:** Partial
+- **Approval Status:** Proposed
+- **Priority:** P1
+- **Release:** R1
+- **Related References:** ADRs: ADR-024, ADR-035. Backlog: EP-004, EP-050. Other: `packages/ui/src/navigation.ts`; `docs/design/SCREEN-INVENTORY.md`; `docs/design/UI-UX-GUIDELINES.md`
+- **Acceptance Criteria:** Every shipped screen is reachable in at most two steps, with a recorded entry point.
+- **Open Questions:** How should More be grouped?
+
+#### F-19.12 Customization
+
+- **Feature ID:** F-19.12
+- **Feature Name:** Customization
+- **Module:** 19. Design System and User Experience
+- **Description:** Dashboard widgets, display preferences and theme selection.
+- **Covers:** Customization; Dashboard widgets; Display preferences
+- **Business Value:** Each person sees what matters to them.
+- **User Scenario:** A user hides a widget and picks Dark.
+- **Functional Requirements:** See F-15.16 for widgets and F-19.02 for themes. Currency is chosen per report; the base currency is set at onboarding.
+- **Business Rules:** Preferences never change financial values.
+- **Financial Impact:** None.
+- **Dependencies:** F-15.16, F-19.02
+- **Implementation Status:** Planned
+- **Approval Status:** Pending Decision
+- **Priority:** P2
+- **Release:** R1
+- **Related References:** ADRs: ADR-024. Backlog: EP-053, EP-024. Other: S02, S16
+- **Acceptance Criteria:** Preferences survive a restart offline.
+- **Open Questions:** Joins R1 only if EP-053 is confirmed.
+
+#### F-19.13 Design documentation and screen inventory
+
+- **Feature ID:** F-19.13
+- **Feature Name:** Design documentation and screen inventory
+- **Module:** 19. Design System and User Experience
+- **Description:** The design system, guidelines, screen inventory and gap analysis as maintained documents.
+- **Covers:** Screen Inventory and UX Review; Design System Deliverables; DESIGN-SYSTEM.md; UI-UX-GUIDELINES.md; SCREEN-INVENTORY.md; UI-UX-GAP-ANALYSIS.md
+- **Business Value:** Decisions and status stay in one reviewable place.
+- **User Scenario:** A developer checks a screen's states and rules before changing it.
+- **Functional Requirements:** Four documents in `docs/design/`, with real screenshots of implemented screens, marked as actual and not proposed.
+- **Business Rules:** A screen's status changes in the same PR as the screen.
+- **Financial Impact:** None.
+- **Dependencies:** None
+- **Implementation Status:** Proposed
+- **Approval Status:** Proposed
+- **Priority:** P1
+- **Release:** R1
+- **Related References:** ADRs: ADR-035. Backlog: EP-070. Other: `docs/design/DESIGN-SYSTEM.md`; `docs/design/UI-UX-GUIDELINES.md`; `docs/design/SCREEN-INVENTORY.md`; `docs/design/UI-UX-GAP-ANALYSIS.md`
+- **Acceptance Criteria:** The build fails if any of the 27 screens is missing from the inventory, or a link is broken.
+- **Open Questions:** None
+
+## Design System and UI/UX
+
+The current UI has a real foundation: shared tokens, one amount formatter and a two-language catalog. It is not yet a complete design system. Web has no component layer, patterns differ between web and mobile, and the audit found user-facing defects. **No accessibility compliance is claimed.** Everything under "Proposed" is a plan for review and is not built. This documentation changes no screen.
+
+**Documents:** [Design System](../design/DESIGN-SYSTEM.md), [UI and UX Guidelines](../design/UI-UX-GUIDELINES.md), [Screen Inventory](../design/SCREEN-INVENTORY.md), [Gap Analysis](../design/UI-UX-GAP-ANALYSIS.md), [ADR-035](../adr/ADR-035.md).
+
+### Design foundations (exist in code)
+
+From [tokens.ts](../../packages/ui/src/tokens.ts). Text pairs are checked by a unit test.
+
+<!-- include:swatches -->
+
+| Scale | Values |
+|---|---|
+| Spacing | 4, 8, 12, 16, 24, 32 |
+| Radius | 6, 10, 16, pill |
+| Type (size / line) | caption 12/16, label 14/20, body 15/22, title 20/28, amount 24/32 |
+| Touch target | 48 |
+| Breakpoint | 1024 (sidebar) |
+| Elevation | 1 px borders, no shadows |
+| Fonts | System fonts only (ADR-012) |
+| Icons | Text navigation with a "+", 16 emoji for categories |
+| UI libraries | None. Next.js and Expo Router, with native date pickers |
+
+### UI/UX implementation status
+
+| Area | Status | Evidence |
+|---|---|---|
+| Tokens | Exists | Used across web CSS (206 variable uses, 0 hex colours) and mobile (248 uses, 2 literal glyph sizes) |
+| Themes | Exists, no manual choice | Follows the device on both platforms |
+| Web components | Missing | CSS classes used directly |
+| Mobile components | Partial | 14 shared components |
+| Financial components | Partial | `AmountText` shared in concept; the rest per screen |
+| Responsive | Partial, with defects | One breakpoint; sideways scroll on 4 screens at 400 px |
+| RTL and LTR | Exists, with the same defects | Logical layout, mirrored navigation |
+| Accessibility | Partial, **not compliant by claim** | axe: 0 violations on 13 routes, both languages and themes, Chromium, 400 px, 2026-11-05. No TalkBack, VoiceOver or full keyboard test |
+| Forms | Exists | Field errors, one at a time; decimals rejected, never rounded |
+| Loading and empty | Exists | Consistent text, with actions on empty lists |
+| Error states | Partial | No Retry action |
+| Success feedback | Partial | Navigation, and a few messages |
+| Offline, sync, conflict | Missing | Arrive with EP-021 and EP-022 |
+| iOS | Not verified | Never run |
+
+### Component inventory
+
+| Component | Web | Mobile | Target |
+|---|---|---|---|
+| Button | CSS class | `Button` | Component on both |
+| Text input | CSS class | `Field` | Component on both |
+| Dropdown or picker | Native select | `ChoiceList`, `CurrencyPicker` | Native on web, sheet on mobile |
+| Check list | Native | `CheckList` | Whole row as target |
+| Segmented control | CSS (defect D2) | Styles per screen | Component on both |
+| Date and time | Native | `DateField`, `DateTimeField` | Keep native |
+| Card | CSS class | `Card` | Component on both |
+| Dialog | `window.confirm` and inline panels | `Alert.alert` | One pattern per platform |
+| Tabs, tables, banners | None | None | Proposed, when needed |
+| Navigation | `AppShell` | `BottomBar` | Keep |
+| Amount | `AmountText` | `AmountText` | Keep; containers must fit it |
+| Wallet card, transaction row, category picker | Per screen | Per screen | Shared contract |
+| Currency input | `AmountField` | `Field` with options | One component |
+| KPI card, charts | Per screen (defect D1) | Per screen | EP-050 |
+| Filters | S19 | S19 | EP-052 |
+
+### Screen inventory
+
+Each screen links to its [full specification](../design/SCREEN-INVENTORY.md): purpose, actions, components, navigation, data, rules, states, platforms and languages.
+
+| Screen | Name | Status | Backlog |
+|---|---|---|---|
+| [S01](../design/SCREEN-INVENTORY.md#s01) | Onboarding | Delivered | EP-008 |
+| [S02](../design/SCREEN-INVENTORY.md#s02) | Home | Delivered, defect D1 | EP-012, EP-050, EP-051 |
+| [S03](../design/SCREEN-INVENTORY.md#s03) | Transactions | Delivered | EP-011 |
+| [S04](../design/SCREEN-INVENTORY.md#s04) | New or edit transaction | Delivered, defect D2 | EP-010, EP-015 |
+| [S05](../design/SCREEN-INVENTORY.md#s05) | Transaction details | Delivered | EP-010 |
+| [S06](../design/SCREEN-INVENTORY.md#s06) | Wallets | Delivered | EP-009 |
+| [S07](../design/SCREEN-INVENTORY.md#s07) | Wallet details | Delivered | EP-009 |
+| [S08](../design/SCREEN-INVENTORY.md#s08) | Budgets | Delivered | EP-013 |
+| [S09](../design/SCREEN-INVENTORY.md#s09) | Edit budget | Delivered | EP-013 |
+| [S10](../design/SCREEN-INVENTORY.md#s10) | Statistics | Delivered, defect D1 | EP-014 |
+| [S11](../design/SCREEN-INVENTORY.md#s11) | Categories | Delivered, defect D2 | EP-015 |
+| [S12](../design/SCREEN-INVENTORY.md#s12) | Templates | Delivered | EP-015 |
+| [S13](../design/SCREEN-INVENTORY.md#s13) | Edit template | Delivered, defect D2 | EP-015 |
+| [S14](../design/SCREEN-INVENTORY.md#s14) | Contacts and people | Not built | EP-016, EP-040 |
+| [S15](../design/SCREEN-INVENTORY.md#s15) | Debts | Not built | EP-016, EP-038 |
+| [S16](../design/SCREEN-INVENTORY.md#s16) | Settings | Placeholder | EP-024 |
+| [S17](../design/SCREEN-INVENTORY.md#s17) | Cloud and sync | Placeholder | EP-020 |
+| [S18](../design/SCREEN-INVENTORY.md#s18) | Receipts | Not built | EP-017 |
+| [S19](../design/SCREEN-INVENTORY.md#s19) | Search and filters | Delivered | EP-011 |
+| [S20](../design/SCREEN-INVENTORY.md#s20) | Recurring transactions | Not built | EP-018, EP-032 |
+| [S21](../design/SCREEN-INVENTORY.md#s21) | Debt & Installment dashboard | Not built | EP-057 |
+| [S22](../design/SCREEN-INVENTORY.md#s22) | Family Spending dashboard | Not built | EP-058 |
+| [S23](../design/SCREEN-INVENTORY.md#s23) | Assets dashboard | Not built | EP-059 |
+| [S24](../design/SCREEN-INVENTORY.md#s24) | Investment dashboard | Not built | EP-060 |
+| [S25](../design/SCREEN-INVENTORY.md#s25) | Events & Trips dashboard | Not built | EP-061 |
+| [S26](../design/SCREEN-INVENTORY.md#s26) | Merchant & Product Price dashboard | Not built | EP-062 |
+| [S27](../design/SCREEN-INVENTORY.md#s27) | Net Worth dashboard | Not built | EP-044 |
+
+### Visual and accessibility gaps
+
+Full list in the [Gap Analysis](../design/UI-UX-GAP-ANALYSIS.md).
+
+| ID | Gap | Severity | Backlog |
+|---|---|---|---|
+| D1 | S02 and S10 amounts overflow their tiles on web, by up to 62 px | High | EP-069 |
+| D2 | Selected option invisible on web S01, S04, S11 and S13 | High | EP-069 |
+| D3 | Page scrolls sideways at 400 px on S02, S04, S10 and S13 | Medium | EP-069 |
+| D4 | Links ignore tokens and are 20 px tall | Medium | EP-069 |
+| D5 | Credit wallets show a negative-balance warning | Medium | EP-064 |
+| D6 | Developer screen ids appear on More | Low | EP-069 |
+| I1 | S04 on mobile is very long, because lists are fully expanded | Medium | EP-070 |
+| I2 | Three confirmation patterns | Medium | EP-071 |
+| I10 | The S02 trend has bars on web and text only on mobile | Low | EP-050 |
+| G1 | No web component layer | Medium | EP-070 |
+| G3 | One breakpoint, and no tablet layout | Medium | EP-072 |
+| G4 | Errors have no Retry | Medium | EP-071 |
+| G13 | No TalkBack, VoiceOver, zoom or full keyboard test | High | EP-025 |
+
+### Proposed improvements
+
+These are proposals. Nothing here is built.
+
+| Backlog | Improvement | Priority | Depends on |
+|---|---|---|---|
+| EP-069 | Fix D1 to D4 and D6, and add automated layout guards | P0, R1 | None |
+| EP-064 | Credit wallet display | P0, R1 | ADR-026 |
+| EP-070 | Complete tokens; core and financial components on both platforms, with no redesign | P1, R1 | EP-069, ADR-035 |
+| EP-071 | UX states: Retry, success feedback, one dialog pattern, focus, banner | P1, R1 | EP-070 |
+| EP-072 | Responsive layouts for phone, tablet and desktop | P1, R1 | EP-070 |
+| EP-073 | One icon set | P2, R2 | EP-070, dependency approval |
+| EP-024 | Adds manual theme choice | P0, R1 | Existing |
+| EP-025 | Adds the WCAG 2.2 AA audit | P0, R1 | Existing |
+
+### Actual screenshots of implemented screens
+
+**These are real captures, not proposed designs.** No proposed designs have been drawn. Web images were taken on 2026-11-05 from `main`, with invented data. Android images come from earlier backlog items and may predate later changes. iOS has none.
+
+#### Known defects
+
+![Web S02 at 1280 px: amounts overflow their tiles (D1)](../design/screenshots/defect-web-s02-clipped-en.png)
+![Web S02 in Arabic at 400 px: amounts overflow (D1, D3)](../design/screenshots/defect-web-s02-clipped-ar.png)
+![Web S04 at 400 px: no type appears selected (D2)](../design/screenshots/defect-web-s04-type.png)
+
+#### Web
+
+![S02 checklist](../design/screenshots/web-s02-checklist.png)
+![S02 at tablet width](../design/screenshots/web-tablet-s02.png)
+![S02 dark theme, phone](../design/screenshots/webphone-dark-s02.png)
+![S03 transactions](../design/screenshots/web-s03-history.png)
+![S05 details, phone](../design/screenshots/webphone-s05-detail.png)
+![S06 wallets](../design/screenshots/web-s06-wallets.png)
+![S06 in Arabic, phone](../design/screenshots/webphone-ar-s06.png)
+![S07 wallet](../design/screenshots/web-s07-wallet.png)
+![S08 empty state](../design/screenshots/web-s08-budgets-empty.png)
+![S09 budget editor](../design/screenshots/web-s09-budget-editor.png)
+![S10 statistics](../design/screenshots/web-s10-statistics.png)
+![S11 categories](../design/screenshots/web-s11-categories.png)
+![S12 templates](../design/screenshots/web-s12-templates.png)
+![S13 template editor](../design/screenshots/web-s13-template-editor.png)
+![S19 filters, phone](../design/screenshots/webphone-s19-filters.png)
+![More menu with the temporary language switch](../design/screenshots/web-more.png)
+![S16 placeholder](../design/screenshots/web-s16-placeholder.png)
+
+#### Android
+
+![S02 dashboard](../ep-012/android-dashboard.png)
+![S02 checklist](../ep-012/android-checklist.png)
+![S02 in Arabic](../ep-004/android-ar-home.png)
+![S03 history](../ep-011/android-history.png)
+![S03 no results](../ep-011/android-no-results.png)
+![S04 from a template](../ep-015/android-from-template.png)
+![S05 details](../ep-010/android-at01-detail.png)
+![S06 wallets](../ep-009/android-wallet-list.png)
+![S07 wallet](../ep-009/android-wallet-detail.png)
+![S08 budgets](../ep-013/android-at05.png)
+![S10 statistics](../ep-014/android-statistics.png)
+![S11 categories](../ep-015/android-categories.png)
+![More in Arabic, dark](../ep-004/android-ar-more-dark.png)
+
 ## Open Decisions Register
 
 | ID | Decision | Affects | Recommendation |
@@ -4072,6 +4547,12 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 | OD-31 | How will iOS be tested? | F-16.21 | Needs a Mac; release blocker |
 | OD-32 | Offer a final export before reset? | F-17.12 | Yes |
 | OD-33 | Supply the Technical Specification v1.1? | Reference only | Optional; see the gap report |
+| OD-34 | Accept ADR-035, design system architecture | Module 19 | Accept |
+| OD-35 | EP-069 ahead of other work, and the wider design items before sync | R1 order | EP-069 now; limit EP-070 and EP-072 to R1 needs |
+| OD-36 | Icon set, and whether it needs a new dependency | F-19.10 | Decide when planning EP-073 |
+| OD-37 | How to group the growing More menu | F-19.11 | Decide in the EP-050 plan |
+| OD-38 | A mobile accessibility linter (new dependency) | F-19.06 | Decide when planning EP-025 |
+| OD-39 | Tablet layout on mobile in R1 | F-19.05 | Decide when planning EP-072 |
 
 ## Requirements Gap Report
 
@@ -4178,6 +4659,8 @@ Listed so they are not lost; nothing here should be built until decided: F-18.01
 
 ### Not reviewed
 
+Android was not re-run for the UI audit, Firefox and WebKit were not measured, and screen readers have never been tested; see the [Gap Analysis](../design/UI-UX-GAP-ANALYSIS.md).
+
 The 35 reference screenshots in the project folder's `PIC` directory were not opened for this catalog. The blueprint's Appendix A traces 11 of them. They may be worth a separate pass if you think a feature in them was missed. Screenshot values must never be used as data.
 
 ### Non-goals, unless separately approved
@@ -4192,8 +4675,8 @@ Generated from the repository each time the catalog is built.
 
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
-| Backlog items | 69 | None |
-| ADRs | 34 | None |
+| Backlog items | 74 | None |
+| ADRs | 35 | None |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 9 | None |
@@ -4207,7 +4690,7 @@ Generated from the repository each time the catalog is built.
 | EP-002 | F-01.06, F-16.22 |
 | EP-003 | F-01.20 |
 | EP-003a | F-16.01, F-16.02 |
-| EP-004 | F-16.20, F-17.03, F-17.06, F-17.08, F-17.10, F-17.11 |
+| EP-004 | F-16.20, F-17.03, F-17.06, F-17.08, F-17.10, F-17.11, F-19.01, F-19.02, F-19.06, F-19.07, F-19.11 |
 | EP-005 | F-16.01, F-16.02, F-16.03, F-16.04, F-16.17 |
 | EP-006 | F-01.06, F-01.20 |
 | EP-007 | F-01.01, F-02.01, F-02.02, F-16.04 |
@@ -4221,16 +4704,16 @@ Generated from the repository each time the catalog is built.
 | EP-015 | F-02.01, F-02.03, F-02.04, F-02.07, F-03.01, F-03.02, F-03.03, F-03.04, F-03.05 |
 | EP-016 | F-06.01, F-06.03, F-08.01, F-08.03, F-08.05, F-08.07, F-08.09 |
 | EP-017 | F-07.10, F-12.01, F-12.02, F-12.03, F-12.06, F-12.07 |
-| EP-018 | F-04.01, F-04.02, F-04.03, F-04.04, F-04.05, F-04.06, F-04.07, F-04.09, F-04.10 |
+| EP-018 | F-04.01, F-04.02, F-04.03, F-04.04, F-04.05, F-04.06, F-04.07, F-04.09, F-04.10, F-19.04 |
 | EP-032 | F-04.08, F-04.09 |
 | EP-033 | F-04.11, F-17.07 |
 | EP-019 | F-04.10, F-12.07, F-16.08, F-16.22 |
 | EP-020 | F-16.09 |
-| EP-021 | F-04.10, F-16.10 |
-| EP-022 | F-16.11 |
+| EP-021 | F-04.10, F-16.10, F-19.08 |
+| EP-022 | F-16.11, F-19.08 |
 | EP-023 | F-16.12 |
-| EP-024 | F-16.13, F-16.17, F-16.18, F-17.03, F-17.04, F-17.05, F-17.06, F-17.12 |
-| EP-025 | F-16.21, F-17.10 |
+| EP-024 | F-16.13, F-16.17, F-16.18, F-17.03, F-17.04, F-17.05, F-17.06, F-17.12, F-19.02, F-19.12 |
+| EP-025 | F-16.21, F-17.10, F-19.06 |
 | EP-026 | F-16.15, F-16.21 |
 | EP-027 | F-16.13 |
 | EP-028 | F-16.15 |
@@ -4253,10 +4736,10 @@ Generated from the repository each time the catalog is built.
 | EP-047 | F-13.04, F-13.05, F-13.07 |
 | EP-048 | F-12.04, F-12.05 |
 | EP-049 | F-01.19, F-01.21, F-01.22, F-05.06, F-15.11, F-15.19 |
-| EP-050 | F-15.01, F-15.12, F-15.13, F-15.14 |
+| EP-050 | F-15.01, F-15.12, F-15.13, F-15.14, F-19.04, F-19.11 |
 | EP-051 | F-01.04, F-05.05, F-15.01, F-15.18 |
-| EP-052 | F-11.02, F-15.15 |
-| EP-053 | F-15.16 |
+| EP-052 | F-11.02, F-15.15, F-19.04 |
+| EP-053 | F-15.16, F-19.12 |
 | EP-054 | F-15.02 |
 | EP-055 | F-15.05 |
 | EP-056 | F-15.18 |
@@ -4272,6 +4755,11 @@ Generated from the repository each time the catalog is built.
 | EP-066 | F-16.14 |
 | EP-067 | F-16.16 |
 | EP-068 | F-13.03, F-13.06, F-13.07 |
+| EP-069 | F-17.11, F-19.07, F-19.09 |
+| EP-070 | F-19.01, F-19.03, F-19.04, F-19.13 |
+| EP-071 | F-19.08 |
+| EP-072 | F-17.11, F-19.05 |
+| EP-073 | F-19.10 |
 
 ### ADRs to features
 
@@ -4283,13 +4771,13 @@ Generated from the repository each time the catalog is built.
 | ADR-004 | F-01.15, F-08.01, F-08.05, F-08.07, F-08.09 |
 | ADR-005 | F-01.07, F-18.02 |
 | ADR-006 | F-01.16, F-01.19, F-02.05, F-02.06, F-02.08, F-06.06, F-10.02, F-17.05 |
-| ADR-007 | F-01.13, F-01.20, F-04.10, F-16.03, F-16.08, F-16.09, F-16.10, F-16.11 |
+| ADR-007 | F-01.13, F-01.20, F-04.10, F-16.03, F-16.08, F-16.09, F-16.10, F-16.11, F-19.08 |
 | ADR-008 | F-12.07, F-13.07, F-16.01, F-16.02, F-16.08, F-16.09, F-16.12, F-16.15, F-16.18, F-17.01 |
 | ADR-009 | F-16.22 |
 | ADR-010 | F-16.02, F-16.07, F-16.17, F-16.21 |
-| ADR-011 | F-16.20, F-17.01 |
-| ADR-012 | F-15.13, F-17.06, F-17.10 |
-| ADR-013 | F-16.20, F-17.03, F-17.11 |
+| ADR-011 | F-16.20, F-17.01, F-19.07 |
+| ADR-012 | F-15.13, F-17.06, F-17.10, F-19.01, F-19.02, F-19.06, F-19.10 |
+| ADR-013 | F-16.20, F-17.03, F-17.11, F-19.07 |
 | ADR-014 | F-16.22 |
 | ADR-015 | F-15.17, F-16.03, F-16.22 |
 | ADR-016 | F-04.01, F-04.02, F-04.03, F-04.04, F-04.05, F-04.06, F-04.07, F-04.08, F-04.09, F-04.10 |
@@ -4300,7 +4788,7 @@ Generated from the repository each time the catalog is built.
 | ADR-021 | F-01.03, F-04.03, F-07.02, F-08.02, F-08.03, F-08.04, F-08.05, F-08.07, F-08.08, F-15.07 |
 | ADR-022 | F-12.04, F-12.05, F-15.19 |
 | ADR-023 | F-07.01, F-07.02, F-07.03, F-07.07, F-07.08, F-09.01, F-09.03, F-09.04, F-09.05, F-09.06, F-15.03, F-15.04, F-15.08 |
-| ADR-024 | F-01.02, F-01.03, F-01.04, F-01.19, F-01.21, F-01.22, F-05.03, F-05.05, F-05.06, F-06.07, F-10.03, F-11.02, F-11.05, F-15.01, F-15.02, F-15.03, F-15.04, F-15.05, F-15.06, F-15.07, F-15.08, F-15.09, F-15.10, F-15.11, F-15.12, F-15.13, F-15.14, F-15.15, F-15.16, F-15.17, F-15.18, F-15.19, F-16.06, F-17.08, F-17.11 |
+| ADR-024 | F-01.02, F-01.03, F-01.04, F-01.19, F-01.21, F-01.22, F-05.03, F-05.05, F-05.06, F-06.07, F-10.03, F-11.02, F-11.05, F-15.01, F-15.02, F-15.03, F-15.04, F-15.05, F-15.06, F-15.07, F-15.08, F-15.09, F-15.10, F-15.11, F-15.12, F-15.13, F-15.14, F-15.15, F-15.16, F-15.17, F-15.18, F-15.19, F-16.06, F-17.08, F-17.11, F-19.04, F-19.05, F-19.11, F-19.12 |
 | ADR-025 | F-01.16, F-01.17, F-01.18, F-01.19, F-01.22, F-02.06, F-15.19, F-16.11 |
 | ADR-026 | F-01.03, F-01.04, F-05.03, F-05.05, F-09.06, F-15.18 |
 | ADR-027 | F-04.09, F-04.10, F-04.11, F-16.08 |
@@ -4311,27 +4799,28 @@ Generated from the repository each time the catalog is built.
 | ADR-032 | F-05.01, F-05.02, F-05.03, F-05.04, F-05.06 |
 | ADR-033 | F-07.10, F-10.01, F-10.02, F-10.04, F-10.05, F-11.03, F-11.04, F-11.05, F-12.01, F-12.02, F-12.03, F-12.06, F-12.07, F-14.01, F-14.02, F-14.03, F-14.04, F-14.05 |
 | ADR-034 | F-13.01, F-13.02, F-13.03, F-13.04, F-13.05, F-13.06, F-13.07 |
+| ADR-035 | F-19.01, F-19.03, F-19.04, F-19.05, F-19.06, F-19.08, F-19.09, F-19.10, F-19.11, F-19.13 |
 
 ### Screens to features
 
 | Screen | Features |
 |---|---|
 | S01 | F-16.17, F-17.01, F-17.04 |
-| S02 | F-01.19, F-01.21, F-02.07, F-05.05, F-13.06, F-15.01, F-15.13, F-15.14, F-15.16, F-15.17, F-15.18, F-15.19, F-17.02 |
+| S02 | F-01.19, F-01.21, F-02.07, F-05.05, F-13.06, F-15.01, F-15.13, F-15.14, F-15.16, F-15.17, F-15.18, F-15.19, F-17.02, F-19.05, F-19.09, F-19.12 |
 | S03 | F-01.12, F-01.16, F-01.17, F-11.02, F-11.05, F-15.14, F-15.15 |
-| S04 | F-01.07, F-01.08, F-01.09, F-01.10, F-01.13, F-01.14, F-02.01, F-03.02, F-03.03, F-04.09, F-05.02, F-05.06, F-06.03, F-07.04, F-10.03, F-11.01, F-11.03, F-12.01, F-12.04, F-13.01, F-13.03, F-13.04, F-13.05 |
+| S04 | F-01.07, F-01.08, F-01.09, F-01.10, F-01.13, F-01.14, F-02.01, F-03.02, F-03.03, F-04.09, F-05.02, F-05.06, F-06.03, F-07.04, F-10.03, F-11.01, F-11.03, F-12.01, F-12.04, F-13.01, F-13.03, F-13.04, F-13.05, F-19.09 |
 | S05 | F-01.07, F-01.09, F-01.10, F-01.13, F-01.14, F-01.16, F-01.17, F-01.18, F-04.09, F-08.08, F-12.05 |
 | S06 | F-01.01, F-01.02, F-01.03, F-01.11, F-01.21, F-05.05 |
 | S07 | F-01.01, F-01.02, F-01.03, F-01.04, F-01.05, F-01.12, F-01.14, F-01.15, F-01.16, F-01.17, F-05.01, F-05.02, F-05.03, F-05.04 |
 | S08 | F-01.19, F-02.05, F-02.06, F-02.08, F-15.05, F-15.17, F-15.19 |
 | S09 | F-02.05, F-02.08, F-06.06 |
-| S10 | F-01.19, F-02.07, F-12.04, F-13.06, F-15.02, F-15.15, F-15.17, F-15.19 |
-| S11 | F-02.01, F-02.03, F-02.04 |
+| S10 | F-01.19, F-02.07, F-12.04, F-13.06, F-15.02, F-15.15, F-15.17, F-15.19, F-19.09 |
+| S11 | F-02.01, F-02.03, F-02.04, F-19.09 |
 | S12 | F-03.03, F-03.04, F-03.05, F-03.06, F-04.09 |
-| S13 | F-03.01, F-03.04 |
+| S13 | F-03.01, F-03.04, F-19.09 |
 | S14 | F-06.01, F-06.02, F-06.03 |
 | S15 | F-08.01, F-08.02, F-08.03, F-08.04, F-08.05, F-08.06, F-08.07, F-08.08, F-08.09 |
-| S16 | F-01.11, F-13.07, F-16.13, F-16.14, F-16.15, F-16.16, F-16.17, F-16.18, F-16.19, F-17.03, F-17.04, F-17.05, F-17.12 |
+| S16 | F-01.11, F-13.07, F-16.13, F-16.14, F-16.15, F-16.16, F-16.17, F-16.18, F-16.19, F-17.03, F-17.04, F-17.05, F-17.12, F-19.02, F-19.12 |
 | S17 | F-16.08, F-16.09 |
 | S18 | F-07.10, F-12.01, F-12.02, F-12.03, F-12.06, F-12.07, F-13.01, F-13.02 |
 | S19 | F-06.03, F-11.02, F-15.15, F-17.09 |
@@ -4406,7 +4895,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/dashboard.spec.ts` | F-15.01, F-17.02 |
 | `apps/web/test/history.spec.ts` | F-01.12, F-17.09 |
 | `apps/web/test/onboarding.spec.ts` | F-16.03, F-17.01 |
-| `apps/web/test/shell.spec.ts` | F-17.08, F-17.11 |
+| `apps/web/test/shell.spec.ts` | F-17.08, F-17.11, F-19.02 |
 | `apps/web/test/statistics.spec.ts` | F-15.02 |
 | `apps/web/test/templates.spec.ts` | F-03.02, F-03.03, F-17.10 |
 | `apps/web/test/transactions.spec.ts` | F-01.10, F-01.13 |
@@ -4440,12 +4929,12 @@ Generated from the repository each time the catalog is built.
 | `packages/domain/test/rate.test.ts` | F-01.10 |
 | `packages/domain/test/statistics.test.ts` | F-02.07, F-15.02 |
 | `packages/domain/test/time.test.ts` | F-01.07 |
-| `packages/ui/test/amount.test.ts` | F-01.06 |
+| `packages/ui/test/amount.test.ts` | F-01.06, F-19.04 |
 | `packages/ui/test/currencies.test.ts` | F-01.06 |
 | `packages/ui/test/locale.test.ts` | F-16.20 |
 | `packages/ui/test/messages.test.ts` | F-16.20 |
 | `packages/ui/test/navigation.test.ts` | F-17.08 |
-| `packages/ui/test/tokens.test.ts` | F-17.06 |
+| `packages/ui/test/tokens.test.ts` | F-17.06, F-19.01, F-19.06 |
 | `spikes/portable-core/browser/probes.spec.ts` | F-16.22 |
 | `spikes/portable-core/test/probes.test.ts` | F-16.22 |
 | `spikes/rtl-amounts/browser/rtl.spec.ts` | F-16.20 |

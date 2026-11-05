@@ -78,6 +78,7 @@ export class MemoryOpener implements ProfileOpener {
     const data = db;
     return Promise.resolve({
       profileId,
+      movements: {} as ProfileSession['movements'],
       profiles: {
         get: () => Promise.resolve(data.profile),
         createWithDefaults: (input: NewProfileInput) => {

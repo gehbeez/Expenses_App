@@ -118,4 +118,22 @@ CREATE TABLE IF NOT EXISTS budgets (
 CREATE INDEX IF NOT EXISTS budgets_owner ON budgets (owner_id, id);
 `,
   },
+  {
+    // EP-035: capital movements (ADR-019). A new table. Ledger entries keep their type in the
+    // JSON data column, so the new entry types change no existing row.
+    version: 7,
+    sql: `
+CREATE TABLE IF NOT EXISTS movements (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  wallet_id TEXT NOT NULL,
+  occurred_at TEXT NOT NULL,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS movements_owner ON movements (owner_id, id);
+CREATE INDEX IF NOT EXISTS movements_wallet ON movements (wallet_id, occurred_at);
+`,
+  },
 ];

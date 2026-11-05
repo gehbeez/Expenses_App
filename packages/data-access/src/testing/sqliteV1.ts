@@ -42,6 +42,20 @@ export async function writeSqliteV1Records(driver: SqlDriver, records: V1Records
       ],
     );
   }
+  for (const row of records.entries ?? []) {
+    await driver.run(
+      `INSERT INTO ledger_entries (id, owner_id, wallet_id, source_id, occurred_at, data)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [
+        String(row['id']),
+        String(row['ownerId']),
+        String(row['walletId']),
+        String(row['sourceId']),
+        String(row['occurredAt']),
+        JSON.stringify(row),
+      ],
+    );
+  }
   await driver.close();
 }
 

@@ -221,6 +221,28 @@ describe('S07 detail', () => {
     expect(await screen.findByText('قيد من إصدار أحدث')).toBeTruthy();
   });
 
+  it('labels a movement in both languages, with no link (EP-035)', async () => {
+    const row = (kind: application.HistoryKind, id: string) => ({
+      entry: entry(id, -100) as never,
+      kind,
+      link: null,
+      runningMinor: 0,
+    });
+    mocked.walletDetail.mockResolvedValue(
+      detail({ history: [row('assetBuy', 'a'), row('debtBorrow', 'b'), row('holdingSell', 'c')] }),
+    );
+    await renderScreen(<WalletDetailScreen id="w1" />);
+    expect(await screen.findByText('Asset purchase')).toBeTruthy();
+    expect(screen.getByText('Loan received')).toBeTruthy();
+    expect(screen.getByText('Investment sale')).toBeTruthy();
+    expect(screen.getByTestId('history-assetBuy').props.accessibilityRole).toBeUndefined();
+    await fireEvent.press(screen.getByTestId('history-assetBuy'));
+    expect(mockPush).not.toHaveBeenCalled();
+
+    await renderScreen(<WalletDetailScreen id="w1" />, 'ar');
+    expect(await screen.findByText('شراء أصل')).toBeTruthy();
+  });
+
   it('asks to update when a newer version saved the wallet (ADR-018)', async () => {
     mocked.walletDetail.mockResolvedValue(detail());
     mocked.updateWallet.mockRejectedValue(new application.WalletError('upgradeRequired', 'x'));

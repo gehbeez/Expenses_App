@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { commandSchema } from './commands.ts';
 import { NoteSchema, PrioritySchema, TransactionKindSchema } from './entities/transaction.ts';
+import { MovementPurposeSchema } from './entities/ledgerEntry.ts';
+import { MovementSubjectSchema } from './entities/movement.ts';
 import { occurrence } from './entities/occurrence.ts';
 import {
   DecimalRateSchema,
@@ -43,6 +45,16 @@ const transferFields = {
   rate: DecimalRateSchema.nullable(),
   note: NoteSchema,
   fee: TransferFeeSchema.nullable(),
+  ...occurrence,
+};
+
+const movementFields = {
+  movementId: UuidSchema,
+  walletId: UuidSchema,
+  purpose: MovementPurposeSchema,
+  amountMinor: PositiveMinorAmountSchema,
+  subject: MovementSubjectSchema.nullable(),
+  note: NoteSchema,
   ...occurrence,
 };
 
@@ -102,6 +114,22 @@ export const VoidTransferCommandSchema = commandSchema(
   z.strictObject({ transferId: UuidSchema }),
 ).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
 
+export const RecordMovementCommandSchema = commandSchema(
+  'movement.record',
+  z.strictObject(movementFields),
+);
+
+/** Full replacement of a movement; may move it to another wallet (ADR-019). */
+export const ReviseMovementCommandSchema = commandSchema(
+  'movement.revise',
+  z.strictObject(movementFields),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+export const VoidMovementCommandSchema = commandSchema(
+  'movement.void',
+  z.strictObject({ movementId: UuidSchema }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
 export const LedgerCommandSchema = z.discriminatedUnion('type', [
   PostOpeningCommandSchema,
   AdjustBalanceCommandSchema,
@@ -112,6 +140,9 @@ export const LedgerCommandSchema = z.discriminatedUnion('type', [
   RecordTransferCommandSchema,
   ReviseTransferCommandSchema,
   VoidTransferCommandSchema,
+  RecordMovementCommandSchema,
+  ReviseMovementCommandSchema,
+  VoidMovementCommandSchema,
 ]);
 
 export type PostOpeningCommand = z.infer<typeof PostOpeningCommandSchema>;
@@ -123,6 +154,10 @@ export type VoidTransactionCommand = z.infer<typeof VoidTransactionCommandSchema
 export type RecordTransferCommand = z.infer<typeof RecordTransferCommandSchema>;
 export type ReviseTransferCommand = z.infer<typeof ReviseTransferCommandSchema>;
 export type VoidTransferCommand = z.infer<typeof VoidTransferCommandSchema>;
+export type RecordMovementCommand = z.infer<typeof RecordMovementCommandSchema>;
+export type ReviseMovementCommand = z.infer<typeof ReviseMovementCommandSchema>;
+export type VoidMovementCommand = z.infer<typeof VoidMovementCommandSchema>;
 export type LedgerCommand = z.infer<typeof LedgerCommandSchema>;
 export type TransactionInput = RecordTransactionCommand['payload'];
 export type TransferInput = RecordTransferCommand['payload'];
+export type MovementInput = RecordMovementCommand['payload'];

@@ -19,6 +19,7 @@ export const KNOWN_SCHEMA_VERSIONS = {
   transfers: 1,
   templates: 1,
   budgets: 1,
+  movements: 1,
 } as const;
 
 export type SyncCompatibility = 'ok' | 'upgradeRequired';

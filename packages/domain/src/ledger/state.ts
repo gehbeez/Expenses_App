@@ -3,6 +3,7 @@ import type {
   LedgerCommand,
   LedgerEntry,
   MinorAmount,
+  Movement,
   Transaction,
   Transfer,
   Uuid,
@@ -18,6 +19,7 @@ export interface LedgerState {
   readonly wallets: ReadonlyMap<Uuid, Wallet>;
   readonly transactions: ReadonlyMap<Uuid, Transaction>;
   readonly transfers: ReadonlyMap<Uuid, Transfer>;
+  readonly movements: ReadonlyMap<Uuid, Movement>;
   /** Append-only. Entries are never changed or removed. */
   readonly entries: readonly LedgerEntry[];
   /** Applied commands by idempotency key (ADR-007 keeps them at least 90 days). */
@@ -40,6 +42,7 @@ export interface LedgerSuccess {
   readonly entries: readonly LedgerEntry[];
   readonly transactions: readonly Transaction[];
   readonly transfers: readonly Transfer[];
+  readonly movements: readonly Movement[];
   readonly warnings: readonly NegativeBalanceWarning[];
 }
 
@@ -63,6 +66,7 @@ export function emptyLedger(wallets: Iterable<Wallet> = []): LedgerState {
     wallets: new Map([...wallets].map((w) => [w.id, w])),
     transactions: new Map(),
     transfers: new Map(),
+    movements: new Map(),
     entries: [],
     processed: new Map(),
   };

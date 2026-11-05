@@ -1,7 +1,7 @@
 // Ledger posting engine (EP-006): applies one ledger command to a LedgerState and
 // returns the new state. Pure and deterministic given the injected IdGenerator: all
 // timestamps come from the command. Rules: ADR-001 (money), ADR-002 (opening, flags,
-// reversals), ADR-003 (transfers and fees), ADR-007 (idempotency, versions).
+// reversals), ADR-003 (transfers and fees), ADR-007 (idempotency, versions), ADR-019 (movements).
 import type {
   AdjustBalanceCommand,
   AdjustmentKind,
@@ -10,9 +10,15 @@ import type {
   LedgerEntry,
   LedgerEntryType,
   LedgerSourceType,
+  MinorAmount,
+  Movement,
+  MovementInput,
+  MovementPurpose,
   PostOpeningCommand,
+  RecordMovementCommand,
   RecordTransactionCommand,
   RecordTransferCommand,
+  ReviseMovementCommand,
   ReviseTransactionCommand,
   ReviseTransferCommand,
   Transaction,
@@ -20,6 +26,7 @@ import type {
   Transfer,
   TransferInput,
   Uuid,
+  VoidMovementCommand,
   VoidTransactionCommand,
   VoidTransferCommand,
   Wallet,
@@ -34,16 +41,32 @@ import type { ApplyResult, LedgerState, LedgerSuccess, NegativeBalanceWarning } 
 const SCHEMA_VERSION = 1;
 /** Transaction records are version 2 from EP-010 (priority added). */
 const TRANSACTION_SCHEMA_VERSION = 2;
+/** Ledger entries with a movement type are version 2 (ADR-018); older entries stay version 1. */
+const MOVEMENT_ENTRY_SCHEMA_VERSION = 2;
+
+const MOVEMENT_INFLOWS: ReadonlySet<MovementPurpose> = new Set([
+  'DEBT_BORROW',
+  'DEBT_REPAYMENT_IN',
+  'ASSET_SELL',
+  'HOLDING_SELL',
+]);
+
+/** Signed effect of a movement on its wallet: direction comes only from the purpose (ADR-019). */
+export function movementDelta(purpose: MovementPurpose, amountMinor: MinorAmount): MinorAmount {
+  return MOVEMENT_INFLOWS.has(purpose) ? amountMinor : checkedSubtract(0, amountMinor);
+}
 
 interface Draft {
   entries: LedgerEntry[];
   transactions: Transaction[];
   transfers: Transfer[];
+  movements: Movement[];
   wallets: Set<Uuid>;
 }
 
 interface EntryFields {
   deltaMinor: number;
+  schemaVersion?: number;
   entryType: LedgerEntryType;
   sourceType: LedgerSourceType;
   sourceId: Uuid;
@@ -57,7 +80,13 @@ interface EntryFields {
 }
 
 class Posting {
-  readonly draft: Draft = { entries: [], transactions: [], transfers: [], wallets: new Set() };
+  readonly draft: Draft = {
+    entries: [],
+    transactions: [],
+    transfers: [],
+    movements: [],
+    wallets: new Set(),
+  };
 
   constructor(
     private readonly state: LedgerState,
@@ -174,7 +203,7 @@ class Posting {
     this.draft.transactions.push(transaction);
   }
 
-  voided<T extends Transaction | Transfer>(record: T): T {
+  voided<T extends Transaction | Transfer | Movement>(record: T): T {
     return {
       ...record,
       status: 'void',
@@ -182,6 +211,44 @@ class Posting {
       updatedAt: this.command.issuedAt,
       deviceId: this.command.deviceId,
     };
+  }
+
+  /** Builds and posts a movement: one entry that is never income or expense (ADR-019). */
+  postMovement(input: MovementInput, previous: Movement | undefined): void {
+    const wallet = this.activeWallet(input.walletId);
+    const movement: Movement = {
+      id: input.movementId,
+      ownerId: wallet.ownerId,
+      createdAt: previous?.createdAt ?? this.command.issuedAt,
+      updatedAt: this.command.issuedAt,
+      schemaVersion: 1,
+      version: previous ? previous.version + 1 : 0,
+      deletedAt: null,
+      deviceId: this.command.deviceId,
+      occurredAt: input.occurredAt,
+      occurredTz: input.occurredTz,
+      occurredLocalDate: input.occurredLocalDate,
+      walletId: wallet.id,
+      purpose: input.purpose,
+      amountMinor: input.amountMinor,
+      currency: wallet.currency,
+      subject: input.subject,
+      note: input.note,
+      status: 'posted',
+    };
+    this.post(wallet, {
+      schemaVersion: MOVEMENT_ENTRY_SCHEMA_VERSION,
+      deltaMinor: movementDelta(input.purpose, input.amountMinor),
+      entryType: input.purpose,
+      sourceType: 'movement',
+      sourceId: movement.id,
+      affectsBalance: true,
+      inReports: false,
+      occurredAt: input.occurredAt,
+      occurredTz: input.occurredTz,
+      occurredLocalDate: input.occurredLocalDate,
+    });
+    this.draft.movements.push(movement);
   }
 
   /** Builds and posts a transfer: two legs that are never income or expense (ADR-003). */
@@ -407,6 +474,36 @@ function voidTransfer(p: Posting, state: LedgerState, c: VoidTransferCommand): v
   p.draft.transfers.push(p.voided(existing));
 }
 
+function existingMovement(state: LedgerState, id: Uuid): Movement {
+  const movement = state.movements.get(id);
+  if (!movement) throw new DomainError('NOT_FOUND', `movement ${id} not found`);
+  if (movement.status === 'void') {
+    throw new DomainError('VALIDATION_ERROR', `movement ${id} is void`);
+  }
+  return movement;
+}
+
+function recordMovement(p: Posting, state: LedgerState, c: RecordMovementCommand): void {
+  if (state.movements.has(c.payload.movementId)) {
+    throw new DomainError('VALIDATION_ERROR', `movement ${c.payload.movementId} exists`);
+  }
+  p.postMovement(c.payload, undefined);
+}
+
+function reviseMovement(p: Posting, state: LedgerState, c: ReviseMovementCommand): void {
+  const existing = existingMovement(state, c.payload.movementId);
+  p.checkVersion(existing.version);
+  p.reverse(existing.id);
+  p.postMovement(c.payload, existing);
+}
+
+function voidMovement(p: Posting, state: LedgerState, c: VoidMovementCommand): void {
+  const existing = existingMovement(state, c.payload.movementId);
+  p.checkVersion(existing.version);
+  p.reverse(existing.id);
+  p.draft.movements.push(p.voided(existing));
+}
+
 function run(p: Posting, state: LedgerState, command: LedgerCommand): void {
   switch (command.type) {
     case 'wallet.postOpening':
@@ -427,6 +524,12 @@ function run(p: Posting, state: LedgerState, command: LedgerCommand): void {
       return reviseTransfer(p, state, command);
     case 'transfer.void':
       return voidTransfer(p, state, command);
+    case 'movement.record':
+      return recordMovement(p, state, command);
+    case 'movement.revise':
+      return reviseMovement(p, state, command);
+    case 'movement.void':
+      return voidMovement(p, state, command);
   }
 }
 
@@ -483,16 +586,19 @@ export function applyLedgerCommand(
     entries: draft.entries,
     transactions: draft.transactions,
     transfers: draft.transfers,
+    movements: draft.movements,
     warnings,
   };
   const transactions = new Map(state.transactions);
   for (const t of draft.transactions) transactions.set(t.id, t);
   const transfers = new Map(state.transfers);
   for (const t of draft.transfers) transfers.set(t.id, t);
+  const movements = new Map(state.movements);
+  for (const m of draft.movements) movements.set(m.id, m);
   const processed = new Map(state.processed);
   processed.set(command.idempotencyKey, { fingerprint: print, outcome });
   return {
-    state: { ...state, transactions, transfers, entries, processed },
+    state: { ...state, transactions, transfers, movements, entries, processed },
     outcome,
     replayed: false,
   };

@@ -35,7 +35,7 @@ export const INDEXEDDB_SCHEMA_V1 = {
 } as const;
 
 /** Newest schema version declared in ExpenseDb below. Raise it with every new version. */
-export const INDEXEDDB_SCHEMA_VERSION = 6;
+export const INDEXEDDB_SCHEMA_VERSION = 7;
 
 /**
  * IndexedDB schema versions, tracked separately from SQLite. Records are stored as
@@ -49,6 +49,7 @@ class ExpenseDb extends Dexie {
   declare transfers: Table<TableRecords['transfers'], string>;
   declare templates: Table<TableRecords['templates'], string>;
   declare budgets: Table<TableRecords['budgets'], string>;
+  declare movements: Table<TableRecords['movements'], string>;
   declare ledgerEntries: Table<EntryRow, number>;
   declare commands: Table<StoredCommand, string>;
   declare meta: Table<{ key: string; value: string }, string>;
@@ -122,6 +123,8 @@ class ExpenseDb extends Dexie {
     this.version(5).stores({ templates: 'id, [ownerId+id]' });
     // EP-013: same as SQLite migration 6, a new store for budgets.
     this.version(6).stores({ budgets: 'id, [ownerId+id]' });
+    // EP-035: same as SQLite migration 7, a new store for movements.
+    this.version(7).stores({ movements: 'id, [ownerId+id], [walletId+occurredAt]' });
   }
 
   table_<N extends TableName>(name: N): Table<TableRecords[N], string> {
@@ -352,7 +355,13 @@ export const indexedDbRawAccess = {
 /** Test helper: writes v1-era records into a new database at schema v1 (migration tests). */
 export async function writeIndexedDbV1Records(
   name: string,
-  records: { wallets: object[]; categories: object[]; profile?: object[]; transactions?: object[] },
+  records: {
+    wallets: object[];
+    categories: object[];
+    profile?: object[];
+    transactions?: object[];
+    entries?: object[];
+  },
 ): Promise<void> {
   const db = new Dexie(name);
   db.version(1).stores(INDEXEDDB_SCHEMA_V1);
@@ -361,5 +370,6 @@ export async function writeIndexedDbV1Records(
   await db.table('categories').bulkAdd(records.categories);
   await db.table('profile').bulkAdd(records.profile ?? []);
   await db.table('transactions').bulkAdd(records.transactions ?? []);
+  await db.table('ledgerEntries').bulkAdd((records.entries ?? []).map((e) => ({ ...e })));
   db.close();
 }

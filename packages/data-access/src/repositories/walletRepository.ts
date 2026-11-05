@@ -36,7 +36,7 @@ export interface WalletChanges {
 
 /**
  * Wallets (S06/S07, FR-001). Creating a wallet posts its OPENING entry in the same
- * transaction. Deleting is a tombstone, allowed only without transactions or transfers,
+ * transaction. Deleting is a tombstone, allowed only without transactions, transfers or movements,
  * and removes the wallet from totals; a deleted wallet can be restored (DECISIONS.md, EP-007).
  */
 export class WalletRepository {
@@ -232,7 +232,7 @@ export class WalletRepository {
   }
 
   /**
-   * Tombstones a wallet that has no transactions or transfers. Its OPENING and ADJUSTMENT
+   * Tombstones a wallet that has no transactions, transfers or movements. Its OPENING and ADJUSTMENT
    * entries stay (they are immutable) but the wallet leaves every list and total.
    */
   async delete(id: Uuid, expectedVersion: number): Promise<void> {
@@ -241,7 +241,7 @@ export class WalletRepository {
       if (await this.usedIn(tx, id)) {
         throw new StoreError(
           'VALIDATION_ERROR',
-          'this wallet has transactions or transfers; archive it instead',
+          'this wallet has transactions, transfers or movements; archive it instead',
         );
       }
       await tx.put(
@@ -288,7 +288,7 @@ export class WalletRepository {
   }
 
   /**
-   * True when transactions or transfers use the wallet (voided ones included), so it can
+   * True when transactions, transfers or movements use the wallet (voided ones included), so it can
    * only be archived, not deleted (DECISIONS.md, EP-007). Lets S07 offer the right action.
    */
   inUse(id: Uuid): Promise<boolean> {
@@ -300,7 +300,8 @@ export class WalletRepository {
       (await readAll(tx, 'transactions', this.ctx.ownerId)).some((t) => t.walletId === id) ||
       (await readAll(tx, 'transfers', this.ctx.ownerId)).some(
         (t) => t.sourceWalletId === id || t.destinationWalletId === id,
-      )
+      ) ||
+      (await readAll(tx, 'movements', this.ctx.ownerId)).some((m) => m.walletId === id)
     );
   }
 

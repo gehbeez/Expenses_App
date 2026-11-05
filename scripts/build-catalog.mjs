@@ -323,7 +323,6 @@ function trace(features) {
     features.filter((f) => refs(f).includes(`entities/${m}`)).map((f) => f.id);
   const notes = {
     'occurrence.ts': 'Date fields shared by transactions, transfers and movements',
-    'movement.ts': 'Local branch only (EP-035)',
   };
   const counts = [
     ['Backlog items', inv.backlog.length, unmapped(inv.backlog, uses)],

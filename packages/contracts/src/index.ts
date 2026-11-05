@@ -12,6 +12,7 @@ export * from './entities/occurrence.ts';
 export * from './entities/transaction.ts';
 export * from './entities/transfer.ts';
 export * from './entities/ledgerEntry.ts';
+export * from './entities/movement.ts';
 export * from './ledgerCommands.ts';
 export * from './history.ts';
 export * from './entities/template.ts';

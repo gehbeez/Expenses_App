@@ -6,7 +6,8 @@
 //   node scripts/build-catalog.mjs             rewrite generated sections and the HTML
 //   node scripts/build-catalog.mjs --check     fail if anything is stale or a reference is broken
 //   node scripts/build-catalog.mjs --pdf       also print the PDF with Google Chrome, if installed
-//   node scripts/build-catalog.mjs --fragment <file>   also write the page without html/head/body
+//   node scripts/build-catalog.mjs --fragment <file> [--ref <commit>]   also write the page
+//     without html/head/body, showing the commit it came from
 //
 // Needs Node only, with no dependencies.
 import { execFileSync } from 'node:child_process';
@@ -579,7 +580,7 @@ function page(md, features, { forPrint }) {
 function htmlParts(md, features, opts) {
   const { meta, toc, modToc, body } = page(md, features, opts);
   const content = `<div class="wrap"><nav class="rail" aria-label="Contents"><h2>Contents</h2>${toc}<h2>Modules</h2>${modToc}</nav>
-<main><header class="title"><h1>Expense Planner: Master Feature Catalog &amp; Product Requirements</h1>${meta}</header>${body}</main></div>`;
+<main><header class="title"><h1>Expense Planner: Master Feature Catalog &amp; Product Requirements</h1>${meta}${opts.ref ? `<p class="sub">Published from <code>main</code> at commit <code>${esc(opts.ref)}</code>.</p>` : ''}</header>${body}</main></div>`;
   return { content, script: opts.forPrint ? '' : `<script>${JS}</script>` };
 }
 
@@ -636,7 +637,10 @@ function main() {
   if (fragmentAt >= 0) {
     rewriteLink = bareLink;
     rewriteImage = fragmentImage;
-    const { content, script } = htmlParts(md, features, { forPrint: false });
+    const { content, script } = htmlParts(md, features, {
+      forPrint: false,
+      ref: args.includes('--ref') ? args[args.indexOf('--ref') + 1] : '',
+    });
     rewriteLink = (href) => href;
     rewriteImage = (src) => src;
     const files = {};

@@ -31,7 +31,7 @@ Date: 2026-11-05. Status: draft for product owner review. Nothing here changes t
 | D3 | **The page scrolls sideways at phone width.** | Measured at 400 px: S02 and S10 by 37 to 39 px, from D1; S04 and S13 by 8 px, because three `.segment` buttons each have a 120 px minimum. | Medium | EP-069 |
 | D4 | **Some links ignore the design tokens and the touch target.** | Measured: "See transactions" and "Add from template" use the browser default `rgb(0, 0, 238)`, with no link token, and are 20 px tall against the 48 px project target. Android shows "See transactions" as a button. | Medium | EP-069 |
 | D5 | **Credit wallets show a negative-balance warning.** | Code on web and mobile; already recorded. | Medium | EP-064, ADR-026 |
-| D6 | **Developer screen ids appear to users.** | "S10", "S03" and so on show on the More menu, on web and mobile. | Low | EP-069 |
+| D6 | **Developer references appear to users.** | Screen ids such as "S10" show on the More menu and placeholders, on web and mobile. The placeholder text names a backlog item ("EP-024"), and the language hint says "S16". | Low | EP-069 |
 
 ![S02 amounts clipped, English](screenshots/defect-web-s02-clipped-en.png)
 
@@ -49,7 +49,7 @@ Date: 2026-11-05. Status: draft for product owner review. Nothing here changes t
 | I4 | Amount preview on S04 | Plain text | In a card | Pick one |
 | I5 | Screen header action | Beside the title | Wraps below the title | Shared header layout |
 | I6 | Type switch | CSS `.segment` | Styles repeated inside the screen | One `SegmentedControl` on each platform |
-| I7 | Checkboxes | 20 px native box with label | `CheckList` rows | Make the whole row the target on web |
+| I7 | Checkboxes | 20 px native box in a 48 px clickable row | `CheckList` rows | Both meet the target; keep |
 | I8 | Move up and down | 48 by 28 px on web | Larger on mobile | Meet the target on both |
 | I10 | S02 trend | Bars with text | Text only | Bars with text on both, EP-050 |
 | I11 | Delivered screen width | Content capped at 720 px on a wide screen | Full width | Wide layouts, EP-072 |
@@ -61,15 +61,15 @@ Date: 2026-11-05. Status: draft for product owner review. Nothing here changes t
 |---|---|---|---|---|
 | G1 | **No web component layer** | 895 lines of CSS classes used directly: `.field` 60 times, `.input` 51, `.button-secondary` 52. Mobile has 14 shared components | P1 | EP-070 |
 | G2 | **Financial components are not named or shared** | Wallet cards, transaction rows and bars are written per screen and per platform; `HomeScreen` is 361 and 386 lines | P1 | EP-070, EP-050 |
-| G3 | **One breakpoint and no tablet layout** | Only 1024 px; content stops at a fixed width, leaving unused space on desktop; mobile has no tablet layout | P1 | EP-072 |
+| G3 | **One breakpoint and no tablet layout** | Only 1024 px; content stops at a fixed width, leaving unused space on desktop; mobile has no tablet layout | P1 for usable widths, R2 for the rest | EP-072, EP-074 |
 | G4 | **Generic error states with no retry** | "Something went wrong. Please try again." with no action | P1 | EP-071 |
-| G5 | **No success feedback** | Saving navigates away with no confirmation | P2 | EP-071 |
+| G5 | **No success feedback** | Saving navigates away with no confirmation | P2, optional | EP-071 |
 | G6 | **No offline or sync indicators** | None exist; the app is local-first, so this matters from EP-021 | P1 | EP-071, EP-021, EP-022 |
 | G7 | **Conflict and recovery states** | Only a version-conflict message with reload | P1 | EP-022, EP-071 |
 | G8 | **No manual theme choice** | Follows the device, as ADR-012 allows | P2 | EP-024 |
-| G9 | **No icon system** | Navigation is text only, with one "+" glyph. Categories use 16 emoji, which look different per platform; built-in categories store an icon name that is never shown | P2 | EP-073 |
+| G9 | **No icon system (R2)** | Navigation is text only, with one "+" glyph. Categories use 16 emoji, which look different per platform; built-in categories store an icon name that is never shown | P2 | EP-073 |
 | G10 | **Tokens incomplete** | No link, info, disabled, overlay, border-width, breakpoint or elevation tokens. The 10 category colours are outside the contrast tests | P1 | EP-070 |
-| G11 | **Loading is text only** | "Loading…" everywhere, which is consistent and accessible. Skeletons are optional, only if EP-037 shows waits | P3 | None |
+| G11 | **Loading is text only** | "Loading…" everywhere, which is consistent and accessible. Skeletons only if EP-037 shows waits | P3 | EP-074 |
 | G12 | **No automated layout checks** | Nothing catches D1 to D4 | P0 | EP-069 |
 | G13 | **Accessibility evidence is partial** | Web axe only. No mobile scanner, TalkBack, VoiceOver, 200% zoom or complete keyboard pass | P0 | EP-025 |
 | G14 | **Focus management** | Handled in onboarding and the filter sheet only; not checked on route changes or inline panels | P1 | EP-071, EP-025 |
@@ -87,12 +87,27 @@ Date: 2026-11-05. Status: draft for product owner review. Nothing here changes t
 - Consistent loading text and field-level validation messages on both platforms.
 - Next.js and Expo Router, with no third-party UI framework. Nothing here needs one.
 
-## Recommended order
+## Owner decision: scope before cloud sync (2026-11-05)
 
-1. **EP-069: fix D1 to D4 and D6, and add layout guards.** Small and low risk, in front of other work because financial figures are affected. No redesign.
-2. **EP-064: credit wallet display** (D5).
-3. **EP-070: tokens and components,** before EP-050, so the dashboard framework reuses them rather than adding a third pattern.
-4. **EP-072: responsive layouts,** before EP-051 adds indicators.
-5. **EP-071: UX states,** with sync states delivered by EP-021 and EP-022.
-6. **EP-025: full accessibility audit,** before release.
-7. **EP-073: icons,** R2, needing approval for any new dependency.
+EP-069 is approved as a high-priority R1 task, following EP-035. Other design work before sync is limited to essential R1 needs, with no new UI framework and no redesign. Optional polish, broad component replacement, advanced theme customization and nonessential animation wait for R2, unless a genuine defect needs them.
+
+| Item | R1 Required | R1 Optional, nonblocking | R2 Planned |
+|---|---|---|---|
+| EP-069 | D1, D2, D3, D4, D6 and layout guards | None | None |
+| EP-070 | `link` and `disabled` tokens; category colours in contrast tests; `SegmentedControl`, link and button, `Field` and `Card` on web; `AmountText` container rule; KPI card with EP-050 | `CurrencyInput`, `WalletCard`, `TransactionRow`, `CategoryPicker`, mobile picker sheet | EP-074: migrating every screen, table, bottom sheet |
+| EP-071 | Retry on screen errors; replacing `window.confirm`, which uses the browser's language; focus on errors. Offline, sync and conflict states are built inside EP-021 and EP-022 | Success feedback, several errors at once | EP-074: skeletons, broader polish |
+| EP-072 | Tablet and desktop widths stay usable, checked by EP-069's guards | Wide dashboard grid | EP-074: mobile tablet layouts |
+| EP-073 | None | None | All icons |
+
+**Dependencies:** the R1 part of EP-070 comes before EP-050. EP-051 no longer depends on EP-072. No item in EP-019 to EP-022 depends on a design item, so these cannot delay sync. EP-025 depends on them for release.
+
+**Effort, as a judgment and not a measurement,** compared with EP-014 (about 1,600 changed lines): EP-069 small; EP-070 R1 part smaller than EP-014; EP-071 R1 part small; EP-072 R1 part very small. Together they add less than one EP-014 before EP-050, and none to sync itself.
+
+## Order
+
+1. **EP-069,** right after EP-035. See the [plan](../architecture/ep-069-plan.md).
+2. **EP-064:** credit wallet display (D5).
+3. **EP-070, R1 part,** before EP-050, so the dashboard framework reuses it.
+4. **EP-071 and EP-072, R1 parts,** alongside the dashboards.
+5. **EP-025:** the full accessibility audit, before release.
+6. **EP-073 and EP-074,** in R2.

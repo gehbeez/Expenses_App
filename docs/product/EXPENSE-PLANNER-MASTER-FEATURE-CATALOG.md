@@ -1,6 +1,6 @@
 # Expense Planner — Master Feature Catalog & Product Requirements
 
-**Version 0.1, 2026-11-05. Status: draft for product owner review. It becomes the requirements baseline only after the owner approves it.**
+**Version 0.2, 2026-11-05. Status: draft for product owner review. It becomes the requirements baseline only after the owner approves it.**
 
 This Markdown file is the source of truth. The HTML and PDF versions, and the summary, matrix and traceability sections here, are generated from it by `node scripts/build-catalog.mjs --pdf`.
 
@@ -16,8 +16,8 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Implemented, merged into `main` | 34 |
 | Partially implemented | 29 |
 | of which built only on a local branch | 1 |
-| Approved but not implemented | 90 |
-| Proposed (rules await ADR acceptance) | 30 |
+| Approved but not implemented | 91 |
+| Proposed (rules await ADR acceptance) | 29 |
 | Pending decision, not implemented | 9 |
 | of which missing requirements (no rule or backlog item) | 3 |
 | R1 features | 99 |
@@ -50,7 +50,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-05:** `main` is at PR #20. EP-035 (capital movements) exists only on the local branch `ep-035-capital-movements`, not pushed, with unit tests passing and its web E2E, browser conformance, Android upgrade and Maestro checks unconfirmed. Nothing in this catalog changed application code.
+**Where the code is, as of 2026-11-05:** `main` includes PR #20. EP-035 (capital movements) exists only on the local branch `ep-035-capital-movements`, not pushed, with unit tests passing and its web E2E, browser conformance, Android upgrade and Maestro checks unconfirmed. Nothing in this catalog changed application code.
 
 ## How to Read This Catalog
 
@@ -348,13 +348,13 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 |---|---|---|---|---|---|---|---|---|---|
 | F-19.01 | 19 | Design foundations | Partial | Proposed | P1 | R1 | ADR-012, ADR-035 | EP-004, EP-070 | None |
 | F-19.02 | 19 | Themes | Partial | Accepted | P2 | R1 | ADR-012 | EP-004, EP-024 | F-19.01 |
-| F-19.03 | 19 | Core components | Partial | Proposed | P1 | R1 | ADR-035 | EP-070 | F-19.01 |
+| F-19.03 | 19 | Core components | Partial | Proposed | P1 | R1 | ADR-035 | EP-070, EP-074 | F-19.01 |
 | F-19.04 | 19 | Financial components | Partial | Proposed | P1 | R1 | ADR-035, ADR-024 | EP-070, EP-050, EP-052, EP-018 | F-19.03 |
-| F-19.05 | 19 | Responsive layouts for mobile, tablet and desktop | Partial | Proposed | P1 | R1 | ADR-035, ADR-024 | EP-072 | F-19.01 |
+| F-19.05 | 19 | Responsive layouts for mobile, tablet and desktop | Partial | Proposed | P1 | R1 | ADR-035, ADR-024 | EP-072, EP-074 | F-19.01 |
 | F-19.06 | 19 | Accessibility target | Partial | Proposed | P0 | R1 | ADR-012, ADR-035 | EP-004, EP-025 | None |
 | F-19.07 | 19 | Localization of the interface | Partial | Accepted | P0 | R1 | ADR-011, ADR-013 | EP-004, EP-069 | F-16.20 |
-| F-19.08 | 19 | UX states | Partial | Proposed | P1 | R1 | ADR-035, ADR-007 | EP-071, EP-021, EP-022 | F-19.03 |
-| F-19.09 | 19 | Web UI defect fixes and layout guards | Planned | Proposed | P0 | R1 | ADR-035 | EP-069 | None |
+| F-19.08 | 19 | UX states | Partial | Proposed | P1 | R1 | ADR-035, ADR-007 | EP-071, EP-021, EP-022, EP-074 | F-19.03 |
+| F-19.09 | 19 | Web UI defect fixes and layout guards | Planned | Accepted | P0 | R1 | ADR-035 | EP-069 | None |
 | F-19.10 | 19 | Iconography | Partial | Pending Decision | P2 | R2 | ADR-035, ADR-012 | EP-073 | F-19.01 |
 | F-19.11 | 19 | Navigation architecture | Partial | Proposed | P1 | R1 | ADR-024, ADR-035 | EP-004, EP-050 | F-17.08 |
 | F-19.12 | 19 | Customization | Planned | Pending Decision | P2 | R1 | ADR-024 | EP-053, EP-024 | F-15.16, F-19.02 |
@@ -372,7 +372,7 @@ Releases follow the repository's approved releases. The status bars count the fe
 - **Next:** UI defect fixes (EP-069), credit wallet display (EP-064), capital movements (EP-035), metadata and record links (EP-036), refunds (EP-063), performance baseline (EP-037)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051; EP-053 if confirmed
-- **Design system:** EP-070, EP-071, EP-072
+- **Design system, R1 parts only:** EP-070, EP-071, EP-072
 - **Local features:** rate table (EP-030), settings (EP-024), export (EP-027), backup (EP-028), web PWA (EP-031)
 - **Cloud:** EP-019 to EP-022, admin (EP-023)
 - **Release:** cross-platform suite (EP-025), readiness (EP-026)
@@ -388,7 +388,8 @@ Releases follow the repository's approved releases. The status bars count the fe
 - **AI:** EP-046, EP-047, EP-068
 - **Reminders:** EP-033
 - **Dashboards:** EP-054 to EP-062
-- **Convenience:** EP-029, EP-065, EP-066, EP-067, icons (EP-073)
+- **Convenience:** EP-029, EP-065, EP-066, EP-067
+- **Design system completion:** icons (EP-073), EP-074
 
 ### Future — Intelligent Financial Management
 
@@ -413,17 +414,17 @@ Each step needs its own approved plan. Steps keep their stated dependencies.
 
 1. Documentation PR, then the owner approves this catalog.
 2. Rerun the EP-035 checks, then its PR.
-3. EP-069, web UI defects, then EP-064, credit wallet display.
+3. EP-069, web UI defects, approved to follow EP-035 ([plan](../architecture/ep-069-plan.md)), then EP-064, credit wallet display.
 4. EP-036, metadata and links, after the plan's 3 questions.
 5. EP-063, refunds, after its plan.
 6. EP-037, so benchmarks include refunds.
 7. EP-018, then EP-032, recurring.
-8. EP-049, then EP-070, then EP-050 and EP-052, then EP-072, then EP-051, then EP-071; evaluate EP-053.
+8. EP-049, then the R1 part of EP-070, then EP-050 and EP-052, then EP-051; evaluate EP-053. The R1 parts of EP-071 and EP-072 run alongside.
 9. EP-030, EP-024, EP-027, EP-028, EP-031.
 10. EP-019 to EP-022, then EP-023.
 11. EP-025, then EP-026. Testing on iOS needs a Mac before this step.
 
-The design items add work before sync. EP-069 is small. EP-070 and EP-072 are the larger additions, and you may prefer to limit them to what the R1 dashboards need.
+The owner limited design work before sync to essential R1 needs (see Design System and UI/UX). No sync item depends on a design item: EP-019 to EP-022 can proceed if design work runs late.
 
 ## Feature Catalog
 
@@ -1434,7 +1435,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Description:** Optional non-sensitive details on a bank wallet.
 - **Covers:** Bank account information; Bank account details; Multiple bank accounts
 - **Business Value:** Users can tell accounts apart without storing anything dangerous.
-- **User Scenario:** "Al Rajhi, current, ending 4821".
+- **User Scenario:** "Main bank, current, ending 0000".
 - **Functional Requirements:** Bank name, account nickname, type and last four digits, on S07.
 - **Business Rules:** A full account number or IBAN is never stored, and forms reject one. Multiple bank accounts already work as wallets.
 - **Financial Impact:** None.
@@ -2412,7 +2413,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Description:** Businesses you buy from, separate from contacts, with notes.
 - **Covers:** Merchant records; Merchant notes; Merchant notes and comparisons; Payee / Merchant on templates
 - **Business Value:** Spending is tied to the shop, and notes are kept with it.
-- **User Scenario:** "Panda" with the note "better prices on Tuesdays".
+- **User Scenario:** "Corner Market" with the note "better prices on Tuesdays".
 - **Functional Requirements:** Merchant table and links.
 - **Business Rules:** A merchant is a business, distinct from a contact. Notes are metadata.
 - **Financial Impact:** None.
@@ -2454,7 +2455,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Description:** A merchant's transactions and totals.
 - **Covers:** Merchant transaction history; Merchant spending history; Merchant spending analytics
 - **Business Value:** See how much goes where.
-- **User Scenario:** "Spent 2,400 at Panda this year."
+- **User Scenario:** "Spent 2,400 at Corner Market this year."
 - **Functional Requirements:** A `merchantIds` filter, and S26.
 - **Business Rules:** Per currency. Rows can overlap.
 - **Financial Impact:** None.
@@ -2647,7 +2648,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Description:** Pull merchant and product names out of a receipt.
 - **Covers:** Merchant extraction; Product extraction
 - **Business Value:** Feeds merchant and price history with little effort.
-- **User Scenario:** A scan proposes "Panda", and lines of milk and bread.
+- **User Scenario:** A scan proposes "Corner Market", and lines of milk and bread.
 - **Functional Requirements:** Proposed lines are reviewed before saving.
 - **Business Rules:** Nothing saves without confirmation.
 - **Financial Impact:** None.
@@ -2668,7 +2669,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Description:** Preselect a likely category that the user can change.
 - **Covers:** Suggested categories; AI category suggestions
 - **Business Value:** Faster entry.
-- **User Scenario:** "Starbucks" suggests Food › Coffee.
+- **User Scenario:** "Coffee shop" suggests Food › Coffee.
 - **Functional Requirements:** Proposed: on-device rules tried first.
 - **Business Rules:** Always changeable. Never posts by itself.
 - **Financial Impact:** None.
@@ -2775,7 +2776,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Description:** Products the user has bought.
 - **Covers:** Product catalog
 - **Business Value:** Makes price history possible.
-- **User Scenario:** "Milk 1 L, Almarai" is created from a receipt line.
+- **User Scenario:** "Milk 1 L" is created from a receipt line.
 - **Functional Requirements:** Proposed: name, optional brand, default unit.
 - **Business Rules:** Purchases come from receipt lines.
 - **Financial Impact:** None.
@@ -2817,7 +2818,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Description:** Compare one product's price across merchants.
 - **Covers:** Merchant price comparison; Price comparison by merchant
 - **Business Value:** Know where to buy.
-- **User Scenario:** Milk at 6.50 in Panda and 6.20 in Danube.
+- **User Scenario:** Milk at 6.50 at Corner Market and 6.20 at City Market.
 - **Functional Requirements:** A comparison table in S26.
 - **Business Rules:** Per currency and unit, with no inferred conversion.
 - **Financial Impact:** None.
@@ -4089,7 +4090,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Themes; Light mode; Dark mode; System preference; Dark mode support; Theme selection
 - **Business Value:** Comfortable use in any light.
 - **User Scenario:** A user chooses Dark in Settings, whatever the phone is set to.
-- **Functional Requirements:** Light, dark and following the device exist on both platforms. A manual choice is proposed in S16 (ADR-012 allows it).
+- **Functional Requirements:** Light, dark and following the device exist on both platforms. A manual choice is optional for R1, in S16 (ADR-012 allows it).
 - **Business Rules:** Web uses a media query and mobile `useColorScheme`. A dark web axe scan had 0 violations on 13 routes on 2026-11-05.
 - **Financial Impact:** None.
 - **Dependencies:** F-19.01
@@ -4118,7 +4119,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Approval Status:** Proposed
 - **Priority:** P1
 - **Release:** R1
-- **Related References:** ADRs: ADR-035. Backlog: EP-070. Other: `apps/mobile/src/components/Button.tsx`; `apps/web/app/globals.css`; `docs/design/DESIGN-SYSTEM.md`
+- **Related References:** ADRs: ADR-035. Backlog: EP-070, EP-074. Other: `apps/mobile/src/components/Button.tsx`; `apps/web/app/globals.css`; `docs/design/DESIGN-SYSTEM.md`
 - **Acceptance Criteria:** Each component has a written contract and an implementation on both platforms, and existing screen tests pass unchanged.
 - **Open Questions:** None beyond ADR-035's acceptance.
 
@@ -4160,9 +4161,9 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Approval Status:** Proposed
 - **Priority:** P1
 - **Release:** R1
-- **Related References:** ADRs: ADR-035, ADR-024. Backlog: EP-072. Other: S02; `apps/web/app/globals.css`
+- **Related References:** ADRs: ADR-035, ADR-024. Backlog: EP-072, EP-074. Other: S02; `apps/web/app/globals.css`
 - **Acceptance Criteria:** No sideways page scroll at 400, 800 and 1280 px in either language, by an automated check.
-- **Open Questions:** Should mobile tablets get their own layout in R1?
+- **Open Questions:** None. Mobile tablet layouts are R2 (EP-074).
 
 #### F-19.06 Accessibility target
 
@@ -4223,7 +4224,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Approval Status:** Proposed
 - **Priority:** P1
 - **Release:** R1
-- **Related References:** ADRs: ADR-035, ADR-007. Backlog: EP-071, EP-021, EP-022. Other: `docs/design/UI-UX-GUIDELINES.md`
+- **Related References:** ADRs: ADR-035, ADR-007. Backlog: EP-071, EP-021, EP-022, EP-074. Other: `docs/design/UI-UX-GUIDELINES.md`
 - **Acceptance Criteria:** Every screen specifies each state that applies, and each state is tested.
 - **Open Questions:** None beyond ADR-035's acceptance.
 
@@ -4236,17 +4237,17 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Visual inconsistencies; Visual and accessibility gaps
 - **Business Value:** A financial figure that cannot be read is a real defect in a finance app.
 - **User Scenario:** Total income shows in full inside its tile at any width.
-- **Functional Requirements:** D1: S02 and S10 amounts overflow tiles by up to 62 px. D2: the selected option is invisible on S01, S04, S11 and S13. D3: sideways scroll at 400 px on S02, S04, S10 and S13. D4: links use the browser's blue and are 20 px tall. D6: screen ids appear on More.
-- **Business Rules:** Fixes only, with no redesign. Automated guards in both languages. Measured on 2026-11-05 in Chromium.
+- **Functional Requirements:** D1: S02 and S10 amounts overflow tiles by up to 62 px. D2: the selected option is invisible on S01, S04, S11 and S13. D3: sideways scroll at 400 px on S02, S04, S10 and S13. D4: links use the browser's blue and are 20 px tall. D6: screen ids and backlog ids appear on More and placeholders.
+- **Business Rules:** Fixes only, with no redesign and no ledger or schema change. Automated guards in both languages. Measured on 2026-11-05 in Chromium.
 - **Financial Impact:** None on stored values. Figures become readable.
 - **Dependencies:** None
 - **Implementation Status:** Planned
-- **Approval Status:** Proposed
+- **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
-- **Related References:** ADRs: ADR-035. Backlog: EP-069. Other: S02, S04, S10, S11, S13; `docs/design/UI-UX-GAP-ANALYSIS.md`; `docs/design/screenshots/defect-web-s02-clipped-en.png`
-- **Acceptance Criteria:** No amount exceeds its container and no page scrolls sideways at 400, 800 and 1280 px in either language. A selected option is visibly different.
-- **Open Questions:** Approve EP-069 ahead of EP-036?
+- **Related References:** ADRs: ADR-035. Backlog: EP-069. Other: S02, S04, S10, S11, S13; `docs/architecture/ep-069-plan.md`; `docs/design/UI-UX-GAP-ANALYSIS.md`; `docs/design/screenshots/defect-web-s02-clipped-en.png`
+- **Acceptance Criteria:** No amount exceeds its container and no page scrolls sideways at 320, 375, 400, 800, 1024 and 1280 px in either language. A selected option is visibly different.
+- **Open Questions:** Approved to follow EP-035. The implementation plan awaits approval.
 
 #### F-19.10 Iconography
 
@@ -4382,7 +4383,7 @@ From [tokens.ts](../../packages/ui/src/tokens.ts). Text pairs are checked by a u
 | Button | CSS class | `Button` | Component on both |
 | Text input | CSS class | `Field` | Component on both |
 | Dropdown or picker | Native select | `ChoiceList`, `CurrencyPicker` | Native on web, sheet on mobile |
-| Check list | Native | `CheckList` | Whole row as target |
+| Check list | Native, full-height row | `CheckList` | Keep |
 | Segmented control | CSS (defect D2) | Styles per screen | Component on both |
 | Date and time | Native | `DateField`, `DateTimeField` | Keep native |
 | Card | CSS class | `Card` | Component on both |
@@ -4440,7 +4441,7 @@ Full list in the [Gap Analysis](../design/UI-UX-GAP-ANALYSIS.md).
 | D3 | Page scrolls sideways at 400 px on S02, S04, S10 and S13 | Medium | EP-069 |
 | D4 | Links ignore tokens and are 20 px tall | Medium | EP-069 |
 | D5 | Credit wallets show a negative-balance warning | Medium | EP-064 |
-| D6 | Developer screen ids appear on More | Low | EP-069 |
+| D6 | Developer screen ids and backlog ids appear on More and placeholders | Low | EP-069 |
 | I1 | S04 on mobile is very long, because lists are fully expanded | Medium | EP-070 |
 | I2 | Three confirmation patterns | Medium | EP-071 |
 | I10 | The S02 trend has bars on web and text only on mobile | Low | EP-050 |
@@ -4451,18 +4452,21 @@ Full list in the [Gap Analysis](../design/UI-UX-GAP-ANALYSIS.md).
 
 ### Proposed improvements
 
-These are proposals. Nothing here is built.
+These are proposals, and nothing here is built, except that the owner approved EP-069 as a high-priority R1 task on 2026-11-05. The owner limited other design work before sync to essential R1 needs, with no new UI framework and no redesign. The [EP-069 plan](../architecture/ep-069-plan.md) has the fixes and the test plan.
 
-| Backlog | Improvement | Priority | Depends on |
+| Item | R1 Required | R1 Optional, nonblocking | R2 Planned |
 |---|---|---|---|
-| EP-069 | Fix D1 to D4 and D6, and add automated layout guards | P0, R1 | None |
-| EP-064 | Credit wallet display | P0, R1 | ADR-026 |
-| EP-070 | Complete tokens; core and financial components on both platforms, with no redesign | P1, R1 | EP-069, ADR-035 |
-| EP-071 | UX states: Retry, success feedback, one dialog pattern, focus, banner | P1, R1 | EP-070 |
-| EP-072 | Responsive layouts for phone, tablet and desktop | P1, R1 | EP-070 |
-| EP-073 | One icon set | P2, R2 | EP-070, dependency approval |
-| EP-024 | Adds manual theme choice | P0, R1 | Existing |
-| EP-025 | Adds the WCAG 2.2 AA audit | P0, R1 | Existing |
+| EP-069 | D1, D2, D3, D4, D6 and layout guards | None | None |
+| EP-070 | `link` and `disabled` tokens; category colours in contrast tests; `SegmentedControl`, link and button, `Field` and `Card` on web; `AmountText` container rule; KPI card with EP-050 | `CurrencyInput`, `WalletCard`, `TransactionRow`, `CategoryPicker`, mobile picker sheet | EP-074: migrating every screen, table, bottom sheet |
+| EP-071 | Retry on screen errors; replacing `window.confirm`, which uses the browser's language; focus on errors. Offline, sync and conflict states are built inside EP-021 and EP-022 | Success feedback, several errors at once | EP-074: skeletons, broader polish |
+| EP-072 | Tablet and desktop widths stay usable, which EP-069's guards check | Wide dashboard grid | EP-074: mobile tablet layouts |
+| EP-073 | None | None | All icons |
+| EP-024 | None | Manual theme choice | Further theme options |
+| EP-025 | WCAG 2.2 AA audit, before release | None | None |
+
+**Dependencies:** EP-069 follows EP-035. The R1 part of EP-070 comes before EP-050, because the dashboard framework reuses it. EP-051 no longer depends on EP-072. **No item in EP-019 to EP-022 depends on a design item,** so these cannot delay sync. EP-025 does depend on them, because they matter for release.
+
+**Effort (judgment, not measurement; compared with EP-014, about 1,600 changed lines):** EP-069 small. EP-070 R1 part smaller than EP-014. EP-071 R1 part small. EP-072 R1 part very small. Together they add less than one EP-014 to the work before EP-050, and none of it to sync itself.
 
 ### Actual screenshots of implemented screens
 
@@ -4498,7 +4502,7 @@ These are proposals. Nothing here is built.
 
 ![S02 dashboard](../ep-012/android-dashboard.png)
 ![S02 checklist](../ep-012/android-checklist.png)
-![S02 in Arabic](../ep-004/android-ar-home.png)
+![S01 in Arabic](../ep-008/android-ar-step1.png)
 ![S03 history](../ep-011/android-history.png)
 ![S03 no results](../ep-011/android-no-results.png)
 ![S04 from a template](../ep-015/android-from-template.png)
@@ -4547,12 +4551,11 @@ These are proposals. Nothing here is built.
 | OD-31 | How will iOS be tested? | F-16.21 | Needs a Mac; release blocker |
 | OD-32 | Offer a final export before reset? | F-17.12 | Yes |
 | OD-33 | Supply the Technical Specification v1.1? | Reference only | Optional; see the gap report |
-| OD-34 | Accept ADR-035, design system architecture | Module 19 | Accept |
-| OD-35 | EP-069 ahead of other work, and the wider design items before sync | R1 order | EP-069 now; limit EP-070 and EP-072 to R1 needs |
+| OD-34 | Accept ADR-035; the direction is approved in principle | Module 19 | Accept once its text is reviewed |
+| OD-35 | Approve the EP-069 implementation plan | F-19.09 | Review `docs/architecture/ep-069-plan.md` |
 | OD-36 | Icon set, and whether it needs a new dependency | F-19.10 | Decide when planning EP-073 |
 | OD-37 | How to group the growing More menu | F-19.11 | Decide in the EP-050 plan |
 | OD-38 | A mobile accessibility linter (new dependency) | F-19.06 | Decide when planning EP-025 |
-| OD-39 | Tablet layout on mobile in R1 | F-19.05 | Decide when planning EP-072 |
 
 ## Requirements Gap Report
 
@@ -4675,7 +4678,7 @@ Generated from the repository each time the catalog is built.
 
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
-| Backlog items | 74 | None |
+| Backlog items | 75 | None |
 | ADRs | 35 | None |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
@@ -4760,6 +4763,7 @@ Generated from the repository each time the catalog is built.
 | EP-071 | F-19.08 |
 | EP-072 | F-17.11, F-19.05 |
 | EP-073 | F-19.10 |
+| EP-074 | F-19.03, F-19.05, F-19.08 |
 
 ### ADRs to features
 

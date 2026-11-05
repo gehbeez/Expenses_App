@@ -157,8 +157,13 @@ Sections 1 to 18 were verified against the code. The full record is the Master F
 
 ## Design system and UI audit (product owner request, 2026-11-05)
 The owner asked for a Design System and UI/UX module and four documents (docs/design/). No application code changes, and no redesign. ADR-035 is proposed: tokens stay in `packages/ui`; one component contract, built natively on each platform; no new UI framework; automated layout guards; no accessibility compliance claimed without an audit.
-- The audit found web defects, measured in Chromium: amounts overflow tiles on S02 and S10, the selected option is invisible on S01, S04, S11 and S13, pages scroll sideways at 400 px, some links ignore tokens, and screen ids show on More. Backlog: EP-069 to EP-073. **Proposed, for approval:** EP-069 first in the order below, as it affects financial figures; EP-070 before EP-050; EP-072 before EP-051.
-- Proposed R1 order: EP-035; EP-069; EP-064; EP-036; EP-063; EP-037; EP-018; EP-032; EP-049; EP-070; EP-050 and EP-052; EP-072; EP-051; EP-071; evaluate EP-053; EP-030, EP-024, EP-027, EP-028, EP-031; EP-019 to EP-022; EP-023; EP-025; EP-026.
+- The audit found web defects, measured in Chromium: amounts overflow tiles on S02 and S10, the selected option is invisible on S01, S04, S11 and S13, pages scroll sideways at 400 px, some links ignore tokens, and developer ids show on More and placeholders.
+- **EP-069 is approved as a high-priority R1 task,** immediately after EP-035, subject to EP-035's verification and merge and any critical financial correctness dependency. It covers D1, D2, D3, D4 and D6, in its own PR, with before and after screenshots, regression tests and a defect-to-test mapping. It stays separate from financial-domain changes. Passing axe is not proof of accessibility.
+- **Work before sync is limited to essential R1 needs** (EP-070 to EP-072, with the rest in EP-074, R2). No new UI framework, no wholesale redesign. No sync item depends on a design item. The classification is in docs/design/UI-UX-GAP-ANALYSIS.md.
+- **ADR-035 is approved in principle** and stays Proposed until the owner accepts its text.
+- **PR #21 merging does not approve the catalog as the requirements baseline,** which is a separate decision. The private review page stays private, and shows its version and commit.
+- **Future application-code PRs merge only with the owner's approval.**
+- R1 order: EP-035; EP-069; EP-064; EP-036; EP-063; EP-037; EP-018; EP-032; EP-049; EP-070 R1 part; EP-050 and EP-052; EP-051; evaluate EP-053; EP-030, EP-024, EP-027, EP-028, EP-031; EP-019 to EP-022; EP-023; EP-025; EP-026. The R1 parts of EP-071 and EP-072 run alongside, and do not hold up sync.
 
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.

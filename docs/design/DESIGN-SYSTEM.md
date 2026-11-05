@@ -7,7 +7,7 @@ Each item is marked:
 - **Partial:** part of it exists.
 - **Proposed:** not built, for approval.
 
-This document changes no screen. The current look stays; the proposal adds to it. See the [gap analysis](UI-UX-GAP-ANALYSIS.md) for defects.
+This document changes no screen. The current look stays; the proposal adds to it. The owner limited work before cloud sync to essential R1 needs; the [gap analysis](UI-UX-GAP-ANALYSIS.md) classifies each deliverable as R1 Required, R1 Optional or R2. See the [gap analysis](UI-UX-GAP-ANALYSIS.md) for defects.
 
 ## Principles
 
@@ -38,7 +38,7 @@ Source: [tokens.ts](../../packages/ui/src/tokens.ts). Text pairs are checked by 
 | `warning` | #875200 | #F2BA4E | Warnings |
 | `focus` | #1D4ED8 | #8DB6FF | Focus ring |
 
-**Proposed additions:** `link`, `info`, `danger` (so errors stop borrowing `expense`), `disabled`, `overlay`, and the category palette added to the contrast tests.
+**Proposed additions:** in R1, `link` and `disabled`, and the category palette added to the contrast tests. In R2, `info`, `danger` (so errors stop borrowing `expense`) and `overlay`.
 
 ### Typography: Exists
 
@@ -82,7 +82,7 @@ Navigation is text with one "+" glyph. Categories use 16 emoji with spoken names
 | Button | CSS classes | `Button` | **Partial.** Primary, secondary, danger, link; web component |
 | Text input | CSS class | `Field` | **Partial.** `Field` on both, with label, hint and error |
 | Dropdown or picker | Native `<select>` | `ChoiceList`, `CurrencyPicker` | **Partial.** `Select`: native on web, sheet on mobile |
-| Checkbox and list | Native, `.check` | `CheckList` | **Partial.** Whole row as the target |
+| Checkbox and list | Native, `.check`, with a full-height row | `CheckList` | **Exists.** Keep |
 | Segmented control | `.segment` (defect D2) | Styles per screen | **Partial.** `SegmentedControl` on both |
 | Date and time | Native input | `DateField`, `DateTimeField` | **Exists.** Native on both |
 | Card | CSS class | `Card` | **Partial.** `Card` on both |

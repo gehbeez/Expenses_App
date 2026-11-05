@@ -154,7 +154,7 @@ Date: 2026-11-05. Status: draft for product owner review. S01 to S20 come from t
 - **Data:** name, limit, currency, categories.
 - **Rules:** at least one category; a category is directly in one active budget; overlaps warn.
 - **States:** loading, not found, field errors.
-- **Web and mobile:** the web checkbox is 20 px, with the row not a full target.
+- **Web and mobile:** web uses native checkboxes in full-height rows, mobile uses `CheckList`.
 - **Arabic and English:** yes.
 
 ### S10
@@ -297,7 +297,7 @@ These are **actual screenshots of implemented screens**, not proposed designs. W
 
 | Screen | Web | Android |
 |---|---|---|
-| S02 | [Checklist](screenshots/web-s02-checklist.png), [tablet](screenshots/web-tablet-s02.png), [dark phone](screenshots/webphone-dark-s02.png) | [Dashboard](../ep-012/android-dashboard.png), [checklist](../ep-012/android-checklist.png), [Arabic](../ep-004/android-ar-home.png) |
+| S02 | [Checklist](screenshots/web-s02-checklist.png), [tablet](screenshots/web-tablet-s02.png), [dark phone](screenshots/webphone-dark-s02.png) | [Dashboard](../ep-012/android-dashboard.png), [checklist](../ep-012/android-checklist.png) |
 | S03 | [History](screenshots/web-s03-history.png) | [History](../ep-011/android-history.png), [empty](../ep-011/android-empty.png), [no results](../ep-011/android-no-results.png), [voided](../ep-011/android-voided.png) |
 | S04 | [Phone](screenshots/webphone-s04-editor.png), [Arabic](screenshots/webphone-ar-s04.png) | [From a template](../ep-015/android-from-template.png) |
 | S05 | [Phone](screenshots/webphone-s05-detail.png) | [Detail](../ep-010/android-at01-detail.png) |

@@ -13,3 +13,6 @@ out
 apps/mobile/android
 apps/mobile/ios
 next-env.d.ts
+
+# Generated from the catalog Markdown.
+docs/product/*.html

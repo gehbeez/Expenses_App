@@ -10,7 +10,7 @@ Date: 2026-11-05. Status: **for product owner review. Nothing here is implemente
 
 | Module | File | Change |
 |---|---|---|
-| contracts | `entities/recordLink.ts` (new) | `RecordLinkSchema`: source type and id, target type and id, link type, optional share in basis points |
+| contracts | `entities/recordLink.ts` (new) | `RecordLinkSchema`: source type and id, target type and id, link type, and an optional share as `shareBp` or `shareMinor`, never both (ADR-028) |
 | contracts | `entities/transaction.ts` | Optional `origin`: `manual`, `template`, `recurring`, `import`, `receipt`, `voice` or `chat` |
 | contracts | `ledgerCommands.ts` | `transaction.annotate` (category, note, priority) and `transfer.annotate` (note) |
 | contracts | `compatibility.ts` | `record_links: 1`; `DATA_FORMAT` stays 1 |
@@ -102,6 +102,18 @@ cd apps/mobile && pnpm run android:release                                # JS o
 ```
 
 No new dependency, no network beyond CI, and no cloud change.
+
+## Data-model decisions (product owner, 2026-11-05)
+
+The owner approved both share types in the EP-036 data structure; family screens stay in R2 (EP-040).
+
+- **Fields.** A link holds `shareBp` (basis points) or `shareMinor` (minor units), or neither. A link with both is rejected by the schema.
+- **A pure domain check,** `shareSetStatus(links, attributedMinor)`, returns `ok`, `unbalanced` or `mixed`: percentage shares must total exactly 10000, amount shares must sum exactly to the attributed amount, and one set uses one type. EP-036 ships the function and its tests, with no screens.
+- **No financial effect.** Links and shares never touch a transaction and create no ledger entries.
+- **When a transaction amount changes,** the edit succeeds. Percentage amounts are recalculated when read, and amount shares report `unbalanced` ("needs review") and are never rescaled. This follows ADR-028, still proposed; EP-040 builds the review screen.
+- **`people`** is not created here. A link's target type `person` is only a known string, and EP-016 adds the table.
+
+Added tests: a link with both share fields is rejected; `shareSetStatus` over percentage, amount, mixed and rounding cases.
 
 ## Questions for the product owner
 

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Docs: Master Feature Catalog draft (docs/product/), ADR-025 to ADR-027 accepted, ADR-028 to ADR-034 proposed, EP-063 to EP-068 added, backlog dependencies and R1 order updated. No application code or schema change.
 - Fix: wallet actions on S07 wait for a refresh on web and mobile, so tapping Archive just after a reorder no longer fails with a conflict. An open form saves against the version it was opened with, so a newer change is reported instead of overwritten, and Reload closes it. Version checks are unchanged. No migration.
 - EP-034 Done: PR #18 merged.
 - Decisions: ADR-019 to ADR-024 accepted (DECISIONS.md, 2026-11-05), with definitions of available cash (including when `other` wallets count), total wallet holdings and net worth, and the rules for movements in the export reminder and wallet history. Adds the dashboard architecture, the ADR review, a screen inventory with S21 onward reserved, the EP-035 plan and EP-049 to EP-062 (R1 foundation separate from future dashboards). EP-021 now depends on EP-049. Documentation only: no application code or stored data changed.

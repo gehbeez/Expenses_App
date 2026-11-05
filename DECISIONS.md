@@ -141,9 +141,22 @@ ADR-019 to ADR-024 hold these decisions and were accepted by the owner on 2026-1
 - S07 history (EP-035): movements show descriptive labels in English and Arabic, such as Asset purchase, Asset sale, Loan received, Loan repayment, Investment purchase and Investment sale, with no link until their modules exist.
 - Order: PR #19; wallet refresh race fix in its own PR; EP-035; EP-036 plan; EP-037; dashboard foundation; sync. Implementation PRs are merged only with explicit owner approval.
 
+## Feature verification decisions (product owner, 2026-11-05)
+Sections 1 to 18 were verified against the code. The full record is the Master Feature Catalog (docs/product/), a draft until the owner approves it as the requirements baseline.
+- **Refunds (ADR-025, EP-063, P0, R1).** Linked, unlinked and transfer-fee refunds; never income. Net expenses may be negative: gross, refunds and net are shown apart, displayed budget utilization stops at 0%, and amounts are not altered. An unlinked refund needs wallet, category, amount and date, and can be linked later without posting. A transfer cannot be voided while active fee refunds exist, except through a confirmed atomic reversal. Not to be implemented until its plan is approved.
+- **Credit wallets (ADR-026, EP-064).** A negative credit wallet shows "Amount owed", not a warning. `isRestricted` and `isInvestment` join `includeInAvailableCash` as optional wallet fields.
+- **Recurring before sync (ADR-027).** EP-018 comes before EP-019, and recurring rules, versions and occurrences are in the first cloud schema. Generated postings derive their idempotency key and ledger entry ids from the occurrence id. A rule may hold a `sourceTemplateId` but copies its defaults.
+- **People and shares (ADR-028, proposed).** One `people` entity with contextual roles. `record_links` holds percentage or fixed-amount shares from EP-036, with family screens in R2.
+- **AI insights (ADR-034, proposed).** Factual summaries only: no personalized investment advice, and AI never posts by itself.
+- **Scope added to R2,** in existing items where possible: asset income, profitability, photos, named co-owners and damage; early repayment, schedule adjustments, debt reminders and overdue notices; gold karat, weight and performance history; bank metadata, card terms and limits (non-sensitive metadata only); member budgets and amount shares; event participants and history; merchant notes; duplicate receipt warnings; AI category suggestions; price trends, lowest prices and unit normalization.
+- **Older requests:** Excel export (EP-066), automatic backup to the user's own Google Drive or iCloud (EP-067) and pause until a date (EP-033) are approved for R2. Small-business or project workspaces (from the 2026-10-25 SRS) stay Proposed, pending decision, Future, with no backlog item.
+- **R1 order:** EP-035; EP-064; EP-036; EP-063; EP-037; EP-018; EP-032; EP-049; EP-050 and EP-052; EP-051; evaluate EP-053; EP-030, EP-024, EP-027, EP-028, EP-031; EP-019 to EP-022; EP-023; EP-025; EP-026. Items keep their stated dependencies.
+- **Releases.** The repository's approved releases stand, and AI and product features stay R2 (P2), not Future. Differences from the owner's suggested grouping are flagged in the catalog.
+- **Technical Specification v1.1** is not in the repository, its history, or the project folder. ADR-001 to ADR-009 cite it as their source but state their decisions in full, and later documents supersede it, so it is recorded as a missing reference and blocks nothing. It is not to be reconstructed. The owner may supply it.
+- **Shareable catalog:** Markdown, HTML and PDF in the PR, plus a private claude.ai page. GitHub Pages is not used.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
-- Refund workflow UI details, write-off reporting flag, Hijri date display.
-- Whether contacts and family members share one `people` entity (proposed in the assessment; decide when planning EP-016).
+- Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)
 - Whether gains and losses on assets and holdings ever count as income or expense (ADR-023: shown only; decide when planning EP-042 and EP-043).
 - AI provider, on-device or server processing, and paid-service approval, before EP-046 and EP-047.

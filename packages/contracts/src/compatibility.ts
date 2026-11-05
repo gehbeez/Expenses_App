@@ -1,0 +1,32 @@
+// Forward compatibility of stored data (ADR-018).
+
+/**
+ * Format of this app's stored data. Raised only for changes older apps cannot handle safely.
+ * The sync server (EP-021) publishes the minimum format it accepts.
+ */
+export const DATA_FORMAT = 1;
+
+/**
+ * Highest `schemaVersion` this app can change, per stored table. A record above it was
+ * written by a newer app: it can be read but not changed. Raise a table's version for a
+ * restricting change (ADR-018), and never for a new optional field.
+ */
+export const KNOWN_SCHEMA_VERSIONS = {
+  profile: 2,
+  wallets: 2,
+  categories: 2,
+  transactions: 2,
+  transfers: 1,
+  templates: 1,
+  budgets: 1,
+} as const;
+
+export type SyncCompatibility = 'ok' | 'upgradeRequired';
+
+/** Below the server's minimum, sync pauses with an update message; local use keeps working. */
+export function syncCompatibility(
+  serverMinFormat: number,
+  clientFormat: number = DATA_FORMAT,
+): SyncCompatibility {
+  return clientFormat >= serverMinFormat ? 'ok' : 'upgradeRequired';
+}

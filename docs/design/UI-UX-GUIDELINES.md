@@ -1,6 +1,6 @@
 # UI and UX Guidelines
 
-Date: 2026-11-05. Status: draft for product owner review. These are the rules for new and changed screens. **Exists** means current code follows it; **Target** means it does not fully yet.
+Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). These are the rules for new and changed screens. **Exists** means current code follows it; **Target** means it does not fully yet.
 
 ## Accessibility
 

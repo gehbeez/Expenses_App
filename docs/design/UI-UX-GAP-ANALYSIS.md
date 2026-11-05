@@ -1,6 +1,6 @@
 # UI and UX Gap Analysis
 
-Date: 2026-11-05. Status: draft for product owner review. Nothing here changes the app.
+Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). Nothing here changes the app.
 
 **Summary:** a real foundation exists. Colours, spacing and type come from one set of tokens on web and mobile. It is not yet a complete design system, because web has no component layer and web and mobile differ in several patterns. The audit found 4 user-facing defects on web that automated accessibility scans did not catch. The most serious clips financial amounts on the dashboard.
 
@@ -105,8 +105,8 @@ EP-069 is approved as a high-priority R1 task, following EP-035. Other design wo
 
 ## Order
 
-1. **EP-069,** right after EP-035. See the [plan](../architecture/ep-069-plan.md).
-2. **EP-064:** credit wallet display (D5).
+1. **EP-069,** right after EP-035. See the [plan](../architecture/ep-069-plan.md), approved 2026-11-05.
+2. **EP-064,** credit wallet display (D5), after EP-036 and EP-063 in the approved sequence.
 3. **EP-070, R1 part,** before EP-050, so the dashboard framework reuses it.
 4. **EP-071 and EP-072, R1 parts,** alongside the dashboards.
 5. **EP-025:** the full accessibility audit, before release.

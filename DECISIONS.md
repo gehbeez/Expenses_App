@@ -165,6 +165,16 @@ The owner asked for a Design System and UI/UX module and four documents (docs/de
 - **Future application-code PRs merge only with the owner's approval.**
 - R1 order: EP-035; EP-069; EP-064; EP-036; EP-063; EP-037; EP-018; EP-032; EP-049; EP-070 R1 part; EP-050 and EP-052; EP-051; evaluate EP-053; EP-030, EP-024, EP-027, EP-028, EP-031; EP-019 to EP-022; EP-023; EP-025; EP-026. The R1 parts of EP-071 and EP-072 run alongside, and do not hold up sync.
 
+## Full approval and living catalog (product owner, 2026-11-05)
+- **ADR-035 accepted.**
+- **EP-069 plan approved.** It follows EP-035, in a separate PR, merged only with the owner's approval. Testing covers Chromium, Firefox, WebKit and Android, Arabic and English, narrow screens, and large positive and negative amounts.
+- **EP-036 decisions approved:** a validated, extensible registry of link types; a save with no changes does nothing (no ledger entry, reversal, version or timestamp change, or audit event); genuine metadata edits show "Edited", repost nothing, and update category reports and budgets. Modification history is to be preserved; how is still open (OD-40).
+- **Master Feature Catalog approved as requirements baseline v1.0,** 184 features, after final consistency verification. It does not mark anything as built, and does not accept open decisions or the rules in proposed ADR-028 to ADR-034. Draft 0.2 is kept in docs/product/archive/.
+- **Living catalog, mandatory.** Whenever a feature is added, implemented, modified, tested, merged, deferred, removed or reclassified, or an ADR affects it, update the catalog (Markdown, with HTML and PDF generated from it), traceability, backlog and roadmap, ADR and decision records, screen inventory, design documents and test status, in the same PR where practical. Implemented means merged with required tests passed. Distinguish local branch, open PR and `main`. Record the commit and date, and keep totals consistent.
+- **Review page.** https://claude.ai/artifact/K8uyT73aX99953a7wH4k67 stays private and is the owner's main review interface. It does not update by itself: it is republished by hand after relevant merges and shows its source commit. No public publishing without approval.
+- **Project Progress Dashboard** added to the report, from repository evidence and with no estimated percentages.
+- **Approved sequence, replacing earlier orders:** EP-035; EP-069; EP-036; EP-063; EP-064; EP-037; EP-018 and EP-032; EP-049 to EP-052; remaining R1 and cloud sync, by validated dependencies; R2. Reassess when dependencies or critical defects require it.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

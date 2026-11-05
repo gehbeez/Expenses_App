@@ -1,6 +1,6 @@
 # Design System
 
-Date: 2026-11-05. Status: draft for product owner review. Rules are proposed in ADR-035.
+Date: 2026-11-05. Status: direction accepted in ADR-035 (2026-11-05). Components marked Proposed are not built.
 
 Each item is marked:
 - **Exists:** in merged code today.

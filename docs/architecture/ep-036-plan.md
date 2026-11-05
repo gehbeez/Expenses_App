@@ -1,6 +1,6 @@
 # EP-036 implementation plan: metadata edits and record links
 
-Date: 2026-11-05. Status: **plan decisions approved by the product owner on 2026-11-05, with one question open. Nothing here is implemented.** It starts after EP-069 in the approved sequence.
+Date: 2026-11-05. Status: **plan decisions approved by the product owner on 2026-11-05. Nothing here is implemented.** It starts after EP-069 in the approved sequence.
 
 **Goal:** changing a category, note or priority stops posting reversals (ADR-020), and any record can be linked to another without touching money. There are no module screens.
 
@@ -17,7 +17,7 @@ Date: 2026-11-05. Status: **plan decisions approved by the product owner on 2026
 | domain | `ledger/apply.ts` | The two commands: version check and record update, with no entries |
 | domain | New `ledger/fieldClass.ts` | `changeClass(before, input)` returns `none`, `metadata` or `ledger` |
 | domain | New `uuidV5.ts` | Pure UUID v5 with SHA-1, using no dependency, checked against RFC 4122 examples |
-| data-access | `store.ts`, `sqlite/schema.ts`, `sqlite/sqliteStore.ts`, `indexeddb/dexieStore.ts` | `record_links` table, migration 8 on both adapters |
+| data-access | `store.ts`, `sqlite/schema.ts`, `sqlite/sqliteStore.ts`, `indexeddb/dexieStore.ts` | `record_links` and `record_revisions` tables, migration 8 on both adapters |
 | data-access | `repositories/transactionRepository.ts` | `annotate` and `annotateTransfer` |
 | data-access | `repositories/recordLinkRepository.ts` (new) | Link, unlink, list by source, list by target |
 | application | `transactions.ts` | `saveTransaction` picks the command from `changeClass`; new records get `origin` |
@@ -128,6 +128,8 @@ Added tests: a link with both share fields is rejected; `shareSetStatus` over pe
 
 Added tests: the registry rejects an invalid relationship and keeps an unknown stored one; a no-change save leaves version, `updatedAt` and ledger identical; a category change moves budget and report amounts.
 
-## Question for the product owner
+## Modification history (product owner, 2026-11-05, OD-40)
 
-**How should modification history be kept?** The owner asked to preserve it. Today only the latest values, the version and `updatedAt` are stored, so earlier metadata values would be lost. Recommended: an append-only `record_revisions` table in migration 8, holding the changed metadata fields, their earlier values and the time, with no effect on money. It adds one table and its sync rule (OD-40).
+**Decided:** an append-only `record_revisions` table, added in migration 8 with `record_links`. Each genuine category or metadata change adds one row: the record, the changed fields, their earlier values, the version and the time. Rows are never changed, and they have no effect on money or the ledger. A save with no changes adds no row. Its sync rule is set in EP-021.
+
+Added tests: a metadata edit adds exactly one revision with the earlier values; a no-change save adds none; a retry adds none; revisions survive a restart; the ledger is unchanged.

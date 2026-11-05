@@ -17,7 +17,7 @@
 | Partially implemented | 30 |
 | Planned | 93 |
 | Proposed | 21 |
-| Open decisions | 33 |
+| Open decisions | 32 |
 
 <!-- /generated:header -->
 
@@ -466,7 +466,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | R2 completion | 0 of 82 features; 0 of 30 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 2 |
-| Outstanding decisions | 33 |
+| Outstanding decisions | 32 |
 | Critical defects | 2 |
 
 <!-- /generated:progress -->
@@ -781,7 +781,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Metadata and record links; Category changes without reversal
 - **Business Value:** Reversal rows for a note change confuse users, and every later module needs links.
 - **User Scenario:** Correcting a category from Food to Household adds no rows to wallet history.
-- **Functional Requirements:** Commands `transaction.annotate` and `transfer.annotate`. `record_links` with deterministic ids, a validated and extensible registry of relationship types, and optional percentage or fixed-amount shares. `origin` on new transactions. A save with no changes does nothing: no ledger entry, reversal, version or timestamp change, and no audit event. Genuine metadata edits show "Edited".
+- **Functional Requirements:** Commands `transaction.annotate` and `transfer.annotate`. `record_links` with deterministic ids, a validated and extensible registry of relationship types, and optional percentage or fixed-amount shares. `origin` on new transactions. A save with no changes does nothing: no ledger entry, reversal, version or timestamp change, and no audit event. Genuine metadata edits show "Edited". Earlier metadata values are kept in an append-only `record_revisions` table.
 - **Business Rules:** A ledger field change is still a revise. Today every edit, even an unchanged save, posts a reversal: balances stay correct but the history is noisy.
 - **Financial Impact:** None on balances. Reports move a category's amount at once, with the same totals.
 - **Dependencies:** F-01.13
@@ -791,7 +791,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-020, ADR-028. Backlog: EP-036. Other: S04, S05, S07; `docs/architecture/ep-036-plan.md`
 - **Acceptance Criteria:** Changing a category, note or priority adds no ledger entries. OFFLINE-CHAOS-1 still passes. Links are idempotent across retries.
-- **Open Questions:** How modification history is kept for metadata edits (OD-40).
+- **Open Questions:** None
 
 #### F-01.15 Capital movements
 
@@ -4626,7 +4626,6 @@ These stay open. Baseline approval does not decide them.
 | OD-36 | Icon set, and whether it needs a new dependency | F-19.10 | Decide when planning EP-073 |
 | OD-37 | How to group the growing More menu | F-19.11 | Decide in the EP-050 plan |
 | OD-38 | A mobile accessibility linter (new dependency) | F-19.06 | Decide when planning EP-025 |
-| OD-40 | How modification history is kept for metadata edits. Today only the latest values and the update time are stored | F-01.14 | Keep earlier values in an append-only `record_revisions` table, added in EP-036 |
 
 ### Resolved decisions
 
@@ -4638,6 +4637,7 @@ These stay open. Baseline approval does not decide them.
 | OD-06 | EP-036 plan: should a category or note edit still show "Edited"? | F-01.14 | Yes: genuine metadata edits show "Edited" | 2026-11-05 |
 | OD-34 | Accept ADR-035; the direction is approved in principle | Module 19 | ADR-035 accepted | 2026-11-05 |
 | OD-35 | Approve the EP-069 implementation plan | F-19.09 | EP-069 plan approved | 2026-11-05 |
+| OD-40 | How modification history is kept for metadata edits | F-01.14 | An append-only `record_revisions` table, added in EP-036 | 2026-11-05 |
 
 ## Requirements Gap Report
 

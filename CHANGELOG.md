@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Docs: Master Feature Catalog approved as requirements baseline v1.0; ADR-035 accepted; EP-069 plan and EP-036 decisions recorded; living-catalog rule, report header and Project Progress Dashboard added; CI checks that the catalog is current. No application code change.
+- Docs: Master Feature Catalog approved as requirements baseline v1.0; ADR-035 accepted; EP-069 plan and EP-036 decisions recorded, including `record_revisions` for modification history; living-catalog rule, report header and Project Progress Dashboard added; CI checks that the catalog is current. No application code change.
 - Docs: Design System and UI/UX module, four documents in docs/design/, ADR-035 proposed, EP-069 to EP-073 added. No application code change.
 - Docs: Master Feature Catalog draft (docs/product/), ADR-025 to ADR-027 accepted, ADR-028 to ADR-034 proposed, EP-063 to EP-068 added, backlog dependencies and R1 order updated. No application code or schema change.
 - Fix: wallet actions on S07 wait for a refresh on web and mobile, so tapping Archive just after a reorder no longer fails with a conflict. An open form saves against the version it was opened with, so a newer change is reported instead of overwritten, and Reload closes it. Version checks are unchanged. No migration.

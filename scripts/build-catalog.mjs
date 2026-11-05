@@ -489,8 +489,9 @@ details.feature dt{color:var(--muted);font-size:13px}details.feature dd{margin:0
 .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:10px 0}
 .swatch{display:grid;grid-template-columns:22px 22px minmax(0,1fr);gap:2px 6px;align-items:center}.swatch code{background:none;padding:0}.swatch small{grid-column:3;color:var(--muted);font-size:11.5px}
 .chip{width:22px;height:22px;border-radius:5px;border:1px solid var(--line);grid-row:span 2}
-.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin:10px 0}
-.shots figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px;min-width:0}.shots img{display:block;width:100%;height:220px;object-fit:contain;object-position:top;background:var(--alt);border-radius:6px}.shots figcaption{font-size:12.5px;color:var(--muted);margin-top:6px}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:10px 0}
+.shots figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px;min-width:0}.shots img{display:block;width:100%;height:300px;object-fit:contain;object-position:top;background:var(--alt);border-radius:6px;cursor:zoom-in}
+.zoom{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px));cursor:zoom-out;border:0;width:100%}.zoom img{max-width:100%;height:auto}.shots figcaption{font-size:12.5px;color:var(--muted);margin-top:6px}
 .print{display:none}
 @media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}nav.rail{position:static;max-height:none;display:none}.lanes{grid-template-columns:minmax(0,1fr)}details.feature dl{grid-template-columns:minmax(0,1fr)}details.feature dt{margin-top:6px;font-weight:600}.filters{position:static}}
 @media print{nav.rail,.filters{display:none!important}.wrap{display:block;max-width:none;padding:0}body{background:#fff;color:#000;font-size:11pt}details.feature,.table,.lane{background:#fff}details.feature>summary{break-after:avoid}details.feature dl{grid-template-columns:125px minmax(0,1fr);gap:2px 10px;padding:2px 10px 8px}details.feature dt{margin-top:0;font-weight:400;font-size:9pt}details.feature dd{font-size:10pt}.lanes{grid-template-columns:repeat(3,minmax(0,1fr))}.lane{break-inside:avoid}.table{overflow:visible}details.feature>summary::before{content:none}th{white-space:normal}}
@@ -512,6 +513,8 @@ const JS = `
   document.getElementById('expand').addEventListener('click',function(){cards.forEach(function(c){if(!c.hidden)c.open=true})});
   document.getElementById('collapse').addEventListener('click',function(){cards.forEach(function(c){c.open=false})});
   document.getElementById('clear').addEventListener('click',function(){q.value='';[st,ap,pr,re,mo].forEach(function(e){e.value=''});run()});
+  document.addEventListener('click',function(e){var o=document.getElementById('zoom');if(o){o.remove();return}var t=e.target;if(t.tagName==='IMG'&&t.closest('.shots')){var b=document.createElement('button');b.id='zoom';b.type='button';b.className='zoom';b.setAttribute('aria-label','Close image');var i=new Image();i.src=t.src;i.alt=t.alt;b.appendChild(i);document.body.appendChild(b);b.focus()}});
+  document.addEventListener('keydown',function(e){var o=document.getElementById('zoom');if(o&&e.key==='Escape')o.remove()});
   function reveal(){var id=location.hash.slice(1);var el=id&&document.getElementById(id);if(el&&el.tagName==='DETAILS')el.open=true}
   window.addEventListener('beforeprint',function(){cards.forEach(function(c){c.open=true})});window.addEventListener('hashchange',reveal);reveal();run();
 })();
@@ -557,7 +560,7 @@ function page(md, features, { forPrint }) {
       const h = `<h2 id="${id}">${inline(s.title)}</h2>`;
       if (s.title.startsWith('Feature Catalog')) {
         const intro = s.body.split(/^### Module /m)[0];
-        return `${h}${renderBlocks(intro)}${filters}${catalog}`;
+        return `${h}${renderBlocks(intro)}<div class="catalog-area">${filters}${catalog}</div>`;
       }
       if (s.title.startsWith('Roadmap')) {
         const parts = s.body.split(/^(?=### )/m);

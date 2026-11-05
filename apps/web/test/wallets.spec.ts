@@ -345,6 +345,59 @@ test('counts an entry from a newer version and shows it without a link (FC-09)',
   );
 });
 
+// EP-035: no screen creates a movement yet, so its entry is written directly, as a module will.
+for (const [language, label] of [
+  ['en', 'Asset purchase'],
+  ['ar', 'شراء أصل'],
+] as const) {
+  test(`shows a movement with its label, balance and no link (${language})`, async ({ page }) => {
+    await onboard(page, { language, opening: '1000' });
+    await page.locator('[data-tab="wallets"]').click();
+    const link = page.locator('.wallet-row').getByRole('link');
+    const walletId = new URL(`http://x${await link.getAttribute('href')}`).searchParams.get('id');
+    await page.evaluate(async (id) => {
+      const profile = window.localStorage.getItem('ep.activeProfileId');
+      const database = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open(`expense-planner-${String(profile)}`);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(new Error('cannot open'));
+      });
+      const now = new Date().toISOString();
+      await new Promise<void>((resolve, reject) => {
+        const transaction = database.transaction('ledgerEntries', 'readwrite');
+        transaction.objectStore('ledgerEntries').add({
+          id: '00000000-0000-4000-8000-00000000f101',
+          ownerId: profile,
+          createdAt: now,
+          schemaVersion: 2,
+          deviceId: profile,
+          occurredAt: now,
+          occurredTz: 'Asia/Riyadh',
+          occurredLocalDate: now.slice(0, 10),
+          walletId: id,
+          deltaMinor: -30000,
+          currency: 'SAR',
+          entryType: 'ASSET_BUY',
+          sourceType: 'movement',
+          sourceId: '00000000-0000-4000-8000-00000000f102',
+          reversesEntryId: null,
+          affectsBalance: true,
+          inReports: false,
+        });
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(new Error('cannot write'));
+      });
+      database.close();
+    }, walletId);
+
+    await link.click();
+    const row = page.locator('.history-item[data-kind="assetBuy"]');
+    await expect(row).toContainText(label);
+    await expect(row.getByRole('link')).toHaveCount(0);
+    await expect(page.getByTestId('balance')).toContainText('700.00');
+  });
+}
+
 for (const [language, message] of [
   ['en', 'Update the app to continue'],
   ['ar', 'حدّث التطبيق للمتابعة'],

@@ -7,6 +7,8 @@ import type {
   LedgerEntry,
   LocalDate,
   Locale,
+  Movement,
+  MovementInput,
   Profile,
   Template,
   Transaction,
@@ -118,6 +120,15 @@ export interface OccurredRangePort {
   limit?: number;
 }
 
+/** Capital movements (ADR-019). Each write takes the user action's idempotency key. */
+export interface MovementRepositoryPort {
+  get(id: Uuid): Promise<Movement | null>;
+  listForWallet(walletId: Uuid): Promise<Movement[]>;
+  record(input: MovementInput, idempotencyKey: Uuid): Promise<Movement>;
+  revise(input: MovementInput, expectedVersion: number, idempotencyKey: Uuid): Promise<Movement>;
+  void(id: Uuid, expectedVersion: number, idempotencyKey: Uuid): Promise<Movement>;
+}
+
 /** Transactions and transfers (EP-010). Each write takes the user action's idempotency key. */
 export interface TransactionRepositoryPort {
   /** Newest first (occurredAt, then id, descending), voided included (EP-011). */
@@ -227,6 +238,7 @@ export interface ProfileSession {
   readonly profiles: ProfileRepositoryPort;
   readonly wallets: WalletRepositoryPort;
   readonly transactions: TransactionRepositoryPort;
+  readonly movements: MovementRepositoryPort;
   readonly categories: CategoryRepositoryPort;
   readonly templates: TemplateRepositoryPort;
   readonly settings: SettingsRepositoryPort;

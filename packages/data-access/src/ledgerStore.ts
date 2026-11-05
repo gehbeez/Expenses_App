@@ -12,7 +12,11 @@ import { StoreError, readAll, type LocalStore, type Page, type StoreTx } from '.
 
 /** Bumped by every ledger commit; a commit based on an older revision is stale. */
 export const LEDGER_REVISION = 'ledger.revision';
-/** New transactions since the last export, for the web export reminder (EP-005). */
+/**
+ * New financial records since the last export, for the web export reminder (EP-005, EP-035):
+ * transactions, transfers and movements. A transfer and its fee count once. Reversals, revisions
+ * and retries add nothing.
+ */
 export const TRANSACTIONS_SINCE_EXPORT = 'export.transactionsSinceExport';
 
 export interface LoadedLedger {
@@ -75,8 +79,15 @@ export class LedgerStore {
       (await readAll(tx, 'transactions', this.ownerId)).map((t) => [t.id, t]),
     );
     const transfers = new Map((await readAll(tx, 'transfers', this.ownerId)).map((t) => [t.id, t]));
+    const movements = new Map((await readAll(tx, 'movements', this.ownerId)).map((m) => [m.id, m]));
     return {
-      state: { ...state, transactions, transfers, entries: await readEntries(tx, this.ownerId) },
+      state: {
+        ...state,
+        transactions,
+        transfers,
+        movements,
+        entries: await readEntries(tx, this.ownerId),
+      },
       revision: await revisionOf(tx),
     };
   }
@@ -129,11 +140,18 @@ export class LedgerStore {
       for (const t of outcome.transfers) {
         await tx.put('transfers', t, t.version === 0 ? null : t.version - 1);
       }
+      for (const m of outcome.movements) {
+        await tx.put('movements', m, m.version === 0 ? null : m.version - 1);
+      }
       await tx.appendEntries(outcome.entries);
       const applied = result.state.processed.get(command.idempotencyKey);
       if (!applied) throw new Error('ledger engine did not record the command');
       await tx.putCommand({ key: command.idempotencyKey, ...applied });
-      const created = outcome.transactions.filter((t) => t.version === 0).length;
+      const created = [
+        ...outcome.transactions.filter((t) => t.transferId === null),
+        ...outcome.transfers,
+        ...outcome.movements,
+      ].filter((r) => r.version === 0).length;
       if (created > 0) {
         const count = Number((await tx.getMeta(TRANSACTIONS_SINCE_EXPORT)) ?? '0');
         await tx.setMeta(TRANSACTIONS_SINCE_EXPORT, String(count + created));

@@ -3,9 +3,28 @@ import { immutableRecordMeta } from '../meta.ts';
 import { CurrencyCodeSchema, MinorAmountSchema, UuidSchema } from '../primitives.ts';
 import { occurrence } from './occurrence.ts';
 
-/** ADR-002 entry types. OPENING and ADJUSTMENT are excluded from income/expense reports. */
-export const LedgerEntryTypeSchema = z.enum(['OPENING', 'ADJUSTMENT', 'POSTING', 'REVERSAL']);
-export const LedgerSourceTypeSchema = z.enum(['wallet', 'transaction', 'transfer']);
+/** Why cash moved in a capital movement (ADR-019). Also the type of the movement's ledger entry. */
+export const MOVEMENT_PURPOSES = [
+  'DEBT_LEND',
+  'DEBT_BORROW',
+  'DEBT_REPAYMENT_IN',
+  'DEBT_REPAYMENT_OUT',
+  'ASSET_BUY',
+  'ASSET_SELL',
+  'HOLDING_BUY',
+  'HOLDING_SELL',
+] as const;
+export const MovementPurposeSchema = z.enum(MOVEMENT_PURPOSES);
+
+/** ADR-002 and ADR-019 entry types. Only POSTING and its reversal can reach income or expense. */
+export const LedgerEntryTypeSchema = z.enum([
+  'OPENING',
+  'ADJUSTMENT',
+  'POSTING',
+  'REVERSAL',
+  ...MOVEMENT_PURPOSES,
+]);
+export const LedgerSourceTypeSchema = z.enum(['wallet', 'transaction', 'transfer', 'movement']);
 
 /**
  * Why an ADJUSTMENT was posted (EP-009): `reconcile` when the user entered the real balance,
@@ -65,6 +84,7 @@ export const StoredLedgerEntrySchema = z.looseObject({
   inReports: z.boolean(),
 });
 
+export type MovementPurpose = z.infer<typeof MovementPurposeSchema>;
 export type LedgerEntryType = z.infer<typeof LedgerEntryTypeSchema>;
 export type AdjustmentKind = z.infer<typeof AdjustmentKindSchema>;
 export type LedgerSourceType = z.infer<typeof LedgerSourceTypeSchema>;

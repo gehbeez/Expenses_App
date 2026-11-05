@@ -4,6 +4,7 @@ import {
   type NewProfileInput,
   type NewWalletInput,
   type ProfileOpener,
+  type ProfileSession,
   type RegistryState,
 } from '@expense-planner/application';
 import type { Profile, Uuid, Wallet } from '@expense-planner/contracts';
@@ -43,6 +44,7 @@ export function fakeDeps(initial: Partial<RegistryState> = {}) {
       databases.set(profileId, db);
       return Promise.resolve({
         profileId,
+        movements: {} as ProfileSession['movements'],
         profiles: {
           get: () => Promise.resolve(db.profile),
           createWithDefaults: (input: NewProfileInput) => {

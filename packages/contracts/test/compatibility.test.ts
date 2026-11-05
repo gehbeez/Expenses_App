@@ -7,6 +7,7 @@ import {
   DATA_FORMAT,
   KNOWN_SCHEMA_VERSIONS,
   LedgerEntrySchema,
+  MovementSchema,
   ProfileSchema,
   StoredLedgerEntrySchema,
   TemplateSchema,
@@ -50,8 +51,10 @@ const current: Shapes = {
   transfers: shapeOf(TransferSchema, KNOWN_SCHEMA_VERSIONS.transfers),
   templates: shapeOf(TemplateSchema, KNOWN_SCHEMA_VERSIONS.templates),
   budgets: shapeOf(BudgetSchema, KNOWN_SCHEMA_VERSIONS.budgets),
-  // Entries are immutable and old ones cannot be rewritten, so only optional fields may be added.
-  ledgerEntries: shapeOf(LedgerEntrySchema, 1),
+  movements: shapeOf(MovementSchema, KNOWN_SCHEMA_VERSIONS.movements),
+  // Old entries cannot be rewritten, so a raised version applies only to new entries. Version 2
+  // adds the movement types (EP-035).
+  ledgerEntries: shapeOf(LedgerEntrySchema, 2),
 };
 
 /** Changes ADR-018 forbids between two versions of the stored shapes. */

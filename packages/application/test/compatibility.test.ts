@@ -74,6 +74,31 @@ describe('FC-08: wallet history with entries from a newer app', () => {
     expect(detail.balanceMinor).toBe(9500);
   });
 
+  it('labels each movement by purpose, with no link, and its reversal too (EP-035)', async () => {
+    const purposes = [
+      ['DEBT_LEND', 'debtLend'],
+      ['DEBT_BORROW', 'debtBorrow'],
+      ['DEBT_REPAYMENT_IN', 'debtRepaymentIn'],
+      ['DEBT_REPAYMENT_OUT', 'debtRepaymentOut'],
+      ['ASSET_BUY', 'assetBuy'],
+      ['ASSET_SELL', 'assetSell'],
+      ['HOLDING_BUY', 'holdingBuy'],
+      ['HOLDING_SELL', 'holdingSell'],
+    ] as const;
+    const detail = await detailOf([
+      ...purposes.map(([entryType], i) =>
+        entry(i + 1, -100, { entryType, sourceType: 'movement' }),
+      ),
+      entry(9, 100, { entryType: 'REVERSAL', sourceType: 'movement' }),
+    ]);
+    const items = [...detail.history].sort((a, b) => a.entry.id.localeCompare(b.entry.id));
+    expect(items.map((h) => [h.kind, h.link])).toEqual([
+      ...purposes.map(([, kind]) => [kind, null]),
+      ['reversal', null],
+    ]);
+    expect(detail.balanceMinor).toBe(-700);
+  });
+
   it('keeps links for entries it knows', async () => {
     const detail = await detailOf([
       entry(1, -100),

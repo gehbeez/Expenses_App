@@ -6,3 +6,4 @@ export * from './transactionRepository.ts';
 export * from './templateRepository.ts';
 export * from './settingsRepository.ts';
 export * from './budgetRepository.ts';
+export * from './movementRepository.ts';

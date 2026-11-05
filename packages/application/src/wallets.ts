@@ -101,6 +101,15 @@ export type HistoryKind =
   | 'reconcile'
   | 'posting'
   | 'reversal'
+  /** Capital movements (ADR-019): a labelled row, with no link until their modules exist. */
+  | 'debtLend'
+  | 'debtBorrow'
+  | 'debtRepaymentIn'
+  | 'debtRepaymentOut'
+  | 'assetBuy'
+  | 'assetSell'
+  | 'holdingBuy'
+  | 'holdingSell'
   /** Written by a newer app (ADR-018): it counts in the balance but has no label or link. */
   | 'other';
 
@@ -124,7 +133,12 @@ export interface WalletDetail {
   inUse: boolean;
 }
 
-const SOURCE_TYPES: ReadonlySet<string> = new Set(['wallet', 'transaction', 'transfer']);
+const SOURCE_TYPES: ReadonlySet<string> = new Set([
+  'wallet',
+  'transaction',
+  'transfer',
+  'movement',
+]);
 
 function kindOf(entry: LedgerEntry): HistoryKind {
   if (!SOURCE_TYPES.has(entry.sourceType)) return 'other';
@@ -137,13 +151,31 @@ function kindOf(entry: LedgerEntry): HistoryKind {
       return 'posting';
     case 'REVERSAL':
       return 'reversal';
+    case 'DEBT_LEND':
+      return 'debtLend';
+    case 'DEBT_BORROW':
+      return 'debtBorrow';
+    case 'DEBT_REPAYMENT_IN':
+      return 'debtRepaymentIn';
+    case 'DEBT_REPAYMENT_OUT':
+      return 'debtRepaymentOut';
+    case 'ASSET_BUY':
+      return 'assetBuy';
+    case 'ASSET_SELL':
+      return 'assetSell';
+    case 'HOLDING_BUY':
+      return 'holdingBuy';
+    case 'HOLDING_SELL':
+      return 'holdingSell';
     default:
       return 'other';
   }
 }
 
 function linkOf(entry: LedgerEntry, kind: HistoryKind): HistoryItem['link'] {
-  if (kind === 'other' || entry.sourceType === 'wallet') return null;
+  if (kind === 'other' || entry.sourceType === 'wallet' || entry.sourceType === 'movement') {
+    return null;
+  }
   return {
     type: entry.sourceType === 'transfer' ? 'transfer' : 'transaction',
     id: entry.sourceId,

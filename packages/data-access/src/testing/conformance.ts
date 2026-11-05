@@ -16,6 +16,7 @@ import {
   CategoryRepository,
   ProfileRepository,
   BudgetRepository,
+  MovementRepository,
   TemplateRepository,
   TransactionRepository,
   WalletRepository,
@@ -41,6 +42,8 @@ export interface V1Records {
   profile?: Record<string, unknown>[];
   /** Transactions as written before EP-010 added the priority. */
   transactions?: Record<string, unknown>[];
+  /** Ledger entries, which no migration may ever change. */
+  entries?: Record<string, unknown>[];
 }
 
 /** Adapter hook: writes v1 records into a new database at schema v1, the old way. */
@@ -142,6 +145,7 @@ function repos(store: LocalStore, start: number) {
     categories: new CategoryRepository(store, ctx),
     profile: new ProfileRepository(store, ctx),
     transactions: new TransactionRepository(store, ledger, ctx),
+    movements: new MovementRepository(store, ledger, ctx),
     templates: new TemplateRepository(store, ctx),
     budgets: new BudgetRepository(store, ctx),
   };
@@ -1221,6 +1225,186 @@ const CASES: [string, Case][] = [
       await rejectsWith(() => budgets.unarchive(created.id, 2), 'VALIDATION_ERROR');
       assert(rentBudget.archivedAt === null, 'rent budget active');
       assert((await ledger.load()).state.entries.length === before, 'a budget posted something');
+      await store.close();
+    },
+  ],
+  [
+    'movements: balance, revise, void, retry after a restart, and wallet use (ADR-019)',
+    async (open, db) => {
+      const store = await open(db);
+      const { wallets, movements } = repos(store, 0xb100);
+      const cash = await wallets.create(newWallet('Cash', 10000));
+      const other = await wallets.create(newWallet('Other', 0));
+      const balance = async (id: string) => walletBalance(await wallets.entries(id), id);
+      const input = (amountMinor: number, extra = {}) => ({
+        movementId: uuid(0xb200),
+        walletId: cash.id,
+        purpose: 'ASSET_BUY' as const,
+        amountMinor,
+        subject: null,
+        note: null,
+        ...WHEN,
+        ...extra,
+      });
+      const count = async () => store.transaction((tx) => tx.getMeta(TRANSACTIONS_SINCE_EXPORT));
+      const startCount = await count();
+      assert(startCount === null, `export count starts at ${String(startCount)}`);
+
+      const recorded = await movements.record(input(3000), uuid(0xb201));
+      assert(recorded.version === 0 && recorded.currency === 'SAR', 'movement fields');
+      assert((await balance(cash.id)) === 7000, 'purchase lowers the wallet');
+      assert((await count()) === '1', 'a new movement counts toward the export reminder');
+      const repeat = await movements.record(input(3000), uuid(0xb201));
+      assert(repeat.id === recorded.id && (await balance(cash.id)) === 7000, 'retry posted again');
+      assert((await count()) === '1', 'a retry counted again');
+      await store.close();
+
+      // Same key after a restart: nothing more is posted.
+      const reopened = await open(db);
+      const after = repos(reopened, 0xb300);
+      await after.movements.record(input(3000), uuid(0xb201));
+      assert(
+        walletBalance(await after.wallets.entries(cash.id), cash.id) === 7000,
+        'retry after a restart posted again',
+      );
+      await rejectsWith(
+        () => after.movements.revise(input(1), 5, uuid(0xb202)),
+        'VERSION_CONFLICT',
+      );
+      const revised = await after.movements.revise(input(2000), 0, uuid(0xb203));
+      assert(revised.version === 1, 'revise raises the version');
+      const balanceNow = async (id: string) => walletBalance(await after.wallets.entries(id), id);
+      assert((await balanceNow(cash.id)) === 8000, 'revise reverses and replaces');
+      assert(
+        (await reopened.transaction((tx) => tx.getMeta(TRANSACTIONS_SINCE_EXPORT))) === '1',
+        'a revision counted again',
+      );
+      const entries = await after.wallets.entries(cash.id);
+      assert(
+        entries.filter((e) => e.sourceType === 'movement').length === 3,
+        'one posting, one reversal, one replacement',
+      );
+
+      const inUse = await after.wallets.inUse(cash.id);
+      assert(inUse, 'a movement puts the wallet in use');
+      assert(!(await after.wallets.inUse(other.id)), 'the other wallet is unused');
+      await rejectsWith(() => after.wallets.delete(cash.id, 0), 'VALIDATION_ERROR');
+
+      const voided = await after.movements.void(uuid(0xb200), 1, uuid(0xb204));
+      assert(voided.status === 'void', 'voided');
+      assert((await balanceNow(cash.id)) === 10000, 'void restores the balance');
+      await rejectsWith(() => after.wallets.delete(cash.id, 0), 'VALIDATION_ERROR');
+      assert(await after.wallets.inUse(cash.id), 'a voided movement still counts as use');
+      assert(
+        (await after.movements.listForWallet(cash.id)).length === 1 &&
+          (await after.transactions.listByOccurred()).items.length === 0,
+        'a movement is listed as a movement, never as a transaction',
+      );
+
+      await after.wallets.archive(other.id, 0);
+      await rejectsWith(
+        () =>
+          after.movements.record(
+            input(1, { movementId: uuid(0xb205), walletId: other.id }),
+            uuid(0xb206),
+          ),
+        'VALIDATION_ERROR',
+      );
+      await reopened.close();
+    },
+  ],
+  [
+    'export reminder counts each new record once: transaction, transfer, transfer with fee',
+    async (open, db) => {
+      const store = await open(db);
+      const { wallets, transactions, categories } = repos(store, 0xb400);
+      await categories.seedDefaults();
+      const fees = (await categories.list()).find((c) => c.seedKey === 'fees');
+      assert(fees !== undefined, 'fees category seeded');
+      const a = await wallets.create(newWallet('A', 10000));
+      const b = await wallets.create(newWallet('B', 0));
+      const count = () => store.transaction((tx) => tx.getMeta(TRANSACTIONS_SINCE_EXPORT));
+      const transfer = (n: number, extra = {}) => ({
+        transferId: uuid(n),
+        sourceWalletId: a.id,
+        destinationWalletId: b.id,
+        sourceAmountMinor: 100,
+        destinationAmountMinor: 100,
+        rate: null,
+        note: null,
+        fee: null,
+        ...WHEN,
+        ...extra,
+      });
+      await transactions.recordTransfer(transfer(0xb500), uuid(0xb501));
+      assert((await count()) === '1', 'a transfer counts once');
+      await transactions.recordTransfer(
+        transfer(0xb502, {
+          fee: { transactionId: uuid(0xb503), amountMinor: 5, categoryId: fees.id },
+        }),
+        uuid(0xb504),
+      );
+      assert((await count()) === '2', 'a transfer and its fee count once');
+      await transactions.reviseTransfer(
+        transfer(0xb500, {
+          fee: { transactionId: uuid(0xb505), amountMinor: 5, categoryId: fees.id },
+        }),
+        0,
+        uuid(0xb506),
+      );
+      assert((await count()) === '2', 'a revision adding a fee counts nothing');
+      await transactions.voidTransfer(uuid(0xb500), 1, uuid(0xb507));
+      assert((await count()) === '2', 'a void counts nothing');
+      await store.close();
+    },
+  ],
+  [
+    'migration 7 leaves older ledger entries and balances exactly as they were',
+    async (open, db, writeV1) => {
+      const wallet = {
+        id: uuid(1),
+        ownerId: OWNER,
+        createdAt: NOW,
+        updatedAt: NOW,
+        schemaVersion: 1,
+        version: 0,
+        deletedAt: null,
+        deviceId: DEVICE,
+        name: 'Old',
+        currency: 'SAR',
+        archivedAt: null,
+      };
+      const entry = {
+        id: uuid(0xb600),
+        ownerId: OWNER,
+        createdAt: NOW,
+        schemaVersion: 1,
+        deviceId: DEVICE,
+        ...WHEN,
+        walletId: uuid(1),
+        deltaMinor: 12345,
+        currency: 'SAR',
+        entryType: 'OPENING',
+        sourceType: 'wallet',
+        sourceId: uuid(1),
+        reversesEntryId: null,
+        affectsBalance: true,
+        inReports: false,
+      };
+      await writeV1(db, { wallets: [wallet], categories: [], entries: [entry] });
+      const store = await open(db);
+      const { wallets, movements } = repos(store, 0xb700);
+      const stored = await wallets.entries(uuid(1));
+      assert(stored.length === 1, 'the old entry is there');
+      const withoutSeq: Record<string, unknown> = { ...stored[0] };
+      delete withoutSeq['seq'];
+      assert(
+        JSON.stringify(Object.entries(withoutSeq).sort()) ===
+          JSON.stringify(Object.entries(entry).sort()),
+        'the old entry changed',
+      );
+      assert(walletBalance(stored, uuid(1)) === 12345, 'the balance changed');
+      assert((await movements.listForWallet(uuid(1))).length === 0, 'the new table starts empty');
       await store.close();
     },
   ],

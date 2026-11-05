@@ -1,6 +1,6 @@
 # EP-035 verification
 
-Date: 2026-11-05. Code under test: this branch, rebased on `649b58c`. A later amend of that commit changed only `backlog.csv`, so the code is the same. iOS was not tested, because no Mac is available.
+Date: 2026-11-05. Code under test: this branch, rebased on `649b58c`. A later amend changed only `backlog.csv`, and the final rebase onto `2b0796b` brought in documentation only, so the tested code is the same as the merged code. CI reran format, lint, typecheck and unit tests on the final commit. iOS was not tested, because no Mac is available.
 
 | Check | Command | Result |
 |---|---|---|

@@ -10,11 +10,11 @@
 |---|---|
 | Catalog version | 1.0 |
 | Last updated | 2026-11-05 |
-| Source Git commit | `649b58c` on `main` |
+| Source Git commit | `2b0796b` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
-| Implemented | 34 |
-| Partially implemented | 30 |
+| Implemented | 35 |
+| Partially implemented | 29 |
 | Planned | 93 |
 | Proposed | 21 |
 | Open decisions | 32 |
@@ -32,8 +32,8 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 184 |
-| Implemented, merged into `main` | 34 |
-| Partially implemented | 30 |
+| Implemented, merged into `main` | 35 |
+| Partially implemented | 29 |
 | of which built only on a local branch | 0 |
 | Approved but not implemented | 91 |
 | Proposed (rules await ADR acceptance) | 21 |
@@ -47,7 +47,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Module | Features | Implemented | Partial | Designed | Planned | Proposed | Missing |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 1. Core Financial Management | 22 | 10 | 5 | 6 | 1 | 0 | 0 |
+| 1. Core Financial Management | 22 | 11 | 4 | 6 | 1 | 0 | 0 |
 | 2. Categories and Budgets | 8 | 8 | 0 | 0 | 0 | 0 | 0 |
 | 3. Transaction Templates | 6 | 5 | 0 | 0 | 1 | 0 | 0 |
 | 4. Recurring Transactions | 11 | 0 | 0 | 8 | 3 | 0 | 0 |
@@ -69,7 +69,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-05:** `main` includes PR #21. EP-035 (capital movements) is in open PR #23, verified on web and the Android emulator, and not merged. Nothing in this catalog changed application code.
+**Where the code is, as of 2026-11-05:** `main` includes PR #23, EP-035 capital movements. No screen creates a movement yet. EP-069 is next. Nothing is on a local branch or in an open PR.
 
 ## How to Read This Catalog
 
@@ -120,7 +120,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-01.12 | 1 | Transaction history | Implemented | Accepted | P0 | R1 | ADR-018 | EP-011 | F-01.07, F-01.09 |
 | F-01.13 | 1 | Editing, corrections and voiding | Implemented | Accepted | P0 | R1 | ADR-002, ADR-007 | EP-010 | F-01.07, F-01.20 |
 | F-01.14 | 1 | Metadata edits and record links | Designed | Accepted | P0 | R1 | ADR-020, ADR-028 | EP-036 | F-01.13 |
-| F-01.15 | 1 | Capital movements | Partial (open PR #23) | Accepted | P0 | R1 | ADR-019, ADR-004 | EP-035 | F-16.05 |
+| F-01.15 | 1 | Capital movements | Implemented | Accepted | P0 | R1 | ADR-019, ADR-004 | EP-035 | F-16.05 |
 | F-01.16 | 1 | Refunds linked to an expense | Designed | Accepted | P0 | R1 | ADR-025, ADR-006, ADR-001 | EP-063 | F-01.15, F-01.14 |
 | F-01.17 | 1 | Unlinked refunds | Designed | Accepted | P0 | R1 | ADR-025 | EP-063 | F-01.16 |
 | F-01.18 | 1 | Transfer-fee refunds | Designed | Accepted | P0 | R1 | ADR-025, ADR-003 | EP-063 | F-01.16, F-01.09 |
@@ -390,7 +390,8 @@ Releases follow the repository's approved releases. The status bars count the fe
 ### R1 — Financial and Application Foundation
 
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
-- **Next:** capital movements (EP-035), UI defect fixes (EP-069), metadata and record links (EP-036), refunds (EP-063), credit wallet display (EP-064), performance baseline (EP-037)
+- **Done recently:** capital movements (EP-035)
+- **Next:** UI defect fixes (EP-069), metadata and record links (EP-036), refunds (EP-063), credit wallet display (EP-064), performance baseline (EP-037)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051; EP-053 if confirmed
 - **Design system, R1 parts only:** EP-070, EP-071, EP-072
@@ -455,17 +456,17 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 184 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 34 |
-| Partially implemented | 30 |
-| In progress (local branch or open PR) | 1 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 35 |
+| Partially implemented | 29 |
+| In progress (local branch or open PR) | 0 |
 | Approved but not started | 91 |
 | Proposed | 21 |
 | Pending decision | 9 |
 | Blocked | 7 |
-| R1 completion | 34 of 99 features; 17 of 45 backlog items Done |
+| R1 completion | 35 of 99 features; 18 of 45 backlog items Done |
 | R2 completion | 0 of 82 features; 0 of 30 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
-| Open PRs | 2 |
+| Open PRs | 0 |
 | Outstanding decisions | 32 |
 | Critical defects | 2 |
 
@@ -477,8 +478,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| [#22](https://github.com/gehbeez/Expenses_App/pull/22) | Docs: requirements baseline v1.0, ADR-035 accepted, progress dashboard | Open, awaiting approval |
-| [#23](https://github.com/gehbeez/Expenses_App/pull/23) | EP-035: capital movements | Open, verified locally, awaiting approval |
+| None | | |
 
 ### Critical defects
 
@@ -806,13 +806,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** One entry per movement with `affectsBalance` true and `inReports` false. Direction comes from the purpose. Running costs stay expenses.
 - **Financial Impact:** Moves balances and net cash flow. Never touches income, expense, budgets or category totals.
 - **Dependencies:** F-16.05
-- **Implementation Status:** Partial (open PR #23)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
-- **Related References:** ADRs: ADR-019, ADR-004. Backlog: EP-035. Other: S07; `docs/architecture/ep-035-plan.md`
+- **Related References:** ADRs: ADR-019, ADR-004. Backlog: EP-035. Other: S07; `docs/architecture/ep-035-plan.md`; `docs/ep-035/verification.md`; `packages/contracts/src/entities/movement.ts`; `packages/domain/test/movements.test.ts`; `packages/application/test/movements.test.ts`; `apps/mobile/e2e/upgrade/verify-after-chaos.yaml`
 - **Acceptance Criteria:** A movement changes the balance by its amount and never changes reports, including after revise, void and retry. Existing ledger rows are unchanged by the migration.
-- **Open Questions:** Verified locally and awaiting merge approval. No screen creates a movement yet, so writing one to the encrypted database on a device stays unverified until a module exists. iOS not tested.
+- **Open Questions:** No screen creates a movement yet; modules add them. Writing a movement to the encrypted database on a device stays unverified until a module exists. iOS not tested.
 
 #### F-01.16 Refunds linked to an expense
 
@@ -3421,7 +3421,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Schema migrations; Schema versioning
 - **Business Value:** App updates never lose data.
 - **User Scenario:** An update adds a table, and existing data stays.
-- **Functional Requirements:** Migrations 1 to 6 on `main`, and 7 on the EP-035 branch. A failed migration rolls back.
+- **Functional Requirements:** Migrations 1 to 7 on `main`. Migration 7 was checked on Android by upgrading with existing data. A failed migration rolls back.
 - **Business Rules:** Additive and restricting changes are treated differently. A stored-schema snapshot guards changes.
 - **Financial Impact:** Ledger rows are unchanged by any migration.
 - **Dependencies:** F-16.01, F-16.02
@@ -4791,6 +4791,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.0 | 2026-11-05 | PR #23 | Status update, with no requirement change: F-01.15 capital movements Implemented, EP-035 Done, migration 7 on `main` |
 | 1.0 | 2026-11-05 | Tag `catalog-baseline-v1.0` | Approved as the requirements baseline. ADR-035 accepted, EP-036 decisions recorded, Project Progress Dashboard and report header added, 7 priorities aligned |
 | 0.2 | 2026-11-05 | `649b58c` (PR #21) | Draft: Design System and UI/UX module, 184 features |
 | 0.1 | 2026-11-05 | PR #21, first commits | Draft: 171 features |
@@ -4807,8 +4808,8 @@ Generated from the repository each time the catalog is built.
 | ADRs | 35 | None |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
-| Stored data models | 9 | None |
-| Test files | 73 | None |
+| Stored data models | 10 | None |
+| Test files | 75 | None |
 
 ### Backlog items to features
 
@@ -4984,6 +4985,7 @@ Generated from the repository each time the catalog is built.
 | budget.ts | F-02.05 |
 | category.ts | F-02.01 |
 | ledgerEntry.ts | F-01.05, F-01.20 |
+| movement.ts | F-01.15 |
 | occurrence.ts (Date fields shared by transactions, transfers and movements) | **None** |
 | profile.ts | F-17.01 |
 | template.ts | F-03.01 |
@@ -5034,6 +5036,7 @@ Generated from the repository each time the catalog is built.
 | `packages/application/test/compatibility.test.ts` | F-16.05 |
 | `packages/application/test/dashboard.test.ts` | F-01.21 |
 | `packages/application/test/history.test.ts` | F-01.12 |
+| `packages/application/test/movements.test.ts` | F-01.15 |
 | `packages/application/test/onboarding.test.ts` | F-17.01 |
 | `packages/application/test/statistics.test.ts` | F-15.02 |
 | `packages/application/test/templates.test.ts` | F-03.01, F-03.02, F-03.03, F-03.04, F-03.05 |
@@ -5055,6 +5058,7 @@ Generated from the repository each time the catalog is built.
 | `packages/domain/test/ledger.test.ts` | F-01.08, F-01.10 |
 | `packages/domain/test/ledgerInvariants.test.ts` | F-01.20 |
 | `packages/domain/test/money.test.ts` | F-01.06 |
+| `packages/domain/test/movements.test.ts` | F-01.15 |
 | `packages/domain/test/rate.test.ts` | F-01.10 |
 | `packages/domain/test/statistics.test.ts` | F-02.07, F-15.02 |
 | `packages/domain/test/time.test.ts` | F-01.07 |

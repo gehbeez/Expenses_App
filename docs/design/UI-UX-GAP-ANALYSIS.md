@@ -33,6 +33,14 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). Nothi
 | D5 | **Credit wallets show a negative-balance warning.** | Code on web and mobile; already recorded. | Medium | EP-064, ADR-026 |
 | D6 | **Developer references appear to users.** | Screen ids such as "S10" show on the More menu and placeholders, on web and mobile. The placeholder text names a backlog item ("EP-024"), and the language hint says "S16". | Low | EP-069 |
 
+Further findings while building EP-069:
+
+| ID | Finding | Severity | Status |
+|---|---|---|---|
+| D7 | Near the largest supported amounts (about SAR 90 trillion), the S10 monthly average exceeds the safe integer range and the screen crashes | Low: far beyond realistic amounts | EP-049, a domain fix |
+| D8 | A very long amount squeezed the wallet name away on S06, on mobile | Low | Fixed in PR #24 |
+| G17 | A crashed screen shows Next.js's default English page, even in Arabic | Medium | EP-071 |
+
 ![S02 amounts clipped, English](screenshots/defect-web-s02-clipped-en.png)
 
 ![S02 amounts clipped, Arabic at phone width](screenshots/defect-web-s02-clipped-ar.png)

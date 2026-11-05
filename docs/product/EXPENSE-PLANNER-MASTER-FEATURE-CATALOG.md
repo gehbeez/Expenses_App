@@ -10,12 +10,12 @@
 |---|---|
 | Catalog version | 1.0 |
 | Last updated | 2026-11-05 |
-| Source Git commit | `2b0796b` on `main` |
+| Source Git commit | `a034904` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
 | Implemented | 35 |
-| Partially implemented | 29 |
-| Planned | 93 |
+| Partially implemented | 30 |
+| Planned | 92 |
 | Proposed | 21 |
 | Open decisions | 32 |
 
@@ -33,9 +33,9 @@ Core finance, categories, budgets, templates, local storage and the two-language
 |---|---:|
 | Total features documented | 184 |
 | Implemented, merged into `main` | 35 |
-| Partially implemented | 29 |
+| Partially implemented | 30 |
 | of which built only on a local branch | 0 |
-| Approved but not implemented | 91 |
+| Approved but not implemented | 90 |
 | Proposed (rules await ADR acceptance) | 21 |
 | Pending decision, not implemented | 9 |
 | of which missing requirements (no rule or backlog item) | 3 |
@@ -65,11 +65,11 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 16. Offline, Synchronization and Security | 22 | 6 | 4 | 0 | 12 | 0 | 0 |
 | 17. Settings and User Experience | 12 | 5 | 4 | 0 | 3 | 0 | 0 |
 | 18. Other Proposals | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
-| 19. Design System and User Experience | 13 | 0 | 11 | 0 | 2 | 0 | 0 |
+| 19. Design System and User Experience | 13 | 0 | 12 | 0 | 1 | 0 | 0 |
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-05:** `main` includes PR #23, EP-035 capital movements. No screen creates a movement yet. EP-069 is next. Nothing is on a local branch or in an open PR.
+**Where the code is, as of 2026-11-05:** `main` includes PR #23, EP-035 capital movements, though no screen creates a movement yet. EP-069 is in open PR #24, verified locally and not merged.
 
 ## How to Read This Catalog
 
@@ -375,7 +375,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-19.06 | 19 | Accessibility target | Partial | Accepted | P0 | R1 | ADR-012, ADR-035 | EP-004, EP-025 | None |
 | F-19.07 | 19 | Localization of the interface | Partial | Accepted | P0 | R1 | ADR-011, ADR-013 | EP-004, EP-069 | F-16.20 |
 | F-19.08 | 19 | UX states | Partial | Accepted | P1 | R1 | ADR-035, ADR-007 | EP-071, EP-021, EP-022, EP-074 | F-19.03 |
-| F-19.09 | 19 | Web UI defect fixes and layout guards | Planned | Accepted | P0 | R1 | ADR-035 | EP-069 | None |
+| F-19.09 | 19 | Web UI defect fixes and layout guards | Partial (open PR #24) | Accepted | P0 | R1 | ADR-035 | EP-069 | None |
 | F-19.10 | 19 | Iconography | Partial | Pending Decision | P2 | R2 | ADR-035, ADR-012 | EP-073 | F-19.01 |
 | F-19.11 | 19 | Navigation architecture | Partial | Accepted | P1 | R1 | ADR-024, ADR-035 | EP-004, EP-050 | F-17.08 |
 | F-19.12 | 19 | Customization | Planned | Pending Decision | P2 | R1 | ADR-024 | EP-053, EP-024 | F-15.16, F-19.02 |
@@ -457,16 +457,16 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 |---|---|
 | Total documented features | 184 |
 | Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 35 |
-| Partially implemented | 29 |
-| In progress (local branch or open PR) | 0 |
-| Approved but not started | 91 |
+| Partially implemented | 30 |
+| In progress (local branch or open PR) | 1 |
+| Approved but not started | 90 |
 | Proposed | 21 |
 | Pending decision | 9 |
 | Blocked | 7 |
 | R1 completion | 35 of 99 features; 18 of 45 backlog items Done |
 | R2 completion | 0 of 82 features; 0 of 30 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
-| Open PRs | 0 |
+| Open PRs | 1 |
 | Outstanding decisions | 32 |
 | Critical defects | 2 |
 
@@ -478,7 +478,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| None | | |
+| [#24](https://github.com/gehbeez/Expenses_App/pull/24) | EP-069: UI defect corrections | Open, verified locally, awaiting approval |
 
 ### Critical defects
 
@@ -486,8 +486,8 @@ Open defects that make a figure unreadable, or a choice invisible, on a delivere
 
 | Defect | Summary | Screens | Backlog |
 |---|---|---|---|
-| D1 | Amounts overflow their tiles | S02, S10 | EP-069 |
-| D2 | Selected option looks the same as the others | S01, S04, S11, S13 | EP-069 |
+| D1 | Amounts overflow their tiles | S02, S10 | EP-069, fix in open PR #24 |
+| D2 | Selected option looks the same as the others | S01, S04, S11, S13 | EP-069, fix in open PR #24 |
 
 ### Latest release
 
@@ -2988,7 +2988,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R2
 - **Related References:** ADRs: ADR-024. Backlog: EP-014, EP-054. Other: S10; `packages/domain/test/statistics.test.ts`; `apps/web/test/statistics.spec.ts`; `apps/mobile/e2e/statistics.yaml`; `apps/mobile/test/statistics.test.tsx`; `packages/application/test/statistics.test.ts`
 - **Acceptance Criteria:** Totals reconcile with S03 for the same filters.
-- **Open Questions:** Known defect: web amounts overflow their tiles (F-19.09, EP-069).
+- **Open Questions:** Known defects: web amounts overflow their tiles, fixed in open PR #24 (F-19.09). D7: the monthly average crashes the screen near the largest supported amounts (EP-049).
 
 #### F-15.03 Assets Dashboard
 
@@ -4290,7 +4290,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** UX States; Loading, empty, error, and offline states; Synchronization pending; Conflict; Recovery; Success
 - **Business Value:** Users always know what is happening, especially with money.
 - **User Scenario:** A sync conflict shows a banner on the record, with a way to resolve it.
-- **Functional Requirements:** Exists: loading text, empty states, field errors, version conflict with reload, update prompt. Missing: Retry on errors, general success feedback, offline and sync indicators, conflict review.
+- **Functional Requirements:** Exists: loading text, empty states, field errors, version conflict with reload, update prompt. Missing: Retry on errors, general success feedback, offline and sync indicators, conflict review. A crashed screen shows the framework's default English page (EP-071).
 - **Business Rules:** Conflicted amounts are clearly marked (ADR-007). Offline never blocks local work.
 - **Financial Impact:** None directly; conflict states show what is excluded from balances.
 - **Dependencies:** F-19.03
@@ -4315,13 +4315,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Fixes only, with no redesign and no ledger or schema change. Automated guards in both languages. Measured on 2026-11-05 in Chromium.
 - **Financial Impact:** None on stored values. Figures become readable.
 - **Dependencies:** None
-- **Implementation Status:** Planned
+- **Implementation Status:** Partial (open PR #24)
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
-- **Related References:** ADRs: ADR-035. Backlog: EP-069. Other: S02, S04, S10, S11, S13; `docs/architecture/ep-069-plan.md`; `docs/design/UI-UX-GAP-ANALYSIS.md`; `docs/design/screenshots/defect-web-s02-clipped-en.png`
+- **Related References:** ADRs: ADR-035. Backlog: EP-069. Other: S02, S04, S10, S11, S13; `docs/architecture/ep-069-plan.md`; `docs/design/UI-UX-GAP-ANALYSIS.md`; `docs/design/screenshots/defect-web-s02-clipped-en.png`; `docs/ep-069/verification.md`; `apps/web/test/layout.spec.ts`; `apps/mobile/e2e/layout-long-amounts.yaml`
 - **Acceptance Criteria:** No amount exceeds its container and no page scrolls sideways at 320, 375, 400, 800, 1024 and 1280 px in either language. A selected option is visibly different.
-- **Open Questions:** None. Approved; it follows EP-035.
+- **Open Questions:** Verified locally and awaiting merge approval. TalkBack, iOS and real Safari not run.
 
 #### F-19.10 Iconography
 
@@ -4516,6 +4516,8 @@ Full list in the [Gap Analysis](../design/UI-UX-GAP-ANALYSIS.md).
 | D4 | Links ignore tokens and are 20 px tall | Medium | EP-069 |
 | D5 | Credit wallets show a negative-balance warning | Medium | EP-064 |
 | D6 | Developer screen ids and backlog ids appear on More and placeholders | Low | EP-069 |
+| D7 | S10 crashes near the largest supported amounts | Low | EP-049 |
+| G17 | A crashed screen shows an untranslated default page | Medium | EP-071 |
 | I1 | S04 on mobile is very long, because lists are fully expanded | Medium | EP-070 |
 | I2 | Three confirmation patterns | Medium | EP-071 |
 | I10 | The S02 trend has bars on web and text only on mobile | Low | EP-050 |
@@ -4791,6 +4793,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.0 | 2026-11-05 | PR #24, open | Status update, with no requirement change: F-19.09 in an open PR; D7 and the error page recorded |
 | 1.0 | 2026-11-05 | PR #23 | Status update, with no requirement change: F-01.15 capital movements Implemented, EP-035 Done, migration 7 on `main` |
 | 1.0 | 2026-11-05 | Tag `catalog-baseline-v1.0` | Approved as the requirements baseline. ADR-035 accepted, EP-036 decisions recorded, Project Progress Dashboard and report header added, 7 priorities aligned |
 | 0.2 | 2026-11-05 | `649b58c` (PR #21) | Draft: Design System and UI/UX module, 184 features |
@@ -4809,7 +4812,7 @@ Generated from the repository each time the catalog is built.
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 10 | None |
-| Test files | 75 | None |
+| Test files | 77 | None |
 
 ### Backlog items to features
 
@@ -5001,6 +5004,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/categories-templates.yaml` | F-02.03 |
 | `apps/mobile/e2e/dashboard.yaml` | F-15.01, F-15.17 |
 | `apps/mobile/e2e/history.yaml` | F-01.12 |
+| `apps/mobile/e2e/layout-long-amounts.yaml` | F-19.09 |
 | `apps/mobile/e2e/onboarding-arabic.yaml` | F-16.20 |
 | `apps/mobile/e2e/onboarding-offline.yaml` | F-16.03 |
 | `apps/mobile/e2e/statistics.yaml` | F-15.02 |
@@ -5025,6 +5029,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/categories.spec.ts` | F-02.01, F-02.03, F-17.10 |
 | `apps/web/test/dashboard.spec.ts` | F-15.01, F-17.02 |
 | `apps/web/test/history.spec.ts` | F-01.12, F-17.09 |
+| `apps/web/test/layout.spec.ts` | F-19.09 |
 | `apps/web/test/onboarding.spec.ts` | F-16.03, F-17.01 |
 | `apps/web/test/shell.spec.ts` | F-17.08, F-17.11, F-19.02 |
 | `apps/web/test/statistics.spec.ts` | F-15.02 |

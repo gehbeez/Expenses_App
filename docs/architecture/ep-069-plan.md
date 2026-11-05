@@ -99,3 +99,7 @@ node scripts/build-catalog.mjs --pdf
 - It is merged only with the owner's approval.
 
 **Effort:** small. A judgment rather than a measurement: mostly CSS and a few markup and message changes, plus one new test file. The Android and three-browser runs take the most time.
+
+## Result
+
+Built and verified; see `docs/ep-069/verification.md`. Beyond the plan: history row links and mobile move buttons also needed the target size, and a long amount squeezing the wallet name on S06 was fixed. D7, a crash in a domain calculation, was found and left for EP-049.

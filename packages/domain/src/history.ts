@@ -163,13 +163,19 @@ export function matchesHistoryFilter(
   );
 }
 
+const REPORTED_KINDS: ReadonlySet<string> = new Set(['income', 'expense']);
+
 /**
  * ADR-002 reporting rule (DECISIONS.md 2026-11-03): a posted income or expense counts when
  * `inReports` is true and it affects the balance or balance-excluded entries are included.
+ * A kind written by a newer app never counts (ADR-018); its cash stays in the balance.
  */
 export function countsInReports(t: Transaction, options: ReportingOptions): boolean {
   return (
-    t.status === 'posted' && t.inReports && (t.affectsBalance || options.includeBalanceExcluded)
+    REPORTED_KINDS.has(t.kind) &&
+    t.status === 'posted' &&
+    t.inReports &&
+    (t.affectsBalance || options.includeBalanceExcluded)
   );
 }
 

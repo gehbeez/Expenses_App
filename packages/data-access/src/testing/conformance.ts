@@ -10,13 +10,20 @@ import {
   type LedgerCommand,
   type Wallet,
 } from '@expense-planner/contracts';
-import { walletBalance, walletTotals, type IdGenerator } from '@expense-planner/domain';
+import {
+  recordLinkId,
+  uuidV5,
+  walletBalance,
+  walletTotals,
+  type IdGenerator,
+} from '@expense-planner/domain';
 import { LedgerStore, TRANSACTIONS_SINCE_EXPORT } from '../ledgerStore.ts';
 import {
   CategoryRepository,
   ProfileRepository,
   BudgetRepository,
   MovementRepository,
+  RecordLinkRepository,
   TemplateRepository,
   TransactionRepository,
   WalletRepository,
@@ -129,6 +136,9 @@ async function rejectsWith(work: () => Promise<unknown>, code: string): Promise<
   throw new Error(`expected ${code}, but it succeeded`);
 }
 
+const ledgerRevision = (store: LocalStore) =>
+  store.transaction((tx) => tx.getMeta('ledger.revision'));
+
 type Case = (open: OpenStore, db: string, writeV1: WriteV1Records) => Promise<void>;
 
 function repos(store: LocalStore, start: number) {
@@ -146,6 +156,7 @@ function repos(store: LocalStore, start: number) {
     profile: new ProfileRepository(store, ctx),
     transactions: new TransactionRepository(store, ledger, ctx),
     movements: new MovementRepository(store, ledger, ctx),
+    links: new RecordLinkRepository(store, ctx),
     templates: new TemplateRepository(store, ctx),
     budgets: new BudgetRepository(store, ctx),
   };
@@ -1405,6 +1416,275 @@ const CASES: [string, Case][] = [
       );
       assert(walletBalance(stored, uuid(1)) === 12345, 'the balance changed');
       assert((await movements.listForWallet(uuid(1))).length === 0, 'the new table starts empty');
+      await store.close();
+    },
+  ],
+  [
+    'annotate: posts nothing, keeps history once, and survives a restart and a retry (ADR-020)',
+    async (open, db) => {
+      const store = await open(db);
+      const { wallets, transactions, categories } = repos(store, 0xc100);
+      const cash = await wallets.create(newWallet('Cash', 10000));
+      const food = await categories.create({ kind: 'expense', name: 'Food' });
+      const home = await categories.create({ kind: 'expense', name: 'Home' });
+      const pay = await categories.create({ kind: 'income', name: 'Pay' });
+      const input = { ...expenseInput(0xc200, cash.id, 2500), categoryId: food.id };
+      await transactions.record(input, uuid(0xc201));
+      const entries = async () => (await wallets.entries(cash.id)).length;
+      const before = await entries();
+      const count = await store.transaction((tx) => tx.getMeta(TRANSACTIONS_SINCE_EXPORT));
+
+      const annotation = {
+        transactionId: input.transactionId,
+        categoryId: home.id,
+        note: 'moved',
+        priority: 'essential' as const,
+      };
+      const key = uuid(0xc202);
+      const saved = await transactions.annotate(annotation, 0, key);
+      assert(saved.version === 1 && saved.note === 'moved', 'the record changed');
+      assert((await entries()) === before, 'annotate posted ledger entries');
+      const again = await transactions.annotate(annotation, 0, key);
+      assert(again.version === 1, 'a retry changed the record again');
+      const after = await store.transaction((tx) => tx.getMeta(TRANSACTIONS_SINCE_EXPORT));
+      assert(after === count, 'annotate counted toward the export reminder');
+      await store.close();
+
+      // After a restart: the same key changes nothing, and everything is still there.
+      const reopened = await open(db);
+      const later = repos(reopened, 0xc300);
+      const retried = await later.transactions.annotate(annotation, 0, key);
+      assert(retried.version === 1 && retried.categoryId === home.id, 'retry after a restart');
+      assert((await later.wallets.entries(cash.id)).length === before, 'ledger entries changed');
+      const history = await later.transactions.revisions(input.transactionId);
+      assert(history.length === 1, `expected one revision, got ${history.length}`);
+      const [first] = history;
+      assert(
+        first?.version === 1 &&
+          first.recordType === 'transaction' &&
+          first.earlier.categoryId === food.id &&
+          first.earlier.note === null &&
+          first.earlier.priority === 'normal',
+        'the revision keeps the earlier values',
+      );
+      assert(
+        walletBalance(await later.wallets.entries(cash.id), cash.id) === 7500,
+        'the balance moved',
+      );
+
+      // A save with no changes changes nothing at all.
+      const unchanged = await later.transactions.annotate(annotation, 1, uuid(0xc203));
+      assert(unchanged.version === 1 && unchanged.updatedAt === saved.updatedAt, 'no-change save');
+      assert((await later.transactions.revisions(input.transactionId)).length === 1, 'no-op row');
+
+      // A stale form, and categories that cannot be used.
+      await rejectsWith(
+        () => later.transactions.annotate({ ...annotation, note: 'x' }, 0, uuid(0xc204)),
+        'VERSION_CONFLICT',
+      );
+      const wrong = (categoryId: string | null, n: number) =>
+        rejectsWith(
+          () => later.transactions.annotate({ ...annotation, categoryId }, 1, uuid(n)),
+          'VALIDATION_ERROR',
+        );
+      await wrong(uuid(0xc2ff), 0xc205);
+      await wrong(pay.id, 0xc206);
+      await wrong(null, 0xc207);
+      const archived = await later.categories.archive(food.id, food.version);
+      await wrong(archived.id, 0xc208);
+      assert(
+        (await later.transactions.get(input.transactionId))?.version === 1,
+        'a rejected annotate changed the record',
+      );
+      await reopened.close();
+    },
+  ],
+  [
+    'annotate: a note can change on a record whose category was archived; transfers too (ADR-020)',
+    async (open, db) => {
+      const store = await open(db);
+      const { wallets, transactions, categories } = repos(store, 0xc400);
+      const cash = await wallets.create(newWallet('Cash', 10000));
+      const bank = await wallets.create(newWallet('Bank', 0));
+      const old = await categories.create({ kind: 'expense', name: 'Old' });
+      const input = { ...expenseInput(0xc500, cash.id, 100), categoryId: old.id };
+      await transactions.record(input, uuid(0xc501));
+      await categories.archive(old.id, old.version);
+      const noted = await transactions.annotate(
+        { transactionId: input.transactionId, categoryId: old.id, note: 'n', priority: 'normal' },
+        0,
+        uuid(0xc502),
+      );
+      assert(noted.note === 'n' && noted.categoryId === old.id, 'note on an archived category');
+
+      const fee = { transactionId: uuid(0xc511), amountMinor: 5, categoryId: uuid(0xc512) };
+      const transfer = {
+        transferId: uuid(0xc510),
+        sourceWalletId: cash.id,
+        destinationWalletId: bank.id,
+        sourceAmountMinor: 700,
+        destinationAmountMinor: 700,
+        rate: null,
+        note: 'first',
+        fee,
+        ...WHEN,
+      };
+      await transactions.recordTransfer(transfer, uuid(0xc513));
+      const before = (await wallets.entries(cash.id)).length;
+      const saved = await transactions.annotateTransfer(
+        { transferId: transfer.transferId, note: 'second' },
+        0,
+        uuid(0xc514),
+      );
+      assert(saved.transfer.note === 'second' && saved.transfer.version === 1, 'transfer note');
+      assert(saved.fee?.version === 0, 'the fee stays as it was');
+      assert((await wallets.entries(cash.id)).length === before, 'a note posted entries');
+      const history = await transactions.revisions(transfer.transferId);
+      assert(history.length === 1 && history[0]?.earlier.note === 'first', 'transfer history');
+      await rejectsWith(
+        () =>
+          transactions.annotate(
+            {
+              transactionId: fee.transactionId,
+              categoryId: fee.categoryId,
+              note: 'x',
+              priority: null,
+            },
+            0,
+            uuid(0xc515),
+          ),
+        'VALIDATION_ERROR',
+      );
+      await store.close();
+    },
+  ],
+  [
+    'record links: idempotent, tombstoned, restored, validated, and never touch the ledger (ADR-020)',
+    async (open, db) => {
+      const store = await open(db);
+      const { wallets, links } = repos(store, 0xc600);
+      const cash = await wallets.create(newWallet('Cash', 10000));
+      const revisionBefore = await ledgerRevision(store);
+      const input = {
+        sourceType: 'transaction',
+        sourceId: uuid(0xc700),
+        linkType: 'attributedTo',
+        targetType: 'person',
+        targetId: uuid(0xc701),
+        shareBp: null,
+        shareMinor: null,
+      };
+      const first = await links.link(input);
+      assert(first.version === 0 && first.deletedAt === null, 'new link');
+      const twice = await links.link(input);
+      assert(twice.id === first.id && twice.version === 0, 'linking again changed the record');
+      assert((await links.listBySource(input.sourceId)).length === 1, 'one link by source');
+      assert((await links.listByTarget(input.targetId)).length === 1, 'one link by target');
+      assert((await links.listBySource(input.targetId)).length === 0, 'the other direction');
+
+      const shared = await links.link({ ...input, shareBp: 5000 });
+      assert(shared.id === first.id && shared.version === 1, 'a new share is a change');
+      assert(shared.shareBp === 5000, 'the share is kept');
+      await store.close();
+
+      const reopened = await open(db);
+      const later = repos(reopened, 0xc800);
+      const retried = await later.links.link({ ...input, shareBp: 5000 });
+      assert(retried.id === first.id && retried.version === 1, 'retry after a restart');
+
+      const gone = await later.links.unlink(first.id);
+      assert(gone.deletedAt !== null && gone.version === 2, 'unlink leaves a tombstone');
+      assert((await later.links.listBySource(input.sourceId)).length === 0, 'tombstone hidden');
+      assert((await later.links.unlink(first.id)).version === 2, 'unlinking twice changes nothing');
+      const stored = await reopened.transaction((tx) =>
+        tx.listLinks({ ownerId: OWNER, by: { sourceId: input.sourceId }, includeDeleted: true }),
+      );
+      assert(stored.length === 1, 'the tombstone stays stored');
+      const back = await later.links.link({ ...input, shareMinor: 300 });
+      assert(back.id === first.id && back.deletedAt === null && back.version === 3, 'link again');
+      assert(back.shareMinor === 300 && back.shareBp === null, 'the share type can change');
+
+      await rejectsWith(
+        () => later.links.link({ ...input, shareBp: 5000, shareMinor: 300 }),
+        'VALIDATION_ERROR',
+      );
+      await rejectsWith(
+        () => later.links.link({ ...input, targetType: 'moonBase' }),
+        'VALIDATION_ERROR',
+      );
+      await rejectsWith(() => later.links.unlink(uuid(0xc7ff)), 'NOT_FOUND');
+      assert(
+        (await ledgerRevision(reopened)) === revisionBefore,
+        'links moved the ledger revision',
+      );
+      assert(
+        walletBalance(await later.wallets.entries(cash.id), cash.id) === 10000,
+        'links moved a balance',
+      );
+      await reopened.close();
+    },
+  ],
+  [
+    'UUID v5 gives the published result on this runtime, and link ids match it',
+    async (open, db) => {
+      const dns = '6ba7b810-9dad-11d1-80b4-00c04fd430c8';
+      const id = uuidV5(dns, 'www.example.com');
+      assert(id === '2ed6657d-e927-568b-95e1-2665a8aea6a2', `RFC 9562 example gave ${id}`);
+      const store = await open(db);
+      const input = {
+        sourceType: 'transaction',
+        sourceId: uuid(0xcb00),
+        linkType: 'tagged',
+        targetType: 'tag',
+        targetId: uuid(0xcb01),
+        shareBp: null,
+        shareMinor: null,
+      };
+      const saved = await repos(store, 0xcc00).links.link(input);
+      assert(saved.id === recordLinkId(OWNER, input), 'the stored id is the derived id');
+      await store.close();
+    },
+  ],
+  [
+    'migration 8 leaves older data as it was, and the new tables start empty',
+    async (open, db, writeV1) => {
+      const walletRow = {
+        id: uuid(1),
+        ownerId: OWNER,
+        createdAt: NOW,
+        updatedAt: NOW,
+        schemaVersion: 1,
+        version: 0,
+        deletedAt: null,
+        deviceId: DEVICE,
+        name: 'Old',
+        currency: 'SAR',
+        archivedAt: null,
+      };
+      const entry = {
+        id: uuid(0xc900),
+        ownerId: OWNER,
+        createdAt: NOW,
+        schemaVersion: 1,
+        deviceId: DEVICE,
+        ...WHEN,
+        walletId: uuid(1),
+        deltaMinor: 4321,
+        currency: 'SAR',
+        entryType: 'OPENING',
+        sourceType: 'wallet',
+        sourceId: uuid(1),
+        reversesEntryId: null,
+        affectsBalance: true,
+        inReports: false,
+      };
+      await writeV1(db, { wallets: [walletRow], categories: [], entries: [entry] });
+      const store = await open(db);
+      const { wallets, links, transactions } = repos(store, 0xca00);
+      const stored = await wallets.entries(uuid(1));
+      assert(stored.length === 1 && walletBalance(stored, uuid(1)) === 4321, 'the balance changed');
+      assert((await links.listBySource(uuid(1))).length === 0, 'links start empty');
+      assert((await transactions.revisions(uuid(1))).length === 0, 'revisions start empty');
       await store.close();
     },
   ],

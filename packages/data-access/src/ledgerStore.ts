@@ -144,6 +144,7 @@ export class LedgerStore {
         await tx.put('movements', m, m.version === 0 ? null : m.version - 1);
       }
       await tx.appendEntries(outcome.entries);
+      await tx.appendRevisions(outcome.revisions);
       const applied = result.state.processed.get(command.idempotencyKey);
       if (!applied) throw new Error('ledger engine did not record the command');
       await tx.putCommand({ key: command.idempotencyKey, ...applied });

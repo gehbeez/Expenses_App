@@ -1,4 +1,10 @@
-import { LedgerEntrySchema, type LedgerEntry, type Uuid } from '@expense-planner/contracts';
+import {
+  LedgerEntrySchema,
+  type LedgerEntry,
+  type RecordLink,
+  type RecordRevision,
+  type Uuid,
+} from '@expense-planner/contracts';
 import { Dexie, type Table, type Transaction } from 'dexie';
 import {
   DEFAULT_PAGE_SIZE,
@@ -8,12 +14,15 @@ import {
   occurredCursor,
   parseOccurredCursor,
   recordForWrite,
+  validatedRevision,
   type DatedTableName,
   type OccurredListOptions,
   type EntryListOptions,
+  type LinkListOptions,
   type ListOptions,
   type LocalStore,
   type Page,
+  type RevisionListOptions,
   type StoreTx,
   type StoredCommand,
   type TableName,
@@ -21,6 +30,7 @@ import {
 } from '../store.ts';
 
 type EntryRow = LedgerEntry & { seq?: number };
+type RevisionRow = RecordRevision & { seq?: number };
 
 /** IndexedDB schema v1 (EP-005); later versions only add upgrade steps. */
 export const INDEXEDDB_SCHEMA_V1 = {
@@ -35,7 +45,7 @@ export const INDEXEDDB_SCHEMA_V1 = {
 } as const;
 
 /** Newest schema version declared in ExpenseDb below. Raise it with every new version. */
-export const INDEXEDDB_SCHEMA_VERSION = 7;
+export const INDEXEDDB_SCHEMA_VERSION = 8;
 
 /**
  * IndexedDB schema versions, tracked separately from SQLite. Records are stored as
@@ -50,6 +60,8 @@ class ExpenseDb extends Dexie {
   declare templates: Table<TableRecords['templates'], string>;
   declare budgets: Table<TableRecords['budgets'], string>;
   declare movements: Table<TableRecords['movements'], string>;
+  declare record_links: Table<TableRecords['record_links'], string>;
+  declare recordRevisions: Table<RevisionRow, number>;
   declare ledgerEntries: Table<EntryRow, number>;
   declare commands: Table<StoredCommand, string>;
   declare meta: Table<{ key: string; value: string }, string>;
@@ -125,6 +137,11 @@ class ExpenseDb extends Dexie {
     this.version(6).stores({ budgets: 'id, [ownerId+id]' });
     // EP-035: same as SQLite migration 7, a new store for movements.
     this.version(7).stores({ movements: 'id, [ownerId+id], [walletId+occurredAt]' });
+    // EP-036: same as SQLite migration 8, new stores for links and modification history.
+    this.version(8).stores({
+      record_links: 'id, [ownerId+id], sourceId, targetId',
+      recordRevisions: '++seq, &id, [recordId+seq]',
+    });
   }
 
   table_<N extends TableName>(name: N): Table<TableRecords[N], string> {
@@ -250,6 +267,36 @@ class DexieTx implements StoreTx {
     };
   }
 
+  async appendRevisions(revisions: readonly RecordRevision[]): Promise<void> {
+    const table = this.trans.table('recordRevisions') as Table<RevisionRow, number>;
+    for (const revision of revisions) await table.add({ ...validatedRevision(revision) });
+  }
+
+  async listRevisions(o: RevisionListOptions): Promise<RecordRevision[]> {
+    const table = this.trans.table('recordRevisions') as Table<RevisionRow, number>;
+    const rows = await table
+      .where('[recordId+seq]')
+      .between([o.recordId, Dexie.minKey], [o.recordId, Dexie.maxKey])
+      .filter((r) => r.ownerId === o.ownerId)
+      .toArray();
+    return rows.map((row) => {
+      const revision = { ...row };
+      delete revision.seq;
+      return revision;
+    });
+  }
+
+  async listLinks(o: LinkListOptions): Promise<RecordLink[]> {
+    const [index, id] =
+      'sourceId' in o.by ? ['sourceId', o.by.sourceId] : ['targetId', o.by.targetId];
+    const rows = await this.records('record_links')
+      .where(index)
+      .equals(id)
+      .filter((l) => l.ownerId === o.ownerId && (o.includeDeleted === true || l.deletedAt === null))
+      .toArray();
+    return rows.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  }
+
   async getCommand(key: string): Promise<StoredCommand | null> {
     return (await this.commands.get(key)) ?? null;
   }
@@ -312,7 +359,13 @@ export async function openDexieStore(
   db.on('versionchange', closed);
   db.on('close', closed);
   await db.open();
-  const tables = [...TABLE_NAMES.map((t) => db.table_(t)), db.ledgerEntries, db.commands, db.meta];
+  const tables = [
+    ...TABLE_NAMES.map((t) => db.table_(t)),
+    db.ledgerEntries,
+    db.recordRevisions,
+    db.commands,
+    db.meta,
+  ];
   return {
     kind: 'indexeddb',
     transaction: (work) => db.transaction('rw', tables, (trans) => work(new DexieTx(trans))),

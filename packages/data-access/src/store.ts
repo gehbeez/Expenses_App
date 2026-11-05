@@ -3,6 +3,8 @@ import {
   KNOWN_SCHEMA_VERSIONS,
   MovementSchema,
   ProfileSchema,
+  RecordLinkSchema,
+  RecordRevisionSchema,
   TransactionSchema,
   BudgetSchema,
   TemplateSchema,
@@ -14,6 +16,8 @@ import {
   type Movement,
   type Budget,
   type Profile,
+  type RecordLink,
+  type RecordRevision,
   type Template,
   type Transaction,
   type Transfer,
@@ -32,6 +36,7 @@ export interface TableRecords {
   templates: Template;
   budgets: Budget;
   movements: Movement;
+  record_links: RecordLink;
 }
 
 export type TableName = keyof TableRecords;
@@ -45,6 +50,7 @@ export const TABLE_NAMES = [
   'templates',
   'budgets',
   'movements',
+  'record_links',
 ] as const satisfies readonly TableName[];
 
 /** Every write is validated against its contract schema before it reaches storage. */
@@ -57,6 +63,7 @@ export const TABLE_SCHEMAS = {
   templates: TemplateSchema,
   budgets: BudgetSchema,
   movements: MovementSchema,
+  record_links: RecordLinkSchema,
 } as const;
 
 export interface Page<T> {
@@ -79,6 +86,18 @@ export interface EntryListOptions {
   sourceId?: Uuid;
   after?: string | null;
   limit?: number;
+}
+
+export interface RevisionListOptions {
+  ownerId: Uuid;
+  recordId: Uuid;
+}
+
+/** A link lookup by one end, through its index. Tombstones are hidden unless asked for. */
+export interface LinkListOptions {
+  ownerId: Uuid;
+  by: { sourceId: Uuid } | { targetId: Uuid };
+  includeDeleted?: boolean;
 }
 
 /** Tables of dated financial records (ADR-005 occurrence fields). */
@@ -140,6 +159,12 @@ export interface StoreTx {
   appendEntries(entries: readonly LedgerEntry[]): Promise<void>;
   /** In append order, paged by cursor. */
   listEntries(options: EntryListOptions): Promise<Page<LedgerEntry>>;
+  /** Append-only, like ledger entries: never updated or deleted (OD-40). */
+  appendRevisions(revisions: readonly RecordRevision[]): Promise<void>;
+  /** A record's revisions, oldest first. */
+  listRevisions(options: RevisionListOptions): Promise<RecordRevision[]>;
+  /** In id order. */
+  listLinks(options: LinkListOptions): Promise<RecordLink[]>;
   getCommand(key: string): Promise<StoredCommand | null>;
   putCommand(command: StoredCommand): Promise<void>;
   getMeta(key: string): Promise<string | null>;
@@ -164,6 +189,15 @@ export class StoreError extends Error {
     this.name = 'StoreError';
     this.code = code;
   }
+}
+
+/** Parses a revision before it is appended; rejects invalid data before any write. */
+export function validatedRevision(revision: RecordRevision): RecordRevision {
+  const parsed = RecordRevisionSchema.safeParse(revision);
+  if (!parsed.success) {
+    throw new StoreError('VALIDATION_ERROR', `invalid record revision ${revision.id}`);
+  }
+  return parsed.data;
 }
 
 /** Parses a record with its contract schema; rejects invalid data before any write. */

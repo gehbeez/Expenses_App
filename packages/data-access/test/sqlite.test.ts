@@ -23,7 +23,7 @@ describe('SQLite adapter on node:sqlite', () => {
       (name, records) => writeSqliteV1Records(nodeSqliteDriver(file(name)), records),
     );
     expect(results.filter((r) => !r.ok)).toEqual([]);
-    expect(results.length).toBe(33);
+    expect(results.length).toBe(38);
   });
 
   it('passes the forward compatibility suite (ADR-018)', async () => {
@@ -33,13 +33,13 @@ describe('SQLite adapter on node:sqlite', () => {
       sqliteRawAccess((name) => nodeSqliteDriver(file(name))),
     );
     expect(results.filter((r) => !r.ok)).toEqual([]);
-    expect(results.length).toBe(8);
+    expect(results.length).toBe(10);
   });
 
   it('migrates to the latest schema once and records it in user_version', async () => {
     const driver = nodeSqliteDriver(file('migrate'));
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 0, to: 7 });
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 7, to: 7 });
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 0, to: 8 });
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 8, to: 8 });
     await driver.close();
   });
 
@@ -49,16 +49,47 @@ describe('SQLite adapter on node:sqlite', () => {
     await store.transaction((tx) => tx.setMeta('kept', 'yes'));
     await store.close();
 
-    const next = { version: 8, sql: 'ALTER TABLE wallets ADD COLUMN color TEXT;' };
-    const broken = { version: 9, sql: 'CREATE TABLE extra (x); SELECT no_such_function();' };
+    const next = { version: 9, sql: 'ALTER TABLE wallets ADD COLUMN color TEXT;' };
+    const broken = { version: 10, sql: 'CREATE TABLE extra (x); SELECT no_such_function();' };
     const driver = nodeSqliteDriver(path);
     await expect(migrate(driver, [...SQLITE_MIGRATIONS, next, broken])).rejects.toThrow();
     const [row] = await driver.all<{ user_version: number }>('PRAGMA user_version');
-    expect(row?.user_version).toBe(8);
+    expect(row?.user_version).toBe(9);
     expect(await driver.all("SELECT name FROM sqlite_master WHERE name = 'extra'")).toEqual([]);
     expect(await driver.all("SELECT value FROM meta WHERE key = 'kept'")).toEqual([
       { value: 'yes' },
     ]);
+    await driver.close();
+  });
+
+  it('migration 8 adds only its tables to a database at version 7', async () => {
+    const driver = nodeSqliteDriver(file('from-7'));
+    await migrate(
+      driver,
+      SQLITE_MIGRATIONS.filter((m) => m.version <= 7),
+    );
+    await driver.run(
+      "INSERT INTO ledger_entries (id, owner_id, wallet_id, source_id, occurred_at, data) VALUES ('e1', 'o', 'w', 's', 't', '{\"deltaMinor\":5}')",
+    );
+    const dump = () => driver.all('SELECT * FROM ledger_entries');
+    const before = await dump();
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 7, to: 8 });
+    expect(await dump()).toEqual(before);
+    expect(await driver.all('SELECT * FROM record_links')).toEqual([]);
+    expect(await driver.all('SELECT * FROM record_revisions')).toEqual([]);
+    await driver.close();
+  });
+
+  it('blocks UPDATE and DELETE on record revisions at the database level', async () => {
+    const driver = nodeSqliteDriver(file('revisions-immutable'));
+    await migrate(driver, SQLITE_MIGRATIONS);
+    await driver.run(
+      "INSERT INTO record_revisions (id, owner_id, record_id, data) VALUES ('r1', 'o', 'x', '{}')",
+    );
+    await expect(driver.run('UPDATE record_revisions SET data = \'{"x":1}\'')).rejects.toThrow(
+      /immutable/,
+    );
+    await expect(driver.run('DELETE FROM record_revisions')).rejects.toThrow(/immutable/);
     await driver.close();
   });
 

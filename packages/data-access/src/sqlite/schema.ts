@@ -136,4 +136,36 @@ CREATE INDEX IF NOT EXISTS movements_owner ON movements (owner_id, id);
 CREATE INDEX IF NOT EXISTS movements_wallet ON movements (wallet_id, occurred_at);
 `,
   },
+  {
+    // EP-036: record links (ADR-020) and the append-only modification history (OD-40). Two new
+    // tables; existing data is untouched.
+    version: 8,
+    sql: `
+CREATE TABLE IF NOT EXISTS record_links (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  source_id TEXT NOT NULL,
+  target_id TEXT NOT NULL,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS record_links_owner ON record_links (owner_id, id);
+CREATE INDEX IF NOT EXISTS record_links_source ON record_links (source_id);
+CREATE INDEX IF NOT EXISTS record_links_target ON record_links (target_id);
+
+CREATE TABLE IF NOT EXISTS record_revisions (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT,
+  id TEXT NOT NULL UNIQUE,
+  owner_id TEXT NOT NULL,
+  record_id TEXT NOT NULL,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS record_revisions_record ON record_revisions (record_id, seq);
+CREATE TRIGGER IF NOT EXISTS record_revisions_no_update BEFORE UPDATE ON record_revisions
+BEGIN SELECT RAISE(ABORT, 'record revisions are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS record_revisions_no_delete BEFORE DELETE ON record_revisions
+BEGIN SELECT RAISE(ABORT, 'record revisions are immutable'); END;
+`,
+  },
 ];

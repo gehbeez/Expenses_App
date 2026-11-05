@@ -1,4 +1,10 @@
-import { LedgerEntrySchema, type LedgerEntry, type Uuid } from '@expense-planner/contracts';
+import {
+  LedgerEntrySchema,
+  type LedgerEntry,
+  type RecordLink,
+  type RecordRevision,
+  type Uuid,
+} from '@expense-planner/contracts';
 import {
   DEFAULT_PAGE_SIZE,
   StoreError,
@@ -6,12 +12,15 @@ import {
   occurredCursor,
   parseOccurredCursor,
   recordForWrite,
+  validatedRevision,
   type DatedTableName,
   type OccurredListOptions,
   type EntryListOptions,
+  type LinkListOptions,
   type ListOptions,
   type LocalStore,
   type Page,
+  type RevisionListOptions,
   type StoreTx,
   type StoredCommand,
   type TableName,
@@ -34,6 +43,7 @@ const EXTRA_COLUMNS: { [N in TableName]: (r: TableRecords[N]) => Record<string, 
   templates: () => ({}),
   budgets: () => ({}),
   movements: (r) => ({ wallet_id: r.walletId, occurred_at: r.occurredAt }),
+  record_links: (r) => ({ source_id: r.sourceId, target_id: r.targetId }),
 };
 
 function page<T>(rows: T[], limit: number, cursorOf: (row: T) => string): Page<T> {
@@ -173,6 +183,35 @@ class SqliteTx implements StoreTx {
     );
     const result = page(rows, limit, (r) => String(r.seq));
     return { items: result.items.map((r) => JSON.parse(r.data) as LedgerEntry), next: result.next };
+  }
+
+  async appendRevisions(revisions: readonly RecordRevision[]): Promise<void> {
+    for (const revision of revisions) {
+      const valid = validatedRevision(revision);
+      await this.db.run(
+        'INSERT INTO record_revisions (id, owner_id, record_id, data) VALUES (?, ?, ?, ?)',
+        [valid.id, valid.ownerId, valid.recordId, JSON.stringify(valid)],
+      );
+    }
+  }
+
+  async listRevisions(o: RevisionListOptions): Promise<RecordRevision[]> {
+    const rows = await this.db.all<{ data: string }>(
+      'SELECT data FROM record_revisions WHERE record_id = ? AND owner_id = ? ORDER BY seq',
+      [o.recordId, o.ownerId],
+    );
+    return rows.map((r) => JSON.parse(r.data) as RecordRevision);
+  }
+
+  async listLinks(o: LinkListOptions): Promise<RecordLink[]> {
+    const [column, id] =
+      'sourceId' in o.by ? ['source_id', o.by.sourceId] : ['target_id', o.by.targetId];
+    const live = o.includeDeleted ? '' : ' AND deleted_at IS NULL';
+    const rows = await this.db.all<{ data: string }>(
+      `SELECT data FROM record_links WHERE ${column} = ? AND owner_id = ?${live} ORDER BY id`,
+      [id, o.ownerId],
+    );
+    return rows.map((r) => JSON.parse(r.data) as RecordLink);
   }
 
   async getCommand(key: string): Promise<StoredCommand | null> {

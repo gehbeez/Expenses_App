@@ -16,7 +16,6 @@ appId: dev.expenseplanner.app
 - scrollUntilVisible:
     element:
       text: '.*-SAR.30\.00.*'
-    direction: UP
 - tapOn: '.*-SAR.30\.00.*'
 - tapOn: 'Edit'
 - scrollUntilVisible:
@@ -25,7 +24,8 @@ appId: dev.expenseplanner.app
 - tapOn:
     id: 'tx-note'
 - inputText: 'after upgrade'
-- pressKey: Enter
+# The note is multiline: Enter adds a line and the keyboard stays open.
+- hideKeyboard
 - scrollUntilVisible:
     element:
       id: 'tx-save'

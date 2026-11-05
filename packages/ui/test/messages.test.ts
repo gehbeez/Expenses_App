@@ -46,12 +46,20 @@ describe('message catalog', () => {
   });
 });
 
+describe('user-facing text', () => {
+  it('shows no screen or backlog id, in either language', () => {
+    for (const catalog of [MESSAGES.en, MESSAGES.ar]) {
+      for (const [key, text] of Object.entries(catalog)) {
+        if (!key.startsWith('screen.')) expect(text, key).not.toMatch(/\bS\d\d\b|\bEP-\d+/);
+      }
+    }
+  });
+});
+
 describe('translate', () => {
   it('fills placeholders', () => {
-    expect(translate('en', 'placeholder.body', { item: 'EP-010' })).toBe(
-      'This screen arrives with backlog item EP-010.',
-    );
-    expect(translate('ar', 'placeholder.body', { item: 'EP-010' })).toContain('EP-010');
+    expect(translate('en', 'home.greeting', { name: 'Sara' })).toBe('Hello, Sara');
+    expect(translate('ar', 'home.greeting', { name: 'Sara' })).toContain('Sara');
   });
 
   it('shows a neutral label for a key built from a value it does not know (ADR-018)', () => {
@@ -61,7 +69,7 @@ describe('translate', () => {
   });
 
   it('leaves unknown placeholders as written', () => {
-    expect(translate('en', 'placeholder.body')).toContain('{item}');
+    expect(translate('en', 'home.greeting')).toContain('{name}');
   });
 });
 

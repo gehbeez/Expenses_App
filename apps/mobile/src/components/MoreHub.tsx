@@ -27,7 +27,6 @@ export function MoreHub() {
                 <Text style={[styles.label, { color: colors.text }]}>
                   {t(SCREENS[item.screen].titleKey)}
                 </Text>
-                <Text style={[styles.caption, { color: colors.textMuted }]}>{item.screen}</Text>
               </Pressable>
             </Link>
           </View>
@@ -48,5 +47,4 @@ const styles = StyleSheet.create({
     paddingVertical: SPACE.sm,
   },
   label: { fontSize: TYPE.body.size, lineHeight: TYPE.body.lineHeight },
-  caption: { fontSize: TYPE.caption.size, lineHeight: TYPE.caption.lineHeight },
 });

@@ -17,16 +17,12 @@ export function PlaceholderScreen({
   const info = SCREENS[screen];
   return (
     <Screen title={t(info.titleKey)} testID={`screen-${screen}`}>
-      <Text style={[styles.caption, { color: colors.textMuted }]}>{screen}</Text>
       {children}
-      <Text style={[styles.body, { color: colors.textMuted }]}>
-        {t('placeholder.body', { item: info.backlogItem })}
-      </Text>
+      <Text style={[styles.body, { color: colors.textMuted }]}>{t('placeholder.body')}</Text>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  caption: { fontSize: TYPE.caption.size, lineHeight: TYPE.caption.lineHeight },
   body: { fontSize: TYPE.body.size, lineHeight: TYPE.body.lineHeight },
 });

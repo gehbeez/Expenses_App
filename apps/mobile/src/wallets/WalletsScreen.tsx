@@ -155,23 +155,25 @@ export function WalletsScreen() {
 const styles = StyleSheet.create({
   actions: { flexDirection: 'row', justifyContent: 'flex-end' },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, marginTop: SPACE.sm },
+  // A long amount moves to its own line rather than squeezing the wallet name (EP-069).
   card: {
     flex: 1,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: SPACE.md,
     padding: SPACE.md,
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: RADIUS.lg,
   },
-  cardText: { flex: 1, gap: 2 },
+  cardText: { flexGrow: 1, flexShrink: 1, flexBasis: 96, minWidth: 96, gap: 2 },
   name: { fontSize: TYPE.body.size, fontWeight: '600' },
   meta: { fontSize: TYPE.caption.size },
   warning: { fontSize: TYPE.caption.size, fontWeight: '600' },
   move: { gap: 2 },
   moveButton: {
     minWidth: MIN_TOUCH_TARGET,
-    minHeight: MIN_TOUCH_TARGET / 2 + 4,
+    minHeight: MIN_TOUCH_TARGET,
     borderWidth: 1,
     borderRadius: RADIUS.sm,
     alignItems: 'center',

@@ -24,6 +24,8 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). Nothi
 
 ## Defects: user-facing, in merged code
 
+**D1, D2, D3, D4 and D6 were fixed by EP-069 (PR #24).** The table and images record what the audit found; D5 is still open. See `docs/ep-069/verification.md`.
+
 | ID | Defect | Evidence | Severity | Fix |
 |---|---|---|---|---|
 | D1 | **S02 and S10 amounts overflow their tiles** at every width, in both languages. With realistic values they overlap the next tile or run off the edge. | Measured: `SAR 1,400.75` over by 62 px at 1280 px and 55 px at 400 px; Arabic over by up to 60 px. `.tile` has no wrap for the amount row, and the tile repeats the kind label ("Total income" and "Income"). | **High: a financial figure is unreadable** | EP-069 |
@@ -32,6 +34,14 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). Nothi
 | D4 | **Some links ignore the design tokens and the touch target.** | Measured: "See transactions" and "Add from template" use the browser default `rgb(0, 0, 238)`, with no link token, and are 20 px tall against the 48 px project target. Android shows "See transactions" as a button. | Medium | EP-069 |
 | D5 | **Credit wallets show a negative-balance warning.** | Code on web and mobile; already recorded. | Medium | EP-064, ADR-026 |
 | D6 | **Developer references appear to users.** | Screen ids such as "S10" show on the More menu and placeholders, on web and mobile. The placeholder text names a backlog item ("EP-024"), and the language hint says "S16". | Low | EP-069 |
+
+Further findings while building EP-069:
+
+| ID | Finding | Severity | Status |
+|---|---|---|---|
+| D7 | Near the largest supported amounts (about SAR 90 trillion), the S10 monthly average exceeds the safe integer range and the screen crashes | Low: far beyond realistic amounts | EP-049, a domain fix |
+| D8 | A very long amount squeezed the wallet name away on S06, on mobile | Low | Fixed in PR #24 |
+| G17 | A crashed screen shows Next.js's default English page, even in Arabic | Medium | EP-071 |
 
 ![S02 amounts clipped, English](screenshots/defect-web-s02-clipped-en.png)
 
@@ -50,7 +60,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). Nothi
 | I5 | Screen header action | Beside the title | Wraps below the title | Shared header layout |
 | I6 | Type switch | CSS `.segment` | Styles repeated inside the screen | One `SegmentedControl` on each platform |
 | I7 | Checkboxes | 20 px native box in a 48 px clickable row | `CheckList` rows | Both meet the target; keep |
-| I8 | Move up and down | 48 by 28 px on web | Larger on mobile | Meet the target on both |
+| I8 | Move up and down | 28 px tall on web and on mobile | Same | Meet the target on both; fixed by EP-069 |
 | I10 | S02 trend | Bars with text | Text only | Bars with text on both, EP-050 |
 | I11 | Delivered screen width | Content capped at 720 px on a wide screen | Full width | Wide layouts, EP-072 |
 | I9 | Numeric keyboards | `inputMode="decimal"` | `decimal-pad`, or `numbers-and-punctuation` for signed amounts | Intentional; keep, inside one `CurrencyInput` |
@@ -70,7 +80,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). Nothi
 | G9 | **No icon system (R2)** | Navigation is text only, with one "+" glyph. Categories use 16 emoji, which look different per platform; built-in categories store an icon name that is never shown | P2 | EP-073 |
 | G10 | **Tokens incomplete** | No link, info, disabled, overlay, border-width, breakpoint or elevation tokens. The 10 category colours are outside the contrast tests | P1 | EP-070 |
 | G11 | **Loading is text only** | "Loading…" everywhere, which is consistent and accessible. Skeletons only if EP-037 shows waits | P3 | EP-074 |
-| G12 | **No automated layout checks** | Nothing catches D1 to D4 | P0 | EP-069 |
+| G12 | **Automated layout checks** | Added by EP-069 in `layout.spec.ts`; local only, as CI does not run E2E | Done | EP-069 |
 | G13 | **Accessibility evidence is partial** | Web axe only. No mobile scanner, TalkBack, VoiceOver, 200% zoom or complete keyboard pass | P0 | EP-025 |
 | G14 | **Focus management** | Handled in onboarding and the filter sheet only; not checked on route changes or inline panels | P1 | EP-071, EP-025 |
 | G15 | **Temporary language switch on More** | Known, until S16 | P1 | EP-024 |
@@ -105,7 +115,7 @@ EP-069 is approved as a high-priority R1 task, following EP-035. Other design wo
 
 ## Order
 
-1. **EP-069,** right after EP-035. See the [plan](../architecture/ep-069-plan.md), approved 2026-11-05.
+1. **EP-069:** done.
 2. **EP-064,** credit wallet display (D5), after EP-036 and EP-063 in the approved sequence.
 3. **EP-070, R1 part,** before EP-050, so the dashboard framework reuses it.
 4. **EP-071 and EP-072, R1 parts,** alongside the dashboards.

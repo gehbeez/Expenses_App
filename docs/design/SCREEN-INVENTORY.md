@@ -9,19 +9,19 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | Screen | Name | Status | Web route | Mobile route | Backlog |
 |---|---|---|---|---|---|
 | S01 | Welcome and onboarding | Delivered | `/` (first run) | `entry` | EP-008 |
-| S02 | Home | Delivered, defect D1 | `/` | `(tabs)/index` | EP-012, EP-050, EP-051 |
+| S02 | Home | Delivered | `/` | `(tabs)/index` | EP-012, EP-050, EP-051 |
 | S03 | Transactions | Delivered | `/more/transactions` | `more/transactions` | EP-011 |
-| S04 | New or edit transaction | Delivered, defect D2 | `/add`, `/transaction` | `(tabs)/add`, `transaction` | EP-010, EP-015 |
+| S04 | New or edit transaction | Delivered | `/add`, `/transaction` | `(tabs)/add`, `transaction` | EP-010, EP-015 |
 | S05 | Transaction details | Delivered | `/transaction` | `transaction` | EP-010 |
 | S06 | Wallets | Delivered | `/wallets` | `wallets/index` | EP-009 |
 | S07 | Wallet details and new wallet | Delivered | `/wallets/detail`, `/wallets/new` | `wallets/[id]`, `wallets/new` | EP-009 |
 | S08 | Budgets | Delivered | `/budget` | `(tabs)/budget` | EP-013 |
 | S09 | Edit budget | Delivered | `/budget/edit` | `budget-edit` | EP-013 |
-| S10 | Statistics | Delivered, defect D1 | `/more/statistics` | `more/statistics` | EP-014 |
-| S11 | Categories | Delivered, defect D2 | `/more/categories` | `more/categories` | EP-015 |
+| S10 | Statistics | Delivered | `/more/statistics` | `more/statistics` | EP-014 |
+| S11 | Categories | Delivered | `/more/categories` | `more/categories` | EP-015 |
 | S12 | Templates | Delivered | `/more/templates` | `more/templates` | EP-015 |
-| S13 | Edit template | Delivered, defect D2 | `/template` | `template` | EP-015 |
-| None | More menu | Delivered, defect D6 | `/more` | `more/index` | EP-004 |
+| S13 | Edit template | Delivered | `/template` | `template` | EP-015 |
+| None | More menu | Delivered | `/more` | `more/index` | EP-004 |
 | S14 | Contacts and people | Not built | None | None | EP-016, EP-040 |
 | S15 | Debts | Not built | None | None | EP-016, EP-038 |
 | S16 | Settings | Placeholder | `/more/settings` | `more/[item]` | EP-024 |
@@ -51,7 +51,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 - **Rules:** no network needed. Name is 1-80 characters. Web requests persistent storage once.
 - **States:** startup loading, field errors, startup error. Empty and offline not applicable.
 - **Web and mobile:** web shows the one-time storage notice, mobile does not need it. Web lists currencies natively, mobile uses a picker.
-- **Arabic and English:** yes; a mobile direction change reloads the app, after telling the user. **Defect D2** on web language choice.
+- **Arabic and English:** yes; a mobile direction change reloads the app, after telling the user.
 
 ### S02
 
@@ -64,7 +64,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 - **Rules:** one currency and period per view. Reconciles with the ledger.
 - **States:** loading text, error text, no data message, Getting started checklist.
 - **Web and mobile:** the same content; web tiles sit in a grid, mobile stacks them.
-- **Arabic and English:** yes. **Defect D1:** amounts overflow tiles on web.
+- **Arabic and English:** yes.
 
 ### S03
 
@@ -116,7 +116,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 - **Rules:** totals are per currency, with archived wallets counted and deleted ones not. Totals add credit debt to cash (ADR-026).
 - **States:** loading, error, empty.
 - **Web and mobile:** the header button sits beside the title on web, below it on mobile.
-- **Arabic and English:** yes. **Defect D5,** and move buttons under target on web.
+- **Arabic and English:** yes. **Defect D5.**
 
 ### S07
 

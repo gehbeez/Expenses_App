@@ -74,7 +74,7 @@ export function Onboarding() {
 
   return (
     <main id="main" className="onboarding" data-screen-id="S01">
-      <p className="screen-id">
+      <p className="meta-line">
         {t('onboarding.step', { current: String(index), total: String(STEPS.length) })}
       </p>
 

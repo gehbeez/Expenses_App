@@ -9,9 +9,9 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). These
 | Rule | Status |
 |---|---|
 | Text contrast at least 4.5:1, non-text at least 3:1 | **Exists,** by unit test for token pairs. Category colours are not covered |
-| Colour is never the only signal | **Exists** for income and expense. **Target:** D2 shows state must have a visible change |
+| Colour is never the only signal | **Exists** for income, expense and selected options |
 | Every control has a name; state is exposed | **Exists** on delivered screens by code review |
-| Touch targets at least 48 px, never under 24 | **Target:** defects in D4 and I8 |
+| Touch targets at least 48 px, never under 24 | **Exists** on delivered web and mobile controls checked by EP-069 |
 | Full keyboard use, visible focus, skip link | **Partial:** skip link and focus style exist; a full pass is outstanding |
 | Focus moves to the new heading on a step or route change | **Partial:** onboarding and filter sheet only |
 | Errors are announced and linked to their field | **Partial:** announced on web and mobile; `aria-invalid` on web. Focus does not move to the error |
@@ -27,7 +27,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). These
 - **Money.** Always through `formatAmount`. The number runs left to right in its own isolate, the currency follows the locale, and Arabic uses Western digits (ADR-011). Amount inputs type left to right in both languages. **Exists.**
 - **Dates** use the locale, Gregorian only in v1 (ADR-005). **Exists.**
 - **Strings** only come from the typed catalog. **Exists.** Plurals need the polyfill decision.
-- **Length.** Arabic and English differ in length, so layouts wrap and never truncate money. **Target:** D1.
+- **Length.** Arabic and English differ in length, so layouts wrap and never truncate money. **Exists** since EP-069.
 
 ## UX states
 
@@ -57,12 +57,12 @@ Every screen and component specifies each state that applies.
 
 ## Interaction patterns
 
-- **Links navigate, buttons act.** Both meet the target size and use tokens. **Target:** I3, D4.
+- **Links navigate, buttons act.** Both meet the target size and use tokens. **Partial:** styles fixed by EP-069; S02 still differs by platform (I3).
 - **One primary action per screen.** **Exists.**
 - **Lists:** newest first, stable order, drill-down from every summary figure (ADR-024). **Exists** from S02.
 - **Pickers:** short choices as a segmented control, long choices native on web and in a sheet on mobile. **Target:** I1.
 - **Platform conventions:** native date pickers and system back. A custom control only where the platform has none. **Exists.**
-- **Developer details such as screen ids never appear to users.** **Target:** D6.
+- **Developer details such as screen ids never appear to users.** **Exists** since EP-069.
 
 ## Navigation architecture
 

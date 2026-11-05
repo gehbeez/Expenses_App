@@ -40,12 +40,13 @@ const checklistView: application.DashboardView = {
 
 describe('placeholder screens (S01-S20 traceability)', () => {
   for (const tab of TABS.filter((t) => t.screen)) {
-    it(`${tab.screen} shows its ID and backlog item`, async () => {
+    it(`${tab.screen} keeps its test ID and shows users no screen or backlog id`, async () => {
       if (!tab.screen) return;
       await renderIn('en', <PlaceholderScreen screen={tab.screen} />);
       expect(await screen.findByTestId(`screen-${tab.screen}`)).toBeTruthy();
-      expect(screen.getByText(tab.screen)).toBeTruthy();
-      expect(screen.getByText(/^This screen arrives with backlog item EP-\d{3}\.$/)).toBeTruthy();
+      expect(screen.queryByText(tab.screen)).toBeNull();
+      expect(screen.getByText('This screen is not available yet.')).toBeTruthy();
+      expect(screen.queryByText(/EP-\d+/)).toBeNull();
       expect(screen.getByRole('header')).toBeTruthy();
     });
   }
@@ -151,12 +152,12 @@ describe('Home (S02)', () => {
 });
 
 describe('More hub', () => {
-  it('lists every More destination with its screen ID and the language switch', async () => {
+  it('lists every More destination by name, with no screen ID, and the language switch', async () => {
     await renderIn('en', <MoreHub />);
     expect(await screen.findByRole('header', { name: 'More' })).toBeTruthy();
     for (const item of MORE_ITEMS) {
       expect(screen.getByTestId(`more-${item.screen}`)).toBeTruthy();
-      expect(screen.getByText(item.screen)).toBeTruthy();
+      expect(screen.queryByText(item.screen)).toBeNull();
     }
     expect(screen.getByText('Statistics')).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'English', checked: true })).toBeTruthy();

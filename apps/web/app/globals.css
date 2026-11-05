@@ -29,6 +29,17 @@ body {
   line-height: var(--type-body-line);
 }
 
+/* Links take the token colour, and standalone ones meet the touch target (EP-069, D4). */
+a {
+  color: var(--color-primary);
+}
+
+.screen a:not([class]) {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch-target);
+}
+
 :focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
@@ -59,6 +70,7 @@ body {
 
 .main {
   grid-area: main;
+  min-inline-size: 0;
   padding: var(--space-lg);
   padding-block-end: calc(var(--touch-target) + var(--space-xxl));
   outline: none;
@@ -193,7 +205,7 @@ body {
   line-height: var(--type-title-line);
 }
 
-.screen-id {
+.meta-line {
   margin: 0;
   color: var(--color-text-muted);
   font-size: var(--type-caption-size);
@@ -226,11 +238,15 @@ body {
   list-style: none;
 }
 
+/* An amount wraps rather than clips: first the kind label, then, for extreme values, the
+   number itself (EP-069, D1). */
 .amount {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
-  gap: var(--space-md);
+  gap: var(--space-xs) var(--space-md);
+  min-inline-size: 0;
 }
 
 .amount-kind {
@@ -238,6 +254,8 @@ body {
 }
 
 .amount-value {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   font-size: var(--type-amount-size);
   line-height: var(--type-amount-line);
   font-variant-numeric: tabular-nums;
@@ -281,9 +299,10 @@ body {
 }
 
 .segment {
+  flex: 0 1 120px;
   min-block-size: var(--touch-target);
-  min-inline-size: 120px;
-  padding-inline: var(--space-lg);
+  min-inline-size: 0;
+  padding-inline: var(--space-sm);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface-alt);
@@ -292,10 +311,26 @@ body {
   cursor: pointer;
 }
 
-.segment[aria-pressed='true'] {
+/* Selected options are marked by shape and weight as well as colour (EP-069, D2). */
+.segment[aria-pressed='true'],
+.segment[aria-checked='true'] {
   background: var(--color-primary);
   border-color: var(--color-primary);
   color: var(--color-on-primary);
+  font-weight: 700;
+}
+
+.segment[aria-pressed='true']::before,
+.segment[aria-checked='true']::before {
+  content: '\2713';
+  content: '\2713' / '';
+  margin-inline-end: var(--space-xs);
+}
+
+.segment:disabled {
+  border-style: dashed;
+  color: var(--color-text-muted);
+  cursor: not-allowed;
 }
 
 .hint {
@@ -469,7 +504,8 @@ body {
 .wallet-card {
   display: grid;
   flex: 1;
-  grid-template-columns: 1fr auto;
+  min-inline-size: 0;
+  grid-template-columns: minmax(96px, 1fr) minmax(0, max-content);
   gap: var(--space-xs) var(--space-md);
   padding: var(--space-md) var(--space-lg);
   background: var(--color-surface);
@@ -502,7 +538,7 @@ body {
 
 .icon-button {
   min-inline-size: var(--touch-target);
-  min-block-size: calc(var(--touch-target) / 2 + 4px);
+  min-block-size: var(--touch-target);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
@@ -555,6 +591,9 @@ body {
 }
 
 .history-label {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch-target);
   font-weight: 600;
 }
 
@@ -760,12 +799,13 @@ details > summary {
 /* S02 dashboard (EP-012) */
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: var(--space-md);
 }
 
 .tile {
   display: grid;
+  min-inline-size: 0;
   gap: var(--space-xs);
   margin: 0;
   color: inherit;

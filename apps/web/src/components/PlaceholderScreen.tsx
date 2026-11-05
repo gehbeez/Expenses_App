@@ -18,9 +18,8 @@ export function PlaceholderScreen({
       <h1 id="screen-title" className="screen-title">
         {t(info.titleKey)}
       </h1>
-      <p className="screen-id">{screen}</p>
       {children}
-      <p className="screen-body">{t('placeholder.body', { item: info.backlogItem })}</p>
+      <p className="screen-body">{t('placeholder.body')}</p>
     </section>
   );
 }

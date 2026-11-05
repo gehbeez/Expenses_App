@@ -10,10 +10,15 @@ import type {
   Movement,
   MovementInput,
   Profile,
+  RecordLink,
+  RecordLinkInput,
+  RecordRevision,
   Template,
   Transaction,
+  TransactionAnnotation,
   TransactionInput,
   Transfer,
+  TransferAnnotation,
   TransferInput,
   UtcTimestamp,
   Uuid,
@@ -142,10 +147,22 @@ export interface TransactionRepositoryPort {
     expectedVersion: number,
     idempotencyKey: Uuid,
   ): Promise<Transaction>;
+  /** Category, note or priority: posts nothing (ADR-020). */
+  annotate(
+    input: TransactionAnnotation,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Transaction>;
   void(id: Uuid, expectedVersion: number, idempotencyKey: Uuid): Promise<Transaction>;
   recordTransfer(input: TransferInput, idempotencyKey: Uuid): Promise<TransferWithFeePort>;
   reviseTransfer(
     input: TransferInput,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<TransferWithFeePort>;
+  /** A transfer's note: posts nothing (ADR-020). */
+  annotateTransfer(
+    input: TransferAnnotation,
     expectedVersion: number,
     idempotencyKey: Uuid,
   ): Promise<TransferWithFeePort>;
@@ -154,6 +171,16 @@ export interface TransactionRepositoryPort {
     expectedVersion: number,
     idempotencyKey: Uuid,
   ): Promise<TransferWithFeePort>;
+  /** A record's category and metadata changes, oldest first (OD-40). */
+  revisions(recordId: Uuid): Promise<RecordRevision[]>;
+}
+
+/** Links between records (ADR-020). They never touch money. */
+export interface RecordLinkRepositoryPort {
+  link(input: RecordLinkInput): Promise<RecordLink>;
+  unlink(id: Uuid): Promise<RecordLink>;
+  listBySource(sourceId: Uuid): Promise<RecordLink[]>;
+  listByTarget(targetId: Uuid): Promise<RecordLink[]>;
 }
 
 export interface NewCategoryInput {
@@ -239,6 +266,7 @@ export interface ProfileSession {
   readonly wallets: WalletRepositoryPort;
   readonly transactions: TransactionRepositoryPort;
   readonly movements: MovementRepositoryPort;
+  readonly links: RecordLinkRepositoryPort;
   readonly categories: CategoryRepositoryPort;
   readonly templates: TemplateRepositoryPort;
   readonly settings: SettingsRepositoryPort;

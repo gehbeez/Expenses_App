@@ -1,6 +1,6 @@
-// S04 transaction editor and S05 transaction details (EP-010). Every save is one ledger
-// command (record, revise or void, ADR-002) carrying the form's idempotency key; screens
-// never touch balances. Transfers and their optional fee follow ADR-001 and ADR-003.
+// S04 transaction editor and S05 transaction details (EP-010). Every save is at most one ledger
+// command (record, revise, annotate or void, ADR-002, ADR-020) carrying the form's idempotency
+// key; screens never touch balances. Transfers and their optional fee follow ADR-001 and ADR-003.
 import {
   FEES_CATEGORY_KEY,
   currencyInfo,
@@ -22,6 +22,7 @@ import {
 import {
   DomainError,
   categoryTree,
+  changeClass,
   isCategoryArchived,
   mainCategoryOf,
   deriveTransferRate,
@@ -29,6 +30,7 @@ import {
   localDateOf,
   localDateTimeOf,
   parseAmount,
+  transferChangeClass,
 } from '@expense-planner/domain';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import type { TransferWithFeePort } from './ports.ts';
@@ -121,8 +123,11 @@ export interface CategoryOption {
 /** What S04 needs to show and save the form. */
 export interface TransactionEditor {
   mode: 'create' | 'edit';
-  /** Set when editing: the record and the version the user saw. */
-  editing: { ref: EntryRef; version: number } | null;
+  /**
+   * Set when editing: the record and the version the user saw, and its time. The form holds the
+   * time to the minute, so an unchanged date keeps the stored instant, seconds included.
+   */
+  editing: { ref: EntryRef; version: number; localDateTime: string; occurredAt: string } | null;
   /** Record ids chosen once per form, so a repeated save refers to the same records. */
   ids: { transaction: Uuid; transfer: Uuid; fee: Uuid };
   /** Time zone the date and time are entered in (ADR-005). */
@@ -398,7 +403,15 @@ export async function openTransactionEditor(
 
   return {
     mode: editing ? 'edit' : 'create',
-    editing: editing && loaded ? { ref: loaded.ref, version: loaded.version } : null,
+    editing:
+      editing && loaded
+        ? {
+            ref: loaded.ref,
+            version: loaded.version,
+            localDateTime: loaded.form.localDateTime,
+            occurredAt: loaded.occurredAt,
+          }
+        : null,
     ids: {
       transaction: editing && loaded?.ref.type === 'transaction' ? loaded.ref.id : deps.ids.newId(),
       transfer: editing && loaded?.ref.type === 'transfer' ? loaded.ref.id : deps.ids.newId(),
@@ -492,6 +505,7 @@ function build(editor: TransactionEditor, form: TransactionForm, now: string | n
     throw error;
   }
   if (now !== null && form.localDateTime === editor.prefilledLocalDateTime) occurredAt = now;
+  if (form.localDateTime === editor.editing?.localDateTime) occurredAt = editor.editing.occurredAt;
   const when = {
     occurredAt: occurredAt!,
     occurredTz: editor.timeZone,
@@ -570,17 +584,63 @@ export function transactionFormError(
 }
 
 /**
- * Saves S04: records a new entry or revises the edited one (reversal and replacement in one
- * commit, ADR-002). `idempotencyKey` belongs to the form, so a repeated tap posts nothing
- * more. An edit cannot turn a transaction into a transfer or back. Returns what S05 opens.
+ * Saves an edit by what changed (ADR-020): nothing does nothing, a category or metadata change
+ * annotates and posts no ledger entries, and a ledger field revises (reversal and replacement in
+ * one commit, ADR-002). A retried save finds its change already there, or replays its key.
+ * Returns whether anything was committed.
+ */
+async function saveEdit(
+  { session }: OpenProfile,
+  built: Built,
+  version: number,
+  idempotencyKey: Uuid,
+): Promise<boolean> {
+  const { transactions } = session;
+  if (built.type === 'transfer') {
+    const { transferId, note } = built.input;
+    const found = await transactions.getTransfer(transferId);
+    if (!found) throw new TransactionError('notFound', `transfer ${transferId} not found`);
+    if (found.transfer.status === 'void') throw new TransactionError('voided', 'already voided');
+    const change = transferChangeClass(found.transfer, found.fee, built.input);
+    if (change === 'none') return false;
+    if (change === 'metadata') {
+      await transactions.annotateTransfer({ transferId, note }, version, idempotencyKey);
+    } else {
+      await transactions.reviseTransfer(built.input, version, idempotencyKey);
+    }
+    return true;
+  }
+  const { transactionId, categoryId, note, priority } = built.input;
+  const found = await transactions.get(transactionId);
+  if (!found) throw new TransactionError('notFound', `transaction ${transactionId} not found`);
+  if (found.status === 'void') throw new TransactionError('voided', 'already voided');
+  const change = changeClass(found, built.input);
+  if (change === 'none') return false;
+  if (change === 'metadata') {
+    await transactions.annotate(
+      { transactionId, categoryId, note, priority },
+      version,
+      idempotencyKey,
+    );
+  } else {
+    await transactions.revise(built.input, version, idempotencyKey);
+  }
+  return true;
+}
+
+/**
+ * Saves S04: records a new entry or saves the edit, by what changed (see `saveEdit`).
+ * `idempotencyKey` belongs to the form, so a repeated tap posts nothing more. An edit cannot turn
+ * a transaction into a transfer or back. Returns what S05 opens.
  */
 export async function saveTransaction(
   deps: AppDeps,
-  { session }: OpenProfile,
+  open: OpenProfile,
   editor: TransactionEditor,
   form: TransactionForm,
   idempotencyKey: Uuid,
 ): Promise<EntryRef> {
+  const { session } = open;
   const built = build(editor, form, deps.clock.now());
   const editing = editor.editing;
   // A retried save of a form filled from a template must not count as another use.
@@ -593,19 +653,22 @@ export async function saveTransaction(
   if (editing && (editing.ref.type === 'transfer') !== (built.type === 'transfer')) {
     throw new TransactionError('typeChange', 'an edit cannot turn a transfer into a transaction');
   }
-  const ref = await guarded(async (): Promise<EntryRef> => {
+  const ref: EntryRef =
+    built.type === 'transfer'
+      ? { type: 'transfer', id: built.input.transferId }
+      : { type: 'transaction', id: built.input.transactionId };
+  const committed = await guarded(async (): Promise<boolean> => {
+    if (editing) return saveEdit(open, built, editing.version, idempotencyKey);
     if (built.type === 'transfer') {
-      const saved = editing
-        ? await session.transactions.reviseTransfer(built.input, editing.version, idempotencyKey)
-        : await session.transactions.recordTransfer(built.input, idempotencyKey);
-      return { type: 'transfer', id: saved.transfer.id };
+      await session.transactions.recordTransfer(built.input, idempotencyKey);
+    } else {
+      // ADR-020: set once here, and kept through every later change.
+      const origin = editor.template ? 'template' : 'manual';
+      await session.transactions.record({ ...built.input, origin }, idempotencyKey);
     }
-    const saved = editing
-      ? await session.transactions.revise(built.input, editing.version, idempotencyKey)
-      : await session.transactions.record(built.input, idempotencyKey);
-    return { type: 'transaction', id: saved.id };
+    return true;
   });
-  deps.events.emit(['transactions', 'ledger']);
+  if (committed) deps.events.emit(['transactions', 'ledger']);
   if (editor.template && !editing && !alreadySaved) {
     // S12 "recent use". The transaction is already saved; a failure here must not undo it.
     await session.templates.markUsed(editor.template.id).then(
@@ -619,7 +682,7 @@ export async function saveTransaction(
 export type SyncState = 'localOnly';
 
 interface DetailCommon {
-  /** True once revised (version above 0). */
+  /** True once changed (version above 0), by a revise or a category or metadata edit. */
   edited: boolean;
   voided: boolean;
   createdAt: string;

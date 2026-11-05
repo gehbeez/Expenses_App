@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { translate } from '@expense-planner/ui';
 import { expect, goOffline, onboard, test } from './fixtures.ts';
 
 // EP-010: S04 transaction editor and S05 detail. Done-when: AT-01 and AT-02 pass offline.
@@ -145,6 +146,100 @@ test('edits, duplicates with today’s date, and deletes (voids) an entry', asyn
 
   await openWallet(page, 'Cash');
   await expect(balance(page)).toHaveText(`SAR${NBSP}175.00`);
+});
+
+/** Reversal and posting rows on S07, as text, so a test can compare them before and after. */
+const historyRows = (page: Page) => page.getByTestId('history').locator('li').allInnerTexts();
+
+test('EP-036: note, category and unchanged saves add no ledger rows; an amount edit still does', async ({
+  page,
+}) => {
+  await onboard(page, { opening: '200' });
+  await goOffline(page);
+  await tab(page, 'add');
+  await page.getByLabel('Amount').fill('20');
+  await page.getByLabel('Category').selectOption({ label: 'Groceries' });
+  await page.getByLabel('Note (optional)').fill('market');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
+
+  await openWallet(page, 'Cash');
+  await expect(balance(page)).toHaveText(`SAR${NBSP}180.00`);
+  const before = await historyRows(page);
+  expect(before.length).toBeGreaterThan(0);
+
+  const openEntry = async () => {
+    await page.getByTestId('history').getByRole('link').first().click();
+    await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
+  };
+  const edit = async () => {
+    await page.getByRole('link', { name: 'Edit' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Edit entry' })).toBeVisible();
+  };
+  const save = async () => {
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
+  };
+
+  // A save with no changes: S05 opens, not marked as edited.
+  await openEntry();
+  await edit();
+  await save();
+  await expect(page.getByText('Edited', { exact: true })).toHaveCount(0);
+  await openWallet(page, 'Cash');
+  expect(await historyRows(page)).toEqual(before);
+
+  // A note change: Edited on S05, the same S07 rows and balance.
+  await openEntry();
+  await edit();
+  await page.getByLabel('Note (optional)').fill('corner shop');
+  await save();
+  await expect(page.getByText('Edited', { exact: true })).toBeVisible();
+  await expect(page.locator('main')).toContainText('corner shop');
+  await openWallet(page, 'Cash');
+  expect(await historyRows(page)).toEqual(before);
+  await expect(balance(page)).toHaveText(`SAR${NBSP}180.00`);
+
+  // A category change: S05 shows it, S07 gains no rows, the balance stays.
+  await openEntry();
+  await edit();
+  await page.getByLabel('Category').selectOption({ label: 'Dining out' });
+  await save();
+  await expect(page.locator('main')).toContainText('Dining out');
+  await openWallet(page, 'Cash');
+  await expect(balance(page)).toHaveText(`SAR${NBSP}180.00`);
+  await expect(page.getByText('Reversal', { exact: true })).toHaveCount(0);
+  const rowsAfter = await historyRows(page);
+  expect(rowsAfter.length).toBe(before.length);
+
+  // An amount change still posts a reversal and a replacement.
+  await openEntry();
+  await edit();
+  await page.getByLabel('Amount').fill('30');
+  await save();
+  await openWallet(page, 'Cash');
+  await expect(balance(page)).toHaveText(`SAR${NBSP}170.00`);
+  expect((await historyRows(page)).length).toBe(before.length + 2);
+  await expect(page.getByText('Reversal').first()).toBeVisible();
+});
+
+test('EP-036 in Arabic: a note edit adds no ledger rows and shows Edited', async ({ page }) => {
+  await onboard(page, { language: 'ar', opening: '200' });
+  await tab(page, 'add');
+  await page.getByLabel('المبلغ').fill('20');
+  await page.getByLabel('الفئة').selectOption({ label: 'البقالة' });
+  await page.getByRole('button', { name: 'حفظ', exact: true }).click();
+  await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
+  const edited = translate('ar', 'tx.edited');
+  await expect(page.getByText(edited, { exact: true })).toHaveCount(0);
+
+  await page.getByRole('link', { name: translate('ar', 'tx.edit') }).click();
+  await page.getByLabel(translate('ar', 'tx.note')).fill('ملاحظة');
+  await page.getByRole('button', { name: 'حفظ', exact: true }).click();
+  await expect(page.getByText(edited, { exact: true })).toBeVisible();
+  await expect(page.locator('main')).toContainText('ملاحظة');
+  await expect(page.getByTestId('detail-amount')).toContainText(`20.00${NBSP}ر.س.`);
+  await expect(page.locator('main')).not.toContainText(translate('ar', 'history.reversal'));
 });
 
 test('shows the exclusion hint and explains invalid input', async ({ page }) => {

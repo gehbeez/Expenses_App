@@ -79,6 +79,7 @@ export class MemoryOpener implements ProfileOpener {
     return Promise.resolve({
       profileId,
       movements: {} as ProfileSession['movements'],
+      links: {} as ProfileSession['links'],
       profiles: {
         get: () => Promise.resolve(data.profile),
         createWithDefaults: (input: NewProfileInput) => {
@@ -136,9 +137,12 @@ export class MemoryOpener implements ProfileOpener {
         listTransfersByOccurred: unused,
         record: unused,
         revise: unused,
+        annotate: unused,
         void: unused,
+        revisions: unused,
         recordTransfer: unused,
         reviseTransfer: unused,
+        annotateTransfer: unused,
         voidTransfer: unused,
       },
       categories: {

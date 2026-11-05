@@ -190,7 +190,15 @@ describe('S04 editor', () => {
 
   it('after an edit, returns to the S05 it came from', async () => {
     mocked.openTransactionEditor.mockResolvedValue(
-      editor({ mode: 'edit', editing: { ref: { type: 'transaction', id: 't1' }, version: 0 } }),
+      editor({
+        mode: 'edit',
+        editing: {
+          ref: { type: 'transaction', id: 't1' },
+          version: 0,
+          localDateTime: '2026-11-01T12:00',
+          occurredAt: '2026-11-01T09:00:00.000Z',
+        },
+      }),
     );
     mocked.saveTransaction.mockResolvedValue({ type: 'transaction', id: 't1' });
     await renderScreen(
@@ -244,7 +252,15 @@ describe('S04 editor', () => {
 
   it('locks the transfer type when editing an expense, in Arabic', async () => {
     mocked.openTransactionEditor.mockResolvedValue(
-      editor({ mode: 'edit', editing: { ref: { type: 'transaction', id: 't1' }, version: 0 } }),
+      editor({
+        mode: 'edit',
+        editing: {
+          ref: { type: 'transaction', id: 't1' },
+          version: 0,
+          localDateTime: '2026-11-01T12:00',
+          occurredAt: '2026-11-01T09:00:00.000Z',
+        },
+      }),
     );
     await renderScreen(
       <TransactionEditorScreen

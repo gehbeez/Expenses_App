@@ -144,6 +144,74 @@ test('archives, deletes, restores and reorders wallets', async ({ page }) => {
   await expect(page.getByTestId('totals').getByTestId('amount')).toHaveText(`SAR${NBSP}60.00`);
 });
 
+test('ignores Archive on cached details until a reorder has refreshed them', async ({ page }) => {
+  await onboard(page);
+  await addWallet(page, { name: 'A', opening: '10' });
+  await addWallet(page, { name: 'B', opening: '20' });
+  await addWallet(page, { name: 'C', opening: '30' });
+  await toWallets(page);
+  await page.getByRole('button', { name: 'Move C up' }).click();
+  await expect(page.locator('.wallet-list').first().locator('.wallet-name')).toHaveText([
+    'A',
+    'C',
+    'B',
+  ]);
+
+  // The reorder raised B's version. Open B and press Archive the moment it appears, before any
+  // refresh can finish, which a person tapping quickly can do and Playwright's click would not.
+  await page.evaluate(() => {
+    const press = () => {
+      const archive = [...document.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Archive',
+      );
+      archive?.click();
+      return archive !== undefined;
+    };
+    new MutationObserver((_, observer) => {
+      if (press()) observer.disconnect();
+    }).observe(document.body, { childList: true, subtree: true });
+    document.querySelector<HTMLElement>('.wallet-row[data-wallet="B"] a')?.click();
+  });
+  await expect(page.getByRole('heading', { level: 1, name: 'B', exact: true })).toBeVisible();
+
+  const archive = page.getByRole('button', { name: 'Archive' });
+  await expect(archive).toBeEnabled();
+  await expect(page.getByText('This wallet changed')).toHaveCount(0);
+  await expect(page.getByText('This wallet is archived.')).toHaveCount(0);
+  await expect(page.getByTestId('balance')).toHaveText(`SAR${NBSP}20.00`);
+
+  await archive.click();
+  await expect(page.getByText('This wallet is archived.')).toBeVisible();
+  await expect(page.getByTestId('balance')).toHaveText(`SAR${NBSP}20.00`);
+});
+
+test('keeps a newer name when an edit form was opened before it changed', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', 'Playwright WebKit here gives each tab its own storage.');
+  await onboard(page);
+  await addWallet(page, { name: 'Pocket', opening: '5' });
+  const url = page.url();
+  await page.getByRole('button', { name: 'Edit details' }).click();
+  await expect(page.getByLabel('Name')).toHaveValue('Pocket');
+
+  const other = await context.newPage();
+  await other.goto(url);
+  await other.getByRole('button', { name: 'Edit details' }).click();
+  await other.getByLabel('Name').fill('Purse');
+  await other.getByRole('button', { name: 'Save' }).click();
+  await expect(other.getByRole('heading', { level: 1, name: 'Purse' })).toBeVisible();
+
+  await page.getByLabel('Name').fill('Old plan');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('This wallet changed')).toBeVisible();
+  await page.getByRole('button', { name: 'Reload' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Purse' })).toBeVisible();
+  await expect(page.getByLabel('Name')).toHaveCount(0);
+});
+
 test('keeps wallets after a reload', async ({ page, browserName }) => {
   test.skip(browserName === 'webkit', 'Playwright WebKit here drops storage between page loads.');
   await onboard(page);

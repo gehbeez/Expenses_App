@@ -19,6 +19,7 @@ jest.mock('@expense-planner/application', () => ({
   adjustWalletBalance: jest.fn(),
   deleteWallet: jest.fn(),
   updateWallet: jest.fn(),
+  archiveWallet: jest.fn(),
 }));
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
@@ -62,9 +63,11 @@ const value: AppContextValue = {
   finishOnboarding: jest.fn(),
 };
 
+let client: QueryClient;
+
 function renderScreen(element: React.ReactElement, language: 'en' | 'ar' = 'en') {
   // gcTime Infinity: no cache-cleanup timer left running after a test.
-  const client = new QueryClient({
+  client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity } },
   });
   return renderIn(
@@ -235,6 +238,100 @@ describe('S07 detail', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText(/This wallet changed on another screen/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy();
+  });
+
+  describe('while details refresh', () => {
+    const disabled = (name: string) =>
+      (screen.getByRole('button', { name }).props as { accessibilityState: { disabled: boolean } })
+        .accessibilityState.disabled;
+
+    /** Renders version 0, then starts a refresh that ends only when `finish` is called. */
+    async function refreshing() {
+      mocked.walletDetail.mockResolvedValueOnce(detail());
+      await renderScreen(<WalletDetailScreen id="w1" />);
+      await screen.findByRole('button', { name: 'Archive' });
+      const { promise, resolve } = Promise.withResolvers<application.WalletDetail>();
+      mocked.walletDetail.mockReturnValueOnce(promise);
+      void client.invalidateQueries({ queryKey: ['wallets'] });
+      await waitFor(() => expect(disabled('Archive')).toBe(true));
+      return resolve;
+    }
+
+    it('guards every version-checked action and ignores a tap', async () => {
+      const finish = await refreshing();
+      for (const name of [
+        'Edit details',
+        'Adjust balance',
+        'Change opening balance',
+        'Delete wallet',
+      ]) {
+        expect(disabled(name)).toBe(true);
+      }
+      await fireEvent.press(screen.getByRole('button', { name: 'Archive' }));
+      expect(mocked.archiveWallet).not.toHaveBeenCalled();
+
+      finish(detail({ wallet: wallet({ version: 1 }) }));
+      await waitFor(() => expect(disabled('Archive')).toBe(false));
+    });
+
+    it('archives with the refreshed version', async () => {
+      const finish = await refreshing();
+      finish(detail({ wallet: wallet({ version: 1 }) }));
+      await waitFor(() => expect(disabled('Archive')).toBe(false));
+      mocked.archiveWallet.mockResolvedValue(wallet({ version: 2 }));
+      mocked.walletDetail.mockResolvedValue(detail({ wallet: wallet({ version: 2 }) }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Archive' }));
+      await waitFor(() =>
+        expect(mocked.archiveWallet).toHaveBeenCalledWith(
+          expect.anything(),
+          expect.anything(),
+          expect.objectContaining({ version: 1 }),
+        ),
+      );
+    });
+
+    it('survives rapid reorders: the last refresh decides the version', async () => {
+      const finish = await refreshing();
+      void client.invalidateQueries({ queryKey: ['wallets'] });
+      void client.invalidateQueries({ queryKey: ['wallets'] });
+      expect(disabled('Archive')).toBe(true);
+      finish(detail({ wallet: wallet({ version: 3 }) }));
+      await waitFor(() => expect(disabled('Archive')).toBe(false));
+    });
+
+    it('shows no loading screen, so balances stay visible', async () => {
+      const finish = await refreshing();
+      expect(screen.getByTestId('balance')).toBeTruthy();
+      finish(detail());
+      await waitFor(() => expect(disabled('Archive')).toBe(false));
+    });
+  });
+
+  it('saves an open form against the version it was opened with', async () => {
+    mocked.walletDetail.mockResolvedValue(detail());
+    mocked.updateWallet.mockRejectedValue(new application.WalletError('conflict', 'x'));
+    await renderScreen(<WalletDetailScreen id="w1" />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Edit details' }));
+
+    // A newer version arrives while the form is open.
+    mocked.walletDetail.mockResolvedValue(detail({ wallet: wallet({ version: 5, name: 'New' }) }));
+    await client.invalidateQueries({ queryKey: ['wallets'] });
+    await screen.findByText('New');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(mocked.updateWallet).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+        expect.objectContaining({ version: 0 }),
+        expect.anything(),
+      ),
+    );
+    expect(await screen.findByText(/This wallet changed on another screen/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Reload' }));
+    await waitFor(() => expect(screen.queryByTestId('edit-name')).toBeNull());
+    expect(screen.queryByText(/This wallet changed on another screen/)).toBeNull();
   });
 
   it('offers archive only when the wallet is in use, and warns about a negative balance', async () => {

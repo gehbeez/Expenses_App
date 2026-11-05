@@ -43,10 +43,10 @@ export function WalletDetailScreen() {
       </section>
     );
   }
-  return <WalletView detail={detail.data} />;
+  return <WalletView detail={detail.data} refreshing={detail.isFetching} />;
 }
 
-function WalletView({ detail }: { detail: WalletDetail }) {
+function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: boolean }) {
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
   const router = useRouter();
@@ -62,9 +62,14 @@ function WalletView({ detail }: { detail: WalletDetail }) {
   // New key each time a posting panel opens: one confirmation posts at most once.
   const [key, setKey] = useState(() => deps.ids.newId());
   const archived = wallet.archivedAt !== null;
+  // Cached details can be out of date until a refresh ends, and their version with them.
+  const locked = busy || refreshing;
+  // A form saves against the version it was opened with, so a later change is a conflict.
+  const [opened, setOpened] = useState(wallet);
 
   const open = (next: Panel) => {
     setPanel(next);
+    setOpened(wallet);
     setProblem(null);
     setAmount('');
     setName(wallet.name);
@@ -123,6 +128,7 @@ function WalletView({ detail }: { detail: WalletDetail }) {
             className="button-secondary"
             onClick={() => {
               setProblem(null);
+              setPanel(null);
               void queryClient.invalidateQueries({ queryKey: ['wallets'] });
             }}
           >
@@ -149,15 +155,30 @@ function WalletView({ detail }: { detail: WalletDetail }) {
       )}
 
       <div className="actions actions-start">
-        <button type="button" className="button-secondary" onClick={() => open('edit')}>
+        <button
+          type="button"
+          className="button-secondary"
+          disabled={locked}
+          onClick={() => open('edit')}
+        >
           {t('wallet.edit')}
         </button>
         {!archived && (
           <>
-            <button type="button" className="button-secondary" onClick={() => open('adjust')}>
+            <button
+              type="button"
+              className="button-secondary"
+              disabled={locked}
+              onClick={() => open('adjust')}
+            >
               {t('wallet.adjust')}
             </button>
-            <button type="button" className="button-secondary" onClick={() => open('opening')}>
+            <button
+              type="button"
+              className="button-secondary"
+              disabled={locked}
+              onClick={() => open('opening')}
+            >
               {t('wallet.correctOpening')}
             </button>
           </>
@@ -165,7 +186,7 @@ function WalletView({ detail }: { detail: WalletDetail }) {
         <button
           type="button"
           className="button-secondary"
-          disabled={busy}
+          disabled={locked}
           onClick={() =>
             run(() =>
               archived
@@ -177,7 +198,12 @@ function WalletView({ detail }: { detail: WalletDetail }) {
           {t(archived ? 'wallet.unarchive' : 'wallet.archive')}
         </button>
         {!inUse && (
-          <button type="button" className="button-secondary" onClick={() => open('delete')}>
+          <button
+            type="button"
+            className="button-secondary"
+            disabled={locked}
+            onClick={() => open('delete')}
+          >
             {t('wallet.delete')}
           </button>
         )}
@@ -191,7 +217,7 @@ function WalletView({ detail }: { detail: WalletDetail }) {
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            run(() => updateWallet(deps, active, wallet, { name, type }));
+            run(() => updateWallet(deps, active, opened, { name, type }));
           }}
         >
           <div className="field">
@@ -212,7 +238,7 @@ function WalletView({ detail }: { detail: WalletDetail }) {
             <button type="button" className="button-secondary" onClick={() => setPanel(null)}>
               {t('common.cancel')}
             </button>
-            <button type="submit" className="button-primary" disabled={busy}>
+            <button type="submit" className="button-primary" disabled={locked}>
               {t('common.save')}
             </button>
           </div>
@@ -259,7 +285,7 @@ function WalletView({ detail }: { detail: WalletDetail }) {
             <button type="button" className="button-secondary" onClick={() => setPanel(null)}>
               {t('common.cancel')}
             </button>
-            <button type="submit" className="button-primary" disabled={busy}>
+            <button type="submit" className="button-primary" disabled={locked}>
               {t('common.confirm')}
             </button>
           </div>
@@ -277,10 +303,10 @@ function WalletView({ detail }: { detail: WalletDetail }) {
             <button
               type="button"
               className="button-primary"
-              disabled={busy}
+              disabled={locked}
               onClick={() =>
                 run(
-                  () => deleteWallet(deps, active, wallet),
+                  () => deleteWallet(deps, active, opened),
                   () => router.push('/wallets/'),
                 )
               }

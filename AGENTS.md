@@ -52,7 +52,7 @@ Opening balance semantics; transfer fee accounting; debt settlement ledger posti
 - Update its entry, in the same PR where practical, then run `node scripts/build-catalog.mjs --pdf`. CI runs `--check`, so a stale catalog fails.
 - Mark a feature Implemented only when its code is merged into `main` and its required tests have passed. Otherwise state where the code is: local branch, open PR, or `main`.
 - Update as needed: backlog and roadmap, `DECISIONS.md` and ADRs, `docs/design/SCREEN-INVENTORY.md`, design documents, open PRs and critical defects in the progress dashboard, and the Change History with date and commit.
-- After each relevant merge, republish the private review page with `--fragment <file> --ref <commit>`. It does not update by itself. Never publish the catalog publicly without approval.
+- After each relevant merge, republish the private review page with `--fragment <file> --ref <source text>`. It does not update by itself. Never publish the catalog publicly without approval.
 - A change to an approved requirement needs the owner's approval and raises the catalog version.
 
 ## Status reporting and approval protocol

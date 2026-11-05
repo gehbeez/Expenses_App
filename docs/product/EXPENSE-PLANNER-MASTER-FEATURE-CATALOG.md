@@ -34,7 +34,7 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Total features documented | 184 |
 | Implemented, merged into `main` | 34 |
 | Partially implemented | 30 |
-| of which built only on a local branch | 1 |
+| of which built only on a local branch | 0 |
 | Approved but not implemented | 91 |
 | Proposed (rules await ADR acceptance) | 21 |
 | Pending decision, not implemented | 9 |
@@ -69,7 +69,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-05:** `main` includes PR #20. EP-035 (capital movements) exists only on the local branch `ep-035-capital-movements`, not pushed, with unit tests passing and its web E2E, browser conformance, Android upgrade and Maestro checks unconfirmed. Nothing in this catalog changed application code.
+**Where the code is, as of 2026-11-05:** `main` includes PR #21. EP-035 (capital movements) is in open PR #23, verified on web and the Android emulator, and not merged. Nothing in this catalog changed application code.
 
 ## How to Read This Catalog
 
@@ -120,7 +120,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-01.12 | 1 | Transaction history | Implemented | Accepted | P0 | R1 | ADR-018 | EP-011 | F-01.07, F-01.09 |
 | F-01.13 | 1 | Editing, corrections and voiding | Implemented | Accepted | P0 | R1 | ADR-002, ADR-007 | EP-010 | F-01.07, F-01.20 |
 | F-01.14 | 1 | Metadata edits and record links | Designed | Accepted | P0 | R1 | ADR-020, ADR-028 | EP-036 | F-01.13 |
-| F-01.15 | 1 | Capital movements | Partial (local branch) | Accepted | P0 | R1 | ADR-019, ADR-004 | EP-035 | F-16.05 |
+| F-01.15 | 1 | Capital movements | Partial (open PR #23) | Accepted | P0 | R1 | ADR-019, ADR-004 | EP-035 | F-16.05 |
 | F-01.16 | 1 | Refunds linked to an expense | Designed | Accepted | P0 | R1 | ADR-025, ADR-006, ADR-001 | EP-063 | F-01.15, F-01.14 |
 | F-01.17 | 1 | Unlinked refunds | Designed | Accepted | P0 | R1 | ADR-025 | EP-063 | F-01.16 |
 | F-01.18 | 1 | Transfer-fee refunds | Designed | Accepted | P0 | R1 | ADR-025, ADR-003 | EP-063 | F-01.16, F-01.09 |
@@ -465,7 +465,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | R1 completion | 34 of 99 features; 17 of 45 backlog items Done |
 | R2 completion | 0 of 82 features; 0 of 30 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
-| Open PRs | 1 |
+| Open PRs | 2 |
 | Outstanding decisions | 33 |
 | Critical defects | 2 |
 
@@ -478,6 +478,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | PR | Title | State |
 |---|---|---|
 | [#22](https://github.com/gehbeez/Expenses_App/pull/22) | Docs: requirements baseline v1.0, ADR-035 accepted, progress dashboard | Open, awaiting approval |
+| [#23](https://github.com/gehbeez/Expenses_App/pull/23) | EP-035: capital movements | Open, verified locally, awaiting approval |
 
 ### Critical defects
 
@@ -805,13 +806,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** One entry per movement with `affectsBalance` true and `inReports` false. Direction comes from the purpose. Running costs stay expenses.
 - **Financial Impact:** Moves balances and net cash flow. Never touches income, expense, budgets or category totals.
 - **Dependencies:** F-16.05
-- **Implementation Status:** Partial (local branch)
+- **Implementation Status:** Partial (open PR #23)
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: ADR-019, ADR-004. Backlog: EP-035. Other: S07; `docs/architecture/ep-035-plan.md`
 - **Acceptance Criteria:** A movement changes the balance by its amount and never changes reports, including after revise, void and retry. Existing ledger rows are unchanged by the migration.
-- **Open Questions:** Built on the unpushed branch `ep-035-capital-movements`, with unit tests passing. Web E2E, browser conformance, the Android upgrade and Maestro are unconfirmed.
+- **Open Questions:** Verified locally and awaiting merge approval. No screen creates a movement yet, so writing one to the encrypted database on a device stays unverified until a module exists. iOS not tested.
 
 #### F-01.16 Refunds linked to an expense
 
@@ -4715,7 +4716,6 @@ Listed so they are not lost; nothing here should be built until decided: F-18.01
 | AT-08 debt settlement | Feature not built | EP-016 |
 | AT-07 through the screens | Only domain level today | EP-030 |
 | INV-D14 credit card repayment | Test missing; transfers are otherwise covered | EP-049 |
-| Web E2E, browser conformance and Maestro for EP-035 | Not confirmed | Before the EP-035 PR |
 | iOS | Never run | EP-025, needs a Mac |
 | Performance | Never measured | EP-037 |
 
@@ -4743,7 +4743,7 @@ Listed so they are not lost; nothing here should be built until decided: F-18.01
 
 ### Not reviewed
 
-Android was not re-run for the UI audit, Firefox and WebKit were not measured, and screen readers have never been tested; see the [Gap Analysis](../design/UI-UX-GAP-ANALYSIS.md).
+Android was not re-run for the UI audit itself, Firefox and WebKit were not measured, and screen readers have never been tested; see the [Gap Analysis](../design/UI-UX-GAP-ANALYSIS.md).
 
 The 35 reference screenshots in the project folder's `PIC` directory were not opened for this catalog. The blueprint's Appendix A traces 11 of them. They may be worth a separate pass if you think a feature in them was missed. Screenshot values must never be used as data.
 

@@ -6,7 +6,7 @@
 //   node scripts/build-catalog.mjs             rewrite generated sections and the HTML
 //   node scripts/build-catalog.mjs --check     fail if anything is stale or a reference is broken
 //   node scripts/build-catalog.mjs --pdf       also print the PDF with Google Chrome, if installed
-//   node scripts/build-catalog.mjs --fragment <file> [--ref <commit>]   also write the page
+//   node scripts/build-catalog.mjs --fragment <file> [--ref <source text>]   also write the page
 //     without html/head/body, showing the commit it came from; repository files are untouched
 //
 // Needs Node only, with no dependencies.
@@ -125,7 +125,7 @@ function header(md, features, ref) {
     '|---|---|',
     `| Catalog version | ${meta.version} |`,
     `| Last updated | ${meta.updated} |`,
-    `| Source Git commit | \`${sourceCommit(ref)}\` on \`main\` |`,
+    `| Source Git commit | ${ref || `\`${sourceCommit()}\` on \`main\``} |`,
     `| Requirements baseline | ${meta.baseline} |`,
     `| Documented features | ${features.length} |`,
     `| Implemented | ${n((f) => f.status === 'Implemented')} |`,

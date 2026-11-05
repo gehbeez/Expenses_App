@@ -1,3 +1,5 @@
+import { StoreError } from '../store.ts';
+
 export type SqlValue = string | number | null;
 
 /**
@@ -20,7 +22,8 @@ export interface SqlMigration {
 
 /**
  * Applies pending migrations in order, each in its own transaction, recording the
- * schema version in PRAGMA user_version (tracked separately from IndexedDB).
+ * schema version in PRAGMA user_version (tracked separately from IndexedDB). A database newer
+ * than these migrations is refused with UPGRADE_REQUIRED and left as it is (ADR-018).
  */
 export async function migrate(
   driver: SqlDriver,
@@ -28,6 +31,13 @@ export async function migrate(
 ): Promise<{ from: number; to: number }> {
   const [row] = await driver.all<{ user_version: number }>('PRAGMA user_version');
   const from = row?.user_version ?? 0;
+  const newest = Math.max(0, ...migrations.map((m) => m.version));
+  if (from > newest) {
+    throw new StoreError(
+      'UPGRADE_REQUIRED',
+      `database version ${String(from)} is newer than this app (${String(newest)})`,
+    );
+  }
   let to = from;
   for (const migration of [...migrations].sort((a, b) => a.version - b.version)) {
     if (migration.version <= to) continue;

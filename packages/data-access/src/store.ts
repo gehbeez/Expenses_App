@@ -1,5 +1,6 @@
 import {
   CategorySchema,
+  KNOWN_SCHEMA_VERSIONS,
   ProfileSchema,
   TransactionSchema,
   BudgetSchema,
@@ -171,6 +172,43 @@ export function validated<N extends TableName>(table: N, record: unknown): Table
     );
   }
   return result.data as TableRecords[N];
+}
+
+function schemaFields(table: TableName): ReadonlySet<string> {
+  return new Set(Object.keys(TABLE_SCHEMAS[table].shape));
+}
+
+/**
+ * Shared write rule for adapters (ADR-018). Fields a newer app added survive: they are carried
+ * over from the stored record, and any other unknown field is still rejected. A stored record
+ * this app cannot understand (a newer `schemaVersion`, or a value it does not know) is
+ * read-only: the write fails with UPGRADE_REQUIRED and nothing changes.
+ */
+export function recordForWrite<N extends TableName>(
+  table: N,
+  record: TableRecords[N],
+  stored: TableRecords[N] | null,
+): TableRecords[N] {
+  const known = schemaFields(table);
+  const carried: Record<string, unknown> = {};
+  const storedKnown: Record<string, unknown> = {};
+  for (const [field, value] of Object.entries(stored ?? {})) {
+    (known.has(field) ? storedKnown : carried)[field] = value;
+  }
+  const newest = KNOWN_SCHEMA_VERSIONS[table];
+  if (
+    record.schemaVersion > newest ||
+    (stored !== null &&
+      (stored.schemaVersion > newest || !TABLE_SCHEMAS[table].safeParse(storedKnown).success))
+  ) {
+    throw new StoreError(
+      'UPGRADE_REQUIRED',
+      `${table} ${record.id} was written by a newer version of the app`,
+    );
+  }
+  const incoming: Record<string, unknown> = { ...record };
+  for (const field of Object.keys(carried)) delete incoming[field];
+  return { ...validated(table, incoming), ...carried };
 }
 
 /** Shared put rule for adapters: compares the stored version with the expected one. */

@@ -3,7 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { SQLITE_MIGRATIONS, migrate, openSqliteStore } from '../src/sqlite/index.ts';
-import { runConformance, writeSqliteV1Records } from '../src/testing/index.ts';
+import {
+  runCompatibilityConformance,
+  runConformance,
+  sqliteRawAccess,
+  writeSqliteV1Records,
+} from '../src/testing/index.ts';
 import { nodeSqliteDriver } from './nodeSqliteDriver.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'ep005-sqlite-'));
@@ -19,6 +24,16 @@ describe('SQLite adapter on node:sqlite', () => {
     );
     expect(results.filter((r) => !r.ok)).toEqual([]);
     expect(results.length).toBe(30);
+  });
+
+  it('passes the forward compatibility suite (ADR-018)', async () => {
+    const results = await runCompatibilityConformance(
+      (name) => openSqliteStore(nodeSqliteDriver(file(name))),
+      'compatibility',
+      sqliteRawAccess((name) => nodeSqliteDriver(file(name))),
+    );
+    expect(results.filter((r) => !r.ok)).toEqual([]);
+    expect(results.length).toBe(8);
   });
 
   it('migrates to the latest schema once and records it in user_version', async () => {

@@ -1,0 +1,302 @@
+// Forward compatibility conformance (ADR-018, EP-034). Stored data is changed directly, as a
+// newer app or sync would write it, then the current code must keep balances right and lose
+// nothing. Framework-free, like conformance.ts: runs on SQLite under Vitest and on IndexedDB
+// in browser pages.
+import type { Transaction } from '@expense-planner/contracts';
+import { walletBalance } from '@expense-planner/domain';
+import { LedgerStore } from '../ledgerStore.ts';
+import { TransactionRepository, WalletRepository } from '../repositories/index.ts';
+import type { RepositoryContext } from '../repositories/index.ts';
+import { StoreError, type LocalStore, type TableName } from '../store.ts';
+import type { ConformanceResult, OpenStore } from './conformance.ts';
+
+/** Adapter hook: direct access to stored data. The store must be closed while it is used. */
+export interface RawAccess {
+  replaceRecord(name: string, table: TableName, record: object): Promise<void>;
+  appendEntry(name: string, entry: object): Promise<void>;
+  makeNewer(name: string): Promise<void>;
+}
+
+const uuid = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
+const OWNER = uuid(0xa0);
+const NOW = '2026-11-05T09:00:00.000Z';
+const WHEN = {
+  occurredAt: '2026-11-04T09:00:00.000Z',
+  occurredTz: 'Asia/Riyadh',
+  occurredLocalDate: '2026-11-04',
+};
+const FUTURE_FIELD = { addedByNewerApp: { kept: true } };
+
+function check(condition: boolean, message: string): asserts condition {
+  if (!condition) throw new Error(message);
+}
+
+async function failsWith(work: () => Promise<unknown>, code: string): Promise<void> {
+  try {
+    await work();
+  } catch (error) {
+    check(
+      error instanceof StoreError && error.code === code,
+      `expected ${code}, got ${error instanceof Error ? error.message : String(error)}`,
+    );
+    return;
+  }
+  throw new Error(`expected ${code}, but it succeeded`);
+}
+
+function repos(store: LocalStore, start: number) {
+  let next = start;
+  const ids = { newId: () => uuid(next++) };
+  const ctx: RepositoryContext = { ownerId: OWNER, deviceId: uuid(0xd0), ids, now: () => NOW };
+  const ledger = new LedgerStore(store, OWNER, ids);
+  return {
+    ledger,
+    wallets: new WalletRepository(store, ledger, ctx),
+    transactions: new TransactionRepository(store, ledger, ctx),
+  };
+}
+
+const expense = (n: number, walletId: string, amountMinor: number) => ({
+  transactionId: uuid(n),
+  kind: 'expense' as const,
+  walletId,
+  categoryId: null,
+  amountMinor,
+  note: null,
+  priority: null,
+  affectsBalance: true,
+  inReports: true,
+  ...WHEN,
+});
+
+const newWallet = (name: string, openingMinor: number) => ({
+  name,
+  currency: 'SAR' as const,
+  type: 'cash' as const,
+  icon: null,
+  openingMinor,
+  ...WHEN,
+});
+
+/** A wallet of 10,000 and an expense of 2,500, ready for the store to be closed. */
+async function walletAndExpense(open: OpenStore, db: string, start: number) {
+  const store = await open(db);
+  const { wallets, transactions } = repos(store, start);
+  const wallet = await wallets.create(newWallet('Cash', 10000), uuid(start + 0xf00));
+  const recorded = await transactions.record(
+    expense(start + 0x200, wallet.id, 2500),
+    uuid(start + 0xf01),
+  );
+  await store.close();
+  return { wallet, recorded };
+}
+
+async function balanceAndEntries(store: LocalStore, walletId: string) {
+  const { state } = await new LedgerStore(store, OWNER, { newId: () => uuid(0) }).load();
+  return { balance: walletBalance(state.entries, walletId), entries: state.entries.length };
+}
+
+type Case = (open: OpenStore, db: string, raw: RawAccess) => Promise<void>;
+
+const CASES: [string, Case][] = [
+  [
+    'FC-01: a ledger entry of an unknown type still counts in the balance',
+    async (open, db, raw) => {
+      const { wallet } = await walletAndExpense(open, db, 0x1000);
+      const entry = {
+        id: uuid(0x1f00),
+        ownerId: OWNER,
+        createdAt: NOW,
+        schemaVersion: 9,
+        deviceId: uuid(0xd1),
+        ...WHEN,
+        walletId: wallet.id,
+        deltaMinor: -1500,
+        currency: 'SAR',
+        entryType: 'ENTRY_FROM_THE_FUTURE',
+        sourceType: 'sourceFromTheFuture',
+        sourceId: uuid(0x1f01),
+        reversesEntryId: null,
+        affectsBalance: true,
+        inReports: false,
+      };
+      await raw.appendEntry(db, entry);
+      await raw.appendEntry(db, {
+        ...entry,
+        id: uuid(0x1f02),
+        deltaMinor: -999,
+        affectsBalance: false,
+      });
+      const store = await open(db);
+      const { balance, entries } = await balanceAndEntries(store, wallet.id);
+      check(balance === 10000 - 2500 - 1500, `balance ${String(balance)}`);
+      check(entries === 4, `entries ${String(entries)}`);
+      // New postings still work beside it, and the entry is not touched.
+      const { transactions } = repos(store, 0x1100);
+      await transactions.record(expense(0x1210, wallet.id, 100), uuid(0x1300));
+      const after = await balanceAndEntries(store, wallet.id);
+      check(after.balance === 5900 && after.entries === 5, 'posting beside an unknown entry');
+      await store.close();
+    },
+  ],
+  [
+    'FC-03: unknown fields survive an edit and a void through the ledger',
+    async (open, db, raw) => {
+      const { wallet, recorded } = await walletAndExpense(open, db, 0x2000);
+      await raw.replaceRecord(db, 'transactions', { ...recorded, ...FUTURE_FIELD });
+      const store = await open(db);
+      const { wallets, transactions } = repos(store, 0x2100);
+      const revised = await transactions.revise(
+        { ...expense(0x2200, wallet.id, 3000), note: 'edited' },
+        0,
+        uuid(0x2300),
+      );
+      check(revised.amountMinor === 3000 && revised.note === 'edited', 'edit applied');
+      check('addedByNewerApp' in revised, 'unknown field kept by an edit');
+      const voided = await transactions.void(recorded.id, 1, uuid(0x2301));
+      check(voided.status === 'void' && 'addedByNewerApp' in voided, 'kept by a void');
+      check(
+        JSON.stringify((voided as Transaction & typeof FUTURE_FIELD).addedByNewerApp) ===
+          JSON.stringify(FUTURE_FIELD.addedByNewerApp),
+        'value unchanged',
+      );
+      const { balance } = await balanceAndEntries(store, wallet.id);
+      check(balance === 10000, `balance ${String(balance)}`);
+      check((await wallets.get(wallet.id))?.name === 'Cash', 'wallet untouched');
+      await store.close();
+    },
+  ],
+  [
+    'FC-03: unknown fields survive a repository update',
+    async (open, db, raw) => {
+      const { wallet } = await walletAndExpense(open, db, 0x2800);
+      await raw.replaceRecord(db, 'wallets', { ...wallet, ...FUTURE_FIELD });
+      const store = await open(db);
+      const { wallets } = repos(store, 0x2900);
+      const renamed = await wallets.update(wallet.id, { name: 'Pocket' }, wallet.version);
+      const reread = await wallets.get(wallet.id);
+      check(renamed.name === 'Pocket' && reread?.name === 'Pocket', 'rename applied');
+      check(reread !== null && 'addedByNewerApp' in reread, 'unknown field kept');
+      await store.close();
+    },
+  ],
+  [
+    'FC-04: a record with a newer schema version can be read but not changed',
+    async (open, db, raw) => {
+      const { wallet, recorded } = await walletAndExpense(open, db, 0x3000);
+      const newer = { ...recorded, schemaVersion: 99, note: 'from a newer app' };
+      await raw.replaceRecord(db, 'transactions', newer);
+      const store = await open(db);
+      const { transactions } = repos(store, 0x3100);
+      const before = await balanceAndEntries(store, wallet.id);
+      await failsWith(() => transactions.void(recorded.id, 0, uuid(0x3300)), 'UPGRADE_REQUIRED');
+      await failsWith(
+        () => transactions.revise(expense(0x3200, wallet.id, 9), 0, uuid(0x3301)),
+        'UPGRADE_REQUIRED',
+      );
+      const reread = await transactions.get(recorded.id);
+      check(reread?.note === 'from a newer app' && reread.status === 'posted', 'record unchanged');
+      const after = await balanceAndEntries(store, wallet.id);
+      check(
+        after.balance === before.balance && after.entries === before.entries,
+        'a blocked write posted something',
+      );
+      await store.close();
+    },
+  ],
+  [
+    'FC-05: a stored value this app does not know makes the record read-only',
+    async (open, db, raw) => {
+      const { wallet } = await walletAndExpense(open, db, 0x4000);
+      await raw.replaceRecord(db, 'wallets', { ...wallet, type: 'typeFromTheFuture' });
+      const store = await open(db);
+      const { wallets, transactions } = repos(store, 0x4100);
+      const reread = await wallets.get(wallet.id);
+      check((reread?.type as string) === 'typeFromTheFuture', 'readable');
+      await failsWith(
+        () => wallets.update(wallet.id, { name: 'Renamed' }, wallet.version),
+        'UPGRADE_REQUIRED',
+      );
+      check((await wallets.get(wallet.id))?.name === 'Cash', 'not renamed');
+      // The wallet record is not written by a posting, so money still works.
+      await transactions.record(expense(0x4210, wallet.id, 100), uuid(0x4300));
+      const { balance } = await balanceAndEntries(store, wallet.id);
+      check(balance === 7400, `balance ${String(balance)}`);
+      await store.close();
+    },
+  ],
+  [
+    'FC-06: this app still cannot write a field it does not know',
+    async (open, db) => {
+      const { recorded } = await walletAndExpense(open, db, 0x5000);
+      const store = await open(db);
+      const unknown = { ...recorded, version: 1, ...FUTURE_FIELD } as Transaction;
+      await failsWith(
+        () => store.transaction((tx) => tx.put('transactions', unknown, 0)),
+        'VALIDATION_ERROR',
+      );
+      const fresh = { ...recorded, id: uuid(0x5f00), version: 0, ...FUTURE_FIELD } as Transaction;
+      await failsWith(
+        () => store.transaction((tx) => tx.put('transactions', fresh, null)),
+        'VALIDATION_ERROR',
+      );
+      await failsWith(
+        () =>
+          store.transaction((tx) =>
+            tx.put('transactions', { ...recorded, version: 1, schemaVersion: 99 }, 0),
+          ),
+        'UPGRADE_REQUIRED',
+      );
+      await store.close();
+    },
+  ],
+  [
+    'FC-07: a database newer than this app is refused, every time',
+    async (open, db, raw) => {
+      const { wallet } = await walletAndExpense(open, db, 0x6000);
+      check(wallet.name === 'Cash', 'set up');
+      await raw.makeNewer(db);
+      await failsWith(() => open(db), 'UPGRADE_REQUIRED');
+      await failsWith(() => open(db), 'UPGRADE_REQUIRED');
+    },
+  ],
+  [
+    'FC-12: a retry after a blocked write is not treated as already done',
+    async (open, db, raw) => {
+      const { wallet, recorded } = await walletAndExpense(open, db, 0x7000);
+      await raw.replaceRecord(db, 'transactions', { ...recorded, schemaVersion: 99 });
+      const key = uuid(0x7300);
+      const store = await open(db);
+      const { transactions } = repos(store, 0x7100);
+      await failsWith(() => transactions.void(recorded.id, 0, key), 'UPGRADE_REQUIRED');
+      const command = await store.transaction((tx) => tx.getCommand(key));
+      check(command === null, 'a blocked command was recorded as processed');
+      await failsWith(() => transactions.void(recorded.id, 0, key), 'UPGRADE_REQUIRED');
+      const { balance, entries } = await balanceAndEntries(store, wallet.id);
+      check(balance === 7500 && entries === 2, `posted ${String(entries)} entries`);
+      await store.close();
+    },
+  ],
+];
+
+/** Runs every case on a fresh database named `${prefix}-${index}`; never throws. */
+export async function runCompatibilityConformance(
+  open: OpenStore,
+  prefix: string,
+  raw: RawAccess,
+): Promise<ConformanceResult[]> {
+  const results: ConformanceResult[] = [];
+  for (const [index, [name, run]] of CASES.entries()) {
+    try {
+      await run(open, `${prefix}-${String(index)}`, raw);
+      results.push({ name, ok: true });
+    } catch (error) {
+      results.push({
+        name,
+        ok: false,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+  return results;
+}

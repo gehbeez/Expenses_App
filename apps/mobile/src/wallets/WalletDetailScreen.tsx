@@ -44,10 +44,10 @@ export function WalletDetailScreen({ id }: { id: string }) {
       </Screen>
     );
   }
-  return <WalletView detail={detail.data} />;
+  return <WalletView detail={detail.data} refreshing={detail.isFetching} />;
 }
 
-function WalletView({ detail }: { detail: WalletDetail }) {
+function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: boolean }) {
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
   const colors = useTheme();
@@ -66,9 +66,14 @@ function WalletView({ detail }: { detail: WalletDetail }) {
   const [key, setKey] = useState(() => deps.ids.newId());
   const archived = wallet.archivedAt !== null;
   const muted = { color: colors.textMuted };
+  // Cached details can be out of date until a refresh ends, and their version with them.
+  const locked = busy || refreshing;
+  // A form saves against the version it was opened with, so a later change is a conflict.
+  const [opened, setOpened] = useState(wallet);
 
   const open = (next: Panel) => {
     setPanel(next);
+    setOpened(wallet);
     setProblem(null);
     setAmount('');
     setName(wallet.name);
@@ -142,6 +147,7 @@ function WalletView({ detail }: { detail: WalletDetail }) {
             label={t('startup.reloadAction')}
             onPress={() => {
               setProblem(null);
+              setPanel(null);
               void queryClient.invalidateQueries({ queryKey: ['wallets'] });
             }}
           />
@@ -167,13 +173,24 @@ function WalletView({ detail }: { detail: WalletDetail }) {
       )}
 
       <View style={styles.actions}>
-        <Button kind="secondary" label={t('wallet.edit')} onPress={() => open('edit')} />
+        <Button
+          kind="secondary"
+          label={t('wallet.edit')}
+          disabled={locked}
+          onPress={() => open('edit')}
+        />
         {!archived && (
           <>
-            <Button kind="secondary" label={t('wallet.adjust')} onPress={() => open('adjust')} />
+            <Button
+              kind="secondary"
+              label={t('wallet.adjust')}
+              disabled={locked}
+              onPress={() => open('adjust')}
+            />
             <Button
               kind="secondary"
               label={t('wallet.correctOpening')}
+              disabled={locked}
               onPress={() => open('opening')}
             />
           </>
@@ -181,7 +198,7 @@ function WalletView({ detail }: { detail: WalletDetail }) {
         <Button
           kind="secondary"
           label={t(archived ? 'wallet.unarchive' : 'wallet.archive')}
-          disabled={busy}
+          disabled={locked}
           onPress={() =>
             run(() =>
               archived
@@ -190,7 +207,14 @@ function WalletView({ detail }: { detail: WalletDetail }) {
             )
           }
         />
-        {!inUse && <Button kind="secondary" label={t('wallet.delete')} onPress={confirmDelete} />}
+        {!inUse && (
+          <Button
+            kind="secondary"
+            label={t('wallet.delete')}
+            disabled={locked}
+            onPress={confirmDelete}
+          />
+        )}
       </View>
       {inUse && <Text style={[styles.body, muted]}>{t('wallet.inUse')}</Text>}
 
@@ -208,8 +232,8 @@ function WalletView({ detail }: { detail: WalletDetail }) {
             <Button kind="secondary" label={t('common.cancel')} onPress={() => setPanel(null)} />
             <Button
               label={t('common.save')}
-              disabled={busy}
-              onPress={() => run(() => updateWallet(deps, active, wallet, { name, type }))}
+              disabled={locked}
+              onPress={() => run(() => updateWallet(deps, active, opened, { name, type }))}
             />
           </View>
         </Card>
@@ -242,7 +266,7 @@ function WalletView({ detail }: { detail: WalletDetail }) {
             <Button kind="secondary" label={t('common.cancel')} onPress={() => setPanel(null)} />
             <Button
               label={t('common.confirm')}
-              disabled={busy}
+              disabled={locked}
               onPress={() =>
                 run(() =>
                   panel === 'adjust'

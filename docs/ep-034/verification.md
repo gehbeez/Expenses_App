@@ -11,14 +11,9 @@ Date: 2026-11-05, on `ep-034-forward-compatibility`. The final changes affect te
 | Web, "archives, deletes, restores and reorders wallets" | Test bug: the heading check for wallet "A" also matched the form's title | Exact name match | No repeat of this failure in 90 runs |
 | Maestro `wallets.yaml` | Scrolling with the keyboard open could stop inside the currency list | Closes the keyboard first | 3 of 3 runs, 48 steps each |
 
-## Remaining flaky test
+## App race found by this work
 
-**Web, "archives, deletes, restores and reorders wallets":** failed 1 of 90 runs, on WebKit, at 8 workers.
-
-- **Cause:** this looks like a real app race, not a test problem. The trace was not captured; the page snapshot and code support it. Reordering raises the version of the wallets it moves. Reopening one shows its cached details while they refresh, and tapping Archive in that moment sends the old version.
-- **Effect:** the save is refused with "This wallet changed on another screen or device. Reload". Nothing is overwritten and no balance changes.
-- **Origin:** the reorder, cache and version code are not EP-034 changes. This was read from the code and not tested separately on `main`.
-- **Not fixed here:** it is outside EP-034. Recommended follow-up: disable or refresh the wallet actions while the details are refreshing, on web and mobile.
+**Web, "archives, deletes, restores and reorders wallets"** failed 1 of 90 runs on WebKit. The cause was a real app race, since fixed in its own PR: reordering raised a wallet's version, and tapping Archive on cached details sent the old version. The save was refused safely. Actions now wait for the refresh.
 
 ## Skipped and unsupported
 

@@ -97,7 +97,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
       <h1 id="screen-title" className="screen-title">
         {wallet.name}
       </h1>
-      <p className="screen-id">
+      <p className="meta-line">
         {t(`walletType.${wallet.type}`)} · <bdi dir="ltr">{wallet.currency}</bdi>
       </p>
       {archived && <p className="hint">{t('wallet.archivedNote')}</p>}

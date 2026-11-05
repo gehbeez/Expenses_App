@@ -17,7 +17,6 @@ export function MoreHub() {
           <li key={item.screen}>
             <Link href={item.path} className="menu-link">
               <span>{t(SCREENS[item.screen].titleKey)}</span>
-              <span className="screen-id">{item.screen}</span>
             </Link>
           </li>
         ))}

@@ -9,8 +9,8 @@
 | Report | Value |
 |---|---|
 | Catalog version | 1.0 |
-| Last updated | 2026-11-05 |
-| Source Git commit | `a034904` on `main` |
+| Last updated | 2026-11-06 |
+| Source Git commit | `b0602b1` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
 | Implemented | 36 |
@@ -4814,8 +4814,8 @@ Generated from the repository each time the catalog is built.
 | ADRs | 35 | None |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
-| Stored data models | 10 | None |
-| Test files | 77 | None |
+| Stored data models | 12 | None |
+| Test files | 82 | None |
 
 ### Backlog items to features
 
@@ -4994,6 +4994,8 @@ Generated from the repository each time the catalog is built.
 | movement.ts | F-01.15 |
 | occurrence.ts (Date fields shared by transactions, transfers and movements) | **None** |
 | profile.ts | F-17.01 |
+| recordLink.ts | F-01.14 |
+| recordRevision.ts | F-01.14 |
 | template.ts | F-03.01 |
 | transaction.ts | F-01.07 |
 | transfer.ts | F-01.09 |
@@ -5014,6 +5016,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/transactions-at01.yaml` | F-01.07 |
 | `apps/mobile/e2e/transactions-at02.yaml` | F-01.09 |
 | `apps/mobile/e2e/transactions-chaos.yaml` | F-01.13 |
+| `apps/mobile/e2e/transactions-metadata.yaml` | F-01.14 |
 | `apps/mobile/e2e/wallets.yaml` | F-01.01 |
 | `apps/mobile/test/amountText.test.tsx` | F-01.06 |
 | `apps/mobile/test/bottomBar.test.tsx` | F-17.08 |
@@ -5044,6 +5047,7 @@ Generated from the repository each time the catalog is built.
 | `packages/application/test/compatibility.test.ts` | F-16.05 |
 | `packages/application/test/dashboard.test.ts` | F-01.21 |
 | `packages/application/test/history.test.ts` | F-01.12 |
+| `packages/application/test/metadataEdits.test.ts` | F-01.14 |
 | `packages/application/test/movements.test.ts` | F-01.15 |
 | `packages/application/test/onboarding.test.ts` | F-17.01 |
 | `packages/application/test/statistics.test.ts` | F-15.02 |
@@ -5058,6 +5062,7 @@ Generated from the repository each time the catalog is built.
 | `packages/data-access/browser/conformance.spec.ts` | F-16.02 |
 | `packages/data-access/test/core.test.ts` | F-16.03 |
 | `packages/data-access/test/sqlite.test.ts` | F-01.20, F-16.01, F-16.04 |
+| `packages/domain/test/annotate.test.ts` | F-01.14 |
 | `packages/domain/test/budgets.test.ts` | F-02.05, F-02.06, F-02.08 |
 | `packages/domain/test/categories.test.ts` | F-02.01, F-02.04, F-02.07 |
 | `packages/domain/test/compatibility.test.ts` | F-16.05 |
@@ -5068,8 +5073,10 @@ Generated from the repository each time the catalog is built.
 | `packages/domain/test/money.test.ts` | F-01.06 |
 | `packages/domain/test/movements.test.ts` | F-01.15 |
 | `packages/domain/test/rate.test.ts` | F-01.10 |
+| `packages/domain/test/recordLinks.test.ts` | F-01.14 |
 | `packages/domain/test/statistics.test.ts` | F-02.07, F-15.02 |
 | `packages/domain/test/time.test.ts` | F-01.07 |
+| `packages/domain/test/uuidV5.test.ts` | F-01.14 |
 | `packages/ui/test/amount.test.ts` | F-01.06, F-19.04 |
 | `packages/ui/test/currencies.test.ts` | F-01.06 |
 | `packages/ui/test/locale.test.ts` | F-16.20 |

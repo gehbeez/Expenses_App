@@ -69,7 +69,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-06:** `main` includes PR #25, EP-036: metadata edits and record links, with no module screens. Nothing is on a local branch or in an open PR. EP-063 is next, after its plan.
+**Where the code is, as of 2026-11-06:** `main` includes PR #24, EP-069. EP-036, metadata edits and record links, is in open PR #25, not merged. EP-063 is next, after its plan.
 
 ## How to Read This Catalog
 
@@ -119,7 +119,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-01.11 | 1 | Manual exchange rates and combined estimates | Planned | Accepted | P1 | R1 | ADR-001 | EP-030 | F-01.10 |
 | F-01.12 | 1 | Transaction history | Implemented | Accepted | P0 | R1 | ADR-018 | EP-011 | F-01.07, F-01.09 |
 | F-01.13 | 1 | Editing, corrections and voiding | Implemented | Accepted | P0 | R1 | ADR-002, ADR-007 | EP-010 | F-01.07, F-01.20 |
-| F-01.14 | 1 | Metadata edits and record links | Implemented | Accepted | P0 | R1 | ADR-020, ADR-028 | EP-036 | F-01.13 |
+| F-01.14 | 1 | Metadata edits and record links | Designed | Accepted | P0 | R1 | ADR-020, ADR-028 | EP-036 | F-01.13 |
 | F-01.15 | 1 | Capital movements | Implemented | Accepted | P0 | R1 | ADR-019, ADR-004 | EP-035 | F-16.05 |
 | F-01.16 | 1 | Refunds linked to an expense | Designed | Accepted | P0 | R1 | ADR-025, ADR-006, ADR-001 | EP-063 | F-01.15, F-01.14 |
 | F-01.17 | 1 | Unlinked refunds | Designed | Accepted | P0 | R1 | ADR-025 | EP-063 | F-01.16 |
@@ -390,7 +390,8 @@ Releases follow the repository's approved releases. The status bars count the fe
 ### R1 — Financial and Application Foundation
 
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
-- **Done recently:** capital movements (EP-035), UI defect fixes (EP-069), metadata and record links (EP-036)
+- **Done recently:** capital movements (EP-035), UI defect fixes (EP-069)
+- **In review:** metadata and record links (EP-036, open PR #25)
 - **Next:** refunds (EP-063), credit wallet display (EP-064), performance baseline (EP-037)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051; EP-053 if confirmed
@@ -784,7 +785,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A ledger field change is still a revise. A mixed edit is one revise, and its earlier category and metadata values are kept too. An unchanged date keeps the stored time to the second. Reversal rows from before EP-036 stay. A stored link of a type this app does not know is kept and read-only. On S04, a note still cannot change on a record in an archived wallet, because the form rejects an archived wallet, as it did before.
 - **Financial Impact:** None on balances. Reports move a category's amount at once, with the same totals.
 - **Dependencies:** F-01.13
-- **Implementation Status:** Implemented
+- **Implementation Status:** Designed
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
@@ -1693,7 +1694,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Percentage-based allocations; Assigning shared transactions to multiple people
 - **Business Value:** Shared costs can be attributed fairly.
 - **User Scenario:** A 300 SAR dinner split 50/25/25 across three people, with one expense in the ledger.
-- **Functional Requirements:** EP-036 (on `main`) stores `shareBp` on links and ships the set check `shareSetStatus`. EP-040 ships the screens.
+- **Functional Requirements:** EP-036 (open PR #25) stores `shareBp` on links and ships the set check `shareSetStatus`. EP-040 ships the screens.
 - **Business Rules:** Must total exactly 100% (10000 basis points). Amounts are recalculated when read, by the largest-remainder method.
 - **Financial Impact:** None on balances. Attribution reports only; total spending counts the transaction once.
 - **Dependencies:** F-06.01, F-01.14
@@ -1714,7 +1715,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Amount-based allocations; Percentage-based or amount-based allocation
 - **Business Value:** Real splits are often exact amounts.
 - **User Scenario:** A 300 SAR dinner: 120 and 180. If the expense is later edited to 320, the set shows "needs review" with 20 unallocated.
-- **Functional Requirements:** EP-036 (on `main`) stores `shareMinor` and ships the set check `shareSetStatus`. EP-040 ships the review screen.
+- **Functional Requirements:** EP-036 (open PR #25) stores `shareMinor` and ships the set check `shareSetStatus`. EP-040 ships the review screen.
 - **Business Rules:** Must reconcile exactly to the attributed amount. One set uses one type. Proposed for approval: when the amount changes the edit still succeeds, the set is marked for review, reports show "Unallocated", and nothing rescales silently.
 - **Financial Impact:** None on balances.
 - **Dependencies:** F-06.04
@@ -4794,7 +4795,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
-| 1.0 | 2026-11-06 | PR #25 | Status update, with no requirement change: F-01.14 metadata edits and record links Implemented, EP-036 Done, migration 8 on `main` |
+| 1.0 | 2026-11-06 | Open PR #25 | Status update, with no requirement change: EP-036 in review, migration 8 in the PR. F-01.14 stays Designed until the merge |
 | 1.0 | 2026-11-05 | PR #24 | Status update, with no requirement change: F-19.09 Implemented, EP-069 Done; D7 and the error page recorded |
 | 1.0 | 2026-11-05 | PR #23 | Status update, with no requirement change: F-01.15 capital movements Implemented, EP-035 Done, migration 7 on `main` |
 | 1.0 | 2026-11-05 | Tag `catalog-baseline-v1.0` | Approved as the requirements baseline. ADR-035 accepted, EP-036 decisions recorded, Project Progress Dashboard and report header added, 7 priorities aligned |

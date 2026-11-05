@@ -14,12 +14,18 @@ import {
   LocalDateSchema,
   MinorAmountSchema,
   ProfileSchema,
+  RECORD_LINK_RELATIONSHIPS,
+  RecordLinkInputSchema,
+  RecordLinkSchema,
+  RecordRevisionSchema,
+  TransactionOriginSchema,
   TransactionSchema,
   TransferSchema,
   UtcTimestampSchema,
   WalletSchema,
   commandSchema,
   currencyInfo,
+  isKnownLinkRelationship,
 } from '../src/index.ts';
 import { z } from 'zod';
 
@@ -406,5 +412,132 @@ describe('wallet and category fields (EP-007)', () => {
     }
     expect(defaultCategoryLabel(FEES_CATEGORY_KEY, 'en')).toBe('Fees & charges');
     expect(defaultCategoryLabel('salary', 'ar')).toBe('الراتب');
+  });
+});
+
+describe('record links (ADR-020, ADR-028)', () => {
+  const input = {
+    sourceType: 'transaction',
+    sourceId: ID.a,
+    linkType: 'attributedTo',
+    targetType: 'person',
+    targetId: ID.b,
+    shareBp: null,
+    shareMinor: null,
+  };
+  const stored = {
+    ...input,
+    id: ID.a,
+    ownerId: ID.owner,
+    createdAt: '2026-11-05T09:00:00.000Z',
+    updatedAt: '2026-11-05T09:00:00.000Z',
+    schemaVersion: 1,
+    version: 0,
+    deletedAt: null,
+    deviceId: ID.device,
+  };
+
+  it('holds a percentage share, an amount share, or neither, and never both', () => {
+    expect(RecordLinkInputSchema.safeParse(input).success).toBe(true);
+    expect(RecordLinkInputSchema.safeParse({ ...input, shareBp: 5000 }).success).toBe(true);
+    expect(RecordLinkInputSchema.safeParse({ ...input, shareMinor: 500 }).success).toBe(true);
+    const both = { ...input, shareBp: 5000, shareMinor: 500 };
+    expect(RecordLinkInputSchema.safeParse(both).success).toBe(false);
+    expect(RecordLinkSchema.safeParse({ ...stored, ...both }).success).toBe(false);
+  });
+
+  it('keeps shares in range and exact', () => {
+    for (const shareBp of [0, 10001, 12.5, -1]) {
+      expect(RecordLinkInputSchema.safeParse({ ...input, shareBp }).success).toBe(false);
+    }
+    for (const shareMinor of [0, -5, 1.5]) {
+      expect(RecordLinkInputSchema.safeParse({ ...input, shareMinor }).success).toBe(false);
+    }
+  });
+
+  it('stores a type from a newer app, but the registry does not list it', () => {
+    const newer = { ...stored, linkType: 'fromTheFuture', targetType: 'moonBase' };
+    expect(RecordLinkSchema.safeParse(newer).success).toBe(true);
+    expect(isKnownLinkRelationship(newer)).toBe(false);
+    expect(isKnownLinkRelationship(stored)).toBe(true);
+    expect(isKnownLinkRelationship({ ...stored, targetType: 'event' })).toBe(false);
+    expect(RecordLinkSchema.safeParse({ ...stored, linkType: 'has space' }).success).toBe(false);
+  });
+
+  it('lists each relationship once, with well-formed names', () => {
+    const keys = RECORD_LINK_RELATIONSHIPS.map(
+      (r) => `${r.sourceType} ${r.linkType} ${r.targetType}`,
+    );
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const r of RECORD_LINK_RELATIONSHIPS) {
+      const candidate = { ...input, ...r };
+      expect(RecordLinkInputSchema.safeParse(candidate).success).toBe(true);
+    }
+    for (const target of ['tag', 'event', 'person', 'asset', 'debt', 'merchant', 'receipt']) {
+      expect(RECORD_LINK_RELATIONSHIPS.some((r) => r.targetType === target)).toBe(true);
+    }
+  });
+});
+
+describe('annotate commands and origin (ADR-020)', () => {
+  const base = {
+    idempotencyKey: ID.a,
+    actorId: ID.owner,
+    deviceId: ID.device,
+    issuedAt: '2026-11-05T09:00:00.000Z',
+    expectedVersion: 0,
+  };
+  const annotate = {
+    ...base,
+    type: 'transaction.annotate',
+    payload: { transactionId: ID.a, categoryId: ID.b, note: 'x', priority: null },
+  };
+
+  it('need the version the user saw', () => {
+    expect(LedgerCommandSchema.safeParse(annotate).success).toBe(true);
+    expect(LedgerCommandSchema.safeParse({ ...annotate, expectedVersion: undefined }).success).toBe(
+      false,
+    );
+    const transfer = { ...base, type: 'transfer.annotate' };
+    const payload = { transferId: ID.a, note: null };
+    expect(LedgerCommandSchema.safeParse({ ...transfer, payload }).success).toBe(true);
+    expect(
+      LedgerCommandSchema.safeParse({ ...transfer, payload: { ...payload, x: 1 } }).success,
+    ).toBe(false);
+  });
+
+  it('carry no ledger field', () => {
+    const payload = { ...annotate.payload, amountMinor: 100 };
+    expect(LedgerCommandSchema.safeParse({ ...annotate, payload }).success).toBe(false);
+  });
+
+  it('knows the origins ADR-020 lists', () => {
+    expect(TransactionOriginSchema.options).toEqual([
+      'manual',
+      'template',
+      'recurring',
+      'import',
+      'receipt',
+      'voice',
+      'chat',
+    ]);
+  });
+
+  it('a revision records the earlier values only, with no unknown field', () => {
+    const revision = {
+      id: ID.a,
+      ownerId: ID.owner,
+      createdAt: '2026-11-05T09:00:00.000Z',
+      schemaVersion: 1,
+      deviceId: ID.device,
+      recordType: 'transaction',
+      recordId: ID.b,
+      version: 1,
+      earlier: { note: null },
+    };
+    expect(RecordRevisionSchema.safeParse(revision).success).toBe(true);
+    expect(
+      RecordRevisionSchema.safeParse({ ...revision, earlier: { amountMinor: 1 } }).success,
+    ).toBe(false);
   });
 });

@@ -12,9 +12,21 @@ export const PrioritySchema = z.enum(['essential', 'normal', 'discretionary']);
 /** S04: notes are optional and at most 2,000 characters. */
 export const NoteSchema = z.string().max(2000).nullable();
 
+/** How a transaction was created (ADR-020). Set once; missing means unknown. */
+export const TransactionOriginSchema = z.enum([
+  'manual',
+  'template',
+  'recurring',
+  'import',
+  'receipt',
+  'voice',
+  'chat',
+]);
+
 /**
  * An income or expense in its wallet's currency (ADR-001). The amount is positive; the
- * kind gives the direction. Edits and voids post REVERSAL ledger entries (ADR-002).
+ * kind gives the direction. A change to a ledger field and a void post REVERSAL ledger
+ * entries (ADR-002); a category or metadata change posts nothing (ADR-020).
  */
 export const TransactionSchema = z.strictObject({
   ...recordMeta,
@@ -33,9 +45,11 @@ export const TransactionSchema = z.strictObject({
   status: TransactionStatusSchema,
   /** Set when this expense is the fee of a transfer (ADR-003). */
   transferId: UuidSchema.nullable(),
+  origin: TransactionOriginSchema.optional(),
 });
 
 export type TransactionKind = z.infer<typeof TransactionKindSchema>;
 export type Priority = z.infer<typeof PrioritySchema>;
+export type TransactionOrigin = z.infer<typeof TransactionOriginSchema>;
 export type TransactionStatus = z.infer<typeof TransactionStatusSchema>;
 export type Transaction = z.infer<typeof TransactionSchema>;

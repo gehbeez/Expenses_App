@@ -13,7 +13,14 @@ export type CategoryField = 'name' | 'parent';
  * `conflict`: changed elsewhere since the screen loaded (ADR-007).
  */
 export type CategoryProblem =
-  CategoryField | 'duplicate' | 'depth' | 'archivedParent' | 'inUse' | 'conflict' | 'notFound';
+  | CategoryField
+  | 'duplicate'
+  | 'depth'
+  | 'archivedParent'
+  | 'inUse'
+  | 'conflict'
+  | 'notFound'
+  | 'upgradeRequired';
 
 export class CategoryError extends Error {
   constructor(
@@ -33,6 +40,7 @@ async function guarded<T>(work: () => Promise<T>, validation: CategoryProblem): 
     return await work();
   } catch (error) {
     const code = codeOf(error);
+    if (code === 'UPGRADE_REQUIRED') throw new CategoryError('upgradeRequired', String(error));
     if (code === 'VERSION_CONFLICT') throw new CategoryError('conflict', String(error));
     if (code === 'NOT_FOUND') throw new CategoryError('notFound', String(error));
     if (code === 'VALIDATION_ERROR') throw new CategoryError(validation, String(error));

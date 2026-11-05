@@ -7,9 +7,9 @@ import {
   checkExpectedVersion,
   occurredCursor,
   parseOccurredCursor,
+  recordForWrite,
   type DatedTableName,
   type OccurredListOptions,
-  validated,
   type EntryListOptions,
   type ListOptions,
   type LocalStore,
@@ -33,6 +33,9 @@ export const INDEXEDDB_SCHEMA_V1 = {
   commands: 'key',
   meta: 'key',
 } as const;
+
+/** Newest schema version declared in ExpenseDb below. Raise it with every new version. */
+export const INDEXEDDB_SCHEMA_VERSION = 6;
 
 /**
  * IndexedDB schema versions, tracked separately from SQLite. Records are stored as
@@ -202,10 +205,9 @@ class DexieTx implements StoreTx {
     record: TableRecords[N],
     expectedVersion: number | null,
   ): Promise<void> {
-    const valid = validated(table, record);
-    const stored = (await this.records(table).get(valid.id)) ?? null;
-    checkExpectedVersion(table, valid.id, stored, expectedVersion);
-    await this.records(table).put(valid);
+    const stored = (await this.records(table).get(record.id)) ?? null;
+    checkExpectedVersion(table, record.id, stored, expectedVersion);
+    await this.records(table).put(recordForWrite(table, record, stored));
   }
 
   async appendEntries(entries: readonly LedgerEntry[]): Promise<void> {
@@ -275,10 +277,29 @@ export function indexedDbName(profileId: string): string {
   return `expense-planner-${profileId}`;
 }
 
+/**
+ * Refuses a database newer than this app (ADR-018), before the declared schema can touch it.
+ * Opening without declared versions reads the installed version and changes nothing.
+ */
+async function refuseNewerDatabase(name: string): Promise<void> {
+  if (!(await Dexie.exists(name))) return;
+  const installed = new Dexie(name);
+  await installed.open();
+  const version = installed.verno;
+  installed.close();
+  if (version > INDEXEDDB_SCHEMA_VERSION) {
+    throw new StoreError(
+      'UPGRADE_REQUIRED',
+      `database version ${String(version)} is newer than this app (${String(INDEXEDDB_SCHEMA_VERSION)})`,
+    );
+  }
+}
+
 export async function openDexieStore(
   name: string,
   options: DexieStoreOptions = {},
 ): Promise<LocalStore> {
+  await refuseNewerDatabase(name);
   const db = new ExpenseDb(name);
   let notified = false;
   const closed = () => {
@@ -299,6 +320,34 @@ export async function openDexieStore(
     },
   };
 }
+
+/** Test helpers (ADR-018): change stored data directly, as a newer app or sync would. */
+export const indexedDbRawAccess = {
+  async replaceRecord(name: string, table: TableName, record: object): Promise<void> {
+    const db = new Dexie(name);
+    await db.open();
+    await db.table(table).put(record);
+    db.close();
+  },
+  async appendEntry(name: string, entry: object): Promise<void> {
+    const db = new Dexie(name);
+    await db.open();
+    // A copy: Dexie writes the generated key back into the object it adds.
+    await db.table('ledgerEntries').add({ ...entry });
+    db.close();
+  },
+  makeNewer(name: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      // Dexie stores its version multiplied by 10.
+      const request = indexedDB.open(name, (INDEXEDDB_SCHEMA_VERSION + 1) * 10);
+      request.onsuccess = () => {
+        request.result.close();
+        resolve();
+      };
+      request.onerror = () => reject(new Error(String(request.error)));
+    });
+  },
+};
 
 /** Test helper: writes v1-era records into a new database at schema v1 (migration tests). */
 export async function writeIndexedDbV1Records(

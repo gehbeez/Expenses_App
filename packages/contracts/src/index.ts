@@ -1,3 +1,4 @@
+export * from './compatibility.ts';
 export * from './currencies.ts';
 export * from './primitives.ts';
 export * from './meta.ts';

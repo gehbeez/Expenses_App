@@ -72,7 +72,13 @@ export type TransactionField =
  * loaded (ADR-007); `voided`: it was voided and can no longer change.
  */
 export type TransactionProblem =
-  TransactionField | 'conflict' | 'notFound' | 'voided' | 'feeOfTransfer' | 'typeChange';
+  | TransactionField
+  | 'conflict'
+  | 'notFound'
+  | 'voided'
+  | 'feeOfTransfer'
+  | 'typeChange'
+  | 'upgradeRequired';
 
 export class TransactionError extends Error {
   constructor(
@@ -92,6 +98,7 @@ async function guarded<T>(work: () => Promise<T>): Promise<T> {
     return await work();
   } catch (error) {
     const code = codeOf(error);
+    if (code === 'UPGRADE_REQUIRED') throw new TransactionError('upgradeRequired', String(error));
     if (code === 'VERSION_CONFLICT') throw new TransactionError('conflict', String(error));
     if (code === 'NOT_FOUND') throw new TransactionError('notFound', String(error));
     throw error;

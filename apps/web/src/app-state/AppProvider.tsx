@@ -4,6 +4,7 @@ import {
   changeLanguage,
   createFirstWallet,
   createLocalProfile,
+  isUpgradeRequired,
   startApp,
   type AppDeps,
   type ChangedEntity,
@@ -23,6 +24,8 @@ export type AppStatus =
   | { status: 'loading' }
   | { status: 'error' }
   | { status: 'closedByBrowser' }
+  /** The database is newer than this app (ADR-018). */
+  | { status: 'upgradeRequired' }
   /** No profile yet, or onboarding not finished; `active` is set once the profile exists. */
   | { status: 'onboarding'; deviceId: Uuid; active: OpenProfile | null }
   | { status: 'ready'; deviceId: Uuid; active: OpenProfile };
@@ -85,7 +88,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             : { status: 'onboarding', deviceId: started.deviceId, active: null },
         );
       },
-      () => live && setApp({ status: 'error' }),
+      async (error: unknown) => {
+        if (!isUpgradeRequired(error)) {
+          if (live) setApp({ status: 'error' });
+          return;
+        }
+        // No profile could be opened, so the message uses the device's saved language.
+        const { language: saved } = await deps.registry.load();
+        if (!live) return;
+        setLanguageState(saved ?? 'en');
+        setApp({ status: 'upgradeRequired' });
+      },
     );
     return () => {
       live = false;

@@ -34,7 +34,7 @@ export interface TemplateForm {
 export type TemplateField =
   'title' | 'amount' | 'wallet' | 'destinationWallet' | 'destinationAmount' | 'fee' | 'note';
 
-export type TemplateProblem = TemplateField | 'conflict' | 'notFound';
+export type TemplateProblem = TemplateField | 'conflict' | 'notFound' | 'upgradeRequired';
 
 export class TemplateError extends Error {
   constructor(
@@ -54,6 +54,7 @@ async function guarded<T>(work: () => Promise<T>): Promise<T> {
     return await work();
   } catch (error) {
     const code = codeOf(error);
+    if (code === 'UPGRADE_REQUIRED') throw new TemplateError('upgradeRequired', String(error));
     if (code === 'VERSION_CONFLICT') throw new TemplateError('conflict', String(error));
     if (code === 'NOT_FOUND') throw new TemplateError('notFound', String(error));
     throw error;

@@ -23,9 +23,10 @@ export type WalletField = 'name' | 'type' | 'currency' | 'amount';
 
 /**
  * Why a wallet action did not happen. `conflict`: the wallet changed elsewhere since the
- * screen loaded (ADR-007); `inUse`: it has transactions, so it can only be archived.
+ * screen loaded (ADR-007); `inUse`: it has transactions, so it can only be archived;
+ * `upgradeRequired`: a newer app wrote it, so this one cannot change it (ADR-018).
  */
-export type WalletProblem = WalletField | 'conflict' | 'inUse' | 'notFound';
+export type WalletProblem = WalletField | 'conflict' | 'inUse' | 'notFound' | 'upgradeRequired';
 
 export class WalletError extends Error {
   constructor(
@@ -46,6 +47,7 @@ async function guarded<T>(work: () => Promise<T>): Promise<T> {
     return await work();
   } catch (error) {
     const code = codeOf(error);
+    if (code === 'UPGRADE_REQUIRED') throw new WalletError('upgradeRequired', String(error));
     if (code === 'VERSION_CONFLICT') throw new WalletError('conflict', String(error));
     if (code === 'NOT_FOUND') throw new WalletError('notFound', String(error));
     throw error;
@@ -93,11 +95,20 @@ export async function walletOverview({ session }: OpenProfile): Promise<WalletOv
   };
 }
 
-export type HistoryKind = 'opening' | 'openingCorrection' | 'reconcile' | 'posting' | 'reversal';
+export type HistoryKind =
+  | 'opening'
+  | 'openingCorrection'
+  | 'reconcile'
+  | 'posting'
+  | 'reversal'
+  /** Written by a newer app (ADR-018): it counts in the balance but has no label or link. */
+  | 'other';
 
 export interface HistoryItem {
   entry: LedgerEntry;
   kind: HistoryKind;
+  /** The record S05 opens for this entry; null when there is none to open. */
+  link: { type: 'transaction' | 'transfer'; id: Uuid } | null;
   /** Balance after this entry; entries excluded from the balance leave it unchanged. */
   runningMinor: number;
 }
@@ -113,7 +124,10 @@ export interface WalletDetail {
   inUse: boolean;
 }
 
+const SOURCE_TYPES: ReadonlySet<string> = new Set(['wallet', 'transaction', 'transfer']);
+
 function kindOf(entry: LedgerEntry): HistoryKind {
+  if (!SOURCE_TYPES.has(entry.sourceType)) return 'other';
   switch (entry.entryType) {
     case 'OPENING':
       return 'opening';
@@ -123,7 +137,17 @@ function kindOf(entry: LedgerEntry): HistoryKind {
       return 'posting';
     case 'REVERSAL':
       return 'reversal';
+    default:
+      return 'other';
   }
+}
+
+function linkOf(entry: LedgerEntry, kind: HistoryKind): HistoryItem['link'] {
+  if (kind === 'other' || entry.sourceType === 'wallet') return null;
+  return {
+    type: entry.sourceType === 'transfer' ? 'transfer' : 'transaction',
+    id: entry.sourceId,
+  };
 }
 
 /** S07: the wallet, its balance and opening balance, and its history with running balance. */
@@ -134,7 +158,8 @@ export async function walletDetail({ session }: OpenProfile, id: Uuid): Promise<
   let running = 0;
   const history = entries.map((entry): HistoryItem => {
     if (entry.affectsBalance) running = checkedAdd(running, entry.deltaMinor);
-    return { entry, kind: kindOf(entry), runningMinor: running };
+    const kind = kindOf(entry);
+    return { entry, kind, link: linkOf(entry, kind), runningMinor: running };
   });
   return {
     wallet,

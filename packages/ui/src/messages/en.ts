@@ -42,6 +42,11 @@ export const en = {
   'common.continue': 'Continue',
   'common.back': 'Back',
   'error.generic': 'Something went wrong. Please try again.',
+  'error.upgradeRequired':
+    "This was saved by a newer version of the app, so it can't be changed here. Update the app to change it.",
+  'common.newerValue': 'From a newer version',
+  'startup.updateRequired':
+    'Your data was saved by a newer version of the app. Update the app to continue. Your data has not changed.',
   'startup.loading': 'Opening your data…',
   'startup.cannotOpen': "This profile's data can't be opened on this device.",
   'startup.reload': 'The app was updated in another tab. Reload to continue.',
@@ -129,6 +134,7 @@ export const en = {
   'history.reconcile': 'Balance adjustment',
   'history.posting': 'Transaction',
   'history.reversal': 'Reversal',
+  'history.other': 'Entry from a newer version',
   'wallet.error.conflict':
     'This wallet changed on another screen or device. Reload to see the latest version.',
   'wallet.error.notFound': 'This wallet no longer exists.',
@@ -334,6 +340,8 @@ export const en = {
   'tpl.error.note': 'Notes can be at most 2,000 characters.',
   'tpl.error.conflict': 'This template changed elsewhere. Reload and try again.',
   'tpl.error.notFound': 'This template no longer exists.',
+  'tpl.error.upgradeRequired':
+    "This template was saved by a newer version of the app, so it can't be changed here. Update the app to change it.",
   'home.period': 'Period',
   'home.period.week': 'This week',
   'home.period.month': 'This month',
@@ -395,6 +403,8 @@ export const en = {
   'bud.error.taken': 'One of these categories already has an active budget.',
   'bud.error.conflict': 'This budget changed elsewhere. Reload and try again.',
   'bud.error.notFound': 'This budget no longer exists.',
+  'bud.error.upgradeRequired':
+    "This budget was saved by a newer version of the app, so it can't be changed here. Update the app to change it.",
   'stats.range.thisMonth': 'This month',
   'stats.range.last3Months': 'Last 3 months',
   'stats.range.thisYear': 'This year',

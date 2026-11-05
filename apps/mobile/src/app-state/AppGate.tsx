@@ -21,6 +21,14 @@ export function AppGate({ children }: { children: React.ReactNode }) {
           </Text>
         </View>
       );
+    case 'upgradeRequired':
+      return (
+        <View style={[styles.fill, styles.center, { backgroundColor: colors.background }]}>
+          <Text accessibilityRole="alert" style={[styles.message, { color: colors.text }]}>
+            {t('startup.updateRequired')}
+          </Text>
+        </View>
+      );
     case 'onboarding':
       return <Onboarding />;
     case 'ready':

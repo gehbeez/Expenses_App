@@ -16,7 +16,11 @@ const ORIGIN = 'http://localhost:4173';
 
 declare global {
   interface Window {
-    runEp005: () => Promise<{ results: ConformanceResult[]; health: StorageHealth }>;
+    runEp005: () => Promise<{
+      results: ConformanceResult[];
+      compatibility: ConformanceResult[];
+      health: StorageHealth;
+    }>;
   }
 }
 
@@ -32,14 +36,16 @@ test('IndexedDB adapter passes the conformance suite', async ({ page, browserNam
   });
   await page.goto(`${ORIGIN}/browser/index.html`);
   await expect(page.locator('#status')).toHaveText('ready');
-  const { results, health } = await page.evaluate(() => window.runEp005());
+  const { results, compatibility, health } = await page.evaluate(() => window.runEp005());
 
   mkdirSync(join(packageRoot, 'test-results'), { recursive: true });
   writeFileSync(
     join(packageRoot, 'test-results', `indexeddb-${browserName}.json`),
-    `${JSON.stringify({ browser: browser.version(), health, results }, null, 2)}\n`,
+    `${JSON.stringify({ browser: browser.version(), health, results, compatibility }, null, 2)}\n`,
   );
   expect(results.filter((r) => !r.ok)).toEqual([]);
   expect(results.length).toBe(30);
+  expect(compatibility.filter((r) => !r.ok)).toEqual([]);
+  expect(compatibility.length).toBe(8);
   expect(health.supported).toBe(true);
 });

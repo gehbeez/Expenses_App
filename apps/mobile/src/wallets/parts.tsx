@@ -19,6 +19,7 @@ const MESSAGES: Partial<Record<Problem, MessageKey>> = {
   conflict: 'wallet.error.conflict',
   notFound: 'wallet.error.notFound',
   inUse: 'wallet.inUse',
+  upgradeRequired: 'error.upgradeRequired',
   generic: 'error.generic',
 };
 

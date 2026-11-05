@@ -17,8 +17,12 @@
   <body>
     <p id="status">loading…</p>
     <script type="module">
-      import { runConformance } from '/dist/packages/data-access/src/testing/index.js';
       import {
+        runCompatibilityConformance,
+        runConformance,
+      } from '/dist/packages/data-access/src/testing/index.js';
+      import {
+        indexedDbRawAccess,
         openDexieStore,
         requestPersistentStorage,
         writeIndexedDbV1Records,
@@ -28,6 +32,11 @@
           (name) => openDexieStore(name),
           `conformance-${Date.now()}`,
           writeIndexedDbV1Records,
+        ),
+        compatibility: await runCompatibilityConformance(
+          (name) => openDexieStore(name),
+          `compatibility-${Date.now()}`,
+          indexedDbRawAccess,
         ),
         health: await requestPersistentStorage(),
       });

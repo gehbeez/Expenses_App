@@ -5,9 +5,9 @@ import {
   checkExpectedVersion,
   occurredCursor,
   parseOccurredCursor,
+  recordForWrite,
   type DatedTableName,
   type OccurredListOptions,
-  validated,
   type EntryListOptions,
   type ListOptions,
   type LocalStore,
@@ -107,12 +107,12 @@ class SqliteTx implements StoreTx {
     record: TableRecords[N],
     expectedVersion: number | null,
   ): Promise<void> {
-    const valid = validated(table, record);
-    const [stored] = await this.db.all<{ version: number }>(
-      `SELECT version FROM ${table} WHERE id = ?`,
-      [valid.id],
-    );
-    checkExpectedVersion(table, valid.id, stored ?? null, expectedVersion);
+    const [row] = await this.db.all<{ data: string }>(`SELECT data FROM ${table} WHERE id = ?`, [
+      record.id,
+    ]);
+    const stored = row ? (JSON.parse(row.data) as TableRecords[N]) : null;
+    checkExpectedVersion(table, record.id, stored, expectedVersion);
+    const valid = recordForWrite(table, record, stored);
     const columns: Record<string, SqlValue> = {
       id: valid.id,
       owner_id: valid.ownerId,
@@ -235,6 +235,11 @@ export async function openSqliteStore(
   driver: SqlDriver,
   migrations: readonly SqlMigration[] = SQLITE_MIGRATIONS,
 ): Promise<LocalStore> {
-  await migrate(driver, migrations);
+  try {
+    await migrate(driver, migrations);
+  } catch (error) {
+    await driver.close();
+    throw error;
+  }
   return new SqliteStore(driver);
 }

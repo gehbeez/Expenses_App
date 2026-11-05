@@ -102,6 +102,9 @@ test('records a fee and a transfer between currencies with its rate', async ({ p
   await expect(page.getByTestId('rate')).toHaveText('Rate: 1 SAR = 0.266667 USD');
   await page.getByLabel('Fee (optional)').fill('2');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
+  // The form shows the rate too, so wait for S05: moving on during the save loses the tap on
+  // Wallets when the app then opens the saved transfer.
+  await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
   await expect(page.getByTestId('rate')).toHaveText('Rate: 1 SAR = 0.266667 USD');
   await openWallet(page, 'Cash');
   await expect(balance(page)).toHaveText(`SAR${NBSP}60.50`);

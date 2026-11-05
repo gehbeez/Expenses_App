@@ -104,8 +104,26 @@ Feature request "Transaction Templates and Recurring Transaction Management", re
 - Editing a budget's limit applies to past months too (no limit history in R1).
 - EP-014: monthly average counts a partial month by its share of days; periods before the first entry or after today are not counted. CSV export of statistics waits for EP-027.
 
+## Architecture foundation and future modules (product owner, 2026-11-05)
+Reviewed the Architecture Readiness Assessment for asset, receipt, price, investment, card, family, debt, AI entry, event and tag modules. ADR-018 is accepted. ADR-019 to ADR-023 are approved in principle and stay proposed until a review of conflicts with accepted ADRs and of their migration implications is done. Accepted ADRs are not edited.
+- Implementation order: EP-034; dashboard assessment (documents only); EP-035 and EP-036 after their plans are reviewed; EP-037; cloud sync; advanced modules; specialized dashboards alongside their modules.
+- Capital movements stay visible in cash-flow reporting even though they are excluded from income and expense (ADR-019).
+- Tags, family attribution, events, merchants, notes and attachments never cause ledger reversals or reposting (ADR-020).
+- ADR-021 recognition: an ordinary expense financed through installments is recognized in full on the purchase date; installments reduce the liability; interest and financing charges are expenses. Capital assets are capital movements instead. Dashboards keep expenses, cash payments and outstanding obligations apart.
+- A dashboard architecture (ten dashboards, indicators, framework, filters, reconciliation rules) is to be assessed and proposed, not implemented, before EP-035. Specialized dashboards ship only with their modules.
+- Foundation before cloud sync: EP-034, EP-035, EP-036 and EP-037 approved. Advanced modules are not implemented yet.
+- Asset and investment purchases are capital movements, separate from ordinary income and expenses (ADR-019).
+- Installment purchases, principal repayments and interest are tracked separately. Expense recognition and budget treatment are documented in ADR-021 before implementation.
+- Receipts across several categories use a transaction-group and allocation model that keeps one user-visible payment with several category allocations (ADR-022, superseding ADR-017 in part).
+- Assets store the full value and an ownership percentage; the user's share is calculated (ADR-023).
+- Merchant and Tag are separate entities (ADR-020). This replaces the deferral in D8 (2026-11-04).
+- Category and metadata changes never reverse or repost ledger entries; conflicting category changes require resolution (ADR-020, superseding ADR-002 and ADR-007 in part).
+- Gold starts with manually entered prices and weighted-average cost (ADR-023).
+- Loan interest is an expense; principal repayments are debt settlements (ADR-021).
+
 ## Open items still needing outside input
-- Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008).
+- Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Refund workflow UI details, write-off reporting flag, Hijri date display.
-- Whether to add tags (and a payee field separate from contacts) to transactions.
-- Interest or fees within a debt repayment (e.g. borrow 500, repay 520): proposed as a separate linked expense in "Fees & charges" (ADR-003 pattern) with the principal settling the debt. Needs a decision before EP-016.
+- Whether contacts and family members share one `people` entity (proposed in the assessment; decide when planning EP-016).
+- Whether gains and losses on assets and holdings ever count as income or expense (ADR-023: shown only; decide when planning EP-042 and EP-043).
+- AI provider, on-device or server processing, and paid-service approval, before EP-046 and EP-047.

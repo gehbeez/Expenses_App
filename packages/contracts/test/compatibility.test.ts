@@ -1,0 +1,179 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import {
+  BudgetSchema,
+  CategorySchema,
+  DATA_FORMAT,
+  KNOWN_SCHEMA_VERSIONS,
+  LedgerEntrySchema,
+  ProfileSchema,
+  StoredLedgerEntrySchema,
+  TemplateSchema,
+  TransactionSchema,
+  TransferSchema,
+  WalletSchema,
+  syncCompatibility,
+} from '../src/index.ts';
+
+// FC-11: guards the stored shape (ADR-018). Regenerate the snapshot after an allowed change:
+//   UPDATE_SCHEMA_SNAPSHOT=1 pnpm --filter @expense-planner/contracts test
+const SNAPSHOT = new URL('./stored-schemas.snapshot.json', import.meta.url);
+
+interface FieldShape {
+  required: boolean;
+  definition: string;
+}
+interface TableShape {
+  version: number;
+  fields: Record<string, FieldShape>;
+}
+type Shapes = Record<string, TableShape>;
+
+function shapeOf(schema: { shape: Record<string, z.ZodType> }, version: number): TableShape {
+  const fields: Record<string, FieldShape> = {};
+  for (const name of Object.keys(schema.shape).sort()) {
+    const field = schema.shape[name] as z.ZodType;
+    fields[name] = {
+      required: !field.isOptional(),
+      definition: JSON.stringify(z.toJSONSchema(field, { unrepresentable: 'any' })),
+    };
+  }
+  return { version, fields };
+}
+
+const current: Shapes = {
+  profile: shapeOf(ProfileSchema, KNOWN_SCHEMA_VERSIONS.profile),
+  wallets: shapeOf(WalletSchema, KNOWN_SCHEMA_VERSIONS.wallets),
+  categories: shapeOf(CategorySchema, KNOWN_SCHEMA_VERSIONS.categories),
+  transactions: shapeOf(TransactionSchema, KNOWN_SCHEMA_VERSIONS.transactions),
+  transfers: shapeOf(TransferSchema, KNOWN_SCHEMA_VERSIONS.transfers),
+  templates: shapeOf(TemplateSchema, KNOWN_SCHEMA_VERSIONS.templates),
+  budgets: shapeOf(BudgetSchema, KNOWN_SCHEMA_VERSIONS.budgets),
+  // Entries are immutable and old ones cannot be rewritten, so only optional fields may be added.
+  ledgerEntries: shapeOf(LedgerEntrySchema, 1),
+};
+
+/** Changes ADR-018 forbids between two versions of the stored shapes. */
+function violations(before: Shapes, after: Shapes): string[] {
+  const found: string[] = [];
+  for (const [table, old] of Object.entries(before)) {
+    const now = after[table];
+    if (!now) {
+      found.push(`${table}: table removed`);
+      continue;
+    }
+    for (const name of Object.keys(old.fields)) {
+      if (!now.fields[name]) found.push(`${table}.${name}: field removed`);
+    }
+    if (now.version > old.version) continue;
+    for (const [name, field] of Object.entries(now.fields)) {
+      const was = old.fields[name];
+      if (!was && field.required) {
+        found.push(`${table}.${name}: new required field without a version increase`);
+      } else if (was && (was.definition !== field.definition || was.required !== field.required)) {
+        found.push(`${table}.${name}: restricting change without a version increase`);
+      }
+    }
+  }
+  return found;
+}
+
+describe('FC-11: stored schema guard (ADR-018)', () => {
+  if (process.env['UPDATE_SCHEMA_SNAPSHOT'] === '1') {
+    writeFileSync(SNAPSHOT, `${JSON.stringify(current, null, 2)}\n`);
+  }
+  const snapshot = JSON.parse(readFileSync(SNAPSHOT, 'utf8')) as Shapes;
+
+  it('allows only additive changes unless the schema version is raised', () => {
+    expect(violations(snapshot, current)).toEqual([]);
+  });
+
+  it('has a snapshot that matches the current schemas', () => {
+    expect(current).toEqual(snapshot);
+  });
+
+  it('covers every stored table', () => {
+    expect(Object.keys(current).filter((t) => t !== 'ledgerEntries')).toEqual(
+      Object.keys(KNOWN_SCHEMA_VERSIONS),
+    );
+  });
+
+  const base = (fields: Record<string, z.ZodType>) =>
+    ({ t: shapeOf(z.strictObject({ a: z.string(), ...fields }), 1) }) as Shapes;
+  const was = base({ kind: z.enum(['x', 'y']) });
+
+  it('accepts a new optional field', () => {
+    const next = base({ kind: z.enum(['x', 'y']), extra: z.string().optional() });
+    expect(violations(was, next)).toEqual([]);
+  });
+
+  it('rejects a removed field, even with a version increase', () => {
+    const next = { t: shapeOf(z.strictObject({ a: z.string() }), 2) };
+    expect(violations(was, next)).toEqual(['t.kind: field removed']);
+  });
+
+  it('rejects a new required field without a version increase', () => {
+    const next = base({ kind: z.enum(['x', 'y']), extra: z.string() });
+    expect(violations(was, next)).toEqual([
+      't.extra: new required field without a version increase',
+    ]);
+  });
+
+  it('rejects a new enum value unless the version is raised', () => {
+    const fields = { a: z.string(), kind: z.enum(['x', 'y', 'z']) };
+    expect(violations(was, { t: shapeOf(z.strictObject(fields), 1) })).toEqual([
+      't.kind: restricting change without a version increase',
+    ]);
+    expect(violations(was, { t: shapeOf(z.strictObject(fields), 2) })).toEqual([]);
+  });
+});
+
+describe('FC-10: sync format check (ADR-018)', () => {
+  it('allows sync at or above the minimum format and pauses it below', () => {
+    expect(syncCompatibility(DATA_FORMAT)).toBe('ok');
+    expect(syncCompatibility(DATA_FORMAT - 1)).toBe('ok');
+    expect(syncCompatibility(DATA_FORMAT + 1)).toBe('upgradeRequired');
+    expect(syncCompatibility(3, 2)).toBe('upgradeRequired');
+    expect(syncCompatibility(2, 3)).toBe('ok');
+  });
+});
+
+describe('stored ledger entries (ADR-018)', () => {
+  const id = '3d4e5f60-7182-4a3b-9c4d-5e6f708192a3';
+  const entry = {
+    id,
+    ownerId: id,
+    createdAt: '2026-11-05T09:00:00.000Z',
+    schemaVersion: 9,
+    deviceId: id,
+    occurredAt: '2026-11-05T09:00:00.000Z',
+    occurredTz: 'Asia/Riyadh',
+    occurredLocalDate: '2026-11-05',
+    walletId: id,
+    deltaMinor: -100,
+    currency: 'SAR',
+    entryType: 'ENTRY_FROM_THE_FUTURE',
+    sourceType: 'sourceFromTheFuture',
+    sourceId: id,
+    reversesEntryId: null,
+    affectsBalance: true,
+    inReports: false,
+  };
+
+  it('accepts a type and fields from a newer app, and keeps them', () => {
+    const result = StoredLedgerEntrySchema.parse({ ...entry, addedLater: 1 });
+    expect(result).toMatchObject({ entryType: 'ENTRY_FROM_THE_FUTURE', addedLater: 1 });
+  });
+
+  it('still requires what a balance needs, as an exact integer', () => {
+    expect(StoredLedgerEntrySchema.safeParse({ ...entry, deltaMinor: 1.5 }).success).toBe(false);
+    expect(StoredLedgerEntrySchema.safeParse({ ...entry, walletId: undefined }).success).toBe(
+      false,
+    );
+  });
+
+  it('does not loosen the strict schema used for new writes', () => {
+    expect(LedgerEntrySchema.safeParse(entry).success).toBe(false);
+  });
+});

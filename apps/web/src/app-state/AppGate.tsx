@@ -22,6 +22,15 @@ export function AppGate({ children }: { children: React.ReactNode }) {
           {t('error.generic')}
         </p>
       );
+    case 'upgradeRequired':
+      return (
+        <div className="startup" role="alert">
+          <p>{t('startup.updateRequired')}</p>
+          <button type="button" className="button-primary" onClick={() => window.location.reload()}>
+            {t('startup.reloadAction')}
+          </button>
+        </div>
+      );
     case 'closedByBrowser':
       return (
         <div className="startup" role="alert">

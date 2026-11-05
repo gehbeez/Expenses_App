@@ -154,9 +154,24 @@ describe('S07 detail', () => {
     openingMinor: 120000,
     inUse: false,
     history: [
-      { entry: entry('reconcile', -10000) as never, kind: 'reconcile', runningMinor: 110000 },
-      { entry: entry('corr', 20000) as never, kind: 'openingCorrection', runningMinor: 120000 },
-      { entry: entry('opening', 100000) as never, kind: 'opening', runningMinor: 100000 },
+      {
+        entry: entry('reconcile', -10000) as never,
+        kind: 'reconcile',
+        link: null,
+        runningMinor: 110000,
+      },
+      {
+        entry: entry('corr', 20000) as never,
+        kind: 'openingCorrection',
+        link: null,
+        runningMinor: 120000,
+      },
+      {
+        entry: entry('opening', 100000) as never,
+        kind: 'opening',
+        link: null,
+        runningMinor: 100000,
+      },
     ],
     ...over,
   });
@@ -175,6 +190,41 @@ describe('S07 detail', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm' }));
     await waitFor(() => expect(mocked.adjustWalletBalance).toHaveBeenCalledTimes(1));
     expect(mocked.adjustWalletBalance.mock.calls[0]?.[3]).toBe('900');
+  });
+
+  it('shows an entry from a newer version without a link, in both languages (FC-09)', async () => {
+    const newer = detail({
+      history: [
+        { entry: entry('newer', -500) as never, kind: 'other', link: null, runningMinor: 109500 },
+        {
+          entry: entry('known', -500) as never,
+          kind: 'posting',
+          link: { type: 'transaction', id: 't1' },
+          runningMinor: 110000,
+        },
+      ],
+    });
+    mocked.walletDetail.mockResolvedValue(newer);
+    await renderScreen(<WalletDetailScreen id="w1" />);
+    expect(await screen.findByText('Entry from a newer version')).toBeTruthy();
+    expect(screen.getByTestId('history-other').props.accessibilityRole).toBeUndefined();
+    await fireEvent.press(screen.getByTestId('history-other'));
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(screen.getByTestId('history-posting').props.accessibilityRole).toBe('link');
+    await fireEvent.press(screen.getByTestId('history-posting'));
+    expect(mockPush).toHaveBeenCalledTimes(1);
+
+    await renderScreen(<WalletDetailScreen id="w1" />, 'ar');
+    expect(await screen.findByText('قيد من إصدار أحدث')).toBeTruthy();
+  });
+
+  it('asks to update when a newer version saved the wallet (ADR-018)', async () => {
+    mocked.walletDetail.mockResolvedValue(detail());
+    mocked.updateWallet.mockRejectedValue(new application.WalletError('upgradeRequired', 'x'));
+    await renderScreen(<WalletDetailScreen id="w1" />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Edit details' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(/saved by a newer version of the app/)).toBeTruthy();
   });
 
   it('explains a conflict instead of overwriting', async () => {

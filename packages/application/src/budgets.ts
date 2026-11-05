@@ -18,7 +18,7 @@ import {
 } from './transactions.ts';
 
 export type BudgetField = 'name' | 'amount' | 'currency' | 'categories';
-export type BudgetProblem = BudgetField | 'taken' | 'conflict' | 'notFound';
+export type BudgetProblem = BudgetField | 'taken' | 'conflict' | 'notFound' | 'upgradeRequired';
 
 export class BudgetError extends Error {
   constructor(
@@ -38,6 +38,7 @@ async function guarded<T>(work: () => Promise<T>): Promise<T> {
     return await work();
   } catch (error) {
     const code = codeOf(error);
+    if (code === 'UPGRADE_REQUIRED') throw new BudgetError('upgradeRequired', String(error));
     if (code === 'VERSION_CONFLICT') throw new BudgetError('conflict', String(error));
     if (code === 'NOT_FOUND') throw new BudgetError('notFound', String(error));
     // The repository's one-active-budget-per-category rule (ADR-006).

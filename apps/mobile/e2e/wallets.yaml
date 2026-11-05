@@ -24,6 +24,9 @@ appId: dev.expenseplanner.app
 - tapOn:
     id: 'wallet-name'
 - inputText: 'Cash'
+# Close the keyboard first: with it open, the scroll can stop inside the currency list.
+# Enter closes it (hideKeyboard sends Back, which would leave the screen).
+- pressKey: Enter
 - scrollUntilVisible:
     element:
       id: 'wallet-opening'

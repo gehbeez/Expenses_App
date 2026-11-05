@@ -8,6 +8,8 @@ import { METRICS, fakeHost } from './helpers.tsx';
 
 afterEach(() => jest.restoreAllMocks());
 
+const PROFILE = '00000000-0000-4000-8000-0000000000aa';
+
 async function renderApp(options: { language?: 'en' | 'ar'; rtl?: boolean } = {}) {
   const setup = fakeDeps(options.language ? { language: options.language } : {});
   const direction = fakeHost(options.rtl ?? false);
@@ -24,6 +26,39 @@ async function renderApp(options: { language?: 'en' | 'ar'; rtl?: boolean } = {}
 }
 
 const press = async (name: string) => fireEvent.press(await screen.findByRole('button', { name }));
+
+describe('a database newer than the app (ADR-018)', () => {
+  async function renderNewer(language: 'en' | 'ar', code = 'UPGRADE_REQUIRED') {
+    const setup = fakeDeps({ language, activeProfileId: PROFILE, deviceId: PROFILE });
+    const refused = Object.assign(new Error('newer'), { code });
+    setup.deps.opener.open = () => Promise.reject(refused);
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <AppProvider deps={setup.deps} host={fakeHost(language === 'ar').host}>
+          <AppGate>
+            <Text>APP READY</Text>
+          </AppGate>
+        </AppProvider>
+      </SafeAreaProvider>,
+    );
+  }
+
+  it('asks to update in English, and never shows the app', async () => {
+    await renderNewer('en');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Update the app to continue/);
+    expect(screen.queryByText('APP READY')).toBeNull();
+  });
+
+  it('asks to update in the saved language', async () => {
+    await renderNewer('ar');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/حدّث التطبيق للمتابعة/);
+  });
+
+  it('keeps the general message for other failures', async () => {
+    await renderNewer('en', 'INTERNAL_ERROR');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/can't be opened on this device/);
+  });
+});
 
 describe('S01 onboarding (EP-008)', () => {
   it('creates the profile and first wallet offline, then shows the app', async () => {

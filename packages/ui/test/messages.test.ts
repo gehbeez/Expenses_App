@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MESSAGES, SCREEN_IDS, translate } from '../src/index.ts';
+import { MESSAGES, SCREEN_IDS, translate, type MessageKey } from '../src/index.ts';
 
 const ARABIC_INDIC = /[٠-٩۰-۹]/;
 
@@ -52,6 +52,12 @@ describe('translate', () => {
       'This screen arrives with backlog item EP-010.',
     );
     expect(translate('ar', 'placeholder.body', { item: 'EP-010' })).toContain('EP-010');
+  });
+
+  it('shows a neutral label for a key built from a value it does not know (ADR-018)', () => {
+    const fromStoredValue = 'walletType.typeFromTheFuture' as MessageKey;
+    expect(translate('en', fromStoredValue)).toBe('From a newer version');
+    expect(translate('ar', fromStoredValue)).toBe('من إصدار أحدث');
   });
 
   it('leaves unknown placeholders as written', () => {

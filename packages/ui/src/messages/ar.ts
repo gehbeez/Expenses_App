@@ -44,6 +44,11 @@ export const ar: Record<MessageKey, string> = {
   'common.continue': 'متابعة',
   'common.back': 'رجوع',
   'error.generic': 'حدث خطأ. حاول مرة أخرى.',
+  'error.upgradeRequired':
+    'حُفظ هذا بإصدار أحدث من التطبيق، لذا لا يمكن تغييره هنا. حدّث التطبيق لتغييره.',
+  'common.newerValue': 'من إصدار أحدث',
+  'startup.updateRequired':
+    'حُفظت بياناتك بإصدار أحدث من التطبيق. حدّث التطبيق للمتابعة. لم تتغير بياناتك.',
   'startup.loading': 'جارٍ فتح بياناتك…',
   'startup.cannotOpen': 'لا يمكن فتح بيانات هذا الملف الشخصي على هذا الجهاز.',
   'startup.reload': 'حُدّث التطبيق في تبويب آخر. أعد التحميل للمتابعة.',
@@ -129,6 +134,7 @@ export const ar: Record<MessageKey, string> = {
   'history.reconcile': 'تسوية الرصيد',
   'history.posting': 'معاملة',
   'history.reversal': 'عكس قيد',
+  'history.other': 'قيد من إصدار أحدث',
   'wallet.error.conflict': 'تغيّرت هذه المحفظة في شاشة أو جهاز آخر. أعد التحميل لرؤية أحدث نسخة.',
   'wallet.error.notFound': 'هذه المحفظة لم تعد موجودة.',
   'wallet.negativeWarning': 'هذا الرصيد أقل من الصفر.',
@@ -329,6 +335,8 @@ export const ar: Record<MessageKey, string> = {
   'tpl.error.note': 'يمكن أن تكون الملاحظات 2,000 حرف كحد أقصى.',
   'tpl.error.conflict': 'تغيّر هذا القالب في مكان آخر. أعد التحميل وحاول مجددًا.',
   'tpl.error.notFound': 'لم يعد هذا القالب موجودًا.',
+  'tpl.error.upgradeRequired':
+    'حُفظ هذا القالب بإصدار أحدث من التطبيق، لذا لا يمكن تغييره هنا. حدّث التطبيق لتغييره.',
   'home.period': 'الفترة',
   'home.period.week': 'هذا الأسبوع',
   'home.period.month': 'هذا الشهر',
@@ -389,6 +397,8 @@ export const ar: Record<MessageKey, string> = {
   'bud.error.taken': 'إحدى هذه الفئات لها ميزانية نشطة بالفعل.',
   'bud.error.conflict': 'تغيّرت هذه الميزانية في مكان آخر. أعد التحميل وحاول مجددًا.',
   'bud.error.notFound': 'لم تعد هذه الميزانية موجودة.',
+  'bud.error.upgradeRequired':
+    'حُفظت هذه الميزانية بإصدار أحدث من التطبيق، لذا لا يمكن تغييرها هنا. حدّث التطبيق لتغييرها.',
   'stats.range.thisMonth': 'هذا الشهر',
   'stats.range.last3Months': 'آخر 3 أشهر',
   'stats.range.thisYear': 'هذه السنة',

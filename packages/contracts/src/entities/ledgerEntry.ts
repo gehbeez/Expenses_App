@@ -46,6 +46,25 @@ export const LedgerEntrySchema = z
     path: ['adjustmentKind'],
   });
 
+/**
+ * A ledger entry as stored, possibly written by a newer app (ADR-018): types and extra fields
+ * this app does not know are kept. Balances need only these fields, so they stay correct.
+ * New local writes still use the strict LedgerEntrySchema.
+ */
+export const StoredLedgerEntrySchema = z.looseObject({
+  ...immutableRecordMeta,
+  ...occurrence,
+  walletId: UuidSchema,
+  deltaMinor: MinorAmountSchema,
+  currency: z.string().min(1),
+  entryType: z.string().min(1),
+  sourceType: z.string().min(1),
+  sourceId: UuidSchema,
+  reversesEntryId: UuidSchema.nullable(),
+  affectsBalance: z.boolean(),
+  inReports: z.boolean(),
+});
+
 export type LedgerEntryType = z.infer<typeof LedgerEntryTypeSchema>;
 export type AdjustmentKind = z.infer<typeof AdjustmentKindSchema>;
 export type LedgerSourceType = z.infer<typeof LedgerSourceTypeSchema>;

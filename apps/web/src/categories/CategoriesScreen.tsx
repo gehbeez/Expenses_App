@@ -36,6 +36,7 @@ const PROBLEM_MESSAGES: Record<CategoryProblem, MessageKey> = {
   inUse: 'cat.error.inUse',
   conflict: 'cat.error.conflict',
   notFound: 'cat.error.notFound',
+  upgradeRequired: 'error.upgradeRequired',
 };
 
 const problemOf = (error: unknown): CategoryProblem | 'generic' =>

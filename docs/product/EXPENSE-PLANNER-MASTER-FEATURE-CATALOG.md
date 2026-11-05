@@ -1,6 +1,6 @@
 # Expense Planner — Master Feature Catalog & Product Requirements
 
-<!-- meta: version=1.0; updated=2026-11-05; baseline=v1.0, approved by the product owner on 2026-11-05 -->
+<!-- meta: version=1.0; updated=2026-11-06; baseline=v1.0, approved by the product owner on 2026-11-05 -->
 
 **Status: approved as the initial requirements baseline, version 1.0, on 2026-11-05.** Baseline approval does not mark anything as built and does not accept unresolved designs: each feature keeps its real implementation status, and open items stay listed below. See Baseline and Change Control.
 
@@ -69,7 +69,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-05:** `main` includes PR #24, EP-069. Nothing is on a local branch or in an open PR. EP-036 is next.
+**Where the code is, as of 2026-11-06:** `main` includes PR #25, EP-036: metadata edits and record links, with no module screens. Nothing is on a local branch or in an open PR. EP-063 is next, after its plan.
 
 ## How to Read This Catalog
 
@@ -119,7 +119,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-01.11 | 1 | Manual exchange rates and combined estimates | Planned | Accepted | P1 | R1 | ADR-001 | EP-030 | F-01.10 |
 | F-01.12 | 1 | Transaction history | Implemented | Accepted | P0 | R1 | ADR-018 | EP-011 | F-01.07, F-01.09 |
 | F-01.13 | 1 | Editing, corrections and voiding | Implemented | Accepted | P0 | R1 | ADR-002, ADR-007 | EP-010 | F-01.07, F-01.20 |
-| F-01.14 | 1 | Metadata edits and record links | Designed | Accepted | P0 | R1 | ADR-020, ADR-028 | EP-036 | F-01.13 |
+| F-01.14 | 1 | Metadata edits and record links | Implemented | Accepted | P0 | R1 | ADR-020, ADR-028 | EP-036 | F-01.13 |
 | F-01.15 | 1 | Capital movements | Implemented | Accepted | P0 | R1 | ADR-019, ADR-004 | EP-035 | F-16.05 |
 | F-01.16 | 1 | Refunds linked to an expense | Designed | Accepted | P0 | R1 | ADR-025, ADR-006, ADR-001 | EP-063 | F-01.15, F-01.14 |
 | F-01.17 | 1 | Unlinked refunds | Designed | Accepted | P0 | R1 | ADR-025 | EP-063 | F-01.16 |
@@ -390,8 +390,8 @@ Releases follow the repository's approved releases. The status bars count the fe
 ### R1 — Financial and Application Foundation
 
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
-- **Done recently:** capital movements (EP-035), UI defect fixes (EP-069)
-- **Next:** metadata and record links (EP-036), refunds (EP-063), credit wallet display (EP-064), performance baseline (EP-037)
+- **Done recently:** capital movements (EP-035), UI defect fixes (EP-069), metadata and record links (EP-036)
+- **Next:** refunds (EP-063), credit wallet display (EP-064), performance baseline (EP-037)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051; EP-053 if confirmed
 - **Design system, R1 parts only:** EP-070, EP-071, EP-072
@@ -760,7 +760,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Value:** People make mistakes and must fix them while the audit trail survives.
 - **User Scenario:** A 100 SAR expense should be 80. Saving the edit posts a reversal and a replacement; the balance rises by 20.
 - **Functional Requirements:** S05 offers Edit, Duplicate (dated today) and Delete. Delete voids after a confirmation. No undo in R1.
-- **Business Rules:** Edits post REVERSAL and replacement entries atomically. Version checks stop stale edits, showing a message and a reload. A voided record stays visible as voided.
+- **Business Rules:** An edit of a ledger field posts REVERSAL and replacement entries atomically; a category or metadata edit posts nothing (ADR-020, F-01.14). Version checks stop stale edits, showing a message and a reload. A voided record stays visible as voided.
 - **Financial Impact:** Balance and reports reflect the new values. Ledger entries are never changed.
 - **Dependencies:** F-01.07, F-01.20
 - **Implementation Status:** Implemented
@@ -781,14 +781,14 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Value:** Reversal rows for a note change confuse users, and every later module needs links.
 - **User Scenario:** Correcting a category from Food to Household adds no rows to wallet history.
 - **Functional Requirements:** Commands `transaction.annotate` and `transfer.annotate`. `record_links` with deterministic ids, a validated and extensible registry of relationship types, and optional percentage or fixed-amount shares. `origin` on new transactions. A save with no changes does nothing: no ledger entry, reversal, version or timestamp change, and no audit event. Genuine metadata edits show "Edited". Earlier metadata values are kept in an append-only `record_revisions` table.
-- **Business Rules:** A ledger field change is still a revise. Today every edit, even an unchanged save, posts a reversal: balances stay correct but the history is noisy.
+- **Business Rules:** A ledger field change is still a revise. A mixed edit is one revise, and its earlier category and metadata values are kept too. An unchanged date keeps the stored time to the second. Reversal rows from before EP-036 stay. A stored link of a type this app does not know is kept and read-only. On S04, a note still cannot change on a record in an archived wallet, because the form rejects an archived wallet, as it did before.
 - **Financial Impact:** None on balances. Reports move a category's amount at once, with the same totals.
 - **Dependencies:** F-01.13
-- **Implementation Status:** Designed
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
-- **Related References:** ADRs: ADR-020, ADR-028. Backlog: EP-036. Other: S04, S05, S07; `docs/architecture/ep-036-plan.md`
+- **Related References:** ADRs: ADR-020, ADR-028. Backlog: EP-036. Other: S04, S05, S07; `docs/architecture/ep-036-plan.md`; `docs/ep-036/verification.md`; `packages/contracts/src/entities/recordLink.ts`; `packages/contracts/src/entities/recordRevision.ts`; `packages/domain/src/ledger/fieldClass.ts`; `packages/domain/test/annotate.test.ts`; `packages/domain/test/recordLinks.test.ts`; `packages/domain/test/uuidV5.test.ts`; `packages/application/test/metadataEdits.test.ts`; `apps/mobile/e2e/transactions-metadata.yaml`
 - **Acceptance Criteria:** Changing a category, note or priority adds no ledger entries. OFFLINE-CHAOS-1 still passes. Links are idempotent across retries.
 - **Open Questions:** None
 
@@ -1693,7 +1693,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Percentage-based allocations; Assigning shared transactions to multiple people
 - **Business Value:** Shared costs can be attributed fairly.
 - **User Scenario:** A 300 SAR dinner split 50/25/25 across three people, with one expense in the ledger.
-- **Functional Requirements:** EP-036 stores `shareBp` on links and ships the set check. EP-040 ships the screens.
+- **Functional Requirements:** EP-036 (on `main`) stores `shareBp` on links and ships the set check `shareSetStatus`. EP-040 ships the screens.
 - **Business Rules:** Must total exactly 100% (10000 basis points). Amounts are recalculated when read, by the largest-remainder method.
 - **Financial Impact:** None on balances. Attribution reports only; total spending counts the transaction once.
 - **Dependencies:** F-06.01, F-01.14
@@ -1714,7 +1714,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Amount-based allocations; Percentage-based or amount-based allocation
 - **Business Value:** Real splits are often exact amounts.
 - **User Scenario:** A 300 SAR dinner: 120 and 180. If the expense is later edited to 320, the set shows "needs review" with 20 unallocated.
-- **Functional Requirements:** EP-036 stores `shareMinor` and ships the set check. EP-040 ships the review screen.
+- **Functional Requirements:** EP-036 (on `main`) stores `shareMinor` and ships the set check `shareSetStatus`. EP-040 ships the review screen.
 - **Business Rules:** Must reconcile exactly to the attributed amount. One set uses one type. Proposed for approval: when the amount changes the edit still succeeds, the set is marked for review, reports show "Unallocated", and nothing rescales silently.
 - **Financial Impact:** None on balances.
 - **Dependencies:** F-06.04
@@ -4794,6 +4794,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.0 | 2026-11-06 | PR #25 | Status update, with no requirement change: F-01.14 metadata edits and record links Implemented, EP-036 Done, migration 8 on `main` |
 | 1.0 | 2026-11-05 | PR #24 | Status update, with no requirement change: F-19.09 Implemented, EP-069 Done; D7 and the error page recorded |
 | 1.0 | 2026-11-05 | PR #23 | Status update, with no requirement change: F-01.15 capital movements Implemented, EP-035 Done, migration 7 on `main` |
 | 1.0 | 2026-11-05 | Tag `catalog-baseline-v1.0` | Approved as the requirements baseline. ADR-035 accepted, EP-036 decisions recorded, Project Progress Dashboard and report header added, 7 priorities aligned |

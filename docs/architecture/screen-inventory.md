@@ -1,0 +1,63 @@
+# Screen inventory and requirements traceability
+
+Date: 2026-11-05. S01 to S20 come from the blueprint and do not change. S21 onward are reserved for dashboards and are added to [navigation.ts](../../packages/ui/src/navigation.ts) only when each screen ships. "iOS not tested" applies to every delivered screen.
+
+## Existing screens
+
+| Screen | Title | Backlog | Status |
+|---|---|---|---|
+| S01 | Welcome | EP-008 | Delivered |
+| S02 | Home (Main Financial dashboard) | EP-012; EP-050, EP-051 | Delivered; moves to the framework |
+| S03 | Transactions | EP-011 | Delivered |
+| S04 | New transaction | EP-010, EP-015 | Delivered |
+| S05 | Transaction details | EP-010 | Delivered |
+| S06 | Wallets | EP-009 | Delivered |
+| S07 | Wallet | EP-009 | Delivered |
+| S08 | Budgets (Budget dashboard) | EP-013; EP-055 | Delivered; moves to the framework in R2 |
+| S09 | Edit budget | EP-013 | Delivered |
+| S10 | Statistics (Income & Expense dashboard) | EP-014; EP-054 | Delivered; moves to the framework in R2 |
+| S11 | Categories | EP-015 | Delivered |
+| S12 | Templates | EP-015 | Delivered |
+| S13 | Edit template | EP-015 | Delivered |
+| S14 | Contacts | EP-016 | Not started |
+| S15 | Debts | EP-016 | Not started |
+| S16 | Settings | EP-024 | Not started |
+| S17 | Cloud and sync | EP-020 | Not started |
+| S18 | Receipts | EP-017 | Not started |
+| S19 | Search and filters | EP-011 | Delivered |
+| S20 | Recurring transactions | EP-018 | Not started |
+
+## Reserved dashboard screens
+
+| Screen | Dashboard | Backlog | Needs |
+|---|---|---|---|
+| S21 | Debt & Installment | EP-057 | EP-016, EP-038 |
+| S22 | Family Spending | EP-058 | EP-040 |
+| S23 | Assets | EP-059 | EP-042 |
+| S24 | Investment | EP-060 | EP-043 |
+| S25 | Events & Trips | EP-061 | EP-039 |
+| S26 | Merchant and Product Price Analytics | EP-062 | EP-045 |
+| S27 | Net Worth | EP-044 | EP-016, EP-042, EP-043 |
+
+EP-053 adds its preferences screen under the next free id, if it is confirmed for R1.
+
+## Navigation
+
+The dashboard list and its place in the bottom bar and sidebar are decided in the EP-050 plan. Until a second dashboard ships, navigation does not change. When a screen ships, add its id to `SCREEN_IDS`, its English and Arabic titles to the message catalog, and its route to `APP_ROUTES` on web, and update this file.
+
+## Traceability
+
+| Requirement | Screens | Backlog | Tests |
+|---|---|---|---|
+| Income, expense and transfer ledger rules | S02, S03, S05, S07 | EP-049 | AT-01, AT-02, INV-D1 to INV-D4, INV-D13, INV-D14 |
+| Operating savings and separate capital figures | S02, S10 | EP-049, EP-051 | INV-D3, INV-D5 |
+| Available cash and total holdings | S02, S06 | EP-051 | INV-D18 |
+| Budget utilization | S02, S08 | EP-051, EP-055 | AT-05, INV-D12 |
+| Shared filters and drill-down | S02, S03, S10, S19 | EP-050, EP-052 | INV-D12 |
+| Incomplete-report warning | S02, S08, S10 | EP-049 | INV-D17 |
+| Conflicts in figures | All dashboards | EP-022 | AT-03 |
+| Debt, interest and financed purchases | S15, S21 | EP-016, EP-038, EP-057 | AT-08, INV-D9, INV-D15 |
+| Upcoming amounts never actual | S02, S20 | EP-032, EP-056 | INV-D11 |
+| Attribution and allocations | S18, S22, S25 | EP-039, EP-040, EP-048 | INV-D6 to INV-D8 |
+| Net worth, assets and holdings | S23, S24, S27 | EP-042 to EP-044 | INV-D10, INV-D16, AT-07 |
+| Offline, Arabic and English, accessibility | All dashboards | EP-050, EP-025 | Playwright, Maestro, axe |

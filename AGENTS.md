@@ -38,7 +38,7 @@ Build an offline-first personal finance app for Android, iOS and Web, with optio
 - Cross-device sync converges without duplicate postings; unresolved financial conflicts are visible and safely blocked.
 - A second user cannot read/write another user's rows, receipts or admin operations.
 - Android, iOS and responsive Web support Arabic/English, accessibility labels and error/empty/loading states.
-- Every delivered screen has traceable screen ID S01–S20 and relevant test IDs AT-01–AT-10 from the blueprint.
+- Every delivered screen has traceable screen ID (S01–S20, and S21 onward for dashboards; see `docs/architecture/screen-inventory.md`) and relevant test IDs AT-01–AT-10 from the blueprint.
 
 ## Explicit non-goals unless separately approved
 Direct bank connectivity, real-money transfers, AI-generated financial advice, public social features, automated FX fetching, production subscription billing and shared family ledgers.

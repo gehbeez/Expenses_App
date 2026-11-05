@@ -223,9 +223,9 @@ A reversal takes the class of its source record.
 | Debt principal repayments | `DEBT_REPAYMENT_OUT`, without interest |
 | Total wallet holdings | Active and archived wallets, excluding credit and deleted wallets; each investment wallet counted once; archived balances shown separately where useful |
 | Credit liabilities | Balances of credit wallets, shown separately |
-| Available cash | Active cash and bank wallets only. Excludes credit, investment, archived and deleted wallets |
+| Available cash | Active cash and bank wallets, and active `other` wallets only when classified as accessible. Excludes credit, investment, archived and deleted wallets and restricted or unavailable balances. Until the classification exists, `other` wallets are left out |
 | Credit limit | Never a balance and never available cash (EP-041) |
-| Net worth | Cash, investments and other owned assets minus outstanding liabilities (ADR-023), each position counted once |
+| Net worth | Owned assets and financial holdings minus outstanding liabilities (ADR-023), with no double-counting between wallets, investments, assets and debts |
 | Loan interest | An operating expense when paid |
 | Loan principal | Capital: debt principal; never an expense |
 | Asset valuation, investment valuation | Not cash; their dashboards and net worth only |
@@ -340,11 +340,11 @@ Effort is a judgment from these definitions and code, not a measurement. For sca
 |---|---|---|---|---|---|
 | EP-049 | EP-035, EP-036, EP-037 | None | Smaller: domain, application and one warning on three screens | Moving S02, S08 and S10 onto one loader changes a figure; existing tests guard it | R1, before sync |
 | EP-050 | EP-049 | None | About the same: two HomeScreens (361 and 386 lines) split into widgets | Largest regression risk of the five; visible changes must be zero | R1 |
-| EP-051 | EP-050, EP-013 | None | Smaller: mostly new widgets from existing functions | Credit and investment wallet rules for available cash | R1 |
+| EP-051 | EP-050, EP-013 | Possibly one optional wallet field, `includeInAvailableCash`, reviewed in its plan | Smaller: mostly new widgets from existing functions | Credit, investment and `other` wallet rules for available cash | R1 |
 | EP-052 | EP-049, EP-037 | None | Smaller to the same: three filter shapes become one | Old history links must keep working | R1 |
 | EP-053 | EP-050 | One table and migration | Smaller: storage, sync record and a preferences screen on two platforms | Migration; no financial risk | Decide after EP-052 |
 
-EP-049 to EP-052 stay focused on reusable architecture and add no stored data. EP-053 is the only one with a migration. It can ship after sync, because its table is additive and an older app holds it (ADR-018), so it cannot delay sync.
+EP-049 to EP-052 stay focused on reusable architecture and add no tables. The only possible stored change is EP-051's optional wallet field. EP-053 is the only one with a migration. It can ship after sync, because its table is additive and an older app holds it (ADR-018), so it cannot delay sync.
 
 **Future dashboards (R2):** EP-054 to EP-062 and EP-044, each with its module.
 
@@ -364,7 +364,7 @@ EP-049 to EP-052 stay focused on reusable architecture and add no stored data. E
 
 | Area | Impact | Must be settled before |
 |---|---|---|
-| Stored records | EP-049 to EP-052 add none, so the cloud schema gains nothing from them | N/A |
+| Stored records | EP-049, EP-050 and EP-052 add none. EP-051 may add the optional `includeInAvailableCash` wallet field: additive under ADR-018, with no migration, and a wallet metadata field in sync | EP-051's plan, before EP-019 |
 | Records the cloud schema must include | `movements` (EP-035), `record_links` and `origin` (EP-036) | EP-019 |
 | Older clients | EP-049's incomplete-report warning is the first thing that handles newer records in reports | EP-021 |
 | `FilterSpec` | Lives in links and memory, not storage, so it never syncs. Invalid values are dropped | N/A |

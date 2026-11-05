@@ -1,6 +1,6 @@
 # EP-035 implementation plan: capital movements
 
-Date: 2026-11-05. Status: **for product owner approval. Nothing here is implemented.** PR #18 is merged and ADR-019 is accepted. It also waits for the wallet refresh race fix and approval of this plan.
+Date: 2026-11-05. Status: **approved by the product owner; not yet implemented.** It starts after PR #19 merges and the wallet refresh race fix passes verification.
 
 **Goal:** add the record, ledger entry types and commands that let cash move as a capital movement (ADR-019), without any module screens. A movement changes a wallet's balance and never changes income, expense, budgets or category totals.
 
@@ -18,11 +18,12 @@ No R1 screen can create a movement yet. Users see no change until a later module
 | domain | `ledger/state.ts`, `ledger/apply.ts` | `movements` in the state; the three commands, using the existing idempotency, version checks and `reverse` |
 | domain | new `movementDelta(purpose, amount)` | Direction comes only from the purpose |
 | data-access | `store.ts`, `sqlite/schema.ts`, `sqlite/sqliteStore.ts`, `indexeddb/dexieStore.ts` | New `movements` table, migration 7 on both adapters |
-| data-access | `ledgerStore.ts` | Loads and saves movements in the same transaction; a new movement counts toward the export reminder |
+| data-access | `ledgerStore.ts` | Loads and saves movements in the same transaction; the export reminder counts new unique records |
 | data-access | `repositories/movementRepository.ts` (new) | Record, revise, void, get and list by wallet |
 | data-access | `repositories/walletRepository.ts` | `usedIn` also checks movements, voided ones included |
 | application | `wallets.ts`, `ports.ts` | History kind `movement`, with its purpose and no link yet |
-| ui, web, mobile | Messages and S07 history rows | English and Arabic labels per purpose |
+| domain | `dashboard.ts` | S02 opening and closing balances include movements through their entries; separate cash-flow lines by purpose come with EP-049 |
+| ui, web, mobile | Messages and S07 history rows | English and Arabic labels per purpose: Asset purchase, Asset sale, Loan received, Loan given, Loan repayment, Loan repayment received, Investment purchase, Investment sale |
 
 **Ledger rules**
 - `DEBT_BORROW`, `DEBT_REPAYMENT_IN`, `ASSET_SELL` and `HOLDING_SELL` add to the wallet. The other four subtract.
@@ -52,6 +53,7 @@ CREATE INDEX IF NOT EXISTS movements_wallet ON movements (wallet_id, occurred_at
 
 - **`ledger_entries` does not change.** Its entry type lives in the JSON `data` column with no `CHECK`, so the new types need no rebuild, and the immutability triggers stay.
 - **Dexie:** `this.version(7).stores({ movements: 'id, [ownerId+id], [walletId+occurredAt]' })`.
+- **Export reminder:** a new transaction, transfer or movement adds one. A transfer with a fee adds one in total, and reversals and retries add nothing. The stored count is not recalculated.
 - **Older apps:** they refuse the migrated database (EP-034), as a newer database. This only happens if someone downgrades, as R1 has not shipped.
 
 ## Risks
@@ -73,7 +75,7 @@ CREATE INDEX IF NOT EXISTS movements_wallet ON movements (wallet_id, occurred_at
 | Domain | Same key returns the same outcome and posts nothing; same key with a different payload is rejected; stale version gives `VERSION_CONFLICT`; a void of a voided movement is rejected; archived wallet rejected; amount of zero or below rejected |
 | Domain | Generated sequences added to `ledgerInvariants.test.ts`: the balance always equals the sum, and income, expense, budget and category totals are identical with and without movements |
 | Contracts | Schema validation; FC-11 guard with the raised version; older strict schema behaviour |
-| Storage | Conformance suite on Node SQLite, Chromium, Firefox and WebKit: save, reload, revise and void; duplicate retry after a restart; migration from version 6 data with ledger rows unchanged; a failed commit leaves no partial movement |
+| Storage | Conformance suite on Node SQLite, Chromium, Firefox and WebKit: save, reload, revise and void; duplicate retry after a restart; migration from version 6 data with ledger rows and wallet balances unchanged; a failed migration leaves version 6 and all data intact; an older app refuses the migrated database; a failed commit leaves no partial movement |
 | Application | S07 history labels and running balance; S02, S08 and S10 totals unchanged; wallet in use |
 | Rounding | Amounts stay integers in each currency's minor units, including 0- and 3-decimal currencies |
 | Compatibility | An app with the old type list still computes the correct balance and shows a neutral row (fixture from EP-034) |
@@ -97,7 +99,6 @@ cd apps/mobile && pnpm run android:release                                # JS o
 
 No new dependency, no network beyond CI, and no cloud change.
 
-## Questions for the product owner
+## Decisions
 
-1. **Should a movement count toward the 50-transaction web export reminder?** Recommended: yes, because it is financial data that an export should protect.
-2. **Is a neutral label acceptable for S07 rows until the modules exist?** Recommended: yes, labels by purpose such as "Asset purchase" with no link, since there is nothing to open yet.
+The owner approved both open questions on 2026-11-05: movements count toward the web export reminder, and S07 shows descriptive labels with no link until the modules exist. The export reminder rule is above.

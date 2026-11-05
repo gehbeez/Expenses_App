@@ -130,11 +130,16 @@ ADR-019 to ADR-024 hold these decisions and were accepted by the owner on 2026-1
 - R1 scope: EP-049 to EP-052, subject to the assessment in docs/architecture/dashboard-architecture.md. EP-053 is evaluated after them and joins R1 only if low risk, not delaying sync, and passing its tests. No specialized dashboards in R1.
 - Screen ids: S01 to S20 stay; new dashboards use S21 onward (docs/architecture/screen-inventory.md).
 - Balances, per currency unless an explicit rate is available, with labels that name each figure:
-  - Available cash: active cash and bank wallets; excludes credit, investment, archived and deleted wallets.
-  - Total wallet holdings: active and archived wallets, with credit liabilities shown separately, no credit limits added, and investment wallets counted once.
-  - Net worth: cash, investments and other owned assets minus outstanding liabilities, with each position counted once.
-- The wallet refresh race gets a separate small fix before EP-035: no conflicting actions while wallet data refreshes, and stale records refresh before consequential actions. The owner's requirements for it were cut off in the message of 2026-11-05 and must be confirmed before the fix is planned.
+  - Available cash: active cash and bank wallets, and active `other` wallets only when explicitly classified as accessible; excludes credit, investment, archived and deleted wallets and restricted or unavailable balances. Until that classification exists, `other` wallets are left out, never inferred.
+  - Total wallet holdings: active and archived wallets, showing available funds, restricted funds, investment positions and liabilities distinctly, with no credit limits added and investment wallets counted once.
+  - Net worth: owned assets and financial holdings minus outstanding liabilities, with no double-counting between wallets, investments, assets and debts.
+- The wallet refresh race gets a separate small fix before EP-035: no conflicting actions while wallet data refreshes, and stale records refresh before consequential actions. Version checks stay; a conflict shows a clear message with a reload; a failed action changes no balance or status; web and mobile behave alike.
 - EP-037 also measures the SQLite read and parse EP-034 added to saves, plus dashboard load, filtering, drill-down, refresh and indexed against full-table lookups. No stored summaries or caches without evidence.
+
+- `includeInAvailableCash` is the planned classification for `other` wallets. It is decided in the EP-051 plan after reviewing compatibility and sync, as an optional field on the wallet record whose absence means "not included". Being optional, it needs no migration or rewrite of existing records (ADR-018). No field is added before that review.
+- Web export reminder (EP-035): movements count. The counter counts unique financial records (transactions, transfers and movements), not ledger postings, and reversals and retries do not add to it. A transfer and its fee count once. The stored count is not recalculated for historical data.
+- S07 history (EP-035): movements show descriptive labels in English and Arabic, such as Asset purchase, Asset sale, Loan received, Loan repayment, Investment purchase and Investment sale, with no link until their modules exist.
+- Order: PR #19; wallet refresh race fix in its own PR; EP-035; EP-036 plan; EP-037; dashboard foundation; sync. Implementation PRs are merged only with explicit owner approval.
 
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.

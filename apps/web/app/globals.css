@@ -505,7 +505,7 @@ a {
   display: grid;
   flex: 1;
   min-inline-size: 0;
-  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  grid-template-columns: minmax(96px, 1fr) minmax(0, max-content);
   gap: var(--space-xs) var(--space-md);
   padding: var(--space-md) var(--space-lg);
   background: var(--color-surface);

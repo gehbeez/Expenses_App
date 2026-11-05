@@ -125,6 +125,10 @@ const layoutProblems = (page: Page) =>
       const b = box.getBoundingClientRect();
       if (a.right > b.right + 0.5 || a.left < b.left - 0.5) clipped.push(value.textContent ?? '');
     }
+    // A long amount must not squeeze the wallet name away.
+    for (const name of document.querySelectorAll('.wallet-name')) {
+      if (name.getBoundingClientRect().width < 60) clipped.push(`name: ${name.textContent}`);
+    }
     const root = document.documentElement;
     return { clipped, sideways: root.scrollWidth - root.clientWidth };
   });

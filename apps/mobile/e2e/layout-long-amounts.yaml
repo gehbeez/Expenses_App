@@ -5,10 +5,13 @@ appId: dev.expenseplanner.app
 - runFlow:
     file: subflows/onboard.yaml
     env:
-      OPENING: '-90071992547409.91'
+      OPENING: '-90071992547399.91'
+- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '10' } }
+- tapOn: 'Home'
 - assertVisible: '.*90,071,992,547,409\.91.*'
 - takeScreenshot: docs/ep-069/android-en-home-long-amount
 - tapOn: 'Wallets'
+- assertVisible: 'Cash'
 - assertVisible: '.*90,071,992,547,409\.91.*'
 - takeScreenshot: docs/ep-069/android-en-wallets-long-amount
 - tapOn: 'More'
@@ -26,8 +29,15 @@ appId: dev.expenseplanner.app
 - extendedWaitUntil:
     visible: 'المزيد'
     timeout: 20000
+- tapOn: 'المزيد'
+- assertNotVisible: 'S10'
+- assertNotVisible: 'S16'
+- assertNotVisible: '.*EP-[0-9]+.*'
 - takeScreenshot: docs/ep-069/android-ar-more
 - tapOn: 'المحافظ'
 - assertVisible: '.*90,071,992,547,409\.91.*'
 - takeScreenshot: docs/ep-069/android-ar-wallets-long-amount
+- tapOn: 'الرئيسية'
+- assertVisible: '.*90,071,992,547,409\.91.*'
+- takeScreenshot: docs/ep-069/android-ar-home-long-amount
 - setAirplaneMode: disabled

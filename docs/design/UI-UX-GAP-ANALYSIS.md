@@ -50,7 +50,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). Nothi
 | I5 | Screen header action | Beside the title | Wraps below the title | Shared header layout |
 | I6 | Type switch | CSS `.segment` | Styles repeated inside the screen | One `SegmentedControl` on each platform |
 | I7 | Checkboxes | 20 px native box in a 48 px clickable row | `CheckList` rows | Both meet the target; keep |
-| I8 | Move up and down | 48 by 28 px on web | Larger on mobile | Meet the target on both |
+| I8 | Move up and down | 28 px tall on web and on mobile | Same | Meet the target on both; fixed by EP-069 |
 | I10 | S02 trend | Bars with text | Text only | Bars with text on both, EP-050 |
 | I11 | Delivered screen width | Content capped at 720 px on a wide screen | Full width | Wide layouts, EP-072 |
 | I9 | Numeric keyboards | `inputMode="decimal"` | `decimal-pad`, or `numbers-and-punctuation` for signed amounts | Intentional; keep, inside one `CurrencyInput` |

@@ -152,12 +152,12 @@ describe('Home (S02)', () => {
 });
 
 describe('More hub', () => {
-  it('lists every More destination with its screen ID and the language switch', async () => {
+  it('lists every More destination by name, with no screen ID, and the language switch', async () => {
     await renderIn('en', <MoreHub />);
     expect(await screen.findByRole('header', { name: 'More' })).toBeTruthy();
     for (const item of MORE_ITEMS) {
       expect(screen.getByTestId(`more-${item.screen}`)).toBeTruthy();
-      expect(screen.getByText(item.screen)).toBeTruthy();
+      expect(screen.queryByText(item.screen)).toBeNull();
     }
     expect(screen.getByText('Statistics')).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'English', checked: true })).toBeTruthy();

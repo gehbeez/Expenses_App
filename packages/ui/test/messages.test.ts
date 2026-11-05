@@ -69,7 +69,7 @@ describe('translate', () => {
   });
 
   it('leaves unknown placeholders as written', () => {
-    expect(translate('en', 'placeholder.body')).toContain('{item}');
+    expect(translate('en', 'home.greeting')).toContain('{name}');
   });
 });
 

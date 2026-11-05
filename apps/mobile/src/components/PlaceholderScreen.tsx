@@ -18,9 +18,7 @@ export function PlaceholderScreen({
   return (
     <Screen title={t(info.titleKey)} testID={`screen-${screen}`}>
       {children}
-      <Text style={[styles.body, { color: colors.textMuted }]}>
-        {t('placeholder.body')}
-      </Text>
+      <Text style={[styles.body, { color: colors.textMuted }]}>{t('placeholder.body')}</Text>
     </Screen>
   );
 }

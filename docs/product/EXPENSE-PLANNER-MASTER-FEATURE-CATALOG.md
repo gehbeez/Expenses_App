@@ -1,6 +1,6 @@
 # Expense Planner — Master Feature Catalog & Product Requirements
 
-<!-- meta: version=1.2; updated=2026-11-06; baseline=v1.0, approved by the product owner on 2026-11-05 -->
+<!-- meta: version=1.3; updated=2026-11-06; baseline=v1.0, approved by the product owner on 2026-11-05 -->
 
 **Status: approved as the initial requirements baseline, version 1.0, on 2026-11-05.** Baseline approval does not mark anything as built and does not accept unresolved designs: each feature keeps its real implementation status, and open items stay listed below. See Baseline and Change Control.
 
@@ -8,7 +8,7 @@
 
 | Report | Value |
 |---|---|
-| Catalog version | 1.2 |
+| Catalog version | 1.3 |
 | Last updated | 2026-11-06 |
 | Source Git commit | `7a932cb` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
@@ -69,7 +69,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-06:** `main` includes PR #25, EP-036, metadata edits and record links. EP-075 and EP-076 are in open PR #27, on branch `ep-075-076-s04-fixes`. EP-063 is next, after its plan.
+**Where the code is, as of 2026-11-06:** `main` includes PR #25, EP-036, metadata edits and record links. EP-075 to EP-078 are in open PR #27, on branch `ep-075-076-s04-fixes`. EP-063 is next, after its plan.
 
 ## How to Read This Catalog
 
@@ -106,7 +106,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
-| F-01.01 | 1 | Wallet management | Implemented | Accepted | P0 | R1 | ADR-001, ADR-002 | EP-007, EP-009 | None |
+| F-01.01 | 1 | Wallet management | Implemented | Accepted | P0 | R1 | ADR-001, ADR-002 | EP-007, EP-009, EP-077 | None |
 | F-01.02 | 1 | Cash and bank wallets | Implemented | Accepted | P0 | R1 | ADR-002, ADR-024 | EP-009 | F-01.01 |
 | F-01.03 | 1 | Credit wallets | Partial | Accepted | P0 | R1 | ADR-021, ADR-024, ADR-026 | EP-009, EP-064 | F-01.01 |
 | F-01.04 | 1 | Other wallets and wallet classification | Partial | Accepted | P1 | R1 | ADR-018, ADR-024, ADR-026 | EP-009, EP-051, EP-043 | F-01.01 |
@@ -118,7 +118,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-01.10 | 1 | Cross-currency transfers | Partial | Accepted | P0 | R1 | ADR-001 | EP-010, EP-030 | F-01.09, F-01.06 |
 | F-01.11 | 1 | Manual exchange rates and combined estimates | Planned | Accepted | P1 | R1 | ADR-001 | EP-030 | F-01.10 |
 | F-01.12 | 1 | Transaction history | Implemented | Accepted | P0 | R1 | ADR-018 | EP-011 | F-01.07, F-01.09 |
-| F-01.13 | 1 | Editing, corrections and voiding | Implemented | Accepted | P0 | R1 | ADR-002, ADR-007 | EP-010 | F-01.07, F-01.20 |
+| F-01.13 | 1 | Editing, corrections and voiding | Implemented | Accepted | P0 | R1 | ADR-002, ADR-007 | EP-010, EP-078 | F-01.07, F-01.20 |
 | F-01.14 | 1 | Metadata edits and record links | Implemented | Accepted | P0 | R1 | ADR-020, ADR-028 | EP-036, EP-076 | F-01.13 |
 | F-01.15 | 1 | Capital movements | Implemented | Accepted | P0 | R1 | ADR-019, ADR-004 | EP-035 | F-16.05 |
 | F-01.16 | 1 | Refunds linked to an expense | Designed | Accepted | P0 | R1 | ADR-025, ADR-006, ADR-001 | EP-063 | F-01.15, F-01.14 |
@@ -391,7 +391,7 @@ Releases follow the repository's approved releases. The status bars count the fe
 
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
 - **Done recently:** capital movements (EP-035), UI defect fixes (EP-069), metadata and record links (EP-036)
-- **In review:** small S04 fixes (EP-075, EP-076), in one PR
+- **In review:** small S04 and wallet fixes (EP-075 to EP-078), in one PR
 - **Next:** refunds (EP-063), credit wallet display (EP-064), performance baseline (EP-037)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051; EP-053 if confirmed
@@ -438,7 +438,7 @@ Approved by the owner on 2026-11-05. Each step needs its own approved plan, and 
 1. EP-035, capital movements.
 2. EP-069, existing UI defects ([plan](../architecture/ep-069-plan.md)).
 3. EP-036, metadata editing and record links ([plan](../architecture/ep-036-plan.md)).
-4. EP-075 and EP-076, small S04 fixes, added by the owner on 2026-11-06.
+4. EP-075 to EP-078, small S04 and wallet fixes, added by the owner on 2026-11-06.
 5. EP-063, refunds, after its plan.
 6. EP-064, credit wallet display.
 7. EP-037, performance and benchmarks.
@@ -465,7 +465,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Proposed | 21 |
 | Pending decision | 9 |
 | Blocked | 7 |
-| R1 completion | 37 of 99 features; 20 of 47 backlog items Done |
+| R1 completion | 37 of 99 features; 20 of 49 backlog items Done |
 | R2 completion | 0 of 82 features; 0 of 30 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 1 |
@@ -480,7 +480,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| [#27](https://github.com/gehbeez/Expenses_App/pull/27) | EP-075 and EP-076: S04 keyboard and archived-wallet edits | Open, awaiting owner review |
+| [#27](https://github.com/gehbeez/Expenses_App/pull/27) | EP-075 to EP-078: S04 keyboard, archived-wallet edits, wallet history and currency moves | Open, awaiting owner review |
 
 ### Critical defects
 
@@ -510,14 +510,14 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Value:** People keep money in several places and need a true balance for each.
 - **User Scenario:** Sara creates "Salary account" in SAR, reorders it to the top of the list, and later archives an old cash wallet she no longer uses.
 - **Functional Requirements:** S06 lists wallets with balances and per-currency totals. S07 creates and edits a wallet. Reordering uses Move up and Move down buttons. Archive stops new postings. Delete hides the wallet and restore brings it back at the end of the list.
-- **Business Rules:** Currency cannot change after creation. Name is 1-80 characters. A wallet with transactions or transfers, voided ones included, can only be archived (movements count too, from EP-035). Deleting is never physical: the wallet is tombstoned and its ledger entries stay.
+- **Business Rules:** Currency cannot change after creation. Name is 1-80 characters. A wallet with transactions or transfers, voided ones included, can only be archived (movements count too, from EP-035). In open PR #27 (EP-077), so can a wallet with any other ledger history, such as a record since moved away; its own OPENING and ADJUSTMENT entries do not count. Deleting is never physical: the wallet is tombstoned and its ledger entries stay.
 - **Financial Impact:** A deleted wallet leaves all totals; an archived wallet stays in totals. No balance is stored; balances come from the ledger.
 - **Dependencies:** None
 - **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
-- **Related References:** ADRs: ADR-001, ADR-002. Backlog: EP-007, EP-009. Other: S06, S07; `packages/contracts/src/entities/wallet.ts`; `packages/application/test/wallets.test.ts`; `apps/web/test/wallets.spec.ts`; `apps/mobile/e2e/wallets.yaml`; `apps/mobile/test/wallets.test.tsx`
+- **Related References:** ADRs: ADR-001, ADR-002. Backlog: EP-007, EP-009, EP-077. Other: S06, S07; `packages/contracts/src/entities/wallet.ts`; `packages/application/test/wallets.test.ts`; `packages/application/test/walletHistoryAndCurrency.test.ts`; `apps/web/test/wallets.spec.ts`; `apps/mobile/e2e/wallets.yaml`; `apps/mobile/test/wallets.test.tsx`
 - **Acceptance Criteria:** Create, rename, reorder, archive, delete and restore work offline on web and Android. A wallet in use cannot be deleted. Balances equal posted ledger entries.
 - **Open Questions:** None
 
@@ -762,14 +762,14 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Value:** People make mistakes and must fix them while the audit trail survives.
 - **User Scenario:** A 100 SAR expense should be 80. Saving the edit posts a reversal and a replacement; the balance rises by 20.
 - **Functional Requirements:** S05 offers Edit, Duplicate (dated today) and Delete. Delete voids after a confirmation. No undo in R1.
-- **Business Rules:** An edit of a ledger field posts REVERSAL and replacement entries atomically; a category or metadata edit posts nothing (ADR-020, F-01.14). Version checks stop stale edits, showing a message and a reload. A voided record stays visible as voided.
+- **Business Rules:** An edit of a ledger field posts REVERSAL and replacement entries atomically; a category or metadata edit posts nothing (ADR-020, F-01.14). Version checks stop stale edits, showing a message and a reload. A voided record stays visible as voided. In open PR #27 (EP-078), an edit cannot move a record to a wallet in another currency, whichever wallets are active or archived; nothing is written, and no amount is converted.
 - **Financial Impact:** Balance and reports reflect the new values. Ledger entries are never changed.
 - **Dependencies:** F-01.07, F-01.20
 - **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
-- **Related References:** ADRs: ADR-002, ADR-007. Backlog: EP-010. Other: S04, S05; OFFLINE-CHAOS-1; `apps/mobile/e2e/transactions-chaos.yaml`; `apps/web/test/transactions.spec.ts`
+- **Related References:** ADRs: ADR-002, ADR-007. Backlog: EP-010, EP-078. Other: S04, S05; OFFLINE-CHAOS-1; `packages/application/test/walletHistoryAndCurrency.test.ts`; `apps/mobile/e2e/transactions-chaos.yaml`; `apps/web/test/transactions.spec.ts`
 - **Acceptance Criteria:** OFFLINE-CHAOS-1 offline part passes: exact entry counts, and balance equals the ledger.
 - **Open Questions:** None
 
@@ -4796,6 +4796,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.3 | 2026-11-06 | PR #27, open | Owner decisions: financial history blocks a wallet delete (F-01.01, EP-077), and no record moves to a wallet in another currency (F-01.13, EP-078). Neither is on `main` yet |
 | 1.2 | 2026-11-06 | PR #27, open | Owner decision: a record in an archived wallet can move to an active wallet, with safeguards (F-01.14, EP-076). A move to another currency is rejected. EP-075 and EP-076 in one open PR; neither is on `main` yet |
 | 1.1 | 2026-11-06 | PR #26 | Owner decision: a metadata edit on a record in an archived wallet is allowed (F-01.14, EP-076). EP-075 added for the Android S04 keyboard defect (F-19.05). Both come before EP-063. Nothing newly built |
 | 1.0 | 2026-11-06 | PR #25 | Status update, with no requirement change: F-01.14 metadata edits and record links Implemented, EP-036 Done, migration 8 on `main` |
@@ -4813,12 +4814,12 @@ Generated from the repository each time the catalog is built.
 
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
-| Backlog items | 77 | None |
+| Backlog items | 79 | None |
 | ADRs | 35 | None |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 12 | None |
-| Test files | 87 | apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/test/screenKeyboard.test.tsx |
+| Test files | 89 | apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/test/screenKeyboard.test.tsx |
 
 ### Backlog items to features
 
@@ -4901,6 +4902,8 @@ Generated from the repository each time the catalog is built.
 | EP-074 | F-19.03, F-19.05, F-19.08 |
 | EP-075 | F-19.05 |
 | EP-076 | F-01.14 |
+| EP-077 | F-01.01 |
+| EP-078 | F-01.13 |
 
 ### ADRs to features
 
@@ -5025,6 +5028,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/transactions-at02.yaml` | F-01.09 |
 | `apps/mobile/e2e/transactions-chaos.yaml` | F-01.13 |
 | `apps/mobile/e2e/transactions-metadata.yaml` | F-01.14 |
+| `apps/mobile/e2e/wallet-history-and-currency.yaml` | **None** |
 | `apps/mobile/e2e/wallets.yaml` | F-01.01 |
 | `apps/mobile/test/amountText.test.tsx` | F-01.06 |
 | `apps/mobile/test/bottomBar.test.tsx` | F-17.08 |
@@ -5063,6 +5067,7 @@ Generated from the repository each time the catalog is built.
 | `packages/application/test/statistics.test.ts` | F-15.02 |
 | `packages/application/test/templates.test.ts` | F-03.01, F-03.02, F-03.03, F-03.04, F-03.05 |
 | `packages/application/test/transactions.test.ts` | F-01.07, F-01.08 |
+| `packages/application/test/walletHistoryAndCurrency.test.ts` | F-01.01, F-01.13 |
 | `packages/application/test/wallets.test.ts` | F-01.01, F-01.05 |
 | `packages/config/test/boundaries.test.ts` | F-16.22 |
 | `packages/config/test/index.test.ts` | F-16.22 |

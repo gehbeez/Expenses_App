@@ -195,10 +195,18 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - A record in an archived wallet can still move to an active wallet. The move uses the existing revise: the archived wallet receives only the reversal and accepts no new ordinary entries, and nothing else changes unless the form asks for it. A retry posts nothing more.
 
 Choices made within that approval; the owner reviews them with the PR.
-- A record leaving an archived wallet cannot move to a wallet in another currency (`archivedMoveCurrency`), because the same digits would silently become another currency. Transfers follow the same rule on both sides.
 - A transfer with both wallets archived cannot move one side, as the replacement would still post to the other.
 - The audit record of a move is the ledger: the original rows stay, with a REVERSAL in the old wallet, a replacement in the new one and a higher record version. A move with no category or metadata change adds no `record_revisions` row (OD-40 holds category and metadata values only).
 - The rejection shows next to Save, not at the wallet field, which can be off screen.
+
+## Wallet history and currency moves (product owner, 2026-11-06)
+Approved before EP-063, as EP-077 and EP-078, added to PR #27.
+- **Wallet deletion (EP-077).** Wallet use comes from financial history, not only from current records: original transactions, transfers, reversals and other ledger rows. A wallet with history can be archived, not deleted. Web and mobile share the rule through the repository.
+- **Currency moves (EP-078).** No existing transaction moves directly to a wallet in another currency, whether the wallets are active or archived. The move is rejected before anything is written, with a localized message. No automatic conversion. To change currency, the user deletes the entry and adds a new one.
+
+Choices made within that approval; the owner reviews them with the PR.
+- A wallet's own OPENING and ADJUSTMENT entries still do not count as use, as decided for EP-007. An entry type from a newer app version does.
+- The currency rule also covers both sides of a transfer and movements, in the application and as a domain check. A cross-currency transfer can still change wallet within the same two currencies.
 
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.

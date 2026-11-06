@@ -5,12 +5,14 @@
   "description": "Use cases that screens call, behind ports implemented by data-access; publishes change events (ADR-014, ADR-015).",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/benchmark.ts"
   },
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.src.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "bench": "vitest run --config vitest.bench.config.ts"
   },
   "dependencies": {
     "@expense-planner/contracts": "workspace:*",

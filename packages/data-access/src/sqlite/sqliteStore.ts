@@ -11,6 +11,7 @@ import {
   checkExpectedVersion,
   occurredCursor,
   parseOccurredCursor,
+  type RefundLookup,
   recordForWrite,
   validatedRevision,
   type DatedTableName,
@@ -104,8 +105,10 @@ class SqliteTx implements StoreTx {
     }
     if (o.after) {
       const c = parseOccurredCursor(o.after);
-      where.push('(occurred_at < ? OR (occurred_at = ? AND id < ?))');
-      params.push(c.occurredAt, c.occurredAt, c.id);
+      // The bound lets the date index seek to the cursor; the OR alone rescans from the top on
+      // every page, which makes reading everything quadratic (EP-037).
+      where.push('occurred_at <= ?', '(occurred_at < ? OR (occurred_at = ? AND id < ?))');
+      params.push(c.occurredAt, c.occurredAt, c.occurredAt, c.id);
     }
     const rows = await this.db.all<{ data: string }>(
       `SELECT data FROM ${table} WHERE ${where.join(' AND ')} ORDER BY occurred_at DESC, id DESC LIMIT ?`,
@@ -116,6 +119,18 @@ class SqliteTx implements StoreTx {
       limit,
       occurredCursor,
     );
+  }
+
+  async listRefundsFor(o: RefundLookup): Promise<TableRecords['refunds'][]> {
+    const [column, value] =
+      'originalTransactionId' in o
+        ? ['original_transaction_id', o.originalTransactionId]
+        : ['wallet_id', o.walletId];
+    const rows = await this.db.all<{ data: string }>(
+      `SELECT data FROM refunds WHERE ${column} = ? AND owner_id = ? ORDER BY id`,
+      [value, o.ownerId],
+    );
+    return rows.map((r) => JSON.parse(r.data) as TableRecords['refunds']);
   }
 
   async put<N extends TableName>(

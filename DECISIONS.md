@@ -269,6 +269,10 @@ Choices made within that approval; the owner reviews them with the PR.
 - Forms that take a credit wallet's balance (new wallet, Adjust balance, Change opening balance) add a hint: enter an amount owed as a negative number. Without it, typing the shown 300 would turn 300 owed into 300 of credit. Entry stays signed, and no stored value changes.
 - S07 history rows and "balance after" stay signed, so they still add up to the ledger.
 
+## EP-037 performance baseline (product owner, 2026-11-06)
+The plan is approved: PR A adds the benchmark, indexed lookups and a baseline, then stops so the owner can review the numbers. Scoped ledger loading (PR B) follows only if a target is missed, with its own plan.
+- **Reminder, real phone test before release.** EP-037's Android numbers are from an emulator, labelled emulator-only, and do not prove the blueprint targets. The owner will test on their Xiaomi "11 Pro" before release: raise this when EP-025 or EP-026 is planned. The exact model needs confirming in Settings, About phone: a Redmi Note 11 Pro is mid-range and a good check, while a Mi 11 Pro is a flagship, so passing on it would not prove the target. The benchmark build replaces any Expense Planner install on that phone.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

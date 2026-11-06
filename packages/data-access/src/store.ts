@@ -112,6 +112,9 @@ export interface OccurredListOptions extends OccurredRange {
   ownerId: Uuid;
 }
 
+export type RefundLookup =
+  { ownerId: Uuid; originalTransactionId: Uuid } | { ownerId: Uuid; walletId: Uuid };
+
 export interface OccurredRange {
   /** Inclusive bounds on `occurredAt` (UTC ISO strings); null or absent = open. */
   fromAt?: string | null;
@@ -151,6 +154,8 @@ export interface StoreTx {
     table: N,
     options: OccurredListOptions,
   ): Promise<Page<TableRecords[N]>>;
+  /** Refunds of one expense or one wallet by index, voided ones included, in id order. */
+  listRefundsFor(options: RefundLookup): Promise<TableRecords['refunds'][]>;
   /**
    * Inserts or replaces a record. `expectedVersion` null means the record must not exist;
    * a number must equal the stored version, otherwise VERSION_CONFLICT.

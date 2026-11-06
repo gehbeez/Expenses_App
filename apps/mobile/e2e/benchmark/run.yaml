@@ -1,0 +1,12 @@
+# EP-037: runs the benchmark at ${ENTRIES} entries in a build with EXPO_PUBLIC_BENCH=1.
+# Results are in logcat, on the line starting EP037.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: ../subflows/onboard.yaml
+    env:
+      OPENING: '100'
+- openLink: expenseplanner://benchmark?entries=${ENTRIES}
+- extendedWaitUntil:
+    visible: 'done'
+    timeout: 3000000

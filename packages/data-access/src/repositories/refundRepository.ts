@@ -31,12 +31,16 @@ export class RefundRepository {
     return this.store.transaction((tx) => readAll(tx, 'refunds', this.ctx.ownerId));
   }
 
-  async listForOriginal(transactionId: Uuid): Promise<Refund[]> {
-    return (await this.list()).filter((r) => r.originalTransactionId === transactionId);
+  listForOriginal(transactionId: Uuid): Promise<Refund[]> {
+    return this.store.transaction((tx) =>
+      tx.listRefundsFor({ ownerId: this.ctx.ownerId, originalTransactionId: transactionId }),
+    );
   }
 
-  async listForWallet(walletId: Uuid): Promise<Refund[]> {
-    return (await this.list()).filter((r) => r.walletId === walletId);
+  listForWallet(walletId: Uuid): Promise<Refund[]> {
+    return this.store.transaction((tx) =>
+      tx.listRefundsFor({ ownerId: this.ctx.ownerId, walletId }),
+    );
   }
 
   /** Records a refund; a retry with the same key returns the one first recorded. */

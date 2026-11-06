@@ -1,5 +1,5 @@
 {
-  "//": "Emits contracts, domain and data-access as browser ES modules for the Playwright conformance run.",
+  "//": "Emits contracts, domain, application and data-access as browser ES modules for the Playwright conformance run.",
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "noEmit": false,
@@ -10,6 +10,6 @@
     "allowImportingTsExtensions": true,
     "rewriteRelativeImportExtensions": true
   },
-  "include": ["../contracts/src", "../domain/src", "src"],
+  "include": ["../contracts/src", "../domain/src", "../application/src", "src"],
   "exclude": ["src/sqlite/expoDriver.ts"]
 }

@@ -154,30 +154,50 @@ for (const language of ['en', 'ar'] as const) {
 }
 
 for (const language of ['en', 'ar'] as const) {
-  test(`EP-081 (${language}): starter subcategories; a built-in moves only after a confirmation`, async ({
+  test(`EP-081 (${language}): starter subcategories; a move confirms only when records are affected`, async ({
     page,
   }) => {
     await onboard(page, { opening: '1000', language });
     const groceries = language === 'en' ? 'Groceries' : 'البقالة';
+    const fuel = language === 'en' ? 'Fuel' : 'الوقود';
     const transport = language === 'en' ? 'Transport' : 'المواصلات';
     const parking = language === 'en' ? 'Parking' : 'مواقف السيارات';
-    await tab(page, 'more');
-    await page.locator('a[href*="categories"]').first().click();
+    const confirm = translate(language, 'cat.confirmMove');
+    const openCategoriesHere = async () => {
+      await tab(page, 'more');
+      await page.locator('a[href*="categories"]').first().click();
+    };
+    const moveUnderTransport = async (name: string) => {
+      const row = page.locator(`[data-category="${name}"]`);
+      await row.locator('summary').click();
+      await row.getByRole('button', { name: translate(language, 'cat.edit'), exact: true }).click();
+      await page.locator('#category-parent').selectOption({ label: transport });
+      await page.locator('form button[type=submit]').click();
+    };
+    await openCategoriesHere();
     await expect(page.locator(`[data-category="${parking}"]`)).toBeVisible();
 
-    const edit = page.locator(`[data-category="${groceries}"]`);
-    await edit.locator('summary').click();
-    await edit.getByRole('button', { name: translate(language, 'cat.edit'), exact: true }).click();
-    await page.locator('#category-parent').selectOption({ label: transport });
-    await expect(page.getByText(translate(language, 'cat.moveWarning'))).toBeVisible();
-    await page.locator('form button[type=submit]').click();
-    // The first save only asks: nothing has moved yet.
-    await expect(
-      page.getByRole('button', { name: translate(language, 'cat.confirmMove') }),
-    ).toBeVisible();
-    await page.getByRole('button', { name: translate(language, 'cat.confirmMove') }).click();
+    // Nothing names Fuel: it moves at once, with no question.
+    await moveUnderTransport(fuel);
     await expect(page.locator('form button[type=submit]')).toHaveCount(0);
     await expect(page.locator(`[data-category="${transport}"]`).getByText(/3/)).toBeVisible();
+
+    // An expense names Groceries: the first save only asks, and nothing moves until confirmed.
+    await tab(page, 'add');
+    await page.locator('#tx-amount').fill('25');
+    await page.locator('#tx-category').selectOption({ label: groceries });
+    await page
+      .getByRole('button', { name: translate(language, 'common.save'), exact: true })
+      .click();
+    await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
+    await openCategoriesHere();
+    await moveUnderTransport(groceries);
+    await expect(page.getByRole('button', { name: confirm })).toBeVisible();
+    await expect(page.getByText(translate(language, 'cat.moveWarning'))).toBeVisible();
+    await expect(page.locator(`[data-category="${transport}"]`).getByText(/3/)).toBeVisible();
+    await page.getByRole('button', { name: confirm }).click();
+    await expect(page.locator('form button[type=submit]')).toHaveCount(0);
+    await expect(page.locator(`[data-category="${transport}"]`).getByText(/4/)).toBeVisible();
   });
 }
 

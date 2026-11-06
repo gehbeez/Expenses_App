@@ -150,6 +150,7 @@ export class MemoryOpener implements ProfileOpener {
         get: unused,
         create: unused,
         update: unused,
+        affectsRecords: unused,
         archive: unused,
         unarchive: unused,
         reorder: unused,

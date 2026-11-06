@@ -1,4 +1,4 @@
-# EP-081 (ar): a new profile has starter subcategories; a built-in moves after a confirmation.
+# EP-081 (ar): a new profile has starter subcategories; a move confirms only when records are affected.
 appId: dev.expenseplanner.app
 ---
 - runFlow:
@@ -17,3 +17,69 @@ appId: dev.expenseplanner.app
       id: 'category-مواقف السيارات'
     timeout: 60000
 - takeScreenshot: docs/ep-081/android-ar-starters
+# Nothing names Fuel: it moves at once, with no question.
+- scrollUntilVisible:
+    element:
+      id: 'category-actions-الوقود'
+    timeout: 60000
+- tapOn:
+    id: 'category-actions-الوقود'
+- tapOn:
+    id: 'category-edit'
+- scrollUntilVisible:
+    element:
+      text: 'المواصلات'
+- tapOn: 'المواصلات'
+- scrollUntilVisible:
+    element:
+      id: 'category-save'
+- tapOn:
+    id: 'category-save'
+- assertNotVisible: 'تأكيد النقل'
+- scrollUntilVisible:
+    element:
+      text: 'الفئات الفرعية: 3'
+    timeout: 60000
+# An expense names Groceries: it asks first.
+- tapOn: 'إضافة'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '25'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'البقالة'
+- tapOn: 'البقالة'
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'معلومات التدقيق'
+- back
+- tapOn: 'المزيد'
+- scrollUntilVisible:
+    direction: UP
+    element:
+      id: 'category-actions-البقالة'
+    timeout: 60000
+- tapOn:
+    id: 'category-actions-البقالة'
+- tapOn:
+    id: 'category-edit'
+- scrollUntilVisible:
+    element:
+      text: 'المواصلات'
+- tapOn: 'المواصلات'
+- scrollUntilVisible:
+    element:
+      id: 'category-save'
+- tapOn:
+    id: 'category-save'
+- assertVisible: 'تأكيد النقل'
+- takeScreenshot: docs/ep-081/android-ar-confirm-move
+- tapOn: 'تأكيد النقل'
+- scrollUntilVisible:
+    element:
+      text: 'الفئات الفرعية: 4'
+    timeout: 60000

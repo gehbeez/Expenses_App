@@ -234,6 +234,19 @@ function BudgetItem({
         </Text>
         <AmountText money={money(Math.abs(card.remainingMinor))} />
       </View>
+      {card.breakdown.length > 0 && (
+        <View testID={`budget-breakdown-${budget.name}`}>
+          <Text style={[styles.caption, { color: colors.textMuted }]}>{t('bud.breakdown')}</Text>
+          {card.breakdown.map((line) => (
+            <View key={line.categoryId} style={styles.inline}>
+              <Text style={{ color: colors.textMuted, flexShrink: 1 }}>
+                {line.direct ? t('home.direct', { name: line.name }) : line.name}
+              </Text>
+              <AmountText money={money(line.spentMinor)} />
+            </View>
+          ))}
+        </View>
+      )}
       {card.nested && (
         <Text style={[styles.caption, { color: colors.textMuted }]}>{t('bud.nested')}</Text>
       )}

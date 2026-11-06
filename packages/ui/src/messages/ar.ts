@@ -388,6 +388,7 @@ export const ar: Record<MessageKey, string> = {
   'bud.spent': 'المنفَق',
   'bud.remaining': 'المتبقي',
   'bud.over': 'تجاوز بمقدار',
+  'bud.breakdown': 'حسب الفئة',
   'bud.used': 'تم استخدام {percent}%',
   'bud.status.onTrack': 'ضمن الحد',
   'bud.status.approaching': 'يقترب من الحد',

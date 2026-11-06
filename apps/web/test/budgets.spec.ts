@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import { translate } from '@expense-planner/ui';
 import type { Page } from '@playwright/test';
 import { expect, goOffline, onboard, test } from './fixtures.ts';
 
@@ -83,6 +84,50 @@ test('warns about overlaps, refuses a taken category, edits, archives and restor
   await page.getByRole('button', { name: 'Restore' }).click();
   await expect(card).toBeVisible();
 });
+
+for (const language of ['en', 'ar'] as const) {
+  test(`EP-082 (${language}): the breakdown shows direct and subcategory spending that add up`, async ({
+    page,
+  }) => {
+    await onboard(page, { language, opening: '5000' });
+    const dining = language === 'en' ? 'Dining out' : 'المطاعم';
+    const coffee = language === 'en' ? 'Coffee' : 'القهوة';
+    const save = translate(language, 'common.save');
+    await tab(page, 'budget');
+    await page
+      .getByRole('link', { name: translate(language, 'bud.add') })
+      .first()
+      .click();
+    await page.getByLabel(translate(language, 'bud.name')).fill('Food');
+    await page.getByLabel(translate(language, 'bud.amount')).fill('1000');
+    await page.getByRole('checkbox', { name: dining, exact: true }).check();
+    await page.getByRole('button', { name: save, exact: true }).click();
+    const card = page.locator('[data-budget="Food"]');
+    await expect(card).toBeVisible();
+    await expect(card.getByTestId('budget-breakdown')).toHaveCount(0);
+
+    const spend = async (amount: string, withSub: boolean) => {
+      await tab(page, 'add');
+      await page.locator('#tx-amount').fill(amount);
+      await page.locator('#tx-category').selectOption({ label: dining });
+      if (withSub) await page.locator('#tx-subcategory').selectOption({ label: coffee });
+      await page.getByRole('button', { name: save, exact: true }).click();
+      await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
+    };
+    await spend('100', false); // only on the main category
+    await spend('50', true);
+    await tab(page, 'budget');
+    const lines = card.getByTestId('budget-breakdown').locator('.fact');
+    await expect(lines).toHaveCount(2);
+    await expect(lines.nth(0)).toContainText(
+      translate(language, 'home.direct').replace('{name}', dining),
+    );
+    await expect(lines.nth(0)).toContainText('100.00');
+    await expect(lines.nth(1)).toContainText(`${dining} › ${coffee}`);
+    await expect(lines.nth(1)).toContainText('50.00');
+    await expect(card.getByTestId('budget-spent')).toContainText('150.00');
+  });
+}
 
 for (const language of ['en', 'ar'] as const) {
   test(`has no axe violations on S08 and S09 (${language})`, async ({ page }) => {

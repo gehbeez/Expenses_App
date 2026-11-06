@@ -54,14 +54,13 @@ export function budgetScope(budget: Budget, categories: readonly Category[]): Se
 }
 
 /** Expenses of one currency and period whose category is in `scope` (ADR-002 rule). */
-function spentIn(
+function* spendingIn(
   scope: ReadonlySet<Uuid>,
   currency: CurrencyCode,
   period: Period,
   transactions: readonly Transaction[],
   options: ReportingOptions,
-): number {
-  let spent = 0;
+): Generator<Transaction & { categoryId: Uuid }> {
   for (const t of transactions) {
     if (
       t.kind === 'expense' &&
@@ -72,10 +71,56 @@ function spentIn(
       t.occurredLocalDate <= period.to &&
       countsInReports(t, options)
     ) {
-      spent = checkedAdd(spent, t.amountMinor);
+      yield t as Transaction & { categoryId: Uuid };
     }
   }
+}
+
+function spentIn(
+  scope: ReadonlySet<Uuid>,
+  currency: CurrencyCode,
+  period: Period,
+  transactions: readonly Transaction[],
+  options: ReportingOptions,
+): number {
+  let spent = 0;
+  for (const t of spendingIn(scope, currency, period, transactions, options)) {
+    spent = checkedAdd(spent, t.amountMinor);
+  }
   return spent;
+}
+
+export interface BudgetSpendingLine {
+  categoryId: Uuid;
+  /** True when the amount sits on a main category itself, not on a subcategory. */
+  direct: boolean;
+  spentMinor: number;
+}
+
+/**
+ * EP-082: a budget's spending per category, largest first. Uses the same transactions as its
+ * spent figure, so the lines always add up to it, each transaction counted once.
+ */
+export function budgetBreakdown(
+  budget: Budget,
+  transactions: readonly Transaction[],
+  categories: readonly Category[],
+  period: Period,
+  options: ReportingOptions = DEFAULT_REPORTING,
+): BudgetSpendingLine[] {
+  const byId = new Map(categories.map((c) => [c.id, c]));
+  const scope = budgetScope(budget, categories);
+  const lines = new Map<Uuid, number>();
+  for (const t of spendingIn(scope, budget.currency, period, transactions, options)) {
+    lines.set(t.categoryId, checkedAdd(lines.get(t.categoryId) ?? 0, t.amountMinor));
+  }
+  return [...lines.entries()]
+    .map(([categoryId, spentMinor]) => ({
+      categoryId,
+      direct: mainCategoryOf(categoryId, byId) === categoryId,
+      spentMinor,
+    }))
+    .sort((a, b) => b.spentMinor - a.spentMinor || (a.categoryId < b.categoryId ? -1 : 1));
 }
 
 /**

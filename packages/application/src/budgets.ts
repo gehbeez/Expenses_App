@@ -1,6 +1,7 @@
 // S08 budget overview and S09 budget editor (EP-013, ADR-006, ADR-017).
 import type { Budget, CurrencyCode, Transaction, Uuid } from '@expense-planner/contracts';
 import {
+  budgetBreakdown,
   budgetOverlaps,
   budgetOverview,
   periodOf,
@@ -66,6 +67,16 @@ async function allTransactions({ session }: OpenProfile, period: Period): Promis
 export interface BudgetCard extends BudgetUsage {
   /** "Main › Sub" names of the budget's categories (ADR-017). */
   categoryNames: string[];
+  /** Spending per category, empty when it would add nothing to the card (EP-082). */
+  breakdown: BudgetCardLine[];
+}
+
+export interface BudgetCardLine {
+  categoryId: Uuid;
+  /** The category's "Main › Sub" name. */
+  name: string;
+  direct: boolean;
+  spentMinor: number;
 }
 
 export interface BudgetMonth {
@@ -104,7 +115,20 @@ export async function budgetMonth(open: OpenProfile, month: string): Promise<Bud
     session.categories.list({ includeArchived: true }),
   ]);
   const byId = new Map(categories.map((c) => [c.id, c]));
-  const overview = budgetOverview(budgets, await allTransactions(open, period), categories, period);
+  const transactions = await allTransactions(open, period);
+  const overview = budgetOverview(budgets, transactions, categories, period);
+  const breakdownOf = (budget: Budget): BudgetCardLine[] => {
+    const lines = budgetBreakdown(budget, transactions, categories, period);
+    // A single line naming the budget's own category, or only main categories, says nothing new.
+    const useful =
+      lines.some((l) => !l.direct) &&
+      (lines.length > 1 || !budget.categoryIds.includes(lines[0]!.categoryId));
+    if (!useful) return [];
+    return lines.flatMap((line) => {
+      const c = byId.get(line.categoryId);
+      return c ? [{ ...line, name: categoryOptionOf(c, byId, profile.locale).fullName }] : [];
+    });
+  };
   return {
     month,
     period,
@@ -114,6 +138,7 @@ export async function budgetMonth(open: OpenProfile, month: string): Promise<Bud
         const c = byId.get(id);
         return c ? [categoryOptionOf(c, byId, profile.locale).fullName] : [];
       }),
+      breakdown: breakdownOf(usage.budget),
     })),
     totals: overview.totals,
     archived: budgets.filter((b) => b.archivedAt !== null),

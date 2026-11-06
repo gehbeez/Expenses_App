@@ -217,6 +217,23 @@ function BudgetItem({
           </dd>
         </div>
       </dl>
+      {card.breakdown.length > 0 && (
+        <div className="budget-categories" data-testid="budget-breakdown">
+          <p className="hint">{t('bud.breakdown')}</p>
+          <dl className="facts">
+            {card.breakdown.map((line) => (
+              <div className="fact" key={line.categoryId}>
+                <dt className="hint">
+                  {line.direct ? t('home.direct', { name: line.name }) : line.name}
+                </dt>
+                <dd>
+                  <AmountText money={money(line.spentMinor)} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
       {card.nested && <span className="hint budget-categories">{t('bud.nested')}</span>}
       <div className="actions actions-start budget-actions">
         <Link className="button-secondary link-button" href={budgetEditorHref(budget.id)}>

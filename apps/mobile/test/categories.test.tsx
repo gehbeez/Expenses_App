@@ -72,9 +72,12 @@ async function renderScreen(language: 'en' | 'ar' = 'en') {
 }
 
 describe('S11 categories (EP-015)', () => {
-  it('expands a main category to show its subcategories, and searches both levels', async () => {
+  it('opens groups by default with a count, collapses, and searches both levels', async () => {
     await renderScreen();
     await screen.findByTestId('category-Food & dining');
+    expect(screen.getByTestId('category-Coffee shops')).toBeTruthy();
+    expect(screen.getByText('Subcategories: 1')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Hide subcategories of Food & dining'));
     expect(screen.queryByTestId('category-Coffee shops')).toBeNull();
     await fireEvent.press(screen.getByLabelText('Show subcategories of Food & dining'));
     expect(screen.getByTestId('category-Coffee shops')).toBeTruthy();
@@ -87,8 +90,7 @@ describe('S11 categories (EP-015)', () => {
   it('adds a subcategory under a main category', async () => {
     mocked.createCategory.mockResolvedValue(cat('n', 'Bakery', 'f'));
     await renderScreen();
-    await fireEvent.press(await screen.findByTestId('category-actions-Food & dining'));
-    await fireEvent.press(screen.getByTestId('category-add-sub'));
+    await fireEvent.press(await screen.findByTestId('category-add-sub-Food & dining'));
     expect(screen.getByText('Add subcategory to Food & dining')).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('category-name'), 'Bakery');
     await fireEvent.press(screen.getByTestId('category-save'));

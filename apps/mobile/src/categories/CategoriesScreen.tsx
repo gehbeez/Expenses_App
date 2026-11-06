@@ -61,7 +61,7 @@ export function CategoriesScreen() {
   const colors = useTheme();
   const [kind, setKind] = useState<CategoryKind>('expense');
   const [query, setQuery] = useState('');
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [menu, setMenu] = useState<string | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -87,7 +87,7 @@ export function CategoriesScreen() {
 
   const row = (entry: CategoryEntry, siblings: number, index: number, group?: CategoryGroup) => {
     const { category, name, archived } = entry;
-    const open = group !== undefined && (searching || expanded.has(category.id));
+    const open = group !== undefined && (searching || !collapsed.has(category.id));
     return (
       <View
         key={category.id}
@@ -111,10 +111,10 @@ export function CategoriesScreen() {
               accessibilityLabel={t(open ? 'cat.collapse' : 'cat.expand', { name })}
               testID={`category-toggle-${name}`}
               onPress={() => {
-                const next = new Set(expanded);
+                const next = new Set(collapsed);
                 if (next.has(category.id)) next.delete(category.id);
                 else next.add(category.id);
-                setExpanded(next);
+                setCollapsed(next);
               }}
               style={styles.toggle}
             >
@@ -124,6 +124,24 @@ export function CategoriesScreen() {
             </Pressable>
           )}
         </View>
+        {group !== undefined && (
+          <Text style={{ color: colors.textMuted }}>
+            {t('cat.subCount', { count: String(group.children.length) })}
+          </Text>
+        )}
+        {category.parentId === null && !archived && (
+          <Button
+            kind="secondary"
+            label={t('cat.addSub')}
+            accessibilityLabel={t('cat.addSubTo', { name })}
+            testID={`category-add-sub-${name}`}
+            onPress={() => {
+              setMenu(null);
+              setProblem(null);
+              setEditing({ mode: 'create', parentId: category.id });
+            }}
+          />
+        )}
         <Button
           kind="secondary"
           label={t('cat.actionsFor', { name })}
@@ -142,18 +160,6 @@ export function CategoriesScreen() {
                 setEditing({ mode: 'edit', category, name });
               }}
             />
-            {category.parentId === null && !archived && (
-              <Button
-                kind="secondary"
-                label={t('cat.addSub')}
-                testID="category-add-sub"
-                onPress={() => {
-                  setMenu(null);
-                  setProblem(null);
-                  setEditing({ mode: 'create', parentId: category.id });
-                }}
-              />
-            )}
             <Button
               kind="secondary"
               label={t('cat.moveUp')}
@@ -262,7 +268,9 @@ export function CategoriesScreen() {
                   ? createCategory(deps, active, form)
                   : updateCategory(deps, active, editing.category, form),
               () => {
-                if (form.parentId) setExpanded(new Set([...expanded, form.parentId]));
+                if (form.parentId) {
+                  setCollapsed(new Set([...collapsed].filter((id) => id !== form.parentId)));
+                }
                 setEditing(null);
               },
             )
@@ -278,7 +286,7 @@ export function CategoriesScreen() {
         groups.map((group, i) => (
           <View key={group.category.id}>
             {row(group, groups.length, i, group)}
-            {(searching || expanded.has(group.category.id)) &&
+            {(searching || !collapsed.has(group.category.id)) &&
               group.children.map((child, j) => row(child, group.children.length, j))}
           </View>
         ))

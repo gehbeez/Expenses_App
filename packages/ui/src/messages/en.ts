@@ -270,6 +270,8 @@ export const en = {
   'cat.moveDown': 'Move down',
   'cat.actionsFor': 'Actions for {name}',
   'cat.search': 'Search categories',
+  'cat.subCount': 'Subcategories: {count}',
+  'tx.category.selected': 'Selected: {path}',
   'cat.noResults': 'No categories match.',
   'cat.moveWarning':
     'Past transactions in this subcategory will be grouped under the new main category in reports.',

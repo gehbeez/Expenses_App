@@ -769,11 +769,27 @@ details > summary {
 
 .category-name {
   display: inline-flex;
-  flex: 1;
+  flex: 1 1 10rem;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-sm);
   min-inline-size: 0;
   font-weight: 600;
+}
+
+.category-hits {
+  display: grid;
+  gap: var(--space-sm);
+  margin: var(--space-sm) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.category-count {
+  flex-basis: 100%;
+  font-weight: 400;
+  color: var(--color-text-muted);
+  font-size: var(--type-caption-size);
 }
 
 .category-swatch {

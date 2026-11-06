@@ -76,6 +76,26 @@ describe('S10 statistics (EP-014)', () => {
     });
   });
 
+  it('shows the amount on the main category itself, so the breakdown adds up (EP-080)', async () => {
+    const expense = [
+      {
+        categoryId: 'c1',
+        currency: 'SAR' as const,
+        directMinor: 2000,
+        totalMinor: 5000,
+        subcategories: [{ categoryId: 'c2', totalMinor: 3000 }],
+      },
+    ];
+    mocked.statisticsView.mockResolvedValue({
+      ...view,
+      categoryNames: { c1: 'Food', c2: 'Coffee' },
+      stats: { ...view.stats!, expense },
+    });
+    await renderScreen();
+    expect(await screen.findByText('Food (directly)')).toBeTruthy();
+    expect(screen.getByText('Coffee')).toBeTruthy();
+  });
+
   it('passes filters and grouping to the use case', async () => {
     mocked.statisticsView.mockResolvedValue(view);
     await renderScreen();

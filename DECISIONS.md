@@ -208,6 +208,20 @@ Choices made within that approval; the owner reviews them with the PR.
 - A wallet's own OPENING and ADJUSTMENT entries still do not count as use, as decided for EP-007. An entry type from a newer app version does.
 - The currency rule also covers both sides of a transfer and movements, in the application and as a domain check. A cross-currency transfer can still change wallet within the same two currencies.
 
+## Transaction date and category review (product owner, 2026-11-06)
+- EP-079 to EP-082 approved, in separate PRs, before EP-063, with EP-080 first.
+- Date (EP-079): one "Transaction date" field keeping date and time; Created, Updated and sync move into a collapsible Audit information section on S05; Edited stays visible; no schema change.
+- Starter subcategories (EP-081): under existing main categories, for new profiles only; existing profiles are never reset or changed. ADR-036 records this and is finalized before EP-081 is built.
+- Built-in categories may become subcategories (EP-081): two levels and no cycles; ids, references and the ledger unchanged; confirmation when historical reports regroup.
+- Parent-only transactions stay allowed (ADR-017). Subcategories stay optional.
+- Category search is in R1 as a simple S04 search (EP-080), not the EP-074 CategoryPicker.
+- For these items the Master Feature Catalog, its HTML and PDF and the review page are not updated, by the owner's instruction, to save tokens. The catalog lags until the owner asks for an update.
+
+Choices made within that approval; the owner reviews them with the PR.
+- The S04 path uses the separator already used elsewhere ("Transport › Parking"), and shows only when a subcategory is chosen.
+- S11 search also matches a built-in category's name in the other language.
+- The count reads "Subcategories: 3" to avoid plural rules (Hermes lacks `Intl.PluralRules`).
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

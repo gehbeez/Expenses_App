@@ -2,7 +2,7 @@
 import type { Category, CategoryKind, Locale, Uuid } from '@expense-planner/contracts';
 import { categoryTree, normalizeSearchText } from '@expense-planner/domain';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
-import { categoryName } from './transactions.ts';
+import { categoryName, type CategoryOption } from './transactions.ts';
 
 export type CategoryField = 'name' | 'parent';
 
@@ -84,12 +84,27 @@ export function searchCategoryGroups(
 ): CategoryGroup[] {
   const q = normalizeSearchText(query);
   if (q === '') return [...groups];
-  const hit = (e: CategoryEntry) => normalizeSearchText(e.name).includes(q);
+  const hit = (e: CategoryEntry) => namesIn(e.category).some((n) => n.includes(q));
   return groups.flatMap((g) => {
     if (hit(g)) return [g];
     const children = g.children.filter(hit);
     return children.length > 0 ? [{ ...g, children }] : [];
   });
+}
+
+/**
+ * S04 search (EP-080): options whose name or main category's name matches, in the given
+ * order. A built-in category matches in English and Arabic, whichever the app language is.
+ */
+export function searchCategoryOptions(
+  options: readonly CategoryOption[],
+  query: string,
+): CategoryOption[] {
+  const q = normalizeSearchText(query);
+  if (q === '') return [];
+  const byId = new Map(options.map((o) => [o.category.id, o.category]));
+  const hit = (c: Category | undefined) => c !== undefined && namesIn(c).some((n) => n.includes(q));
+  return options.filter((o) => hit(o.category) || hit(byId.get(o.mainId)));
 }
 
 export interface CategoryForm {

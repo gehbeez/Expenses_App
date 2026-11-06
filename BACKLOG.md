@@ -163,6 +163,13 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 - [ ] **EP-077** (P1, R1) A wallet with financial history can only be archived, not deleted, even when its records have moved away; web and mobile. Dependencies: EP-007,EP-010. **Done when:** A wallet whose only transaction moved out, archived or not, and one with reversed or transferred records cannot be deleted and keeps its history; a wallet with only OPENING and ADJUSTMENT entries still can. **Status:** In review (PR #27).
 - [ ] **EP-078** (P1, R1) No record moves to a wallet in another currency, active or archived; no automatic conversion. Dependencies: EP-010. **Done when:** Such a move is rejected before anything is written, with a clear message in English and Arabic; same-currency moves and retries reconcile with the ledger. **Status:** In review (PR #27).
 
+## Added by the category and date review (2026-11-06)
+
+- [ ] **EP-079** (P1, R1) S04 and S05 use one "Transaction date" label; Created, Updated and sync information move into a collapsible Audit information section on S05; Edited stays visible. No schema change. Dependencies: EP-010. **Done when:** Date and time are kept; past dates work; audit values are unchanged and shown in the section, in English and Arabic on web and Android.
+- [ ] **EP-080** (P1, R1) Category discoverability: S04 category search and selected path; S11 subcategory counts, visible Add subcategory, groups open by default; Android S10 shows amounts on the main category itself. Dependencies: EP-015. **Done when:** Search finds both levels in English and Arabic; the S10 breakdown adds up to its total; a lightweight search only, not the EP-074 CategoryPicker. **Status:** In review (stacked on PR #27).
+- [ ] **EP-081** (P1, R1) Starter subcategories for new profiles only, and built-in categories can be reorganized with confirmation (ADR-036). Dependencies: EP-015,EP-080. **Done when:** Seeding is idempotent; existing profiles are unchanged; a move keeps category ids and ledger entries and recalculates reports and budgets.
+- [ ] **EP-082** (P1, R1) S08 subcategory breakdown, including amounts on the main category itself. Dependencies: EP-013. **Done when:** A budget's spent amount equals direct plus subcategory spending, with no double counting; budget calculations are unchanged.
+
 ## First agent prompt
 
 > Read AGENTS.md, docs/adr/, DECISIONS.md and the master blueprint. Implement EP-001 only, then EP-003a, reporting commands run and actual results.

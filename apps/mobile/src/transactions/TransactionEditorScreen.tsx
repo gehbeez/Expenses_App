@@ -20,7 +20,7 @@ import { MIN_TOUCH_TARGET, RADIUS, SPACE, TYPE, formatDateTime } from '@expense-
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
@@ -147,7 +147,11 @@ function EditorForm({
   }
 
   return (
-    <Screen title={t(editor.mode === 'edit' ? 'tx.editTitle' : 'screen.S04')} testID="screen-S04">
+    <Screen
+      title={t(editor.mode === 'edit' ? 'tx.editTitle' : 'screen.S04')}
+      testID="screen-S04"
+      avoidKeyboard
+    >
       {editor.template ? (
         <View testID="from-template">
           <Card>
@@ -365,6 +369,7 @@ function EditorForm({
             setProblem(null);
             saveTransaction(deps, active, editor, form, key)
               .then((ref) => {
+                Keyboard.dismiss();
                 // On the Add tab S05 opens on top (Back returns) and the tab starts over. An
                 // edit returns to the S05 it came from (it refreshes from the change event);
                 // a duplicate is a new entry, so its S05 replaces the editor.

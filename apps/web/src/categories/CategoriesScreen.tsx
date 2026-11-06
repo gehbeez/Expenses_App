@@ -3,6 +3,7 @@
 import {
   CategoryError,
   archiveCategory,
+  categoryMoveNeedsConfirmation,
   categoryOverview,
   createCategory,
   deleteCategory,
@@ -386,6 +387,8 @@ function CategoryEditor({
   onSave: (form: CategoryForm) => void;
 }) {
   const { t } = useLanguage();
+  const { active } = useServices();
+  const [checking, setChecking] = useState(false);
   const original = editing.mode === 'edit' ? editing.category : null;
   const [name, setName] = useState(editing.mode === 'edit' ? editing.name : '');
   const [parentId, setParentId] = useState<string>(
@@ -393,7 +396,7 @@ function CategoryEditor({
   );
   const [icon, setIcon] = useState(original?.icon ?? '');
   const [color, setColor] = useState(original?.color ?? '');
-  // ADR-036: any change of main category regroups past reports, so it asks once more.
+  // ADR-036: a move that regroups reports or budgets asks once more; any other just saves.
   const moving = original !== null && (original.parentId ?? '') !== parentId;
   const [confirming, setConfirming] = useState(false);
   const parents = mains.filter((g) => g.category.id !== original?.id);
@@ -412,17 +415,22 @@ function CategoryEditor({
       aria-labelledby="category-editor-title"
       onSubmit={(e) => {
         e.preventDefault();
-        if (moving && !confirming) {
-          setConfirming(true);
+        const save = () =>
+          onSave({
+            kind,
+            name,
+            parentId: parentId === '' ? null : parentId,
+            icon: icon === '' ? null : icon,
+            color: color === '' ? null : color,
+          });
+        if (original && moving && !confirming) {
+          setChecking(true);
+          void categoryMoveNeedsConfirmation(active, original)
+            .then((ask) => (ask ? setConfirming(true) : save()))
+            .finally(() => setChecking(false));
           return;
         }
-        onSave({
-          kind,
-          name,
-          parentId: parentId === '' ? null : parentId,
-          icon: icon === '' ? null : icon,
-          color: color === '' ? null : color,
-        });
+        save();
       }}
     >
       <h2 id="category-editor-title" className="card-title">
@@ -461,11 +469,8 @@ function CategoryEditor({
             </option>
           ))}
         </select>
-        {moving && (
-          <p
-            className={confirming ? 'field-error' : 'hint'}
-            role={confirming ? 'alert' : undefined}
-          >
+        {moving && confirming && (
+          <p className="field-error" role="alert">
             {t('cat.moveWarning')}
           </p>
         )}
@@ -517,7 +522,7 @@ function CategoryEditor({
         <button type="button" className="button-secondary" onClick={onCancel}>
           {t('common.cancel')}
         </button>
-        <button type="submit" className="button-primary" disabled={busy}>
+        <button type="submit" className="button-primary" disabled={busy || checking}>
           {moving && confirming ? t('cat.confirmMove') : t('common.save')}
         </button>
       </div>

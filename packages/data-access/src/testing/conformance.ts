@@ -1037,6 +1037,46 @@ const CASES: [string, Case][] = [
     },
   ],
   [
+    'categories: version 2 records stay usable; affectsRecords sees transactions and budgets',
+    async (open, db) => {
+      const store = await open(db);
+      const { categories, profile, wallets, budgets, transactions } = repos(store, 0x8400);
+      await profile.createWithDefaults(newProfile);
+      const all = await categories.list();
+      const groceries = all.find((c) => c.seedKey === 'groceries')!;
+      const dining = all.find((c) => c.seedKey === 'dining')!;
+      const fuel = all.find((c) => c.seedKey === 'fuel')!;
+      assert(groceries.schemaVersion === 3, 'new categories carry version 3 (ADR-036)');
+      // A record stored before ADR-036, as older installs have them.
+      await store.transaction((tx) =>
+        tx.put('categories', { ...groceries, schemaVersion: 2, version: 7 }, groceries.version),
+      );
+      const stored = await categories.get(groceries.id);
+      assert(stored?.schemaVersion === 2 && stored.seedKey === 'groceries', 'it still reads');
+      const moved = await categories.update(groceries.id, { parentId: fuel.id }, stored.version);
+      assert(moved.id === groceries.id && moved.parentId === fuel.id, 'it still moves');
+      assert(moved.schemaVersion === 3 && moved.seedKey === 'groceries', 'a write raises it');
+
+      assert(!(await categories.affectsRecords(dining.id)), 'nothing names this category yet');
+      assert(!(await categories.affectsRecords(groceries.id)), 'nor this one');
+      const cash = await wallets.create(newWallet('Cash'));
+      await transactions.record(
+        { ...expenseInput(0x8451, cash.id, 100), categoryId: groceries.id },
+        uuid(0x8452),
+      );
+      assert(await categories.affectsRecords(groceries.id), 'a transaction names it');
+      await budgets.create({
+        name: 'Dining',
+        period: 'month',
+        limitMinor: 100,
+        currency: 'SAR',
+        categoryIds: [dining.id],
+      });
+      assert(await categories.affectsRecords(dining.id), 'a budget names it');
+      await store.close();
+    },
+  ],
+  [
     'profile: update checks the version and keeps the other fields',
     async (open, db) => {
       const store = await open(db);

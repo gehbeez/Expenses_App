@@ -1,0 +1,57 @@
+# EP-081 upgrade check: after OFFLINE-CHAOS-1 on the main build, the build with categories
+# schema version 3 is installed over it. The profile opens, its balance and history stay, it
+# gains no starter subcategories, and a move changes no balance.
+appId: dev.expenseplanner.app
+---
+- setAirplaneMode: enabled
+- launchApp
+- assertNotVisible: 'Continue offline'
+- tapOn: 'Wallets'
+- assertVisible: '.*890\.00.*'
+- tapOn: 'More'
+- tapOn: 'Categories'
+- assertVisible: 'Subcategories: 0'
+- scrollUntilVisible:
+    element:
+      id: 'category-Transport'
+    timeout: 60000
+- assertNotVisible:
+    id: 'category-Parking'
+- assertNotVisible: 'Subcategories: 2'
+- takeScreenshot: docs/ep-081/android-upgrade-no-starters
+- scrollUntilVisible:
+    direction: UP
+    element:
+      id: 'category-actions-Groceries'
+    timeout: 60000
+- tapOn:
+    id: 'category-actions-Groceries'
+- tapOn:
+    id: 'category-edit'
+- scrollUntilVisible:
+    element:
+      text: 'Transport'
+- tapOn: 'Transport'
+- scrollUntilVisible:
+    element:
+      id: 'category-save'
+- tapOn:
+    id: 'category-save'
+- assertVisible: 'Confirm move'
+- tapOn:
+    id: 'category-save'
+- scrollUntilVisible:
+    direction: UP
+    element:
+      text: 'Subcategories: 1'
+    timeout: 60000
+- tapOn: 'Wallets'
+- assertVisible: '.*890\.00.*'
+- tapOn: 'Cash'
+- assertVisible: '.*890\.00.*'
+- scrollUntilVisible:
+    element:
+      text: 'Reversal'
+- assertVisible: 'Reversal'
+- takeScreenshot: docs/ep-081/android-upgrade-after-move
+- setAirplaneMode: disabled

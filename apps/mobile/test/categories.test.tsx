@@ -11,6 +11,7 @@ jest.mock('@expense-planner/application', () => ({
   categoryOverview: jest.fn(),
   createCategory: jest.fn(),
   updateCategory: jest.fn(),
+  categoryMoveNeedsConfirmation: jest.fn(),
   moveCategory: jest.fn(),
   archiveCategory: jest.fn(),
 }));
@@ -88,16 +89,30 @@ describe('S11 categories (EP-015)', () => {
     expect(screen.queryByTestId('category-Rent')).toBeNull();
   });
 
-  it('asks for a confirmation before changing the main category (ADR-036)', async () => {
+  it('moves at once when no record is affected (ADR-036)', async () => {
     mocked.updateCategory.mockResolvedValue(cat('r', 'Rent'));
+    mocked.categoryMoveNeedsConfirmation.mockResolvedValue(false);
     await renderScreen();
     await fireEvent.press(await screen.findByTestId('category-actions-Rent'));
     await fireEvent.press(screen.getByTestId('category-edit'));
     await fireEvent.press(screen.getByTestId('category-parent-f'));
-    expect(screen.getByText(/regrouped in reports and budgets/)).toBeTruthy();
+    expect(screen.queryByText(/regrouped in reports and budgets/)).toBeNull();
     await fireEvent.press(screen.getByTestId('category-save'));
+    await waitFor(() => expect(mocked.updateCategory).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText('Confirm move')).toBeNull();
+  });
+
+  it('asks for a confirmation when records are affected (ADR-036)', async () => {
+    mocked.updateCategory.mockResolvedValue(cat('r', 'Rent'));
+    mocked.categoryMoveNeedsConfirmation.mockResolvedValue(true);
+    await renderScreen();
+    await fireEvent.press(await screen.findByTestId('category-actions-Rent'));
+    await fireEvent.press(screen.getByTestId('category-edit'));
+    await fireEvent.press(screen.getByTestId('category-parent-f'));
+    await fireEvent.press(screen.getByTestId('category-save'));
+    expect(await screen.findByText('Confirm move')).toBeTruthy();
+    expect(screen.getByText(/regrouped in reports and budgets/)).toBeTruthy();
     expect(mocked.updateCategory).not.toHaveBeenCalled();
-    expect(screen.getByText('Confirm move')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('category-save'));
     await waitFor(() => expect(mocked.updateCategory).toHaveBeenCalledTimes(1));
     expect(mocked.updateCategory.mock.calls[0]?.[3]).toMatchObject({ parentId: 'f' });

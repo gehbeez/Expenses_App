@@ -1,6 +1,7 @@
 import {
   CategoryError,
   archiveCategory,
+  categoryMoveNeedsConfirmation,
   categoryOverview,
   createCategory,
   deleteCategory,
@@ -314,6 +315,8 @@ function CategoryEditor({
 }) {
   const { t } = useLanguage();
   const colors = useTheme();
+  const { active } = useServices();
+  const [checking, setChecking] = useState(false);
   const original = editing.mode === 'edit' ? editing.category : null;
   const [name, setName] = useState(editing.mode === 'edit' ? editing.name : '');
   const [parentId, setParentId] = useState(
@@ -321,7 +324,7 @@ function CategoryEditor({
   );
   const [icon, setIcon] = useState(original?.icon ?? '');
   const [color, setColor] = useState(original?.color ?? '');
-  // ADR-036: any change of main category regroups past reports, so it asks once more.
+  // ADR-036: a move that regroups reports or budgets asks once more; any other just saves.
   const moving = original !== null && (original.parentId ?? '') !== parentId;
   const [confirming, setConfirming] = useState(false);
   const title =
@@ -350,11 +353,8 @@ function CategoryEditor({
         }}
         testID="category-parent"
       />
-      {moving && (
-        <Text
-          accessibilityRole={confirming ? 'alert' : undefined}
-          style={{ color: confirming ? colors.expense : colors.textMuted }}
-        >
+      {moving && confirming && (
+        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
           {t('cat.moveWarning')}
         </Text>
       )}
@@ -386,20 +386,25 @@ function CategoryEditor({
       <View style={styles.actions}>
         <Button
           label={moving && confirming ? t('cat.confirmMove') : t('common.save')}
-          disabled={busy}
+          disabled={busy || checking}
           testID="category-save"
           onPress={() => {
-            if (moving && !confirming) {
-              setConfirming(true);
+            const save = () =>
+              onSave({
+                kind,
+                name,
+                parentId: parentId === '' ? null : parentId,
+                icon: icon === '' ? null : icon,
+                color: color === '' ? null : color,
+              });
+            if (original && moving && !confirming) {
+              setChecking(true);
+              void categoryMoveNeedsConfirmation(active, original)
+                .then((ask) => (ask ? setConfirming(true) : save()))
+                .finally(() => setChecking(false));
               return;
             }
-            onSave({
-              kind,
-              name,
-              parentId: parentId === '' ? null : parentId,
-              icon: icon === '' ? null : icon,
-              color: color === '' ? null : color,
-            });
+            save();
           }}
         />
         <Button

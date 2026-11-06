@@ -1,7 +1,9 @@
+import { HistoryFilterSchema } from '@expense-planner/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   CategoryError,
   budgetMonth,
+  categoryMoveNeedsConfirmation,
   categoryName,
   categoryOverview,
   createCategory,
@@ -12,7 +14,9 @@ import {
   saveBudget,
   saveTransaction,
   statisticsView,
+  transactionHistory,
   updateCategory,
+  voidEntry,
   walletDetail,
   type CategoryGroup,
   type TransactionForm,
@@ -165,6 +169,74 @@ describe('moving a built-in category (ADR-036)', () => {
     await s.move('groceries', null);
     expect(await s.ledger()).toEqual(ledgerBefore);
     expect((await budgetMonth(s.active, month)).totals[0]).toMatchObject({ budgetedMinor: 30000 });
+  });
+
+  it('asks only when a transaction or a budget names the category', async () => {
+    const s = await setup();
+    const asks = async (seed: string) =>
+      categoryMoveNeedsConfirmation(s.active, await s.seeded(seed));
+    expect(await asks('groceries')).toBe(false);
+    expect(await asks('fuel')).toBe(false);
+    await s.spend('10', (await s.seeded('groceries')).id);
+    expect(await asks('groceries')).toBe(true);
+    const editor = await openBudgetEditor(s.active, null);
+    await saveBudget(s.deps, s.active, editor, {
+      ...editor.form,
+      name: 'Fuel',
+      amount: '50',
+      categoryIds: [(await s.seeded('fuel')).id],
+    });
+    expect(await asks('fuel')).toBe(true);
+    // A voided transaction still shows the category in history, so it still asks.
+    const voided = await s.spend('5', (await s.seeded('health')).id);
+    await voidEntry(s.deps, s.active, await entryDetail(s.active, voided), key());
+    expect(await asks('health')).toBe(true);
+  });
+
+  it('leaves every ledger row and transaction exactly as it was, and filters follow', async () => {
+    const s = await setup();
+    const groceries = await s.seeded('groceries');
+    const transport = await s.seeded('transport');
+    const ref = await s.spend('40', groceries.id);
+    const rows = async () =>
+      (await walletDetail(s.active, s.wallet.id)).history.map((h) => h.entry);
+    const before = await rows();
+    const record = async () => {
+      const d = await entryDetail(s.active, ref);
+      if (d.type !== 'transaction') throw new Error('type');
+      return d.transaction;
+    };
+    const stored = await record();
+    const balance = (await walletDetail(s.active, s.wallet.id)).balanceMinor;
+    await s.move('groceries', transport.id);
+    expect(await rows()).toEqual(before);
+    expect(await record()).toEqual(stored);
+    expect((await walletDetail(s.active, s.wallet.id)).balanceMinor).toBe(balance);
+    const history = await transactionHistory(
+      s.active,
+      HistoryFilterSchema.parse({ categoryIds: [transport.id] }),
+      null,
+    );
+    expect(history.rows.map((r) => r.ref.id)).toContain(ref.id);
+  });
+
+  it('a budget naming both the moved category and its new main counts each expense once', async () => {
+    const s = await setup();
+    const groceries = await s.seeded('groceries');
+    const transport = await s.seeded('transport');
+    const editor = await openBudgetEditor(s.active, null);
+    await saveBudget(s.deps, s.active, editor, {
+      ...editor.form,
+      name: 'Both',
+      amount: '500',
+      categoryIds: [groceries.id, transport.id],
+    });
+    await s.spend('40', groceries.id);
+    await s.spend('10', transport.id);
+    await s.move('groceries', transport.id);
+    const month = await budgetMonth(s.active, '2026-11');
+    expect(month.cards[0]?.spentMinor).toBe(5000);
+    expect(month.totals[0]).toMatchObject({ budgetedMinor: 50000, spentMinor: 5000 });
   });
 
   it('rejects a third level, a cycle, another kind, and moving a main with subcategories', async () => {

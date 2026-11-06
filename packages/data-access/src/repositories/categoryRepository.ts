@@ -221,6 +221,19 @@ export class CategoryRepository {
     });
   }
 
+  /** ADR-036: a move regroups reports and budgets only when something names this category. */
+  async affectsRecords(id: Uuid): Promise<boolean> {
+    return this.store.transaction(async (tx) => {
+      const used = (await readAll(tx, 'transactions', this.ctx.ownerId)).some(
+        (t) => t.categoryId === id,
+      );
+      if (used) return true;
+      return (await readAll(tx, 'budgets', this.ctx.ownerId)).some(
+        (b) => b.deletedAt === null && b.categoryIds.includes(id),
+      );
+    });
+  }
+
   /** Tombstones an unused category; one used by transactions or as a parent is archived instead. */
   async delete(id: Uuid, expectedVersion: number): Promise<void> {
     await this.store.transaction(async (tx) => {

@@ -45,6 +45,7 @@ export function fakeDeps(initial: Partial<RegistryState> = {}) {
       return Promise.resolve({
         profileId,
         movements: {} as ProfileSession['movements'],
+        links: {} as ProfileSession['links'],
         profiles: {
           get: () => Promise.resolve(db.profile),
           createWithDefaults: (input: NewProfileInput) => {
@@ -103,9 +104,12 @@ export function fakeDeps(initial: Partial<RegistryState> = {}) {
           listTransfersByOccurred: unused,
           record: unused,
           revise: unused,
+          annotate: unused,
+          revisions: unused,
           void: unused,
           recordTransfer: unused,
           reviseTransfer: unused,
+          annotateTransfer: unused,
           voidTransfer: unused,
         },
         categories: {

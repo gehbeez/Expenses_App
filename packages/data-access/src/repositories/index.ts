@@ -7,3 +7,4 @@ export * from './templateRepository.ts';
 export * from './settingsRepository.ts';
 export * from './budgetRepository.ts';
 export * from './movementRepository.ts';
+export * from './recordLinkRepository.ts';

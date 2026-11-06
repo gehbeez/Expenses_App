@@ -1,6 +1,6 @@
 # EP-036 implementation plan: metadata edits and record links
 
-Date: 2026-11-05. Status: **plan decisions approved by the product owner on 2026-11-05. Nothing here is implemented.** It starts after EP-069 in the approved sequence.
+Date: 2026-11-05. Status: **plan decisions approved by the product owner on 2026-11-05. Implemented in PR #25, merged 2026-11-06; results are in [docs/ep-036/verification.md](../ep-036/verification.md).**
 
 **Goal:** changing a category, note or priority stops posting reversals (ADR-020), and any record can be linked to another without touching money. There are no module screens.
 

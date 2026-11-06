@@ -87,10 +87,10 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 - **Components:** segmented type, currency input and preview, wallet and category pickers, date and time, priority, note, exclude toggle, fee.
 - **Navigation:** Add tab, S05 Edit or Duplicate, S12 Use. Save opens S05.
 - **Data:** the form, and the wallet's currency.
-- **Rules:** amount above 0 within the currency's decimals; category matches type; note up to 2,000 characters; different wallets for a transfer. One save, one posting.
+- **Rules:** amount above 0 within the currency's decimals; category matches type; note up to 2,000 characters; different wallets for a transfer. A save posts by what changed: a ledger field posts a reversal and a replacement; a category, note or priority posts nothing; no change does nothing and S05 opens (ADR-020).
 - **States:** field errors, version conflict with reload, loading.
 - **Web and mobile:** web uses native selects and `datetime-local`; mobile uses full lists and the native picker.
-- **Arabic and English:** yes; amounts are typed left to right. **Defects D2, D3, D4** on web.
+- **Arabic and English:** yes; amounts are typed left to right.
 
 ### S05
 
@@ -100,7 +100,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 - **Components:** facts list, amount, badges, confirmation.
 - **Navigation:** from S03, S07 and after saving S04.
 - **Data:** type, amount, wallet, category, date, priority, note, rate, status, created and updated times, and a "stored on this device" line.
-- **Rules:** delete voids through reversals and the record stays as voided. A fee changes through its transfer.
+- **Rules:** delete voids through reversals and the record stays as voided. A fee changes through its transfer. "Edited" shows after any genuine change, including a category or note.
 - **States:** loading, not found, conflict, voided.
 - **Web and mobile:** web uses an inline panel, mobile a native alert.
 - **Arabic and English:** yes.
@@ -168,7 +168,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 - **Rules:** one currency at a time; no invented zeros outside the data's coverage.
 - **States:** loading, error, no data.
 - **Web and mobile:** the same.
-- **Arabic and English:** yes. **Defects D1, D3** on web.
+- **Arabic and English:** yes.
 
 ### S11
 
@@ -181,7 +181,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 - **Rules:** two levels; names unique within kind and parent; used categories can only be archived.
 - **States:** loading, error, empty, field errors.
 - **Web and mobile:** web deletes with `window.confirm`, mobile with an alert.
-- **Arabic and English:** yes. **Defect D2** on web.
+- **Arabic and English:** yes.
 
 ### S12
 
@@ -207,7 +207,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 - **Rules:** title 1-80 characters. May point at archived items; S04 asks for a replacement.
 - **States:** loading, not found, field errors.
 - **Web and mobile:** as S04.
-- **Arabic and English:** yes. **Defects D2, D3** on web.
+- **Arabic and English:** yes.
 
 ### S19
 

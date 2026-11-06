@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { commandSchema } from './commands.ts';
-import { NoteSchema, PrioritySchema, TransactionKindSchema } from './entities/transaction.ts';
+import {
+  NoteSchema,
+  PrioritySchema,
+  TransactionKindSchema,
+  TransactionOriginSchema,
+} from './entities/transaction.ts';
 import { MovementPurposeSchema } from './entities/ledgerEntry.ts';
 import { MovementSubjectSchema } from './entities/movement.ts';
 import { occurrence } from './entities/occurrence.ts';
@@ -85,13 +90,27 @@ export const CorrectOpeningCommandSchema = commandSchema(
 
 export const RecordTransactionCommandSchema = commandSchema(
   'transaction.record',
-  z.strictObject(transactionFields),
+  z.strictObject({ ...transactionFields, origin: TransactionOriginSchema.optional() }),
 );
 
 /** Full replacement of a transaction; may move it to another wallet. */
 export const ReviseTransactionCommandSchema = commandSchema(
   'transaction.revise',
   z.strictObject(transactionFields),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+/**
+ * Changes a transaction's category or metadata (ADR-020). Updates the record and its version, and
+ * never posts a ledger entry. Sends the full values of the three fields.
+ */
+export const AnnotateTransactionCommandSchema = commandSchema(
+  'transaction.annotate',
+  z.strictObject({
+    transactionId: UuidSchema,
+    categoryId: UuidSchema.nullable(),
+    note: NoteSchema,
+    priority: PrioritySchema.nullable(),
+  }),
 ).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
 
 export const VoidTransactionCommandSchema = commandSchema(
@@ -107,6 +126,12 @@ export const RecordTransferCommandSchema = commandSchema(
 export const ReviseTransferCommandSchema = commandSchema(
   'transfer.revise',
   z.strictObject(transferFields),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+/** Changes a transfer's note (ADR-020). Never posts a ledger entry. */
+export const AnnotateTransferCommandSchema = commandSchema(
+  'transfer.annotate',
+  z.strictObject({ transferId: UuidSchema, note: NoteSchema }),
 ).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
 
 export const VoidTransferCommandSchema = commandSchema(
@@ -136,9 +161,11 @@ export const LedgerCommandSchema = z.discriminatedUnion('type', [
   CorrectOpeningCommandSchema,
   RecordTransactionCommandSchema,
   ReviseTransactionCommandSchema,
+  AnnotateTransactionCommandSchema,
   VoidTransactionCommandSchema,
   RecordTransferCommandSchema,
   ReviseTransferCommandSchema,
+  AnnotateTransferCommandSchema,
   VoidTransferCommandSchema,
   RecordMovementCommandSchema,
   ReviseMovementCommandSchema,
@@ -150,9 +177,11 @@ export type AdjustBalanceCommand = z.infer<typeof AdjustBalanceCommandSchema>;
 export type CorrectOpeningCommand = z.infer<typeof CorrectOpeningCommandSchema>;
 export type RecordTransactionCommand = z.infer<typeof RecordTransactionCommandSchema>;
 export type ReviseTransactionCommand = z.infer<typeof ReviseTransactionCommandSchema>;
+export type AnnotateTransactionCommand = z.infer<typeof AnnotateTransactionCommandSchema>;
 export type VoidTransactionCommand = z.infer<typeof VoidTransactionCommandSchema>;
 export type RecordTransferCommand = z.infer<typeof RecordTransferCommandSchema>;
 export type ReviseTransferCommand = z.infer<typeof ReviseTransferCommandSchema>;
+export type AnnotateTransferCommand = z.infer<typeof AnnotateTransferCommandSchema>;
 export type VoidTransferCommand = z.infer<typeof VoidTransferCommandSchema>;
 export type RecordMovementCommand = z.infer<typeof RecordMovementCommandSchema>;
 export type ReviseMovementCommand = z.infer<typeof ReviseMovementCommandSchema>;
@@ -161,3 +190,5 @@ export type LedgerCommand = z.infer<typeof LedgerCommandSchema>;
 export type TransactionInput = RecordTransactionCommand['payload'];
 export type TransferInput = RecordTransferCommand['payload'];
 export type MovementInput = RecordMovementCommand['payload'];
+export type TransactionAnnotation = AnnotateTransactionCommand['payload'];
+export type TransferAnnotation = AnnotateTransferCommand['payload'];

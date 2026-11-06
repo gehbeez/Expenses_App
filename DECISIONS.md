@@ -175,6 +175,15 @@ The owner asked for a Design System and UI/UX module and four documents (docs/de
 - **Project Progress Dashboard** added to the report, from repository evidence and with no estimated percentages.
 - **Approved sequence, replacing earlier orders:** EP-035; EP-069; EP-036; EP-063; EP-064; EP-037; EP-018 and EP-032; EP-049 to EP-052; remaining R1 and cloud sync, by validated dependencies; R2. Reassess when dependencies or critical defects require it.
 
+## EP-036 implementation notes (2026-11-06)
+Choices made within the approved plan; the owner reviews them with the PR.
+- A mixed edit also adds a `record_revisions` row with its earlier category and metadata values, because "each genuine change adds one row" (OD-40) would otherwise lose them. A ledger-only edit adds none.
+- S04 keeps the stored time when the date field is untouched. The form holds minutes only, so without this every save of a record dated to the second would look like a ledger change.
+- Repeating a save finds its change already there and commits nothing, or replays its idempotency key. A stale form whose values equal the current record is treated as nothing to save, not a conflict.
+- `transaction.annotate` checks a new category in the repository (exists, active, same kind). A record's existing category is not rechecked, so a note can change after its category is archived.
+- `origin` is on transactions only, as ADR-020 says. Transfers and their fees have none.
+- **Open question for the owner:** S04 still rejects a note edit on a record in an archived wallet, as it did before, even though an annotate posts nothing. Allowing it is a small later change.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

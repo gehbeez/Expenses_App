@@ -4,6 +4,7 @@ import type {
   LedgerEntry,
   MinorAmount,
   Movement,
+  RecordRevision,
   Transaction,
   Transfer,
   Uuid,
@@ -43,6 +44,8 @@ export interface LedgerSuccess {
   readonly transactions: readonly Transaction[];
   readonly transfers: readonly Transfer[];
   readonly movements: readonly Movement[];
+  /** Category and metadata changes (OD-40). Never affect money. */
+  readonly revisions: readonly RecordRevision[];
   readonly warnings: readonly NegativeBalanceWarning[];
 }
 

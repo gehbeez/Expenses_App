@@ -5,7 +5,11 @@
 import type { Transaction } from '@expense-planner/contracts';
 import { walletBalance } from '@expense-planner/domain';
 import { LedgerStore } from '../ledgerStore.ts';
-import { TransactionRepository, WalletRepository } from '../repositories/index.ts';
+import {
+  RecordLinkRepository,
+  TransactionRepository,
+  WalletRepository,
+} from '../repositories/index.ts';
 import type { RepositoryContext } from '../repositories/index.ts';
 import { StoreError, type LocalStore, type TableName } from '../store.ts';
 import type { ConformanceResult, OpenStore } from './conformance.ts';
@@ -53,6 +57,7 @@ function repos(store: LocalStore, start: number) {
     ledger,
     wallets: new WalletRepository(store, ledger, ctx),
     transactions: new TransactionRepository(store, ledger, ctx),
+    links: new RecordLinkRepository(store, ctx),
   };
 }
 
@@ -274,6 +279,72 @@ const CASES: [string, Case][] = [
       await failsWith(() => transactions.void(recorded.id, 0, key), 'UPGRADE_REQUIRED');
       const { balance, entries } = await balanceAndEntries(store, wallet.id);
       check(balance === 7500 && entries === 2, `posted ${String(entries)} entries`);
+      await store.close();
+    },
+  ],
+  [
+    'FC-13: annotate keeps unknown fields, and a newer record stays read-only (ADR-020)',
+    async (open, db, raw) => {
+      const { wallet, recorded } = await walletAndExpense(open, db, 0x8000);
+      await raw.replaceRecord(db, 'transactions', { ...recorded, ...FUTURE_FIELD });
+      let store = await open(db);
+      const { transactions } = repos(store, 0x8100);
+      const annotation = {
+        transactionId: recorded.id,
+        categoryId: recorded.categoryId,
+        note: 'changed',
+        priority: recorded.priority,
+      };
+      const saved = await transactions.annotate(annotation, 0, uuid(0x8200));
+      check(saved.note === 'changed', 'the note changed');
+      check('addedByNewerApp' in saved, 'annotate dropped a field from a newer app');
+      await store.close();
+
+      await raw.replaceRecord(db, 'transactions', { ...saved, schemaVersion: 99 });
+      store = await open(db);
+      const later = repos(store, 0x8300);
+      await failsWith(
+        () => later.transactions.annotate({ ...annotation, note: 'x' }, 1, uuid(0x8201)),
+        'UPGRADE_REQUIRED',
+      );
+      check((await later.transactions.get(recorded.id))?.note === 'changed', 'read-only record');
+      const { balance } = await balanceAndEntries(store, wallet.id);
+      check(balance === 7500, 'the balance moved');
+      await store.close();
+    },
+  ],
+  [
+    'FC-14: a stored link of an unknown type is kept and read-only (ADR-018, ADR-020)',
+    async (open, db, raw) => {
+      let store = await open(db);
+      const { links } = repos(store, 0x8400);
+      const input = {
+        sourceType: 'transaction',
+        sourceId: uuid(0x8500),
+        linkType: 'forEvent',
+        targetType: 'event',
+        targetId: uuid(0x8501),
+        shareBp: null,
+        shareMinor: null,
+      };
+      const known = await links.link(input);
+      await store.close();
+
+      const newer = {
+        ...known,
+        linkType: 'fromTheFuture',
+        targetType: 'moonBase',
+        ...FUTURE_FIELD,
+      };
+      await raw.replaceRecord(db, 'record_links', newer);
+      store = await open(db);
+      const later = repos(store, 0x8600);
+      const listed = await later.links.listBySource(input.sourceId);
+      check(listed.length === 1 && listed[0]?.linkType === 'fromTheFuture', 'it is still listed');
+      check('addedByNewerApp' in (listed[0] as object), 'its unknown field is kept');
+      await failsWith(() => later.links.unlink(known.id), 'UPGRADE_REQUIRED');
+      const after = await later.links.listBySource(input.sourceId);
+      check(after[0]?.deletedAt === null && after[0]?.version === 0, 'it was not changed');
       await store.close();
     },
   ],

@@ -1,12 +1,15 @@
 import type {
   LedgerCommand,
+  RecordRevision,
   Transaction,
+  TransactionAnnotation,
   TransactionInput,
   Transfer,
+  TransferAnnotation,
   TransferInput,
   Uuid,
 } from '@expense-planner/contracts';
-import type { LedgerSuccess } from '@expense-planner/domain';
+import { isCategoryArchived, type LedgerSuccess } from '@expense-planner/domain';
 import { commitOnce, type LedgerStore } from '../ledgerStore.ts';
 import { StoreError, readAll, type LocalStore, type OccurredRange, type Page } from '../store.ts';
 import type { RepositoryContext } from './context.ts';
@@ -19,8 +22,9 @@ export interface TransferWithFee {
 
 /**
  * Transactions and transfers (S04, S05). Every write is a ledger command: record, revise
- * (reversal and replacement in one commit) or void (ADR-002). Each call takes the
- * idempotency key of the user's action, so a retry posts nothing more (EP-009, EP-010).
+ * (reversal and replacement in one commit), annotate (no ledger entries, ADR-020) or void
+ * (ADR-002). Each call takes the idempotency key of the user's action, so a retry posts nothing
+ * more (EP-009, EP-010).
  */
 export class TransactionRepository {
   constructor(
@@ -82,6 +86,21 @@ export class TransactionRepository {
     return this.required(input.transactionId);
   }
 
+  /** Changes category, note or priority. Posts nothing; no change does nothing (ADR-020). */
+  async annotate(
+    input: TransactionAnnotation,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Transaction> {
+    await this.checkNewCategory(input);
+    await this.commit(
+      { type: 'transaction.annotate', payload: input },
+      idempotencyKey,
+      expectedVersion,
+    );
+    return this.required(input.transactionId);
+  }
+
   async void(id: Uuid, expectedVersion: number, idempotencyKey: Uuid): Promise<Transaction> {
     await this.commit(
       { type: 'transaction.void', payload: { transactionId: id } },
@@ -106,6 +125,27 @@ export class TransactionRepository {
     return this.requiredTransfer(input.transferId);
   }
 
+  /** Changes a transfer's note. Posts nothing; no change does nothing (ADR-020). */
+  async annotateTransfer(
+    input: TransferAnnotation,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<TransferWithFee> {
+    await this.commit(
+      { type: 'transfer.annotate', payload: input },
+      idempotencyKey,
+      expectedVersion,
+    );
+    return this.requiredTransfer(input.transferId);
+  }
+
+  /** A record's category and metadata changes, oldest first (OD-40). */
+  revisions(recordId: Uuid): Promise<RecordRevision[]> {
+    return this.store.transaction((tx) =>
+      tx.listRevisions({ ownerId: this.ctx.ownerId, recordId }),
+    );
+  }
+
   async voidTransfer(
     id: Uuid,
     expectedVersion: number,
@@ -117,6 +157,26 @@ export class TransactionRepository {
       expectedVersion,
     );
     return this.requiredTransfer(id);
+  }
+
+  /**
+   * A new category must exist, be active and match the kind. The category the record already has
+   * is not checked again, so a note can still change on a record whose category was archived.
+   */
+  private async checkNewCategory(input: TransactionAnnotation): Promise<void> {
+    await this.store.transaction(async (tx) => {
+      const existing = await tx.get('transactions', input.transactionId);
+      if (!existing || existing.categoryId === input.categoryId) return;
+      const categories = await readAll(tx, 'categories', this.ctx.ownerId);
+      const category = categories.find((c) => c.id === input.categoryId);
+      if (
+        !category ||
+        category.kind !== existing.kind ||
+        isCategoryArchived(category.id, new Map(categories.map((c) => [c.id, c])))
+      ) {
+        throw new StoreError('VALIDATION_ERROR', `category ${String(input.categoryId)} not usable`);
+      }
+    });
   }
 
   private async commit(

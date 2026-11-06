@@ -1,0 +1,40 @@
+# EP-036 upgrade check: after OFFLINE-CHAOS-1 on the main build (migration 7), the EP-036 build
+# (migration 8) is installed over it. Old reversal rows stay; a note edit adds no new ones.
+appId: dev.expenseplanner.app
+---
+- setAirplaneMode: enabled
+- launchApp
+- assertNotVisible: 'Continue offline'
+- tapOn: 'Wallets'
+- assertVisible: '.*890\.00.*'
+- tapOn: 'Cash'
+- assertVisible: '.*890\.00.*'
+- scrollUntilVisible:
+    element:
+      text: 'Reversal'
+- assertVisible: 'Reversal'
+- scrollUntilVisible:
+    element:
+      text: '.*-SAR.30\.00.*'
+- tapOn: '.*-SAR.30\.00.*'
+- tapOn: 'Edit'
+- scrollUntilVisible:
+    element:
+      id: 'tx-note'
+- tapOn:
+    id: 'tx-note'
+- inputText: 'after upgrade'
+# The note is multiline: Enter adds a line and the keyboard stays open.
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'Edited'
+- assertVisible: '.*after upgrade.*'
+- stopApp
+- launchApp
+- tapOn: 'Wallets'
+- assertVisible: '.*890\.00.*'
+- setAirplaneMode: disabled

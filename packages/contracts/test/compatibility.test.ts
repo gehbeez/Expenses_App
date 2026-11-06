@@ -9,6 +9,8 @@ import {
   LedgerEntrySchema,
   MovementSchema,
   ProfileSchema,
+  RecordLinkSchema,
+  RecordRevisionSchema,
   StoredLedgerEntrySchema,
   TemplateSchema,
   TransactionSchema,
@@ -52,9 +54,12 @@ const current: Shapes = {
   templates: shapeOf(TemplateSchema, KNOWN_SCHEMA_VERSIONS.templates),
   budgets: shapeOf(BudgetSchema, KNOWN_SCHEMA_VERSIONS.budgets),
   movements: shapeOf(MovementSchema, KNOWN_SCHEMA_VERSIONS.movements),
+  record_links: shapeOf(RecordLinkSchema, KNOWN_SCHEMA_VERSIONS.record_links),
   // Old entries cannot be rewritten, so a raised version applies only to new entries. Version 2
   // adds the movement types (EP-035).
   ledgerEntries: shapeOf(LedgerEntrySchema, 2),
+  // Append-only like ledger entries, so an app never changes a stored one.
+  recordRevisions: shapeOf(RecordRevisionSchema, 1),
 };
 
 /** Changes ADR-018 forbids between two versions of the stored shapes. */
@@ -97,7 +102,8 @@ describe('FC-11: stored schema guard (ADR-018)', () => {
   });
 
   it('covers every stored table', () => {
-    expect(Object.keys(current).filter((t) => t !== 'ledgerEntries')).toEqual(
+    const appendOnly = ['ledgerEntries', 'recordRevisions'];
+    expect(Object.keys(current).filter((t) => !appendOnly.includes(t))).toEqual(
       Object.keys(KNOWN_SCHEMA_VERSIONS),
     );
   });

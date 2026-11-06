@@ -1,10 +1,14 @@
 // Ledger posting engine (EP-006): applies one ledger command to a LedgerState and
 // returns the new state. Pure and deterministic given the injected IdGenerator: all
 // timestamps come from the command. Rules: ADR-001 (money), ADR-002 (opening, flags,
-// reversals), ADR-003 (transfers and fees), ADR-007 (idempotency, versions), ADR-019 (movements).
+// reversals), ADR-003 (transfers and fees), ADR-007 (idempotency, versions), ADR-019 (movements),
+// ADR-020 (category and metadata changes post nothing).
 import type {
   AdjustBalanceCommand,
   AdjustmentKind,
+  AnnotateTransactionCommand,
+  AnnotateTransferCommand,
+  EarlierValues,
   CorrectOpeningCommand,
   LedgerCommand,
   LedgerEntry,
@@ -16,6 +20,7 @@ import type {
   MovementPurpose,
   PostOpeningCommand,
   RecordMovementCommand,
+  RecordRevision,
   RecordTransactionCommand,
   RecordTransferCommand,
   ReviseMovementCommand,
@@ -35,6 +40,7 @@ import { DomainError } from '../errors.ts';
 import { checkedSubtract } from '../money.ts';
 import type { IdGenerator } from '../ports.ts';
 import { activeEntries, openingBalance, walletBalance } from './balance.ts';
+import { earlierTransactionValues, earlierTransferValues } from './fieldClass.ts';
 import { fingerprint } from './fingerprint.ts';
 import type { ApplyResult, LedgerState, LedgerSuccess, NegativeBalanceWarning } from './state.ts';
 
@@ -61,6 +67,7 @@ interface Draft {
   transactions: Transaction[];
   transfers: Transfer[];
   movements: Movement[];
+  revisions: RecordRevision[];
   wallets: Set<Uuid>;
 }
 
@@ -85,6 +92,7 @@ class Posting {
     transactions: [],
     transfers: [],
     movements: [],
+    revisions: [],
     wallets: new Set(),
   };
 
@@ -161,6 +169,8 @@ class Posting {
     if (input.priority !== null && input.kind !== 'expense') {
       throw new DomainError('VALIDATION_ERROR', 'only expenses have a priority (FR-003)');
     }
+    // Set once at creation, then kept through every change (ADR-020).
+    const origin = previous ? previous.origin : input.origin;
     return {
       id: input.transactionId,
       ownerId: wallet.ownerId,
@@ -184,6 +194,7 @@ class Posting {
       inReports: input.inReports,
       status: 'posted',
       transferId,
+      ...(origin === undefined ? {} : { origin }),
     };
   }
 
@@ -211,6 +222,26 @@ class Posting {
       updatedAt: this.command.issuedAt,
       deviceId: this.command.deviceId,
     };
+  }
+
+  /** Records a category or metadata change. Nothing is added when nothing changed (OD-40). */
+  revision(
+    recordType: RecordRevision['recordType'],
+    record: Pick<Transaction, 'id' | 'ownerId' | 'version'>,
+    earlier: EarlierValues,
+  ): void {
+    if (Object.keys(earlier).length === 0) return;
+    this.draft.revisions.push({
+      id: this.ids.newId(),
+      ownerId: record.ownerId,
+      createdAt: this.command.issuedAt,
+      schemaVersion: SCHEMA_VERSION,
+      deviceId: this.command.deviceId,
+      recordType,
+      recordId: record.id,
+      version: record.version,
+      earlier,
+    });
   }
 
   /** Builds and posts a movement: one entry that is never income or expense (ADR-019). */
@@ -433,7 +464,31 @@ function reviseTransaction(p: Posting, state: LedgerState, c: ReviseTransactionC
   p.checkVersion(existing.version);
   const wallet = p.activeWallet(c.payload.walletId);
   p.reverse(existing.id);
-  p.postTransaction(p.transactionRecord(c.payload, wallet, existing, null), wallet);
+  const replacement = p.transactionRecord(c.payload, wallet, existing, null);
+  p.postTransaction(replacement, wallet);
+  p.revision('transaction', replacement, earlierTransactionValues(existing, c.payload));
+}
+
+/** ADR-020: updates the record and its version, and posts nothing. No change does nothing. */
+function annotateTransaction(p: Posting, state: LedgerState, c: AnnotateTransactionCommand): void {
+  const existing = existingTransaction(state, c.payload.transactionId);
+  p.checkVersion(existing.version);
+  if (c.payload.priority !== null && existing.kind !== 'expense') {
+    throw new DomainError('VALIDATION_ERROR', 'only expenses have a priority (FR-003)');
+  }
+  const earlier = earlierTransactionValues(existing, c.payload);
+  if (Object.keys(earlier).length === 0) return;
+  const updated: Transaction = {
+    ...existing,
+    categoryId: c.payload.categoryId,
+    note: c.payload.note,
+    priority: c.payload.priority,
+    version: existing.version + 1,
+    updatedAt: c.issuedAt,
+    deviceId: c.deviceId,
+  };
+  p.draft.transactions.push(updated);
+  p.revision('transaction', updated, earlier);
 }
 
 function voidTransaction(p: Posting, state: LedgerState, c: VoidTransactionCommand): void {
@@ -463,7 +518,26 @@ function reviseTransfer(p: Posting, state: LedgerState, c: ReviseTransferCommand
   const existing = existingTransfer(state, c.payload.transferId);
   p.checkVersion(existing.version);
   p.reverse(existing.id);
-  p.settleFee(p.postTransfer(c.payload, existing), c.payload);
+  const replacement = p.postTransfer(c.payload, existing);
+  p.settleFee(replacement, c.payload);
+  p.revision('transfer', replacement, earlierTransferValues(existing, c.payload));
+}
+
+/** ADR-020: updates the note and the version, and posts nothing. No change does nothing. */
+function annotateTransfer(p: Posting, state: LedgerState, c: AnnotateTransferCommand): void {
+  const existing = existingTransfer(state, c.payload.transferId);
+  p.checkVersion(existing.version);
+  const earlier = earlierTransferValues(existing, c.payload);
+  if (Object.keys(earlier).length === 0) return;
+  const updated: Transfer = {
+    ...existing,
+    note: c.payload.note,
+    version: existing.version + 1,
+    updatedAt: c.issuedAt,
+    deviceId: c.deviceId,
+  };
+  p.draft.transfers.push(updated);
+  p.revision('transfer', updated, earlier);
 }
 
 function voidTransfer(p: Posting, state: LedgerState, c: VoidTransferCommand): void {
@@ -516,12 +590,16 @@ function run(p: Posting, state: LedgerState, command: LedgerCommand): void {
       return recordTransaction(p, state, command);
     case 'transaction.revise':
       return reviseTransaction(p, state, command);
+    case 'transaction.annotate':
+      return annotateTransaction(p, state, command);
     case 'transaction.void':
       return voidTransaction(p, state, command);
     case 'transfer.record':
       return recordTransfer(p, state, command);
     case 'transfer.revise':
       return reviseTransfer(p, state, command);
+    case 'transfer.annotate':
+      return annotateTransfer(p, state, command);
     case 'transfer.void':
       return voidTransfer(p, state, command);
     case 'movement.record':
@@ -587,6 +665,7 @@ export function applyLedgerCommand(
     transactions: draft.transactions,
     transfers: draft.transfers,
     movements: draft.movements,
+    revisions: draft.revisions,
     warnings,
   };
   const transactions = new Map(state.transactions);

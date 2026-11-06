@@ -69,7 +69,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-06:** `main` includes PR #25, EP-036, metadata edits and record links. EP-063 is next, after its plan.
+**Where the code is, as of 2026-11-06:** `main` includes PR #25, EP-036, metadata edits and record links. EP-075 and EP-076 are next, then EP-063, each after its plan.
 
 ## How to Read This Catalog
 
@@ -391,8 +391,7 @@ Releases follow the repository's approved releases. The status bars count the fe
 
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
 - **Done recently:** capital movements (EP-035), UI defect fixes (EP-069), metadata and record links (EP-036)
-- **Next:** refunds (EP-063), credit wallet display (EP-064), performance baseline (EP-037)
-- **Small S04 fixes, order not yet set:** Android keyboard (EP-075), metadata edits in archived wallets (EP-076)
+- **Next:** small S04 fixes (EP-075, EP-076), refunds (EP-063), credit wallet display (EP-064), performance baseline (EP-037)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051; EP-053 if confirmed
 - **Design system, R1 parts only:** EP-070, EP-071, EP-072
@@ -438,12 +437,13 @@ Approved by the owner on 2026-11-05. Each step needs its own approved plan, and 
 1. EP-035, capital movements.
 2. EP-069, existing UI defects ([plan](../architecture/ep-069-plan.md)).
 3. EP-036, metadata editing and record links ([plan](../architecture/ep-036-plan.md)).
-4. EP-063, refunds, after its plan.
-5. EP-064, credit wallet display.
-6. EP-037, performance and benchmarks.
-7. EP-018 and EP-032, recurring transactions.
-8. EP-049 to EP-052, the dashboard foundation, with the R1 part of EP-070 before EP-050. The R1 parts of EP-071 and EP-072 run alongside.
-9. Remaining R1: EP-030, EP-024, EP-027, EP-028, EP-031, then cloud sync (EP-019 to EP-022), EP-023, EP-025 and EP-026. Testing on iOS needs a Mac before EP-025 can finish.
+4. EP-075 and EP-076, small S04 fixes, added by the owner on 2026-11-06.
+5. EP-063, refunds, after its plan.
+6. EP-064, credit wallet display.
+7. EP-037, performance and benchmarks.
+8. EP-018 and EP-032, recurring transactions.
+9. EP-049 to EP-052, the dashboard foundation, with the R1 part of EP-070 before EP-050. The R1 parts of EP-071 and EP-072 run alongside.
+10. Remaining R1: EP-030, EP-024, EP-027, EP-028, EP-031, then cloud sync (EP-019 to EP-022), EP-023, EP-025 and EP-026. Testing on iOS needs a Mac before EP-025 can finish.
 10. R2 modules and design enhancements.
 
 No sync item depends on a design item: EP-019 to EP-022 can proceed if design work runs late.
@@ -4795,7 +4795,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
-| 1.1 | 2026-11-06 | PR #26 | Owner decision: a metadata edit on a record in an archived wallet is allowed (F-01.14, EP-076). EP-075 added for the Android S04 keyboard defect (F-19.05). Nothing newly built |
+| 1.1 | 2026-11-06 | PR #26 | Owner decision: a metadata edit on a record in an archived wallet is allowed (F-01.14, EP-076). EP-075 added for the Android S04 keyboard defect (F-19.05). Both come before EP-063. Nothing newly built |
 | 1.0 | 2026-11-06 | PR #25 | Status update, with no requirement change: F-01.14 metadata edits and record links Implemented, EP-036 Done, migration 8 on `main` |
 | 1.0 | 2026-11-05 | PR #24 | Status update, with no requirement change: F-19.09 Implemented, EP-069 Done; D7 and the error page recorded |
 | 1.0 | 2026-11-05 | PR #23 | Status update, with no requirement change: F-01.15 capital movements Implemented, EP-035 Done, migration 7 on `main` |

@@ -188,7 +188,7 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - EP-036 merged knowing that 2 of 3 full web E2E runs each had one Firefox failure, in different tests, with the cause not established (docs/ep-036/verification.md). If they recur, run the full suite on `main` to compare.
 - A category, note or priority edit is allowed on a record in an archived wallet, because it posts nothing. A ledger field change there stays rejected. Built in EP-076.
 - The Android S04 keyboard defect gets its own R1 item, EP-075. It predates EP-036.
-- Neither item changes the approved sequence yet.
+- Order: EP-075 and EP-076 come before EP-063, in separate PRs, each with an approved plan. The rest of the approved sequence is unchanged.
 
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.

@@ -156,6 +156,11 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 - [ ] **EP-073** (P2, R2) One icon set for navigation, actions and built-in categories (needs dependency approval). Dependencies: EP-070. **Done when:** Icons have labels or spoken names, pass contrast and mirror correctly on all platforms.
 - [ ] **EP-074** (P2, R2) Design system completion: migrating every screen to shared components, `CurrencyInput`, `WalletCard`, `TransactionRow`, `CategoryPicker`, mobile picker sheet, table, bottom sheet, success feedback, several errors at once, mobile tablet layouts. Items may be taken earlier where they cost little. Dependencies: EP-070. **Done when:** Existing screen tests pass unchanged, and no screen duplicates a shared component.
 
+## Added after EP-036 (2026-11-06)
+
+- [ ] **EP-075** (P1, R1) S04 on Android: with the keyboard open, the field being typed in stays visible and Save can be reached; no redesign and no ledger or schema change. Dependencies: EP-010. **Done when:** With the keyboard open on a phone-sized emulator, the note field stays visible while typing and Save can be reached without closing the keyboard, in English and Arabic; existing Maestro flows pass.
+- [ ] **EP-076** (P1, R1) S04 allows a category, note or priority edit on a record in an archived wallet; a ledger field change there stays rejected (ADR-020). Dependencies: EP-036. **Done when:** On web and Android such an edit saves, shows Edited and adds no ledger entries; a ledger field change on the same record is still rejected, with a clear message.
+
 ## First agent prompt
 
 > Read AGENTS.md, docs/adr/, DECISIONS.md and the master blueprint. Implement EP-001 only, then EP-003a, reporting commands run and actual results.

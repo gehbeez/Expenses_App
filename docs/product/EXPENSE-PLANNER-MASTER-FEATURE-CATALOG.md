@@ -10,7 +10,7 @@
 |---|---|
 | Catalog version | 1.3 |
 | Last updated | 2026-11-06 |
-| Source Git commit | `59c9174` on `main` |
+| Source Git commit | `33b7a76` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
 | Implemented | 37 |
@@ -4819,7 +4819,7 @@ Generated from the repository each time the catalog is built.
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 13 | refund.ts |
-| Test files | 102 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/test/screenKeyboard.test.tsx, packages/application/test/categoryReorganize.test.ts, packages/application/test/refunds.test.ts, packages/domain/test/refunds.test.ts |
+| Test files | 106 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/web/test/refunds.spec.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/refunds.test.ts, packages/domain/test/refunds.test.ts |
 
 ### Backlog items to features
 
@@ -5035,6 +5035,8 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/layout-long-amounts.yaml` | F-19.09 |
 | `apps/mobile/e2e/onboarding-arabic.yaml` | F-16.20 |
 | `apps/mobile/e2e/onboarding-offline.yaml` | F-16.03 |
+| `apps/mobile/e2e/refunds-ar.yaml` | **None** |
+| `apps/mobile/e2e/refunds.yaml` | **None** |
 | `apps/mobile/e2e/s04-arabic.yaml` | **None** |
 | `apps/mobile/e2e/s04-keyboard.yaml` | **None** |
 | `apps/mobile/e2e/statistics.yaml` | F-15.02 |
@@ -5055,6 +5057,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/test/history.test.tsx` | F-01.12 |
 | `apps/mobile/test/languageSwitch.test.tsx` | F-17.03 |
 | `apps/mobile/test/onboarding.test.tsx` | F-17.01 |
+| `apps/mobile/test/refunds.test.tsx` | **None** |
 | `apps/mobile/test/screenKeyboard.test.tsx` | **None** |
 | `apps/mobile/test/screens.test.tsx` | F-17.08 |
 | `apps/mobile/test/statistics.test.tsx` | F-15.02 |
@@ -5067,6 +5070,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/history.spec.ts` | F-01.12, F-17.09 |
 | `apps/web/test/layout.spec.ts` | F-19.09 |
 | `apps/web/test/onboarding.spec.ts` | F-16.03, F-17.01 |
+| `apps/web/test/refunds.spec.ts` | **None** |
 | `apps/web/test/shell.spec.ts` | F-17.08, F-17.11, F-19.02 |
 | `apps/web/test/statistics.spec.ts` | F-15.02 |
 | `apps/web/test/templates.spec.ts` | F-03.02, F-03.03, F-17.10 |

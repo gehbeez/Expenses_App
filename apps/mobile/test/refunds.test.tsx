@@ -56,7 +56,7 @@ const wallet: Wallet = {
   icon: null,
   sortOrder: 0,
   archivedAt: null,
-} as Wallet;
+};
 const refund: Refund = {
   ...meta,
   id: 'r1',
@@ -76,7 +76,7 @@ const refund: Refund = {
   occurredAt: '2026-11-04T09:00:00.000Z',
   occurredTz: 'Asia/Riyadh',
   occurredLocalDate: '2026-11-04',
-} as Refund;
+};
 const editor: application.RefundEditor = {
   mode: 'create',
   refundId: 'r1',
@@ -102,7 +102,7 @@ const editor: application.RefundEditor = {
       occurredAt: '2026-11-04T09:00:00.000Z',
       occurredTz: 'Asia/Riyadh',
       occurredLocalDate: '2026-11-04',
-    } as application.TransactionDetail['transaction'],
+    },
     categoryName: 'Groceries',
     refundableMinor: 7000,
   },
@@ -154,7 +154,9 @@ describe('refund form (EP-063)', () => {
     await fireEvent.press(screen.getByTestId('refund-save'));
     await waitFor(() => expect(mockReplace).toHaveBeenCalled());
     expect(mocked.saveRefund.mock.calls[0]?.[3].amount).toBe('30');
-    expect(mockReplace.mock.calls[0]?.[0]).toMatchObject({ params: { type: 'refund', id: 'r1' } });
+    expect((mockReplace.mock.calls as unknown[][])[0]?.[0]).toMatchObject({
+      params: { type: 'refund', id: 'r1' },
+    });
   });
 
   it('shows an over-cap rejection in Arabic and stays on the form', async () => {
@@ -198,7 +200,7 @@ describe('refund detail (EP-063)', () => {
     expect(await screen.findByTestId('refund-unlinked')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('refund-link'));
     expect(await screen.findByTestId('refund-link-warning')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('refund-link-confirm'));
+    await fireEvent.press(await screen.findByTestId('refund-link-confirm'));
     await waitFor(() => expect(mocked.linkRefundTo).toHaveBeenCalled());
     expect(mocked.linkRefundTo.mock.calls[0]?.[3]).toBeNull();
   });

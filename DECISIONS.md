@@ -237,8 +237,19 @@ Choices made within that approval; the owner reviews them with the PR.
 - Refund dates compare by local date, so a refund on the original's day is allowed.
 - A revise keeps the link as it is; only `refund.link` changes it. Nothing unlinks a refund.
 - A rate within one currency is rejected.
-- `refund.link` adds no `record_revisions` row, as that table covers transactions and transfers. The refund's version rises, but its earlier category is not kept. Adding it needs a shape change, so it is left for the owner to decide.
+- `refund.link` adds no `record_revisions` row, as that table covers transactions and transfers. The refund's version rises, but its earlier category is not kept. The owner confirmed this on 2026-11-06: the earlier category cannot be recovered after linking, and no shape change is made for it.
 - A linked refund whose original is not available locally cannot count under a category. It can only happen with sync, and EP-049's incomplete-report warning covers it.
+## S11 compact tree and EP-063 (product owner, 2026-11-06)
+- EP-083 approved: S11 becomes a compact tree on web and Android, in its own PR. This changes EP-080's groups open by default: groups start closed, with the count on each row.
+- Icons: an outline folder on main categories and `↳` on subcategories, or the user's chosen icon. No icon dependency (EP-073) and no change to stored data.
+- A category with no subcategories shows `(0)` and no chevron. Rows stay at 44 dp or more, and the seed data does not change.
+- The row menu holds Add subcategory, Edit, Move up, Move down, Move to, Archive or Restore, and Delete, by the existing rules. Move to opens the existing editor, with its ADR-036 confirmation.
+- EP-063 plan approved: two PRs in turn, financial core and then screens. A refund is entered from a Refund choice on S04 or from S05, as a variant of S04. It defaults to the original's wallet, and any active wallet is allowed; a revise cannot change the wallet's currency. An expense cannot be dated after its earliest active refund. S02, S08 and S10 show Gross and Refunds lines only when refunds exist. S10 shows a negative category's amount but leaves it out of share bars. Only generated catalog counts are refreshed.
+
+Choices made within that approval; the owner reviews them with the PR.
+- The Android row menu is a native modal sheet; web uses a small panel at the row's inline end that closes on an outside click or Escape.
+- Each action closes the menu, on Android as already on web.
+- On Android the count sits just before the menu, not beside the name: a row name sized to its text lost its last word in Arabic ("السكن والإيجار"), on this emulator. Web keeps it beside the name.
 
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.

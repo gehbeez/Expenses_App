@@ -15,7 +15,9 @@ appId: dev.expenseplanner.app
 - tapOn: 'الفئات'
 - scrollUntilVisible:
     element:
-      id: 'category-add-sub-المواصلات'
+      id: 'category-actions-المواصلات'
+- tapOn:
+    id: 'category-actions-المواصلات'
 - tapOn:
     id: 'category-add-sub-المواصلات'
 - tapOn:

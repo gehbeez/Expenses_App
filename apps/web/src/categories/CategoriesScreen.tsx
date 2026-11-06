@@ -21,10 +21,11 @@ import {
   CATEGORY_COLORS,
   CATEGORY_ICONS,
   categoryIconOf,
+  categoryTreeMarks,
   type MessageKey,
 } from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 
@@ -44,7 +45,8 @@ const problemOf = (error: unknown): CategoryProblem | 'generic' =>
   error instanceof CategoryError ? error.problem : 'generic';
 
 type Editing =
-  { mode: 'create'; parentId: string | null } | { mode: 'edit'; category: Category; name: string };
+  | { mode: 'create'; parentId: string | null }
+  | { mode: 'edit'; category: Category; name: string; moving?: boolean };
 
 /**
  * S11 category management (EP-015, ADR-017): main categories as expandable groups with their
@@ -57,7 +59,8 @@ export function CategoriesScreen() {
   const queryClient = useQueryClient();
   const [kind, setKind] = useState<CategoryKind>('expense');
   const [query, setQuery] = useState('');
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  // Groups start closed (EP-083); search opens every match.
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [editing, setEditing] = useState<Editing | null>(null);
   const [problem, setProblem] = useState<CategoryProblem | 'generic' | null>(null);
   const [busy, setBusy] = useState(false);
@@ -78,11 +81,35 @@ export function CategoriesScreen() {
   const groups = overview.data ? searchCategoryGroups(overview.data[kind], query) : [];
   const searching = query.trim() !== '';
   const toggle = (id: string) => {
-    const next = new Set(collapsed);
+    const next = new Set(expanded);
     if (next.has(id)) next.delete(id);
     else next.add(id);
-    setCollapsed(next);
+    setExpanded(next);
   };
+
+  // A row menu closes on a click elsewhere or on Escape, which returns focus to its button.
+  useEffect(() => {
+    const onPointer = (event: PointerEvent) => {
+      const inside = (event.target as Element).closest('.category-menu');
+      document.querySelectorAll<HTMLDetailsElement>('.category-menu[open]').forEach((menu) => {
+        if (menu !== inside) menu.open = false;
+      });
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      const menu = document.querySelector<HTMLDetailsElement>('.category-menu[open]');
+      if (menu) {
+        menu.open = false;
+        menu.querySelector('summary')?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, []);
 
   return (
     <section className="screen" data-screen-id="S11" aria-labelledby="screen-title">
@@ -171,7 +198,7 @@ export function CategoriesScreen() {
                   : updateCategory(deps, active, editing.category, form),
               () => {
                 if (form.parentId) {
-                  setCollapsed(new Set([...collapsed].filter((id) => id !== form.parentId)));
+                  setExpanded(new Set([...expanded, form.parentId]));
                 }
                 setEditing(null);
               },
@@ -187,7 +214,7 @@ export function CategoriesScreen() {
       ) : (
         <ul className="category-list" data-testid="category-list">
           {groups.map((group, index) => {
-            const open = searching || !collapsed.has(group.category.id);
+            const open = searching || expanded.has(group.category.id);
             return (
               <li key={group.category.id} className="category-group">
                 <CategoryRow
@@ -206,6 +233,15 @@ export function CategoriesScreen() {
                   onEdit={() => {
                     setProblem(null);
                     setEditing({ mode: 'edit', category: group.category, name: group.name });
+                  }}
+                  onMoveTo={() => {
+                    setProblem(null);
+                    setEditing({
+                      mode: 'edit',
+                      category: group.category,
+                      name: group.name,
+                      moving: true,
+                    });
                   }}
                   run={run}
                 />
@@ -228,6 +264,15 @@ export function CategoriesScreen() {
                               name: child.name,
                             });
                           }}
+                          onMoveTo={() => {
+                            setProblem(null);
+                            setEditing({
+                              mode: 'edit',
+                              category: child.category,
+                              name: child.name,
+                              moving: true,
+                            });
+                          }}
                           run={run}
                         />
                       </li>
@@ -243,6 +288,20 @@ export function CategoriesScreen() {
   );
 }
 
+function FolderIcon() {
+  return (
+    <svg className="category-folder" viewBox="0 0 24 24" width="18" height="18" aria-hidden>
+      <path
+        d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.6l2 2.5h8.4A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 function CategoryRow({
   entry,
   first,
@@ -254,6 +313,7 @@ function CategoryRow({
   onToggle,
   onAddSub,
   onEdit,
+  onMoveTo,
   run,
 }: {
   entry: CategoryEntry;
@@ -267,63 +327,75 @@ function CategoryRow({
   onToggle?: () => void;
   onAddSub?: () => void;
   onEdit: () => void;
+  onMoveTo: () => void;
   run: (work: () => Promise<unknown>) => void;
 }) {
   const { deps, active } = useServices();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { category, name, archived } = entry;
   const isMain = category.parentId === null;
+  const marks = categoryTreeMarks(language);
+  const icon = categoryIconOf(category.icon);
+  const count = subCount === undefined ? '' : t('cat.subCount', { count: String(subCount) });
+  const content = (
+    <>
+      <span className="category-mark" aria-hidden>
+        {isMain ? (expandable ? (open ? marks.open : marks.closed) : '') : marks.branch}
+      </span>
+      {category.color && (
+        <span className="category-swatch" style={{ background: category.color }} aria-hidden />
+      )}
+      {icon ? <span aria-hidden>{icon}</span> : isMain && <FolderIcon />}
+      <span className="category-name">{name}</span>
+      {archived && <span className="badge">{t('cat.archived')}</span>}
+      {subCount !== undefined && (
+        <span className="category-count" aria-hidden>
+          ({subCount})
+        </span>
+      )}
+    </>
+  );
   return (
     <div className="category-row" data-category={name} data-archived={archived || undefined}>
-      <span className="category-name">
-        {category.color && (
-          <span className="category-swatch" style={{ background: category.color }} aria-hidden />
-        )}
-        {categoryIconOf(category.icon) && <span aria-hidden>{category.icon}</span>}
-        <span>{name}</span>
-        {archived && <span className="badge">{t('cat.archived')}</span>}
-        {subCount !== undefined && (
-          <span className="category-count">{t('cat.subCount', { count: String(subCount) })}</span>
-        )}
-      </span>
-      {expandable && (
+      {expandable ? (
         <button
           type="button"
-          className="icon-button"
+          className="category-main"
           aria-expanded={open}
           aria-controls={`children-${category.id}`}
-          aria-label={t(open ? 'cat.collapse' : 'cat.expand', { name })}
+          aria-label={`${t(open ? 'cat.collapse' : 'cat.expand', { name })}, ${count}`}
           onClick={onToggle}
         >
-          {open ? '▾' : '▸'}
+          {content}
         </button>
+      ) : (
+        <div className="category-main">
+          {content}
+          {count && <span className="visually-hidden">{count}</span>}
+        </div>
       )}
-      {isMain && !archived && onAddSub && (
-        <button
-          type="button"
-          className="button-secondary"
-          aria-label={t('cat.addSubTo', { name })}
-          onClick={onAddSub}
-        >
-          {t('cat.addSub')}
-        </button>
-      )}
-      <details className="category-actions">
-        <summary className="button-secondary">{t('cat.actionsFor', { name })}</summary>
+      <details className="category-menu">
+        <summary className="category-menu-button" aria-label={t('cat.actionsFor', { name })}>
+          <span aria-hidden>⋯</span>
+        </summary>
         {/* Any action closes the menu, so it opens fresh next time. */}
         <div
-          className="actions actions-start"
+          className="category-menu-panel"
           onClickCapture={(e) => {
             const menu = e.currentTarget.closest('details');
             if (menu && (e.target as HTMLElement).closest('button')) menu.open = false;
           }}
         >
-          <button type="button" className="button-secondary" onClick={onEdit}>
+          {isMain && !archived && onAddSub && (
+            <button type="button" aria-label={t('cat.addSubTo', { name })} onClick={onAddSub}>
+              {t('cat.addSub')}
+            </button>
+          )}
+          <button type="button" onClick={onEdit}>
             {t('cat.edit')}
           </button>
           <button
             type="button"
-            className="button-secondary"
             disabled={first || busy}
             onClick={() => run(() => moveCategory(deps, active, category.id, 'up'))}
           >
@@ -331,15 +403,16 @@ function CategoryRow({
           </button>
           <button
             type="button"
-            className="button-secondary"
             disabled={last || busy}
             onClick={() => run(() => moveCategory(deps, active, category.id, 'down'))}
           >
             {t('cat.moveDown')}
           </button>
+          <button type="button" onClick={onMoveTo}>
+            {t('cat.moveTo')}
+          </button>
           <button
             type="button"
-            className="button-secondary"
             disabled={busy}
             onClick={() =>
               run(() =>
@@ -353,7 +426,6 @@ function CategoryRow({
           </button>
           <button
             type="button"
-            className="button-secondary"
             disabled={busy}
             onClick={() => {
               if (window.confirm(t('cat.deleteConfirm', { name }))) {
@@ -456,6 +528,9 @@ function CategoryEditor({
         <select
           id="category-parent"
           className="input"
+          ref={(select) => {
+            if (select && editing.mode === 'edit' && editing.moving) select.focus();
+          }}
           value={parentId}
           onChange={(e) => {
             setParentId(e.target.value);

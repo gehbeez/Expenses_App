@@ -465,7 +465,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Proposed | 21 |
 | Pending decision | 9 |
 | Blocked | 7 |
-| R1 completion | 37 of 99 features; 28 of 53 backlog items Done |
+| R1 completion | 37 of 99 features; 29 of 54 backlog items Done |
 | R2 completion | 0 of 82 features; 0 of 30 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 1 |
@@ -4814,12 +4814,12 @@ Generated from the repository each time the catalog is built.
 
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
-| Backlog items | 83 | EP-079, EP-080, EP-081, EP-082 |
+| Backlog items | 84 | EP-079, EP-080, EP-081, EP-082, EP-083 |
 | ADRs | 36 | ADR-036 |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 13 | refund.ts |
-| Test files | 100 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/test/screenKeyboard.test.tsx, packages/application/test/categoryReorganize.test.ts, packages/application/test/refunds.test.ts, packages/domain/test/refunds.test.ts |
+| Test files | 102 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/test/screenKeyboard.test.tsx, packages/application/test/categoryReorganize.test.ts, packages/application/test/refunds.test.ts, packages/domain/test/refunds.test.ts |
 
 ### Backlog items to features
 
@@ -4908,6 +4908,7 @@ Generated from the repository each time the catalog is built.
 | EP-080 | **None** |
 | EP-081 | **None** |
 | EP-082 | **None** |
+| EP-083 | **None** |
 
 ### ADRs to features
 
@@ -5027,6 +5028,8 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/category-move.yaml` | **None** |
 | `apps/mobile/e2e/category-search-ar.yaml` | **None** |
 | `apps/mobile/e2e/category-search.yaml` | **None** |
+| `apps/mobile/e2e/category-tree-ar.yaml` | **None** |
+| `apps/mobile/e2e/category-tree.yaml` | **None** |
 | `apps/mobile/e2e/dashboard.yaml` | F-15.01, F-15.17 |
 | `apps/mobile/e2e/history.yaml` | F-01.12 |
 | `apps/mobile/e2e/layout-long-amounts.yaml` | F-19.09 |

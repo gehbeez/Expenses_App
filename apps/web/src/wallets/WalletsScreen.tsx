@@ -5,6 +5,7 @@ import {
   restoreWallet,
   walletOverview,
   type WalletSummary,
+  walletBalanceView,
 } from '@expense-planner/application';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -31,38 +32,46 @@ export function WalletsScreen() {
 
   const list = (items: WalletSummary[]) => (
     <ul className="wallet-list">
-      {items.map(({ wallet, balanceMinor }, index) => (
-        <li key={wallet.id} className="wallet-row" data-wallet={wallet.name}>
-          <Link className="wallet-card" href={`/wallets/detail/?id=${wallet.id}`}>
-            <span className="wallet-name">{wallet.name}</span>
-            <span className="wallet-meta">
-              {t(`walletType.${wallet.type}`)} · <bdi dir="ltr">{wallet.currency}</bdi>
-            </span>
-            <AmountText money={{ currency: wallet.currency, amountMinor: balanceMinor }} />
-            {balanceMinor < 0 && <span className="badge-warning">{t('wallets.negative')}</span>}
-          </Link>
-          <div className="wallet-move">
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={t('wallets.moveUp', { name: wallet.name })}
-              disabled={index === 0}
-              onClick={() => act(() => moveWallet(deps, active, wallet.id, 'up'))}
-            >
-              <span aria-hidden="true">↑</span>
-            </button>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={t('wallets.moveDown', { name: wallet.name })}
-              disabled={index === items.length - 1}
-              onClick={() => act(() => moveWallet(deps, active, wallet.id, 'down'))}
-            >
-              <span aria-hidden="true">↓</span>
-            </button>
-          </div>
-        </li>
-      ))}
+      {items.map(({ wallet, balanceMinor }, index) => {
+        const view = walletBalanceView(wallet.type, balanceMinor);
+        return (
+          <li key={wallet.id} className="wallet-row" data-wallet={wallet.name}>
+            <Link className="wallet-card" href={`/wallets/detail/?id=${wallet.id}`}>
+              <span className="wallet-name">{wallet.name}</span>
+              <span className="wallet-meta">
+                {t(`walletType.${wallet.type}`)} · <bdi dir="ltr">{wallet.currency}</bdi>
+              </span>
+              {view.label !== 'balance' && (
+                <span className="wallet-meta" data-testid="balance-label">
+                  {t(view.label === 'amountOwed' ? 'wallet.amountOwed' : 'wallet.creditBalance')}
+                </span>
+              )}
+              <AmountText money={{ currency: wallet.currency, amountMinor: view.amountMinor }} />
+              {view.warnNegative && <span className="badge-warning">{t('wallets.negative')}</span>}
+            </Link>
+            <div className="wallet-move">
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={t('wallets.moveUp', { name: wallet.name })}
+                disabled={index === 0}
+                onClick={() => act(() => moveWallet(deps, active, wallet.id, 'up'))}
+              >
+                <span aria-hidden="true">↑</span>
+              </button>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={t('wallets.moveDown', { name: wallet.name })}
+                disabled={index === items.length - 1}
+                onClick={() => act(() => moveWallet(deps, active, wallet.id, 'down'))}
+              >
+                <span aria-hidden="true">↓</span>
+              </button>
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 
@@ -87,11 +96,23 @@ export function WalletsScreen() {
         <>
           {overview.data.totals.length > 0 && (
             <div className="card">
-              <h2 className="card-title">{t('wallets.totals')}</h2>
+              <h2 className="card-title">
+                {t(
+                  overview.data.totals.some((x) => x.owedMinor !== null)
+                    ? 'wallets.totalsWithOwed'
+                    : 'wallets.totals',
+                )}
+              </h2>
               <ul className="amount-list" data-testid="totals">
-                {overview.data.totals.map(({ currency, totalMinor }) => (
+                {overview.data.totals.map(({ currency, totalMinor, owedMinor }) => (
                   <li key={currency}>
                     <AmountText money={{ currency, amountMinor: totalMinor }} />
+                    {owedMinor !== null && (
+                      <span className="hint total-owed" data-testid="total-owed">
+                        {t('wallet.amountOwed')}:{' '}
+                        <AmountText money={{ currency, amountMinor: owedMinor }} />
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>

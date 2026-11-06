@@ -10,7 +10,7 @@
 |---|---|
 | Catalog version | 1.3 |
 | Last updated | 2026-11-06 |
-| Source Git commit | `33b7a76` on `main` |
+| Source Git commit | `aedb7eb` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
 | Implemented | 37 |
@@ -465,7 +465,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Proposed | 21 |
 | Pending decision | 9 |
 | Blocked | 7 |
-| R1 completion | 37 of 99 features; 30 of 54 backlog items Done |
+| R1 completion | 37 of 99 features; 31 of 54 backlog items Done |
 | R2 completion | 0 of 82 features; 0 of 30 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 1 |
@@ -4819,7 +4819,7 @@ Generated from the repository each time the catalog is built.
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 13 | refund.ts |
-| Test files | 106 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/web/test/refunds.spec.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/refunds.test.ts, packages/domain/test/refunds.test.ts |
+| Test files | 109 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/web/test/refunds.spec.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/refunds.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/wallets.test.ts |
 
 ### Backlog items to features
 
@@ -5048,6 +5048,8 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/transactions-chaos.yaml` | F-01.13 |
 | `apps/mobile/e2e/transactions-metadata.yaml` | F-01.14 |
 | `apps/mobile/e2e/wallet-history-and-currency.yaml` | **None** |
+| `apps/mobile/e2e/wallets-credit-ar.yaml` | **None** |
+| `apps/mobile/e2e/wallets-credit.yaml` | **None** |
 | `apps/mobile/e2e/wallets.yaml` | F-01.01 |
 | `apps/mobile/test/amountText.test.tsx` | F-01.06 |
 | `apps/mobile/test/bottomBar.test.tsx` | F-17.08 |
@@ -5116,6 +5118,7 @@ Generated from the repository each time the catalog is built.
 | `packages/domain/test/statistics.test.ts` | F-02.07, F-15.02 |
 | `packages/domain/test/time.test.ts` | F-01.07 |
 | `packages/domain/test/uuidV5.test.ts` | F-01.14 |
+| `packages/domain/test/wallets.test.ts` | **None** |
 | `packages/ui/test/amount.test.ts` | F-01.06, F-19.04 |
 | `packages/ui/test/currencies.test.ts` | F-01.06 |
 | `packages/ui/test/locale.test.ts` | F-16.20 |

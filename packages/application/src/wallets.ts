@@ -10,12 +10,15 @@ import {
   type WalletType,
 } from '@expense-planner/contracts';
 import {
+  amountsOwed,
   adjustmentKindOf,
   checkedAdd,
   localDateOf,
   openingBalance,
   walletBalance,
 } from '@expense-planner/domain';
+
+export { walletBalanceView, type WalletBalanceView } from '@expense-planner/domain';
 import { parseSignedAmountInput } from './amountInput.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 
@@ -61,7 +64,10 @@ export interface WalletSummary {
 
 export interface CurrencyTotal {
   currency: CurrencyCode;
+  /** Keeps its value with or without credit wallets (ADR-026). */
   totalMinor: number;
+  /** What this currency's credit wallets owe; null when it has none. */
+  owedMinor: number | null;
 }
 
 export interface WalletOverview {
@@ -83,6 +89,7 @@ export async function walletOverview({ session }: OpenProfile): Promise<WalletOv
       balanceMinor: walletBalance(await session.wallets.entries(wallet.id), wallet.id),
     });
   }
+  const owed = amountsOwed(summaries);
   const totals = new Map<CurrencyCode, number>();
   for (const { wallet, balanceMinor } of summaries) {
     totals.set(wallet.currency, checkedAdd(totals.get(wallet.currency) ?? 0, balanceMinor));
@@ -91,7 +98,11 @@ export async function walletOverview({ session }: OpenProfile): Promise<WalletOv
     active: summaries.filter((s) => s.wallet.archivedAt === null),
     archived: summaries.filter((s) => s.wallet.archivedAt !== null),
     deleted: await session.wallets.listDeleted(),
-    totals: [...totals].map(([currency, totalMinor]) => ({ currency, totalMinor })),
+    totals: [...totals].map(([currency, totalMinor]) => ({
+      currency,
+      totalMinor,
+      owedMinor: owed.get(currency) ?? null,
+    })),
   };
 }
 

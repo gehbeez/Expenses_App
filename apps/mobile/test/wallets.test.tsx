@@ -78,6 +78,81 @@ function renderScreen(element: React.ReactElement, language: 'en' | 'ar' = 'en')
   );
 }
 
+const entry = (kind: string, delta: number) => ({
+  id: kind,
+  entryType: kind === 'opening' ? 'OPENING' : 'ADJUSTMENT',
+  deltaMinor: delta,
+  occurredLocalDate: '2026-11-04',
+});
+
+const detail = (over: Partial<application.WalletDetail> = {}): application.WalletDetail => ({
+  wallet: wallet(),
+  balanceMinor: 110000,
+  openingMinor: 120000,
+  inUse: false,
+  history: [
+    {
+      entry: entry('reconcile', -10000) as never,
+      kind: 'reconcile',
+      link: null,
+      runningMinor: 110000,
+    },
+    {
+      entry: entry('corr', 20000) as never,
+      kind: 'openingCorrection',
+      link: null,
+      runningMinor: 120000,
+    },
+    {
+      entry: entry('opening', 100000) as never,
+      kind: 'opening',
+      link: null,
+      runningMinor: 100000,
+    },
+  ],
+  ...over,
+});
+
+describe('credit wallets (ADR-026)', () => {
+  const credit = (name: string) => wallet({ id: name, name, type: 'credit' });
+
+  it('S06 shows the amount owed with no warning, and labels the total', async () => {
+    mocked.walletOverview.mockResolvedValue({
+      active: [
+        { wallet: credit('Visa'), balanceMinor: -30000 },
+        { wallet: credit('Mada'), balanceMinor: 5000 },
+        { wallet: wallet({ id: 'b', name: 'Bank', type: 'bank' }), balanceMinor: -2000 },
+      ],
+      archived: [],
+      deleted: [],
+      totals: [{ currency: 'SAR', totalMinor: -27000, owedMinor: 30000 }],
+    });
+    await renderScreen(<WalletsScreen />);
+    expect(await screen.findByText('Totals by currency, including amounts owed')).toBeTruthy();
+    expect(screen.getByTestId('balance-label-Visa')).toHaveTextContent('Amount owed');
+    expect(screen.getByTestId('balance-label-Mada')).toHaveTextContent('Credit balance');
+    expect(screen.getByTestId('total-owed')).toBeTruthy();
+    expect(screen.getAllByText('Negative balance')).toHaveLength(1);
+    expect(screen.getByLabelText(`-SAR${NBSP}270.00`)).toBeTruthy();
+  });
+
+  it('S07 in Arabic shows the amount owed as a positive amount, with no warning', async () => {
+    mocked.walletDetail.mockResolvedValue(
+      detail({ wallet: credit('Visa'), balanceMinor: -30000, inUse: true }),
+    );
+    await renderScreen(<WalletDetailScreen id="Visa" />, 'ar');
+    expect(await screen.findByTestId('balance-label')).toHaveTextContent('المبلغ المستحق');
+    expect(screen.queryByText('هذا الرصيد أقل من الصفر.')).toBeNull();
+  });
+
+  it('S07 still warns on any other wallet below zero', async () => {
+    mocked.walletDetail.mockResolvedValue(detail({ balanceMinor: -5 }));
+    await renderScreen(<WalletDetailScreen id="w1" />);
+    expect(await screen.findByText('This balance is below zero.')).toBeTruthy();
+    expect(screen.getByTestId('balance-label')).toHaveTextContent('Balance');
+  });
+});
+
 describe('S06 wallet list', () => {
   beforeEach(() => {
     mocked.walletOverview.mockResolvedValue({
@@ -87,7 +162,7 @@ describe('S06 wallet list', () => {
       ],
       archived: [{ wallet: wallet({ id: 'w3', name: 'Old', archivedAt: 'x' }), balanceMinor: 0 }],
       deleted: [],
-      totals: [{ currency: 'SAR', totalMinor: 97450 }],
+      totals: [{ currency: 'SAR', totalMinor: 97450, owedMinor: null }],
     });
   });
 
@@ -145,40 +220,6 @@ describe('S07 create', () => {
 });
 
 describe('S07 detail', () => {
-  const entry = (kind: string, delta: number) => ({
-    id: kind,
-    entryType: kind === 'opening' ? 'OPENING' : 'ADJUSTMENT',
-    deltaMinor: delta,
-    occurredLocalDate: '2026-11-04',
-  });
-  const detail = (over: Partial<application.WalletDetail> = {}): application.WalletDetail => ({
-    wallet: wallet(),
-    balanceMinor: 110000,
-    openingMinor: 120000,
-    inUse: false,
-    history: [
-      {
-        entry: entry('reconcile', -10000) as never,
-        kind: 'reconcile',
-        link: null,
-        runningMinor: 110000,
-      },
-      {
-        entry: entry('corr', 20000) as never,
-        kind: 'openingCorrection',
-        link: null,
-        runningMinor: 120000,
-      },
-      {
-        entry: entry('opening', 100000) as never,
-        kind: 'opening',
-        link: null,
-        runningMinor: 100000,
-      },
-    ],
-    ...over,
-  });
-
   it('shows balance, opening and history, and adjusts with a confirmation', async () => {
     mocked.walletDetail.mockResolvedValue(detail());
     mocked.adjustWalletBalance.mockResolvedValue(90000);

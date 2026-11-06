@@ -1,0 +1,39 @@
+# EP-064 (ADR-026): a credit wallet shows the amount owed with no warning; S06 labels the total.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '-20'
+- tapOn: 'Wallets'
+- assertVisible: 'Negative balance'
+- tapOn: 'Add wallet'
+- tapOn:
+    id: 'wallet-name'
+- inputText: 'Visa'
+- pressKey: Enter
+- tapOn:
+    id: 'type-credit'
+- scrollUntilVisible:
+    element:
+      id: 'wallet-opening'
+- assertVisible: 'For an amount owed, enter a negative number, such as -500.'
+- tapOn:
+    id: 'wallet-opening'
+- inputText: '-300'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Create wallet'
+- tapOn: 'Create wallet'
+- assertVisible: 'Amount owed'
+- assertVisible: '.*300\.00.*'
+- assertNotVisible: 'This balance is below zero.'
+- takeScreenshot: docs/ep-064/android-en-detail
+- back
+- assertVisible: 'Totals by currency, including amounts owed'
+- assertVisible:
+    id: 'balance-label-Visa'
+- assertVisible:
+    id: 'total-owed'
+- takeScreenshot: docs/ep-064/android-en-list

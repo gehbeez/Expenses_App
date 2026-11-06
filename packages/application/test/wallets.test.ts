@@ -77,6 +77,31 @@ describe('createWallet (S07 create)', () => {
 });
 
 describe('walletOverview (S06)', () => {
+  it('reports what credit wallets owe without changing totals or the ledger (ADR-026)', async () => {
+    const { deps, active } = await onboardedProfile();
+    const add = (name: string, type: string, currency: string, openingBalance: string, n: number) =>
+      createWallet(deps, active, { name, type, currency, openingBalance }, uuid(0x900 + n));
+    await add('Cash', 'cash', 'SAR', '1000', 1);
+    const owing = await add('Visa', 'credit', 'SAR', '-300', 2);
+    await add('Mada', 'credit', 'SAR', '50', 3);
+    const old = await add('Old', 'credit', 'SAR', '-20', 4);
+    await add('Travel', 'cash', 'USD', '-5', 5);
+    const paidOff = await add('Euro', 'credit', 'EUR', '0', 6);
+    await archiveWallet(deps, active, old);
+    const before = await active.session.wallets.entries(owing.id);
+    const overview = await walletOverview(active);
+    expect(overview.totals).toEqual(
+      expect.arrayContaining([
+        { currency: 'SAR', totalMinor: 73000, owedMinor: 32000 },
+        { currency: 'USD', totalMinor: -500, owedMinor: null },
+        { currency: 'EUR', totalMinor: 0, owedMinor: 0 },
+      ]),
+    );
+    expect(paidOff.type).toBe('credit');
+    expect(await active.session.wallets.entries(owing.id)).toEqual(before);
+    expect(walletBalance(before, owing.id)).toBe(-30000);
+  });
+
   it('derives balances from the ledger and totals per currency, archived included', async () => {
     const { deps, active } = await onboardedProfile();
     const cash = await createWallet(deps, active, cashForm, uuid(0x101));
@@ -100,8 +125,8 @@ describe('walletOverview (S06)', () => {
     ]);
     expect(overview.archived.map((s) => s.wallet.name)).toEqual(['Travel']);
     expect(overview.totals).toEqual([
-      { currency: 'SAR', totalMinor: 74950 },
-      { currency: 'USD', totalMinor: 4000 },
+      { currency: 'SAR', totalMinor: 74950, owedMinor: null },
+      { currency: 'USD', totalMinor: 4000, owedMinor: null },
     ]);
     // Done-when: every balance shown equals the sum of its posted entries.
     for (const { wallet, balanceMinor } of [...overview.active, ...overview.archived]) {

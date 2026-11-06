@@ -1,0 +1,37 @@
+# EP-064 (ar): the amount owed on S06 and S07 on an Arabic profile.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '100'
+- tapOn: 'More'
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- tapOn: 'المحافظ'
+- tapOn: 'إضافة محفظة'
+- tapOn:
+    id: 'wallet-name'
+- inputText: 'Visa'
+- pressKey: Enter
+- tapOn:
+    id: 'type-credit'
+- scrollUntilVisible:
+    element:
+      id: 'wallet-opening'
+- tapOn:
+    id: 'wallet-opening'
+- inputText: '-300'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'إنشاء المحفظة'
+- tapOn: 'إنشاء المحفظة'
+- assertVisible: 'المبلغ المستحق'
+- assertNotVisible: 'هذا الرصيد أقل من الصفر.'
+- takeScreenshot: docs/ep-064/android-ar-detail
+- back
+- assertVisible: 'الإجماليات حسب العملة، شاملة المبالغ المستحقة'
+- takeScreenshot: docs/ep-064/android-ar-list

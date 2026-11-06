@@ -8,6 +8,7 @@ import {
   previewDifference,
   unarchiveWallet,
   updateWallet,
+  walletBalanceView,
   walletDetail,
   type WalletDetail,
 } from '@expense-planner/application';
@@ -21,6 +22,12 @@ import { AmountText } from '../components/AmountText.tsx';
 import { detailHref, editorHref } from '../transactions/parts.ts';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { AmountField, ProblemText, TypeSelect, problemOf, type Problem } from './parts.tsx';
+
+const BALANCE_LABELS = {
+  balance: 'wallet.balance',
+  amountOwed: 'wallet.amountOwed',
+  creditBalance: 'wallet.creditBalance',
+} as const;
 
 type Panel = 'edit' | 'adjust' | 'opening' | 'delete' | null;
 
@@ -62,6 +69,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
   // New key each time a posting panel opens: one confirmation posts at most once.
   const [key, setKey] = useState(() => deps.ids.newId());
   const archived = wallet.archivedAt !== null;
+  const view = walletBalanceView(wallet.type, balanceMinor);
   // Cached details can be out of date until a refresh ends, and their version with them.
   const locked = busy || refreshing;
   // A form saves against the version it was opened with, so a later change is a conflict.
@@ -103,11 +111,13 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
       {archived && <p className="hint">{t('wallet.archivedNote')}</p>}
 
       <div className="card">
-        <p className="label">{t('wallet.balance')}</p>
-        <p className="balance" data-testid="balance">
-          <AmountText money={money(balanceMinor)} />
+        <p className="label" data-testid="balance-label">
+          {t(BALANCE_LABELS[view.label])}
         </p>
-        {balanceMinor < 0 && (
+        <p className="balance" data-testid="balance">
+          <AmountText money={money(view.amountMinor)} />
+        </p>
+        {view.warnNegative && (
           <p className="badge-warning" role="note">
             {t('wallet.negativeWarning')}
           </p>
@@ -268,6 +278,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
             value={amount}
             onChange={setAmount}
             invalid={problem === 'amount'}
+            {...(wallet.type === 'credit' ? { hint: t('wallet.creditEntryHint') } : {})}
           />
           {difference !== null && (
             <p className="preview" data-testid="difference">

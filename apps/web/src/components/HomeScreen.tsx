@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  expenseHistoryTypes,
   dashboard,
   dismissChecklist,
   type Checklist,
@@ -13,6 +14,7 @@ import {
   type HistoryFilter,
 } from '@expense-planner/contracts';
 import { formatAmount, formatLocalDate, toIsolatedText } from '@expense-planner/ui';
+import { RefundLines } from '../refunds/RefundLines.tsx';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -114,8 +116,9 @@ function Summary({
   const maxCategory = Math.max(1, ...s.expenseCategories.map((c) => c.totalMinor));
   const maxPriority = Math.max(1, ...s.priorities.map((p) => p.totalMinor));
   const maxBucket = Math.max(1, ...s.buckets.flatMap((b) => [b.incomeMinor, b.expenseMinor]));
-  const width = (value: number, max: number) => `${Math.round((value / max) * 100)}%`;
-  const empty = s.incomeMinor === 0 && s.expenseMinor === 0;
+  const width = (value: number, max: number) => `${Math.round((Math.max(0, value) / max) * 100)}%`;
+  const empty = s.incomeMinor === 0 && s.grossExpenseMinor === 0 && s.refundsMinor === 0;
+  const expenseTypes = expenseHistoryTypes(s.refundsMinor);
 
   return (
     <>
@@ -230,11 +233,16 @@ function Summary({
             <AmountText money={money(s.incomeMinor)} kind="income" />
           </span>
         </Link>
-        <Link className="card tile" data-testid="tile-expense" href={link({ types: ['expense'] })}>
-          <span className="label">{t('home.expense')}</span>
+        <Link className="card tile" data-testid="tile-expense" href={link({ types: expenseTypes })}>
+          <span className="label">{t(s.refundsMinor > 0 ? 'report.net' : 'home.expense')}</span>
           <span className="balance">
             <AmountText money={money(s.expenseMinor)} kind="expense" />
           </span>
+          <RefundLines
+            currency={s.currency}
+            grossMinor={s.grossExpenseMinor}
+            refundsMinor={s.refundsMinor}
+          />
         </Link>
       </div>
       <p className="hint">{t('home.note', { currency: s.currency })}</p>
@@ -251,17 +259,19 @@ function Summary({
                   <li key={p.priority ?? 'none'}>
                     <Link
                       className="bar-row"
-                      href={link({ types: ['expense'], priorities: [p.priority ?? 'none'] })}
+                      href={link({ types: expenseTypes, priorities: [p.priority ?? 'none'] })}
                     >
                       <span className="bar-label">
                         {p.priority ? t(`priority.${p.priority}`) : t('filter.priority.none')}
                       </span>
                       <span className="bar-value">{text(p.totalMinor)}</span>
-                      <span
-                        className="bar"
-                        aria-hidden
-                        style={{ inlineSize: width(p.totalMinor, maxPriority) }}
-                      />
+                      {p.totalMinor > 0 && (
+                        <span
+                          className="bar"
+                          aria-hidden
+                          style={{ inlineSize: width(p.totalMinor, maxPriority) }}
+                        />
+                      )}
                     </Link>
                   </li>
                 ))}
@@ -278,21 +288,23 @@ function Summary({
                     <li key={c.categoryId} data-category={nameOf(c.categoryId)}>
                       <Link
                         className="bar-row"
-                        href={link({ types: ['expense'], categoryIds: [c.categoryId] })}
+                        href={link({ types: expenseTypes, categoryIds: [c.categoryId] })}
                       >
                         <span className="bar-label">{nameOf(c.categoryId)}</span>
                         <span className="bar-value">{text(c.totalMinor)}</span>
-                        <span
-                          className="bar"
-                          aria-hidden
-                          style={{ inlineSize: width(c.totalMinor, maxCategory) }}
-                        />
+                        {c.totalMinor > 0 && (
+                          <span
+                            className="bar"
+                            aria-hidden
+                            style={{ inlineSize: width(c.totalMinor, maxCategory) }}
+                          />
+                        )}
                       </Link>
                       {c.subcategories.length > 0 && (
                         <details className="bar-details">
                           <summary>{t('cat.expand', { name: nameOf(c.categoryId) })}</summary>
                           <ul className="bars">
-                            {c.directMinor > 0 && (
+                            {c.directMinor !== 0 && (
                               <li className="bar-row">
                                 <span className="bar-label">
                                   {t('home.direct', { name: nameOf(c.categoryId) })}
@@ -304,7 +316,10 @@ function Summary({
                               <li key={sub.categoryId}>
                                 <Link
                                   className="bar-row"
-                                  href={link({ types: ['expense'], categoryIds: [sub.categoryId] })}
+                                  href={link({
+                                    types: expenseTypes,
+                                    categoryIds: [sub.categoryId],
+                                  })}
                                 >
                                   <span className="bar-label">{nameOf(sub.categoryId)}</span>
                                   <span className="bar-value">{text(sub.totalMinor)}</span>
@@ -324,7 +339,7 @@ function Summary({
             <h2 className="card-title">{t('home.trend')}</h2>
             <ul className="bars trend">
               {s.buckets
-                .filter((b) => b.incomeMinor > 0 || b.expenseMinor > 0)
+                .filter((b) => b.incomeMinor > 0 || b.expenseMinor !== 0)
                 .map((b) => (
                   <li key={b.from} className="trend-row">
                     <span className="bar-label">

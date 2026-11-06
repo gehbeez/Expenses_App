@@ -1,4 +1,5 @@
 import {
+  expenseHistoryTypes,
   historyFilterToParams,
   statisticsView,
   type StatisticsQuery,
@@ -31,6 +32,7 @@ import { ChoiceList } from '../components/ChoiceList.tsx';
 import { DateField } from '../components/DateField.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { RefundLines } from '../refunds/RefundLines.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 
 const RANGES = ['thisMonth', 'last3Months', 'thisYear', 'custom'] as const;
@@ -82,6 +84,8 @@ export function StatisticsScreen() {
   const ranking = (title: string, totals: MainCategoryTotal[], kind: 'income' | 'expense') => {
     const top = Math.max(1, ...totals.map((c) => c.totalMinor));
     const nameOf = (id: string) => view.data?.categoryNames[id] ?? '';
+    const typesOf = (k: 'income' | 'expense') =>
+      k === 'expense' ? expenseHistoryTypes(s?.refundsMinor ?? 0) : [k];
     return (
       <View testID={`ranking-${kind}`}>
         <Card title={title}>
@@ -93,25 +97,27 @@ export function StatisticsScreen() {
                 key={c.categoryId}
                 accessibilityRole="link"
                 testID={`ranking-${kind}-${nameOf(c.categoryId)}`}
-                onPress={() => open({ types: [kind], categoryIds: [c.categoryId] })}
+                onPress={() => open({ types: typesOf(kind), categoryIds: [c.categoryId] })}
                 style={styles.barRow}
               >
                 <View style={styles.inline}>
                   <Text style={{ color: colors.text, flexShrink: 1 }}>{nameOf(c.categoryId)}</Text>
                   <Text style={{ color: colors.text }}>{text(c.totalMinor)}</Text>
                 </View>
-                <View
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants"
-                  style={[
-                    styles.bar,
-                    {
-                      backgroundColor: kind === 'income' ? colors.income : colors.expense,
-                      width: `${Math.max(1, Math.round((c.totalMinor / top) * 100))}%`,
-                    },
-                  ]}
-                />
-                {c.subcategories.length > 0 && c.directMinor > 0 && (
+                {c.totalMinor > 0 && (
+                  <View
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    style={[
+                      styles.bar,
+                      {
+                        backgroundColor: kind === 'income' ? colors.income : colors.expense,
+                        width: `${Math.max(1, Math.round((c.totalMinor / top) * 100))}%`,
+                      },
+                    ]}
+                  />
+                )}
+                {c.subcategories.length > 0 && c.directMinor !== 0 && (
                   <View style={[styles.inline, styles.sub]}>
                     <Text style={muted}>{t('home.direct', { name: nameOf(c.categoryId) })}</Text>
                     <Text style={muted}>{text(c.directMinor)}</Text>
@@ -241,13 +247,20 @@ export function StatisticsScreen() {
             <Pressable
               accessibilityRole="link"
               testID="stats-expense"
-              onPress={() => open({ types: ['expense'] })}
+              onPress={() => open({ types: expenseHistoryTypes(s.refundsMinor) })}
               style={[styles.tile, { borderColor: colors.border, backgroundColor: colors.surface }]}
             >
-              <Text style={[styles.caption, muted]}>{t('stats.expense')}</Text>
+              <Text style={[styles.caption, muted]}>
+                {t(s.refundsMinor > 0 ? 'report.net' : 'stats.expense')}
+              </Text>
               <AmountText
                 money={{ currency: s.currency, amountMinor: s.expenseMinor }}
                 kind="expense"
+              />
+              <RefundLines
+                currency={s.currency}
+                grossMinor={s.grossExpenseMinor}
+                refundsMinor={s.refundsMinor}
               />
             </Pressable>
             <View

@@ -2,7 +2,7 @@ import { historyFilterOptions } from '@expense-planner/application';
 import {
   HistoryFilterSchema,
   type HistoryFilter,
-  type HistoryType,
+  type HistoryFilterType,
   type PriorityFilter,
 } from '@expense-planner/contracts';
 import { SPACE, TYPE, type MessageKey } from '@expense-planner/ui';
@@ -18,7 +18,7 @@ import { Field } from '../components/Field.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 
-const TYPES: readonly HistoryType[] = ['expense', 'income', 'transfer'];
+const TYPES: readonly HistoryFilterType[] = ['expense', 'income', 'transfer', 'refund'];
 const PRIORITIES: readonly PriorityFilter[] = ['essential', 'normal', 'discretionary', 'none'];
 
 type FilterError = 'dates' | 'amounts' | 'amount';
@@ -101,7 +101,9 @@ export function FilterSheet({
           label={t('filter.types')}
           items={TYPES.map((type) => ({ value: type, label: t(`tx.type.${type}`) }))}
           selected={draft.types}
-          onToggle={(v) => setDraft({ ...draft, types: toggle(draft.types, v as HistoryType) })}
+          onToggle={(v) =>
+            setDraft({ ...draft, types: toggle(draft.types, v as HistoryFilterType) })
+          }
           testID="filter-type"
         />
         {options.data && (

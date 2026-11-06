@@ -33,7 +33,7 @@ import { Screen } from '../components/Screen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { ErrorText } from '../wallets/parts.tsx';
-import { TX_MESSAGES, detailRoute, txProblemOf, type TxProblem } from './parts.ts';
+import { TX_MESSAGES, detailRoute, refundRoute, txProblemOf, type TxProblem } from './parts.ts';
 
 const TYPES: readonly EntryType[] = ['expense', 'income', 'transfer'];
 const PRIORITIES: readonly Priority[] = ['essential', 'normal', 'discretionary'];
@@ -213,6 +213,20 @@ function EditorForm({
             </Pressable>
           );
         })}
+        {editor.mode === 'create' && !editor.template && (
+          <Pressable
+            testID="tx-type-refund"
+            accessibilityRole="radio"
+            accessibilityState={{ checked: false }}
+            onPress={() => router.push(refundRoute())}
+            style={[
+              styles.segment,
+              { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+            ]}
+          >
+            <Text style={{ color: colors.text }}>{t('tx.type.refund')}</Text>
+          </Pressable>
+        )}
       </View>
 
       <Field

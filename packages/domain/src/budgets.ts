@@ -14,7 +14,12 @@ export const BUDGET_THRESHOLDS = Object.freeze({ warnBp: 8000, limitBp: 10000 })
 
 export interface BudgetUsage {
   budget: Budget;
+  /** Net of refunds (ADR-025); may be negative. */
   spentMinor: number;
+  /** spent + refunds. */
+  grossMinor: number;
+  /** Refunds dated in the month under the budget's categories and currency. */
+  refundsMinor: number;
   /** limit − spent; negative when exceeded. */
   remainingMinor: number;
   /** Utilization in basis points, rounded down (8500 = 85%). */
@@ -193,18 +198,18 @@ export function budgetOverview(
   const active = budgets.filter((b) => b.archivedAt === null && b.deletedAt === null);
   const byId = new Map(categories.map((c) => [c.id, c]));
   const usages = active.map((budget): BudgetUsage => {
-    const spentMinor = spentIn(
-      budgetScope(budget, categories),
-      budget.currency,
-      month,
-      transactions,
-      options,
-      refunds,
+    const scope = budgetScope(budget, categories);
+    const spentMinor = spentIn(scope, budget.currency, month, transactions, options, refunds);
+    const refundsMinor = refundsIn(scope, budget.currency, month, refunds).reduce(
+      (sum, r) => checkedAdd(sum, r.amountMinor),
+      0,
     );
     const utilizationBp = utilizationOf(spentMinor, budget.limitMinor);
     return {
       budget,
       spentMinor,
+      grossMinor: checkedAdd(spentMinor, refundsMinor),
+      refundsMinor,
       remainingMinor: checkedSubtract(budget.limitMinor, spentMinor),
       utilizationBp,
       status: budgetStatus(utilizationBp),

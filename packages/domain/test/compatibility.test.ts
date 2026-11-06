@@ -140,7 +140,9 @@ describe('FC-02: transactions of an unknown kind', () => {
 
   it('stay out of history day totals', () => {
     const items = [known, future].map((t) => ({ type: 'transaction' as const, transaction: t }));
-    expect(flowTotals(items)).toEqual([{ currency: 'SAR', incomeMinor: 0, expenseMinor: 1000 }]);
+    expect(flowTotals(items)).toEqual([
+      { currency: 'SAR', incomeMinor: 0, expenseMinor: 1000, refundsMinor: 0 },
+    ]);
   });
 
   it('stay out of the dashboard, buckets and priorities', () => {

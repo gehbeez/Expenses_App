@@ -3,8 +3,10 @@
 import type {
   CurrencyCode,
   HistoryFilter,
-  HistoryType,
+  HistoryFilterType,
   LocalDate,
+  Priority,
+  Refund,
   Transaction,
   Transfer,
   UtcTimestamp,
@@ -12,8 +14,30 @@ import type {
 } from '@expense-planner/contracts';
 import { checkedAdd } from './money.ts';
 
+/**
+ * A refund row (ADR-025) carries the category and priority it counts under: the original's for
+ * a linked refund, whose own record stores neither. Null when the original is not available.
+ */
+export interface HistoryRefund {
+  type: 'refund';
+  refund: Refund;
+  categoryId: Uuid | null;
+  priority: Priority | null;
+}
+
 export type HistoryRecord =
-  { type: 'transaction'; transaction: Transaction } | { type: 'transfer'; transfer: Transfer };
+  | { type: 'transaction'; transaction: Transaction }
+  | { type: 'transfer'; transfer: Transfer }
+  | HistoryRefund;
+
+/** The stored record behind a history row. */
+function recordOf(item: HistoryRecord): Transaction | Transfer | Refund {
+  return item.type === 'transaction'
+    ? item.transaction
+    : item.type === 'transfer'
+      ? item.transfer
+      : item.refund;
+}
 
 /** What the filter needs that records do not hold. */
 export interface FilterContext {
@@ -31,25 +55,24 @@ export interface ReportingOptions {
 export const DEFAULT_REPORTING: ReportingOptions = Object.freeze({ includeBalanceExcluded: true });
 
 export function historyIdOf(item: HistoryRecord): Uuid {
-  return item.type === 'transaction' ? item.transaction.id : item.transfer.id;
+  return recordOf(item).id;
 }
 
 export function historyTimeOf(item: HistoryRecord): UtcTimestamp {
-  return item.type === 'transaction' ? item.transaction.occurredAt : item.transfer.occurredAt;
+  return recordOf(item).occurredAt;
 }
 
 export function historyDateOf(item: HistoryRecord): LocalDate {
-  return item.type === 'transaction'
-    ? item.transaction.occurredLocalDate
-    : item.transfer.occurredLocalDate;
+  return recordOf(item).occurredLocalDate;
 }
 
-export function historyTypeOf(item: HistoryRecord): HistoryType {
+export function historyTypeOf(item: HistoryRecord): HistoryFilterType {
+  if (item.type === 'refund') return 'refund';
   return item.type === 'transfer' ? 'transfer' : item.transaction.kind;
 }
 
 export function isVoided(item: HistoryRecord): boolean {
-  return (item.type === 'transaction' ? item.transaction.status : item.transfer.status) === 'void';
+  return recordOf(item).status === 'void';
 }
 
 /**
@@ -118,7 +141,8 @@ function withinAmount(
  * Category and priority facets only match transactions that carry them: a transfer never
  * matches a category, and only expenses match a priority ("none" = expense without one).
  * A transfer matches a wallet facet through either wallet and an amount through its
- * source amount; its text is the note. Voided records are matched like any other.
+ * source amount; its text is the note. A refund matches by the category and priority it counts
+ * under, and by its cash amount. Voided records are matched like any other.
  */
 export function matchesHistoryFilter(
   item: HistoryRecord,
@@ -142,6 +166,26 @@ export function matchesHistoryFilter(
       return false;
     if (!withinAmount(t.sourceAmountMinor, t.sourceCurrency, filter, ctx)) return false;
     return query === '' || normalizeSearchText(t.note ?? '').includes(query);
+  }
+
+  if (item.type === 'refund') {
+    const r = item.refund;
+    if (filter.walletIds.length > 0 && !filter.walletIds.includes(r.walletId)) return false;
+    if (
+      filter.categoryIds.length > 0 &&
+      (item.categoryId === null || !filter.categoryIds.includes(item.categoryId))
+    )
+      return false;
+    if (filter.priorities.length > 0 && !filter.priorities.includes(item.priority ?? 'none')) {
+      return false;
+    }
+    if (!withinAmount(r.amountMinor, r.currency, filter, ctx)) return false;
+    if (query === '') return true;
+    const label = item.categoryId === null ? null : ctx.categoryLabel(item.categoryId);
+    return (
+      normalizeSearchText(r.note ?? '').includes(query) ||
+      (label !== null && normalizeSearchText(label).includes(query))
+    );
   }
 
   const t = item.transaction;
@@ -179,29 +223,48 @@ export function countsInReports(t: Transaction, options: ReportingOptions): bool
   );
 }
 
+/** The ADR-002 reporting rule, applied to the flags a refund copied from its original. */
+export function refundCountsInReports(r: Refund, options: ReportingOptions): boolean {
+  return (
+    r.status === 'posted' &&
+    r.deletedAt === null &&
+    r.inReports &&
+    (r.affectsBalance || options.includeBalanceExcluded)
+  );
+}
+
 export interface CurrencyFlow {
   currency: CurrencyCode;
   incomeMinor: number;
+  /** Gross: refunds stay apart (ADR-025). */
   expenseMinor: number;
+  /** Applied amounts, in the original's currency. */
+  refundsMinor: number;
 }
 
 /**
- * S03 daily totals: income and expense per currency, never converted (ADR-006). Transfers
- * and voided entries do not count (blueprint S03); sorted by currency code.
+ * S03 daily totals: income, expense and refunds per currency, never converted (ADR-006).
+ * Transfers and voided entries do not count (blueprint S03); sorted by currency code.
  */
 export function flowTotals(
   items: readonly HistoryRecord[],
   options: ReportingOptions = DEFAULT_REPORTING,
 ): CurrencyFlow[] {
   const byCurrency = new Map<CurrencyCode, CurrencyFlow>();
+  const flowOf = (currency: CurrencyCode): CurrencyFlow =>
+    byCurrency.get(currency) ?? { currency, incomeMinor: 0, expenseMinor: 0, refundsMinor: 0 };
   for (const item of items) {
+    if (item.type === 'refund') {
+      const r = item.refund;
+      if (item.categoryId === null || !refundCountsInReports(r, options)) continue;
+      const flow = flowOf(r.appliedCurrency);
+      flow.refundsMinor = checkedAdd(flow.refundsMinor, r.appliedAmountMinor);
+      byCurrency.set(r.appliedCurrency, flow);
+      continue;
+    }
     if (item.type !== 'transaction' || !countsInReports(item.transaction, options)) continue;
     const t = item.transaction;
-    const flow = byCurrency.get(t.currency) ?? {
-      currency: t.currency,
-      incomeMinor: 0,
-      expenseMinor: 0,
-    };
+    const flow = flowOf(t.currency);
     if (t.kind === 'income') flow.incomeMinor = checkedAdd(flow.incomeMinor, t.amountMinor);
     else flow.expenseMinor = checkedAdd(flow.expenseMinor, t.amountMinor);
     byCurrency.set(t.currency, flow);

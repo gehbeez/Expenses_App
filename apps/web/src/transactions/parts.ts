@@ -1,7 +1,9 @@
 import {
   TransactionError,
   type EditorRequest,
-  type EntryRef,
+  type DetailRef,
+  type RefundEditorRequest,
+  type RefundIssue,
   type TransactionProblem,
 } from '@expense-planner/application';
 import type { MessageKey } from '@expense-planner/ui';
@@ -28,12 +30,43 @@ export const TX_MESSAGES: Record<TxProblem, MessageKey> = {
   typeChange: 'tx.error.typeChange',
   archivedWallet: 'tx.error.archivedWallet',
   moveCurrency: 'tx.error.moveCurrency',
+  refundProtected: 'tx.error.refundProtected',
   upgradeRequired: 'error.upgradeRequired',
   generic: 'error.generic',
 };
 
 /** S05 address of an entry. */
-export const detailHref = (ref: EntryRef) => `/transaction/?type=${ref.type}&id=${ref.id}`;
+export const detailHref = (ref: DetailRef) => `/transaction/?type=${ref.type}&id=${ref.id}`;
+
+const NON_REFUND_MESSAGES: Partial<Record<RefundIssue, MessageKey>> = {
+  upgradeRequired: 'error.upgradeRequired',
+  generic: 'error.generic',
+};
+
+/** Every other issue has its own `refund.error.*` message. */
+export function refundMessageOf(issue: RefundIssue): MessageKey {
+  return NON_REFUND_MESSAGES[issue] ?? (`refund.error.${issue}` as MessageKey);
+}
+
+/** S04 refund form: for an expense, or unlinked with no argument. */
+export const refundHref = (originalId?: string) =>
+  originalId ? `/add/?type=refund&of=${originalId}` : '/add/?type=refund';
+
+export const refundEditHref = (id: string) => `/add/?edit=refund:${id}`;
+
+/** The refund form's request in the address, or null when it asks for another form. */
+export function refundRequestFromParams(params: URLSearchParams): RefundEditorRequest | null {
+  const edit = params.get('edit');
+  if (edit?.startsWith('refund:')) return { action: 'edit', id: edit.slice('refund:'.length) };
+  if (params.get('type') !== 'refund') return null;
+  const originalId = params.get('of');
+  const walletId = params.get('wallet');
+  return {
+    action: 'create',
+    ...(originalId ? { originalId } : {}),
+    ...(walletId ? { walletId } : {}),
+  };
+}
 
 /** S04 address: create (optionally for a wallet or as a transfer), edit or duplicate. */
 export function editorHref(request: EditorRequest): string {

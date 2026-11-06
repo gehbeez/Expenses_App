@@ -238,7 +238,15 @@ Choices made within that approval; the owner reviews them with the PR.
 - A revise keeps the link as it is; only `refund.link` changes it. Nothing unlinks a refund.
 - A rate within one currency is rejected.
 - `refund.link` adds no `record_revisions` row, as that table covers transactions and transfers. The refund's version rises, but its earlier category is not kept. The owner confirmed this on 2026-11-06: the earlier category cannot be recovered after linking, and no shape change is made for it.
-- A linked refund whose original is not available locally cannot count under a category. It can only happen with sync, and EP-049's incomplete-report warning covers it.
+- A linked refund whose original is not available locally cannot count under a category. It can only happen with sync, and EP-049's incomplete-report warning covers it.- PR B: S05 also offers Refund on a transfer's fee, which ADR-025 allows. Refund form amounts are not prefilled; the refundable amount is shown.
+- PR B: a refund's note or category edit reverses and reposts its entry, because ADR-025 provides only `refund.revise`, while ADR-020 says metadata edits repost nothing. Balances do not change. An unchanged save commits nothing. The owner confirmed on 2026-11-06 to leave this for now; changing it needs a refund annotate command, as its own small item.
+- PR B: S03 gets a Refund type in S19. An expense figure on S02, S08 or S10 drills down to expenses and refunds once refunds exist, so the list reconciles with the net figure.
+- PR B: S03 day totals show expenses and refunds apart, using applied amounts. A row shows the cash in the wallet's currency.
+- PR B: across currencies the rate means original-currency units per one wallet-currency unit, as with transfers. Typed amounts win over a rate, and a typed rate is stored as typed.
+- PR B: the link list offers the newest 100 eligible expenses, not a search.
+- PR B: a profile with a refund but no expense still shows the S02 Getting started checklist, as its step reads transactions only. The owner confirmed this on 2026-11-06.
+- PR B: on a phone narrower than 480 px, the four S04 type choices take two rows; the S04 visual baseline changed for this.
+
 ## S11 compact tree and EP-063 (product owner, 2026-11-06)
 - EP-083 approved: S11 becomes a compact tree on web and Android, in its own PR. This changes EP-080's groups open by default: groups start closed, with the count on each row.
 - Icons: an outline folder on main categories and `↳` on subcategories, or the user's chosen icon. No icon dependency (EP-073) and no change to stored data.

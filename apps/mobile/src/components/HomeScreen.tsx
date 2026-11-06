@@ -1,4 +1,5 @@
 import {
+  expenseHistoryTypes,
   dashboard,
   dismissChecklist,
   historyFilterToParams,
@@ -25,6 +26,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useActiveProfile, useServices } from '../app-state/AppProvider.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { RefundLines } from '../refunds/RefundLines.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { AmountText } from './AmountText.tsx';
 import { Button } from './Button.tsx';
@@ -112,6 +114,8 @@ function ChecklistCard({ checklist }: { checklist: Checklist }) {
 }
 
 function Bar({ value, max, color }: { value: number; max: number; color: string }) {
+  // A negative amount (refunds above expenses, ADR-025) has no share to draw.
+  if (value <= 0) return null;
   return (
     <View
       accessibilityElementsHidden
@@ -156,7 +160,8 @@ function Summary({
   const [expanded, setExpanded] = useState<string | null>(null);
   const maxCategory = Math.max(1, ...s.expenseCategories.map((c) => c.totalMinor));
   const maxPriority = Math.max(1, ...s.priorities.map((p) => p.totalMinor));
-  const empty = s.incomeMinor === 0 && s.expenseMinor === 0;
+  const empty = s.incomeMinor === 0 && s.grossExpenseMinor === 0 && s.refundsMinor === 0;
+  const expenseTypes = expenseHistoryTypes(s.refundsMinor);
   const nameOf = (id: string) => view.categoryNames[id] ?? '';
   const muted = { color: colors.textMuted };
 
@@ -236,11 +241,18 @@ function Summary({
         <Pressable
           accessibilityRole="link"
           testID="tile-expense"
-          onPress={() => open({ types: ['expense'] })}
+          onPress={() => open({ types: expenseTypes })}
           style={[styles.tile, { borderColor: colors.border, backgroundColor: colors.surface }]}
         >
-          <Text style={[styles.caption, muted]}>{t('home.expense')}</Text>
+          <Text style={[styles.caption, muted]}>
+            {t(s.refundsMinor > 0 ? 'report.net' : 'home.expense')}
+          </Text>
           <AmountText money={money(s.expenseMinor)} kind="expense" />
+          <RefundLines
+            currency={s.currency}
+            grossMinor={s.grossExpenseMinor}
+            refundsMinor={s.refundsMinor}
+          />
         </Pressable>
       </View>
       <Text style={[styles.caption, muted, styles.gap]}>
@@ -259,7 +271,7 @@ function Summary({
                 <Pressable
                   key={p.priority ?? 'none'}
                   accessibilityRole="link"
-                  onPress={() => open({ types: ['expense'], priorities: [p.priority ?? 'none'] })}
+                  onPress={() => open({ types: expenseTypes, priorities: [p.priority ?? 'none'] })}
                   style={styles.barRow}
                 >
                   <View style={styles.inline}>
@@ -281,7 +293,7 @@ function Summary({
                     <Pressable
                       accessibilityRole="link"
                       testID={`home-category-${nameOf(c.categoryId)}`}
-                      onPress={() => open({ types: ['expense'], categoryIds: [c.categoryId] })}
+                      onPress={() => open({ types: expenseTypes, categoryIds: [c.categoryId] })}
                       style={styles.barRow}
                     >
                       <View style={styles.inline}>
@@ -303,7 +315,7 @@ function Summary({
                     )}
                     {expanded === c.categoryId && (
                       <View style={styles.subs}>
-                        {c.directMinor > 0 && (
+                        {c.directMinor !== 0 && (
                           <View style={styles.inline}>
                             <Text style={muted}>
                               {t('home.direct', { name: nameOf(c.categoryId) })}
@@ -316,7 +328,7 @@ function Summary({
                             key={sub.categoryId}
                             accessibilityRole="link"
                             onPress={() =>
-                              open({ types: ['expense'], categoryIds: [sub.categoryId] })
+                              open({ types: expenseTypes, categoryIds: [sub.categoryId] })
                             }
                             style={[styles.inline, styles.subRow]}
                           >
@@ -333,7 +345,7 @@ function Summary({
           )}
           <Card title={t('home.trend')}>
             {s.buckets
-              .filter((b) => b.incomeMinor > 0 || b.expenseMinor > 0)
+              .filter((b) => b.incomeMinor > 0 || b.expenseMinor !== 0)
               .map((b) => (
                 <Text key={b.from} style={[styles.caption, { color: colors.text }]}>
                   {t('home.bucket', {

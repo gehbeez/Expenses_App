@@ -1,6 +1,7 @@
 import {
   entryDetail,
   voidEntry,
+  voidTransferWithFeeRefunds,
   type EntryDetail,
   type EntryRef,
 } from '@expense-planner/application';
@@ -10,6 +11,7 @@ import {
   SPACE,
   TYPE,
   formatDateTime,
+  formatLocalDate,
   translate,
 } from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -24,7 +26,14 @@ import { Screen } from '../components/Screen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { ErrorText } from '../wallets/parts.tsx';
-import { TX_MESSAGES, detailRoute, editorRoute, txProblemOf, type TxProblem } from './parts.ts';
+import {
+  TX_MESSAGES,
+  detailRoute,
+  editorRoute,
+  refundRoute,
+  txProblemOf,
+  type TxProblem,
+} from './parts.ts';
 
 /** S05 transaction detail (EP-010). */
 export function TransactionDetailScreen({ entry }: { entry: EntryRef }) {
@@ -57,6 +66,9 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
   const when = (instant: string) => formatDateTime(instant, record.occurredTz, language);
   const isFee = detail.type === 'transaction' && detail.feeOfTransferId !== null;
   const changeable = !detail.voided && !isFee;
+  // ADR-025: the user confirms that the fee's refunds are deleted with the transfer.
+  const withFeeRefunds = detail.type === 'transfer' && (detail.feeRefunds?.refundedMinor ?? 0) > 0;
+  const refunds = detail.type === 'transaction' ? detail.refunds : null;
   const title =
     detail.type === 'transfer'
       ? t('tx.type.transfer')
@@ -70,19 +82,24 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
   );
 
   const confirmDelete = () =>
-    Alert.alert(translate(language, 'tx.delete'), translate(language, 'tx.deleteConfirm'), [
-      { text: translate(language, 'common.cancel'), style: 'cancel' },
-      {
-        text: translate(language, 'tx.delete'),
-        style: 'destructive',
-        onPress: () => {
-          setProblem(null);
-          voidEntry(deps, active, detail, deps.ids.newId()).catch((e: unknown) =>
-            setProblem(txProblemOf(e)),
-          );
+    Alert.alert(
+      translate(language, 'tx.delete'),
+      translate(language, withFeeRefunds ? 'refund.voidTransferConfirm' : 'tx.deleteConfirm'),
+      [
+        { text: translate(language, 'common.cancel'), style: 'cancel' },
+        {
+          text: translate(language, 'tx.delete'),
+          style: 'destructive',
+          onPress: () => {
+            setProblem(null);
+            (withFeeRefunds
+              ? voidTransferWithFeeRefunds(deps, active, detail.transfer, deps.ids.newId())
+              : voidEntry(deps, active, detail, deps.ids.newId())
+            ).catch((e: unknown) => setProblem(txProblemOf(e)));
+          },
         },
-      },
-    ]);
+      ],
+    );
 
   return (
     <Screen title={title} testID="screen-S05">
@@ -179,6 +196,44 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         )}
       </Card>
 
+      {refunds && refunds.refunds.length > 0 && (
+        <View testID="refund-summary">
+          <Card>
+            <Text style={{ color: colors.text, fontWeight: '700' }}>{t('refund.section')}</Text>
+            {fact(
+              t('refund.refunded'),
+              <AmountText
+                money={{ currency: refunds.currency, amountMinor: refunds.refundedMinor }}
+              />,
+              'refunded',
+            )}
+            {fact(
+              t('refund.refundable'),
+              <AmountText
+                money={{ currency: refunds.currency, amountMinor: refunds.refundableMinor }}
+              />,
+              'refundable',
+            )}
+            {refunds.refunds.map((r) => (
+              <Pressable
+                key={r.id}
+                accessibilityRole="link"
+                testID="refund-row"
+                onPress={() => router.push(detailRoute({ type: 'refund', id: r.id }))}
+                style={styles.auditToggle}
+              >
+                <Text style={{ color: colors.text }}>
+                  {`${t('tx.type.refund')} · ${formatLocalDate(r.occurredLocalDate, language)}${
+                    r.status === 'void' ? ` · ${t('tx.voided')}` : ''
+                  }`}
+                </Text>
+                <AmountText money={{ currency: r.currency, amountMinor: r.amountMinor }} />
+              </Pressable>
+            ))}
+          </Card>
+        </View>
+      )}
+
       {isFee && detail.type === 'transaction' && detail.feeOfTransferId && (
         <View style={styles.actions}>
           <Text style={{ color: colors.textMuted }}>{t('tx.feeOf')}</Text>
@@ -221,6 +276,14 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
           label={t('tx.duplicate')}
           onPress={() => router.push(editorRoute({ action: 'duplicate', ref: entry }))}
         />
+        {refunds && !detail.voided && refunds.refundableMinor > 0 && (
+          <Button
+            kind="secondary"
+            label={t('refund.add')}
+            testID="tx-refund"
+            onPress={() => router.push(refundRoute(record.id))}
+          />
+        )}
         {changeable && <Button kind="secondary" label={t('tx.delete')} onPress={confirmDelete} />}
       </View>
     </Screen>

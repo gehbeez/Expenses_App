@@ -1,14 +1,40 @@
-// Refund use cases (ADR-025, EP-063). The screens arrive with the second EP-063 PR.
-import type {
-  CurrencyCode,
-  Refund,
-  RefundInput,
-  RefundLink,
-  Transaction,
-  Uuid,
+// Refund use cases (ADR-025, EP-063): the ledger commands, and the S04 and S05 refund screens.
+import {
+  DecimalRateSchema,
+  currencyInfo,
+  type CurrencyCode,
+  type DecimalRate,
+  type IanaTimeZone,
+  type LocalDate,
+  type Refund,
+  type RefundInput,
+  type RefundLink,
+  type Transaction,
+  type Uuid,
+  type Wallet,
 } from '@expense-planner/contracts';
-import { refundLines, refundsOutstanding, type RefundLine } from '@expense-planner/domain';
+import {
+  DomainError,
+  amountAtRate,
+  deriveTransferRate,
+  instantOf,
+  isCategoryArchived,
+  localDateOf,
+  localDateTimeOf,
+  refundLines,
+  refundsOutstanding,
+  type RefundLine,
+} from '@expense-planner/domain';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
+import {
+  NOTE_MAX_LENGTH,
+  amountText,
+  categoryOptionOf,
+  categoryOptionsInTreeOrder,
+  guarded,
+  parsePositiveAmount,
+  type CategoryOption,
+} from './transactions.ts';
 
 /** Why the ledger rejected a refund change; the screens show a message for each. */
 export type RefundProblem =
@@ -100,31 +126,10 @@ export async function voidTransferWithFeeRefunds(
   transfer: { id: Uuid; version: number },
   idempotencyKey: Uuid,
 ): Promise<void> {
-  await session.refunds.voidTransferWithFeeRefunds(transfer.id, transfer.version, idempotencyKey);
+  await guarded(() =>
+    session.refunds.voidTransferWithFeeRefunds(transfer.id, transfer.version, idempotencyKey),
+  );
   deps.events.emit(CHANGED);
-}
-
-export interface RefundSummary {
-  currency: CurrencyCode;
-  refundedMinor: number;
-  refundableMinor: number;
-  /** Newest first, voided ones included. */
-  refunds: Refund[];
-}
-
-/** S05: what has come back on an expense, and what still can. */
-export async function refundSummary(
-  { session }: OpenProfile,
-  original: Pick<Transaction, 'id' | 'amountMinor' | 'currency'>,
-): Promise<RefundSummary> {
-  const refunds = await session.refunds.listForOriginal(original.id);
-  const { refundedMinor, refundableMinor } = refundsOutstanding(original, refunds);
-  return {
-    currency: original.currency,
-    refundedMinor,
-    refundableMinor,
-    refunds: [...refunds].sort((a, b) => (a.occurredAt < b.occurredAt ? 1 : -1)),
-  };
 }
 
 /** Refund lines for reports, reading each original directly as it may fall in another month. */
@@ -135,4 +140,444 @@ export async function loadRefundLines({ session }: OpenProfile): Promise<RefundL
   const found = await Promise.all(ids.map((id) => session.transactions.get(id)));
   const originals = new Map(found.flatMap((t) => (t ? [[t.id, t] as const] : [])));
   return refundLines(refunds, originals);
+}
+
+/** Why a refund form or action did not go through. */
+export type RefundIssue =
+  | RefundProblem
+  | 'wallet'
+  | 'amount'
+  | 'appliedAmount'
+  | 'rate'
+  | 'category'
+  | 'date'
+  | 'note'
+  | 'noOriginal'
+  | 'conflict'
+  | 'notFound'
+  | 'voided'
+  | 'upgradeRequired'
+  | 'generic';
+
+export class RefundError extends Error {
+  constructor(
+    readonly issue: RefundIssue,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'RefundError';
+  }
+}
+
+/** What a screen shows for an error from any refund use case. */
+export function refundIssueOf(error: unknown): RefundIssue {
+  if (error instanceof RefundError) return error.issue;
+  const problem = refundProblemOf(error);
+  if (problem) return problem;
+  const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : null;
+  if (code === 'UPGRADE_REQUIRED') return 'upgradeRequired';
+  if (code === 'VERSION_CONFLICT') return 'conflict';
+  if (code === 'NOT_FOUND') return 'notFound';
+  return 'generic';
+}
+
+export interface RefundForm {
+  walletId: string;
+  /** The cash, in the wallet's currency. */
+  amount: string;
+  /** Only when the wallet's currency differs from the original's. */
+  appliedAmount: string;
+  rate: string;
+  /** Only for an unlinked refund; a linked one reads the original's. */
+  categoryId: string;
+  /** "YYYY-MM-DDTHH:mm" in the editor's time zone. */
+  localDateTime: string;
+  note: string;
+}
+
+export type RefundEditorRequest =
+  { action: 'create'; originalId?: Uuid; walletId?: Uuid } | { action: 'edit'; id: Uuid };
+
+/** What the refund form needs to show and save. */
+export interface RefundEditor {
+  mode: 'create' | 'edit';
+  /** Chosen once per form, so a repeated save refers to the same record. */
+  refundId: Uuid;
+  editing: { version: number; localDateTime: string; occurredAt: string; refund: Refund } | null;
+  timeZone: IanaTimeZone;
+  wallets: Wallet[];
+  /** Expense categories, for an unlinked refund. */
+  categories: CategoryOption[];
+  original: {
+    transaction: Transaction;
+    categoryName: string | null;
+    /** What this refund can still apply, leaving out its own earlier amount. */
+    refundableMinor: number;
+  } | null;
+  prefilledLocalDateTime: string | null;
+  form: RefundForm;
+}
+
+/** S04, refund variant: new (optionally for an expense), or an edit. */
+export async function openRefundEditor(
+  deps: AppDeps,
+  open: OpenProfile,
+  request: RefundEditorRequest,
+): Promise<RefundEditor> {
+  const { session, profile } = open;
+  const existing = request.action === 'edit' ? await session.refunds.get(request.id) : null;
+  if (request.action === 'edit') {
+    if (!existing) throw new RefundError('notFound', `refund ${request.id} not found`);
+    if (existing.status === 'void') throw new RefundError('voided', `refund ${request.id} is void`);
+  }
+  const originalId =
+    existing?.originalTransactionId ?? (request.action === 'create' ? request.originalId : null);
+  const transaction = originalId ? await session.transactions.get(originalId) : null;
+  if (originalId && !transaction) {
+    throw new RefundError('notFound', `transaction ${originalId} not found`);
+  }
+  if (
+    !existing &&
+    transaction &&
+    (transaction.kind !== 'expense' || transaction.status !== 'posted')
+  ) {
+    throw new RefundError('originalNotExpense', 'only a posted expense can be refunded');
+  }
+
+  const all = await session.categories.list({ includeArchived: true });
+  const byId = new Map(all.map((c) => [c.id, c]));
+  const active = await session.wallets.list();
+  // A revise cannot change the wallet's currency (EP-078).
+  const wallets = existing ? active.filter((w) => w.currency === existing.currency) : active;
+
+  let original: RefundEditor['original'] = null;
+  if (transaction) {
+    const refunds = await session.refunds.listForOriginal(transaction.id);
+    const others = refunds.filter((r) => r.id !== existing?.id);
+    const category = transaction.categoryId ? byId.get(transaction.categoryId) : undefined;
+    original = {
+      transaction,
+      categoryName: category ? categoryOptionOf(category, byId, profile.locale).fullName : null,
+      refundableMinor: refundsOutstanding(transaction, others).refundableMinor,
+    };
+  }
+
+  const now = localDateTimeOf(deps.clock.now(), profile.timeZone);
+  const walletId = existing
+    ? existing.walletId
+    : transaction && wallets.some((w) => w.id === transaction.walletId)
+      ? transaction.walletId
+      : request.action === 'create' && request.walletId
+        ? request.walletId
+        : wallets.length === 1
+          ? wallets[0]!.id
+          : '';
+  const localDateTime = existing ? localDateTimeOf(existing.occurredAt, existing.occurredTz) : now;
+  const crossCurrency = !!existing && existing.currency !== existing.appliedCurrency;
+  return {
+    mode: existing ? 'edit' : 'create',
+    refundId: existing?.id ?? deps.ids.newId(),
+    editing: existing
+      ? {
+          version: existing.version,
+          localDateTime,
+          occurredAt: existing.occurredAt,
+          refund: existing,
+        }
+      : null,
+    timeZone: existing?.occurredTz ?? profile.timeZone,
+    wallets,
+    categories: categoryOptionsInTreeOrder(
+      all,
+      'expense',
+      profile.locale,
+      (c) => !isCategoryArchived(c.id, byId) || c.id === existing?.categoryId,
+    ),
+    original,
+    prefilledLocalDateTime: existing ? null : now,
+    form: {
+      walletId,
+      amount: existing ? amountText(existing.amountMinor, existing.currency) : '',
+      appliedAmount: crossCurrency
+        ? amountText(existing.appliedAmountMinor, existing.appliedCurrency)
+        : '',
+      rate: existing?.rate ?? '',
+      categoryId: existing?.categoryId ?? '',
+      localDateTime,
+      note: existing?.note ?? '',
+    },
+  };
+}
+
+interface Applied {
+  appliedAmountMinor: number;
+  rate: DecimalRate;
+}
+
+/**
+ * ADR-025: across currencies the user gives both amounts, or one amount and a rate. Entered
+ * amounts win. A given rate is kept as typed; otherwise it is worked out for display.
+ */
+function crossAmounts(
+  amountMinor: number,
+  walletCurrency: CurrencyCode,
+  originalCurrency: CurrencyCode,
+  appliedText: string,
+  rateText: string,
+): Applied {
+  const fail = (issue: RefundIssue): never => {
+    throw new RefundError(issue, `invalid ${issue}`);
+  };
+  const exponents = {
+    source: currencyInfo(walletCurrency).exponent,
+    destination: currencyInfo(originalCurrency).exponent,
+  };
+  const rateGiven = rateText.trim();
+  const typedRate =
+    rateGiven === '' ? null : (DecimalRateSchema.safeParse(rateGiven).data ?? fail('rate'));
+  const typed =
+    appliedText.trim() === ''
+      ? null
+      : (parsePositiveAmount(appliedText, originalCurrency) ?? fail('appliedAmount'));
+  if (typed === null && typedRate === null) fail('amountOrRateNeeded');
+  const appliedAmountMinor =
+    typed ?? amountAtRate(amountMinor, typedRate as DecimalRate, exponents);
+  if (appliedAmountMinor <= 0) fail('rate');
+  try {
+    return {
+      appliedAmountMinor,
+      rate:
+        typedRate ??
+        deriveTransferRate(
+          { currency: walletCurrency, amountMinor },
+          { currency: originalCurrency, amountMinor: appliedAmountMinor },
+          exponents,
+        ),
+    };
+  } catch (error) {
+    if (error instanceof DomainError) return fail('appliedAmount');
+    throw error;
+  }
+}
+
+/** The form's cross-currency figures, for display; null while they do not add up. */
+export function previewRefundApplied(editor: RefundEditor, form: RefundForm): Applied | null {
+  const wallet = editor.wallets.find((w) => w.id === form.walletId);
+  const original = editor.original?.transaction;
+  if (!wallet || !original || wallet.currency === original.currency) return null;
+  const amountMinor = parsePositiveAmount(form.amount, wallet.currency);
+  if (amountMinor === null) return null;
+  try {
+    return crossAmounts(
+      amountMinor,
+      wallet.currency,
+      original.currency,
+      form.appliedAmount,
+      form.rate,
+    );
+  } catch (error) {
+    if (error instanceof RefundError) return null;
+    throw error;
+  }
+}
+
+/** The instant the form's date and time stand for, for display; null while invalid. */
+export function refundInstantOfForm(editor: RefundEditor, form: RefundForm): string | null {
+  try {
+    return instantOf(form.localDateTime, editor.timeZone);
+  } catch (error) {
+    if (error instanceof DomainError) return null;
+    throw error;
+  }
+}
+
+function buildRefund(editor: RefundEditor, form: RefundForm, now: string): RefundInput {
+  const fail = (issue: RefundIssue): never => {
+    throw new RefundError(issue, `invalid ${issue}`);
+  };
+  const wallet = editor.wallets.find((w) => w.id === form.walletId) ?? fail('wallet');
+  const amountMinor = parsePositiveAmount(form.amount, wallet.currency) ?? fail('amount');
+  let occurredAt: string;
+  try {
+    occurredAt = instantOf(form.localDateTime, editor.timeZone);
+  } catch (error) {
+    if (error instanceof DomainError) return fail('date');
+    throw error;
+  }
+  if (form.localDateTime === editor.prefilledLocalDateTime) occurredAt = now;
+  if (form.localDateTime === editor.editing?.localDateTime) occurredAt = editor.editing.occurredAt;
+  const occurredLocalDate: LocalDate = localDateOf(occurredAt, editor.timeZone);
+  const note = form.note.trim();
+  if (note.length > NOTE_MAX_LENGTH) fail('note');
+  const original = editor.original?.transaction ?? null;
+  const cross =
+    original && original.currency !== wallet.currency
+      ? crossAmounts(amountMinor, wallet.currency, original.currency, form.appliedAmount, form.rate)
+      : null;
+  if (!original && !editor.categories.some((o) => o.category.id === form.categoryId)) {
+    fail('category');
+  }
+  return {
+    refundId: editor.refundId,
+    walletId: wallet.id,
+    amountMinor,
+    originalTransactionId: original?.id ?? null,
+    categoryId: original ? null : form.categoryId,
+    appliedAmountMinor: cross?.appliedAmountMinor ?? null,
+    rate: cross?.rate ?? null,
+    rateDate: cross ? occurredLocalDate : null,
+    note: note === '' ? null : note,
+    occurredAt,
+    occurredTz: editor.timeZone,
+    occurredLocalDate,
+  };
+}
+
+/** Saves the form as one ledger command. An edit that changes nothing commits nothing. */
+export async function saveRefund(
+  deps: AppDeps,
+  open: OpenProfile,
+  editor: RefundEditor,
+  form: RefundForm,
+  idempotencyKey: Uuid,
+): Promise<Refund> {
+  const input = buildRefund(editor, form, deps.clock.now());
+  const current = editor.editing?.refund;
+  if (!current) return recordRefund(deps, open, input, idempotencyKey);
+  const unchanged =
+    current.walletId === input.walletId &&
+    current.amountMinor === input.amountMinor &&
+    current.categoryId === input.categoryId &&
+    current.note === input.note &&
+    current.occurredAt === input.occurredAt &&
+    (input.appliedAmountMinor === null ||
+      current.appliedAmountMinor === input.appliedAmountMinor) &&
+    current.rate === input.rate;
+  if (unchanged) return current;
+  return reviseRefund(deps, open, input, current.version, idempotencyKey);
+}
+
+export interface RefundDetail {
+  refund: Refund;
+  wallet: Wallet | null;
+  /** The original's category when linked, else the refund's own. */
+  categoryName: string | null;
+  original: Transaction | null;
+  edited: boolean;
+  voided: boolean;
+}
+
+/** S05 for a refund, voided ones included. */
+export async function refundDetail(open: OpenProfile, id: Uuid): Promise<RefundDetail> {
+  const { session, profile } = open;
+  const refund = await session.refunds.get(id);
+  if (!refund) throw new RefundError('notFound', `refund ${id} not found`);
+  const original = refund.originalTransactionId
+    ? await session.transactions.get(refund.originalTransactionId)
+    : null;
+  const categories = await session.categories.list({ includeArchived: true });
+  const byId = new Map(categories.map((c) => [c.id, c]));
+  const categoryId = refund.originalTransactionId ? original?.categoryId : refund.categoryId;
+  const category = categoryId ? byId.get(categoryId) : undefined;
+  return {
+    refund,
+    wallet: await session.wallets.get(refund.walletId),
+    categoryName: category ? categoryOptionOf(category, byId, profile.locale).fullName : null,
+    original,
+    edited: refund.version > 0 && refund.status === 'posted',
+    voided: refund.status === 'void',
+  };
+}
+
+export interface RefundLinkOption {
+  transaction: Transaction;
+  categoryName: string | null;
+  walletName: string;
+  refundableMinor: number;
+}
+
+const LINK_OPTIONS_MAX = 100;
+
+/**
+ * Expenses an unlinked refund can attach to, newest first: posted, dated on or before it, with
+ * the same flags, and with room for its amount. Other currencies need their applied amount, so
+ * those only need some room.
+ */
+export async function refundLinkOptions(
+  { session, profile }: OpenProfile,
+  refund: Refund,
+): Promise<RefundLinkOption[]> {
+  const wallets = new Map(
+    (await session.wallets.list({ includeArchived: true })).map((w) => [w.id, w]),
+  );
+  const categories = await session.categories.list({ includeArchived: true });
+  const byId = new Map(categories.map((c) => [c.id, c]));
+  const options: RefundLinkOption[] = [];
+  let after: string | null = null;
+  do {
+    const page: { items: Transaction[]; next: string | null } =
+      await session.transactions.listByOccurred({ fromAt: null, toAt: null, after, limit: 200 });
+    for (const t of page.items) {
+      if (
+        t.kind !== 'expense' ||
+        t.status !== 'posted' ||
+        t.occurredLocalDate > refund.occurredLocalDate ||
+        t.affectsBalance !== refund.affectsBalance ||
+        t.inReports !== refund.inReports
+      ) {
+        continue;
+      }
+      const { refundableMinor } = refundsOutstanding(
+        t,
+        await session.refunds.listForOriginal(t.id),
+      );
+      const needed = t.currency === refund.currency ? refund.amountMinor : 1;
+      if (refundableMinor < needed) continue;
+      const category = t.categoryId ? byId.get(t.categoryId) : undefined;
+      options.push({
+        transaction: t,
+        categoryName: category ? categoryOptionOf(category, byId, profile.locale).fullName : null,
+        walletName: wallets.get(t.walletId)?.name ?? '',
+        refundableMinor,
+      });
+      if (options.length === LINK_OPTIONS_MAX) return options;
+    }
+    after = page.next;
+  } while (after !== null);
+  return options;
+}
+
+/** Attaches an unlinked refund to the chosen expense, reading the amounts the form holds. */
+export async function linkRefundTo(
+  deps: AppDeps,
+  open: OpenProfile,
+  refund: Refund,
+  original: Transaction | null,
+  amounts: { appliedAmount: string; rate: string },
+  idempotencyKey: Uuid,
+): Promise<Refund> {
+  if (!original) throw new RefundError('noOriginal', 'choose an expense');
+  const cross =
+    original.currency === refund.currency
+      ? null
+      : crossAmounts(
+          refund.amountMinor,
+          refund.currency,
+          original.currency,
+          amounts.appliedAmount,
+          amounts.rate,
+        );
+  return linkRefund(
+    deps,
+    open,
+    {
+      refundId: refund.id,
+      originalTransactionId: original.id,
+      appliedAmountMinor: cross?.appliedAmountMinor ?? null,
+      rate: cross?.rate ?? null,
+      rateDate: cross ? refund.occurredLocalDate : null,
+    },
+    refund.version,
+    idempotencyKey,
+  );
 }

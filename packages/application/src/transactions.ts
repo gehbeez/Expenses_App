@@ -12,6 +12,7 @@ import {
   type IanaTimeZone,
   type Locale,
   type Priority,
+  type Refund,
   type Transaction,
   type TransactionInput,
   type Transfer,
@@ -30,6 +31,7 @@ import {
   localDateOf,
   localDateTimeOf,
   parseAmount,
+  refundsOutstanding,
   transferChangeClass,
 } from '@expense-planner/domain';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
@@ -84,6 +86,8 @@ export type TransactionProblem =
   | 'typeChange'
   | 'archivedWallet'
   | 'moveCurrency'
+  /** ADR-025: the change would break what the record's active refunds rely on. */
+  | 'refundProtected'
   | 'upgradeRequired';
 
 export class TransactionError extends Error {
@@ -99,7 +103,12 @@ export class TransactionError extends Error {
 const codeOf = (error: unknown): unknown =>
   typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined;
 
-async function guarded<T>(work: () => Promise<T>): Promise<T> {
+const REFUND_PROTECTED: ReadonlySet<string> = new Set([
+  'refund:originalProtected',
+  'refund:hasFeeRefunds',
+]);
+
+export async function guarded<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await work();
   } catch (error) {
@@ -107,12 +116,18 @@ async function guarded<T>(work: () => Promise<T>): Promise<T> {
     if (code === 'UPGRADE_REQUIRED') throw new TransactionError('upgradeRequired', String(error));
     if (code === 'VERSION_CONFLICT') throw new TransactionError('conflict', String(error));
     if (code === 'NOT_FOUND') throw new TransactionError('notFound', String(error));
+    if (error instanceof Error && REFUND_PROTECTED.has(error.message)) {
+      throw new TransactionError('refundProtected', error.message);
+    }
     throw error;
   }
 }
 
 /** What S04 or S05 is showing: a transaction (income or expense) or a transfer. */
 export type EntryRef = { type: 'transaction' | 'transfer'; id: Uuid };
+
+/** What S05 can open: an entry, or a refund (ADR-025), which S04 edits on its own form. */
+export type DetailRef = EntryRef | { type: 'refund'; id: Uuid };
 
 export interface CategoryOption {
   category: Category;
@@ -739,6 +754,8 @@ export interface TransactionDetail extends DetailCommon {
   category: CategoryOption | null;
   /** Set when this expense is a transfer's fee (ADR-003): edit and delete go through it. */
   feeOfTransferId: Uuid | null;
+  /** What has come back on an expense; null for income, which cannot be refunded. */
+  refunds: RefundSummary | null;
 }
 
 export interface TransferDetail extends DetailCommon {
@@ -747,9 +764,34 @@ export interface TransferDetail extends DetailCommon {
   source: Wallet | null;
   destination: Wallet | null;
   fee: Transaction | null;
+  /** Null when the transfer has no fee (ADR-025). */
+  feeRefunds: RefundSummary | null;
 }
 
 export type EntryDetail = TransactionDetail | TransferDetail;
+
+export interface RefundSummary {
+  currency: CurrencyCode;
+  refundedMinor: number;
+  refundableMinor: number;
+  /** Newest first, voided ones included. */
+  refunds: Refund[];
+}
+
+/** S05: what has come back on an expense, and what still can. */
+export async function refundSummary(
+  { session }: OpenProfile,
+  original: Pick<Transaction, 'id' | 'amountMinor' | 'currency'>,
+): Promise<RefundSummary> {
+  const refunds = await session.refunds.listForOriginal(original.id);
+  const { refundedMinor, refundableMinor } = refundsOutstanding(original, refunds);
+  return {
+    currency: original.currency,
+    refundedMinor,
+    refundableMinor,
+    refunds: [...refunds].sort((a, b) => (a.occurredAt < b.occurredAt ? 1 : -1)),
+  };
+}
 
 async function walletOf(open: OpenProfile, id: Uuid): Promise<Wallet | null> {
   return (await open.session.wallets.get(id)) ?? null;
@@ -776,6 +818,7 @@ export async function entryDetail(open: OpenProfile, ref: EntryRef): Promise<Ent
           )
         : null,
       feeOfTransferId: t.transferId,
+      refunds: t.kind === 'expense' ? await refundSummary(open, t) : null,
       edited: t.version > 0 && t.status === 'posted',
       voided: t.status === 'void',
       createdAt: t.createdAt,
@@ -792,6 +835,7 @@ export async function entryDetail(open: OpenProfile, ref: EntryRef): Promise<Ent
     source: await walletOf(open, t.sourceWalletId),
     destination: await walletOf(open, t.destinationWalletId),
     fee: found.fee,
+    feeRefunds: found.fee ? await refundSummary(open, found.fee) : null,
     edited: t.version > 0 && t.status === 'posted',
     voided: t.status === 'void',
     createdAt: t.createdAt,

@@ -224,6 +224,12 @@ function Day({ day }: { day: HistoryDayView }) {
                 <AmountText money={{ currency: total.currency, amountMinor: total.expenseMinor }} />
               </span>
             )}
+            {total.refundsMinor > 0 && (
+              <span data-testid="day-refunds">
+                {t('txlist.day.refunds')}:{' '}
+                <AmountText money={{ currency: total.currency, amountMinor: total.refundsMinor }} />
+              </span>
+            )}
           </p>
         ))}
       </div>
@@ -239,22 +245,33 @@ function Day({ day }: { day: HistoryDayView }) {
 function Row({ row }: { row: HistoryRow }) {
   const { language, t } = useLanguage();
   const { record } = row;
-  const voided =
-    (record.type === 'transfer' ? record.transfer.status : record.transaction.status) === 'void';
+  const at =
+    record.type === 'transfer'
+      ? record.transfer
+      : record.type === 'refund'
+        ? record.refund
+        : record.transaction;
+  const voided = at.status === 'void';
   const title =
     record.type === 'transfer'
       ? t('tx.type.transfer')
-      : row.isFee
-        ? t('txlist.fee')
-        : (row.categoryName ?? t('txlist.noCategory'));
+      : record.type === 'refund'
+        ? t('txlist.refundRow', { category: row.categoryName ?? t('txlist.noCategory') })
+        : row.isFee
+          ? t('txlist.fee')
+          : (row.categoryName ?? t('txlist.noCategory'));
   const where =
     record.type === 'transfer'
       ? t('txlist.transferRow', { from: row.walletName, to: row.destinationName ?? '' })
       : row.walletName;
-  const at = record.type === 'transfer' ? record.transfer : record.transaction;
   const note = at.note;
   return (
-    <li className="history-item" data-testid="history-row" data-voided={voided || undefined}>
+    <li
+      className="history-item"
+      data-testid="history-row"
+      data-type={record.type}
+      data-voided={voided || undefined}
+    >
       <Link className="history-label" href={detailHref(row.ref)}>
         {title}
       </Link>
@@ -265,6 +282,10 @@ function Row({ row }: { row: HistoryRow }) {
               currency: record.transfer.sourceCurrency,
               amountMinor: record.transfer.sourceAmountMinor,
             }}
+          />
+        ) : record.type === 'refund' ? (
+          <AmountText
+            money={{ currency: record.refund.currency, amountMinor: record.refund.amountMinor }}
           />
         ) : (
           <AmountText

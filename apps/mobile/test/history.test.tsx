@@ -100,7 +100,10 @@ function page(
           }
         : {
             record,
-            ref: { type: 'transaction', id: record.transaction.id },
+            ref: {
+              type: 'transaction',
+              id: (record as { transaction: { id: string } }).transaction.id,
+            },
             walletName: 'Cash',
             destinationName: null,
             categoryName: 'Groceries',

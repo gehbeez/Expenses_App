@@ -136,3 +136,24 @@ export function deriveTransferRate(
   }
   return fraction === '' ? whole : `${whole}.${fraction}`;
 }
+
+/**
+ * The amount a rate gives, as the rate of `deriveTransferRate` means it: destination major units
+ * per source major unit. Rounded half away from zero, exact (BigInt). 0 when it rounds to nothing.
+ */
+export function amountAtRate(
+  sourceMinor: number,
+  rate: DecimalRate,
+  exponents: { source: number; destination: number },
+): number {
+  const [whole = '0', fraction = ''] = rate.split('.');
+  const numerator =
+    BigInt(sourceMinor) * BigInt(whole + fraction) * 10n ** BigInt(exponents.destination);
+  const denominator = 10n ** BigInt(fraction.length + exponents.source);
+  let result = numerator / denominator;
+  if ((numerator % denominator) * 2n >= denominator) result += 1n;
+  if (result > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new DomainError('VALIDATION_ERROR', 'amount is too large');
+  }
+  return Number(result);
+}

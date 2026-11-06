@@ -7,7 +7,7 @@ import type {
   Transaction,
   Uuid,
 } from '@expense-planner/contracts';
-import { DEFAULT_REPORTING, type ReportingOptions } from './history.ts';
+import { DEFAULT_REPORTING, refundCountsInReports, type ReportingOptions } from './history.ts';
 import { checkedAdd, checkedSubtract } from './money.ts';
 
 /** What a refund subtracts: the applied amount, in the original's currency, in its own month. */
@@ -42,16 +42,6 @@ export function refundsOutstanding(
     refundedMinor,
     refundableMinor: checkedSubtract(original.amountMinor, refundedMinor),
   };
-}
-
-/** The ADR-002 reporting rule, applied to the flags a refund copied from its original. */
-export function refundCountsInReports(r: Refund, options: ReportingOptions): boolean {
-  return (
-    r.status === 'posted' &&
-    r.deletedAt === null &&
-    r.inReports &&
-    (r.affectsBalance || options.includeBalanceExcluded)
-  );
 }
 
 /**

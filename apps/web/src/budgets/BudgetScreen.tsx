@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  expenseHistoryTypes,
   BudgetError,
   archiveBudget,
   budgetMonth,
@@ -172,7 +173,7 @@ function BudgetItem({
           ...EMPTY_HISTORY_FILTER,
           from: period.from,
           to: period.to,
-          types: ['expense'],
+          types: expenseHistoryTypes(card.refundsMinor),
           categoryIds: budget.categoryIds,
         })}
       >
@@ -210,6 +211,22 @@ function BudgetItem({
             <AmountText money={money(card.spentMinor)} />
           </dd>
         </div>
+        {card.refundsMinor > 0 && (
+          <>
+            <div className="fact" data-testid="budget-gross">
+              <dt className="hint">{t('report.gross')}</dt>
+              <dd>
+                <AmountText money={money(card.grossMinor)} />
+              </dd>
+            </div>
+            <div className="fact" data-testid="budget-refunds">
+              <dt className="hint">{t('report.refunds')}</dt>
+              <dd>
+                <AmountText money={money(card.refundsMinor)} />
+              </dd>
+            </div>
+          </>
+        )}
         <div className="fact">
           <dt className="hint">{over ? t('bud.over') : t('bud.remaining')}</dt>
           <dd>

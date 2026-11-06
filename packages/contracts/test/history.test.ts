@@ -43,7 +43,7 @@ describe('HistoryFilterSchema (S19, EP-011)', () => {
     for (const bad of ['-1', '1e3', '1,5', '', '.5', '1.1234567']) {
       expect(HistoryFilterSchema.safeParse({ minAmount: bad }).success).toBe(false);
     }
-    expect(HistoryFilterSchema.safeParse({ types: ['refund'] }).success).toBe(false);
+    expect(HistoryFilterSchema.safeParse({ types: ['opening'] }).success).toBe(false);
     expect(HistoryFilterSchema.safeParse({ walletIds: ['not-a-uuid'] }).success).toBe(false);
     expect(HistoryFilterSchema.safeParse({ extra: 1 }).success).toBe(false);
   });

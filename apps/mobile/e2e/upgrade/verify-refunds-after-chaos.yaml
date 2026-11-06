@@ -1,0 +1,39 @@
+# EP-063 upgrade check: after OFFLINE-CHAOS-1 on the build before refunds (migration 8), the EP-063
+# build (migration 9) is installed over it. Old rows stay, and a refund works on an old expense.
+appId: dev.expenseplanner.app
+---
+- setAirplaneMode: enabled
+- launchApp
+- assertNotVisible: 'Continue offline'
+- tapOn: 'Wallets'
+- assertVisible: '.*890\.00.*'
+- tapOn: 'Cash'
+- assertVisible: '.*890\.00.*'
+- scrollUntilVisible:
+    element:
+      text: 'Reversal'
+- assertVisible: 'Reversal'
+- scrollUntilVisible:
+    element:
+      text: '.*-SAR.30\.00.*'
+- tapOn: '.*-SAR.30\.00.*'
+- scrollUntilVisible:
+    element:
+      id: 'tx-refund'
+- tapOn:
+    id: 'tx-refund'
+- tapOn:
+    id: 'refund-amount'
+- inputText: '10'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'refund-save'
+- tapOn:
+    id: 'refund-save'
+- assertVisible:
+    id: 'screen-S05-refund'
+- stopApp
+- launchApp
+- tapOn: 'Wallets'
+- assertVisible: '.*900\.00.*'

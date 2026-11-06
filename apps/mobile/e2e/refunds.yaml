@@ -55,3 +55,15 @@ appId: dev.expenseplanner.app
 - assertVisible:
     id: 'refund-summary'
 - takeScreenshot: docs/ep-063/android-en-expense
+- back
+- back
+- back
+- back
+- assertVisible:
+    id: 'tile-expense'
+- assertVisible: 'Net expenses'
+- takeScreenshot: docs/ep-063/android-en-home
+- tapOn: 'More'
+- tapOn: 'Transactions'
+- assertVisible: 'Refund · Groceries'
+- takeScreenshot: docs/ep-063/android-en-history

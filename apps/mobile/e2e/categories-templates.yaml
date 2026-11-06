@@ -38,6 +38,7 @@ appId: dev.expenseplanner.app
 - scrollUntilVisible:
     element:
       text: 'Coffee shops'
+    timeout: 60000
 - takeScreenshot: docs/ep-015/android-categories
 # An expense in the subcategory.
 - tapOn: 'Add'

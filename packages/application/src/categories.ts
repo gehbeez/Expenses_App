@@ -175,6 +175,17 @@ export async function createCategory(
 }
 
 /**
+ * ADR-036: whether changing this category's main category must be confirmed first. If the
+ * answer cannot be read, it asks anyway.
+ */
+export function categoryMoveNeedsConfirmation(
+  { session }: OpenProfile,
+  category: Category,
+): Promise<boolean> {
+  return session.categories.affectsRecords(category.id).catch(() => true);
+}
+
+/**
  * Renames, re-icons or moves a category. A built-in category keeps following the app
  * language until its name is changed (EP-007), so an unchanged name is not written.
  */
@@ -201,7 +212,10 @@ export async function updateCategory(
       ),
     'duplicate',
   );
-  deps.events.emit(['categories']);
+  // A move changes the "Main › Sub" label that history shows, as well as report groups.
+  deps.events.emit(
+    form.parentId === category.parentId ? ['categories'] : ['categories', 'transactions'],
+  );
   return updated;
 }
 

@@ -20,7 +20,7 @@ appId: dev.expenseplanner.app
     id: 'category-add-sub-المواصلات'
 - tapOn:
     id: 'category-name'
-- inputText: 'Parking'
+- inputText: 'Tolls'
 - pressKey: Enter
 - scrollUntilVisible:
     element:
@@ -29,7 +29,7 @@ appId: dev.expenseplanner.app
     id: 'category-save'
 - scrollUntilVisible:
     element:
-      id: 'category-Parking'
+      id: 'category-Tolls'
 - takeScreenshot: docs/ep-080/android-ar-s11-open-group
 - tapOn: 'إضافة'
 - tapOn:
@@ -41,14 +41,14 @@ appId: dev.expenseplanner.app
       id: 'tx-category-search'
 - tapOn:
     id: 'tx-category-search'
-- inputText: 'park'
+- inputText: 'toll'
 - pressKey: Enter
 - scrollUntilVisible:
     element:
-      id: 'tx-category-hit-المواصلات › Parking'
+      id: 'tx-category-hit-المواصلات › Tolls'
 - takeScreenshot: docs/ep-080/android-ar-s04-search
 - tapOn:
-    id: 'tx-category-hit-المواصلات › Parking'
+    id: 'tx-category-hit-المواصلات › Tolls'
 - scrollUntilVisible:
     element:
       id: 'category-path'
@@ -58,4 +58,4 @@ appId: dev.expenseplanner.app
       id: 'tx-save'
 - tapOn:
     id: 'tx-save'
-- assertVisible: '.*المواصلات › Parking.*'
+- assertVisible: '.*المواصلات › Tolls.*'

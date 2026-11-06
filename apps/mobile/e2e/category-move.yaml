@@ -1,0 +1,80 @@
+# EP-081 (en): a new profile has starter subcategories; a move confirms only when records are affected.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '100'
+- tapOn: 'More'
+- tapOn: 'Categories'
+- scrollUntilVisible:
+    element:
+      id: 'category-Parking'
+    timeout: 60000
+- takeScreenshot: docs/ep-081/android-en-starters
+# Nothing names Fuel: it moves at once, with no question.
+- scrollUntilVisible:
+    element:
+      id: 'category-actions-Fuel'
+    timeout: 60000
+- tapOn:
+    id: 'category-actions-Fuel'
+- tapOn:
+    id: 'category-edit'
+- scrollUntilVisible:
+    element:
+      text: 'Transport'
+- tapOn: 'Transport'
+- scrollUntilVisible:
+    element:
+      id: 'category-save'
+- tapOn:
+    id: 'category-save'
+- assertNotVisible: 'Confirm move'
+- scrollUntilVisible:
+    element:
+      text: 'Subcategories: 3'
+    timeout: 60000
+# An expense names Groceries: it asks first.
+- tapOn: 'Add'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '25'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Groceries'
+- tapOn: 'Groceries'
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'Audit information'
+- back
+- tapOn: 'More'
+- scrollUntilVisible:
+    direction: UP
+    element:
+      id: 'category-actions-Groceries'
+    timeout: 60000
+- tapOn:
+    id: 'category-actions-Groceries'
+- tapOn:
+    id: 'category-edit'
+- scrollUntilVisible:
+    element:
+      text: 'Transport'
+- tapOn: 'Transport'
+- scrollUntilVisible:
+    element:
+      id: 'category-save'
+- tapOn:
+    id: 'category-save'
+- assertVisible: 'Confirm move'
+- takeScreenshot: docs/ep-081/android-en-confirm-move
+- tapOn: 'Confirm move'
+- scrollUntilVisible:
+    element:
+      text: 'Subcategories: 4'
+    timeout: 60000

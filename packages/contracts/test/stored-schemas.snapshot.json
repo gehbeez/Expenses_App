@@ -114,7 +114,7 @@
     }
   },
   "categories": {
-    "version": 2,
+    "version": 3,
     "fields": {
       "archivedAt": {
         "required": true,
@@ -166,7 +166,7 @@
       },
       "seedKey": {
         "required": true,
-        "definition": "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"anyOf\":[{\"type\":\"string\",\"enum\":[\"groceries\",\"dining\",\"transport\",\"fuel\",\"housing\",\"utilities\",\"phone\",\"health\",\"education\",\"shopping\",\"entertainment\",\"travel\",\"family\",\"gifts_given\",\"fees\",\"other_expense\",\"salary\",\"business\",\"investments\",\"gifts_received\",\"other_income\"]},{\"type\":\"null\"}]}"
+        "definition": "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"anyOf\":[{\"type\":\"string\",\"enum\":[\"groceries\",\"dining\",\"transport\",\"fuel\",\"housing\",\"utilities\",\"phone\",\"health\",\"education\",\"shopping\",\"entertainment\",\"travel\",\"family\",\"gifts_given\",\"fees\",\"other_expense\",\"salary\",\"business\",\"investments\",\"gifts_received\",\"other_income\",\"dining_restaurants\",\"dining_coffee\",\"transport_parking\",\"transport_car_maintenance\",\"utilities_electricity\",\"utilities_water\",\"housing_rent\",\"housing_maintenance\"]},{\"type\":\"null\"}]}"
       },
       "sortOrder": {
         "required": true,

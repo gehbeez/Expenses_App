@@ -85,19 +85,48 @@ export const DEFAULT_CATEGORIES = [
   },
 ] as const;
 
-export type DefaultCategory = (typeof DEFAULT_CATEGORIES)[number];
-export type DefaultCategoryKey = DefaultCategory['key'];
+/** ADR-036: subcategories seeded under existing main categories, for new profiles only. */
+export const STARTER_SUBCATEGORIES = [
+  {
+    key: 'dining_restaurants',
+    parent: 'dining',
+    label: { en: 'Restaurants', ar: 'مطاعم ووجبات' },
+  },
+  { key: 'dining_coffee', parent: 'dining', label: { en: 'Coffee', ar: 'القهوة' } },
+  { key: 'transport_parking', parent: 'transport', label: { en: 'Parking', ar: 'مواقف السيارات' } },
+  {
+    key: 'transport_car_maintenance',
+    parent: 'transport',
+    label: { en: 'Car maintenance', ar: 'صيانة السيارة' },
+  },
+  {
+    key: 'utilities_electricity',
+    parent: 'utilities',
+    label: { en: 'Electricity', ar: 'الكهرباء' },
+  },
+  { key: 'utilities_water', parent: 'utilities', label: { en: 'Water', ar: 'المياه' } },
+  { key: 'housing_rent', parent: 'housing', label: { en: 'Rent', ar: 'الإيجار' } },
+  {
+    key: 'housing_maintenance',
+    parent: 'housing',
+    label: { en: 'Home maintenance', ar: 'صيانة المنزل' },
+  },
+] as const;
 
-export const DEFAULT_CATEGORY_KEYS = DEFAULT_CATEGORIES.map((c) => c.key) as [
-  DefaultCategoryKey,
-  ...DefaultCategoryKey[],
-];
+export type DefaultCategory = (typeof DEFAULT_CATEGORIES)[number];
+export type StarterSubcategory = (typeof STARTER_SUBCATEGORIES)[number];
+export type DefaultCategoryKey = DefaultCategory['key'] | StarterSubcategory['key'];
+
+export const DEFAULT_CATEGORY_KEYS = [
+  ...DEFAULT_CATEGORIES.map((c) => c.key),
+  ...STARTER_SUBCATEGORIES.map((c) => c.key),
+] as [DefaultCategoryKey, ...DefaultCategoryKey[]];
 
 /** ADR-003: transfer fees are expenses in this category. */
 export const FEES_CATEGORY_KEY = 'fees' satisfies DefaultCategoryKey;
 
 /** Label of a built-in category in the given language. */
 export function defaultCategoryLabel(key: DefaultCategoryKey, locale: 'en' | 'ar'): string {
-  const category = DEFAULT_CATEGORIES.find((c) => c.key === key);
+  const category = [...DEFAULT_CATEGORIES, ...STARTER_SUBCATEGORIES].find((c) => c.key === key);
   return category ? category.label[locale] : key;
 }

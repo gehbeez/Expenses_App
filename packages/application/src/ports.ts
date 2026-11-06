@@ -210,6 +210,8 @@ export interface CategoryRepositoryPort {
   unarchive(id: Uuid, expectedVersion: number): Promise<Category>;
   /** Sets the order of one kind's categories; `ids` lists each of them once. */
   reorder(kind: CategoryKind, ids: readonly Uuid[]): Promise<void>;
+  /** True when a transaction or a budget names this category directly (ADR-036). */
+  affectsRecords(id: Uuid): Promise<boolean>;
   /** Tombstones an unused category; VALIDATION_ERROR when it is in use. */
   delete(id: Uuid, expectedVersion: number): Promise<void>;
 }

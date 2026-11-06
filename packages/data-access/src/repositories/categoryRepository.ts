@@ -1,5 +1,7 @@
 import {
   DEFAULT_CATEGORIES,
+  KNOWN_SCHEMA_VERSIONS,
+  STARTER_SUBCATEGORIES,
   defaultCategoryLabel,
   type Category,
   type CategoryKind,
@@ -7,7 +9,7 @@ import {
   type Uuid,
 } from '@expense-planner/contracts';
 import { StoreError, readAll, type LocalStore, type StoreTx } from '../store.ts';
-import { RECORD_SCHEMA_VERSION, bySortOrder, type RepositoryContext } from './context.ts';
+import { bySortOrder, type RepositoryContext } from './context.ts';
 
 export interface NewCategory {
   kind: CategoryKind;
@@ -60,7 +62,7 @@ export async function seedDefaultCategoriesIn(
       ownerId: ctx.ownerId,
       createdAt: now,
       updatedAt: now,
-      schemaVersion: RECORD_SCHEMA_VERSION,
+      schemaVersion: KNOWN_SCHEMA_VERSIONS.categories,
       version: 0,
       deletedAt: null,
       deviceId: ctx.deviceId,
@@ -71,6 +73,48 @@ export async function seedDefaultCategoriesIn(
       icon: def.icon,
       color: null,
       sortOrder: nextPosition(live, def.kind),
+      archivedAt: null,
+    };
+    await tx.put('categories', category, null);
+    live.push(category);
+    created++;
+  }
+  return created;
+}
+
+/**
+ * ADR-036: adds the starter subcategories to a profile being created. Only profile creation
+ * calls this, so an existing profile never gains any. Running it again adds nothing, a
+ * deleted one is not brought back, and one whose main category is gone is left out.
+ */
+export async function seedStarterSubcategoriesIn(
+  tx: StoreTx,
+  ctx: RepositoryContext,
+): Promise<number> {
+  const all = await readAll(tx, 'categories', ctx.ownerId);
+  const seeded = new Set(all.map((c) => c.seedKey));
+  const live = all.filter((c) => c.deletedAt === null);
+  let created = 0;
+  for (const def of STARTER_SUBCATEGORIES) {
+    const parent = live.find((c) => c.seedKey === def.parent && c.parentId === null);
+    if (seeded.has(def.key) || !parent) continue;
+    const now = ctx.now();
+    const category: Category = {
+      id: ctx.ids.newId(),
+      ownerId: ctx.ownerId,
+      createdAt: now,
+      updatedAt: now,
+      schemaVersion: KNOWN_SCHEMA_VERSIONS.categories,
+      version: 0,
+      deletedAt: null,
+      deviceId: ctx.deviceId,
+      kind: parent.kind,
+      name: null,
+      seedKey: def.key,
+      parentId: parent.id,
+      icon: null,
+      color: null,
+      sortOrder: nextPosition(live, parent.kind),
       archivedAt: null,
     };
     await tx.put('categories', category, null);
@@ -119,7 +163,7 @@ export class CategoryRepository {
         ownerId: this.ctx.ownerId,
         createdAt: now,
         updatedAt: now,
-        schemaVersion: RECORD_SCHEMA_VERSION,
+        schemaVersion: KNOWN_SCHEMA_VERSIONS.categories,
         version: 0,
         deletedAt: null,
         deviceId: this.ctx.deviceId,
@@ -174,6 +218,19 @@ export class CategoryRepository {
           await tx.put('categories', this.touched({ ...category, sortOrder }), category.version);
         }
       }
+    });
+  }
+
+  /** ADR-036: a move regroups reports and budgets only when something names this category. */
+  async affectsRecords(id: Uuid): Promise<boolean> {
+    return this.store.transaction(async (tx) => {
+      const used = (await readAll(tx, 'transactions', this.ctx.ownerId)).some(
+        (t) => t.categoryId === id,
+      );
+      if (used) return true;
+      return (await readAll(tx, 'budgets', this.ctx.ownerId)).some(
+        (b) => b.deletedAt === null && b.categoryIds.includes(id),
+      );
     });
   }
 
@@ -264,7 +321,7 @@ export class CategoryRepository {
       version: category.version + 1,
       updatedAt: this.ctx.now(),
       deviceId: this.ctx.deviceId,
-      schemaVersion: RECORD_SCHEMA_VERSION,
+      schemaVersion: KNOWN_SCHEMA_VERSIONS.categories,
     };
   }
 

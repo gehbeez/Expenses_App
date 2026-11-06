@@ -23,7 +23,7 @@ export type WalletField = 'name' | 'type' | 'currency' | 'amount';
 
 /**
  * Why a wallet action did not happen. `conflict`: the wallet changed elsewhere since the
- * screen loaded (ADR-007); `inUse`: it has transactions, so it can only be archived;
+ * screen loaded (ADR-007); `inUse`: it has financial history, so it can only be archived;
  * `upgradeRequired`: a newer app wrote it, so this one cannot change it (ADR-018).
  */
 export type WalletProblem = WalletField | 'conflict' | 'inUse' | 'notFound' | 'upgradeRequired';
@@ -357,7 +357,7 @@ export async function deleteWallet(
   wallet: Wallet,
 ): Promise<void> {
   if (await session.wallets.inUse(wallet.id)) {
-    throw new WalletError('inUse', 'this wallet has transactions; archive it instead');
+    throw new WalletError('inUse', 'this wallet has financial history; archive it instead');
   }
   await guarded(() => session.wallets.delete(wallet.id, wallet.version));
   deps.events.emit(['wallets', 'ledger']);

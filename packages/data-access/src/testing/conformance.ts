@@ -841,6 +841,14 @@ const CASES: [string, Case][] = [
       assert(kinds === 'OPENING,POSTING,REVERSAL', `bank entries: ${kinds}`);
       // The transaction now belongs to Bank; voided, it still counts as use (EP-007).
       assert(await wallets.inUse(bank.id), 'a voided transaction still counts as use');
+      // Cash no longer holds any record, but its ledger rows stay: history blocks a delete (EP-077).
+      assert(await wallets.inUse(cash.id), 'a wallet whose transaction moved out is still in use');
+      let refused = false;
+      await wallets.delete(cash.id, (await wallets.get(cash.id))!.version).catch(() => {
+        refused = true;
+      });
+      assert(refused, 'a wallet with history cannot be deleted');
+      assert((await wallets.get(cash.id))?.deletedAt === null, 'the wallet stays');
       await store.close();
     },
   ],

@@ -27,7 +27,7 @@ export const TX_MESSAGES: Record<TxProblem, MessageKey> = {
   feeOfTransfer: 'tx.error.feeOfTransfer',
   typeChange: 'tx.error.typeChange',
   archivedWallet: 'tx.error.archivedWallet',
-  archivedMoveCurrency: 'tx.error.archivedMoveCurrency',
+  moveCurrency: 'tx.error.moveCurrency',
   upgradeRequired: 'error.upgradeRequired',
   generic: 'error.generic',
 };

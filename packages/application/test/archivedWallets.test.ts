@@ -254,7 +254,7 @@ describe('moving a transaction out of an archived wallet', () => {
     const before = await entryDetail(s.active, ref);
     const rows = await s.entries(s.usd.id);
 
-    expect(await s.problemOf(s.save(ref, { walletId: s.usd.id }))).toBe('archivedMoveCurrency');
+    expect(await s.problemOf(s.save(ref, { walletId: s.usd.id }))).toBe('moveCurrency');
 
     expect(await entryDetail(s.active, ref)).toEqual(before);
     expect(await s.entries(s.usd.id)).toEqual(rows);
@@ -335,7 +335,7 @@ describe('moving a transfer with an archived wallet', () => {
     await s.archive(s.old.id);
 
     expect(await s.problemOf(s.save(out, { walletId: s.usd.id, destinationAmount: '40' }))).toBe(
-      'archivedMoveCurrency',
+      'moveCurrency',
     );
     expect((await s.view(s.usd.id)).balanceMinor).toBe(10000);
   });

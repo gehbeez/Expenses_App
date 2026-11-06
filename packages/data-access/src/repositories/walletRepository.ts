@@ -241,7 +241,7 @@ export class WalletRepository {
       if (await this.usedIn(tx, id)) {
         throw new StoreError(
           'VALIDATION_ERROR',
-          'this wallet has transactions, transfers or movements; archive it instead',
+          'this wallet has financial history; archive it instead',
         );
       }
       await tx.put(
@@ -288,8 +288,10 @@ export class WalletRepository {
   }
 
   /**
-   * True when transactions, transfers or movements use the wallet (voided ones included), so it can
-   * only be archived, not deleted (DECISIONS.md, EP-007). Lets S07 offer the right action.
+   * True when the wallet has financial history, so it can only be archived, not deleted: records
+   * that use it now (voided ones included), or ledger entries left by a record since moved away
+   * (EP-077). Its own OPENING and ADJUSTMENT entries do not count (EP-007). An entry type from a
+   * newer version does. Lets S07 offer the right action.
    */
   inUse(id: Uuid): Promise<boolean> {
     return this.store.transaction((tx) => this.usedIn(tx, id));
@@ -301,8 +303,26 @@ export class WalletRepository {
       (await readAll(tx, 'transfers', this.ctx.ownerId)).some(
         (t) => t.sourceWalletId === id || t.destinationWalletId === id,
       ) ||
-      (await readAll(tx, 'movements', this.ctx.ownerId)).some((m) => m.walletId === id)
+      (await readAll(tx, 'movements', this.ctx.ownerId)).some((m) => m.walletId === id) ||
+      (await this.hasHistoryEntry(tx, id))
     );
+  }
+
+  private async hasHistoryEntry(tx: StoreTx, walletId: Uuid): Promise<boolean> {
+    let after: string | null = null;
+    do {
+      const page: Page<LedgerEntry> = await tx.listEntries({
+        ownerId: this.ctx.ownerId,
+        walletId,
+        after,
+        limit: 1000,
+      });
+      if (page.items.some((e) => e.entryType !== 'OPENING' && e.entryType !== 'ADJUSTMENT')) {
+        return true;
+      }
+      after = page.next;
+    } while (after !== null);
+    return false;
   }
 
   private async existing(tx: StoreTx, id: Uuid): Promise<Wallet> {

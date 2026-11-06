@@ -72,8 +72,8 @@ export type TransactionField =
 /**
  * Why a transaction action did not happen. `conflict`: it changed elsewhere since the screen
  * loaded (ADR-007); `voided`: it was voided and can no longer change. `archivedWallet`: a ledger
- * change that would still post to an archived wallet; `archivedMoveCurrency`: moving a record out
- * of an archived wallet to one in another currency, which would change its currency unasked.
+ * change that would still post to an archived wallet; `moveCurrency`: moving a record to a wallet
+ * in another currency, which would change what its amount means.
  */
 export type TransactionProblem =
   | TransactionField
@@ -83,7 +83,7 @@ export type TransactionProblem =
   | 'feeOfTransfer'
   | 'typeChange'
   | 'archivedWallet'
-  | 'archivedMoveCurrency'
+  | 'moveCurrency'
   | 'upgradeRequired';
 
 export class TransactionError extends Error {
@@ -590,30 +590,25 @@ export function transactionFormError(
 
 /** One wallet side of a record: what it was on, and where the edit puts it. */
 interface WalletLeg {
-  walletWas: Uuid;
   currencyWas: CurrencyCode;
   walletNow: Uuid;
 }
 
 /**
- * A ledger change on a record in an archived wallet (EP-076). It cannot post there. It can move
- * the record out to an active wallet in the same currency: the archived wallet gets only the
- * reversal, and the replacement posts to the new wallet (ADR-002).
+ * A ledger change (EP-076, EP-078). It cannot post to an archived wallet, but can move a record out
+ * of one: the archived wallet gets only the reversal, and the replacement posts to the new wallet
+ * (ADR-002). No record changes currency, or its digits would silently mean another amount.
  */
-function checkArchivedLedgerChange(editor: TransactionEditor, legs: readonly WalletLeg[]): void {
+function checkLedgerChange(editor: TransactionEditor, legs: readonly WalletLeg[]): void {
   const walletOf = (id: Uuid) => editor.wallets.find((w) => w.id === id);
-  const archived = (id: Uuid) => (walletOf(id)?.archivedAt ?? null) !== null;
-  if (legs.some((leg) => archived(leg.walletNow))) {
+  if (legs.some((leg) => (walletOf(leg.walletNow)?.archivedAt ?? null) !== null)) {
     throw new TransactionError(
       'archivedWallet',
       'a ledger change cannot post to an archived wallet',
     );
   }
-  if (
-    legs.some((leg) => archived(leg.walletWas)) &&
-    legs.some((leg) => walletOf(leg.walletNow)?.currency !== leg.currencyWas)
-  ) {
-    throw new TransactionError('archivedMoveCurrency', 'a move must keep the currency');
+  if (legs.some((leg) => walletOf(leg.walletNow)?.currency !== leg.currencyWas)) {
+    throw new TransactionError('moveCurrency', 'a move must keep the currency');
   }
 }
 
@@ -641,14 +636,12 @@ async function saveEdit(
     if (change === 'metadata') {
       await transactions.annotateTransfer({ transferId, note }, version, idempotencyKey);
     } else {
-      checkArchivedLedgerChange(editor, [
+      checkLedgerChange(editor, [
         {
-          walletWas: found.transfer.sourceWalletId,
           currencyWas: found.transfer.sourceCurrency,
           walletNow: built.input.sourceWalletId,
         },
         {
-          walletWas: found.transfer.destinationWalletId,
           currencyWas: found.transfer.destinationCurrency,
           walletNow: built.input.destinationWalletId,
         },
@@ -670,9 +663,7 @@ async function saveEdit(
       idempotencyKey,
     );
   } else {
-    checkArchivedLedgerChange(editor, [
-      { walletWas: found.walletId, currencyWas: found.currency, walletNow: built.input.walletId },
-    ]);
+    checkLedgerChange(editor, [{ currencyWas: found.currency, walletNow: built.input.walletId }]);
     await transactions.revise(built.input, version, idempotencyKey);
   }
   return true;

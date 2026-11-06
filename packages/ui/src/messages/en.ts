@@ -126,7 +126,7 @@ export const en = {
   'wallet.archivedNote': 'This wallet is archived. Its balance still counts in totals.',
   'wallet.delete': 'Delete wallet',
   'wallet.deleteConfirm': 'Delete {name}? You can restore it from Recently deleted.',
-  'wallet.inUse': 'This wallet has transactions, so it can only be archived.',
+  'wallet.inUse': 'This wallet has financial history, so it can only be archived.',
   'wallet.history': 'History',
   'wallet.balanceAfter': 'Balance after',
   'history.opening': 'Opening balance',
@@ -191,8 +191,8 @@ export const en = {
   'tx.error.typeChange': 'A transfer cannot become an income or expense, or the other way round.',
   'tx.error.archivedWallet':
     "This wallet is archived, so this change can't be saved. You can still change the category, note or priority, or move the entry to an active wallet.",
-  'tx.error.archivedMoveCurrency':
-    'An entry in an archived wallet can only move to a wallet in the same currency.',
+  'tx.error.moveCurrency':
+    "An entry can't move to a wallet in another currency. Delete it and add a new entry in that wallet.",
   'tx.edited': 'Edited',
   'tx.voided': 'Deleted',
   'tx.localOnly': 'Stored on this device only',

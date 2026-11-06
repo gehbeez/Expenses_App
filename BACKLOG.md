@@ -170,6 +170,10 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 - [x] **EP-081** (P1, R1) Starter subcategories for new profiles only, and built-in categories can be reorganized with confirmation (ADR-036). Dependencies: EP-015,EP-080. **Done when:** Seeding is idempotent; existing profiles are unchanged; a move keeps category ids and ledger entries and recalculates reports and budgets. **Status:** Done (PR #30 merged 2026-11-06; iOS not tested).
 - [x] **EP-082** (P1, R1) S08 subcategory breakdown, including amounts on the main category itself. Dependencies: EP-013. **Done when:** A budget's spent amount equals direct plus subcategory spending, with no double counting; budget calculations are unchanged. **Status:** Done (PR #31 merged 2026-11-06; iOS not tested).
 
+## Added by the S11 review (2026-11-06)
+
+- [ ] **EP-083** (P1, R1) S11 compact tree on web and Android: expandable rows, indented subcategories, a three-dot menu on each row, no card borders; a UI change only, with no dependency, schema or ledger change. Dependencies: EP-080,EP-081. **Done when:** Groups start closed and search opens matches; every existing action stays available by its existing rules; targets are at least 44 dp; English and Arabic layouts mirror correctly; category data and reports are unchanged. **Status:** In review.
+
 ## First agent prompt
 
 > Read AGENTS.md, docs/adr/, DECISIONS.md and the master blueprint. Implement EP-001 only, then EP-003a, reporting commands run and actual results.

@@ -1,0 +1,50 @@
+# EP-083: S11 compact tree: closed groups, row opens a group, a menu on each row (en).
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '500'
+- tapOn: 'More'
+- tapOn: 'Categories'
+- assertVisible:
+    id: 'category-Groceries'
+- assertNotVisible:
+    id: 'category-Parking'
+- takeScreenshot: docs/ep-083/android-en-after-closed
+- scrollUntilVisible:
+    element:
+      id: 'category-toggle-Transport'
+- tapOn:
+    id: 'category-toggle-Transport'
+- assertVisible:
+    id: 'category-Parking'
+- takeScreenshot: docs/ep-083/android-en-after-open
+- tapOn:
+    id: 'category-actions-Transport'
+- assertVisible:
+    id: 'category-add-sub-Transport'
+- assertVisible:
+    id: 'category-move-to'
+- takeScreenshot: docs/ep-083/android-en-after-menu
+- tapOn:
+    id: 'category-menu-backdrop'
+- tapOn:
+    id: 'category-actions-Parking'
+- assertNotVisible:
+    id: 'category-add-sub-Parking'
+- tapOn:
+    id: 'category-move-to'
+- scrollUntilVisible:
+    element:
+      id: 'category-cancel'
+- assertVisible:
+    id: 'category-save'
+- tapOn:
+    id: 'category-cancel'
+- tapOn:
+    id: 'category-search'
+- inputText: 'car main'
+- pressKey: Enter
+- assertVisible:
+    id: 'category-Car maintenance'

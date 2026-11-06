@@ -1,0 +1,30 @@
+# EP-083: S11 compact tree in Arabic, mirrored.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '500'
+- tapOn: 'More'
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- tapOn: 'المزيد'
+- tapOn: 'الفئات'
+- assertVisible:
+    id: 'category-البقالة'
+- takeScreenshot: docs/ep-083/android-ar-after-closed
+- scrollUntilVisible:
+    element:
+      id: 'category-toggle-المواصلات'
+- tapOn:
+    id: 'category-toggle-المواصلات'
+- assertVisible:
+    id: 'category-مواقف السيارات'
+- takeScreenshot: docs/ep-083/android-ar-after-open
+- tapOn:
+    id: 'category-actions-المواصلات'
+- assertVisible:
+    id: 'category-move-to'
+- takeScreenshot: docs/ep-083/android-ar-after-menu

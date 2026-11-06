@@ -11,7 +11,9 @@ appId: dev.expenseplanner.app
 - tapOn: 'Categories'
 - scrollUntilVisible:
     element:
-      id: 'category-add-sub-Transport'
+      id: 'category-actions-Transport'
+- tapOn:
+    id: 'category-actions-Transport'
 - tapOn:
     id: 'category-add-sub-Transport'
 - tapOn:

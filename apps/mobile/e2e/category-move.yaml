@@ -9,6 +9,12 @@ appId: dev.expenseplanner.app
 - tapOn: 'Categories'
 - scrollUntilVisible:
     element:
+      id: 'category-toggle-Transport'
+    timeout: 60000
+- tapOn:
+    id: 'category-toggle-Transport'
+- scrollUntilVisible:
+    element:
       id: 'category-Parking'
     timeout: 60000
 - takeScreenshot: docs/ep-081/android-en-starters
@@ -33,7 +39,7 @@ appId: dev.expenseplanner.app
 - assertNotVisible: 'Confirm move'
 - scrollUntilVisible:
     element:
-      text: 'Subcategories: 3'
+      text: '\(3\)'
     timeout: 60000
 # An expense names Groceries: it asks first.
 - tapOn: 'Add'
@@ -76,5 +82,5 @@ appId: dev.expenseplanner.app
 - tapOn: 'Confirm move'
 - scrollUntilVisible:
     element:
-      text: 'Subcategories: 4'
+      text: '\(4\)'
     timeout: 60000

@@ -123,12 +123,46 @@ test('records a fee and a transfer between currencies with its rate', async ({ p
   await expect(balance(page)).toHaveText(`$10.00`);
 });
 
+for (const language of ['en', 'ar'] as const) {
+  test(`EP-079 (${language}): one transaction date; audit values stay behind a section`, async ({
+    page,
+  }) => {
+    await onboard(page, { language, opening: '200' });
+    await tab(page, 'add');
+    await page.getByLabel(translate(language, 'tx.amount')).fill('20');
+    await page.getByLabel(translate(language, 'tx.category')).selectOption({ index: 1 });
+    await expect(page.locator('input[type="datetime-local"]')).toHaveCount(1);
+    await page.getByLabel(translate(language, 'tx.dateTime')).fill('2026-01-15T08:00');
+    await page
+      .getByRole('button', { name: translate(language, 'common.save'), exact: true })
+      .click();
+    const s05 = page.locator('[data-screen-id="S05"]');
+    await expect(s05.getByText(translate(language, 'tx.dateTime'))).toBeVisible();
+    // The past date is what S05 shows; the saving time is not 15 January.
+    const audit = page.getByTestId('audit-information');
+    const created = audit.getByText(translate(language, 'tx.created'), { exact: true });
+    await expect(created).toBeHidden();
+    await audit.locator('summary').click();
+    await expect(created).toBeVisible();
+    await expect(audit.getByText(translate(language, 'tx.localOnly'))).toBeVisible();
+    await expect(
+      s05.locator('.fact').filter({ hasText: translate(language, 'tx.dateTime') }),
+    ).toContainText('2026');
+    await expect(
+      s05.locator('.fact').filter({ hasText: translate(language, 'tx.dateTime') }),
+    ).toContainText(language === 'en' ? 'Jan' : 'يناير');
+    await expect(audit.locator('.fact').first()).not.toContainText(
+      language === 'en' ? 'Jan' : 'يناير',
+    );
+  });
+}
+
 test('edits, duplicates with today’s date, and deletes (voids) an entry', async ({ page }) => {
   await onboard(page, { opening: '200' });
   await tab(page, 'add');
   await page.getByLabel('Amount').fill('20');
   await page.getByLabel('Category').selectOption({ label: 'Groceries' });
-  await page.getByLabel('Date and time').fill('2026-01-15T08:00');
+  await page.getByLabel('Transaction date').fill('2026-01-15T08:00');
   await page.getByLabel('Priority (optional)').selectOption('essential');
   await page.getByLabel('Note (optional)').fill('market');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -144,7 +178,7 @@ test('edits, duplicates with today’s date, and deletes (voids) an entry', asyn
 
   await page.getByRole('link', { name: 'Duplicate' }).click();
   await expect(page.getByLabel('Note (optional)')).toHaveValue('market');
-  await expect(page.getByLabel('Date and time')).not.toHaveValue('2026-01-15T08:00');
+  await expect(page.getByLabel('Transaction date')).not.toHaveValue('2026-01-15T08:00');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
 

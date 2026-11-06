@@ -33,7 +33,7 @@ appId: dev.expenseplanner.app
 - takeScreenshot: docs/ep-075/android-ar-save-keyboard-open
 - tapOn:
     id: 'tx-save'
-- assertVisible: 'محفوظ على هذا الجهاز فقط'
+- assertVisible: 'معلومات التدقيق'
 - back
 - tapOn: 'المحافظ'
 - tapOn: 'Cash'

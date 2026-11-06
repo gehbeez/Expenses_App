@@ -4,11 +4,18 @@ import {
   type EntryDetail,
   type EntryRef,
 } from '@expense-planner/application';
-import { RADIUS, SPACE, TYPE, formatDateTime, translate } from '@expense-planner/ui';
+import {
+  MIN_TOUCH_TARGET,
+  RADIUS,
+  SPACE,
+  TYPE,
+  formatDateTime,
+  translate,
+} from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
@@ -45,6 +52,7 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
   const router = useRouter();
   const queryClient = useQueryClient();
   const [problem, setProblem] = useState<TxProblem | null>(null);
+  const [auditOpen, setAuditOpen] = useState(false);
   const record = detail.type === 'transfer' ? detail.transfer : detail.transaction;
   const when = (instant: string) => formatDateTime(instant, record.occurredTz, language);
   const isFee = detail.type === 'transaction' && detail.feeOfTransferId !== null;
@@ -152,9 +160,23 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         )}
         {fact(t('tx.dateTime'), when(record.occurredAt))}
         {record.note !== null && fact(t('tx.note'), record.note)}
-        {fact(t('tx.created'), when(record.createdAt))}
-        {detail.edited && fact(t('tx.updated'), when(record.updatedAt))}
-        {fact(t('tx.sync'), t('tx.localOnly'))}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: auditOpen }}
+          testID="tx-audit-toggle"
+          onPress={() => setAuditOpen(!auditOpen)}
+          style={styles.auditToggle}
+        >
+          <Text style={{ color: colors.text, fontWeight: '700' }}>{t('tx.audit')}</Text>
+          <Text style={{ color: colors.text }}>{auditOpen ? '▾' : '▸'}</Text>
+        </Pressable>
+        {auditOpen && (
+          <>
+            {fact(t('tx.created'), when(record.createdAt))}
+            {detail.edited && fact(t('tx.updated'), when(record.updatedAt))}
+            {fact(t('tx.sync'), t('tx.localOnly'))}
+          </>
+        )}
       </Card>
 
       {isFee && detail.type === 'transaction' && detail.feeOfTransferId && (
@@ -206,6 +228,12 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
 }
 
 const styles = StyleSheet.create({
+  auditToggle: {
+    minHeight: MIN_TOUCH_TARGET,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   caption: { fontSize: TYPE.caption.size, lineHeight: TYPE.caption.lineHeight },
   fact: {
     flexDirection: 'row',

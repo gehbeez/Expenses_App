@@ -1,0 +1,28 @@
+# EP-079 (en): one transaction date on S04; S05 keeps Created, Updated and sync behind a section.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '100'
+- tapOn: 'Add'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '20'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Groceries'
+- tapOn: 'Groceries'
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'Audit information'
+- assertNotVisible: 'Created'
+- tapOn:
+    id: 'tx-audit-toggle'
+- assertVisible: 'Created'
+- assertVisible: 'Stored on this device only'
+- takeScreenshot: docs/ep-079/android-en-audit-open

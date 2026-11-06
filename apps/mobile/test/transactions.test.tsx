@@ -343,8 +343,15 @@ describe('S05 detail', () => {
       'Excluded from balance',
       'market',
       'Edited',
-      'Stored on this device only',
+      'Transaction date',
     ]) {
+      expect(screen.getByText(text)).toBeTruthy();
+    }
+    // EP-079: audit values wait behind one toggle; the transaction date stays in the facts.
+    expect(screen.queryByText('Created')).toBeNull();
+    expect(screen.queryByText('Stored on this device only')).toBeNull();
+    await fireEvent.press(screen.getByTestId('tx-audit-toggle'));
+    for (const text of ['Created', 'Updated', 'Stored on this device only']) {
       expect(screen.getByText(text)).toBeTruthy();
     }
     expect(screen.getByText('Nov 4, 2026, 12:30 AM')).toBeTruthy();

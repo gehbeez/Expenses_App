@@ -19,7 +19,7 @@ appId: dev.expenseplanner.app
       id: 'tx-save'
 - tapOn:
     id: 'tx-save'
-- assertVisible: 'Stored on this device only'
+- assertVisible: 'Audit information'
 - assertNotVisible: 'Edited'
 - back
 - assertNotVisible: 'Reversal'

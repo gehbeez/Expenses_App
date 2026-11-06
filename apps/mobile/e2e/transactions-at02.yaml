@@ -36,7 +36,7 @@ appId: dev.expenseplanner.app
       id: 'tx-save'
 - tapOn:
     id: 'tx-save'
-- assertVisible: 'Stored on this device only'
+- assertVisible: 'Audit information'
 - back
 - tapOn: 'Wallets'
 - assertVisible: '.*60\.00.*'

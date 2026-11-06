@@ -465,7 +465,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Proposed | 21 |
 | Pending decision | 9 |
 | Blocked | 7 |
-| R1 completion | 37 of 99 features; 25 of 53 backlog items Done |
+| R1 completion | 37 of 99 features; 26 of 53 backlog items Done |
 | R2 completion | 0 of 82 features; 0 of 30 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 1 |
@@ -4819,7 +4819,7 @@ Generated from the repository each time the catalog is built.
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 12 | None |
-| Test files | 91 | apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/test/screenKeyboard.test.tsx |
+| Test files | 93 | apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/test/screenKeyboard.test.tsx |
 
 ### Backlog items to features
 
@@ -5029,6 +5029,8 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/s04-arabic.yaml` | **None** |
 | `apps/mobile/e2e/s04-keyboard.yaml` | **None** |
 | `apps/mobile/e2e/statistics.yaml` | F-15.02 |
+| `apps/mobile/e2e/transaction-date-audit-ar.yaml` | **None** |
+| `apps/mobile/e2e/transaction-date-audit.yaml` | **None** |
 | `apps/mobile/e2e/transactions-archived-wallet.yaml` | **None** |
 | `apps/mobile/e2e/transactions-at01.yaml` | F-01.07 |
 | `apps/mobile/e2e/transactions-at02.yaml` | F-01.09 |

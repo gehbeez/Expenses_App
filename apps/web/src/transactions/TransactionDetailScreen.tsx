@@ -145,12 +145,17 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
           )}
           <Fact label={t('tx.dateTime')}>{when(record.occurredAt, record.occurredTz)}</Fact>
           {record.note && <Fact label={t('tx.note')}>{record.note}</Fact>}
-          <Fact label={t('tx.created')}>{when(record.createdAt, record.occurredTz)}</Fact>
-          {detail.edited && (
-            <Fact label={t('tx.updated')}>{when(record.updatedAt, record.occurredTz)}</Fact>
-          )}
-          <Fact label={t('tx.sync')}>{t('tx.localOnly')}</Fact>
         </dl>
+        <details data-testid="audit-information">
+          <summary>{t('tx.audit')}</summary>
+          <dl className="facts">
+            <Fact label={t('tx.created')}>{when(record.createdAt, record.occurredTz)}</Fact>
+            {detail.edited && (
+              <Fact label={t('tx.updated')}>{when(record.updatedAt, record.occurredTz)}</Fact>
+            )}
+            <Fact label={t('tx.sync')}>{t('tx.localOnly')}</Fact>
+          </dl>
+        </details>
       </div>
 
       {detail.type === 'transaction' && detail.feeOfTransferId && (

@@ -266,6 +266,7 @@ export const ar: Record<MessageKey, string> = {
   'cat.moveUp': 'نقل لأعلى',
   'cat.moveDown': 'نقل لأسفل',
   'cat.actionsFor': 'إجراءات {name}',
+  'cat.moveTo': 'نقل إلى…',
   'cat.search': 'البحث في الفئات',
   'cat.subCount': 'الفئات الفرعية: {count}',
   'tx.category.selected': 'المحدد: {path}',

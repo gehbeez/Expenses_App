@@ -10,14 +10,14 @@ appId: dev.expenseplanner.app
 - assertVisible: '.*890\.00.*'
 - tapOn: 'More'
 - tapOn: 'Categories'
-- assertVisible: 'Subcategories: 0'
+- assertVisible: '\(0\)'
 - scrollUntilVisible:
     element:
       id: 'category-Transport'
     timeout: 60000
 - assertNotVisible:
     id: 'category-Parking'
-- assertNotVisible: 'Subcategories: 2'
+- assertNotVisible: '\(2\)'
 - takeScreenshot: docs/ep-081/android-upgrade-no-starters
 - scrollUntilVisible:
     direction: UP
@@ -42,7 +42,7 @@ appId: dev.expenseplanner.app
 - tapOn: 'Confirm move'
 - scrollUntilVisible:
     element:
-      text: 'Subcategories: 1'
+      text: '\(1\)'
     timeout: 60000
 - tapOn: 'Wallets'
 - assertVisible: '.*890\.00.*'

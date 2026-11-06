@@ -270,6 +270,7 @@ export const en = {
   'cat.moveUp': 'Move up',
   'cat.moveDown': 'Move down',
   'cat.actionsFor': 'Actions for {name}',
+  'cat.moveTo': 'Move to…',
   'cat.search': 'Search categories',
   'cat.subCount': 'Subcategories: {count}',
   'tx.category.selected': 'Selected: {path}',

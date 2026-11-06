@@ -53,3 +53,14 @@ export function categoryStyleLabel(value: string | null): MessageKey | null {
 export function categoryIconOf(icon: string | null): string | null {
   return CATEGORY_ICONS.some((choice) => choice.value === icon) ? icon : null;
 }
+
+/** S11 tree marks. They are not mirrored by text direction, so each direction has its own. */
+export function categoryTreeMarks(language: 'en' | 'ar'): {
+  closed: string;
+  open: string;
+  branch: string;
+} {
+  return language === 'ar'
+    ? { closed: '◂', open: '▾', branch: '↲' }
+    : { closed: '▸', open: '▾', branch: '↳' };
+}

@@ -75,19 +75,43 @@ async function renderScreen(language: 'en' | 'ar' = 'en') {
 }
 
 describe('S11 categories (EP-015)', () => {
-  it('opens groups by default with a count, collapses, and searches both levels', async () => {
+  it('starts closed with a count, opens from the row, and search opens matches (EP-083)', async () => {
     await renderScreen();
     await screen.findByTestId('category-Food & dining');
-    expect(screen.getByTestId('category-Coffee shops')).toBeTruthy();
-    expect(screen.getByText('Subcategories: 1')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText('Hide subcategories of Food & dining'));
     expect(screen.queryByTestId('category-Coffee shops')).toBeNull();
+    expect(screen.getByText('(1)')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Show subcategories of Food & dining'));
     expect(screen.getByTestId('category-Coffee shops')).toBeTruthy();
+    expect(screen.getByText('↳')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Hide subcategories of Food & dining'));
+    expect(screen.queryByTestId('category-Coffee shops')).toBeNull();
     await fireEvent.changeText(screen.getByTestId('category-search'), 'coffee');
     expect(screen.getByTestId('category-Coffee shops')).toBeTruthy();
     expect(screen.queryByTestId('category-Rent')).toBeNull();
+  });
+
+  it('has no opener on a category with no subcategories (EP-083)', async () => {
+    await renderScreen();
+    await screen.findByTestId('category-Rent');
+    expect(screen.getByText('(0)')).toBeTruthy();
+    expect(screen.queryByTestId('category-toggle-Rent')).toBeNull();
+  });
+
+  it('offers each action from the row menu, by the existing rules (EP-083)', async () => {
+    await renderScreen();
+    await fireEvent.press(await screen.findByTestId('category-actions-Food & dining'));
+    for (const id of ['edit', 'up', 'down', 'move-to', 'archive', 'delete']) {
+      expect(screen.getByTestId(`category-${id}`)).toBeTruthy();
+    }
+    expect(screen.getByTestId('category-add-sub-Food & dining')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('category-menu-backdrop'));
+    expect(screen.queryByTestId('category-edit')).toBeNull();
+    // A subcategory has its own menu, with no Add subcategory; Move to opens the editor.
+    await fireEvent.press(screen.getByLabelText('Show subcategories of Food & dining'));
+    await fireEvent.press(screen.getByTestId('category-actions-Coffee shops'));
+    expect(screen.queryByTestId('category-add-sub-Coffee shops')).toBeNull();
+    await fireEvent.press(screen.getByTestId('category-move-to'));
+    expect(screen.getByTestId('category-parent-f')).toBeTruthy();
   });
 
   it('moves at once when no record is affected (ADR-036)', async () => {
@@ -126,7 +150,8 @@ describe('S11 categories (EP-015)', () => {
   it('adds a subcategory under a main category', async () => {
     mocked.createCategory.mockResolvedValue(cat('n', 'Bakery', 'f'));
     await renderScreen();
-    await fireEvent.press(await screen.findByTestId('category-add-sub-Food & dining'));
+    await fireEvent.press(await screen.findByTestId('category-actions-Food & dining'));
+    await fireEvent.press(screen.getByTestId('category-add-sub-Food & dining'));
     expect(screen.getByText('Add subcategory to Food & dining')).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('category-name'), 'Bakery');
     await fireEvent.press(screen.getByTestId('category-save'));
@@ -166,5 +191,10 @@ describe('S11 categories (EP-015)', () => {
     await renderScreen('ar');
     expect(await screen.findByText('الفئات')).toBeTruthy();
     expect(screen.getByText('إضافة فئة')).toBeTruthy();
+    await screen.findByTestId('category-Food & dining');
+    expect(screen.getByText('◂')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('category-toggle-Food & dining'));
+    expect(screen.getByText('▾')).toBeTruthy();
+    expect(screen.getByText('↲')).toBeTruthy();
   });
 });

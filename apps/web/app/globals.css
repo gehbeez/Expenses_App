@@ -79,6 +79,7 @@ a {
 .nav {
   grid-area: nav;
   position: fixed;
+  z-index: 20;
   inset-inline: 0;
   inset-block-end: 0;
   background: var(--color-surface);
@@ -746,35 +747,59 @@ details > summary {
 .category-list,
 .category-children {
   display: grid;
-  gap: var(--space-sm);
-  margin: var(--space-md) 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.category-children {
-  margin-inline-start: var(--space-xl);
+.category-list {
+  margin-block-start: var(--space-sm);
 }
 
 .category-row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-sm) var(--space-md);
-  padding: var(--space-sm) var(--space-md);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-block-end: 1px solid var(--color-border);
 }
 
-.category-name {
-  display: inline-flex;
-  flex: 1 1 10rem;
-  flex-wrap: wrap;
+.category-children .category-row {
+  padding-inline-start: var(--space-lg);
+}
+
+.category-main {
+  display: flex;
+  flex: 1 1 0;
   align-items: center;
   gap: var(--space-sm);
   min-inline-size: 0;
-  font-weight: 600;
+  min-block-size: var(--touch-target);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+button.category-main {
+  cursor: pointer;
+}
+
+.category-mark {
+  flex: none;
+  inline-size: 1.25rem;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.category-folder {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.category-name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .category-hits {
@@ -786,8 +811,7 @@ details > summary {
 }
 
 .category-count {
-  flex-basis: 100%;
-  font-weight: 400;
+  flex: none;
   color: var(--color-text-muted);
   font-size: var(--type-caption-size);
 }
@@ -802,14 +826,56 @@ details > summary {
   color: var(--color-text-muted);
 }
 
-.category-actions {
-  flex-basis: 100%;
+.category-menu {
+  position: relative;
+  flex: none;
 }
 
-.category-actions summary {
-  display: inline-flex;
+.category-menu-button {
+  display: flex;
   align-items: center;
+  justify-content: center;
+  min-inline-size: var(--touch-target);
+  min-block-size: var(--touch-target);
+  color: var(--color-text-muted);
   cursor: pointer;
+  list-style: none;
+}
+
+.category-menu-button::-webkit-details-marker {
+  display: none;
+}
+
+.category-menu-panel {
+  position: absolute;
+  z-index: 10;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  display: grid;
+  inline-size: max-content;
+  max-inline-size: min(16rem, 80vw);
+  padding: var(--space-xs);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.category-menu-panel button {
+  min-block-size: var(--touch-target);
+  padding-inline: var(--space-md);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.category-menu-panel button:disabled {
+  color: var(--color-text-muted);
+  cursor: default;
+  opacity: 0.6;
 }
 
 /* S02 dashboard (EP-012) */

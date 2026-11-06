@@ -4795,7 +4795,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
-| 1.1 | 2026-11-06 | This PR | Owner decision: a metadata edit on a record in an archived wallet is allowed (F-01.14, EP-076). EP-075 added for the Android S04 keyboard defect (F-19.05). Nothing newly built |
+| 1.1 | 2026-11-06 | PR #26 | Owner decision: a metadata edit on a record in an archived wallet is allowed (F-01.14, EP-076). EP-075 added for the Android S04 keyboard defect (F-19.05). Nothing newly built |
 | 1.0 | 2026-11-06 | PR #25 | Status update, with no requirement change: F-01.14 metadata edits and record links Implemented, EP-036 Done, migration 8 on `main` |
 | 1.0 | 2026-11-05 | PR #24 | Status update, with no requirement change: F-19.09 Implemented, EP-069 Done; D7 and the error page recorded |
 | 1.0 | 2026-11-05 | PR #23 | Status update, with no requirement change: F-01.15 capital movements Implemented, EP-035 Done, migration 7 on `main` |

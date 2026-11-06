@@ -172,7 +172,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Added by the S11 review (2026-11-06)
 
-- [ ] **EP-083** (P1, R1) S11 compact tree on web and Android: expandable rows, indented subcategories, a three-dot menu on each row, no card borders; a UI change only, with no dependency, schema or ledger change. Dependencies: EP-080,EP-081. **Done when:** Groups start closed and search opens matches; every existing action stays available by its existing rules; targets are at least 44 dp; English and Arabic layouts mirror correctly; category data and reports are unchanged. **Status:** In review.
+- [x] **EP-083** (P1, R1) S11 compact tree on web and Android: expandable rows, indented subcategories, a three-dot menu on each row, no card borders; a UI change only, with no dependency, schema or ledger change. Dependencies: EP-080,EP-081. **Done when:** Groups start closed and search opens matches; every existing action stays available by its existing rules; targets are at least 44 dp; English and Arabic layouts mirror correctly; category data and reports are unchanged. **Status:** Done (PR #32 merged 2026-11-06; iOS not tested).
 
 ## First agent prompt
 

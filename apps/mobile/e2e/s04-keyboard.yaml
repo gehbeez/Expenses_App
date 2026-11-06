@@ -30,5 +30,5 @@ appId: dev.expenseplanner.app
 - tapOn:
     id: 'tx-save'
 - assertVisible: '.*typed with the keyboard open.*'
-- assertVisible: 'Stored on this device only'
+- assertVisible: 'Audit information'
 - setAirplaneMode: disabled

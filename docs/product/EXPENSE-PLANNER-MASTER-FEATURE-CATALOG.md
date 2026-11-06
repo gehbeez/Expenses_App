@@ -10,7 +10,7 @@
 |---|---|
 | Catalog version | 1.3 |
 | Last updated | 2026-11-06 |
-| Source Git commit | `7a932cb` on `main` |
+| Source Git commit | `60eca74` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
 | Implemented | 37 |
@@ -4819,7 +4819,7 @@ Generated from the repository each time the catalog is built.
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 12 | None |
-| Test files | 91 | apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/test/screenKeyboard.test.tsx |
+| Test files | 93 | apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/test/screenKeyboard.test.tsx |
 
 ### Backlog items to features
 
@@ -5029,6 +5029,8 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/s04-arabic.yaml` | **None** |
 | `apps/mobile/e2e/s04-keyboard.yaml` | **None** |
 | `apps/mobile/e2e/statistics.yaml` | F-15.02 |
+| `apps/mobile/e2e/transaction-date-audit-ar.yaml` | **None** |
+| `apps/mobile/e2e/transaction-date-audit.yaml` | **None** |
 | `apps/mobile/e2e/transactions-archived-wallet.yaml` | **None** |
 | `apps/mobile/e2e/transactions-at01.yaml` | F-01.07 |
 | `apps/mobile/e2e/transactions-at02.yaml` | F-01.09 |

@@ -223,6 +223,18 @@ describe('S04 saves by what changed (ADR-020, EP-036)', () => {
     expect((await rows(s)).length).toBe(before + 2);
   });
 
+  it('EP-079: a past transaction date changes occurredAt only; createdAt stays', async () => {
+    const s = await setup();
+    const ref = await saveNew(s, {});
+    const before = await entryDetail(s.active, ref);
+    await edit(s.deps, s.active, ref, { localDateTime: '2026-01-15T08:00' });
+    const after = await entryDetail(s.active, ref);
+    if (before?.type !== 'transaction' || after?.type !== 'transaction') throw new Error('type');
+    expect(after.transaction.createdAt).toBe(before.transaction.createdAt);
+    expect(after.transaction.occurredAt).not.toBe(before.transaction.occurredAt);
+    expect(after.transaction.occurredAt.slice(0, 7)).toBe('2026-01');
+  });
+
   it('a save with no changes does nothing at all, and S05 opens', async () => {
     const s = await setup();
     const ref = await saveNew(s, {});

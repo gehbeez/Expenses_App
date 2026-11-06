@@ -40,7 +40,7 @@ async function addEntry(
     .getByLabel('Category')
     .selectOption({ label: options.category ?? (options.income ? 'Salary' : 'Groceries') });
   if (options.days !== undefined) {
-    await page.getByLabel('Date and time').fill(`${dayAhead(options.days)}T12:00`);
+    await page.getByLabel('Transaction date').fill(`${dayAhead(options.days)}T12:00`);
   }
   if (options.note) await page.getByLabel('Note (optional)').fill(options.note);
   await page.getByRole('button', { name: 'Save', exact: true }).click();

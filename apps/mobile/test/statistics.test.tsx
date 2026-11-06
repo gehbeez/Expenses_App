@@ -38,6 +38,8 @@ const view: application.StatisticsView = {
     coverage: { from: '2026-11-04', to: '2026-11-04' },
     incomeMinor: 40000,
     expenseMinor: 5000,
+    grossExpenseMinor: 5000,
+    refundsMinor: 0,
     netMinor: 35000,
     income: [],
     expense: [

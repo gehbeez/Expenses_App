@@ -4818,8 +4818,8 @@ Generated from the repository each time the catalog is built.
 | ADRs | 36 | ADR-036 |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
-| Stored data models | 12 | None |
-| Test files | 100 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/test/screenKeyboard.test.tsx, packages/application/test/categoryReorganize.test.ts |
+| Stored data models | 13 | refund.ts |
+| Test files | 102 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/test/screenKeyboard.test.tsx, packages/application/test/categoryReorganize.test.ts, packages/application/test/refunds.test.ts, packages/domain/test/refunds.test.ts |
 
 ### Backlog items to features
 
@@ -5010,6 +5010,7 @@ Generated from the repository each time the catalog is built.
 | profile.ts | F-17.01 |
 | recordLink.ts | F-01.14 |
 | recordRevision.ts | F-01.14 |
+| refund.ts | **None** |
 | template.ts | F-03.01 |
 | transaction.ts | F-01.07 |
 | transfer.ts | F-01.09 |
@@ -5081,6 +5082,7 @@ Generated from the repository each time the catalog is built.
 | `packages/application/test/metadataEdits.test.ts` | F-01.14 |
 | `packages/application/test/movements.test.ts` | F-01.15 |
 | `packages/application/test/onboarding.test.ts` | F-17.01 |
+| `packages/application/test/refunds.test.ts` | **None** |
 | `packages/application/test/statistics.test.ts` | F-15.02 |
 | `packages/application/test/templates.test.ts` | F-03.01, F-03.02, F-03.03, F-03.04, F-03.05 |
 | `packages/application/test/transactions.test.ts` | F-01.07, F-01.08 |
@@ -5106,6 +5108,7 @@ Generated from the repository each time the catalog is built.
 | `packages/domain/test/movements.test.ts` | F-01.15 |
 | `packages/domain/test/rate.test.ts` | F-01.10 |
 | `packages/domain/test/recordLinks.test.ts` | F-01.14 |
+| `packages/domain/test/refunds.test.ts` | **None** |
 | `packages/domain/test/statistics.test.ts` | F-02.07, F-15.02 |
 | `packages/domain/test/time.test.ts` | F-01.07 |
 | `packages/domain/test/uuidV5.test.ts` | F-01.14 |

@@ -2,6 +2,7 @@ import {
   CategorySchema,
   KNOWN_SCHEMA_VERSIONS,
   MovementSchema,
+  RefundSchema,
   ProfileSchema,
   RecordLinkSchema,
   RecordRevisionSchema,
@@ -14,6 +15,7 @@ import {
   type ErrorCode,
   type LedgerEntry,
   type Movement,
+  type Refund,
   type Budget,
   type Profile,
   type RecordLink,
@@ -36,6 +38,7 @@ export interface TableRecords {
   templates: Template;
   budgets: Budget;
   movements: Movement;
+  refunds: Refund;
   record_links: RecordLink;
 }
 
@@ -50,6 +53,7 @@ export const TABLE_NAMES = [
   'templates',
   'budgets',
   'movements',
+  'refunds',
   'record_links',
 ] as const satisfies readonly TableName[];
 
@@ -63,6 +67,7 @@ export const TABLE_SCHEMAS = {
   templates: TemplateSchema,
   budgets: BudgetSchema,
   movements: MovementSchema,
+  refunds: RefundSchema,
   record_links: RecordLinkSchema,
 } as const;
 

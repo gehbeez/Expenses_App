@@ -45,6 +45,7 @@ export function fakeDeps(initial: Partial<RegistryState> = {}) {
       return Promise.resolve({
         profileId,
         movements: {} as ProfileSession['movements'],
+        refunds: { list: () => Promise.resolve([]) } as unknown as ProfileSession['refunds'],
         links: {} as ProfileSession['links'],
         profiles: {
           get: () => Promise.resolve(db.profile),

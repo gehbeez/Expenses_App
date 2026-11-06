@@ -9,6 +9,7 @@ import {
   type PeriodKind,
 } from '@expense-planner/domain';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
+import { loadRefundLines } from './refunds.ts';
 import { categoryOptionOf } from './transactions.ts';
 
 const CHECKLIST_DISMISSED = 'checklistDismissed';
@@ -102,6 +103,7 @@ export async function dashboard(
     entries,
     transactions,
     categories,
+    refunds: await loadRefundLines(open),
   });
   const byId = new Map(categories.map((c) => [c.id, c]));
   const categoryNames: Record<Uuid, string> = {};

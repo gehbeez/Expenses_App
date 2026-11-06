@@ -168,4 +168,24 @@ CREATE TRIGGER IF NOT EXISTS record_revisions_no_delete BEFORE DELETE ON record_
 BEGIN SELECT RAISE(ABORT, 'record revisions are immutable'); END;
 `,
   },
+  {
+    // EP-063: refunds (ADR-025). A new table. Ledger entries keep their type in the JSON data
+    // column, so the new entry type changes no existing row.
+    version: 9,
+    sql: `
+CREATE TABLE IF NOT EXISTS refunds (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  wallet_id TEXT NOT NULL,
+  occurred_at TEXT NOT NULL,
+  original_transaction_id TEXT,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS refunds_owner ON refunds (owner_id, id);
+CREATE INDEX IF NOT EXISTS refunds_wallet ON refunds (wallet_id, occurred_at);
+CREATE INDEX IF NOT EXISTS refunds_original ON refunds (original_transaction_id);
+`,
+  },
 ];

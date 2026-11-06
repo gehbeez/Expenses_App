@@ -2,12 +2,13 @@
 // returns the new state. Pure and deterministic given the injected IdGenerator: all
 // timestamps come from the command. Rules: ADR-001 (money), ADR-002 (opening, flags,
 // reversals), ADR-003 (transfers and fees), ADR-007 (idempotency, versions), ADR-019 (movements),
-// ADR-020 (category and metadata changes post nothing).
+// ADR-020 (category and metadata changes post nothing), ADR-025 (refunds).
 import type {
   AdjustBalanceCommand,
   AdjustmentKind,
   AnnotateTransactionCommand,
   AnnotateTransferCommand,
+  LinkRefundCommand,
   EarlierValues,
   CorrectOpeningCommand,
   LedgerCommand,
@@ -20,7 +21,11 @@ import type {
   MovementPurpose,
   PostOpeningCommand,
   RecordMovementCommand,
+  RecordRefundCommand,
   RecordRevision,
+  Refund,
+  RefundInput,
+  ReviseRefundCommand,
   RecordTransactionCommand,
   RecordTransferCommand,
   ReviseMovementCommand,
@@ -32,12 +37,14 @@ import type {
   TransferInput,
   Uuid,
   VoidMovementCommand,
+  VoidRefundCommand,
+  VoidTransferWithFeeRefundsCommand,
   VoidTransactionCommand,
   VoidTransferCommand,
   Wallet,
 } from '@expense-planner/contracts';
 import { DomainError } from '../errors.ts';
-import { checkedSubtract } from '../money.ts';
+import { checkedAdd, checkedSubtract } from '../money.ts';
 import type { IdGenerator } from '../ports.ts';
 import { activeEntries, openingBalance, walletBalance } from './balance.ts';
 import { earlierTransactionValues, earlierTransferValues } from './fieldClass.ts';
@@ -49,6 +56,9 @@ const SCHEMA_VERSION = 1;
 const TRANSACTION_SCHEMA_VERSION = 2;
 /** Ledger entries with a movement type are version 2 (ADR-018); older entries stay version 1. */
 const MOVEMENT_ENTRY_SCHEMA_VERSION = 2;
+
+/** Ledger entries with the refund type are version 3 (ADR-018); older entries keep theirs. */
+const REFUND_ENTRY_SCHEMA_VERSION = 3;
 
 const MOVEMENT_INFLOWS: ReadonlySet<MovementPurpose> = new Set([
   'DEBT_BORROW',
@@ -67,6 +77,7 @@ interface Draft {
   transactions: Transaction[];
   transfers: Transfer[];
   movements: Movement[];
+  refunds: Refund[];
   revisions: RecordRevision[];
   wallets: Set<Uuid>;
 }
@@ -92,6 +103,7 @@ class Posting {
     transactions: [],
     transfers: [],
     movements: [],
+    refunds: [],
     revisions: [],
     wallets: new Set(),
   };
@@ -214,7 +226,7 @@ class Posting {
     this.draft.transactions.push(transaction);
   }
 
-  voided<T extends Transaction | Transfer | Movement>(record: T): T {
+  voided<T extends Transaction | Transfer | Movement | Refund>(record: T): T {
     return {
       ...record,
       status: 'void',
@@ -280,6 +292,66 @@ class Posting {
       occurredLocalDate: input.occurredLocalDate,
     });
     this.draft.movements.push(movement);
+  }
+
+  /**
+   * Builds and posts a refund: one entry that adds the cash to the wallet. The original and its
+   * entries never change (ADR-025).
+   */
+  postRefund(input: RefundInput, previous: Refund | undefined, original: Transaction | null): void {
+    const wallet = this.activeWallet(input.walletId);
+    if (original && original.ownerId !== wallet.ownerId) {
+      throw new DomainError('FORBIDDEN', 'the refund and its original have different owners');
+    }
+    // A rate means nothing within one currency.
+    if (input.rate !== null && wallet.currency === (original?.currency ?? wallet.currency)) {
+      throw refundError('appliedMismatch');
+    }
+    const applied = original
+      ? appliedOf(input, wallet.currency, original.currency)
+      : unlinkedApplied(input);
+    if (original) checkAgainstOriginal(this.state, input, applied, original);
+    const affectsBalance = original ? original.affectsBalance : true;
+    const inReports = original ? original.inReports : true;
+    const refund: Refund = {
+      id: input.refundId,
+      ownerId: wallet.ownerId,
+      createdAt: previous?.createdAt ?? this.command.issuedAt,
+      updatedAt: this.command.issuedAt,
+      schemaVersion: 1,
+      version: previous ? previous.version + 1 : 0,
+      deletedAt: null,
+      deviceId: this.command.deviceId,
+      occurredAt: input.occurredAt,
+      occurredTz: input.occurredTz,
+      occurredLocalDate: input.occurredLocalDate,
+      walletId: wallet.id,
+      amountMinor: input.amountMinor,
+      currency: wallet.currency,
+      appliedAmountMinor: applied,
+      appliedCurrency: original ? original.currency : wallet.currency,
+      rate: input.rate,
+      rateDate: input.rateDate,
+      originalTransactionId: original ? original.id : null,
+      categoryId: original ? null : input.categoryId,
+      note: input.note,
+      affectsBalance,
+      inReports,
+      status: 'posted',
+    };
+    this.post(wallet, {
+      schemaVersion: REFUND_ENTRY_SCHEMA_VERSION,
+      deltaMinor: input.amountMinor,
+      entryType: 'REFUND',
+      sourceType: 'refund',
+      sourceId: refund.id,
+      affectsBalance,
+      inReports,
+      occurredAt: input.occurredAt,
+      occurredTz: input.occurredTz,
+      occurredLocalDate: input.occurredLocalDate,
+    });
+    this.draft.refunds.push(refund);
   }
 
   /** Builds and posts a transfer: two legs that are never income or expense (ADR-003). */
@@ -370,6 +442,95 @@ class Posting {
     const previous = fee.transactionId === oldFee?.id ? oldFee : undefined;
     this.postTransaction(this.transactionRecord(feeInput, source, previous, transfer.id), source);
   }
+}
+
+/** Every rejection names its problem, so the application can show the right message. */
+function refundError(problem: string): DomainError {
+  return new DomainError('VALIDATION_ERROR', `refund:${problem}`);
+}
+
+/** Active refunds of an expense, optionally leaving out one being revised. */
+function activeRefundsOf(state: LedgerState, originalId: Uuid, except?: Uuid): Refund[] {
+  return [...state.refunds.values()].filter(
+    (r) => r.originalTransactionId === originalId && r.status === 'posted' && r.id !== except,
+  );
+}
+
+/** The amount a linked refund applies: stored amounts are authoritative, never inferred. */
+function appliedOf(
+  amounts: Pick<RefundInput, 'amountMinor' | 'appliedAmountMinor'>,
+  walletCurrency: string,
+  originalCurrency: string,
+): MinorAmount {
+  if (walletCurrency !== originalCurrency) {
+    if (amounts.appliedAmountMinor === null) throw refundError('amountOrRateNeeded');
+    return amounts.appliedAmountMinor;
+  }
+  if (amounts.appliedAmountMinor !== null && amounts.appliedAmountMinor !== amounts.amountMinor) {
+    throw refundError('appliedMismatch');
+  }
+  return amounts.amountMinor;
+}
+
+function unlinkedApplied(input: RefundInput): MinorAmount {
+  if (input.categoryId === null) throw refundError('categoryRules');
+  if (input.appliedAmountMinor !== null && input.appliedAmountMinor !== input.amountMinor) {
+    throw refundError('appliedMismatch');
+  }
+  return input.amountMinor;
+}
+
+/** A posted expense, a transfer fee included. Income, transfers and movements are not refundable. */
+function refundableOriginal(state: LedgerState, id: Uuid): Transaction {
+  const original = state.transactions.get(id);
+  if (!original || original.kind !== 'expense' || original.status !== 'posted') {
+    throw refundError('originalNotExpense');
+  }
+  return original;
+}
+
+/** ADR-025 and INV-D20: never before the original, and never more than the original in total. */
+function checkAgainstOriginal(
+  state: LedgerState,
+  refund: { refundId: Uuid; occurredLocalDate: string },
+  applied: MinorAmount,
+  original: Transaction,
+): void {
+  if (refund.occurredLocalDate < original.occurredLocalDate) throw refundError('beforeOriginal');
+  const others = activeRefundsOf(state, original.id, refund.refundId);
+  const total = others.reduce((sum, r) => checkedAdd(sum, r.appliedAmountMinor), applied);
+  if (total > original.amountMinor) throw refundError('overCap');
+}
+
+/**
+ * ADR-025: while refunds are active, the original keeps its kind and flags, its amount stays at
+ * or above the refunded total, and it is not dated after its earliest refund.
+ */
+function checkOriginalChange(
+  refunds: readonly Refund[],
+  existing: Transaction,
+  next: Pick<
+    TransactionInput,
+    'kind' | 'amountMinor' | 'affectsBalance' | 'inReports' | 'occurredLocalDate'
+  >,
+): void {
+  if (refunds.length === 0) return;
+  const total = refunds.reduce((sum, r) => checkedAdd(sum, r.appliedAmountMinor), 0);
+  if (
+    next.kind !== existing.kind ||
+    next.affectsBalance !== existing.affectsBalance ||
+    next.inReports !== existing.inReports ||
+    next.amountMinor < total ||
+    refunds.some((r) => next.occurredLocalDate > r.occurredLocalDate)
+  ) {
+    throw refundError('originalProtected');
+  }
+}
+
+function feeOf(state: LedgerState, transferId: Uuid): Transaction | undefined {
+  return [...state.transactions.values()].find(
+    (t) => t.transferId === transferId && t.status === 'posted',
+  );
 }
 
 function postOpening(p: Posting, state: LedgerState, c: PostOpeningCommand): void {
@@ -467,6 +628,7 @@ function reviseTransaction(p: Posting, state: LedgerState, c: ReviseTransactionC
   if (wallet.currency !== existing.currency) {
     throw new DomainError('VALIDATION_ERROR', 'a transaction cannot change currency');
   }
+  checkOriginalChange(activeRefundsOf(state, existing.id), existing, c.payload);
   p.reverse(existing.id);
   const replacement = p.transactionRecord(c.payload, wallet, existing, null);
   p.postTransaction(replacement, wallet);
@@ -498,6 +660,7 @@ function annotateTransaction(p: Posting, state: LedgerState, c: AnnotateTransact
 function voidTransaction(p: Posting, state: LedgerState, c: VoidTransactionCommand): void {
   const existing = existingTransaction(state, c.payload.transactionId);
   p.checkVersion(existing.version);
+  if (activeRefundsOf(state, existing.id).length > 0) throw refundError('originalProtected');
   p.reverse(existing.id);
   p.draft.transactions.push(p.voided(existing));
 }
@@ -528,6 +691,19 @@ function reviseTransfer(p: Posting, state: LedgerState, c: ReviseTransferCommand
   ) {
     throw new DomainError('VALIDATION_ERROR', 'a transfer cannot change currency');
   }
+  const fee = feeOf(state, existing.id);
+  const feeRefunds = fee ? activeRefundsOf(state, fee.id) : [];
+  if (fee && feeRefunds.length > 0) {
+    // A changed fee keeps its record, so its refunds stay linked to it.
+    if (c.payload.fee?.transactionId !== fee.id) throw refundError('originalProtected');
+    checkOriginalChange(feeRefunds, fee, {
+      kind: 'expense',
+      amountMinor: c.payload.fee.amountMinor,
+      affectsBalance: fee.affectsBalance,
+      inReports: fee.inReports,
+      occurredLocalDate: c.payload.occurredLocalDate,
+    });
+  }
   p.reverse(existing.id);
   const replacement = p.postTransfer(c.payload, existing);
   p.settleFee(replacement, c.payload);
@@ -554,6 +730,26 @@ function annotateTransfer(p: Posting, state: LedgerState, c: AnnotateTransferCom
 function voidTransfer(p: Posting, state: LedgerState, c: VoidTransferCommand): void {
   const existing = existingTransfer(state, c.payload.transferId);
   p.checkVersion(existing.version);
+  const fee = feeOf(state, existing.id);
+  if (fee && activeRefundsOf(state, fee.id).length > 0) throw refundError('hasFeeRefunds');
+  p.reverse(existing.id);
+  p.settleFee(existing, null);
+  p.draft.transfers.push(p.voided(existing));
+}
+
+/** ADR-025: voids a transfer and its fee's refunds in one command; every earlier record stays. */
+function voidTransferWithFeeRefunds(
+  p: Posting,
+  state: LedgerState,
+  c: VoidTransferWithFeeRefundsCommand,
+): void {
+  const existing = existingTransfer(state, c.payload.transferId);
+  p.checkVersion(existing.version);
+  const fee = feeOf(state, existing.id);
+  for (const refund of fee ? activeRefundsOf(state, fee.id) : []) {
+    p.reverse(refund.id);
+    p.draft.refunds.push(p.voided(refund));
+  }
   p.reverse(existing.id);
   p.settleFee(existing, null);
   p.draft.transfers.push(p.voided(existing));
@@ -593,6 +789,93 @@ function voidMovement(p: Posting, state: LedgerState, c: VoidMovementCommand): v
   p.draft.movements.push(p.voided(existing));
 }
 
+function existingRefund(state: LedgerState, id: Uuid): Refund {
+  const refund = state.refunds.get(id);
+  if (!refund) throw new DomainError('NOT_FOUND', `refund ${id} not found`);
+  if (refund.status === 'void') {
+    throw new DomainError('VALIDATION_ERROR', `refund ${id} is void`);
+  }
+  return refund;
+}
+
+function recordRefund(p: Posting, state: LedgerState, c: RecordRefundCommand): void {
+  if (state.refunds.has(c.payload.refundId)) {
+    throw new DomainError('VALIDATION_ERROR', `refund ${c.payload.refundId} exists`);
+  }
+  const originalId = c.payload.originalTransactionId;
+  if (originalId !== null && c.payload.categoryId !== null) throw refundError('categoryRules');
+  p.postRefund(
+    c.payload,
+    undefined,
+    originalId === null ? null : refundableOriginal(state, originalId),
+  );
+}
+
+function reviseRefund(p: Posting, state: LedgerState, c: ReviseRefundCommand): void {
+  const existing = existingRefund(state, c.payload.refundId);
+  p.checkVersion(existing.version);
+  // EP-078: the same digits in another currency would be a different amount.
+  if (p.wallet(c.payload.walletId).currency !== existing.currency) {
+    throw new DomainError('VALIDATION_ERROR', 'a refund cannot change currency');
+  }
+  // refund.link alone changes the link, and it posts nothing.
+  if (c.payload.originalTransactionId !== existing.originalTransactionId) {
+    throw refundError('linkChanged');
+  }
+  const originalId = existing.originalTransactionId;
+  if (originalId !== null && c.payload.categoryId !== null) throw refundError('categoryRules');
+  const original = originalId === null ? null : refundableOriginal(state, originalId);
+  p.reverse(existing.id);
+  p.postRefund(c.payload, existing, original);
+}
+
+function voidRefund(p: Posting, state: LedgerState, c: VoidRefundCommand): void {
+  const existing = existingRefund(state, c.payload.refundId);
+  p.checkVersion(existing.version);
+  p.reverse(existing.id);
+  p.draft.refunds.push(p.voided(existing));
+}
+
+/** ADR-025: attaches an unlinked refund to its expense. Posts nothing; the refund keeps its month. */
+function linkRefund(p: Posting, state: LedgerState, c: LinkRefundCommand): void {
+  const existing = existingRefund(state, c.payload.refundId);
+  p.checkVersion(existing.version);
+  if (existing.originalTransactionId !== null) throw refundError('alreadyLinked');
+  const original = refundableOriginal(state, c.payload.originalTransactionId);
+  if (
+    original.affectsBalance !== existing.affectsBalance ||
+    original.inReports !== existing.inReports
+  ) {
+    throw refundError('flagsDiffer');
+  }
+  if (c.payload.rate !== null && existing.currency === original.currency) {
+    throw refundError('appliedMismatch');
+  }
+  const applied = appliedOf(
+    { amountMinor: existing.amountMinor, appliedAmountMinor: c.payload.appliedAmountMinor },
+    existing.currency,
+    original.currency,
+  );
+  checkAgainstOriginal(
+    state,
+    { refundId: existing.id, occurredLocalDate: existing.occurredLocalDate },
+    applied,
+    original,
+  );
+  p.draft.refunds.push({
+    ...existing,
+    originalTransactionId: original.id,
+    categoryId: null,
+    appliedAmountMinor: applied,
+    appliedCurrency: original.currency,
+    rate: c.payload.rate,
+    rateDate: c.payload.rateDate,
+    version: existing.version + 1,
+    updatedAt: c.issuedAt,
+    deviceId: c.deviceId,
+  });
+}
+
 function run(p: Posting, state: LedgerState, command: LedgerCommand): void {
   switch (command.type) {
     case 'wallet.postOpening':
@@ -623,6 +906,16 @@ function run(p: Posting, state: LedgerState, command: LedgerCommand): void {
       return reviseMovement(p, state, command);
     case 'movement.void':
       return voidMovement(p, state, command);
+    case 'refund.record':
+      return recordRefund(p, state, command);
+    case 'refund.revise':
+      return reviseRefund(p, state, command);
+    case 'refund.void':
+      return voidRefund(p, state, command);
+    case 'refund.link':
+      return linkRefund(p, state, command);
+    case 'transfer.voidWithFeeRefunds':
+      return voidTransferWithFeeRefunds(p, state, command);
   }
 }
 
@@ -680,6 +973,7 @@ export function applyLedgerCommand(
     transactions: draft.transactions,
     transfers: draft.transfers,
     movements: draft.movements,
+    refunds: draft.refunds,
     revisions: draft.revisions,
     warnings,
   };
@@ -689,10 +983,12 @@ export function applyLedgerCommand(
   for (const t of draft.transfers) transfers.set(t.id, t);
   const movements = new Map(state.movements);
   for (const m of draft.movements) movements.set(m.id, m);
+  const refunds = new Map(state.refunds);
+  for (const r of draft.refunds) refunds.set(r.id, r);
   const processed = new Map(state.processed);
   processed.set(command.idempotencyKey, { fingerprint: print, outcome });
   return {
-    state: { ...state, transactions, transfers, movements, entries, processed },
+    state: { ...state, transactions, transfers, movements, refunds, entries, processed },
     outcome,
     replayed: false,
   };

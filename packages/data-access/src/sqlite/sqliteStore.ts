@@ -43,6 +43,11 @@ const EXTRA_COLUMNS: { [N in TableName]: (r: TableRecords[N]) => Record<string, 
   templates: () => ({}),
   budgets: () => ({}),
   movements: (r) => ({ wallet_id: r.walletId, occurred_at: r.occurredAt }),
+  refunds: (r) => ({
+    wallet_id: r.walletId,
+    occurred_at: r.occurredAt,
+    original_transaction_id: r.originalTransactionId,
+  }),
   record_links: (r) => ({ source_id: r.sourceId, target_id: r.targetId }),
 };
 

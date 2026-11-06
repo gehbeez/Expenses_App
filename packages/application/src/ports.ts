@@ -9,6 +9,9 @@ import type {
   Locale,
   Movement,
   MovementInput,
+  Refund,
+  RefundInput,
+  RefundLink,
   Profile,
   RecordLink,
   RecordLinkInput,
@@ -261,6 +264,23 @@ export interface BudgetRepositoryPort {
   unarchive(id: Uuid, expectedVersion: number): Promise<Budget>;
 }
 
+/** Refunds (ADR-025). Each write takes the user action's idempotency key. */
+export interface RefundRepositoryPort {
+  get(id: Uuid): Promise<Refund | null>;
+  list(): Promise<Refund[]>;
+  listForOriginal(transactionId: Uuid): Promise<Refund[]>;
+  listForWallet(walletId: Uuid): Promise<Refund[]>;
+  record(input: RefundInput, idempotencyKey: Uuid): Promise<Refund>;
+  revise(input: RefundInput, expectedVersion: number, idempotencyKey: Uuid): Promise<Refund>;
+  void(id: Uuid, expectedVersion: number, idempotencyKey: Uuid): Promise<Refund>;
+  link(input: RefundLink, expectedVersion: number, idempotencyKey: Uuid): Promise<Refund>;
+  voidTransferWithFeeRefunds(
+    transferId: Uuid,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<void>;
+}
+
 /** Repositories of one open profile database. */
 export interface ProfileSession {
   readonly profileId: Uuid;
@@ -268,6 +288,7 @@ export interface ProfileSession {
   readonly wallets: WalletRepositoryPort;
   readonly transactions: TransactionRepositoryPort;
   readonly movements: MovementRepositoryPort;
+  readonly refunds: RefundRepositoryPort;
   readonly links: RecordLinkRepositoryPort;
   readonly categories: CategoryRepositoryPort;
   readonly templates: TemplateRepositoryPort;

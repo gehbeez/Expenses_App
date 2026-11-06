@@ -21,6 +21,7 @@ export const KNOWN_SCHEMA_VERSIONS = {
   templates: 1,
   budgets: 1,
   movements: 1,
+  refunds: 1,
   record_links: 1,
 } as const;
 

@@ -1,0 +1,70 @@
+# EP-082 (en): a budget card shows main-category and subcategory spending.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '5000'
+- tapOn: 'Budget'
+- tapOn:
+    id: 'budget-add'
+- tapOn:
+    id: 'budget-name'
+- inputText: 'Food'
+- pressKey: Enter
+- tapOn:
+    id: 'budget-amount'
+- inputText: '1000'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Dining out'
+- tapOn: 'Dining out'
+- scrollUntilVisible:
+    element:
+      id: 'budget-save'
+- tapOn:
+    id: 'budget-save'
+- tapOn: 'Add'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '100'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Dining out'
+- tapOn: 'Dining out'
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'Audit information'
+- back
+- tapOn: 'Add'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '50'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Dining out'
+- tapOn: 'Dining out'
+- scrollUntilVisible:
+    element:
+      text: 'Coffee'
+- tapOn: 'Coffee'
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'Audit information'
+- back
+- tapOn: 'Budget'
+- scrollUntilVisible:
+    element:
+      id: 'budget-breakdown-Food'
+- assertVisible: '.*Dining out › Coffee.*'
+- assertVisible: '.*Dining out \(directly\).*'
+- takeScreenshot: docs/ep-082/android-en-breakdown

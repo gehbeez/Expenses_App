@@ -1,0 +1,75 @@
+# EP-082 (ar): a budget card shows main-category and subcategory spending.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '5000'
+- tapOn: 'More'
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- tapOn: 'الميزانية'
+- tapOn:
+    id: 'budget-add'
+- tapOn:
+    id: 'budget-name'
+- inputText: 'Food'
+- pressKey: Enter
+- tapOn:
+    id: 'budget-amount'
+- inputText: '1000'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'المطاعم'
+- tapOn: 'المطاعم'
+- scrollUntilVisible:
+    element:
+      id: 'budget-save'
+- tapOn:
+    id: 'budget-save'
+- tapOn: 'إضافة'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '100'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'المطاعم'
+- tapOn: 'المطاعم'
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'معلومات التدقيق'
+- back
+- tapOn: 'إضافة'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '50'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'المطاعم'
+- tapOn: 'المطاعم'
+- scrollUntilVisible:
+    element:
+      text: 'القهوة'
+- tapOn: 'القهوة'
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'معلومات التدقيق'
+- back
+- tapOn: 'الميزانية'
+- scrollUntilVisible:
+    element:
+      id: 'budget-breakdown-Food'
+- assertVisible: '.*المطاعم › القهوة.*'
+- assertVisible: '.*المطاعم.*'
+- takeScreenshot: docs/ep-082/android-ar-breakdown

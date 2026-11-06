@@ -4819,7 +4819,7 @@ Generated from the repository each time the catalog is built.
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 12 | None |
-| Test files | 96 | apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/test/screenKeyboard.test.tsx, packages/application/test/categoryReorganize.test.ts |
+| Test files | 98 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/test/screenKeyboard.test.tsx, packages/application/test/categoryReorganize.test.ts |
 
 ### Backlog items to features
 
@@ -5018,6 +5018,8 @@ Generated from the repository each time the catalog is built.
 
 | Test file | Features |
 |---|---|
+| `apps/mobile/e2e/budget-breakdown-ar.yaml` | **None** |
+| `apps/mobile/e2e/budget-breakdown.yaml` | **None** |
 | `apps/mobile/e2e/budgets-at05.yaml` | F-02.05 |
 | `apps/mobile/e2e/categories-templates.yaml` | F-02.03 |
 | `apps/mobile/e2e/category-move-ar.yaml` | **None** |

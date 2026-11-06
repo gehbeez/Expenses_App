@@ -71,6 +71,10 @@ describe('S08 budgets (EP-013)', () => {
           status: 'approaching',
           nested: false,
           categoryNames: ['Food'],
+          breakdown: [
+            { categoryId: 's', name: 'Food › Coffee', direct: false, spentMinor: 60000 },
+            { categoryId: 'f', name: 'Food', direct: true, spentMinor: 25000 },
+          ],
         },
       ],
       totals: [{ currency: 'SAR', budgetedMinor: 100000, spentMinor: 85000 }],
@@ -80,6 +84,9 @@ describe('S08 budgets (EP-013)', () => {
     expect(await screen.findByText('85% used')).toBeTruthy();
     expect(screen.getByText('Approaching the limit')).toBeTruthy();
     expect(screen.getByText('November 2026')).toBeTruthy();
+    expect(screen.getByTestId('budget-breakdown-Food')).toBeTruthy();
+    expect(screen.getByText('Food › Coffee')).toBeTruthy();
+    expect(screen.getByText('Food (directly)')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Next month'));
     await waitFor(() =>
       expect(mocked.budgetMonth).toHaveBeenLastCalledWith(expect.anything(), '2026-12'),

@@ -1,6 +1,12 @@
 import type { Budget, Category, Transaction } from '@expense-planner/contracts';
 import { describe, expect, it } from 'vitest';
-import { budgetOverlaps, budgetOverview, budgetStatus, utilizationOf } from '../src/index.ts';
+import {
+  budgetBreakdown,
+  budgetOverlaps,
+  budgetOverview,
+  budgetStatus,
+  utilizationOf,
+} from '../src/index.ts';
 import { DEVICE, ISSUED_AT, OWNER, uuid } from './ledgerFixtures.ts';
 
 const meta = (id: string) => ({
@@ -110,6 +116,26 @@ describe('budgetOverview (EP-013)', () => {
       NOV,
     );
     expect(usages[0]?.spentMinor).toBe(9000);
+  });
+
+  it('EP-082: breakdown lines add up to spent, each transaction once', () => {
+    const food = budget(1, [FOOD], 100000);
+    const transactions = [
+      spend(FOOD, 10000),
+      spend(FOOD, 500),
+      spend(COFFEE, 15000),
+      spend(RENT, 300000), // outside the budget
+      spend(COFFEE, 700, { inReports: false }),
+      spend(COFFEE, 800, { occurredLocalDate: '2026-12-01' }),
+      spend(COFFEE, 900, { currency: 'USD' }),
+    ];
+    const lines = budgetBreakdown(food, transactions, CATEGORIES, NOV);
+    expect(lines).toEqual([
+      { categoryId: uuid(COFFEE), direct: false, spentMinor: 15000 },
+      { categoryId: uuid(FOOD), direct: true, spentMinor: 10500 },
+    ]);
+    const [usage] = budgetOverview([food], transactions, CATEGORIES, NOV).usages;
+    expect(lines.reduce((sum, l) => sum + l.spentMinor, 0)).toBe(usage?.spentMinor);
   });
 
   it('never counts a nested subcategory budget twice in the totals', () => {

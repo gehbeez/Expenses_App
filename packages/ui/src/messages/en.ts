@@ -393,6 +393,7 @@ export const en = {
   'bud.spent': 'Spent',
   'bud.remaining': 'Remaining',
   'bud.over': 'Over by',
+  'bud.breakdown': 'By category',
   'bud.used': '{percent}% used',
   'bud.status.onTrack': 'On track',
   'bud.status.approaching': 'Approaching the limit',

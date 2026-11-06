@@ -70,6 +70,24 @@ async function problemOf(work: Promise<unknown>) {
 }
 
 describe('S08/S09 budgets (EP-013)', () => {
+  it('EP-082: card breakdown adds up, and is empty when it says nothing new', async () => {
+    const { active, food, coffee, spend, make } = await setup();
+    await make('Food', '500', [food.id]);
+    await make('Just coffee', '100', [coffee.id]);
+    const card = async (name: string) =>
+      (await budgetMonth(active, '2026-11')).cards.find((c) => c.budget.name === name)!;
+    await spend('40', food.id);
+    expect((await card('Food')).breakdown).toEqual([]);
+    await spend('15', coffee.id);
+    const whole = await card('Food');
+    expect(whole.breakdown.map((l) => [l.name, l.direct, l.spentMinor])).toEqual([
+      ['Food', true, 4000],
+      ['Food › Coffee', false, 1500],
+    ]);
+    expect(whole.breakdown.reduce((sum, l) => sum + l.spentMinor, 0)).toBe(whole.spentMinor);
+    expect((await card('Just coffee')).breakdown).toEqual([]);
+  });
+
   it('AT-05: a 1,000 SAR food budget with 850 SAR food expenses shows 85%, approaching', async () => {
     const { deps, active, food, coffee, spend, make } = await setup();
     await make('Food', '1000', [food.id]);

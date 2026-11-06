@@ -326,7 +326,6 @@ function CategoryEditor({
   const [color, setColor] = useState(original?.color ?? '');
   // ADR-036: a move that regroups reports or budgets asks once more; any other just saves.
   const moving = original !== null && (original.parentId ?? '') !== parentId;
-  const [confirming, setConfirming] = useState(false);
   const title =
     editing.mode === 'edit'
       ? t('cat.edit')
@@ -347,17 +346,9 @@ function CategoryEditor({
             .map((g) => ({ value: g.category.id, label: g.name })),
         ]}
         value={parentId}
-        onChange={(next) => {
-          setParentId(next);
-          setConfirming(false);
-        }}
+        onChange={setParentId}
         testID="category-parent"
       />
-      {moving && confirming && (
-        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
-          {t('cat.moveWarning')}
-        </Text>
-      )}
       <ChoiceList
         label={t('cat.icon')}
         choices={[
@@ -385,7 +376,7 @@ function CategoryEditor({
       )}
       <View style={styles.actions}>
         <Button
-          label={moving && confirming ? t('cat.confirmMove') : t('common.save')}
+          label={t('common.save')}
           disabled={busy || checking}
           testID="category-save"
           onPress={() => {
@@ -397,10 +388,18 @@ function CategoryEditor({
                 icon: icon === '' ? null : icon,
                 color: color === '' ? null : color,
               });
-            if (original && moving && !confirming) {
+            if (original && moving) {
               setChecking(true);
               void categoryMoveNeedsConfirmation(active, original)
-                .then((ask) => (ask ? setConfirming(true) : save()))
+                .then((ask) => {
+                  if (!ask) save();
+                  else {
+                    Alert.alert(t('cat.confirmMove'), t('cat.moveWarning'), [
+                      { text: t('common.cancel'), style: 'cancel' },
+                      { text: t('cat.confirmMove'), onPress: save },
+                    ]);
+                  }
+                })
                 .finally(() => setChecking(false));
               return;
             }

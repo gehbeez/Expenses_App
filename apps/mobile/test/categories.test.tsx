@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { AppContext, type AppContextValue } from '../src/app-state/AppProvider.tsx';
 import { CategoriesScreen } from '../src/categories/CategoriesScreen.tsx';
+import { Alert, type AlertButton } from 'react-native';
 import { renderIn } from './helpers.tsx';
 
 jest.mock('@expense-planner/application', () => ({
@@ -96,10 +97,11 @@ describe('S11 categories (EP-015)', () => {
     await fireEvent.press(await screen.findByTestId('category-actions-Rent'));
     await fireEvent.press(screen.getByTestId('category-edit'));
     await fireEvent.press(screen.getByTestId('category-parent-f'));
-    expect(screen.queryByText(/regrouped in reports and budgets/)).toBeNull();
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await fireEvent.press(screen.getByTestId('category-save'));
     await waitFor(() => expect(mocked.updateCategory).toHaveBeenCalledTimes(1));
-    expect(screen.queryByText('Confirm move')).toBeNull();
+    expect(alert).not.toHaveBeenCalled();
+    alert.mockRestore();
   });
 
   it('asks for a confirmation when records are affected (ADR-036)', async () => {
@@ -109,12 +111,15 @@ describe('S11 categories (EP-015)', () => {
     await fireEvent.press(await screen.findByTestId('category-actions-Rent'));
     await fireEvent.press(screen.getByTestId('category-edit'));
     await fireEvent.press(screen.getByTestId('category-parent-f'));
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await fireEvent.press(screen.getByTestId('category-save'));
-    expect(await screen.findByText('Confirm move')).toBeTruthy();
-    expect(screen.getByText(/regrouped in reports and budgets/)).toBeTruthy();
+    await waitFor(() => expect(alert).toHaveBeenCalledTimes(1));
+    expect(alert.mock.calls[0]?.[1]).toMatch(/regrouped in reports and budgets/);
     expect(mocked.updateCategory).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByTestId('category-save'));
+    const buttons = alert.mock.calls[0]?.[2] as AlertButton[];
+    buttons.find((b) => b.text === 'Confirm move')?.onPress?.();
     await waitFor(() => expect(mocked.updateCategory).toHaveBeenCalledTimes(1));
+    alert.mockRestore();
     expect(mocked.updateCategory.mock.calls[0]?.[3]).toMatchObject({ parentId: 'f' });
   });
 

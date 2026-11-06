@@ -469,11 +469,6 @@ function CategoryEditor({
             </option>
           ))}
         </select>
-        {moving && confirming && (
-          <p className="field-error" role="alert">
-            {t('cat.moveWarning')}
-          </p>
-        )}
       </div>
       <div className="field-row">
         <div className="field">
@@ -516,6 +511,11 @@ function CategoryEditor({
       {problem !== null && (
         <p className="field-error" role="alert">
           {problem === 'generic' ? t('error.generic') : t(PROBLEM_MESSAGES[problem])}
+        </p>
+      )}
+      {moving && confirming && (
+        <p className="field-error" role="alert">
+          {t('cat.moveWarning')}
         </p>
       )}
       <div className="actions">

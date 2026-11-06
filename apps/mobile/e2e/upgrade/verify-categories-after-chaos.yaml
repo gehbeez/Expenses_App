@@ -38,10 +38,9 @@ appId: dev.expenseplanner.app
 - tapOn:
     id: 'category-save'
 - assertVisible: 'Confirm move'
-- tapOn:
-    id: 'category-save'
+- takeScreenshot: docs/ep-081/android-upgrade-confirm-move
+- tapOn: 'Confirm move'
 - scrollUntilVisible:
-    direction: UP
     element:
       text: 'Subcategories: 1'
     timeout: 60000

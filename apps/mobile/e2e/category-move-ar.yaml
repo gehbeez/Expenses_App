@@ -19,7 +19,6 @@ appId: dev.expenseplanner.app
 - takeScreenshot: docs/ep-081/android-ar-starters
 # Nothing names Fuel: it moves at once, with no question.
 - scrollUntilVisible:
-    direction: UP
     element:
       id: 'category-actions-الوقود'
     timeout: 60000
@@ -38,7 +37,6 @@ appId: dev.expenseplanner.app
     id: 'category-save'
 - assertNotVisible: 'تأكيد النقل'
 - scrollUntilVisible:
-    direction: UP
     element:
       text: 'الفئات الفرعية: 3'
     timeout: 60000
@@ -80,10 +78,8 @@ appId: dev.expenseplanner.app
     id: 'category-save'
 - assertVisible: 'تأكيد النقل'
 - takeScreenshot: docs/ep-081/android-ar-confirm-move
-- tapOn:
-    id: 'category-save'
+- tapOn: 'تأكيد النقل'
 - scrollUntilVisible:
-    direction: UP
     element:
       text: 'الفئات الفرعية: 4'
     timeout: 60000

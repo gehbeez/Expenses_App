@@ -14,7 +14,6 @@ appId: dev.expenseplanner.app
 - takeScreenshot: docs/ep-081/android-en-starters
 # Nothing names Fuel: it moves at once, with no question.
 - scrollUntilVisible:
-    direction: UP
     element:
       id: 'category-actions-Fuel'
     timeout: 60000
@@ -33,7 +32,6 @@ appId: dev.expenseplanner.app
     id: 'category-save'
 - assertNotVisible: 'Confirm move'
 - scrollUntilVisible:
-    direction: UP
     element:
       text: 'Subcategories: 3'
     timeout: 60000
@@ -75,10 +73,8 @@ appId: dev.expenseplanner.app
     id: 'category-save'
 - assertVisible: 'Confirm move'
 - takeScreenshot: docs/ep-081/android-en-confirm-move
-- tapOn:
-    id: 'category-save'
+- tapOn: 'Confirm move'
 - scrollUntilVisible:
-    direction: UP
     element:
       text: 'Subcategories: 4'
     timeout: 60000

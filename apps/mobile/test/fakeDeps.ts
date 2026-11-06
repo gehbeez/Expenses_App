@@ -117,6 +117,7 @@ export function fakeDeps(initial: Partial<RegistryState> = {}) {
           get: unused,
           create: unused,
           update: unused,
+          affectsRecords: unused,
           archive: unused,
           unarchive: unused,
           reorder: unused,

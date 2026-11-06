@@ -1,6 +1,6 @@
 # Expense Planner — Master Feature Catalog & Product Requirements
 
-<!-- meta: version=1.0; updated=2026-11-06; baseline=v1.0, approved by the product owner on 2026-11-05 -->
+<!-- meta: version=1.1; updated=2026-11-06; baseline=v1.0, approved by the product owner on 2026-11-05 -->
 
 **Status: approved as the initial requirements baseline, version 1.0, on 2026-11-05.** Baseline approval does not mark anything as built and does not accept unresolved designs: each feature keeps its real implementation status, and open items stay listed below. See Baseline and Change Control.
 
@@ -8,9 +8,9 @@
 
 | Report | Value |
 |---|---|
-| Catalog version | 1.0 |
+| Catalog version | 1.1 |
 | Last updated | 2026-11-06 |
-| Source Git commit | `b0602b1` on `main` |
+| Source Git commit | `6d3ef9c` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
 | Implemented | 37 |
@@ -119,7 +119,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-01.11 | 1 | Manual exchange rates and combined estimates | Planned | Accepted | P1 | R1 | ADR-001 | EP-030 | F-01.10 |
 | F-01.12 | 1 | Transaction history | Implemented | Accepted | P0 | R1 | ADR-018 | EP-011 | F-01.07, F-01.09 |
 | F-01.13 | 1 | Editing, corrections and voiding | Implemented | Accepted | P0 | R1 | ADR-002, ADR-007 | EP-010 | F-01.07, F-01.20 |
-| F-01.14 | 1 | Metadata edits and record links | Implemented | Accepted | P0 | R1 | ADR-020, ADR-028 | EP-036 | F-01.13 |
+| F-01.14 | 1 | Metadata edits and record links | Implemented | Accepted | P0 | R1 | ADR-020, ADR-028 | EP-036, EP-076 | F-01.13 |
 | F-01.15 | 1 | Capital movements | Implemented | Accepted | P0 | R1 | ADR-019, ADR-004 | EP-035 | F-16.05 |
 | F-01.16 | 1 | Refunds linked to an expense | Designed | Accepted | P0 | R1 | ADR-025, ADR-006, ADR-001 | EP-063 | F-01.15, F-01.14 |
 | F-01.17 | 1 | Unlinked refunds | Designed | Accepted | P0 | R1 | ADR-025 | EP-063 | F-01.16 |
@@ -371,7 +371,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-19.02 | 19 | Themes | Partial | Accepted | P2 | R1 | ADR-012 | EP-004, EP-024 | F-19.01 |
 | F-19.03 | 19 | Core components | Partial | Accepted | P1 | R1 | ADR-035 | EP-070, EP-074 | F-19.01 |
 | F-19.04 | 19 | Financial components | Partial | Accepted | P1 | R1 | ADR-035, ADR-024 | EP-070, EP-050, EP-052, EP-018 | F-19.03 |
-| F-19.05 | 19 | Responsive layouts for mobile, tablet and desktop | Partial | Accepted | P1 | R1 | ADR-035, ADR-024 | EP-072, EP-074 | F-19.01 |
+| F-19.05 | 19 | Responsive layouts for mobile, tablet and desktop | Partial | Accepted | P1 | R1 | ADR-035, ADR-024 | EP-072, EP-074, EP-075 | F-19.01 |
 | F-19.06 | 19 | Accessibility target | Partial | Accepted | P0 | R1 | ADR-012, ADR-035 | EP-004, EP-025 | None |
 | F-19.07 | 19 | Localization of the interface | Partial | Accepted | P0 | R1 | ADR-011, ADR-013 | EP-004, EP-069 | F-16.20 |
 | F-19.08 | 19 | UX states | Partial | Accepted | P1 | R1 | ADR-035, ADR-007 | EP-071, EP-021, EP-022, EP-074 | F-19.03 |
@@ -392,6 +392,7 @@ Releases follow the repository's approved releases. The status bars count the fe
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
 - **Done recently:** capital movements (EP-035), UI defect fixes (EP-069), metadata and record links (EP-036)
 - **Next:** refunds (EP-063), credit wallet display (EP-064), performance baseline (EP-037)
+- **Small S04 fixes, order not yet set:** Android keyboard (EP-075), metadata edits in archived wallets (EP-076)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051; EP-053 if confirmed
 - **Design system, R1 parts only:** EP-070, EP-071, EP-072
@@ -463,7 +464,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Proposed | 21 |
 | Pending decision | 9 |
 | Blocked | 7 |
-| R1 completion | 37 of 99 features; 20 of 45 backlog items Done |
+| R1 completion | 37 of 99 features; 20 of 47 backlog items Done |
 | R2 completion | 0 of 82 features; 0 of 30 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
@@ -781,14 +782,14 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Value:** Reversal rows for a note change confuse users, and every later module needs links.
 - **User Scenario:** Correcting a category from Food to Household adds no rows to wallet history.
 - **Functional Requirements:** Commands `transaction.annotate` and `transfer.annotate`. `record_links` with deterministic ids, a validated and extensible registry of relationship types, and optional percentage or fixed-amount shares. `origin` on new transactions. A save with no changes does nothing: no ledger entry, reversal, version or timestamp change, and no audit event. Genuine metadata edits show "Edited". Earlier metadata values are kept in an append-only `record_revisions` table.
-- **Business Rules:** A ledger field change is still a revise. A mixed edit is one revise, and its earlier category and metadata values are kept too. An unchanged date keeps the stored time to the second. Reversal rows from before EP-036 stay. A stored link of a type this app does not know is kept and read-only. On S04, a note still cannot change on a record in an archived wallet, because the form rejects an archived wallet, as it did before.
+- **Business Rules:** A ledger field change is still a revise. A mixed edit is one revise, and its earlier category and metadata values are kept too. An unchanged date keeps the stored time to the second. Reversal rows from before EP-036 stay. A stored link of a type this app does not know is kept and read-only. On S04, a metadata edit on a record in an archived wallet is still rejected, as it was before EP-036. The owner decided on 2026-11-06 to allow it, with ledger field changes there still rejected: EP-076 builds it.
 - **Financial Impact:** None on balances. Reports move a category's amount at once, with the same totals.
 - **Dependencies:** F-01.13
 - **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
-- **Related References:** ADRs: ADR-020, ADR-028. Backlog: EP-036. Other: S04, S05, S07; `docs/architecture/ep-036-plan.md`; `docs/ep-036/verification.md`; `packages/contracts/src/entities/recordLink.ts`; `packages/contracts/src/entities/recordRevision.ts`; `packages/domain/src/ledger/fieldClass.ts`; `packages/domain/test/annotate.test.ts`; `packages/domain/test/recordLinks.test.ts`; `packages/domain/test/uuidV5.test.ts`; `packages/application/test/metadataEdits.test.ts`; `apps/mobile/e2e/transactions-metadata.yaml`
+- **Related References:** ADRs: ADR-020, ADR-028. Backlog: EP-036, EP-076. Other: S04, S05, S07; `docs/architecture/ep-036-plan.md`; `docs/ep-036/verification.md`; `packages/contracts/src/entities/recordLink.ts`; `packages/contracts/src/entities/recordRevision.ts`; `packages/domain/src/ledger/fieldClass.ts`; `packages/domain/test/annotate.test.ts`; `packages/domain/test/recordLinks.test.ts`; `packages/domain/test/uuidV5.test.ts`; `packages/application/test/metadataEdits.test.ts`; `apps/mobile/e2e/transactions-metadata.yaml`
 - **Acceptance Criteria:** Changing a category, note or priority adds no ledger entries. OFFLINE-CHAOS-1 still passes. Links are idempotent across retries.
 - **Open Questions:** None
 
@@ -4234,9 +4235,9 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
-- **Related References:** ADRs: ADR-035, ADR-024. Backlog: EP-072, EP-074. Other: S02; `apps/web/app/globals.css`
+- **Related References:** ADRs: ADR-035, ADR-024. Backlog: EP-072, EP-074, EP-075. Other: S02, S04; `apps/web/app/globals.css`
 - **Acceptance Criteria:** No sideways page scroll at 400, 800 and 1280 px in either language, by an automated check.
-- **Open Questions:** None. Mobile tablet layouts are R2 (EP-074).
+- **Open Questions:** None. Mobile tablet layouts are R2 (EP-074). On Android, the keyboard hides S04's note field and Save (EP-075).
 
 #### F-19.06 Accessibility target
 
@@ -4794,6 +4795,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.1 | 2026-11-06 | This PR | Owner decision: a metadata edit on a record in an archived wallet is allowed (F-01.14, EP-076). EP-075 added for the Android S04 keyboard defect (F-19.05). Nothing newly built |
 | 1.0 | 2026-11-06 | PR #25 | Status update, with no requirement change: F-01.14 metadata edits and record links Implemented, EP-036 Done, migration 8 on `main` |
 | 1.0 | 2026-11-05 | PR #24 | Status update, with no requirement change: F-19.09 Implemented, EP-069 Done; D7 and the error page recorded |
 | 1.0 | 2026-11-05 | PR #23 | Status update, with no requirement change: F-01.15 capital movements Implemented, EP-035 Done, migration 7 on `main` |
@@ -4809,7 +4811,7 @@ Generated from the repository each time the catalog is built.
 
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
-| Backlog items | 75 | None |
+| Backlog items | 77 | None |
 | ADRs | 35 | None |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
@@ -4895,6 +4897,8 @@ Generated from the repository each time the catalog is built.
 | EP-072 | F-17.11, F-19.05 |
 | EP-073 | F-19.10 |
 | EP-074 | F-19.03, F-19.05, F-19.08 |
+| EP-075 | F-19.05 |
+| EP-076 | F-01.14 |
 
 ### ADRs to features
 
@@ -4943,7 +4947,7 @@ Generated from the repository each time the catalog is built.
 | S01 | F-16.17, F-17.01, F-17.04 |
 | S02 | F-01.19, F-01.21, F-02.07, F-05.05, F-13.06, F-15.01, F-15.13, F-15.14, F-15.16, F-15.17, F-15.18, F-15.19, F-17.02, F-19.05, F-19.09, F-19.12 |
 | S03 | F-01.12, F-01.16, F-01.17, F-11.02, F-11.05, F-15.14, F-15.15 |
-| S04 | F-01.07, F-01.08, F-01.09, F-01.10, F-01.13, F-01.14, F-02.01, F-03.02, F-03.03, F-04.09, F-05.02, F-05.06, F-06.03, F-07.04, F-10.03, F-11.01, F-11.03, F-12.01, F-12.04, F-13.01, F-13.03, F-13.04, F-13.05, F-19.09 |
+| S04 | F-01.07, F-01.08, F-01.09, F-01.10, F-01.13, F-01.14, F-02.01, F-03.02, F-03.03, F-04.09, F-05.02, F-05.06, F-06.03, F-07.04, F-10.03, F-11.01, F-11.03, F-12.01, F-12.04, F-13.01, F-13.03, F-13.04, F-13.05, F-19.05, F-19.09 |
 | S05 | F-01.07, F-01.09, F-01.10, F-01.13, F-01.14, F-01.16, F-01.17, F-01.18, F-04.09, F-08.08, F-12.05 |
 | S06 | F-01.01, F-01.02, F-01.03, F-01.11, F-01.21, F-05.05 |
 | S07 | F-01.01, F-01.02, F-01.03, F-01.04, F-01.05, F-01.12, F-01.14, F-01.15, F-01.16, F-01.17, F-05.01, F-05.02, F-05.03, F-05.04 |

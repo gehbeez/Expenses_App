@@ -8,7 +8,7 @@
 
 | Report | Value |
 |---|---|
-| Catalog version | 1.1 |
+| Catalog version | 1.2 |
 | Last updated | 2026-11-06 |
 | Source Git commit | `7a932cb` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
@@ -69,7 +69,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-06:** `main` includes PR #25, EP-036, metadata edits and record links. EP-075 and EP-076 are in one open PR, on branch `ep-075-076-s04-fixes`. EP-063 is next, after its plan.
+**Where the code is, as of 2026-11-06:** `main` includes PR #25, EP-036, metadata edits and record links. EP-075 and EP-076 are in open PR #27, on branch `ep-075-076-s04-fixes`. EP-063 is next, after its plan.
 
 ## How to Read This Catalog
 
@@ -468,7 +468,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | R1 completion | 37 of 99 features; 20 of 47 backlog items Done |
 | R2 completion | 0 of 82 features; 0 of 30 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
-| Open PRs | 0 |
+| Open PRs | 1 |
 | Outstanding decisions | 32 |
 | Critical defects | 0 |
 
@@ -480,7 +480,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| None | | |
+| [#27](https://github.com/gehbeez/Expenses_App/pull/27) | EP-075 and EP-076: S04 keyboard and archived-wallet edits | Open, awaiting owner review |
 
 ### Critical defects
 
@@ -4796,7 +4796,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
-| 1.2 | 2026-11-06 | Branch `ep-075-076-s04-fixes` | Owner decision: a record in an archived wallet can move to an active wallet, with safeguards (F-01.14, EP-076). A move to another currency is rejected. EP-075 and EP-076 in one open PR; neither is on `main` yet |
+| 1.2 | 2026-11-06 | PR #27, open | Owner decision: a record in an archived wallet can move to an active wallet, with safeguards (F-01.14, EP-076). A move to another currency is rejected. EP-075 and EP-076 in one open PR; neither is on `main` yet |
 | 1.1 | 2026-11-06 | PR #26 | Owner decision: a metadata edit on a record in an archived wallet is allowed (F-01.14, EP-076). EP-075 added for the Android S04 keyboard defect (F-19.05). Both come before EP-063. Nothing newly built |
 | 1.0 | 2026-11-06 | PR #25 | Status update, with no requirement change: F-01.14 metadata edits and record links Implemented, EP-036 Done, migration 8 on `main` |
 | 1.0 | 2026-11-05 | PR #24 | Status update, with no requirement change: F-19.09 Implemented, EP-069 Done; D7 and the error page recorded |

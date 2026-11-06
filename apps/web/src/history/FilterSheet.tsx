@@ -4,7 +4,7 @@ import { historyFilterOptions, type FilterOption } from '@expense-planner/applic
 import {
   HistoryFilterSchema,
   type HistoryFilter,
-  type HistoryType,
+  type HistoryFilterType,
   type PriorityFilter,
 } from '@expense-planner/contracts';
 import type { MessageKey } from '@expense-planner/ui';
@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 
-const TYPES: readonly HistoryType[] = ['expense', 'income', 'transfer'];
+const TYPES: readonly HistoryFilterType[] = ['expense', 'income', 'transfer', 'refund'];
 const PRIORITIES: readonly PriorityFilter[] = ['essential', 'normal', 'discretionary', 'none'];
 
 type FilterError = 'dates' | 'amounts' | 'amount';
@@ -182,7 +182,7 @@ export function FilterSheet({
           t('filter.types'),
           TYPES.map((type) => ({ id: type, name: t(`tx.type.${type}`) })),
           draft.types,
-          (id) => setDraft({ ...draft, types: toggle(draft.types, id as HistoryType) }),
+          (id) => setDraft({ ...draft, types: toggle(draft.types, id as HistoryFilterType) }),
         )}
         {options.data &&
           checks(t('filter.wallets'), options.data.wallets, draft.walletIds, (id) =>

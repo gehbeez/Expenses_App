@@ -1015,3 +1015,21 @@ button.category-main {
   flex-wrap: wrap;
   gap: var(--space-lg);
 }
+
+/* Gross and refunds under a net expense figure (ADR-025). */
+.refund-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Four choices on S04 take two rows on a narrow phone. */
+@media (max-width: 480px) {
+  .segmented-wrap {
+    flex-wrap: wrap;
+  }
+
+  .segmented-wrap .segment {
+    flex: 1 1 calc(50% - var(--space-sm));
+  }
+}

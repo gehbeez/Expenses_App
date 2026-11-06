@@ -101,6 +101,8 @@ export type HistoryKind =
   | 'reconcile'
   | 'posting'
   | 'reversal'
+  /** ADR-025: its own labelled row, opening the refund's S05. */
+  | 'refund'
   /** Capital movements (ADR-019): a labelled row, with no link until their modules exist. */
   | 'debtLend'
   | 'debtBorrow'
@@ -117,7 +119,7 @@ export interface HistoryItem {
   entry: LedgerEntry;
   kind: HistoryKind;
   /** The record S05 opens for this entry; null when there is none to open. */
-  link: { type: 'transaction' | 'transfer'; id: Uuid } | null;
+  link: { type: 'transaction' | 'transfer' | 'refund'; id: Uuid } | null;
   /** Balance after this entry; entries excluded from the balance leave it unchanged. */
   runningMinor: number;
 }
@@ -138,6 +140,7 @@ const SOURCE_TYPES: ReadonlySet<string> = new Set([
   'transaction',
   'transfer',
   'movement',
+  'refund',
 ]);
 
 function kindOf(entry: LedgerEntry): HistoryKind {
@@ -151,6 +154,8 @@ function kindOf(entry: LedgerEntry): HistoryKind {
       return 'posting';
     case 'REVERSAL':
       return 'reversal';
+    case 'REFUND':
+      return 'refund';
     case 'DEBT_LEND':
       return 'debtLend';
     case 'DEBT_BORROW':
@@ -177,7 +182,12 @@ function linkOf(entry: LedgerEntry, kind: HistoryKind): HistoryItem['link'] {
     return null;
   }
   return {
-    type: entry.sourceType === 'transfer' ? 'transfer' : 'transaction',
+    type:
+      entry.sourceType === 'transfer'
+        ? 'transfer'
+        : entry.sourceType === 'refund'
+          ? 'refund'
+          : 'transaction',
     id: entry.sourceId,
   };
 }

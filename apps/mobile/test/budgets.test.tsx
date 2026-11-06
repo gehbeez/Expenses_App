@@ -66,6 +66,8 @@ describe('S08 budgets (EP-013)', () => {
         {
           budget,
           spentMinor: 85000,
+          grossMinor: 85000,
+          refundsMinor: 0,
           remainingMinor: 15000,
           utilizationBp: 8500,
           status: 'approaching',

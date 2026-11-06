@@ -324,6 +324,7 @@ describe('S05 detail', () => {
       fullName: 'Groceries',
     },
     feeOfTransferId: null,
+    refunds: null,
     edited: true,
     voided: false,
     createdAt: transaction.createdAt,

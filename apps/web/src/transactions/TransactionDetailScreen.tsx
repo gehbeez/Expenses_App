@@ -3,10 +3,11 @@
 import {
   entryDetail,
   voidEntry,
+  voidTransferWithFeeRefunds,
   type EntryDetail,
   type EntryRef,
 } from '@expense-planner/application';
-import { formatDateTime } from '@expense-planner/ui';
+import { formatDateTime, formatLocalDate } from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -14,10 +15,24 @@ import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
-import { TX_MESSAGES, detailHref, editorHref, txProblemOf, type TxProblem } from './parts.ts';
+import { RefundDetailScreen } from '../refunds/RefundScreens.tsx';
+import {
+  TX_MESSAGES,
+  detailHref,
+  editorHref,
+  refundHref,
+  txProblemOf,
+  type TxProblem,
+} from './parts.ts';
 
 /** S05 transaction detail (EP-010). */
 export function TransactionDetailScreen() {
+  const params = useSearchParams();
+  if (params.get('type') === 'refund') return <RefundDetailScreen id={params.get('id') ?? ''} />;
+  return <EntryDetailScreen />;
+}
+
+function EntryDetailScreen() {
   const params = useSearchParams();
   const type = params.get('type') === 'transfer' ? 'transfer' : 'transaction';
   const ref: EntryRef = { type, id: params.get('id') ?? '' };
@@ -61,6 +76,9 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
   const when = (instant: string, tz: string) => formatDateTime(instant, tz, language);
 
   const record = detail.type === 'transfer' ? detail.transfer : detail.transaction;
+  // ADR-025: the user confirms that the fee's refunds are deleted with the transfer.
+  const withFeeRefunds = detail.type === 'transfer' && (detail.feeRefunds?.refundedMinor ?? 0) > 0;
+  const refunds = detail.type === 'transaction' ? detail.refunds : null;
   const title =
     detail.type === 'transfer'
       ? t('tx.type.transfer')
@@ -158,6 +176,54 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         </details>
       </div>
 
+      {refunds && refunds.refunds.length > 0 && (
+        <div className="card" data-testid="refund-summary">
+          <h2 className="card-title">{t('refund.section')}</h2>
+          <dl className="facts">
+            <Fact label={t('refund.refunded')}>
+              <span data-testid="refunded">
+                <AmountText
+                  money={{ currency: refunds.currency, amountMinor: refunds.refundedMinor }}
+                />
+              </span>
+            </Fact>
+            <Fact label={t('refund.refundable')}>
+              <span data-testid="refundable">
+                <AmountText
+                  money={{ currency: refunds.currency, amountMinor: refunds.refundableMinor }}
+                />
+              </span>
+            </Fact>
+          </dl>
+          <ul className="history">
+            {refunds.refunds.map((r) => (
+              <li
+                key={r.id}
+                className="history-item"
+                data-testid="refund-row"
+                data-voided={r.status === 'void' || undefined}
+              >
+                <Link className="history-label" href={detailHref({ type: 'refund', id: r.id })}>
+                  {t('tx.type.refund')}
+                </Link>
+                <span className="history-delta">
+                  <AmountText money={{ currency: r.currency, amountMinor: r.amountMinor }} />
+                </span>
+                <span className="hint">
+                  {formatLocalDate(r.occurredLocalDate, language)}
+                  {r.status === 'void' && (
+                    <>
+                      {' '}
+                      <span className="badge badge-voided">{t('tx.voided')}</span>
+                    </>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {detail.type === 'transaction' && detail.feeOfTransferId && (
         <p className="hint">
           {t('tx.feeOf')}{' '}
@@ -203,6 +269,11 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         >
           {t('tx.duplicate')}
         </Link>
+        {refunds && !detail.voided && refunds.refundableMinor > 0 && (
+          <Link className="button-secondary link-button" href={refundHref(record.id)}>
+            {t('refund.add')}
+          </Link>
+        )}
         {!detail.voided && !(detail.type === 'transaction' && detail.feeOfTransferId) && (
           <button
             type="button"
@@ -219,7 +290,9 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
 
       {confirming && (
         <div className="card notice" role="alertdialog" aria-labelledby="delete-text">
-          <p id="delete-text">{t('tx.deleteConfirm')}</p>
+          <p id="delete-text">
+            {t(withFeeRefunds ? 'refund.voidTransferConfirm' : 'tx.deleteConfirm')}
+          </p>
           <div className="actions">
             <button type="button" className="button-secondary" onClick={() => setConfirming(false)}>
               {t('common.cancel')}
@@ -231,7 +304,10 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
               onClick={() => {
                 setBusy(true);
                 setProblem(null);
-                voidEntry(deps, active, detail, key)
+                (withFeeRefunds
+                  ? voidTransferWithFeeRefunds(deps, active, detail.transfer, key)
+                  : voidEntry(deps, active, detail, key)
+                )
                   .then(() => setConfirming(false))
                   .catch((e: unknown) => setProblem(txProblemOf(e)))
                   .finally(() => setBusy(false));

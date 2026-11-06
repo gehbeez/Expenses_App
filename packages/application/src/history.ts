@@ -6,6 +6,7 @@ import {
   isEmptyHistoryFilter,
   type CategoryKind,
   type HistoryFilter,
+  type HistoryFilterType,
   type LocalDate,
   type Uuid,
 } from '@expense-planner/contracts';
@@ -21,10 +22,11 @@ import {
   type CurrencyFlow,
   type FilterContext,
   type HistoryRecord,
+  type HistoryRefund,
 } from '@expense-planner/domain';
 import type { OpenProfile } from './onboarding.ts';
 import type { OccurredRangePort, PagePort } from './ports.ts';
-import { categoryOptionOf, categoryOptionsInTreeOrder, type EntryRef } from './transactions.ts';
+import { categoryOptionOf, categoryOptionsInTreeOrder, type DetailRef } from './transactions.ts';
 
 export const HISTORY_PAGE_SIZE = 50;
 const CHUNK = 100;
@@ -42,7 +44,7 @@ export interface HistoryPage {
 /** A history row with the names S03 shows; `ref` opens S05. */
 export interface HistoryRow {
   record: HistoryRecord;
-  ref: EntryRef;
+  ref: DetailRef;
   /** The wallet, or a transfer's source wallet. */
   walletName: string;
   destinationName: string | null;
@@ -72,6 +74,56 @@ export function utcBoundsOf(
 
 function cursorOf(item: HistoryRecord): string {
   return `${historyTimeOf(item)}|${historyIdOf(item)}`;
+}
+
+/** The types an expense figure drills down to: net figures include their refunds (ADR-025). */
+export function expenseHistoryTypes(refundsMinor: number): HistoryFilterType[] {
+  return refundsMinor > 0 ? ['expense', 'refund'] : ['expense'];
+}
+
+/** Refund rows newest first, with the category and priority each counts under. */
+async function refundRecords({ session }: OpenProfile): Promise<HistoryRefund[]> {
+  const refunds = await session.refunds.list();
+  const ids = [...new Set(refunds.flatMap((r) => r.originalTransactionId ?? []))];
+  const originals = new Map(
+    (await Promise.all(ids.map((id) => session.transactions.get(id)))).flatMap((t) =>
+      t ? [[t.id, t] as const] : [],
+    ),
+  );
+  return refunds
+    .map((refund): HistoryRefund => {
+      const original =
+        refund.originalTransactionId === null ? null : originals.get(refund.originalTransactionId);
+      return {
+        type: 'refund',
+        refund,
+        categoryId:
+          refund.originalTransactionId === null
+            ? refund.categoryId
+            : (original?.categoryId ?? null),
+        priority: original?.priority ?? null,
+      };
+    })
+    .sort(compareNewestFirst);
+}
+
+/** One page of already loaded refund rows, with the store's range and cursor meaning. */
+function refundPage(
+  records: readonly HistoryRefund[],
+  r: OccurredRangePort,
+): PagePort<HistoryRecord> {
+  const [afterAt, afterId] = r.after?.split('|') ?? [];
+  const matching = records.filter((item) => {
+    const at = historyTimeOf(item);
+    if (r.fromAt != null && at < r.fromAt) return false;
+    if (r.toAt != null && at > r.toAt) return false;
+    if (afterAt === undefined) return true;
+    return at < afterAt || (at === afterAt && historyIdOf(item) < (afterId ?? ''));
+  });
+  const limit = r.limit ?? CHUNK;
+  const items = matching.slice(0, limit);
+  const last = items.at(-1);
+  return { items, next: matching.length > limit && last ? cursorOf(last) : null };
 }
 
 /** One newest-first stream read in chunks from the store. */
@@ -110,11 +162,12 @@ class Stream {
  * Read-only: filtering never writes (S19 acceptance).
  */
 export async function transactionHistory(
-  { session, profile }: OpenProfile,
+  open: OpenProfile,
   filter: HistoryFilter,
   after: string | null = null,
   pageSize = HISTORY_PAGE_SIZE,
 ): Promise<HistoryPage> {
+  const { session, profile } = open;
   const allCategories = await session.categories.list({ includeArchived: true });
   const categories = new Map(allCategories.map((c) => [c.id, c]));
   // ADR-017: a main category in the filter includes its subcategories; labels are
@@ -134,6 +187,16 @@ export async function transactionHistory(
     ].map((w) => [w.id, w.name]),
   );
   const rowOf = (record: HistoryRecord): HistoryRow => {
+    if (record.type === 'refund') {
+      return {
+        record,
+        ref: { type: 'refund', id: record.refund.id },
+        walletName: walletNames.get(record.refund.walletId) ?? '',
+        destinationName: null,
+        categoryName: record.categoryId === null ? null : ctx.categoryLabel(record.categoryId),
+        isFee: false,
+      };
+    }
     if (record.type === 'transfer') {
       const t = record.transfer;
       return {
@@ -163,7 +226,9 @@ export async function transactionHistory(
   const range = utcBoundsOf(filter.from, filter.to);
   const repo = session.transactions;
   const wantTransfers = filter.types.length === 0 || filter.types.includes('transfer');
-  const wantTransactions = filter.types.some((t) => t !== 'transfer') || filter.types.length === 0;
+  const wantTransactions =
+    filter.types.length === 0 || filter.types.some((t) => t === 'income' || t === 'expense');
+  const wantRefunds = filter.types.length === 0 || filter.types.includes('refund');
   const streams: Stream[] = [];
   if (wantTransactions) {
     streams.push(
@@ -194,6 +259,11 @@ export async function transactionHistory(
         after,
       ),
     );
+  }
+
+  if (wantRefunds) {
+    const records = await refundRecords(open);
+    streams.push(new Stream((r) => Promise.resolve(refundPage(records, r)), range, after));
   }
 
   const items: HistoryRecord[] = [];

@@ -4,6 +4,9 @@ import { LocalDateSchema, UuidSchema } from './primitives.ts';
 /** S03 history row types: transfers are their own type, never income or expense. */
 export const HistoryTypeSchema = z.enum(['expense', 'income', 'transfer']);
 
+/** S19 type facet: the row types, plus refunds (ADR-025), which are never income or expense. */
+export const HistoryFilterTypeSchema = z.enum(['expense', 'income', 'transfer', 'refund']);
+
 /** S19 priority facet: the three FR-003 priorities, or expenses without one. */
 export const PriorityFilterSchema = z.enum(['essential', 'normal', 'discretionary', 'none']);
 
@@ -32,7 +35,7 @@ export const HistoryFilterSchema = z
     to: LocalDateSchema.nullable().default(null),
     minAmount: FilterAmountSchema.nullable().default(null),
     maxAmount: FilterAmountSchema.nullable().default(null),
-    types: z.array(HistoryTypeSchema).default([]),
+    types: z.array(HistoryFilterTypeSchema).default([]),
     walletIds: z.array(UuidSchema).default([]),
     categoryIds: z.array(UuidSchema).default([]),
     priorities: z.array(PriorityFilterSchema).default([]),
@@ -50,6 +53,7 @@ export const HistoryFilterSchema = z
   );
 
 export type HistoryType = z.infer<typeof HistoryTypeSchema>;
+export type HistoryFilterType = z.infer<typeof HistoryFilterTypeSchema>;
 export type PriorityFilter = z.infer<typeof PriorityFilterSchema>;
 export type HistoryFilter = z.output<typeof HistoryFilterSchema>;
 

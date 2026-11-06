@@ -1,0 +1,57 @@
+# EP-063: a partial refund from S05 (en), offline: wallet, reports and S03 follow, income does not.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '500'
+- runFlow:
+    file: subflows/expense.yaml
+    env:
+      AMOUNT: '100'
+- tapOn: 'Home'
+- tapOn:
+    id: 'tile-expense'
+- tapOn: 'Groceries'
+- scrollUntilVisible:
+    element:
+      id: 'tx-refund'
+- tapOn:
+    id: 'tx-refund'
+- assertVisible:
+    id: 'refund-refundable'
+- tapOn:
+    id: 'refund-amount'
+- inputText: '120'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'refund-save'
+- tapOn:
+    id: 'refund-save'
+- scrollUntilVisible:
+    element:
+      text: 'This is more than the amount that can still be refunded.'
+- scrollUntilVisible:
+    element:
+      id: 'refund-amount'
+    direction: UP
+- tapOn:
+    id: 'refund-amount'
+- eraseText: 3
+- inputText: '30'
+- pressKey: Enter
+- takeScreenshot: docs/ep-063/android-en-form
+- scrollUntilVisible:
+    element:
+      id: 'refund-save'
+- tapOn:
+    id: 'refund-save'
+- assertVisible:
+    id: 'screen-S05-refund'
+- assertVisible: '.*30\.00.*'
+- takeScreenshot: docs/ep-063/android-en-detail
+- tapOn: 'Open original expense'
+- assertVisible:
+    id: 'refund-summary'
+- takeScreenshot: docs/ep-063/android-en-expense

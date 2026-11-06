@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  expenseHistoryTypes,
   statisticsView,
   type StatisticsQuery,
   type StatisticsRange,
@@ -19,6 +20,7 @@ import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { historyHref } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { RefundLines } from '../refunds/RefundLines.tsx';
 
 const RANGES = ['thisMonth', 'last3Months', 'thisYear', 'custom'] as const;
 const UNITS: readonly TrendUnit[] = ['day', 'week', 'month'];
@@ -77,21 +79,26 @@ export function StatisticsScreen() {
               <li key={c.categoryId} data-category={nameOf(c.categoryId)}>
                 <Link
                   className="bar-row"
-                  href={link({ types: [kind], categoryIds: [c.categoryId] })}
+                  href={link({
+                    types: kind === 'expense' ? expenseHistoryTypes(s?.refundsMinor ?? 0) : [kind],
+                    categoryIds: [c.categoryId],
+                  })}
                 >
                   <span className="bar-label">{nameOf(c.categoryId)}</span>
                   <span className="bar-value">{text(c.totalMinor)}</span>
-                  <span
-                    className={`bar ${kind === 'income' ? 'bar-income' : ''}`}
-                    aria-hidden
-                    style={{ inlineSize: `${Math.round((c.totalMinor / top) * 100)}%` }}
-                  />
+                  {c.totalMinor > 0 && (
+                    <span
+                      className={`bar ${kind === 'income' ? 'bar-income' : ''}`}
+                      aria-hidden
+                      style={{ inlineSize: `${Math.round((c.totalMinor / top) * 100)}%` }}
+                    />
+                  )}
                 </Link>
                 {c.subcategories.length > 0 && (
                   <details className="bar-details">
                     <summary>{t('cat.expand', { name: nameOf(c.categoryId) })}</summary>
                     <ul className="bars">
-                      {c.directMinor > 0 && (
+                      {c.directMinor !== 0 && (
                         <li className="bar-row">
                           <span className="bar-label">
                             {t('home.direct', { name: nameOf(c.categoryId) })}
@@ -103,7 +110,13 @@ export function StatisticsScreen() {
                         <li key={sub.categoryId}>
                           <Link
                             className="bar-row"
-                            href={link({ types: [kind], categoryIds: [sub.categoryId] })}
+                            href={link({
+                              types:
+                                kind === 'expense'
+                                  ? expenseHistoryTypes(s?.refundsMinor ?? 0)
+                                  : [kind],
+                              categoryIds: [sub.categoryId],
+                            })}
                           >
                             <span className="bar-label">{nameOf(sub.categoryId)}</span>
                             <span className="bar-value">{text(sub.totalMinor)}</span>
@@ -322,15 +335,22 @@ export function StatisticsScreen() {
             <Link
               className="card tile"
               data-testid="stats-expense"
-              href={link({ types: ['expense'] })}
+              href={link({ types: expenseHistoryTypes(s.refundsMinor) })}
             >
-              <span className="label">{t('stats.expense')}</span>
+              <span className="label">
+                {t(s.refundsMinor > 0 ? 'report.net' : 'stats.expense')}
+              </span>
               <span className="balance">
                 <AmountText
                   money={{ currency: s.currency, amountMinor: s.expenseMinor }}
                   kind="expense"
                 />
               </span>
+              <RefundLines
+                currency={s.currency}
+                grossMinor={s.grossExpenseMinor}
+                refundsMinor={s.refundsMinor}
+              />
             </Link>
             <div className="card tile" data-testid="stats-net">
               <p className="label">{t('stats.net')}</p>
@@ -395,7 +415,9 @@ export function StatisticsScreen() {
                     <span
                       className="bar bar-expense"
                       aria-hidden
-                      style={{ inlineSize: `${Math.round((b.expenseMinor / bucketTop) * 100)}%` }}
+                      style={{
+                        inlineSize: `${Math.round((Math.max(0, b.expenseMinor) / bucketTop) * 100)}%`,
+                      }}
                     />
                   </li>
                 ))}

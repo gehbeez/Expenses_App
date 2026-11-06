@@ -1,0 +1,45 @@
+# EP-063 (ar): a refund from S05 on an Arabic profile, and its S03 row.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '500'
+- tapOn: 'More'
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- tapOn: 'إضافة'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '100'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'البقالة'
+- tapOn: 'البقالة'
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- scrollUntilVisible:
+    element:
+      id: 'tx-refund'
+- tapOn:
+    id: 'tx-refund'
+- tapOn:
+    id: 'refund-amount'
+- inputText: '30'
+- pressKey: Enter
+- takeScreenshot: docs/ep-063/android-ar-form
+- scrollUntilVisible:
+    element:
+      id: 'refund-save'
+- tapOn:
+    id: 'refund-save'
+- assertVisible:
+    id: 'screen-S05-refund'
+- assertVisible: 'استرداد'
+- takeScreenshot: docs/ep-063/android-ar-detail

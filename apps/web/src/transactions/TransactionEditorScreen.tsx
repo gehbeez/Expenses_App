@@ -26,10 +26,13 @@ import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { RefundEditorScreen } from '../refunds/RefundScreens.tsx';
 import { AmountField } from '../wallets/parts.tsx';
 import {
   TX_MESSAGES,
   detailHref,
+  refundHref,
+  refundRequestFromParams,
   requestFromParams,
   txProblemOf,
   type TxProblem,
@@ -41,7 +44,16 @@ const PRIORITIES: readonly Priority[] = ['essential', 'normal', 'discretionary']
 /** S04 add/edit transaction (EP-010). */
 export function TransactionEditorScreen() {
   const params = useSearchParams();
-  const request = requestFromParams(new URLSearchParams(params.toString()));
+  const refund = refundRequestFromParams(new URLSearchParams(params.toString()));
+  return refund ? (
+    <RefundEditorScreen request={refund} />
+  ) : (
+    <EntryEditorScreen params={new URLSearchParams(params.toString())} />
+  );
+}
+
+function EntryEditorScreen({ params }: { params: URLSearchParams }) {
+  const request = requestFromParams(params);
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const editor = useQuery({
@@ -158,7 +170,14 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
       >
         <fieldset className="field">
           <legend className="label">{t('tx.type')}</legend>
-          <div className="segmented" role="radiogroup">
+          <div
+            className={
+              editor.mode === 'create' && !editor.template
+                ? 'segmented segmented-wrap'
+                : 'segmented'
+            }
+            role="radiogroup"
+          >
             {TYPES.map((type) => (
               <button
                 key={type}
@@ -173,6 +192,17 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
                 {t(`tx.type.${type}`)}
               </button>
             ))}
+            {editor.mode === 'create' && !editor.template && (
+              <button
+                type="button"
+                role="radio"
+                className="segment"
+                aria-checked={false}
+                onClick={() => router.replace(refundHref())}
+              >
+                {t('tx.type.refund')}
+              </button>
+            )}
           </div>
         </fieldset>
 

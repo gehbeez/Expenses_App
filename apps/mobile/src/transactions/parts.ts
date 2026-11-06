@@ -1,7 +1,9 @@
 import {
   TransactionError,
+  type DetailRef,
   type EditorRequest,
-  type EntryRef,
+  type RefundEditorRequest,
+  type RefundIssue,
   type TransactionProblem,
 } from '@expense-planner/application';
 import type { MessageKey } from '@expense-planner/ui';
@@ -28,15 +30,46 @@ export const TX_MESSAGES: Record<TxProblem, MessageKey> = {
   typeChange: 'tx.error.typeChange',
   archivedWallet: 'tx.error.archivedWallet',
   moveCurrency: 'tx.error.moveCurrency',
+  refundProtected: 'tx.error.refundProtected',
   upgradeRequired: 'error.upgradeRequired',
   generic: 'error.generic',
 };
 
 /** Router target of S05 for an entry. */
-export const detailRoute = (ref: EntryRef) => ({
+export const detailRoute = (ref: DetailRef) => ({
   pathname: '/transaction' as const,
   params: { type: ref.type, id: ref.id },
 });
+
+const NON_REFUND_MESSAGES: Partial<Record<RefundIssue, MessageKey>> = {
+  upgradeRequired: 'error.upgradeRequired',
+  generic: 'error.generic',
+};
+
+/** Every other issue has its own `refund.error.*` message. */
+export function refundMessageOf(issue: RefundIssue): MessageKey {
+  return NON_REFUND_MESSAGES[issue] ?? (`refund.error.${issue}` as MessageKey);
+}
+
+/** Router target of the refund form, above the tabs: for an expense, or unlinked. */
+export const refundRoute = (originalId?: string) => ({
+  pathname: '/entry' as const,
+  params: { action: 'refund', ...(originalId ? { id: originalId } : {}) },
+});
+
+export const refundEditRoute = (id: string) => ({
+  pathname: '/entry' as const,
+  params: { action: 'refundEdit', id },
+});
+
+/** The refund form's request in route parameters, or null when they ask for another form. */
+export function refundRequestFromParams(
+  params: Record<string, string | undefined>,
+): RefundEditorRequest | null {
+  if (params.action === 'refundEdit' && params.id) return { action: 'edit', id: params.id };
+  if (params.action !== 'refund') return null;
+  return { action: 'create', ...(params.id ? { originalId: params.id } : {}) };
+}
 
 /** Router target of S04: the Add tab creates; app/entry edits or duplicates. */
 export function editorRoute(request: EditorRequest) {

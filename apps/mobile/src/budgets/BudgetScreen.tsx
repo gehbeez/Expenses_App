@@ -1,4 +1,5 @@
 import {
+  expenseHistoryTypes,
   BudgetError,
   archiveBudget,
   budgetMonth,
@@ -187,7 +188,7 @@ function BudgetItem({
               ...EMPTY_HISTORY_FILTER,
               from: period.from,
               to: period.to,
-              types: ['expense'],
+              types: expenseHistoryTypes(card.refundsMinor),
               categoryIds: budget.categoryIds,
             }),
           })
@@ -224,6 +225,18 @@ function BudgetItem({
         <Text style={{ color: colors.textMuted }}>{t('bud.spent')}</Text>
         <AmountText money={money(card.spentMinor)} />
       </View>
+      {card.refundsMinor > 0 && (
+        <>
+          <View style={styles.inline} testID={`budget-gross-${budget.name}`}>
+            <Text style={{ color: colors.textMuted }}>{t('report.gross')}</Text>
+            <AmountText money={money(card.grossMinor)} />
+          </View>
+          <View style={styles.inline} testID={`budget-refunds-${budget.name}`}>
+            <Text style={{ color: colors.textMuted }}>{t('report.refunds')}</Text>
+            <AmountText money={money(card.refundsMinor)} />
+          </View>
+        </>
+      )}
       <View style={styles.inline}>
         <Text style={{ color: colors.textMuted }}>{t('bud.limit')}</Text>
         <AmountText money={money(budget.limitMinor)} />

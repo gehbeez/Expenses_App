@@ -7,7 +7,8 @@ import type {
   Uuid,
 } from '@expense-planner/contracts';
 import { DEFAULT_REPORTING, countsInReports, type ReportingOptions } from './history.ts';
-import { checkedAdd } from './money.ts';
+import type { RefundLine } from './refunds.ts';
+import { checkedAdd, checkedSubtract } from './money.ts';
 
 export interface CategoryNode {
   category: Category;
@@ -88,25 +89,33 @@ export function rollUpByCategory(
   categories: readonly Category[],
   kind: CategoryKind,
   options: ReportingOptions = DEFAULT_REPORTING,
+  /** Expense roll-ups are net of these (ADR-025), so a total may be negative. */
+  refunds: readonly RefundLine[] = [],
 ): MainCategoryTotal[] {
   const byId = new Map(categories.map((c) => [c.id, c]));
   const totals = new Map<string, MainCategoryTotal & { subs: Map<Uuid, number> }>();
-  for (const t of transactions) {
-    if (t.kind !== kind || t.categoryId === null || !countsInReports(t, options)) continue;
-    const mainId = mainCategoryOf(t.categoryId, byId);
-    const key = `${t.currency}|${mainId}`;
+  const add = (categoryId: Uuid, currency: CurrencyCode, amountMinor: number) => {
+    const mainId = mainCategoryOf(categoryId, byId);
+    const key = `${currency}|${mainId}`;
     const total = totals.get(key) ?? {
       categoryId: mainId,
-      currency: t.currency,
+      currency,
       directMinor: 0,
       totalMinor: 0,
       subcategories: [],
       subs: new Map<Uuid, number>(),
     };
-    total.totalMinor = checkedAdd(total.totalMinor, t.amountMinor);
-    if (mainId === t.categoryId) total.directMinor = checkedAdd(total.directMinor, t.amountMinor);
-    else total.subs.set(t.categoryId, checkedAdd(total.subs.get(t.categoryId) ?? 0, t.amountMinor));
+    total.totalMinor = checkedAdd(total.totalMinor, amountMinor);
+    if (mainId === categoryId) total.directMinor = checkedAdd(total.directMinor, amountMinor);
+    else total.subs.set(categoryId, checkedAdd(total.subs.get(categoryId) ?? 0, amountMinor));
     totals.set(key, total);
+  };
+  for (const t of transactions) {
+    if (t.kind !== kind || t.categoryId === null || !countsInReports(t, options)) continue;
+    add(t.categoryId, t.currency, t.amountMinor);
+  }
+  if (kind === 'expense') {
+    for (const r of refunds) add(r.categoryId, r.currency, checkedSubtract(0, r.amountMinor));
   }
   const bySize = (a: { totalMinor: number; categoryId: Uuid }, b: typeof a) =>
     b.totalMinor - a.totalMinor || (a.categoryId < b.categoryId ? -1 : 1);

@@ -17,6 +17,7 @@ import {
   parsePositiveAmount,
   type CategoryOption,
 } from './transactions.ts';
+import { loadRefundLines } from './refunds.ts';
 
 export type BudgetField = 'name' | 'amount' | 'currency' | 'categories';
 export type BudgetProblem = BudgetField | 'taken' | 'conflict' | 'notFound' | 'upgradeRequired';
@@ -116,9 +117,10 @@ export async function budgetMonth(open: OpenProfile, month: string): Promise<Bud
   ]);
   const byId = new Map(categories.map((c) => [c.id, c]));
   const transactions = await allTransactions(open, period);
-  const overview = budgetOverview(budgets, transactions, categories, period);
+  const refunds = await loadRefundLines(open);
+  const overview = budgetOverview(budgets, transactions, categories, period, undefined, refunds);
   const breakdownOf = (budget: Budget): BudgetCardLine[] => {
-    const lines = budgetBreakdown(budget, transactions, categories, period);
+    const lines = budgetBreakdown(budget, transactions, categories, period, undefined, refunds);
     // A single line naming the budget's own category, or only main categories, says nothing new.
     const useful =
       lines.some((l) => !l.direct) &&

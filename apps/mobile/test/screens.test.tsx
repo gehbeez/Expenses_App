@@ -65,6 +65,8 @@ describe('Home (S02)', () => {
         closingMinor: 94000,
         incomeMinor: 300000,
         expenseMinor: 6000,
+        grossExpenseMinor: 6000,
+        refundsMinor: 0,
         priorities: [{ priority: 'essential', totalMinor: 4000 }],
         expenseCategories: [
           {

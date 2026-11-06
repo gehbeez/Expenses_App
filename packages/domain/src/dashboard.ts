@@ -10,6 +10,7 @@ import type {
 } from '@expense-planner/contracts';
 import { rollUpByCategory, type MainCategoryTotal } from './categories.ts';
 import { DEFAULT_REPORTING, countsInReports, type ReportingOptions } from './history.ts';
+import type { RefundLine } from './refunds.ts';
 import { checkedAdd, checkedSubtract } from './money.ts';
 
 export type PeriodKind = 'week' | 'month' | 'custom';
@@ -65,7 +66,10 @@ export interface DashboardSummary {
   /** Balance at the end of the last day. closing − opening = the period's ledger movement. */
   closingMinor: number;
   incomeMinor: number;
+  /** Net of refunds (ADR-025): gross minus refunds, and it may be negative. */
   expenseMinor: number;
+  grossExpenseMinor: number;
+  refundsMinor: number;
   /** Expenses by priority, "none" last; only priorities with spending. */
   priorities: PriorityTotal[];
   /** Expense roll-up by main category (ADR-017), largest first. */
@@ -82,6 +86,8 @@ export interface DashboardInput {
   transactions: readonly Transaction[];
   categories: readonly Category[];
   options?: ReportingOptions;
+  /** ADR-025. */
+  refunds?: readonly RefundLine[];
 }
 
 const PRIORITY_ORDER: (Priority | null)[] = ['essential', 'normal', 'discretionary', null];
@@ -134,20 +140,42 @@ export function dashboardSummary(input: DashboardInput): DashboardSummary {
       byPriority.set(t.priority, checkedAdd(byPriority.get(t.priority) ?? 0, t.amountMinor));
     }
   }
+  // ADR-025: refunds lower expenses in the period they are dated. Income never changes.
+  const grossExpenseMinor = expenseMinor;
+  let refundsMinor = 0;
+  const refunds = (input.refunds ?? []).filter(
+    (r) =>
+      r.currency === currency &&
+      r.occurredLocalDate >= period.from &&
+      r.occurredLocalDate <= period.to,
+  );
+  for (const r of refunds) {
+    refundsMinor = checkedAdd(refundsMinor, r.amountMinor);
+    const index = Math.floor((dayNumber(r.occurredLocalDate) - start) / (weekly ? 7 : 1));
+    const bucket = buckets[index];
+    if (bucket) bucket.expenseMinor = checkedSubtract(bucket.expenseMinor, r.amountMinor);
+    byPriority.set(r.priority, checkedSubtract(byPriority.get(r.priority) ?? 0, r.amountMinor));
+  }
   return {
     currency,
     period,
     openingMinor,
     closingMinor,
     incomeMinor,
-    expenseMinor,
+    expenseMinor: checkedSubtract(grossExpenseMinor, refundsMinor),
+    grossExpenseMinor,
+    refundsMinor,
     priorities: PRIORITY_ORDER.filter((p) => byPriority.has(p)).map((priority) => ({
       priority,
       totalMinor: byPriority.get(priority) ?? 0,
     })),
-    expenseCategories: rollUpByCategory(inPeriod, input.categories, 'expense', options).filter(
-      (c) => c.currency === currency,
-    ),
+    expenseCategories: rollUpByCategory(
+      inPeriod,
+      input.categories,
+      'expense',
+      options,
+      refunds,
+    ).filter((c) => c.currency === currency),
     buckets,
   };
 }

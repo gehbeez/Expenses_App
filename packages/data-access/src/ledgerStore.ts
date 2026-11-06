@@ -14,7 +14,7 @@ import { StoreError, readAll, type LocalStore, type Page, type StoreTx } from '.
 export const LEDGER_REVISION = 'ledger.revision';
 /**
  * New financial records since the last export, for the web export reminder (EP-005, EP-035):
- * transactions, transfers and movements. A transfer and its fee count once. Reversals, revisions
+ * transactions, transfers, movements and refunds. A transfer and its fee count once. Reversals, revisions
  * and retries add nothing.
  */
 export const TRANSACTIONS_SINCE_EXPORT = 'export.transactionsSinceExport';
@@ -80,12 +80,14 @@ export class LedgerStore {
     );
     const transfers = new Map((await readAll(tx, 'transfers', this.ownerId)).map((t) => [t.id, t]));
     const movements = new Map((await readAll(tx, 'movements', this.ownerId)).map((m) => [m.id, m]));
+    const refunds = new Map((await readAll(tx, 'refunds', this.ownerId)).map((r) => [r.id, r]));
     return {
       state: {
         ...state,
         transactions,
         transfers,
         movements,
+        refunds,
         entries: await readEntries(tx, this.ownerId),
       },
       revision: await revisionOf(tx),
@@ -143,6 +145,10 @@ export class LedgerStore {
       for (const m of outcome.movements) {
         await tx.put('movements', m, m.version === 0 ? null : m.version - 1);
       }
+      const refunds = outcome.refunds ?? [];
+      for (const r of refunds) {
+        await tx.put('refunds', r, r.version === 0 ? null : r.version - 1);
+      }
       await tx.appendEntries(outcome.entries);
       await tx.appendRevisions(outcome.revisions);
       const applied = result.state.processed.get(command.idempotencyKey);
@@ -152,6 +158,7 @@ export class LedgerStore {
         ...outcome.transactions.filter((t) => t.transferId === null),
         ...outcome.transfers,
         ...outcome.movements,
+        ...refunds,
       ].filter((r) => r.version === 0).length;
       if (created > 0) {
         const count = Number((await tx.getMeta(TRANSACTIONS_SINCE_EXPORT)) ?? '0');

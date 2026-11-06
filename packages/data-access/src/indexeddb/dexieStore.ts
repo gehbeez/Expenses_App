@@ -45,7 +45,7 @@ export const INDEXEDDB_SCHEMA_V1 = {
 } as const;
 
 /** Newest schema version declared in ExpenseDb below. Raise it with every new version. */
-export const INDEXEDDB_SCHEMA_VERSION = 8;
+export const INDEXEDDB_SCHEMA_VERSION = 9;
 
 /**
  * IndexedDB schema versions, tracked separately from SQLite. Records are stored as
@@ -60,6 +60,7 @@ class ExpenseDb extends Dexie {
   declare templates: Table<TableRecords['templates'], string>;
   declare budgets: Table<TableRecords['budgets'], string>;
   declare movements: Table<TableRecords['movements'], string>;
+  declare refunds: Table<TableRecords['refunds'], string>;
   declare record_links: Table<TableRecords['record_links'], string>;
   declare recordRevisions: Table<RevisionRow, number>;
   declare ledgerEntries: Table<EntryRow, number>;
@@ -141,6 +142,10 @@ class ExpenseDb extends Dexie {
     this.version(8).stores({
       record_links: 'id, [ownerId+id], sourceId, targetId',
       recordRevisions: '++seq, &id, [recordId+seq]',
+    });
+    // EP-063: same as SQLite migration 9, a new store for refunds.
+    this.version(9).stores({
+      refunds: 'id, [ownerId+id], [walletId+occurredAt], originalTransactionId',
     });
   }
 

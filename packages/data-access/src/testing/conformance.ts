@@ -24,6 +24,7 @@ import {
   ProfileRepository,
   BudgetRepository,
   MovementRepository,
+  RefundRepository,
   RecordLinkRepository,
   TemplateRepository,
   TransactionRepository,
@@ -157,6 +158,7 @@ function repos(store: LocalStore, start: number) {
     profile: new ProfileRepository(store, ctx),
     transactions: new TransactionRepository(store, ledger, ctx),
     movements: new MovementRepository(store, ledger, ctx),
+    refunds: new RefundRepository(store, ledger, ctx),
     links: new RecordLinkRepository(store, ctx),
     templates: new TemplateRepository(store, ctx),
     budgets: new BudgetRepository(store, ctx),
@@ -1408,6 +1410,131 @@ const CASES: [string, Case][] = [
     },
   ],
   [
+    'refunds: balance, cap, restart, retry, link, void and wallet use (ADR-025)',
+    async (open, db) => {
+      const store = await open(db);
+      const { wallets, transactions, categories, refunds } = repos(store, 0xd100);
+      await categories.seedDefaults();
+      const groceries = (await categories.list()).find((c) => c.seedKey === 'groceries');
+      const salary = (await categories.list()).find((c) => c.kind === 'income');
+      assert(groceries !== undefined && salary !== undefined, 'categories seeded');
+      const cash = await wallets.create(newWallet('Cash', 100000));
+      const other = await wallets.create(newWallet('Other', 0));
+      const balance = async (id: string) => walletBalance(await wallets.entries(id), id);
+      const jacket = uuid(0xd200);
+      await transactions.record(
+        {
+          transactionId: jacket,
+          kind: 'expense',
+          walletId: cash.id,
+          categoryId: groceries.id,
+          amountMinor: 30000,
+          note: null,
+          priority: null,
+          affectsBalance: true,
+          inReports: true,
+          ...WHEN,
+        },
+        uuid(0xd201),
+      );
+      const originalEntries = (await wallets.entries(cash.id)).filter((e) => e.sourceId === jacket);
+      const input = (n: number, amountMinor: number, extra = {}) => ({
+        refundId: uuid(n),
+        walletId: cash.id,
+        amountMinor,
+        originalTransactionId: jacket as string | null,
+        categoryId: null as string | null,
+        appliedAmountMinor: null,
+        rate: null,
+        rateDate: null,
+        note: null,
+        ...WHEN,
+        ...extra,
+      });
+      const count = () => store.transaction((tx) => tx.getMeta(TRANSACTIONS_SINCE_EXPORT));
+      const startCount = await count();
+
+      const first = await refunds.record(input(0xd300, 10000), uuid(0xd301));
+      assert(first.version === 0 && first.currency === 'SAR', 'refund fields');
+      assert((await balance(cash.id)) === 80000, 'the wallet rises by the refund');
+      const again = await refunds.record(input(0xd300, 10000), uuid(0xd301));
+      assert(again.id === first.id && (await balance(cash.id)) === 80000, 'a retry posts nothing');
+      assert(
+        (await count()) === String(Number(startCount) + 1),
+        'a refund counts once for the export reminder',
+      );
+      await rejectsWith(
+        () => refunds.record(input(0xd302, 20001), uuid(0xd303)),
+        'VALIDATION_ERROR',
+      );
+      assert((await balance(cash.id)) === 80000, 'a rejected refund changes nothing');
+      assert(
+        (await transactions.get(jacket))?.version === 0 &&
+          JSON.stringify((await wallets.entries(cash.id)).filter((e) => e.sourceId === jacket)) ===
+            JSON.stringify(originalEntries),
+        'the original and its entries never change',
+      );
+      await rejectsWith(() => transactions.void(jacket, 0, uuid(0xd304)), 'VALIDATION_ERROR');
+
+      // After a restart the cap, the replay and the balance are read from storage.
+      await store.close();
+      const reopened = await open(db);
+      const after = repos(reopened, 0xd400);
+      await after.refunds.record(input(0xd300, 10000), uuid(0xd301));
+      assert((await after.refunds.listForOriginal(jacket)).length === 1, 'still one refund');
+      await rejectsWith(
+        () => after.refunds.record(input(0xd305, 20001), uuid(0xd306)),
+        'VALIDATION_ERROR',
+      );
+      const revised = await after.refunds.revise(input(0xd300, 12000), 0, uuid(0xd307));
+      assert(
+        revised.version === 1 &&
+          walletBalance(await after.wallets.entries(cash.id), cash.id) === 82000,
+        'revise re-posts',
+      );
+
+      // Unlinked: needs a usable expense category; a link posts nothing.
+      const loose = (extra = {}) =>
+        input(0xd310, 5000, {
+          walletId: other.id,
+          originalTransactionId: null,
+          categoryId: groceries.id,
+          ...extra,
+        });
+      await rejectsWith(
+        () => after.refunds.record(loose({ categoryId: salary.id }), uuid(0xd311)),
+        'VALIDATION_ERROR',
+      );
+      const unlinked = await after.refunds.record(loose(), uuid(0xd312));
+      assert(unlinked.categoryId === groceries.id, 'an unlinked refund stores its category');
+      const entries = (await after.wallets.entries(other.id)).length;
+      const linked = await after.refunds.link(
+        {
+          refundId: unlinked.id,
+          originalTransactionId: jacket,
+          appliedAmountMinor: null,
+          rate: null,
+          rateDate: null,
+        },
+        0,
+        uuid(0xd313),
+      );
+      assert(linked.categoryId === null && linked.version === 1, 'linked to the original');
+      assert((await after.wallets.entries(other.id)).length === entries, 'a link posts nothing');
+
+      // A refund makes its wallet "in use", even when voided.
+      const voided = await after.refunds.void(unlinked.id, 1, uuid(0xd314));
+      assert(
+        voided.status === 'void' &&
+          walletBalance(await after.wallets.entries(other.id), other.id) === 0,
+        'void restores',
+      );
+      assert(await after.wallets.inUse(other.id), 'a voided refund still counts as use');
+      assert((await after.refunds.listForWallet(other.id)).length === 1, 'the record stays');
+      await reopened.close();
+    },
+  ],
+  [
     'export reminder counts each new record once: transaction, transfer, transfer with fee',
     async (open, db) => {
       const store = await open(db);
@@ -1725,6 +1852,48 @@ const CASES: [string, Case][] = [
       };
       const saved = await repos(store, 0xcc00).links.link(input);
       assert(saved.id === recordLinkId(OWNER, input), 'the stored id is the derived id');
+      await store.close();
+    },
+  ],
+  [
+    'migration 9 leaves older data as it was, and refunds start empty',
+    async (open, db, writeV1) => {
+      const entry = {
+        id: uuid(0xd900),
+        ownerId: OWNER,
+        createdAt: NOW,
+        schemaVersion: 1,
+        deviceId: DEVICE,
+        ...WHEN,
+        walletId: uuid(1),
+        deltaMinor: 4321,
+        currency: 'SAR',
+        entryType: 'OPENING',
+        sourceType: 'wallet',
+        sourceId: uuid(1),
+        reversesEntryId: null,
+        affectsBalance: true,
+        inReports: false,
+      };
+      const walletRow = {
+        id: uuid(1),
+        ownerId: OWNER,
+        createdAt: NOW,
+        updatedAt: NOW,
+        schemaVersion: 1,
+        version: 0,
+        deletedAt: null,
+        deviceId: DEVICE,
+        name: 'Old',
+        currency: 'SAR',
+        archivedAt: null,
+      };
+      await writeV1(db, { wallets: [walletRow], categories: [], entries: [entry] });
+      const store = await open(db);
+      const { wallets, refunds } = repos(store, 0xda00);
+      const stored = await wallets.entries(uuid(1));
+      assert(JSON.stringify(stored[0]) === JSON.stringify(entry), 'the entry changed');
+      assert((await refunds.list()).length === 0, 'refunds start empty');
       await store.close();
     },
   ],

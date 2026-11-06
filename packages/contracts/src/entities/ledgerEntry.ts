@@ -23,8 +23,15 @@ export const LedgerEntryTypeSchema = z.enum([
   'POSTING',
   'REVERSAL',
   ...MOVEMENT_PURPOSES,
+  'REFUND',
 ]);
-export const LedgerSourceTypeSchema = z.enum(['wallet', 'transaction', 'transfer', 'movement']);
+export const LedgerSourceTypeSchema = z.enum([
+  'wallet',
+  'transaction',
+  'transfer',
+  'movement',
+  'refund',
+]);
 
 /**
  * Why an ADJUSTMENT was posted (EP-009): `reconcile` when the user entered the real balance,

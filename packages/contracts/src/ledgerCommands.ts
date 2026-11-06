@@ -11,6 +11,7 @@ import { MovementSubjectSchema } from './entities/movement.ts';
 import { occurrence } from './entities/occurrence.ts';
 import {
   DecimalRateSchema,
+  LocalDateSchema,
   MinorAmountSchema,
   PositiveMinorAmountSchema,
   UuidSchema,
@@ -155,6 +156,58 @@ export const VoidMovementCommandSchema = commandSchema(
   z.strictObject({ movementId: UuidSchema }),
 ).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
 
+const refundFields = {
+  refundId: UuidSchema,
+  walletId: UuidSchema,
+  /** The cash, in the wallet's currency. */
+  amountMinor: PositiveMinorAmountSchema,
+  /** Null for an unlinked refund. */
+  originalTransactionId: UuidSchema.nullable(),
+  /** Unlinked refunds only: a linked one reads its category from the original. */
+  categoryId: UuidSchema.nullable(),
+  /** In the original's currency; required when that differs from the wallet's (ADR-025). */
+  appliedAmountMinor: PositiveMinorAmountSchema.nullable(),
+  /** Stored and shown, never used to work out an amount here. */
+  rate: DecimalRateSchema.nullable(),
+  rateDate: LocalDateSchema.nullable(),
+  note: NoteSchema,
+  ...occurrence,
+};
+
+export const RecordRefundCommandSchema = commandSchema(
+  'refund.record',
+  z.strictObject(refundFields),
+);
+
+/** Full replacement of a refund; reverses and re-posts (ADR-002). The link does not change. */
+export const ReviseRefundCommandSchema = commandSchema(
+  'refund.revise',
+  z.strictObject(refundFields),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+export const VoidRefundCommandSchema = commandSchema(
+  'refund.void',
+  z.strictObject({ refundId: UuidSchema }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+/** Attaches an unlinked refund to its expense. Never posts a ledger entry (ADR-025). */
+export const LinkRefundCommandSchema = commandSchema(
+  'refund.link',
+  z.strictObject({
+    refundId: UuidSchema,
+    originalTransactionId: UuidSchema,
+    appliedAmountMinor: PositiveMinorAmountSchema.nullable(),
+    rate: DecimalRateSchema.nullable(),
+    rateDate: LocalDateSchema.nullable(),
+  }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+/** Voids a transfer and its fee's refunds together, after the user confirms (ADR-025). */
+export const VoidTransferWithFeeRefundsCommandSchema = commandSchema(
+  'transfer.voidWithFeeRefunds',
+  z.strictObject({ transferId: UuidSchema }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
 export const LedgerCommandSchema = z.discriminatedUnion('type', [
   PostOpeningCommandSchema,
   AdjustBalanceCommandSchema,
@@ -170,6 +223,11 @@ export const LedgerCommandSchema = z.discriminatedUnion('type', [
   RecordMovementCommandSchema,
   ReviseMovementCommandSchema,
   VoidMovementCommandSchema,
+  RecordRefundCommandSchema,
+  ReviseRefundCommandSchema,
+  VoidRefundCommandSchema,
+  LinkRefundCommandSchema,
+  VoidTransferWithFeeRefundsCommandSchema,
 ]);
 
 export type PostOpeningCommand = z.infer<typeof PostOpeningCommandSchema>;
@@ -186,9 +244,18 @@ export type VoidTransferCommand = z.infer<typeof VoidTransferCommandSchema>;
 export type RecordMovementCommand = z.infer<typeof RecordMovementCommandSchema>;
 export type ReviseMovementCommand = z.infer<typeof ReviseMovementCommandSchema>;
 export type VoidMovementCommand = z.infer<typeof VoidMovementCommandSchema>;
+export type RecordRefundCommand = z.infer<typeof RecordRefundCommandSchema>;
+export type ReviseRefundCommand = z.infer<typeof ReviseRefundCommandSchema>;
+export type VoidRefundCommand = z.infer<typeof VoidRefundCommandSchema>;
+export type LinkRefundCommand = z.infer<typeof LinkRefundCommandSchema>;
+export type VoidTransferWithFeeRefundsCommand = z.infer<
+  typeof VoidTransferWithFeeRefundsCommandSchema
+>;
 export type LedgerCommand = z.infer<typeof LedgerCommandSchema>;
 export type TransactionInput = RecordTransactionCommand['payload'];
 export type TransferInput = RecordTransferCommand['payload'];
 export type MovementInput = RecordMovementCommand['payload'];
+export type RefundInput = RecordRefundCommand['payload'];
+export type RefundLink = LinkRefundCommand['payload'];
 export type TransactionAnnotation = AnnotateTransactionCommand['payload'];
 export type TransferAnnotation = AnnotateTransferCommand['payload'];

@@ -13,6 +13,7 @@ export * from './entities/transaction.ts';
 export * from './entities/transfer.ts';
 export * from './entities/ledgerEntry.ts';
 export * from './entities/movement.ts';
+export * from './entities/refund.ts';
 export * from './entities/recordLink.ts';
 export * from './entities/recordRevision.ts';
 export * from './ledgerCommands.ts';

@@ -8,6 +8,7 @@ import {
   KNOWN_SCHEMA_VERSIONS,
   LedgerEntrySchema,
   MovementSchema,
+  RefundSchema,
   ProfileSchema,
   RecordLinkSchema,
   RecordRevisionSchema,
@@ -54,10 +55,11 @@ const current: Shapes = {
   templates: shapeOf(TemplateSchema, KNOWN_SCHEMA_VERSIONS.templates),
   budgets: shapeOf(BudgetSchema, KNOWN_SCHEMA_VERSIONS.budgets),
   movements: shapeOf(MovementSchema, KNOWN_SCHEMA_VERSIONS.movements),
+  refunds: shapeOf(RefundSchema, KNOWN_SCHEMA_VERSIONS.refunds),
   record_links: shapeOf(RecordLinkSchema, KNOWN_SCHEMA_VERSIONS.record_links),
   // Old entries cannot be rewritten, so a raised version applies only to new entries. Version 2
-  // adds the movement types (EP-035).
-  ledgerEntries: shapeOf(LedgerEntrySchema, 2),
+  // adds the movement types (EP-035), and version 3 the refund type and source (EP-063).
+  ledgerEntries: shapeOf(LedgerEntrySchema, 3),
   // Append-only like ledger entries, so an app never changes a stored one.
   recordRevisions: shapeOf(RecordRevisionSchema, 1),
 };

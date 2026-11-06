@@ -304,6 +304,7 @@ export class WalletRepository {
         (t) => t.sourceWalletId === id || t.destinationWalletId === id,
       ) ||
       (await readAll(tx, 'movements', this.ctx.ownerId)).some((m) => m.walletId === id) ||
+      (await readAll(tx, 'refunds', this.ctx.ownerId)).some((r) => r.walletId === id) ||
       (await this.hasHistoryEntry(tx, id))
     );
   }

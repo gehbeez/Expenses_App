@@ -12,6 +12,7 @@ import {
 import { shiftMonth } from './budgets.ts';
 import type { FilterOption } from './history.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
+import { loadRefundLines } from './refunds.ts';
 import { categoryOptionOf, categoryOptionsInTreeOrder } from './transactions.ts';
 
 export type StatisticsRange =
@@ -106,6 +107,7 @@ export async function statisticsView(
     firstDate,
     today,
     unit: query.unit,
+    refunds: await loadRefundLines(open),
   });
   const categoryNames: Record<Uuid, string> = {};
   for (const total of [...stats.income, ...stats.expense]) {

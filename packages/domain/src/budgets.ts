@@ -4,6 +4,7 @@ import type { Budget, Category, CurrencyCode, Transaction, Uuid } from '@expense
 import { expandCategoryIds, mainCategoryOf } from './categories.ts';
 import type { Period } from './dashboard.ts';
 import { DEFAULT_REPORTING, countsInReports, type ReportingOptions } from './history.ts';
+import type { RefundLine } from './refunds.ts';
 import { checkedAdd, checkedSubtract } from './money.ts';
 
 export type BudgetStatus = 'onTrack' | 'approaching' | 'exceeded';
@@ -76,16 +77,36 @@ function* spendingIn(
   }
 }
 
+/** ADR-025: refunds lower spending in the month they are dated, not the original's month. */
+function refundsIn(
+  scope: ReadonlySet<Uuid>,
+  currency: CurrencyCode,
+  period: Period,
+  refunds: readonly RefundLine[],
+): RefundLine[] {
+  return refunds.filter(
+    (r) =>
+      r.currency === currency &&
+      scope.has(r.categoryId) &&
+      r.occurredLocalDate >= period.from &&
+      r.occurredLocalDate <= period.to,
+  );
+}
+
 function spentIn(
   scope: ReadonlySet<Uuid>,
   currency: CurrencyCode,
   period: Period,
   transactions: readonly Transaction[],
   options: ReportingOptions,
+  refunds: readonly RefundLine[],
 ): number {
   let spent = 0;
   for (const t of spendingIn(scope, currency, period, transactions, options)) {
     spent = checkedAdd(spent, t.amountMinor);
+  }
+  for (const r of refundsIn(scope, currency, period, refunds)) {
+    spent = checkedSubtract(spent, r.amountMinor);
   }
   return spent;
 }
@@ -107,12 +128,16 @@ export function budgetBreakdown(
   categories: readonly Category[],
   period: Period,
   options: ReportingOptions = DEFAULT_REPORTING,
+  refunds: readonly RefundLine[] = [],
 ): BudgetSpendingLine[] {
   const byId = new Map(categories.map((c) => [c.id, c]));
   const scope = budgetScope(budget, categories);
   const lines = new Map<Uuid, number>();
   for (const t of spendingIn(scope, budget.currency, period, transactions, options)) {
     lines.set(t.categoryId, checkedAdd(lines.get(t.categoryId) ?? 0, t.amountMinor));
+  }
+  for (const r of refundsIn(scope, budget.currency, period, refunds)) {
+    lines.set(r.categoryId, checkedSubtract(lines.get(r.categoryId) ?? 0, r.amountMinor));
   }
   return [...lines.entries()]
     .map(([categoryId, spentMinor]) => ({
@@ -163,6 +188,7 @@ export function budgetOverview(
   categories: readonly Category[],
   month: Period,
   options: ReportingOptions = DEFAULT_REPORTING,
+  refunds: readonly RefundLine[] = [],
 ): BudgetOverview {
   const active = budgets.filter((b) => b.archivedAt === null && b.deletedAt === null);
   const byId = new Map(categories.map((c) => [c.id, c]));
@@ -173,6 +199,7 @@ export function budgetOverview(
       month,
       transactions,
       options,
+      refunds,
     );
     const utilizationBp = utilizationOf(spentMinor, budget.limitMinor);
     return {
@@ -193,7 +220,7 @@ export function budgetOverview(
       budgetedMinor: mine
         .filter((u) => !u.nested)
         .reduce((sum, u) => checkedAdd(sum, u.budget.limitMinor), 0),
-      spentMinor: spentIn(union, currency, month, transactions, options),
+      spentMinor: spentIn(union, currency, month, transactions, options, refunds),
     };
   });
   return { usages, totals };

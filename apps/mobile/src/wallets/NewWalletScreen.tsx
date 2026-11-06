@@ -48,7 +48,7 @@ export function NewWalletScreen() {
       />
       <Field
         label={t('wallet.opening')}
-        hint={t('onboarding.wallet.openingHint')}
+        hint={t(type === 'credit' ? 'wallet.creditEntryHint' : 'onboarding.wallet.openingHint')}
         value={opening}
         onChangeText={setOpening}
         keyboardType="numbers-and-punctuation"

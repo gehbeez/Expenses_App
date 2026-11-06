@@ -6,6 +6,7 @@ import {
   previewDifference,
   unarchiveWallet,
   updateWallet,
+  walletBalanceView,
   walletDetail,
   type WalletDetail,
 } from '@expense-planner/application';
@@ -24,6 +25,12 @@ import { detailRoute, editorRoute } from '../transactions/parts.ts';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { ErrorText, TypeChoice, problemOf, useProblemText, type Problem } from './parts.tsx';
+
+const BALANCE_LABELS = {
+  balance: 'wallet.balance',
+  amountOwed: 'wallet.amountOwed',
+  creditBalance: 'wallet.creditBalance',
+} as const;
 
 type Panel = 'edit' | 'adjust' | 'opening' | null;
 
@@ -65,6 +72,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
   // New key each time a posting panel opens: one confirmation posts at most once.
   const [key, setKey] = useState(() => deps.ids.newId());
   const archived = wallet.archivedAt !== null;
+  const view = walletBalanceView(wallet.type, balanceMinor);
   const muted = { color: colors.textMuted };
   // Cached details can be out of date until a refresh ends, and their version with them.
   const locked = busy || refreshing;
@@ -122,11 +130,13 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
       {archived && <Text style={[styles.body, muted]}>{t('wallet.archivedNote')}</Text>}
 
       <Card>
-        <Text style={[styles.label, { color: colors.text }]}>{t('wallet.balance')}</Text>
+        <Text style={[styles.label, { color: colors.text }]} testID="balance-label">
+          {t(BALANCE_LABELS[view.label])}
+        </Text>
         <View testID="balance">
-          <AmountText money={money(balanceMinor)} />
+          <AmountText money={money(view.amountMinor)} />
         </View>
-        {balanceMinor < 0 && (
+        {view.warnNegative && (
           <Text style={[styles.warning, { color: colors.warning }]}>
             {t('wallet.negativeWarning')}
           </Text>
@@ -246,6 +256,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
           </Text>
           <Field
             label={t(panel === 'adjust' ? 'wallet.adjust.actual' : 'wallet.correctOpening.new')}
+            {...(wallet.type === 'credit' ? { hint: t('wallet.creditEntryHint') } : {})}
             value={amount}
             onChangeText={setAmount}
             keyboardType="numbers-and-punctuation"

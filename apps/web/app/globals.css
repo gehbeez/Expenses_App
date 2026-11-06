@@ -1033,3 +1033,8 @@ button.category-main {
     flex: 1 1 calc(50% - var(--space-sm));
   }
 }
+
+/* What credit wallets owe, beside a currency's total (ADR-026). */
+.total-owed {
+  display: block;
+}

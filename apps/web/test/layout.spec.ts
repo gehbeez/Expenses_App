@@ -80,10 +80,17 @@ const ROUTES: Route[] = [
   { name: 'More', open: (page) => tab(page, 'more') },
 ];
 
-async function addWallet(page: Page, name: string, currency: string, opening: string) {
+async function addWallet(
+  page: Page,
+  name: string,
+  currency: string,
+  opening: string,
+  type = 'cash',
+) {
   await tab(page, 'wallets');
   await page.locator('a[href^="/wallets/new"]').first().click();
   await page.locator('#wallet-name').fill(name);
+  await page.getByLabel('Type').selectOption(type);
   await page.locator('#wallet-currency').selectOption(currency);
   await page.locator('#wallet-opening').fill(opening);
   await page.locator('[data-screen-id="S07"] button[type="submit"]').click();
@@ -104,6 +111,7 @@ async function seedLargeAmounts(page: Page): Promise<void> {
   await onboard(page, { opening: '-99999999999.99' });
   await addWallet(page, 'Dinar', 'KWD', '-9999999999.999');
   await addWallet(page, 'Yen', 'JPY', '9999999999999');
+  await addWallet(page, 'Card', 'SAR', '-99999999999.99', 'credit');
   await addEntry(page, '99999999999.99', 'Salary', true);
   await addEntry(page, '99999999999.99', 'Groceries');
 }

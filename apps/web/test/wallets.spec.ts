@@ -425,3 +425,79 @@ for (const [language, message] of [
     await expect(page.locator('[data-screen-id="S02"]')).toHaveCount(0);
   });
 }
+
+// EP-064 (ADR-026): a credit wallet names what its balance means, and display is all that changes.
+test('a credit wallet shows the amount owed with no warning; others still warn', async ({
+  page,
+}) => {
+  await onboard(page);
+  await addWallet(page, { name: 'Visa', type: 'credit', opening: '-300' });
+  await expect(page.getByTestId('balance-label')).toHaveText('Amount owed');
+  await expect(page.getByTestId('balance')).toHaveText(`SAR${NBSP}300.00`);
+  await expect(page.locator('.badge-warning')).toHaveCount(0);
+  await addWallet(page, { name: 'Mada', type: 'credit', opening: '50' });
+  await expect(page.getByTestId('balance-label')).toHaveText('Credit balance');
+  await addWallet(page, { name: 'Zero', type: 'credit', opening: '0' });
+  await expect(page.getByTestId('balance-label')).toHaveText('Balance');
+  await addWallet(page, { name: 'Bank', type: 'bank', opening: '-20' });
+  await expect(page.getByTestId('balance')).toHaveText(`-SAR${NBSP}20.00`);
+  await expect(page.locator('.badge-warning')).toBeVisible();
+
+  await toWallets(page);
+  await expect(row(page, 'Visa').getByTestId('balance-label')).toHaveText('Amount owed');
+  await expect(row(page, 'Visa').getByTestId('amount')).toHaveText(`SAR${NBSP}300.00`);
+  await expect(row(page, 'Visa').locator('.badge-warning')).toHaveCount(0);
+  await expect(row(page, 'Mada').getByTestId('balance-label')).toHaveText('Credit balance');
+  await expect(row(page, 'Bank')).toContainText('Negative balance');
+  await expect(
+    page.getByRole('heading', { name: 'Totals by currency, including amounts owed' }),
+  ).toBeVisible();
+  // The total keeps its value: -300 + 50 + 0 - 20. Only below-zero credit wallets count as owed.
+  await expect(page.getByTestId('totals').getByTestId('amount').first()).toHaveText(
+    `-SAR${NBSP}270.00`,
+  );
+  await expect(page.getByTestId('total-owed')).toContainText(`SAR${NBSP}300.00`);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test('credit wallets (Arabic): labels, and a hint for entering an amount owed', async ({
+  page,
+}) => {
+  await onboard(page, { language: 'ar' });
+  await page.locator('[data-tab="wallets"]').click();
+  await page.locator('a[href^="/wallets/new"]').first().click();
+  await page.locator('#wallet-name').fill('فيزا');
+  await page.getByLabel('النوع').selectOption('credit');
+  await expect(page.locator('[data-screen-id="S07"]')).toContainText('للمبلغ المستحق');
+  await page.locator('#wallet-opening').fill('-300');
+  await page.locator('[data-screen-id="S07"] button[type="submit"]').click();
+  await expect(page.getByTestId('balance-label')).toHaveText('المبلغ المستحق');
+  await expect(page.locator('.badge-warning')).toHaveCount(0);
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test('changing a wallet to credit changes its display, not its balance or history', async ({
+  page,
+}) => {
+  await onboard(page);
+  await addWallet(page, { name: 'Bank', type: 'bank', opening: '-20' });
+  await expect(page.locator('.badge-warning')).toBeVisible();
+  const rows = await page.getByTestId('history').locator('li').count();
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await page.getByLabel('Type').selectOption('credit');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByTestId('balance-label')).toHaveText('Amount owed');
+  await expect(page.getByTestId('balance')).toHaveText(`SAR${NBSP}20.00`);
+  await expect(page.locator('.badge-warning')).toHaveCount(0);
+  await expect(page.getByTestId('history').locator('li')).toHaveCount(rows);
+  await expect(page.getByTestId('history').getByTestId('amount').first()).toHaveText(
+    `-SAR${NBSP}20.00`,
+  );
+  await page.getByRole('button', { name: 'Adjust balance' }).click();
+  await expect(page.locator('form')).toContainText('enter a negative number');
+  await page.getByLabel('Actual balance').fill('-100');
+  await page.getByRole('button', { name: 'Confirm' }).click();
+  await expect(page.getByTestId('balance')).toHaveText(`SAR${NBSP}100.00`);
+  await expect(page.getByTestId('balance-label')).toHaveText('Amount owed');
+});

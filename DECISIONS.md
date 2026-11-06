@@ -259,6 +259,16 @@ Choices made within that approval; the owner reviews them with the PR.
 - Each action closes the menu, on Android as already on web.
 - On Android the count sits just before the menu, not beside the name: a row name sized to its text lost its last word in Arabic ("السكن والإيجار"), on this emulator. Web keeps it beside the name.
 
+## EP-064 credit wallets (product owner, 2026-11-06)
+The plan is approved, with these rules that ADR-026 leaves open.
+- A credit wallet at exactly zero shows the plain "Balance" label.
+- Archived credit wallets count in the S06 "Amount owed" line, as S06 totals include them. Deleted wallets do not.
+- "Amount owed" adds only credit wallets below zero, so one card's credit balance does not hide another's debt. A currency whose credit wallets owe nothing shows 0.00.
+
+Choices made within that approval; the owner reviews them with the PR.
+- Forms that take a credit wallet's balance (new wallet, Adjust balance, Change opening balance) add a hint: enter an amount owed as a negative number. Without it, typing the shown 300 would turn 300 owed into 300 of credit. Entry stays signed, and no stored value changes.
+- S07 history rows and "balance after" stay signed, so they still add up to the ledger.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

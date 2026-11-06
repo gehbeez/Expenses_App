@@ -84,7 +84,7 @@ export function NewWalletScreen() {
           value={opening}
           onChange={setOpening}
           invalid={problem === 'amount'}
-          hint={t('onboarding.wallet.openingHint')}
+          hint={t(type === 'credit' ? 'wallet.creditEntryHint' : 'onboarding.wallet.openingHint')}
         />
         {preview !== null && (
           <p className="preview" data-testid="opening-preview">

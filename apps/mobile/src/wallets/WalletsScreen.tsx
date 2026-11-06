@@ -3,6 +3,7 @@ import {
   restoreWallet,
   walletOverview,
   type WalletSummary,
+  walletBalanceView,
 } from '@expense-planner/application';
 import { MIN_TOUCH_TARGET, RADIUS, SPACE, TYPE } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -39,52 +40,66 @@ export function WalletsScreen() {
   };
 
   const list = (items: WalletSummary[]) =>
-    items.map(({ wallet, balanceMinor }, index) => (
-      <View key={wallet.id} style={styles.row}>
-        <Pressable
-          accessibilityRole="link"
-          testID={`wallet-${wallet.name}`}
-          onPress={() => router.push(`/wallets/${wallet.id}`)}
-          style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
-        >
-          <View style={styles.cardText}>
-            <Text style={[styles.name, { color: colors.text }]}>{wallet.name}</Text>
-            <Text style={[styles.meta, { color: colors.textMuted }]}>
-              {t(`walletType.${wallet.type}`)} · {wallet.currency}
-            </Text>
-            {balanceMinor < 0 && (
-              <Text style={[styles.warning, { color: colors.warning }]}>
-                {t('wallets.negative')}
+    items.map(({ wallet, balanceMinor }, index) => {
+      const view = walletBalanceView(wallet.type, balanceMinor);
+      return (
+        <View key={wallet.id} style={styles.row}>
+          <Pressable
+            accessibilityRole="link"
+            testID={`wallet-${wallet.name}`}
+            onPress={() => router.push(`/wallets/${wallet.id}`)}
+            style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          >
+            <View style={styles.cardText}>
+              <Text style={[styles.name, { color: colors.text }]}>{wallet.name}</Text>
+              <Text style={[styles.meta, { color: colors.textMuted }]}>
+                {t(`walletType.${wallet.type}`)} · {wallet.currency}
               </Text>
-            )}
+              {view.label !== 'balance' && (
+                <Text
+                  style={[styles.meta, { color: colors.textMuted }]}
+                  testID={`balance-label-${wallet.name}`}
+                >
+                  {t(view.label === 'amountOwed' ? 'wallet.amountOwed' : 'wallet.creditBalance')}
+                </Text>
+              )}
+              {view.warnNegative && (
+                <Text style={[styles.warning, { color: colors.warning }]}>
+                  {t('wallets.negative')}
+                </Text>
+              )}
+            </View>
+            <AmountText money={{ currency: wallet.currency, amountMinor: view.amountMinor }} />
+          </Pressable>
+          <View style={styles.move}>
+            {(['up', 'down'] as const).map((direction) => {
+              const disabled = direction === 'up' ? index === 0 : index === items.length - 1;
+              return (
+                <Pressable
+                  key={direction}
+                  accessibilityRole="button"
+                  accessibilityLabel={t(
+                    direction === 'up' ? 'wallets.moveUp' : 'wallets.moveDown',
+                    {
+                      name: wallet.name,
+                    },
+                  )}
+                  accessibilityState={{ disabled }}
+                  disabled={disabled}
+                  onPress={() => act(() => moveWallet(deps, active, wallet.id, direction))}
+                  style={[
+                    styles.moveButton,
+                    { borderColor: colors.border, opacity: disabled ? 0.4 : 1 },
+                  ]}
+                >
+                  <Text style={{ color: colors.text }}>{direction === 'up' ? '↑' : '↓'}</Text>
+                </Pressable>
+              );
+            })}
           </View>
-          <AmountText money={{ currency: wallet.currency, amountMinor: balanceMinor }} />
-        </Pressable>
-        <View style={styles.move}>
-          {(['up', 'down'] as const).map((direction) => {
-            const disabled = direction === 'up' ? index === 0 : index === items.length - 1;
-            return (
-              <Pressable
-                key={direction}
-                accessibilityRole="button"
-                accessibilityLabel={t(direction === 'up' ? 'wallets.moveUp' : 'wallets.moveDown', {
-                  name: wallet.name,
-                })}
-                accessibilityState={{ disabled }}
-                disabled={disabled}
-                onPress={() => act(() => moveWallet(deps, active, wallet.id, direction))}
-                style={[
-                  styles.moveButton,
-                  { borderColor: colors.border, opacity: disabled ? 0.4 : 1 },
-                ]}
-              >
-                <Text style={{ color: colors.text }}>{direction === 'up' ? '↑' : '↓'}</Text>
-              </Pressable>
-            );
-          })}
         </View>
-      </View>
-    ));
+      );
+    });
 
   const data = overview.data;
   return (
@@ -98,9 +113,25 @@ export function WalletsScreen() {
       {data && (
         <>
           {data.totals.length > 0 && (
-            <Card title={t('wallets.totals')}>
-              {data.totals.map(({ currency, totalMinor }) => (
-                <AmountText key={currency} money={{ currency, amountMinor: totalMinor }} />
+            <Card
+              title={t(
+                data.totals.some((x) => x.owedMinor !== null)
+                  ? 'wallets.totalsWithOwed'
+                  : 'wallets.totals',
+              )}
+            >
+              {data.totals.map(({ currency, totalMinor, owedMinor }) => (
+                <View key={currency}>
+                  <AmountText money={{ currency, amountMinor: totalMinor }} />
+                  {owedMinor !== null && (
+                    <View testID="total-owed">
+                      <Text style={[styles.meta, { color: colors.textMuted }]}>
+                        {t('wallet.amountOwed')}
+                      </Text>
+                      <AmountText money={{ currency, amountMinor: owedMinor }} />
+                    </View>
+                  )}
+                </View>
               ))}
             </Card>
           )}

@@ -242,6 +242,77 @@ test('EP-036 in Arabic: a note edit adds no ledger rows and shows Edited', async
   await expect(page.locator('main')).not.toContainText(translate('ar', 'history.reversal'));
 });
 
+test('EP-076: in an archived wallet a note edit posts nothing, and a move reverses and reposts', async ({
+  page,
+}) => {
+  await onboard(page, { opening: '200' });
+  await addWallet(page, 'Bank', '100');
+  await addExpense(page, '20');
+  await openWallet(page, 'Cash');
+  await page.getByRole('button', { name: 'Archive' }).click();
+  await expect(page.getByText('This wallet is archived.')).toBeVisible();
+  const before = await historyRows(page);
+
+  const openForEdit = async () => {
+    await page.getByTestId('history').getByRole('link').first().click();
+    await page.getByRole('link', { name: 'Edit' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Edit entry' })).toBeVisible();
+  };
+  const save = async () => {
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
+    await expect(page.getByText('Edited', { exact: true })).toBeVisible();
+  };
+  // An archived wallet is listed inside the collapsed "Archived" section.
+  const openArchivedCash = async () => {
+    await tab(page, 'wallets');
+    await page.getByText('Archived (1)').click();
+    await page.locator('.wallet-row[data-wallet="Cash"]').getByRole('link').click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Cash' })).toBeVisible();
+  };
+
+  await openForEdit();
+  await page.getByLabel('Note (optional)').fill('kept after archive');
+  await save();
+  await expect(page.locator('main')).toContainText('kept after archive');
+  await openArchivedCash();
+  await expect(balance(page)).toHaveText(`SAR${NBSP}180.00`);
+  expect(await historyRows(page)).toEqual(before);
+
+  await openForEdit();
+  await page.getByLabel('Wallet').selectOption({ label: 'Bank (SAR)' });
+  await save();
+  await expect(page.getByTestId('detail-amount')).toContainText('20.00');
+  await openArchivedCash();
+  await expect(balance(page)).toHaveText(`SAR${NBSP}200.00`);
+  await expect(page.getByTestId('history')).toContainText('Reversal');
+  await openWallet(page, 'Bank');
+  await expect(balance(page)).toHaveText(`SAR${NBSP}80.00`);
+});
+
+test('EP-076 in Arabic: a note edit in an archived wallet saves and shows Edited', async ({
+  page,
+}) => {
+  await onboard(page, { language: 'ar', opening: '200' });
+  await tab(page, 'add');
+  await page.getByLabel('المبلغ').fill('20');
+  await page.getByLabel('الفئة').selectOption({ label: 'البقالة' });
+  await page.getByRole('button', { name: 'حفظ', exact: true }).click();
+  await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
+
+  await tab(page, 'wallets');
+  await page.locator('.wallet-row').first().getByRole('link').click();
+  await page.getByRole('button', { name: translate('ar', 'wallet.archive') }).click();
+  await expect(page.getByText(translate('ar', 'wallet.archivedNote'))).toBeVisible();
+  await page.getByTestId('history').getByRole('link').first().click();
+  await page.getByRole('link', { name: translate('ar', 'tx.edit') }).click();
+  await page.getByLabel(translate('ar', 'tx.note')).fill('ملاحظة');
+  await page.getByRole('button', { name: 'حفظ', exact: true }).click();
+  await expect(page.getByText(translate('ar', 'tx.edited'), { exact: true })).toBeVisible();
+  await expect(page.locator('main')).toContainText('ملاحظة');
+  await expect(page.locator('main')).not.toContainText(translate('ar', 'history.reversal'));
+});
+
 test('shows the exclusion hint and explains invalid input', async ({ page }) => {
   await onboard(page, { opening: '200' });
   await tab(page, 'add');

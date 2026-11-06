@@ -186,6 +186,9 @@ export const ar: Record<MessageKey, string> = {
   'tx.error.voided': 'حُذف هذا القيد ولا يمكن تغييره.',
   'tx.error.feeOfTransfer': 'هذه الرسوم تابعة لتحويل. عدّلها من التحويل.',
   'tx.error.typeChange': 'لا يمكن تحويل التحويل إلى دخل أو مصروف، ولا العكس.',
+  'tx.error.archivedWallet':
+    'هذه المحفظة مؤرشفة، لذا لا يمكن حفظ هذا التغيير. يمكنك تغيير الفئة أو الملاحظة أو الأولوية، أو نقل القيد إلى محفظة نشطة.',
+  'tx.error.archivedMoveCurrency': 'لا يمكن نقل قيد من محفظة مؤرشفة إلا إلى محفظة بالعملة نفسها.',
   'tx.edited': 'معدَّل',
   'tx.voided': 'محذوف',
   'tx.localOnly': 'محفوظ على هذا الجهاز فقط',

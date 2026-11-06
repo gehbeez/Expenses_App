@@ -189,6 +189,10 @@ export const en = {
   'tx.error.voided': 'This entry was deleted and can no longer change.',
   'tx.error.feeOfTransfer': 'This fee belongs to a transfer. Change it there.',
   'tx.error.typeChange': 'A transfer cannot become an income or expense, or the other way round.',
+  'tx.error.archivedWallet':
+    "This wallet is archived, so this change can't be saved. You can still change the category, note or priority, or move the entry to an active wallet.",
+  'tx.error.archivedMoveCurrency':
+    'An entry in an archived wallet can only move to a wallet in the same currency.',
   'tx.edited': 'Edited',
   'tx.voided': 'Deleted',
   'tx.localOnly': 'Stored on this device only',

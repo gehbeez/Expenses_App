@@ -1,0 +1,63 @@
+# EP-075 and EP-076 in Arabic: Save works with the keyboard open on S04, and a note edit on a
+# record in an archived wallet saves and shows Edited.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '200'
+- tapOn: 'More'
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- tapOn: 'إضافة'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '20'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'البقالة'
+- tapOn: 'البقالة'
+- scrollUntilVisible:
+    element:
+      id: 'tx-note'
+- tapOn:
+    id: 'tx-note'
+- inputText: 'first note'
+- takeScreenshot: docs/ep-075/android-ar-note-keyboard-open
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- takeScreenshot: docs/ep-075/android-ar-save-keyboard-open
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'محفوظ على هذا الجهاز فقط'
+- back
+- tapOn: 'المحافظ'
+- tapOn: 'Cash'
+- scrollUntilVisible:
+    element:
+      text: 'أرشفة'
+- tapOn: 'أرشفة'
+- assertVisible: 'هذه المحفظة مؤرشفة.*'
+- scrollUntilVisible:
+    element:
+      text: '.*20\.00.*'
+- tapOn: '.*20\.00.*'
+- tapOn: 'تعديل'
+- scrollUntilVisible:
+    element:
+      id: 'tx-note'
+- tapOn:
+    id: 'tx-note'
+- inputText: ' edited'
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'معدَّل'
+- takeScreenshot: docs/ep-076/android-ar-note-edit
+- setAirplaneMode: disabled

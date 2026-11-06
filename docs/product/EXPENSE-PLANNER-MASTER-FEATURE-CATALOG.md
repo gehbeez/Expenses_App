@@ -1,6 +1,6 @@
 # Expense Planner — Master Feature Catalog & Product Requirements
 
-<!-- meta: version=1.1; updated=2026-11-06; baseline=v1.0, approved by the product owner on 2026-11-05 -->
+<!-- meta: version=1.2; updated=2026-11-06; baseline=v1.0, approved by the product owner on 2026-11-05 -->
 
 **Status: approved as the initial requirements baseline, version 1.0, on 2026-11-05.** Baseline approval does not mark anything as built and does not accept unresolved designs: each feature keeps its real implementation status, and open items stay listed below. See Baseline and Change Control.
 
@@ -10,7 +10,7 @@
 |---|---|
 | Catalog version | 1.1 |
 | Last updated | 2026-11-06 |
-| Source Git commit | `6d3ef9c` on `main` |
+| Source Git commit | `7a932cb` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
 | Implemented | 37 |
@@ -69,7 +69,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-06:** `main` includes PR #25, EP-036, metadata edits and record links. EP-075 and EP-076 are next, then EP-063, each after its plan.
+**Where the code is, as of 2026-11-06:** `main` includes PR #25, EP-036, metadata edits and record links. EP-075 and EP-076 are in one open PR, on branch `ep-075-076-s04-fixes`. EP-063 is next, after its plan.
 
 ## How to Read This Catalog
 
@@ -391,7 +391,8 @@ Releases follow the repository's approved releases. The status bars count the fe
 
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
 - **Done recently:** capital movements (EP-035), UI defect fixes (EP-069), metadata and record links (EP-036)
-- **Next:** small S04 fixes (EP-075, EP-076), refunds (EP-063), credit wallet display (EP-064), performance baseline (EP-037)
+- **In review:** small S04 fixes (EP-075, EP-076), in one PR
+- **Next:** refunds (EP-063), credit wallet display (EP-064), performance baseline (EP-037)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051; EP-053 if confirmed
 - **Design system, R1 parts only:** EP-070, EP-071, EP-072
@@ -782,14 +783,14 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Value:** Reversal rows for a note change confuse users, and every later module needs links.
 - **User Scenario:** Correcting a category from Food to Household adds no rows to wallet history.
 - **Functional Requirements:** Commands `transaction.annotate` and `transfer.annotate`. `record_links` with deterministic ids, a validated and extensible registry of relationship types, and optional percentage or fixed-amount shares. `origin` on new transactions. A save with no changes does nothing: no ledger entry, reversal, version or timestamp change, and no audit event. Genuine metadata edits show "Edited". Earlier metadata values are kept in an append-only `record_revisions` table.
-- **Business Rules:** A ledger field change is still a revise. A mixed edit is one revise, and its earlier category and metadata values are kept too. An unchanged date keeps the stored time to the second. Reversal rows from before EP-036 stay. A stored link of a type this app does not know is kept and read-only. On S04, a metadata edit on a record in an archived wallet is still rejected, as it was before EP-036. The owner decided on 2026-11-06 to allow it, with ledger field changes there still rejected: EP-076 builds it.
+- **Business Rules:** A ledger field change is still a revise. A mixed edit is one revise, and its earlier category and metadata values are kept too. An unchanged date keeps the stored time to the second. Reversal rows from before EP-036 stay. A stored link of a type this app does not know is kept and read-only. On S04, a metadata edit on a record in an archived wallet is still rejected on `main`. The owner decided on 2026-11-06 to allow it, with ledger field changes there still rejected, and to keep moving such a record to an active wallet in the same currency as a reversal and replacement: EP-076 builds it, in an open PR.
 - **Financial Impact:** None on balances. Reports move a category's amount at once, with the same totals.
 - **Dependencies:** F-01.13
 - **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
-- **Related References:** ADRs: ADR-020, ADR-028. Backlog: EP-036, EP-076. Other: S04, S05, S07; `docs/architecture/ep-036-plan.md`; `docs/ep-036/verification.md`; `packages/contracts/src/entities/recordLink.ts`; `packages/contracts/src/entities/recordRevision.ts`; `packages/domain/src/ledger/fieldClass.ts`; `packages/domain/test/annotate.test.ts`; `packages/domain/test/recordLinks.test.ts`; `packages/domain/test/uuidV5.test.ts`; `packages/application/test/metadataEdits.test.ts`; `apps/mobile/e2e/transactions-metadata.yaml`
+- **Related References:** ADRs: ADR-020, ADR-028. Backlog: EP-036, EP-076. Other: S04, S05, S07; `docs/architecture/ep-036-plan.md`; `docs/ep-036/verification.md`; `packages/contracts/src/entities/recordLink.ts`; `packages/contracts/src/entities/recordRevision.ts`; `packages/domain/src/ledger/fieldClass.ts`; `packages/domain/test/annotate.test.ts`; `packages/domain/test/recordLinks.test.ts`; `packages/domain/test/uuidV5.test.ts`; `packages/application/test/metadataEdits.test.ts`; `apps/mobile/e2e/transactions-metadata.yaml`; `packages/application/test/archivedWallets.test.ts`; `docs/ep-076/verification.md`
 - **Acceptance Criteria:** Changing a category, note or priority adds no ledger entries. OFFLINE-CHAOS-1 still passes. Links are idempotent across retries.
 - **Open Questions:** None
 
@@ -4237,7 +4238,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-035, ADR-024. Backlog: EP-072, EP-074, EP-075. Other: S02, S04; `apps/web/app/globals.css`
 - **Acceptance Criteria:** No sideways page scroll at 400, 800 and 1280 px in either language, by an automated check.
-- **Open Questions:** None. Mobile tablet layouts are R2 (EP-074). On Android, the keyboard hides S04's note field and Save (EP-075).
+- **Open Questions:** None. Mobile tablet layouts are R2 (EP-074). On Android, the keyboard hides S04's note field and Save on `main`; the fix (EP-075) is in an open PR.
 
 #### F-19.06 Accessibility target
 
@@ -4795,6 +4796,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.2 | 2026-11-06 | Branch `ep-075-076-s04-fixes` | Owner decision: a record in an archived wallet can move to an active wallet, with safeguards (F-01.14, EP-076). A move to another currency is rejected. EP-075 and EP-076 in one open PR; neither is on `main` yet |
 | 1.1 | 2026-11-06 | PR #26 | Owner decision: a metadata edit on a record in an archived wallet is allowed (F-01.14, EP-076). EP-075 added for the Android S04 keyboard defect (F-19.05). Both come before EP-063. Nothing newly built |
 | 1.0 | 2026-11-06 | PR #25 | Status update, with no requirement change: F-01.14 metadata edits and record links Implemented, EP-036 Done, migration 8 on `main` |
 | 1.0 | 2026-11-05 | PR #24 | Status update, with no requirement change: F-19.09 Implemented, EP-069 Done; D7 and the error page recorded |
@@ -4816,7 +4818,7 @@ Generated from the repository each time the catalog is built.
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 12 | None |
-| Test files | 82 | None |
+| Test files | 87 | apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/test/screenKeyboard.test.tsx |
 
 ### Backlog items to features
 
@@ -5015,7 +5017,10 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/layout-long-amounts.yaml` | F-19.09 |
 | `apps/mobile/e2e/onboarding-arabic.yaml` | F-16.20 |
 | `apps/mobile/e2e/onboarding-offline.yaml` | F-16.03 |
+| `apps/mobile/e2e/s04-arabic.yaml` | **None** |
+| `apps/mobile/e2e/s04-keyboard.yaml` | **None** |
 | `apps/mobile/e2e/statistics.yaml` | F-15.02 |
+| `apps/mobile/e2e/transactions-archived-wallet.yaml` | **None** |
 | `apps/mobile/e2e/transactions-at01.yaml` | F-01.07 |
 | `apps/mobile/e2e/transactions-at02.yaml` | F-01.09 |
 | `apps/mobile/e2e/transactions-chaos.yaml` | F-01.13 |
@@ -5029,6 +5034,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/test/history.test.tsx` | F-01.12 |
 | `apps/mobile/test/languageSwitch.test.tsx` | F-17.03 |
 | `apps/mobile/test/onboarding.test.tsx` | F-17.01 |
+| `apps/mobile/test/screenKeyboard.test.tsx` | **None** |
 | `apps/mobile/test/screens.test.tsx` | F-17.08 |
 | `apps/mobile/test/statistics.test.tsx` | F-15.02 |
 | `apps/mobile/test/templates.test.tsx` | F-03.04 |
@@ -5045,6 +5051,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/templates.spec.ts` | F-03.02, F-03.03, F-17.10 |
 | `apps/web/test/transactions.spec.ts` | F-01.10, F-01.13 |
 | `apps/web/test/wallets.spec.ts` | F-01.01 |
+| `packages/application/test/archivedWallets.test.ts` | F-01.14 |
 | `packages/application/test/budgets.test.ts` | F-02.05 |
 | `packages/application/test/categories.test.ts` | F-02.02, F-02.04 |
 | `packages/application/test/compatibility.test.ts` | F-16.05 |

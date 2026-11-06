@@ -190,6 +190,16 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - The Android S04 keyboard defect gets its own R1 item, EP-075. It predates EP-036.
 - Order: EP-075 and EP-076 come before EP-063, in separate PRs, each with an approved plan. The rest of the approved sequence is unchanged.
 
+## EP-075 and EP-076 (product owner, 2026-11-06)
+- Built in one PR, with UI tests for the happy path only. The rejections and the safeguards below are tested in the application tests.
+- A record in an archived wallet can still move to an active wallet. The move uses the existing revise: the archived wallet receives only the reversal and accepts no new ordinary entries, and nothing else changes unless the form asks for it. A retry posts nothing more.
+
+Choices made within that approval; the owner reviews them with the PR.
+- A record leaving an archived wallet cannot move to a wallet in another currency (`archivedMoveCurrency`), because the same digits would silently become another currency. Transfers follow the same rule on both sides.
+- A transfer with both wallets archived cannot move one side, as the replacement would still post to the other.
+- The audit record of a move is the ledger: the original rows stay, with a REVERSAL in the old wallet, a replacement in the new one and a higher record version. A move with no category or metadata change adds no `record_revisions` row (OD-40 holds category and metadata values only).
+- The rejection shows next to Save, not at the wallet field, which can be off screen.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

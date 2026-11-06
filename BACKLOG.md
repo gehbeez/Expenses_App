@@ -158,8 +158,8 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Added after EP-036 (2026-11-06)
 
-- [ ] **EP-075** (P1, R1) S04 on Android: with the keyboard open, the field being typed in stays visible and Save can be reached; no redesign and no ledger or schema change. Dependencies: EP-010. **Done when:** With the keyboard open on a phone-sized emulator, the note field stays visible while typing and Save can be reached without closing the keyboard, in English and Arabic; existing Maestro flows pass.
-- [ ] **EP-076** (P1, R1) S04 allows a category, note or priority edit on a record in an archived wallet; a ledger field change there stays rejected (ADR-020). Dependencies: EP-036. **Done when:** On web and Android such an edit saves, shows Edited and adds no ledger entries; a ledger field change on the same record is still rejected, with a clear message.
+- [ ] **EP-075** (P1, R1) S04 on Android: with the keyboard open, the field being typed in stays visible and Save can be reached; no redesign and no ledger or schema change. Dependencies: EP-010. **Done when:** With the keyboard open on a phone-sized emulator, the note field stays visible while typing and Save can be reached without closing the keyboard, in English and Arabic; existing Maestro flows pass. **Status:** In review (branch `ep-075-076-s04-fixes`, one PR with EP-076).
+- [ ] **EP-076** (P1, R1) S04 allows a category, note or priority edit on a record in an archived wallet; a ledger field change there stays rejected (ADR-020). Dependencies: EP-036. **Done when:** On web and Android such an edit saves, shows Edited and adds no ledger entries; a ledger field change on the same record is still rejected, with a clear message. **Status:** In review (one PR with EP-075); a move to an active wallet in the same currency stays allowed (DECISIONS.md, 2026-11-06).
 
 ## First agent prompt
 

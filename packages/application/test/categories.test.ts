@@ -14,6 +14,7 @@ import {
   openTransactionEditor,
   saveTransaction,
   searchCategoryGroups,
+  searchCategoryOptions,
   transactionHistory,
   unarchiveCategory,
   updateCategory,
@@ -64,6 +65,48 @@ async function problemOf(work: Promise<unknown>) {
 }
 
 describe('S11 categories (EP-015, ADR-017)', () => {
+  it('S04 search matches both levels and, for built-ins, both languages (EP-080)', () => {
+    const at = '2026-11-06T00:00:00.000Z';
+    const base = {
+      ownerId: 'p',
+      createdAt: at,
+      updatedAt: at,
+      schemaVersion: 2,
+      version: 0,
+      deletedAt: null,
+      deviceId: 'd',
+      kind: 'expense' as const,
+      icon: null,
+      color: null,
+      sortOrder: 0,
+      archivedAt: null,
+    };
+    const option = (
+      id: string,
+      name: string | null,
+      seedKey: 'transport' | null,
+      parentId: string | null,
+      fullName: string,
+    ) => ({
+      category: { ...base, id, name, seedKey, parentId },
+      name: name ?? fullName,
+      mainId: parentId ?? id,
+      fullName,
+    });
+    const options = [
+      option('t', null, 'transport', null, 'Transport'),
+      option('p', 'Parking', null, 't', 'Transport › Parking'),
+      option('h', 'Home', null, null, 'Home'),
+    ];
+    const names = (q: string) => searchCategoryOptions(options, q).map((o) => o.fullName);
+    expect(names('')).toEqual([]);
+    expect(names('  ')).toEqual([]);
+    expect(names('park')).toEqual(['Transport › Parking']);
+    expect(names('TRANSPORT')).toEqual(['Transport', 'Transport › Parking']);
+    expect(names('المواصلات')).toEqual(['Transport', 'Transport › Parking']);
+    expect(names('nothing')).toEqual([]);
+  });
+
   it('shows main categories with their subcategories, and searches both levels', async () => {
     const { active, food, emitted } = await setup();
     const overview = await categoryOverview(active);

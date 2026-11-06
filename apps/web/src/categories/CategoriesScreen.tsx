@@ -56,7 +56,7 @@ export function CategoriesScreen() {
   const queryClient = useQueryClient();
   const [kind, setKind] = useState<CategoryKind>('expense');
   const [query, setQuery] = useState('');
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [editing, setEditing] = useState<Editing | null>(null);
   const [problem, setProblem] = useState<CategoryProblem | 'generic' | null>(null);
   const [busy, setBusy] = useState(false);
@@ -77,10 +77,10 @@ export function CategoriesScreen() {
   const groups = overview.data ? searchCategoryGroups(overview.data[kind], query) : [];
   const searching = query.trim() !== '';
   const toggle = (id: string) => {
-    const next = new Set(expanded);
+    const next = new Set(collapsed);
     if (next.has(id)) next.delete(id);
     else next.add(id);
-    setExpanded(next);
+    setCollapsed(next);
   };
 
   return (
@@ -169,7 +169,9 @@ export function CategoriesScreen() {
                   ? createCategory(deps, active, form)
                   : updateCategory(deps, active, editing.category, form),
               () => {
-                if (form.parentId) setExpanded(new Set([...expanded, form.parentId]));
+                if (form.parentId) {
+                  setCollapsed(new Set([...collapsed].filter((id) => id !== form.parentId)));
+                }
                 setEditing(null);
               },
             )
@@ -184,7 +186,7 @@ export function CategoriesScreen() {
       ) : (
         <ul className="category-list" data-testid="category-list">
           {groups.map((group, index) => {
-            const open = searching || expanded.has(group.category.id);
+            const open = searching || !collapsed.has(group.category.id);
             return (
               <li key={group.category.id} className="category-group">
                 <CategoryRow
@@ -193,6 +195,7 @@ export function CategoriesScreen() {
                   last={index === groups.length - 1}
                   busy={busy}
                   expandable={group.children.length > 0}
+                  subCount={group.children.length}
                   open={open}
                   onToggle={() => toggle(group.category.id)}
                   onAddSub={() => {
@@ -246,6 +249,7 @@ function CategoryRow({
   busy,
   expandable,
   open,
+  subCount,
   onToggle,
   onAddSub,
   onEdit,
@@ -257,6 +261,8 @@ function CategoryRow({
   busy: boolean;
   expandable: boolean;
   open: boolean;
+  /** Set on main categories (EP-080). */
+  subCount?: number;
   onToggle?: () => void;
   onAddSub?: () => void;
   onEdit: () => void;
@@ -275,6 +281,9 @@ function CategoryRow({
         {categoryIconOf(category.icon) && <span aria-hidden>{category.icon}</span>}
         <span>{name}</span>
         {archived && <span className="badge">{t('cat.archived')}</span>}
+        {subCount !== undefined && (
+          <span className="category-count">{t('cat.subCount', { count: String(subCount) })}</span>
+        )}
       </span>
       {expandable && (
         <button
@@ -286,6 +295,16 @@ function CategoryRow({
           onClick={onToggle}
         >
           {open ? '▾' : '▸'}
+        </button>
+      )}
+      {isMain && !archived && onAddSub && (
+        <button
+          type="button"
+          className="button-secondary"
+          aria-label={t('cat.addSubTo', { name })}
+          onClick={onAddSub}
+        >
+          {t('cat.addSub')}
         </button>
       )}
       <details className="category-actions">
@@ -301,11 +320,6 @@ function CategoryRow({
           <button type="button" className="button-secondary" onClick={onEdit}>
             {t('cat.edit')}
           </button>
-          {isMain && !archived && onAddSub && (
-            <button type="button" className="button-secondary" onClick={onAddSub}>
-              {t('cat.addSub')}
-            </button>
-          )}
           <button
             type="button"
             className="button-secondary"

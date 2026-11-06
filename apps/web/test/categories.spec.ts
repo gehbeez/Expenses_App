@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { translate } from '@expense-planner/ui';
 import { expect, goOffline, onboard, test } from './fixtures.ts';
 
 // EP-015 part 1: S11 categories with two levels (ADR-017) and the S04 subcategory picker.
@@ -20,7 +21,6 @@ async function openCategories(page: Page, name = 'Categories') {
 
 async function addCategory(page: Page, name: string, parent?: string) {
   if (parent) {
-    await row(page, parent).getByText(`Actions for ${parent}`).click();
     await row(page, parent).getByRole('button', { name: 'Add subcategory' }).click();
   } else {
     await s11(page).getByRole('button', { name: 'Add category' }).first().click();
@@ -47,7 +47,6 @@ test('creates main categories and subcategories offline; rejects a third level a
   await expect(row(page, 'Coffee shops')).toBeVisible();
 
   // Duplicate name under the same main category.
-  await row(page, 'Food & dining').getByText('Actions for Food & dining').click();
   await row(page, 'Food & dining').getByRole('button', { name: 'Add subcategory' }).click();
   await page.getByLabel('Name', { exact: true }).fill('coffee SHOPS');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -101,6 +100,56 @@ test('edits icon and color, archives and restores, and moves categories', async 
   await row(page, 'Food & dining').getByRole('button', { name: 'Restore' }).click();
   await expect(row(page, 'Food & dining')).not.toContainText('Archived');
 });
+
+test('S11 shows counts, a visible Add subcategory and open groups (EP-080)', async ({ page }) => {
+  await onboard(page, { opening: '1000' });
+  await openCategories(page);
+  await expect(row(page, 'Groceries').getByText('Subcategories: 0')).toBeVisible();
+  await addCategory(page, 'Food & dining');
+  await addCategory(page, 'Coffee shops', 'Food & dining');
+  await expect(row(page, 'Food & dining').getByText('Subcategories: 1')).toBeVisible();
+  // The group is open without a tap, and stays open after leaving and coming back.
+  await tab(page, 'more');
+  await openCategories(page);
+  await expect(row(page, 'Coffee shops')).toBeVisible();
+});
+
+for (const language of ['en', 'ar'] as const) {
+  test(`S04 category search shows the path and saves the subcategory (${language})`, async ({
+    page,
+  }) => {
+    await onboard(page, { opening: '1000', language });
+    const main = language === 'en' ? 'Transport' : 'المواصلات';
+    await tab(page, 'more');
+    await page.locator('a[href*="categories"]').first().click();
+    await page
+      .locator(`[data-category="${main}"]`)
+      .getByRole('button', { name: translate(language, 'cat.addSub') })
+      .click();
+    await page.locator('#category-name').fill('Parking');
+    await page.locator('form button[type=submit]').click();
+    await expect(page.locator('[data-category="Parking"]')).toBeVisible();
+
+    await tab(page, 'add');
+    await page.locator('#tx-amount').fill('18');
+    // A built-in category is found by its English and Arabic names in either language.
+    await page.locator('#tx-category-search').fill(language === 'en' ? 'المواصلات' : 'transport');
+    await expect(page.getByTestId('category-hits').getByRole('button')).toHaveText([
+      main,
+      `${main} › Parking`,
+    ]);
+    await page.locator('#tx-category-search').fill('nothing like this');
+    await expect(page.getByTestId('category-hits')).toHaveCount(0);
+    await page.locator('#tx-category-search').fill('park');
+    await page.getByRole('button', { name: `${main} › Parking` }).click();
+    await expect(page.getByTestId('category-path')).toContainText(`${main} › Parking`);
+    await expect(page.locator('#tx-category-search')).toHaveValue('');
+    await page
+      .getByRole('button', { name: translate(language, 'common.save'), exact: true })
+      .click();
+    await expect(page.getByText(`${main} › Parking`).first()).toBeVisible();
+  });
+}
 
 test('S04: main category then optional subcategory; history shows Main › Sub', async ({ page }) => {
   await onboard(page, { opening: '1000' });

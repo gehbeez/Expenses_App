@@ -266,6 +266,8 @@ export const ar: Record<MessageKey, string> = {
   'cat.moveDown': 'نقل لأسفل',
   'cat.actionsFor': 'إجراءات {name}',
   'cat.search': 'البحث في الفئات',
+  'cat.subCount': 'الفئات الفرعية: {count}',
+  'tx.category.selected': 'المحدد: {path}',
   'cat.noResults': 'لا توجد فئات مطابقة.',
   'cat.moveWarning':
     'ستُجمع المعاملات السابقة في هذه الفئة الفرعية تحت الفئة الرئيسية الجديدة في التقارير.',

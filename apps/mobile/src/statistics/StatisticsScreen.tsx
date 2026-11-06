@@ -111,6 +111,12 @@ export function StatisticsScreen() {
                     },
                   ]}
                 />
+                {c.subcategories.length > 0 && c.directMinor > 0 && (
+                  <View style={[styles.inline, styles.sub]}>
+                    <Text style={muted}>{t('home.direct', { name: nameOf(c.categoryId) })}</Text>
+                    <Text style={muted}>{text(c.directMinor)}</Text>
+                  </View>
+                )}
                 {c.subcategories.map((sub) => (
                   <View key={sub.categoryId} style={[styles.inline, styles.sub]}>
                     <Text style={muted}>{nameOf(sub.categoryId)}</Text>

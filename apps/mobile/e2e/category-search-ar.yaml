@@ -1,0 +1,61 @@
+# EP-080: S11 shows a visible Add subcategory; S04 finds a subcategory by search, shows its
+# path and saves it (ar).
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '500'
+- tapOn: 'More'
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- tapOn: 'المزيد'
+- tapOn: 'الفئات'
+- scrollUntilVisible:
+    element:
+      id: 'category-add-sub-المواصلات'
+- tapOn:
+    id: 'category-add-sub-المواصلات'
+- tapOn:
+    id: 'category-name'
+- inputText: 'Parking'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'category-save'
+- tapOn:
+    id: 'category-save'
+- scrollUntilVisible:
+    element:
+      id: 'category-Parking'
+- takeScreenshot: docs/ep-080/android-ar-s11-open-group
+- tapOn: 'إضافة'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '18'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'tx-category-search'
+- tapOn:
+    id: 'tx-category-search'
+- inputText: 'park'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'tx-category-hit-المواصلات › Parking'
+- takeScreenshot: docs/ep-080/android-ar-s04-search
+- tapOn:
+    id: 'tx-category-hit-المواصلات › Parking'
+- scrollUntilVisible:
+    element:
+      id: 'category-path'
+- takeScreenshot: docs/ep-080/android-ar-s04-path
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- assertVisible: '.*المواصلات › Parking.*'

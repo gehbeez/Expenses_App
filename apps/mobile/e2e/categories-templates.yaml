@@ -21,10 +21,10 @@ appId: dev.expenseplanner.app
     id: 'category-save'
 - scrollUntilVisible:
     element:
-      text: 'Actions for Food and dining'
-- tapOn: 'Actions for Food and dining'
+      id: 'category-add-sub-Food and dining'
+    timeout: 60000
 - tapOn:
-    id: 'category-add-sub'
+    id: 'category-add-sub-Food and dining'
 - assertVisible: 'Add subcategory to Food and dining'
 - tapOn:
     id: 'category-name'

@@ -8,6 +8,7 @@ import {
   saveTransaction,
   type EntryType,
   type TransactionEditor,
+  searchCategoryOptions,
   type TransactionForm,
 } from '@expense-planner/application';
 import {
@@ -72,6 +73,7 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
   const [busy, setBusy] = useState(false);
   // One key per form: a repeated save posts once (S04 acceptance).
   const [key] = useState(() => deps.ids.newId());
+  const [categoryQuery, setCategoryQuery] = useState('');
   const set = (changes: Partial<TransactionForm>) => setForm((f) => ({ ...f, ...changes }));
 
   const wallet = editor.wallets.find((w) => w.id === form.walletId);
@@ -87,6 +89,7 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
   const mainId = selected?.mainId ?? '';
   const mains = categories.filter((o) => o.mainId === o.category.id);
   const subs = categories.filter((o) => o.mainId === mainId && o.mainId !== o.category.id);
+  const categoryHits = searchCategoryOptions(categories, categoryQuery);
   const error = (field: TxProblem) =>
     problem === field ? (
       <p className="field-error" role="alert" id={`error-${field}`}>
@@ -264,6 +267,45 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
 
         {!isTransfer && (
           <div className="field">
+            <label className="label" htmlFor="tx-category-search">
+              {t('cat.search')}
+            </label>
+            <input
+              id="tx-category-search"
+              className="input"
+              type="search"
+              value={categoryQuery}
+              onChange={(e) => setCategoryQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.preventDefault();
+              }}
+            />
+            {categoryQuery.trim() !== '' &&
+              (categoryHits.length === 0 ? (
+                <p className="hint">{t('cat.noResults')}</p>
+              ) : (
+                <ul className="category-hits" data-testid="category-hits">
+                  {categoryHits.map((o) => (
+                    <li key={o.category.id}>
+                      <button
+                        type="button"
+                        className="button-secondary"
+                        onClick={() => {
+                          set({ categoryId: o.category.id });
+                          setCategoryQuery('');
+                        }}
+                      >
+                        {o.fullName}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ))}
+          </div>
+        )}
+
+        {!isTransfer && (
+          <div className="field">
             <label className="label" htmlFor="tx-category">
               {t('tx.category')}
             </label>
@@ -304,6 +346,12 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
               ))}
             </select>
           </div>
+        )}
+
+        {!isTransfer && selected && selected.mainId !== selected.category.id && (
+          <p className="hint" data-testid="category-path">
+            {t('tx.category.selected', { path: selected.fullName })}
+          </p>
         )}
 
         <div className="field">

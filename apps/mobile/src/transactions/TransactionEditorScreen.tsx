@@ -14,6 +14,7 @@ import {
   type EntryType,
   type TransactionEditor,
   type TransactionForm,
+  searchCategoryOptions,
 } from '@expense-planner/application';
 import type { Priority } from '@expense-planner/contracts';
 import { MIN_TOUCH_TARGET, RADIUS, SPACE, TYPE, formatDateTime } from '@expense-planner/ui';
@@ -101,6 +102,7 @@ function EditorForm({
   const colors = useTheme();
   const router = useRouter();
   const [form, setForm] = useState<TransactionForm>(editor.form);
+  const [categoryQuery, setCategoryQuery] = useState('');
   const [problem, setProblem] = useState<TxProblem | null>(null);
   const [busy, setBusy] = useState(false);
   // One key per form: a repeated save posts once (S04 acceptance).
@@ -114,7 +116,9 @@ function EditorForm({
   const preview = wallet ? parsePositiveAmount(form.amount, wallet.currency) : null;
   // ADR-017: a main category, then an optional subcategory; one category id in the form.
   const typeOptions = form.type === 'transfer' ? [] : editor.categories[form.type];
-  const selectedMainId = typeOptions.find((o) => o.category.id === form.categoryId)?.mainId ?? '';
+  const selectedOption = typeOptions.find((o) => o.category.id === form.categoryId);
+  const selectedMainId = selectedOption?.mainId ?? '';
+  const categoryHits = searchCategoryOptions(typeOptions, categoryQuery);
   const subcategories = typeOptions.filter(
     (o) => o.mainId === selectedMainId && o.mainId !== o.category.id,
   );
@@ -278,6 +282,32 @@ function EditorForm({
       )}
 
       {form.type !== 'transfer' && (
+        <>
+          <Field
+            label={t('cat.search')}
+            value={categoryQuery}
+            onChangeText={setCategoryQuery}
+            testID="tx-category-search"
+          />
+          {categoryQuery.trim() !== '' && categoryHits.length === 0 && (
+            <Text style={{ color: colors.textMuted }}>{t('cat.noResults')}</Text>
+          )}
+          {categoryHits.map((o) => (
+            <Button
+              key={o.category.id}
+              kind="secondary"
+              label={o.fullName}
+              testID={`tx-category-hit-${o.fullName}`}
+              onPress={() => {
+                set({ categoryId: o.category.id });
+                setCategoryQuery('');
+              }}
+            />
+          ))}
+        </>
+      )}
+
+      {form.type !== 'transfer' && (
         <ChoiceList
           label={t('tx.category')}
           choices={editor.categories[form.type]
@@ -302,6 +332,14 @@ function EditorForm({
           testID="tx-subcategory"
         />
       )}
+
+      {form.type !== 'transfer' &&
+        selectedOption &&
+        selectedOption.mainId !== selectedOption.category.id && (
+          <Text testID="category-path" style={{ color: colors.textMuted }}>
+            {t('tx.category.selected', { path: selectedOption.fullName })}
+          </Text>
+        )}
 
       <DateTimeField
         label={t('tx.dateTime')}

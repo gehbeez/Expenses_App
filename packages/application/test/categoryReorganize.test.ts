@@ -239,6 +239,31 @@ describe('moving a built-in category (ADR-036)', () => {
     expect(month.totals[0]).toMatchObject({ budgetedMinor: 50000, spentMinor: 5000 });
   });
 
+  it('EP-082: the card breakdown follows a move and still adds up to spent', async () => {
+    const s = await setup();
+    const groceries = await s.seeded('groceries');
+    const transport = await s.seeded('transport');
+    const editor = await openBudgetEditor(s.active, null);
+    await saveBudget(s.deps, s.active, editor, {
+      ...editor.form,
+      name: 'Transport',
+      amount: '500',
+      categoryIds: [transport.id],
+    });
+    await s.spend('10', transport.id);
+    await s.spend('40', groceries.id);
+    const card = async () => (await budgetMonth(s.active, '2026-11')).cards[0]!;
+    expect((await card()).spentMinor).toBe(1000);
+    await s.move('groceries', transport.id);
+    const moved = await card();
+    expect(moved.spentMinor).toBe(5000);
+    expect(moved.breakdown.map((l) => [l.name, l.direct, l.spentMinor])).toEqual([
+      ['Transport › Groceries', false, 4000],
+      ['Transport', true, 1000],
+    ]);
+    expect(moved.breakdown.reduce((sum, l) => sum + l.spentMinor, 0)).toBe(moved.spentMinor);
+  });
+
   it('rejects a third level, a cycle, another kind, and moving a main with subcategories', async () => {
     const s = await setup();
     const problem = async (work: Promise<unknown>) =>

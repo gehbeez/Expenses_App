@@ -4815,11 +4815,11 @@ Generated from the repository each time the catalog is built.
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
 | Backlog items | 83 | EP-079, EP-080, EP-081, EP-082 |
-| ADRs | 35 | None |
+| ADRs | 36 | ADR-036 |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 12 | None |
-| Test files | 93 | apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/test/screenKeyboard.test.tsx |
+| Test files | 96 | apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/test/screenKeyboard.test.tsx, packages/application/test/categoryReorganize.test.ts |
 
 ### Backlog items to features
 
@@ -4948,6 +4948,7 @@ Generated from the repository each time the catalog is built.
 | ADR-033 | F-07.10, F-10.01, F-10.02, F-10.04, F-10.05, F-11.03, F-11.04, F-11.05, F-12.01, F-12.02, F-12.03, F-12.06, F-12.07, F-14.01, F-14.02, F-14.03, F-14.04, F-14.05 |
 | ADR-034 | F-13.01, F-13.02, F-13.03, F-13.04, F-13.05, F-13.06, F-13.07 |
 | ADR-035 | F-19.01, F-19.03, F-19.04, F-19.05, F-19.06, F-19.08, F-19.09, F-19.10, F-19.11, F-19.13 |
+| ADR-036 | **None** |
 
 ### Screens to features
 
@@ -5019,6 +5020,8 @@ Generated from the repository each time the catalog is built.
 |---|---|
 | `apps/mobile/e2e/budgets-at05.yaml` | F-02.05 |
 | `apps/mobile/e2e/categories-templates.yaml` | F-02.03 |
+| `apps/mobile/e2e/category-move-ar.yaml` | **None** |
+| `apps/mobile/e2e/category-move.yaml` | **None** |
 | `apps/mobile/e2e/category-search-ar.yaml` | **None** |
 | `apps/mobile/e2e/category-search.yaml` | **None** |
 | `apps/mobile/e2e/dashboard.yaml` | F-15.01, F-15.17 |
@@ -5066,6 +5069,7 @@ Generated from the repository each time the catalog is built.
 | `packages/application/test/archivedWallets.test.ts` | F-01.14 |
 | `packages/application/test/budgets.test.ts` | F-02.05 |
 | `packages/application/test/categories.test.ts` | F-02.02, F-02.04 |
+| `packages/application/test/categoryReorganize.test.ts` | **None** |
 | `packages/application/test/compatibility.test.ts` | F-16.05 |
 | `packages/application/test/dashboard.test.ts` | F-01.21 |
 | `packages/application/test/history.test.ts` | F-01.12 |

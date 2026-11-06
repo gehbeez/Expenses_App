@@ -1,0 +1,19 @@
+# EP-081 (ar): a new profile has starter subcategories; a built-in moves after a confirmation.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '100'
+- tapOn: 'More'
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- tapOn: 'المزيد'
+- tapOn: 'الفئات'
+- scrollUntilVisible:
+    element:
+      id: 'category-مواقف السيارات'
+    timeout: 60000
+- takeScreenshot: docs/ep-081/android-ar-starters

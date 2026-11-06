@@ -14,7 +14,8 @@ export const DATA_FORMAT = 1;
 export const KNOWN_SCHEMA_VERSIONS = {
   profile: 2,
   wallets: 2,
-  categories: 2,
+  // Version 3 adds the starter subcategory seed keys (ADR-036).
+  categories: 3,
   transactions: 2,
   transfers: 1,
   templates: 1,

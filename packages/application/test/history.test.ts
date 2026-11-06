@@ -244,7 +244,8 @@ describe('S19 filter options', () => {
     expect(options.wallets.map((w) => w.name)).toEqual(['Cash', 'Bank']);
     expect(options.categories.expense.map((c) => c.name)).toContain('Groceries');
     expect(options.categories.income.map((c) => c.name)).toContain('Salary');
-    expect(options.categories.expense).toHaveLength(16);
+    expect(options.categories.expense).toHaveLength(24); // 16 main + 8 starter (ADR-036)
+    expect(options.categories.expense.map((c) => c.name)).toContain('Transport › Parking');
     expect(options.categories.income).toHaveLength(5);
   });
 });

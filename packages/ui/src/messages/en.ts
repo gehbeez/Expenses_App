@@ -275,7 +275,8 @@ export const en = {
   'tx.category.selected': 'Selected: {path}',
   'cat.noResults': 'No categories match.',
   'cat.moveWarning':
-    'Past transactions in this subcategory will be grouped under the new main category in reports.',
+    'Past transactions in this category will be regrouped in reports and budgets. Their amounts and balances do not change.',
+  'cat.confirmMove': 'Confirm move',
   'cat.deleteConfirm': "Delete {name}? This can't be undone.",
   'cat.error.name': 'Enter a name of 1 to 80 characters.',
   'cat.error.duplicate': 'A category with this name already exists here.',

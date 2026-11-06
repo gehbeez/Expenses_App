@@ -321,11 +321,9 @@ function CategoryEditor({
   );
   const [icon, setIcon] = useState(original?.icon ?? '');
   const [color, setColor] = useState(original?.color ?? '');
-  const moving =
-    original !== null &&
-    original.parentId !== null &&
-    parentId !== '' &&
-    parentId !== original.parentId;
+  // ADR-036: any change of main category regroups past reports, so it asks once more.
+  const moving = original !== null && (original.parentId ?? '') !== parentId;
+  const [confirming, setConfirming] = useState(false);
   const title =
     editing.mode === 'edit'
       ? t('cat.edit')
@@ -346,10 +344,20 @@ function CategoryEditor({
             .map((g) => ({ value: g.category.id, label: g.name })),
         ]}
         value={parentId}
-        onChange={setParentId}
+        onChange={(next) => {
+          setParentId(next);
+          setConfirming(false);
+        }}
         testID="category-parent"
       />
-      {moving && <Text style={{ color: colors.textMuted }}>{t('cat.moveWarning')}</Text>}
+      {moving && (
+        <Text
+          accessibilityRole={confirming ? 'alert' : undefined}
+          style={{ color: confirming ? colors.expense : colors.textMuted }}
+        >
+          {t('cat.moveWarning')}
+        </Text>
+      )}
       <ChoiceList
         label={t('cat.icon')}
         choices={[
@@ -377,18 +385,22 @@ function CategoryEditor({
       )}
       <View style={styles.actions}>
         <Button
-          label={t('common.save')}
+          label={moving && confirming ? t('cat.confirmMove') : t('common.save')}
           disabled={busy}
           testID="category-save"
-          onPress={() =>
+          onPress={() => {
+            if (moving && !confirming) {
+              setConfirming(true);
+              return;
+            }
             onSave({
               kind,
               name,
               parentId: parentId === '' ? null : parentId,
               icon: icon === '' ? null : icon,
               color: color === '' ? null : color,
-            })
-          }
+            });
+          }}
         />
         <Button
           kind="secondary"

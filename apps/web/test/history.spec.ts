@@ -161,7 +161,9 @@ test('Arabic: history and filters run right to left', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(s03(page).getByRole('heading', { level: 1 })).toHaveText('المعاملات');
   await page.getByRole('button', { name: 'التصفية' }).click();
-  await expect(page.locator('[data-screen-id="S19"]').getByLabel('من')).toBeVisible();
+  await expect(
+    page.locator('[data-screen-id="S19"]').getByLabel('من', { exact: true }),
+  ).toBeVisible();
 });
 
 for (const language of ['en', 'ar'] as const) {

@@ -6,7 +6,7 @@ import {
   type Profile,
 } from '@expense-planner/contracts';
 import { StoreError, type LocalStore } from '../store.ts';
-import { seedDefaultCategoriesIn } from './categoryRepository.ts';
+import { seedDefaultCategoriesIn, seedStarterSubcategoriesIn } from './categoryRepository.ts';
 import type { RepositoryContext } from './context.ts';
 
 export interface NewProfile {
@@ -58,6 +58,7 @@ export class ProfileRepository {
       };
       await tx.put('profile', profile, null);
       await seedDefaultCategoriesIn(tx, this.ctx);
+      await seedStarterSubcategoriesIn(tx, this.ctx);
       return { profile, created: true };
     });
   }

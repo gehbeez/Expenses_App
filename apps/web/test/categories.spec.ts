@@ -38,7 +38,7 @@ test('creates main categories and subcategories offline; rejects a third level a
   await goOffline(page);
   await addCategory(page, 'Food & dining');
   await addCategory(page, 'Coffee shops', 'Food & dining');
-  await addCategory(page, 'Restaurants', 'Food & dining');
+  await addCategory(page, 'Bakery', 'Food & dining');
 
   // Collapse and expand the group.
   await page.getByRole('button', { name: 'Hide subcategories of Food & dining' }).click();
@@ -56,8 +56,8 @@ test('creates main categories and subcategories offline; rejects a third level a
   await page.getByRole('button', { name: 'Cancel' }).click();
 
   // Subcategories are not offered as main categories, so no third level can be chosen.
-  await row(page, 'Restaurants').getByText('Actions for Restaurants').click();
-  await row(page, 'Restaurants').getByRole('button', { name: 'Edit' }).click();
+  await row(page, 'Bakery').getByText('Actions for Bakery').click();
+  await row(page, 'Bakery').getByRole('button', { name: 'Edit' }).click();
   await expect(
     page.getByLabel('Main category').locator('option', { hasText: 'Coffee shops' }),
   ).toHaveCount(0);
@@ -67,7 +67,7 @@ test('creates main categories and subcategories offline; rejects a third level a
   await page.getByLabel('Search categories').fill('coffee');
   await expect(row(page, 'Food & dining')).toBeVisible();
   await expect(row(page, 'Coffee shops')).toBeVisible();
-  await expect(row(page, 'Restaurants')).toHaveCount(0);
+  await expect(row(page, 'Bakery')).toHaveCount(0);
 });
 
 test('edits icon and color, archives and restores, and moves categories', async ({ page }) => {
@@ -126,9 +126,9 @@ for (const language of ['en', 'ar'] as const) {
       .locator(`[data-category="${main}"]`)
       .getByRole('button', { name: translate(language, 'cat.addSub') })
       .click();
-    await page.locator('#category-name').fill('Parking');
+    await page.locator('#category-name').fill('Tolls');
     await page.locator('form button[type=submit]').click();
-    await expect(page.locator('[data-category="Parking"]')).toBeVisible();
+    await expect(page.locator('[data-category="Tolls"]')).toBeVisible();
 
     await tab(page, 'add');
     await page.locator('#tx-amount').fill('18');
@@ -136,18 +136,48 @@ for (const language of ['en', 'ar'] as const) {
     await page.locator('#tx-category-search').fill(language === 'en' ? 'المواصلات' : 'transport');
     await expect(page.getByTestId('category-hits').getByRole('button')).toHaveText([
       main,
-      `${main} › Parking`,
+      `${main} › ${language === 'en' ? 'Parking' : 'مواقف السيارات'}`,
+      `${main} › ${language === 'en' ? 'Car maintenance' : 'صيانة السيارة'}`,
+      `${main} › Tolls`,
     ]);
     await page.locator('#tx-category-search').fill('nothing like this');
     await expect(page.getByTestId('category-hits')).toHaveCount(0);
-    await page.locator('#tx-category-search').fill('park');
-    await page.getByRole('button', { name: `${main} › Parking` }).click();
-    await expect(page.getByTestId('category-path')).toContainText(`${main} › Parking`);
+    await page.locator('#tx-category-search').fill('toll');
+    await page.getByRole('button', { name: `${main} › Tolls` }).click();
+    await expect(page.getByTestId('category-path')).toContainText(`${main} › Tolls`);
     await expect(page.locator('#tx-category-search')).toHaveValue('');
     await page
       .getByRole('button', { name: translate(language, 'common.save'), exact: true })
       .click();
-    await expect(page.getByText(`${main} › Parking`).first()).toBeVisible();
+    await expect(page.getByText(`${main} › Tolls`).first()).toBeVisible();
+  });
+}
+
+for (const language of ['en', 'ar'] as const) {
+  test(`EP-081 (${language}): starter subcategories; a built-in moves only after a confirmation`, async ({
+    page,
+  }) => {
+    await onboard(page, { opening: '1000', language });
+    const groceries = language === 'en' ? 'Groceries' : 'البقالة';
+    const transport = language === 'en' ? 'Transport' : 'المواصلات';
+    const parking = language === 'en' ? 'Parking' : 'مواقف السيارات';
+    await tab(page, 'more');
+    await page.locator('a[href*="categories"]').first().click();
+    await expect(page.locator(`[data-category="${parking}"]`)).toBeVisible();
+
+    const edit = page.locator(`[data-category="${groceries}"]`);
+    await edit.locator('summary').click();
+    await edit.getByRole('button', { name: translate(language, 'cat.edit'), exact: true }).click();
+    await page.locator('#category-parent').selectOption({ label: transport });
+    await expect(page.getByText(translate(language, 'cat.moveWarning'))).toBeVisible();
+    await page.locator('form button[type=submit]').click();
+    // The first save only asks: nothing has moved yet.
+    await expect(
+      page.getByRole('button', { name: translate(language, 'cat.confirmMove') }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: translate(language, 'cat.confirmMove') }).click();
+    await expect(page.locator('form button[type=submit]')).toHaveCount(0);
+    await expect(page.locator(`[data-category="${transport}"]`).getByText(/3/)).toBeVisible();
   });
 }
 

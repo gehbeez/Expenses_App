@@ -115,6 +115,7 @@ describe('S11 categories (EP-015, ADR-017)', () => {
     expect(overview.expense).toHaveLength(17); // 16 built-in + Food & dining
     expect(overview.income).toHaveLength(5);
     expect(searchCategoryGroups(overview.expense, 'coffee').map((g) => g.name)).toEqual([
+      'Dining out', // the starter subcategory (ADR-036)
       'Food & dining',
     ]);
     expect(searchCategoryGroups(overview.expense, 'coffee')[0]?.children).toHaveLength(1);

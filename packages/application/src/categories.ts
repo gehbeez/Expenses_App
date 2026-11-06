@@ -201,7 +201,10 @@ export async function updateCategory(
       ),
     'duplicate',
   );
-  deps.events.emit(['categories']);
+  // A move changes the "Main › Sub" label that history shows, as well as report groups.
+  deps.events.emit(
+    form.parentId === category.parentId ? ['categories'] : ['categories', 'transactions'],
+  );
   return updated;
 }
 

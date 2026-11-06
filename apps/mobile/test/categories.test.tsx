@@ -10,6 +10,7 @@ jest.mock('@expense-planner/application', () => ({
   ...jest.requireActual<typeof application>('@expense-planner/application'),
   categoryOverview: jest.fn(),
   createCategory: jest.fn(),
+  updateCategory: jest.fn(),
   moveCategory: jest.fn(),
   archiveCategory: jest.fn(),
 }));
@@ -85,6 +86,21 @@ describe('S11 categories (EP-015)', () => {
     await fireEvent.changeText(screen.getByTestId('category-search'), 'coffee');
     expect(screen.getByTestId('category-Coffee shops')).toBeTruthy();
     expect(screen.queryByTestId('category-Rent')).toBeNull();
+  });
+
+  it('asks for a confirmation before changing the main category (ADR-036)', async () => {
+    mocked.updateCategory.mockResolvedValue(cat('r', 'Rent'));
+    await renderScreen();
+    await fireEvent.press(await screen.findByTestId('category-actions-Rent'));
+    await fireEvent.press(screen.getByTestId('category-edit'));
+    await fireEvent.press(screen.getByTestId('category-parent-f'));
+    expect(screen.getByText(/regrouped in reports and budgets/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('category-save'));
+    expect(mocked.updateCategory).not.toHaveBeenCalled();
+    expect(screen.getByText('Confirm move')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('category-save'));
+    await waitFor(() => expect(mocked.updateCategory).toHaveBeenCalledTimes(1));
+    expect(mocked.updateCategory.mock.calls[0]?.[3]).toMatchObject({ parentId: 'f' });
   });
 
   it('adds a subcategory under a main category', async () => {

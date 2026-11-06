@@ -4,6 +4,7 @@
 import {
   CategorySchema,
   DEFAULT_CATEGORIES,
+  STARTER_SUBCATEGORIES,
   ProfileSchema,
   TransactionSchema,
   WalletSchema,
@@ -984,8 +985,18 @@ const CASES: [string, Case][] = [
       assert(ProfileSchema.safeParse(first.profile).success, 'profile is valid');
       const seeded = await categories.list();
       assert(
-        seeded.length === DEFAULT_CATEGORIES.length,
+        seeded.length === DEFAULT_CATEGORIES.length + STARTER_SUBCATEGORIES.length,
         `expected all built-ins, got ${seeded.length}`,
+      );
+      for (const starter of STARTER_SUBCATEGORIES) {
+        const parent = seeded.find((c) => c.seedKey === starter.parent);
+        const child = seeded.find((c) => c.seedKey === starter.key);
+        assert(!!parent && child?.parentId === parent.id, `${starter.key} is under its main`);
+        assert(child?.name === null && child.kind === parent?.kind, `${starter.key} follows it`);
+      }
+      assert(
+        (await categories.seedDefaults()) === 0,
+        'seeding the main categories again adds none',
       );
 
       const again = await repos(store, 0x8100).profile.createWithDefaults({
@@ -993,8 +1004,32 @@ const CASES: [string, Case][] = [
         name: 'Other',
       });
       assert(!again.created && again.profile.name === 'Sara', 'retry must not overwrite');
-      assert((await categories.list()).length === DEFAULT_CATEGORIES.length, 'no duplicates');
+      assert(
+        (await categories.list()).length ===
+          DEFAULT_CATEGORIES.length + STARTER_SUBCATEGORIES.length,
+        'no duplicates',
+      );
+      // ADR-036: a deleted starter is not brought back by a retry.
+      const coffee = (await categories.list()).find((c) => c.seedKey === 'dining_coffee');
+      await categories.delete(coffee!.id, coffee!.version);
+      await repos(store, 0x8110).profile.createWithDefaults(newProfile);
+      assert(
+        !(await categories.list()).some((c) => c.seedKey === 'dining_coffee'),
+        'stays deleted',
+      );
       await store.close();
+
+      // ADR-036: a profile from before the starters never gains them.
+      const older = await open(`${db}-older`);
+      const earlier = repos(older, 0x8120);
+      await older.transaction((tx) => tx.put('profile', first.profile, null));
+      await earlier.categories.seedDefaults();
+      const before = (await earlier.categories.list()).length;
+      assert(before === DEFAULT_CATEGORIES.length, 'older profile has main categories only');
+      assert(!(await earlier.profile.createWithDefaults(newProfile)).created, 'stays existing');
+      await earlier.categories.seedDefaults();
+      assert((await earlier.categories.list()).length === before, 'older profile is unchanged');
+      await older.close();
 
       const reopened = await open(db);
       assert((await repos(reopened, 0x8200).profile.get())?.locale === 'ar', 'profile persisted');

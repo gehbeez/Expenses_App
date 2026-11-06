@@ -1,6 +1,6 @@
 # Expense Planner - implementation backlog (v1.1, 2026-10-25)
 
-Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-027 and ADR-035 are accepted and ADR-028 to ADR-034 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
+Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-027, ADR-035 and ADR-036 are accepted and ADR-028 to ADR-034 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
 
 
 ## Foundation
@@ -167,7 +167,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 - [ ] **EP-079** (P1, R1) S04 and S05 use one "Transaction date" label; Created, Updated and sync information move into a collapsible Audit information section on S05; Edited stays visible. No schema change. Dependencies: EP-010. **Done when:** Date and time are kept; past dates work; audit values are unchanged and shown in the section, in English and Arabic on web and Android. **Status:** In review.
 - [ ] **EP-080** (P1, R1) Category discoverability: S04 category search and selected path; S11 subcategory counts, visible Add subcategory, groups open by default; Android S10 shows amounts on the main category itself. Dependencies: EP-015. **Done when:** Search finds both levels in English and Arabic; the S10 breakdown adds up to its total; a lightweight search only, not the EP-074 CategoryPicker. **Status:** In review (stacked on PR #27).
-- [ ] **EP-081** (P1, R1) Starter subcategories for new profiles only, and built-in categories can be reorganized with confirmation (ADR-036). Dependencies: EP-015,EP-080. **Done when:** Seeding is idempotent; existing profiles are unchanged; a move keeps category ids and ledger entries and recalculates reports and budgets.
+- [ ] **EP-081** (P1, R1) Starter subcategories for new profiles only, and built-in categories can be reorganized with confirmation (ADR-036). Dependencies: EP-015,EP-080. **Done when:** Seeding is idempotent; existing profiles are unchanged; a move keeps category ids and ledger entries and recalculates reports and budgets. **Status:** In review.
 - [ ] **EP-082** (P1, R1) S08 subcategory breakdown, including amounts on the main category itself. Dependencies: EP-013. **Done when:** A budget's spent amount equals direct plus subcategory spending, with no double counting; budget calculations are unchanged.
 
 ## First agent prompt

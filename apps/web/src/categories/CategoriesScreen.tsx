@@ -393,11 +393,9 @@ function CategoryEditor({
   );
   const [icon, setIcon] = useState(original?.icon ?? '');
   const [color, setColor] = useState(original?.color ?? '');
-  const moving =
-    original !== null &&
-    original.parentId !== null &&
-    parentId !== '' &&
-    parentId !== original.parentId;
+  // ADR-036: any change of main category regroups past reports, so it asks once more.
+  const moving = original !== null && (original.parentId ?? '') !== parentId;
+  const [confirming, setConfirming] = useState(false);
   const parents = mains.filter((g) => g.category.id !== original?.id);
   const title =
     editing.mode === 'edit'
@@ -414,6 +412,10 @@ function CategoryEditor({
       aria-labelledby="category-editor-title"
       onSubmit={(e) => {
         e.preventDefault();
+        if (moving && !confirming) {
+          setConfirming(true);
+          return;
+        }
         onSave({
           kind,
           name,
@@ -447,7 +449,10 @@ function CategoryEditor({
           id="category-parent"
           className="input"
           value={parentId}
-          onChange={(e) => setParentId(e.target.value)}
+          onChange={(e) => {
+            setParentId(e.target.value);
+            setConfirming(false);
+          }}
         >
           <option value="">{t('cat.parent.none')}</option>
           {parents.map((g) => (
@@ -456,7 +461,14 @@ function CategoryEditor({
             </option>
           ))}
         </select>
-        {moving && <p className="hint">{t('cat.moveWarning')}</p>}
+        {moving && (
+          <p
+            className={confirming ? 'field-error' : 'hint'}
+            role={confirming ? 'alert' : undefined}
+          >
+            {t('cat.moveWarning')}
+          </p>
+        )}
       </div>
       <div className="field-row">
         <div className="field">
@@ -506,7 +518,7 @@ function CategoryEditor({
           {t('common.cancel')}
         </button>
         <button type="submit" className="button-primary" disabled={busy}>
-          {t('common.save')}
+          {moving && confirming ? t('cat.confirmMove') : t('common.save')}
         </button>
       </div>
     </form>

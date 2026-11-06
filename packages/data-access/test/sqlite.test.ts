@@ -24,7 +24,8 @@ describe('SQLite adapter on node:sqlite', () => {
     );
     expect(results.filter((r) => !r.ok)).toEqual([]);
     expect(results.length).toBe(38);
-  });
+    // The whole suite runs in one test, and slow CI runners passed the 5 s default.
+  }, 60_000);
 
   it('passes the forward compatibility suite (ADR-018)', async () => {
     const results = await runCompatibilityConformance(

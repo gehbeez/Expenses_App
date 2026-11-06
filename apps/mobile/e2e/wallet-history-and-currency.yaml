@@ -1,0 +1,89 @@
+# EP-077 and EP-078: an expense moved to another wallet leaves history that blocks Delete wallet
+# on the first, and a move to a wallet in another currency is refused with nothing changed.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '200'
+- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '20' } }
+- tapOn: 'Wallets'
+- tapOn: 'Add wallet'
+- tapOn:
+    id: 'wallet-name'
+- inputText: 'Bank'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'wallet-opening'
+- tapOn:
+    id: 'wallet-opening'
+- inputText: '100'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Create wallet'
+- tapOn: 'Create wallet'
+- assertVisible: 'Opening balance'
+- back
+- tapOn: 'Add wallet'
+- tapOn:
+    id: 'wallet-name'
+- inputText: 'Dollars'
+- pressKey: Enter
+- tapOn:
+    id: 'currency-search'
+- inputText: 'USD'
+- pressKey: Enter
+- tapOn:
+    id: 'currency-USD'
+- scrollUntilVisible:
+    element:
+      id: 'wallet-opening'
+- tapOn:
+    id: 'wallet-opening'
+- inputText: '50'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Create wallet'
+- tapOn: 'Create wallet'
+- assertVisible: 'Opening balance'
+# Tabs keep their stack: the second tap returns to the wallet list.
+- tapOn: 'Wallets'
+- tapOn: 'Wallets'
+- tapOn: 'Cash'
+# A move to another currency is refused.
+- tapOn: '.*-SAR.20\.00.*'
+- tapOn: 'Edit'
+- scrollUntilVisible:
+    element:
+      text: 'Dollars.*'
+- tapOn: 'Dollars.*'
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'An entry can.t move to a wallet in another currency.*'
+- takeScreenshot: docs/ep-078/android-en-move-refused
+- tapOn: 'Cancel'
+- back
+- assertVisible: '.*180\.00.*'
+- assertNotVisible: 'Reversal'
+# A move in the same currency works, and the history now blocks a delete.
+- tapOn: '.*-SAR.20\.00.*'
+- tapOn: 'Edit'
+- tapOn: 'Bank.*'
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'Edited'
+- back
+- assertVisible: '.*200\.00.*'
+- assertNotVisible: 'Delete wallet'
+- assertVisible: 'This wallet has financial history.*'
+- takeScreenshot: docs/ep-077/android-en-no-delete-after-move
+- setAirplaneMode: disabled

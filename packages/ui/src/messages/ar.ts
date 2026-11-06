@@ -126,7 +126,7 @@ export const ar: Record<MessageKey, string> = {
   'wallet.archivedNote': 'هذه المحفظة مؤرشفة. ولا يزال رصيدها محسوبًا في الإجماليات.',
   'wallet.delete': 'حذف المحفظة',
   'wallet.deleteConfirm': 'حذف {name}؟ يمكنك استعادتها من المحذوفة مؤخرًا.',
-  'wallet.inUse': 'هذه المحفظة عليها معاملات، لذا يمكن أرشفتها فقط.',
+  'wallet.inUse': 'لهذه المحفظة سجل مالي، لذا يمكن أرشفتها فقط.',
   'wallet.history': 'السجل',
   'wallet.balanceAfter': 'الرصيد بعدها',
   'history.opening': 'الرصيد الافتتاحي',
@@ -186,6 +186,10 @@ export const ar: Record<MessageKey, string> = {
   'tx.error.voided': 'حُذف هذا القيد ولا يمكن تغييره.',
   'tx.error.feeOfTransfer': 'هذه الرسوم تابعة لتحويل. عدّلها من التحويل.',
   'tx.error.typeChange': 'لا يمكن تحويل التحويل إلى دخل أو مصروف، ولا العكس.',
+  'tx.error.archivedWallet':
+    'هذه المحفظة مؤرشفة، لذا لا يمكن حفظ هذا التغيير. يمكنك تغيير الفئة أو الملاحظة أو الأولوية، أو نقل القيد إلى محفظة نشطة.',
+  'tx.error.moveCurrency':
+    'لا يمكن نقل قيد إلى محفظة بعملة أخرى. احذفه وأضف قيدًا جديدًا في تلك المحفظة.',
   'tx.edited': 'معدَّل',
   'tx.voided': 'محذوف',
   'tx.localOnly': 'محفوظ على هذا الجهاز فقط',

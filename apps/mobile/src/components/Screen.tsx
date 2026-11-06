@@ -1,28 +1,46 @@
 import { SPACE, TYPE } from '@expense-planner/ui';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/useTheme.ts';
 
-/** Screen frame with a title; start/end paddings only, so it mirrors in Arabic. */
+/**
+ * Screen frame with a title; start/end paddings only, so it mirrors in Arabic. `avoidKeyboard` is
+ * for forms: with edge-to-edge on, Android no longer resizes the window for the keyboard, so the
+ * screen makes room itself, and a tap on a button works the first time with the keyboard open.
+ */
 export function Screen({
   title,
   testID,
+  avoidKeyboard = false,
   children,
 }: {
   title: string;
   testID?: string;
+  avoidKeyboard?: boolean;
   children: React.ReactNode;
 }) {
   const colors = useTheme();
-  return (
+  const frame = (
     <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.content} testID={testID}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        testID={testID}
+        keyboardShouldPersistTaps={avoidKeyboard ? 'handled' : 'never'}
+      >
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
           {title}
         </Text>
         {children}
       </ScrollView>
     </SafeAreaView>
+  );
+  // Outermost, so its measured bottom edge is the real one (below the top inset).
+  return avoidKeyboard ? (
+    <KeyboardAvoidingView behavior="padding" style={styles.safe}>
+      {frame}
+    </KeyboardAvoidingView>
+  ) : (
+    frame
   );
 }
 

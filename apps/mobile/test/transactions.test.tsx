@@ -145,6 +145,19 @@ function renderScreen(element: React.ReactElement, language: 'en' | 'ar' = 'en')
 const create = { action: 'create' } as const;
 
 describe('S04 editor', () => {
+  it.each([
+    ['en', 'An entry can’t move'],
+    ['ar', 'لا يمكن نقل قيد إلى محفظة بعملة أخرى'],
+  ] as const)('explains a rejected currency move in %s', async (language, text) => {
+    mocked.openTransactionEditor.mockResolvedValue(editor());
+    mocked.saveTransaction.mockRejectedValue(
+      new application.TransactionError('moveCurrency', 'a move must keep the currency'),
+    );
+    await renderScreen(<TransactionEditorScreen request={create} />, language);
+    await fireEvent.press(await screen.findByTestId('tx-save'));
+    expect(await screen.findByText(new RegExp(text.replace('’', "['’]")))).toBeTruthy();
+  });
+
   it('picks a main category, then an optional subcategory (ADR-017)', async () => {
     mocked.openTransactionEditor.mockResolvedValue(editor());
     mocked.saveTransaction.mockResolvedValue({ type: 'transaction', id: 't1' });

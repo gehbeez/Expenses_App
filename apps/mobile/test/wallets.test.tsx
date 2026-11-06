@@ -359,9 +359,7 @@ describe('S07 detail', () => {
   it('offers archive only when the wallet is in use, and warns about a negative balance', async () => {
     mocked.walletDetail.mockResolvedValue(detail({ inUse: true, balanceMinor: -5 }));
     await renderScreen(<WalletDetailScreen id="w1" />, 'ar');
-    expect(
-      await screen.findByText('هذه المحفظة عليها معاملات، لذا يمكن أرشفتها فقط.'),
-    ).toBeTruthy();
+    expect(await screen.findByText('لهذه المحفظة سجل مالي، لذا يمكن أرشفتها فقط.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'حذف المحفظة' })).toBeNull();
     expect(screen.getByText('هذا الرصيد أقل من الصفر.')).toBeTruthy();
   });

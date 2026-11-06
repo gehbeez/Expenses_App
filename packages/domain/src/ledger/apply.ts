@@ -463,6 +463,10 @@ function reviseTransaction(p: Posting, state: LedgerState, c: ReviseTransactionC
   const existing = existingTransaction(state, c.payload.transactionId);
   p.checkVersion(existing.version);
   const wallet = p.activeWallet(c.payload.walletId);
+  // EP-078: the same digits in another currency would be a different amount.
+  if (wallet.currency !== existing.currency) {
+    throw new DomainError('VALIDATION_ERROR', 'a transaction cannot change currency');
+  }
   p.reverse(existing.id);
   const replacement = p.transactionRecord(c.payload, wallet, existing, null);
   p.postTransaction(replacement, wallet);
@@ -517,6 +521,13 @@ function recordTransfer(p: Posting, state: LedgerState, c: RecordTransferCommand
 function reviseTransfer(p: Posting, state: LedgerState, c: ReviseTransferCommand): void {
   const existing = existingTransfer(state, c.payload.transferId);
   p.checkVersion(existing.version);
+  // EP-078: neither side may change currency.
+  if (
+    p.wallet(c.payload.sourceWalletId).currency !== existing.sourceCurrency ||
+    p.wallet(c.payload.destinationWalletId).currency !== existing.destinationCurrency
+  ) {
+    throw new DomainError('VALIDATION_ERROR', 'a transfer cannot change currency');
+  }
   p.reverse(existing.id);
   const replacement = p.postTransfer(c.payload, existing);
   p.settleFee(replacement, c.payload);
@@ -567,6 +578,10 @@ function recordMovement(p: Posting, state: LedgerState, c: RecordMovementCommand
 function reviseMovement(p: Posting, state: LedgerState, c: ReviseMovementCommand): void {
   const existing = existingMovement(state, c.payload.movementId);
   p.checkVersion(existing.version);
+  // EP-078: the same digits in another currency would be a different amount.
+  if (p.wallet(c.payload.walletId).currency !== existing.currency) {
+    throw new DomainError('VALIDATION_ERROR', 'a movement cannot change currency');
+  }
   p.reverse(existing.id);
   p.postMovement(c.payload, existing);
 }

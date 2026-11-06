@@ -330,6 +330,26 @@ describe('reversals (ADR-002)', () => {
     expect(activeEntries(edited.state.entries, uuid(40))).toHaveLength(1);
   });
 
+  it('an edit cannot move a record to a wallet in another currency (EP-078)', () => {
+    const { state, ids } = start();
+    const recorded = ok(state, expense(42, A, 5000), ids);
+    const sent = ok(
+      recorded.state,
+      command('transfer.record', transferPayload(61, A, B, 100, 100)),
+      ids,
+    );
+    const refused = [
+      command('transaction.revise', { ...expense(42, USD, 5000).payload }, { expectedVersion: 0 }),
+      command('transfer.revise', transferPayload(61, USD, B, 100, 100), { expectedVersion: 0 }),
+      command('transfer.revise', transferPayload(61, A, USD, 100, 100), { expectedVersion: 0 }),
+    ];
+    for (const revise of refused) {
+      const result = applyLedgerCommand(sent.state, revise, ids);
+      expect(result.outcome).toMatchObject({ ok: false, code: 'VALIDATION_ERROR' });
+      expect(result.state.entries).toEqual(sent.state.entries);
+    }
+  });
+
   it('an edit can move a transaction to another wallet', () => {
     const { state, ids } = start();
     const recorded = ok(state, expense(41, A, 5000), ids);

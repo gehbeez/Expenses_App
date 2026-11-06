@@ -70,6 +70,22 @@ describe('movementDelta (ADR-019)', () => {
   });
 });
 
+describe('movement currency (EP-078)', () => {
+  it('a revise cannot move a movement to a wallet in another currency', () => {
+    const base = apply(ledger('SAR', 'USD'), opening(1, 10000)).state;
+    const recorded = apply(base, command('movement.record', payload('ASSET_BUY')));
+    const result = applyLedgerCommand(
+      recorded.state,
+      command('movement.revise', payload('ASSET_BUY', 3000, { walletId: uuid(2) }), {
+        expectedVersion: 0,
+      }),
+      ids,
+    );
+    expect(result.outcome).toMatchObject({ ok: false, code: 'VALIDATION_ERROR' });
+    expect(result.state.entries).toEqual(recorded.state.entries);
+  });
+});
+
 describe.each(MOVEMENT_PURPOSES)('movement %s', (purpose) => {
   const delta = movementDelta(purpose, 3000);
 

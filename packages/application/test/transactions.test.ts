@@ -431,8 +431,8 @@ describe('S04 rules', () => {
     expect(fresh.form.walletId).toBe(ids['A']);
     const edit = await openTransactionEditor(deps, active, { action: 'edit', ref });
     expect(edit.wallets.map((w) => w.id)).toContain(ids['B']);
-    // Archived wallets accept no postings, so the edit must move it to an active wallet.
-    expect(transactionFormError(edit, edit.form)).toBe('wallet');
+    // Whether an edit may keep it depends on what changed (EP-076; see archivedWallets.test.ts).
+    expect(transactionFormError(edit, edit.form)).toBeNull();
     expect(transactionFormError(edit, { ...edit.form, walletId: ids['A']! })).toBeNull();
   });
 });

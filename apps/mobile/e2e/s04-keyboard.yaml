@@ -1,0 +1,34 @@
+# EP-075: with the keyboard open, S04 keeps the note in view and Save works without closing the
+# keyboard. A Save hidden behind the keyboard could not be tapped, so the flow proves that part;
+# the screenshots show the note above the keyboard.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '200'
+- tapOn: 'Add'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '20'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Groceries'
+- tapOn: 'Groceries'
+- scrollUntilVisible:
+    element:
+      id: 'tx-note'
+- tapOn:
+    id: 'tx-note'
+- inputText: 'typed with the keyboard open'
+- takeScreenshot: docs/ep-075/android-en-note-keyboard-open
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- takeScreenshot: docs/ep-075/android-en-save-keyboard-open
+- tapOn:
+    id: 'tx-save'
+- assertVisible: '.*typed with the keyboard open.*'
+- assertVisible: 'Stored on this device only'
+- setAirplaneMode: disabled

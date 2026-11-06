@@ -222,6 +222,13 @@ Choices made within that approval; the owner reviews them with the PR.
 - S11 search also matches a built-in category's name in the other language.
 - The count reads "Subcategories: 3" to avoid plural rules (Hermes lacks `Intl.PluralRules`).
 
+## Category move confirmation (product owner, 2026-11-06)
+- A move asks for confirmation only when a transaction or a budget names the category; otherwise it saves at once (ADR-036).
+
+Choices made within that approval; the owner reviews them with the PR.
+- Voided transactions and archived budgets count as naming it. Templates do not.
+- Mobile uses a native dialog, because a warning in the long form pushed Save off screen. Web shows the warning next to Save.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

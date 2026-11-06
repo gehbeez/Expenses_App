@@ -150,8 +150,8 @@ describe('refund form (EP-063)', () => {
     mocked.saveRefund.mockResolvedValue(refund);
     await renderScreen(<RefundEditorScreen request={{ action: 'create', originalId: 't1' }} />);
     expect(await screen.findByTestId('refund-refundable')).toBeTruthy();
-    fireEvent.changeText(screen.getByTestId('refund-amount'), '30');
-    fireEvent.press(screen.getByTestId('refund-save'));
+    await fireEvent.changeText(screen.getByTestId('refund-amount'), '30');
+    await fireEvent.press(screen.getByTestId('refund-save'));
     await waitFor(() => expect(mockReplace).toHaveBeenCalled());
     expect(mocked.saveRefund.mock.calls[0]?.[3].amount).toBe('30');
     expect(mockReplace.mock.calls[0]?.[0]).toMatchObject({ params: { type: 'refund', id: 'r1' } });
@@ -164,7 +164,7 @@ describe('refund form (EP-063)', () => {
       <RefundEditorScreen request={{ action: 'create', originalId: 't1' }} />,
       'ar',
     );
-    fireEvent.press(await screen.findByTestId('refund-save'));
+    await fireEvent.press(await screen.findByTestId('refund-save'));
     expect(await screen.findByText('هذا أكبر من المبلغ المتبقي القابل للاسترداد.')).toBeTruthy();
     expect(mockReplace).not.toHaveBeenCalled();
   });
@@ -176,7 +176,7 @@ describe('refund detail (EP-063)', () => {
     mocked.refundDetail.mockResolvedValue(detail());
     mocked.voidRefund.mockResolvedValue(refund);
     await renderScreen(<RefundDetailScreen id="r1" />);
-    fireEvent.press(await screen.findByTestId('refund-delete'));
+    await fireEvent.press(await screen.findByTestId('refund-delete'));
     expect(mocked.voidRefund).not.toHaveBeenCalled();
     const buttons = alert.mock.calls[0]?.[2] as AlertButton[];
     buttons.find((b) => b.style === 'destructive')?.onPress?.();
@@ -196,9 +196,9 @@ describe('refund detail (EP-063)', () => {
     mocked.linkRefundTo.mockResolvedValue(refund);
     await renderScreen(<RefundDetailScreen id="r1" />);
     expect(await screen.findByTestId('refund-unlinked')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('refund-link'));
+    await fireEvent.press(screen.getByTestId('refund-link'));
     expect(await screen.findByTestId('refund-link-warning')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('refund-link-confirm'));
+    await fireEvent.press(screen.getByTestId('refund-link-confirm'));
     await waitFor(() => expect(mocked.linkRefundTo).toHaveBeenCalled());
     expect(mocked.linkRefundTo.mock.calls[0]?.[3]).toBeNull();
   });

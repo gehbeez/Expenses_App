@@ -65,5 +65,15 @@ appId: dev.expenseplanner.app
 - takeScreenshot: docs/ep-063/android-en-home
 - tapOn: 'More'
 - tapOn: 'Transactions'
+# S03 keeps the filter of the earlier drill-down, which was opened before any refund existed.
+- tapOn: 'Clear filters'
 - assertVisible: 'Refund · Groceries'
+- assertVisible:
+    id: 'day-refunds'
 - takeScreenshot: docs/ep-063/android-en-history
+- tapOn: 'Add'
+- takeScreenshot: docs/ep-063/android-en-s04-types
+- tapOn:
+    id: 'tx-type-refund'
+- assertVisible:
+    id: 'screen-S04-refund'

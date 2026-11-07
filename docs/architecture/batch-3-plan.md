@@ -1,6 +1,6 @@
 # Batch 3 plan: EP-049 to EP-052 (dashboard foundation), EP-053 evaluated at the end
 
-Date: 2026-11-07. Status: **approved by the product owner on 2026-11-07, with the recommended decisions D1 to D5.** Follows ADR-024, ADR-025, ADR-026 and docs/architecture/dashboard-architecture.md. One PR (DECISIONS.md, 2026-11-07, batching). No ledger change, no migration and no new dependency. The only stored change is two optional wallet fields (D1), which are additive under ADR-018.
+Date: 2026-11-07. Status: **approved by the product owner on 2026-11-07, with the recommended decisions D1 to D5. Done: PR #43 merged 2026-11-08.** Follows ADR-024, ADR-025, ADR-026 and docs/architecture/dashboard-architecture.md. One PR (DECISIONS.md, 2026-11-07, batching). No ledger change, no migration and no new dependency. The only stored change is two optional wallet fields (D1), which are additive under ADR-018.
 
 ## Scope
 

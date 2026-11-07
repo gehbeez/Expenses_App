@@ -13,9 +13,9 @@
 | Source Git commit | `0d12323` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
-| Implemented | 47 |
-| Partially implemented | 30 |
-| Planned | 80 |
+| Implemented | 54 |
+| Partially implemented | 31 |
+| Planned | 72 |
 | Proposed | 21 |
 | Open decisions | 32 |
 
@@ -32,10 +32,10 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 184 |
-| Implemented, merged into `main` | 47 |
-| Partially implemented | 30 |
+| Implemented, merged into `main` | 54 |
+| Partially implemented | 31 |
 | of which built only on a local branch | 0 |
-| Approved but not implemented | 78 |
+| Approved but not implemented | 70 |
 | Proposed (rules await ADR acceptance) | 21 |
 | Pending decision, not implemented | 9 |
 | of which missing requirements (no rule or backlog item) | 3 |
@@ -47,11 +47,11 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Module | Features | Implemented | Partial | Designed | Planned | Proposed | Missing |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 1. Core Financial Management | 22 | 12 | 4 | 5 | 1 | 0 | 0 |
+| 1. Core Financial Management | 22 | 13 | 4 | 4 | 1 | 0 | 0 |
 | 2. Categories and Budgets | 8 | 8 | 0 | 0 | 0 | 0 | 0 |
 | 3. Transaction Templates | 6 | 5 | 0 | 0 | 1 | 0 | 0 |
 | 4. Recurring Transactions | 11 | 9 | 1 | 0 | 1 | 0 | 0 |
-| 5. Banking and Cards | 6 | 0 | 1 | 1 | 0 | 4 | 0 |
+| 5. Banking and Cards | 6 | 1 | 1 | 0 | 0 | 4 | 0 |
 | 6. Family and People | 7 | 0 | 0 | 2 | 3 | 2 | 0 |
 | 7. Assets | 10 | 0 | 0 | 6 | 0 | 4 | 0 |
 | 8. Loans, Debts and Installments | 9 | 0 | 0 | 8 | 0 | 1 | 0 |
@@ -61,7 +61,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 12. Receipts and Attachments | 7 | 0 | 0 | 2 | 2 | 3 | 0 |
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
 | 14. Product and Price Intelligence | 5 | 0 | 0 | 0 | 3 | 2 | 0 |
-| 15. Dashboards and Analytics | 19 | 0 | 5 | 7 | 7 | 0 | 0 |
+| 15. Dashboards and Analytics | 19 | 5 | 6 | 1 | 7 | 0 | 0 |
 | 16. Offline, Synchronization and Security | 22 | 7 | 4 | 0 | 11 | 0 | 0 |
 | 17. Settings and User Experience | 12 | 5 | 4 | 0 | 3 | 0 | 0 |
 | 18. Other Proposals | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
@@ -69,7 +69,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-07:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. `main` also includes PR #41 (Batch 1): S20 on web and Android, the Upcoming view and "Make recurring"; EP-018 and EP-032 Done. `main` also includes PR #42 (Batch 2): EP-070 to EP-072, R1 parts, Done.
+**Where the code is, as of 2026-11-07:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. `main` also includes PR #41 (Batch 1): S20 on web and Android, the Upcoming view and "Make recurring"; EP-018 and EP-032 Done. `main` also includes PR #42 (Batch 2): EP-070 to EP-072, R1 parts, Done. `main` also includes PR #43 (Batch 3, 2026-11-08): EP-049 to EP-052 Done, the dashboard foundation; EP-053 evaluated and not built.
 
 ## How to Read This Catalog
 
@@ -127,7 +127,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-01.19 | 1 | Gross, refund and net expense reporting | Designed | Accepted | P0 | R1 | ADR-025, ADR-006, ADR-024 | EP-063, EP-049 | F-01.16, F-15.11 |
 | F-01.20 | 1 | Financial ledger | Implemented | Accepted | P0 | R1 | ADR-002, ADR-007, ADR-018 | EP-003, EP-006, EP-034 | None |
 | F-01.21 | 1 | Balance reconciliation | Partial | Accepted | P0 | R1 | ADR-002, ADR-024 | EP-012, EP-049 | F-01.20 |
-| F-01.22 | 1 | Cash-flow classification | Designed | Accepted | P1 | R1 | ADR-024, ADR-025 | EP-049 | F-01.15, F-01.16, F-15.11 |
+| F-01.22 | 1 | Cash-flow classification | Implemented | Accepted | P1 | R1 | ADR-024, ADR-025 | EP-049 | F-01.15, F-01.16, F-15.11 |
 
 ### Matrix: 2. Categories and Budgets
 
@@ -177,7 +177,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-05.02 | 5 | Debit card relationships | Proposed | Proposed | P1 | R2 | ADR-032, ADR-020 | EP-041 | F-05.01, F-01.14 |
 | F-05.03 | 5 | Credit card management and limits | Proposed | Proposed | P1 | R2 | ADR-032, ADR-024, ADR-026 | EP-041 | F-01.03 |
 | F-05.04 | 5 | Billing cycles, statement dates and due dates | Proposed | Proposed | P1 | R2 | ADR-032 | EP-041 | F-05.03 |
-| F-05.05 | 5 | Outstanding liabilities | Designed | Accepted | P1 | R1 | ADR-024, ADR-026 | EP-051, EP-064 | F-01.03, F-15.18 |
+| F-05.05 | 5 | Outstanding liabilities | Implemented | Accepted | P1 | R1 | ADR-024, ADR-026 | EP-051, EP-064 | F-01.03, F-15.18 |
 | F-05.06 | 5 | Credit card repayments | Partial | Accepted | P1 | R1 | ADR-024, ADR-032 | EP-010, EP-041, EP-049 | F-01.09, F-01.03 |
 
 ### Matrix: 6. Family and People
@@ -291,7 +291,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
-| F-15.01 | 15 | Main Financial Dashboard | Partial | Accepted | P0 | R1 | ADR-024 | EP-012, EP-050, EP-051 | F-01.21 |
+| F-15.01 | 15 | Main Financial Dashboard | Implemented | Accepted | P0 | R1 | ADR-024 | EP-012, EP-050, EP-051 | F-01.21 |
 | F-15.02 | 15 | Income & Expense Dashboard | Partial | Accepted | P2 | R2 | ADR-024 | EP-014, EP-054 | F-15.12 |
 | F-15.03 | 15 | Assets Dashboard | Planned | Accepted | P2 | R2 | ADR-024, ADR-023 | EP-059 | F-07.01, F-15.12 |
 | F-15.04 | 15 | Net Worth Dashboard | Planned | Accepted | P2 | R2 | ADR-023, ADR-024 | EP-044 | F-08.01, F-07.01, F-09.01, F-15.12 |
@@ -301,15 +301,15 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-15.08 | 15 | Investment Dashboard | Planned | Accepted | P2 | R2 | ADR-023, ADR-024 | EP-060 | F-09.05, F-15.12 |
 | F-15.09 | 15 | Events & Trips Dashboard | Planned | Accepted | P2 | R2 | ADR-024 | EP-061 | F-10.03, F-15.12 |
 | F-15.10 | 15 | Merchant & Product Price Analytics Dashboard | Planned | Accepted | P2 | R2 | ADR-024 | EP-062 | F-11.05, F-14.02, F-15.12 |
-| F-15.11 | 15 | Shared analytics service | Designed | Accepted | P1 | R1 | ADR-024 | EP-049 | F-01.15, F-01.14, F-16.06 |
-| F-15.12 | 15 | Dashboard and widget registries | Designed | Accepted | P1 | R1 | ADR-024 | EP-050 | F-15.11 |
-| F-15.13 | 15 | Reusable KPI cards and charts | Designed | Accepted | P1 | R1 | ADR-024, ADR-012 | EP-050 | F-15.12 |
+| F-15.11 | 15 | Shared analytics service | Implemented | Accepted | P1 | R1 | ADR-024 | EP-049 | F-01.15, F-01.14, F-16.06 |
+| F-15.12 | 15 | Dashboard and widget registries | Implemented | Accepted | P1 | R1 | ADR-024 | EP-050 | F-15.11 |
+| F-15.13 | 15 | Reusable KPI cards and charts | Partial | Accepted | P1 | R1 | ADR-024, ADR-012 | EP-050 | F-15.12 |
 | F-15.14 | 15 | Drill-down navigation | Partial | Accepted | P1 | R1 | ADR-024 | EP-012, EP-050 | F-15.12 |
-| F-15.15 | 15 | Unified filters | Designed | Accepted | P1 | R1 | ADR-024 | EP-052 | F-15.11, F-16.06 |
+| F-15.15 | 15 | Unified filters | Implemented | Accepted | P1 | R1 | ADR-024 | EP-052 | F-15.11, F-16.06 |
 | F-15.16 | 15 | Widget preferences and ordering | Designed | Pending Decision | P2 | R1 | ADR-024 | EP-053 | F-15.12 |
 | F-15.17 | 15 | Offline analytics | Partial | Accepted | P0 | R1 | ADR-024, ADR-015 | EP-012, EP-013, EP-014, EP-031 | F-16.03 |
-| F-15.18 | 15 | Main dashboard indicators | Designed | Accepted | P1 | R1 | ADR-024, ADR-026 | EP-051, EP-056 | F-15.13, F-01.04, F-01.22 |
-| F-15.19 | 15 | Incomplete-report warning | Designed | Accepted | P1 | R1 | ADR-022, ADR-024, ADR-025 | EP-049 | F-15.11, F-16.05 |
+| F-15.18 | 15 | Main dashboard indicators | Partial | Accepted | P1 | R1 | ADR-024, ADR-026 | EP-051, EP-056 | F-15.13, F-01.04, F-01.22 |
+| F-15.19 | 15 | Incomplete-report warning | Implemented | Accepted | P1 | R1 | ADR-022, ADR-024, ADR-025 | EP-049 | F-15.11, F-16.05 |
 
 ### Matrix: 16. Offline, Synchronization and Security
 
@@ -390,9 +390,9 @@ Releases follow the repository's approved releases. The status bars count the fe
 ### R1 — Financial and Application Foundation
 
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
-- **Done recently:** recurring transactions and Upcoming (EP-018, EP-032), design system, UX states and responsive, R1 parts (EP-070 to EP-072)
+- **Done recently:** design system, UX states and responsive, R1 parts (EP-070 to EP-072), dashboard foundation (EP-049 to EP-052)
 - **In review:** none
-- **Next:** dashboard foundation (EP-049 to EP-052, Batch 3)
+- **Next:** rate table, settings and web PWA (EP-030, EP-024, EP-031, Batch 4)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051; EP-053 if confirmed
 - **Design system, R1 parts only:** EP-070, EP-071, EP-072
@@ -458,14 +458,14 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 184 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 47 |
-| Partially implemented | 30 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 54 |
+| Partially implemented | 31 |
 | In progress (local branch or open PR) | 0 |
-| Approved but not started | 78 |
+| Approved but not started | 70 |
 | Proposed | 21 |
 | Pending decision | 9 |
 | Blocked | 7 |
-| R1 completion | 47 of 99 features; 37 of 54 backlog items Done |
+| R1 completion | 54 of 99 features; 41 of 54 backlog items Done |
 | R2 completion | 0 of 82 features; 0 of 30 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
@@ -954,13 +954,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Classes for a period sum to closing minus opening. A reversal takes its source's class. Unknown types go to other.
 - **Financial Impact:** Reporting only.
 - **Dependencies:** F-01.15, F-01.16, F-15.11
-- **Implementation Status:** Designed
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
-- **Related References:** ADRs: ADR-024, ADR-025. Backlog: EP-049. Other: `docs/architecture/dashboard-architecture.md`; INV-D1, INV-D2, INV-D3
+- **Related References:** ADRs: ADR-024, ADR-025. Backlog: EP-049. Other: `docs/architecture/dashboard-architecture.md`; INV-D1, INV-D2, INV-D3; `packages/domain/test/analytics.test.ts`
 - **Acceptance Criteria:** Every entry has exactly one class and the classes sum to closing minus opening, over generated sequences.
-- **Open Questions:** None
+- **Open Questions:** None. Batch 3 (PR #43, on `main`) adds `cashFlowClassOf` and `cashFlow` in `packages/domain/src/analytics.ts`.
 
 ### Module 2: Categories and Budgets
 
@@ -1592,13 +1592,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Shown separately and never as a limit. Total wallet holdings plus credit liabilities equal the S06 total.
 - **Financial Impact:** Reporting only.
 - **Dependencies:** F-01.03, F-15.18
-- **Implementation Status:** Designed
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
-- **Related References:** ADRs: ADR-024, ADR-026. Backlog: EP-051, EP-064. Other: S02, S06; INV-D18
+- **Related References:** ADRs: ADR-024, ADR-026. Backlog: EP-051, EP-064. Other: S02, S06; INV-D18; `apps/web/test/indicators.spec.ts`
 - **Acceptance Criteria:** INV-D18 passes on web and mobile, in both languages.
-- **Open Questions:** None
+- **Open Questions:** None. Batch 3 (PR #43, on `main`) shows "Owed on credit" in the S02 Balances widget, only when a credit wallet exists.
 
 #### F-05.06 Credit card repayments
 
@@ -2962,13 +2962,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** This week starts on Sunday. Selected currency and period apply to every tile. No placeholder amount appears.
 - **Financial Impact:** Read only.
 - **Dependencies:** F-01.21
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
-- **Related References:** ADRs: ADR-024. Backlog: EP-012, EP-050, EP-051. Other: S02; `packages/domain/test/dashboard.test.ts`; `apps/web/test/dashboard.spec.ts`; `apps/mobile/e2e/dashboard.yaml`
+- **Related References:** ADRs: ADR-024. Backlog: EP-012, EP-050, EP-051. Other: S02; `packages/domain/test/dashboard.test.ts`; `apps/web/test/dashboard.spec.ts`; `apps/mobile/e2e/dashboard.yaml`; `apps/web/test/indicators.spec.ts`; `apps/mobile/e2e/indicators.yaml`; `apps/mobile/e2e/indicators-ar.yaml`
 - **Acceptance Criteria:** Today's aggregates reconcile with the ledger. Existing S02 tests pass unchanged after the move.
-- **Open Questions:** None
+- **Open Questions:** None. Batch 3 (PR #43, on `main`) moves S02 onto the widget registry with no redesign and adds Balances, Savings and Budgets this month below today's content.
 
 #### F-15.02 Income & Expense Dashboard
 
@@ -3172,13 +3172,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Screens never calculate money. Benchmarks are rerun against EP-037. No stored summaries without evidence.
 - **Financial Impact:** Read only.
 - **Dependencies:** F-01.15, F-01.14, F-16.06
-- **Implementation Status:** Designed
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
-- **Related References:** ADRs: ADR-024. Backlog: EP-049. Other: `docs/architecture/dashboard-architecture.md`
+- **Related References:** ADRs: ADR-024. Backlog: EP-049. Other: `docs/architecture/dashboard-architecture.md`; `packages/domain/test/analytics.test.ts`; `packages/application/test/analytics.test.ts`
 - **Acceptance Criteria:** S02, S08 and S10 show the same figures as before. Classes sum to closing minus opening.
-- **Open Questions:** None
+- **Open Questions:** None. Batch 3 (PR #43, on `main`) adds `loadAnalyticsData`,, used by S02, S08 and S10.
 
 #### F-15.12 Dashboard and widget registries
 
@@ -3193,13 +3193,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Show only what has data. A module registers its widgets when it ships.
 - **Financial Impact:** None.
 - **Dependencies:** F-15.11
-- **Implementation Status:** Designed
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
-- **Related References:** ADRs: ADR-024. Backlog: EP-050. Other: `docs/architecture/dashboard-architecture.md`
+- **Related References:** ADRs: ADR-024. Backlog: EP-050. Other: `docs/architecture/dashboard-architecture.md`; `packages/application/test/widgets.test.ts`
 - **Acceptance Criteria:** A widget with no data is not shown. A missing renderer is a compile error.
-- **Open Questions:** None
+- **Open Questions:** None. Batch 3 (PR #43, on `main`) adds the widget registry; one dashboard (main) exists, and each platform maps every widget id to a renderer, checked by the type checker.
 
 #### F-15.13 Reusable KPI cards and charts
 
@@ -3214,13 +3214,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Colour is never the only signal.
 - **Financial Impact:** None.
 - **Dependencies:** F-15.12
-- **Implementation Status:** Designed
+- **Implementation Status:** Partial
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-024, ADR-012. Backlog: EP-050. Other: S02
 - **Acceptance Criteria:** Existing S02 tests pass unchanged on web and mobile.
-- **Open Questions:** None
+- **Open Questions:** Batch 3 (PR #43, on `main`) extracts S02's sections as widgets and adds a labelled `Fact` figure; S08 and S10 keep their own components (EP-054, EP-055).
 
 #### F-15.14 Drill-down navigation
 
@@ -3241,7 +3241,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-024. Backlog: EP-012, EP-050. Other: S02, S03
 - **Acceptance Criteria:** Drill-down totals equal the metric.
-- **Open Questions:** None
+- **Open Questions:** Batch 3 (PR #43, on `main`) adds `drillDownFilter`, used by S02, S08 and S10, carrying the currency; a general `DrillDown` component waits for EP-054.
 
 #### F-15.15 Unified filters
 
@@ -3256,13 +3256,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** AND between facets, OR within one. Invalid link values are dropped. Main categories include their subcategories.
 - **Financial Impact:** None.
 - **Dependencies:** F-15.11, F-16.06
-- **Implementation Status:** Designed
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
-- **Related References:** ADRs: ADR-024. Backlog: EP-052. Other: S03, S10, S19; INV-D12
+- **Related References:** ADRs: ADR-024. Backlog: EP-052. Other: S03, S10, S19; INV-D12; `apps/web/test/indicators.spec.ts`
 - **Acceptance Criteria:** Existing history links still work. Benchmarks are rerun against EP-037.
-- **Open Questions:** None
+- **Open Questions:** None. Batch 3 (PR #43, on `main`) adds the currency facet to S19 and the shared filter; other facets come with their modules.
 
 #### F-15.16 Widget preferences and ordering
 
@@ -3319,13 +3319,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Available cash: active cash and bank wallets, plus `other` only when classified, never credit, investment, restricted or archived. Terms are never combined into one savings figure.
 - **Financial Impact:** Read only.
 - **Dependencies:** F-15.13, F-01.04, F-01.22
-- **Implementation Status:** Designed
+- **Implementation Status:** Partial
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
-- **Related References:** ADRs: ADR-024, ADR-026. Backlog: EP-051, EP-056. Other: S02; INV-D3, INV-D18
+- **Related References:** ADRs: ADR-024, ADR-026. Backlog: EP-051, EP-056. Other: S02; INV-D3, INV-D18; `packages/application/test/widgets.test.ts`; `apps/web/test/indicators.spec.ts`
 - **Acceptance Criteria:** Each indicator reconciles with its source screen, in both languages, on web and mobile. No placeholder appears.
-- **Open Questions:** None
+- **Open Questions:** Batch 3 (PR #43, on `main`) adds the R1 indicators: balances, savings, net cash flow and budget utilization. Commitments (EP-056) are R2.
 
 #### F-15.19 Incomplete-report warning
 
@@ -3340,13 +3340,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Balances stay right regardless. Allocated receipts and refunds on older apps trigger it.
 - **Financial Impact:** None.
 - **Dependencies:** F-15.11, F-16.05
-- **Implementation Status:** Designed
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
-- **Related References:** ADRs: ADR-022, ADR-024, ADR-025. Backlog: EP-049. Other: S02, S08, S10; INV-D17
+- **Related References:** ADRs: ADR-022, ADR-024, ADR-025. Backlog: EP-049. Other: S02, S08, S10; INV-D17; `apps/web/test/indicators.spec.ts`
 - **Acceptance Criteria:** The warning appears in English and Arabic for a fixture with newer records.
-- **Open Questions:** None
+- **Open Questions:** None. Batch 3 (PR #43, on `main`) shows the notice on S02, S08 and S10 in English and Arabic; ledger entries of an unknown source are counted once EP-021's holding table exists.
 
 ### Module 16: Offline, Synchronization and Security
 
@@ -4796,6 +4796,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.3 | 2026-11-08 | PR #43 | Status update, with no requirement change: EP-049 to EP-052 Done (Batch 3). F-01.22, F-05.05, F-15.01, F-15.11, F-15.12, F-15.15 and F-15.19 Implemented; F-15.13, F-15.14 and F-15.18 stay Partial, as their remaining parts are R2 (EP-054 to EP-056). EP-053 evaluated, not built |
 | 1.3 | 2026-11-07 | PR #42 | Status update, with no requirement change: EP-070 to EP-072 (R1 parts) Done, merged. F-17.11, F-19.01, F-19.03, F-19.05 and F-19.08 stay Partial, as their remaining parts are in EP-074, EP-021 and EP-022 |
 | 1.3 | 2026-11-07 | PR #42, open | Status update, with no requirement change: Batch 2 (EP-070 to EP-072, R1 parts) In review; F-17.11, F-19.01, F-19.03, F-19.05 and F-19.08 stay Partial |
 | 1.3 | 2026-11-07 | PR #41 | Status update, with no requirement change: F-04.01 to F-04.09 Implemented, EP-018 and EP-032 Done (Batch 1). F-04.10 stays Partial until sync |
@@ -4826,7 +4827,7 @@ Generated from the repository each time the catalog is built.
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 14 | recurring.ts, refund.ts |
-| Test files | 132 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/indicators-ar.yaml, apps/mobile/e2e/indicators.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/indicators.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/analytics.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/widgets.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/scopedCommit.test.ts, packages/domain/test/analytics.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/wallets.test.ts, packages/ui/test/recurring.test.ts |
+| Test files | 132 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/scopedCommit.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/wallets.test.ts, packages/ui/test/recurring.test.ts |
 
 ### Backlog items to features
 
@@ -5041,8 +5042,8 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/category-tree.yaml` | **None** |
 | `apps/mobile/e2e/dashboard.yaml` | F-15.01, F-15.17 |
 | `apps/mobile/e2e/history.yaml` | F-01.12 |
-| `apps/mobile/e2e/indicators-ar.yaml` | **None** |
-| `apps/mobile/e2e/indicators.yaml` | **None** |
+| `apps/mobile/e2e/indicators-ar.yaml` | F-15.01 |
+| `apps/mobile/e2e/indicators.yaml` | F-15.01 |
 | `apps/mobile/e2e/layout-long-amounts.yaml` | F-19.09 |
 | `apps/mobile/e2e/onboarding-arabic.yaml` | F-16.20 |
 | `apps/mobile/e2e/onboarding-offline.yaml` | F-16.03 |
@@ -5086,7 +5087,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/categories.spec.ts` | F-02.01, F-02.03, F-17.10 |
 | `apps/web/test/dashboard.spec.ts` | F-15.01, F-17.02 |
 | `apps/web/test/history.spec.ts` | F-01.12, F-17.09 |
-| `apps/web/test/indicators.spec.ts` | **None** |
+| `apps/web/test/indicators.spec.ts` | F-05.05, F-15.01, F-15.15, F-15.18, F-15.19 |
 | `apps/web/test/layout.spec.ts` | F-19.09 |
 | `apps/web/test/onboarding.spec.ts` | F-16.03, F-17.01 |
 | `apps/web/test/recurring.spec.ts` | **None** |
@@ -5097,7 +5098,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/transactions.spec.ts` | F-01.10, F-01.13 |
 | `apps/web/test/ux-states.spec.ts` | **None** |
 | `apps/web/test/wallets.spec.ts` | F-01.01 |
-| `packages/application/test/analytics.test.ts` | **None** |
+| `packages/application/test/analytics.test.ts` | F-15.11 |
 | `packages/application/test/archivedWallets.test.ts` | F-01.14 |
 | `packages/application/test/benchmark.test.ts` | **None** |
 | `packages/application/test/budgets.test.ts` | F-02.05 |
@@ -5118,7 +5119,7 @@ Generated from the repository each time the catalog is built.
 | `packages/application/test/transactions.test.ts` | F-01.07, F-01.08 |
 | `packages/application/test/walletHistoryAndCurrency.test.ts` | F-01.01, F-01.13 |
 | `packages/application/test/wallets.test.ts` | F-01.01, F-01.05 |
-| `packages/application/test/widgets.test.ts` | **None** |
+| `packages/application/test/widgets.test.ts` | F-15.12, F-15.18 |
 | `packages/config/test/boundaries.test.ts` | F-16.22 |
 | `packages/config/test/index.test.ts` | F-16.22 |
 | `packages/contracts/test/compatibility.test.ts` | F-16.05 |
@@ -5130,7 +5131,7 @@ Generated from the repository each time the catalog is built.
 | `packages/data-access/test/core.test.ts` | F-16.03 |
 | `packages/data-access/test/scopedCommit.test.ts` | **None** |
 | `packages/data-access/test/sqlite.test.ts` | F-01.20, F-16.01, F-16.04 |
-| `packages/domain/test/analytics.test.ts` | **None** |
+| `packages/domain/test/analytics.test.ts` | F-01.22, F-15.11 |
 | `packages/domain/test/annotate.test.ts` | F-01.14 |
 | `packages/domain/test/budgets.test.ts` | F-02.05, F-02.06, F-02.08 |
 | `packages/domain/test/categories.test.ts` | F-02.01, F-02.04, F-02.07 |

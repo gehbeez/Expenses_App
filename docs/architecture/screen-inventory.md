@@ -27,7 +27,7 @@ The full specification of every screen is in [docs/design/SCREEN-INVENTORY.md](.
 | S17 | Cloud and sync | EP-020 | Not started |
 | S18 | Receipts | EP-017 | Not started |
 | S19 | Search and filters | EP-011 | Delivered |
-| S20 | Recurring transactions | EP-018, EP-032 | In review (Batch 1 PR) |
+| S20 | Recurring transactions | EP-018, EP-032 | Done (PR #41) |
 
 ## Reserved dashboard screens
 

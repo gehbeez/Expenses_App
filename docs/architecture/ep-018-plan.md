@@ -1,6 +1,6 @@
 # EP-018 implementation plan: recurring transactions (S20)
 
-Date: 2026-11-07. Status: **approved by the product owner on 2026-11-07, with the recommended decisions D1 to D9.** PR A merged as PR #39; PR B is built together with EP-032 in one PR (Batch 1, DECISIONS.md 2026-11-07). Implements ADR-016 and ADR-027, with no ADR change. EP-032 (Upcoming, Make recurring) follows with its own plan.
+Date: 2026-11-07. Status: **approved by the product owner on 2026-11-07, with the recommended decisions D1 to D9.** PR A merged as PR #39; PR B was built together with EP-032 and merged as PR #41 (Batch 1, DECISIONS.md 2026-11-07). EP-018 is Done. Implements ADR-016 and ADR-027, with no ADR change. EP-032 (Upcoming, Make recurring) follows with its own plan.
 
 **Delivery:** two PRs, one after the other, with a stop after each.
 

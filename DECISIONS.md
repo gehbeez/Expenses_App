@@ -279,6 +279,16 @@ Choices made within that approval; the owner reviews them with the PR.
 - The benchmark seed lives in `packages/data-access/src/testing`, as `packages/test-fixtures` does not exist.
 - The Android benchmark route is removed from normal bundles at build time, not only hidden at run time.
 
+## EP-037 scoped loading (product owner, 2026-11-07)
+PR #36 (PR A) merged. The plan for scoped loading is approved.
+- ADR-037 (daily wallet totals) is approved as a decision. It stays Proposed until the owner accepts its text.
+- The blueprint's targets apply to Android at 50,000 entries, on target hardware. Web and 10,000-entry figures are reported as extra evidence and do not block EP-037.
+- Two PRs in turn, with a stop after each: PR B (daily totals and screen reads), then PR C (scoped saves).
+
+Choices made within that approval; the owner reviews them with the PR.
+- The migration only creates an empty table. The first read fills it, in one transaction, instead of the migration doing so as planned. A crash cannot leave partial totals, both adapters share one path, and a read also rebuilds totals that have fallen behind the ledger.
+- The benchmark seed now puts about 90% of ordinary records in one wallet, the hard case. S07 and wallet lookups are not comparable with PR A.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

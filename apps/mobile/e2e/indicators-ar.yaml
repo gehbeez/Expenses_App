@@ -1,0 +1,25 @@
+# Batch 3 (EP-051, ar): S02 Balances and Savings on an Arabic profile.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1000'
+- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '85' } }
+- tapOn: 'More'
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- tapOn: 'الرئيسية'
+- scrollUntilVisible:
+    element:
+      text: 'النقد المتاح'
+- assertVisible: 'الأرصدة'
+- assertVisible: 'إجمالي أرصدة المحافظ'
+- scrollUntilVisible:
+    element:
+      text: 'الادخار التشغيلي'
+- assertVisible: 'لا دخل في هذه الفترة'
+- takeScreenshot: docs/batch-3/android-ar-indicators
+- setAirplaneMode: disabled

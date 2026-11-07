@@ -1,0 +1,57 @@
+# Batch 3 (EP-051, D1) in airplane mode: a restricted bank wallet stays in total holdings and
+# leaves available cash; S02 shows Balances and Savings below today's content.
+# Cash 1,000 - 85 = 915; Deposit 500 restricted; operating savings -85, no income.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1000'
+- tapOn: 'Wallets'
+- tapOn: 'Add wallet'
+- tapOn:
+    id: 'wallet-name'
+- inputText: 'Deposit'
+- pressKey: Enter
+- tapOn:
+    id: 'type-bank'
+- scrollUntilVisible:
+    element:
+      id: 'wallet-opening'
+- tapOn:
+    id: 'wallet-opening'
+- inputText: '500'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Create wallet'
+- tapOn: 'Create wallet'
+- tapOn: 'Edit details'
+- scrollUntilVisible:
+    element:
+      text: 'Restricted funds'
+- tapOn: 'Restricted funds'
+- scrollUntilVisible:
+    element:
+      text: 'Save'
+- tapOn: 'Save'
+- assertNotVisible: 'Restricted funds'
+- back
+- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '85' } }
+- tapOn: 'Home'
+- scrollUntilVisible:
+    element:
+      text: 'Available cash'
+- assertVisible: '.*SAR.915\.00.*'
+- scrollUntilVisible:
+    element:
+      text: 'Restricted'
+- assertVisible: '.*SAR.1,415\.00.*'
+- assertVisible: '.*SAR.500\.00.*'
+- scrollUntilVisible:
+    element:
+      text: 'Operating savings'
+- assertVisible: '.*-SAR.85\.00.*'
+- assertVisible: 'No income in this period'
+- takeScreenshot: docs/batch-3/android-indicators
+- setAirplaneMode: disabled

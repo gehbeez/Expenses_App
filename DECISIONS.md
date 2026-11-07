@@ -354,6 +354,15 @@ The plan in docs/architecture/batch-3-plan.md is approved with D1 to D5 as recom
 - D4: an S10 average outside the safe integer range shows "Too large to show"; totals are unchanged.
 - D5: S19 gains a currency choice.
 
+## Batch 3 implementation notes (2026-11-07)
+Choices made within that approval; the owner reviews them with the PR.
+- The incomplete-report count covers transactions and refunds from a newer app version, and transactions of a kind this app does not know. Ledger entries of an unknown source are not counted yet: balances already include them (ADR-018), and they can only arrive through sync, so the count for them comes with EP-021's holding table.
+- The Budgets this month widget reads the current month on its own, so it shows the same figure as S08 whatever period S02 shows. When S02 already shows the current month, the data is read once.
+- S02 keeps its "No income or expenses" text and "See transactions" link between the existing widgets and the new ones, so today's content is unchanged (D2).
+- Net cash flow on S02 is the closing minus the opening balance for the period, so a wallet opened in the period counts its opening balance; the hint says it includes transfers and adjustments. Operating savings leaves them out (ADR-024).
+- S19 shows the currency choice only when the profile has wallets in more than one currency, or a currency is already chosen. Drill-downs from S02, S08 and S10 carry their currency, so the list matches the figure.
+- An `other` wallet left unclassified never counts as available cash; a restricted wallet stays in total wallet holdings and shows on its own Restricted line, only when one exists.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

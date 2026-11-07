@@ -329,6 +329,13 @@ Choices made within that approval; the owner reviews them with the PR.
 - "Make recurring" on S04 hands the unsaved form to the editor in memory only; after a reload the editor starts empty. The rule's time is 09:00 by default, not the entry's time.
 - An edit cannot change the rule's type.
 
+## Batch 2 plan: EP-070 to EP-072 (product owner, 2026-11-07)
+The plan in docs/architecture/batch-2-plan.md is approved with D1 to D4 as recommended, in one PR.
+- D1: category colours keep their stored values; every swatch gets a 1 px outline in the text colour, which the contrast test checks.
+- D2: Android confirmations keep `Alert.alert`.
+- D3: the 720 px content column stays for R1; a wider layout comes with EP-050 or EP-074.
+- D4: no success feedback in this batch.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

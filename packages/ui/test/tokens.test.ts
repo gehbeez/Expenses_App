@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CATEGORY_COLORS,
+  CATEGORY_SWATCH_OUTLINE,
   COLORS,
   type ColorTokens,
   CONTRAST_PAIRS,
@@ -39,6 +41,31 @@ describe('colour tokens (ADR-012: WCAG 2.2 AA in both themes)', () => {
     for (const scheme of ['light', 'dark'] as const) {
       expect(COLORS[scheme].income).not.toBe(COLORS[scheme].expense);
     }
+  });
+
+  it('outlines category swatches at 3:1 in both themes, keeping the stored colours (D1)', () => {
+    for (const scheme of ['light', 'dark'] as const) {
+      const outline = COLORS[scheme][CATEGORY_SWATCH_OUTLINE];
+      for (const bg of ['background', 'surface', 'surfaceAlt'] as const) {
+        expect(
+          contrastRatio(outline, COLORS[scheme][bg]),
+          `${scheme} ${bg}`,
+        ).toBeGreaterThanOrEqual(3);
+      }
+    }
+    // The values are stored on categories; changing one would change users' data.
+    expect(CATEGORY_COLORS.map((c) => c.value)).toEqual([
+      '#C62828',
+      '#E65100',
+      '#F9A825',
+      '#2E7D32',
+      '#00796B',
+      '#1565C0',
+      '#6A1B9A',
+      '#AD1457',
+      '#5D4037',
+      '#546E7A',
+    ]);
   });
 
   it('uses a touch target of at least 48', () => {

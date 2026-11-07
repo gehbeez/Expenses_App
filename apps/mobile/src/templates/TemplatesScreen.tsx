@@ -22,6 +22,7 @@ import { ruleEditorRoute } from '../recurring/parts.ts';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { editorRoute } from '../transactions/parts.ts';
+import { AlertText } from '../components/AlertText.tsx';
 
 /** S12 template list (EP-015); "Use" opens S04 filled in, nothing posts until Save. */
 export function TemplatesScreen() {
@@ -169,11 +170,7 @@ function TemplateRow({ summary }: { summary: TemplateSummary }) {
           }
         />
       </View>
-      {problem && (
-        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
-          {problem}
-        </Text>
-      )}
+      {problem && <AlertText style={{ color: colors.expense }}>{problem}</AlertText>}
     </View>
   );
 }

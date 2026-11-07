@@ -69,22 +69,22 @@ Further findings while building EP-069:
 
 | ID | Gap | Today | Priority | Backlog |
 |---|---|---|---|---|
-| G1 | **No web component layer** | 895 lines of CSS classes used directly: `.field` 60 times, `.input` 51, `.button-secondary` 52. Mobile has 14 shared components | P1 | EP-070 |
+| G1 | **No web component layer** | 895 lines of CSS classes used directly: `.field` 60 times, `.input` 51, `.button-secondary` 52. Mobile has 14 shared components | P1. **Partial:** web `Button`, `LinkButton`, `Field`, `Card`, `SegmentedControl` (EP-070, Batch 2); other screens move when touched | EP-070 |
 | G2 | **Financial components are not named or shared** | Wallet cards, transaction rows and bars are written per screen and per platform; `HomeScreen` is 361 and 386 lines | P1 | EP-070, EP-050 |
-| G3 | **One breakpoint and no tablet layout** | Only 1024 px; content stops at a fixed width, leaving unused space on desktop; mobile has no tablet layout | P1 for usable widths, R2 for the rest | EP-072, EP-074 |
-| G4 | **Generic error states with no retry** | "Something went wrong. Please try again." with no action | P1 | EP-071 |
+| G3 | **One breakpoint and no tablet layout** | Only 1024 px; content stops at a fixed width, leaving unused space on desktop; mobile has no tablet layout | P1 for usable widths, R2 for the rest. **Partial:** guarded from 320 to 1920 px (EP-072, D3); tablet layouts R2 | EP-072, EP-074 |
+| G4 | **Generic error states with no retry** | "Something went wrong. Please try again." with no action | **Done** (Batch 2): `ScreenError` with Retry on 16 web and 16 Android screens; translated error and not-found pages | EP-071 |
 | G5 | **No success feedback** | Saving navigates away with no confirmation | P2, optional | EP-071 |
 | G6 | **No offline or sync indicators** | None exist; the app is local-first, so this matters from EP-021 | P1 | EP-071, EP-021, EP-022 |
 | G7 | **Conflict and recovery states** | Only a version-conflict message with reload | P1 | EP-022, EP-071 |
 | G8 | **No manual theme choice** | Follows the device, as ADR-012 allows | P2 | EP-024 |
 | G9 | **No icon system (R2)** | Navigation is text only, with one "+" glyph. Categories use 16 emoji, which look different per platform; built-in categories store an icon name that is never shown | P2 | EP-073 |
-| G10 | **Tokens incomplete** | No link, info, disabled, overlay, border-width, breakpoint or elevation tokens. The 10 category colours are outside the contrast tests | P1 | EP-070 |
+| G10 | **Tokens incomplete** | No link, info, disabled, overlay, border-width, breakpoint or elevation tokens. The 10 category colours are outside the contrast tests | P1. **Partial:** `link` and `disabled` added; swatches outlined and tested (D1); the rest R2 | EP-070 |
 | G11 | **Loading is text only** | "Loading…" everywhere, which is consistent and accessible. Skeletons only if EP-037 shows waits | P3 | EP-074 |
 | G12 | **Automated layout checks** | Added by EP-069 in `layout.spec.ts`; local only, as CI does not run E2E | Done | EP-069 |
 | G13 | **Accessibility evidence is partial** | Web axe only. No mobile scanner, TalkBack, VoiceOver, 200% zoom or complete keyboard pass | P0 | EP-025 |
-| G14 | **Focus management** | Handled in onboarding and the filter sheet only; not checked on route changes or inline panels | P1 | EP-071, EP-025 |
+| G14 | **Focus management** | Handled in onboarding and the filter sheet only; not checked on route changes or inline panels | P1. **Partial:** focus moves to the first invalid field on web; `ConfirmDialog` manages focus; route changes stay for EP-025 | EP-071, EP-025 |
 | G15 | **Temporary language switch on More** | Known, until S16 | P1 | EP-024 |
-| G16 | **Forms report one problem at a time** | A single `problem` value per form, and focus does not move to it | P2 | EP-071 |
+| G16 | **Forms report one problem at a time** | A single `problem` value per form, and focus does not move to it | P2. **Partial:** focus now moves to it (web) and it is announced (Android); several errors at once stay in EP-074 | EP-071 |
 
 ## What works and should be preserved
 

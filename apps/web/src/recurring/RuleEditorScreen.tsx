@@ -18,6 +18,9 @@ import { useServices } from '../app-state/AppProvider.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { AmountField } from '../wallets/parts.tsx';
 import { editorRequestOf, recMessage, recProblemOf, ruleHref, type RecProblem } from './parts.ts';
+import { ScreenError } from '../components/ScreenError.tsx';
+import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
+import { SegmentedControl } from '../components/SegmentedControl.tsx';
 
 const TYPES: readonly EntryType[] = ['expense', 'income', 'transfer'];
 const FREQUENCIES: readonly RecurringFrequency[] = ['daily', 'weekly', 'monthly', 'yearly'];
@@ -44,9 +47,10 @@ export function RuleEditorScreen() {
     return (
       <section className="screen" data-screen-id="S20">
         <h1 className="screen-title">{t('screen.S20')}</h1>
-        <p className="field-error" role="alert">
-          {t(recMessage(recProblemOf(editor.error)))}
-        </p>
+        <ScreenError
+          message={t(recMessage(recProblemOf(editor.error)))}
+          onRetry={() => void editor.refetch()}
+        />
       </section>
     );
   }
@@ -60,6 +64,7 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
   const [form, setForm] = useState<RecurringForm>(editor.form);
   const [problem, setProblem] = useState<RecProblem | null>(null);
   const [busy, setBusy] = useState(false);
+  useFocusFirstInvalid(problem, busy);
   const set = (changes: Partial<RecurringForm>) => setForm((f) => ({ ...f, ...changes }));
   const isTransfer = form.type === 'transfer';
   const categories = form.type === 'transfer' ? [] : editor.categories[form.type];
@@ -126,24 +131,19 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
         </div>
         <fieldset className="field">
           <legend className="label">{t('tx.type')}</legend>
-          <div className="segmented" role="radiogroup" aria-label={t('tx.type')}>
-            {TYPES.map((type) => (
-              <button
-                key={type}
-                type="button"
-                role="radio"
-                aria-checked={form.type === type}
-                className="segment"
-                // An edit keeps the type, as the entries it records do.
-                disabled={editor.rule !== null && type !== form.type}
-                onClick={() =>
-                  set({ type, categoryId: '', priority: type === 'expense' ? form.priority : null })
-                }
-              >
-                {t(`tx.type.${type}`)}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label={t('tx.type')}
+            value={form.type}
+            options={TYPES.map((type) => ({
+              value: type,
+              label: t(`tx.type.${type}`),
+              // An edit keeps the type, as the entries it records do.
+              disabled: editor.rule !== null && type !== form.type,
+            }))}
+            onChange={(type) =>
+              set({ type, categoryId: '', priority: type === 'expense' ? form.priority : null })
+            }
+          />
         </fieldset>
         <AmountField
           id="rule-amount"
@@ -281,24 +281,13 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
 
         <fieldset className="field">
           <legend className="label">{t('rec.frequency')}</legend>
-          <div
-            className="segmented segmented-wrap"
-            role="radiogroup"
-            aria-label={t('rec.frequency')}
-          >
-            {FREQUENCIES.map((f) => (
-              <button
-                key={f}
-                type="button"
-                role="radio"
-                aria-checked={form.frequency === f}
-                className="segment"
-                onClick={() => set(scheduleFieldsFor(f, form.startDate))}
-              >
-                {t(`rec.freq.${f}`)}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            wrap
+            label={t('rec.frequency')}
+            value={form.frequency}
+            options={FREQUENCIES.map((f) => ({ value: f, label: t(`rec.freq.${f}`) }))}
+            onChange={(f) => set(scheduleFieldsFor(f, form.startDate))}
+          />
         </fieldset>
         <div className="field">
           <label className="label" htmlFor="rule-interval">
@@ -475,21 +464,16 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
         )}
         <fieldset className="field">
           <legend className="label">{t('rec.mode')}</legend>
-          <div className="segmented" role="radiogroup" aria-label={t('rec.mode')}>
-            {(['confirm', 'automatic'] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="radio"
-                aria-checked={form.postingMode === m}
-                className="segment"
-                disabled={m === 'automatic' && Boolean(crossCurrency)}
-                onClick={() => set({ postingMode: m })}
-              >
-                {t(`rec.mode.${m}`)}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label={t('rec.mode')}
+            value={form.postingMode}
+            options={(['confirm', 'automatic'] as const).map((m) => ({
+              value: m,
+              label: t(`rec.mode.${m}`),
+              disabled: m === 'automatic' && Boolean(crossCurrency),
+            }))}
+            onChange={(m) => set({ postingMode: m })}
+          />
           <p className="hint">{t('rec.mode.hint')}</p>
           {error('automaticCrossCurrency')}
         </fieldset>

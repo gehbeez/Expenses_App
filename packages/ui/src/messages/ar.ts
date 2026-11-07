@@ -43,6 +43,12 @@ export const ar: Record<MessageKey, string> = {
   'language.temporary': 'سينتقل اختيار اللغة إلى الإعدادات قريبًا.',
   'common.continue': 'متابعة',
   'common.back': 'رجوع',
+  'common.retry': 'حاول مرة أخرى',
+  'error.page.title': 'حدث خطأ',
+  'error.page.body': 'تعذّر فتح هذه الشاشة. لم تتغير بياناتك.',
+  'error.page.home': 'الذهاب إلى الرئيسية',
+  'notFound.title': 'الصفحة غير موجودة',
+  'notFound.body': 'هذه الصفحة غير موجودة في التطبيق.',
   'error.generic': 'حدث خطأ. حاول مرة أخرى.',
   'error.upgradeRequired':
     'حُفظ هذا بإصدار أحدث من التطبيق، لذا لا يمكن تغييره هنا. حدّث التطبيق لتغييره.',

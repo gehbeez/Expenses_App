@@ -19,6 +19,7 @@ import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { historyHref } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { ScreenError } from '../components/ScreenError.tsx';
 
 export const budgetEditorHref = (id?: string) => (id ? `/budget/edit/?id=${id}` : '/budget/edit/');
 
@@ -90,9 +91,7 @@ export function BudgetScreen() {
       {view.isPending ? (
         <p role="status">{t('common.loading')}</p>
       ) : view.isError ? (
-        <p className="field-error" role="alert">
-          {t('error.generic')}
-        </p>
+        <ScreenError message={t('error.generic')} onRetry={() => void view.refetch()} />
       ) : view.data.cards.length === 0 ? (
         <div className="card" data-testid="budgets-empty">
           <p className="empty">{t('bud.empty')}</p>

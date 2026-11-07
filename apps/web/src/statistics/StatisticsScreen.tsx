@@ -21,6 +21,7 @@ import { AmountText } from '../components/AmountText.tsx';
 import { historyHref } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { RefundLines } from '../refunds/RefundLines.tsx';
+import { ScreenError } from '../components/ScreenError.tsx';
 
 const RANGES = ['thisMonth', 'last3Months', 'thisYear', 'custom'] as const;
 const UNITS: readonly TrendUnit[] = ['day', 'week', 'month'];
@@ -307,9 +308,7 @@ export function StatisticsScreen() {
       {view.isPending ? (
         <p role="status">{t('common.loading')}</p>
       ) : view.isError ? (
-        <p className="field-error" role="alert">
-          {t('error.generic')}
-        </p>
+        <ScreenError message={t('error.generic')} onRetry={() => void view.refetch()} />
       ) : s === null ? (
         <p className="empty card">{t('stats.noWallets')}</p>
       ) : (

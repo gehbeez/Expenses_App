@@ -30,6 +30,8 @@ import { AmountText } from '../components/AmountText.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { detailHref, editorHref, refundEditHref, refundMessageOf } from '../transactions/parts.ts';
 import { AmountField } from '../wallets/parts.tsx';
+import { ScreenError } from '../components/ScreenError.tsx';
+import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
 
 const OTHER_TYPES: readonly EntryType[] = ['expense', 'income', 'transfer'];
 const FIELD_ISSUES: ReadonlySet<RefundIssue> = new Set([
@@ -58,9 +60,10 @@ export function RefundEditorScreen({ request }: { request: RefundEditorRequest }
     return (
       <section className="screen" data-screen-id="S04">
         <h1 className="screen-title">{t('screen.S04')}</h1>
-        <p className="field-error" role="alert">
-          {t(refundMessageOf(refundIssueOf(editor.error)))}
-        </p>
+        <ScreenError
+          message={t(refundMessageOf(refundIssueOf(editor.error)))}
+          onRetry={() => void editor.refetch()}
+        />
       </section>
     );
   }
@@ -74,6 +77,7 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
   const [form, setForm] = useState<RefundForm>(editor.form);
   const [issue, setIssue] = useState<RefundIssue | null>(null);
   const [busy, setBusy] = useState(false);
+  useFocusFirstInvalid(issue, busy);
   // One key per form: a repeated save posts once.
   const [key] = useState(() => deps.ids.newId());
   const [categoryQuery, setCategoryQuery] = useState('');
@@ -427,9 +431,10 @@ export function RefundDetailScreen({ id }: { id: string }) {
     return (
       <section className="screen" data-screen-id="S05">
         <h1 className="screen-title">{t('screen.S05')}</h1>
-        <p className="field-error" role="alert">
-          {t(refundMessageOf(refundIssueOf(detail.error)))}
-        </p>
+        <ScreenError
+          message={t(refundMessageOf(refundIssueOf(detail.error)))}
+          onRetry={() => void detail.refetch()}
+        />
       </section>
     );
   }

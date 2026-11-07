@@ -10,7 +10,7 @@
 |---|---|
 | Catalog version | 1.3 |
 | Last updated | 2026-11-06 |
-| Source Git commit | `abc45ae` on `main` |
+| Source Git commit | `0c02247` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
 | Implemented | 47 |
@@ -69,7 +69,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-07:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. `main` also includes PR #41 (Batch 1): S20 on web and Android, the Upcoming view and "Make recurring"; EP-018 and EP-032 Done.
+**Where the code is, as of 2026-11-07:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. `main` also includes PR #41 (Batch 1): S20 on web and Android, the Upcoming view and "Make recurring"; EP-018 and EP-032 Done. Batch 2 (EP-070 to EP-072, R1 parts) is in open PR #42, branch `batch-2-ui`, not on `main`.
 
 ## How to Read This Catalog
 
@@ -391,8 +391,8 @@ Releases follow the repository's approved releases. The status bars count the fe
 
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
 - **Done recently:** performance baseline (EP-037), recurring transactions and Upcoming (EP-018, EP-032)
-- **In review:** small S04 and wallet fixes (EP-075 to EP-078), in one PR
-- **Next:** refunds (EP-063), credit wallet display (EP-064), performance baseline (EP-037)
+- **In review:** design system, UX states and responsive, R1 parts (EP-070 to EP-072, Batch 2), PR #42
+- **Next:** dashboard foundation (EP-049 to EP-052, Batch 3)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051; EP-053 if confirmed
 - **Design system, R1 parts only:** EP-070, EP-071, EP-072
@@ -480,7 +480,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| None | | |
+| #42 | Batch 2: EP-070 to EP-072, design system, UX states and responsive (R1 parts) | Open |
 
 ### Critical defects
 
@@ -4044,7 +4044,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-013, ADR-024. Backlog: EP-004, EP-069, EP-072. Other: `apps/web/test/shell.spec.ts`
 - **Acceptance Criteria:** No horizontal page scroll at phone width, in either direction.
-- **Open Questions:** One breakpoint and no tablet layout (F-19.05). Sideways scroll was fixed by EP-069.
+- **Open Questions:** One breakpoint and no tablet layout (F-19.05). Sideways scroll was fixed by EP-069. Batch 2 (open PR #42) extends the layout guards to 600, 768, 1440 and 1920 px (EP-072); not on `main` yet.
 
 #### F-17.12 Reset data
 
@@ -4154,7 +4154,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-012, ADR-035. Backlog: EP-004, EP-070. Other: `packages/ui/src/tokens.ts`; `packages/ui/test/tokens.test.ts`; `apps/web/src/theme.ts`; `docs/design/DESIGN-SYSTEM.md`
 - **Acceptance Criteria:** Every proposed token has light and dark values, and text pairs pass the contrast test. The category palette joins that test.
-- **Open Questions:** None
+- **Open Questions:** None Batch 2 (open PR #42) adds the `link` and `disabled` tokens and outlined category swatches (EP-070); not on `main` yet.
 
 #### F-19.02 Themes
 
@@ -4196,7 +4196,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-035. Backlog: EP-070, EP-074. Other: `apps/mobile/src/components/Button.tsx`; `apps/web/app/globals.css`; `docs/design/DESIGN-SYSTEM.md`
 - **Acceptance Criteria:** Each component has a written contract and an implementation on both platforms, and existing screen tests pass unchanged.
-- **Open Questions:** None
+- **Open Questions:** None Batch 2 (open PR #42) adds web `Button`, `LinkButton`, `Field`, `Card`, `SegmentedControl` and `ConfirmDialog` (EP-070, EP-071); not on `main` yet.
 
 #### F-19.04 Financial components
 
@@ -4238,7 +4238,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-035, ADR-024. Backlog: EP-072, EP-074, EP-075. Other: S02, S04; `apps/web/app/globals.css`
 - **Acceptance Criteria:** No sideways page scroll at 400, 800 and 1280 px in either language, by an automated check.
-- **Open Questions:** None. Mobile tablet layouts are R2 (EP-074). On Android, the keyboard hides S04's note field and Save on `main`; the fix (EP-075) is in an open PR.
+- **Open Questions:** None. Mobile tablet layouts are R2 (EP-074). On Android, the keyboard hides S04's note field and Save on `main`; the fix (EP-075) is in an open PR. Batch 2 (open PR #42) guards 320 to 1920 px, including 600, 768, 1440 and 1920 (EP-072); tablet layouts stay in EP-074. Not on `main` yet.
 
 #### F-19.06 Accessibility target
 
@@ -4301,7 +4301,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-035, ADR-007. Backlog: EP-071, EP-021, EP-022, EP-074. Other: `docs/design/UI-UX-GUIDELINES.md`
 - **Acceptance Criteria:** Every screen specifies each state that applies, and each state is tested.
-- **Open Questions:** None
+- **Open Questions:** None Batch 2 (open PR #42) adds Retry on screen errors, `ConfirmDialog`, focus on errors and translated error and not-found pages (EP-071); offline, sync and conflict states stay in EP-021 and EP-022. Not on `main` yet.
 
 #### F-19.09 Web UI defect fixes and layout guards
 
@@ -4796,6 +4796,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.3 | 2026-11-07 | PR #42, open | Status update, with no requirement change: Batch 2 (EP-070 to EP-072, R1 parts) In review; F-17.11, F-19.01, F-19.03, F-19.05 and F-19.08 stay Partial |
 | 1.3 | 2026-11-07 | PR #41 | Status update, with no requirement change: F-04.01 to F-04.09 Implemented, EP-018 and EP-032 Done (Batch 1). F-04.10 stays Partial until sync |
 | 1.3 | 2026-11-07 | PR #39, open | Status update, with no requirement change: F-04.01 to F-04.06 and F-04.10 Partial. EP-018 PR A builds rules, versions, occurrences, deterministic ids and catch-up, with no screens; D1 to D9 recorded |
 | 1.3 | 2026-11-07 | PR #38 | Status update, with no requirement change: F-16.06 Implemented, EP-037 Done; every target met at 50,000 entries on the emulator and in browsers |
@@ -4824,7 +4825,7 @@ Generated from the repository each time the catalog is built.
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 14 | recurring.ts, refund.ts |
-| Test files | 124 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/scopedCommit.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/wallets.test.ts, packages/ui/test/recurring.test.ts |
+| Test files | 126 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/scopedCommit.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/wallets.test.ts, packages/ui/test/recurring.test.ts |
 
 ### Backlog items to features
 
@@ -5076,6 +5077,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/test/statistics.test.tsx` | F-15.02 |
 | `apps/mobile/test/templates.test.tsx` | F-03.04 |
 | `apps/mobile/test/transactions.test.tsx` | F-01.07 |
+| `apps/mobile/test/uxStates.test.tsx` | **None** |
 | `apps/mobile/test/wallets.test.tsx` | F-01.01 |
 | `apps/web/test/budgets.spec.ts` | F-02.05 |
 | `apps/web/test/categories.spec.ts` | F-02.01, F-02.03, F-17.10 |
@@ -5089,6 +5091,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/statistics.spec.ts` | F-15.02 |
 | `apps/web/test/templates.spec.ts` | F-03.02, F-03.03, F-17.10 |
 | `apps/web/test/transactions.spec.ts` | F-01.10, F-01.13 |
+| `apps/web/test/ux-states.spec.ts` | **None** |
 | `apps/web/test/wallets.spec.ts` | F-01.01 |
 | `packages/application/test/archivedWallets.test.ts` | F-01.14 |
 | `packages/application/test/benchmark.test.ts` | **None** |

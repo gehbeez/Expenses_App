@@ -37,8 +37,10 @@ Source: [tokens.ts](../../packages/ui/src/tokens.ts). Text pairs are checked by 
 | `expense` | #B3261E | #FF8F86 | Expense, with a label, and errors |
 | `warning` | #875200 | #F2BA4E | Warnings |
 | `focus` | #1D4ED8 | #8DB6FF | Focus ring |
+| `link` | #1A56C4 | #8DB6FF | Links (EP-070), at least 4.5:1 |
+| `disabled` | #757E8A | #7D8794 | Disabled text and borders (EP-070), at least 3:1 |
 
-**Proposed additions:** in R1, `link` and `disabled`, and the category palette added to the contrast tests. In R2, `info`, `danger` (so errors stop borrowing `expense`) and `overlay`.
+`link` and `disabled` were added by EP-070 and are in the contrast tests. Disabled controls use the `disabled` token instead of opacity. **Category colours** keep their stored values (EP-070, D1): some are under 3:1 on a surface, so every swatch has a 1 px outline in the `text` colour (`CATEGORY_SWATCH_OUTLINE`), which the contrast test checks, and the colour's name is always in the label. **Proposed for R2:** `info`, `danger` (so errors stop borrowing `expense`) and `overlay`.
 
 ### Typography: Exists
 
@@ -79,19 +81,20 @@ Navigation is text with one "+" glyph. Categories use 16 emoji with spoken names
 
 | Component | Web today | Mobile today | Target |
 |---|---|---|---|
-| Button | CSS classes | `Button` | **Partial.** Primary, secondary, danger, link; web component |
-| Text input | CSS class | `Field` | **Partial.** `Field` on both, with label, hint and error |
+| Button | `Button`, `LinkButton` (EP-070) | `Button` | **Partial.** Primary and secondary on both; danger later |
+| Text input | `Field` (EP-070) | `Field` | **Partial.** `Field` on both; web screens move to it when next touched |
 | Dropdown or picker | Native `<select>` | `ChoiceList`, `CurrencyPicker` | **Partial.** `Select`: native on web, sheet on mobile |
 | Checkbox and list | Native, `.check`, with a full-height row | `CheckList` | **Exists.** Keep |
-| Segmented control | `.segment` | Styles per screen | **Partial.** `SegmentedControl` on both |
+| Segmented control | `SegmentedControl` (EP-070) | Styles per screen | **Partial.** Web component; mobile in EP-074 |
 | Date and time | Native input | `DateField`, `DateTimeField` | **Exists.** Native on both |
-| Card | CSS class | `Card` | **Partial.** `Card` on both |
-| Dialog | Three patterns | `Alert.alert` | **Proposed.** One confirm pattern per platform |
+| Card | `Card` (EP-070) | `Card` | **Exists** on both |
+| Dialog | `ConfirmDialog` on `<dialog>` (EP-071); inline confirm cards on S05 and S07 | `Alert.alert` (D2) | **Partial.** No `window.confirm` remains |
 | Bottom sheet | Inline section | Inline section | **Proposed** |
 | Tabs | None | None | **Proposed,** only when a screen needs them |
 | Table | None | None | **Proposed.** Web table, with a mobile list form, for dashboards |
 | Navigation | `AppShell` | `BottomBar`, tabs | **Exists** |
 | Notification or banner | None | None | **Proposed.** `Banner` for warnings, offline and conflict; a short confirmation for success |
+| Screen error | `ScreenError` (EP-071) | `ScreenError` (EP-071) | **Exists.** Message and Retry |
 | Screen frame | `.screen` | `Screen` | **Partial.** Shared header layout |
 
 ## Financial components
@@ -117,17 +120,39 @@ The system must support all planned modules. Each new module reuses these compon
 | Class | Width | Today | Target |
 |---|---|---|---|
 | Compact (phone) | Below 600 | **Exists** | One column, bottom bar |
-| Medium (tablet) | 600 to 1023 | **Partial:** phone layout stretched | Bottom bar or rail, two-column cards |
-| Wide (desktop) | 1024 and up | **Partial:** sidebar with a fixed narrow column | Sidebar, grid for dashboards, tables |
+| Medium (tablet) | 600 to 1023 | **Partial:** phone layout, guarded at 600, 768 and 800 px (EP-072) | Bottom bar or rail, two-column cards (EP-074) |
+| Wide (desktop) | 1024 and up | **Partial:** sidebar and a 720 px column (EP-072, D3), guarded up to 1920 px | Sidebar, grid for dashboards, tables (EP-050, EP-074) |
 
-No page may scroll sideways. Only tables may scroll inside their own container. Values are proposed for EP-072.
+No page may scroll sideways. Only tables may scroll inside their own container. `layout.spec.ts` checks 320, 375, 400, 600, 768, 800, 1024, 1280, 1440 and 1920 px in both languages: no sideways scroll, no amount outside its card, and every control at least 24 by 24 px (a checkbox counts with its label).
 
 ## Where it lives
 
 | Layer | Holds | Status |
 |---|---|---|
 | `packages/ui` | Tokens, formatter, messages, navigation model, component contracts | **Partial;** no React or React Native here (lint rule) |
-| `apps/web/src/components` | Web components | **Proposed** |
+| `apps/web/src/components` | Web components | **Partial** (EP-070, EP-071) |
 | `apps/mobile/src/components` | Mobile components | **Exists,** to extend |
 
 Sharing code between web and mobile through React Native Web or a framework was not chosen; see ADR-035.
+
+## Component contracts (EP-070, EP-071)
+
+Each contract holds on web and, where the component exists there, on Android. Screens move to these components when they are next changed (ADR-035: no big-bang rewrite).
+
+**AmountText.** The only way to show money. The number runs left to right in its own isolate, inside a box that takes the interface direction. Its container must let it wrap or stack: never a fixed width, never `white-space: nowrap` on the card, never `overflow: hidden` on an amount. The EP-069 guards check that no amount leaves its `.card`, `.wallet-card`, `.fact` or `.tile`.
+
+**Button, LinkButton (web).** `kind` is `primary` or `secondary`; at least 48 px high. `busy` disables the button and sets `aria-busy`, so a second press cannot repeat a command. Disabled uses the `disabled` token. `LinkButton` navigates and never runs a command. RTL: logical padding only.
+
+**Field (web).** A visible `<label>`, an optional hint and error, and a control given `id`, `aria-describedby` (hint and error) and `aria-invalid` while an error shows. The error has `role="alert"`.
+
+**SegmentedControl (web).** A `radiogroup` of two to five short choices, each a `radio` with `aria-checked`. The selected choice shows a check mark and weight as well as colour (EP-069, D2). Every choice stays in the tab order; arrow keys also move and select, mirrored in Arabic. A disabled choice is dashed, in the `disabled` token. Tabs between views use `tablist` instead.
+
+**Card.** A surface with an optional `h2` title; it holds no actions of its own.
+
+**ScreenError.** Shown when a screen's data cannot load: the message (announced; `role="alert"` on web, `announceForAccessibility` on Android) and a Retry button that reloads only that screen's data and writes nothing.
+
+**ConfirmDialog (web).** Replaces `window.confirm`. A native modal `<dialog>` with `role="alertdialog"`, named by its message; it is open while rendered. The page behind is inert, so focus cannot reach it; Tab may leave only for the browser's own controls. Focus starts on Cancel, Escape and Cancel cancel, and focus returns to the opening control, or to its menu button when the menu has closed. On Android, `Alert.alert` stays (D2).
+
+**Focus on errors.** After a failed save, web forms move focus to the first field with `aria-invalid="true"`; a problem with no field leaves focus where it is and is announced. On Android, field and form errors (`Field`, `AlertText`, `ErrorText`) are announced to TalkBack when they appear.
+
+**Error pages (web).** `app/error.tsx` (a screen that failed to render, with Retry and Home), `app/global-error.tsx` (the root layout failed; reads the saved language itself) and `app/not-found.tsx`, all in English and Arabic.

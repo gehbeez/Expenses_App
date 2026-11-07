@@ -23,6 +23,7 @@ import { historyHref } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { AmountText } from './AmountText.tsx';
 import { RecurringNotice } from '../recurring/CatchUp.tsx';
+import { ScreenError } from './ScreenError.tsx';
 
 /**
  * S02 home dashboard (EP-012). While there is no data it shows the "Getting started"
@@ -52,9 +53,7 @@ export function HomeScreen() {
       {view.isPending ? (
         <p role="status">{t('common.loading')}</p>
       ) : view.isError ? (
-        <p className="field-error" role="alert">
-          {t('error.generic')}
-        </p>
+        <ScreenError message={t('error.generic')} onRetry={() => void view.refetch()} />
       ) : view.data.checklist.visible ? (
         <ChecklistCard checklist={view.data.checklist} />
       ) : view.data.summary === null ? (

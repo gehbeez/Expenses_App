@@ -1,6 +1,7 @@
 import { MIN_TOUCH_TARGET, RADIUS, SPACE, TYPE } from '@expense-planner/ui';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { useTheme } from '../theme/useTheme.ts';
+import { useAnnounce } from './useAnnounce.ts';
 
 const LRM = '\u200E';
 
@@ -24,6 +25,7 @@ export function Field({
   }) {
   const colors = useTheme();
   const { ltr, value, onChangeText, ...rest } = input;
+  useAnnounce(error);
   return (
     <View style={styles.field}>
       <Text style={[styles.label, { color: colors.text }]}>{label}</Text>

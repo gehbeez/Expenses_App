@@ -23,6 +23,8 @@ import { Screen } from '../components/Screen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { editorRequestOf, recMessage, recProblemOf, ruleRoute, type RecProblem } from './parts.ts';
+import { ScreenError } from '../components/ScreenError.tsx';
+import { AlertText } from '../components/AlertText.tsx';
 
 const TYPES: readonly EntryType[] = ['expense', 'income', 'transfer'];
 const FREQUENCIES: readonly RecurringFrequency[] = ['daily', 'weekly', 'monthly', 'yearly'];
@@ -54,7 +56,6 @@ const FIELD_PROBLEMS = new Set<RecProblem>([
 export function RuleEditorScreen({ params }: { params: Record<string, string | undefined> }) {
   const { deps, active } = useServices();
   const { t } = useLanguage();
-  const colors = useTheme();
   // Read once: a draft handed over from S04 is taken from memory only once.
   const [request] = useState(() => editorRequestOf(params));
   const editor = useQuery({
@@ -67,9 +68,10 @@ export function RuleEditorScreen({ params }: { params: Record<string, string | u
   if (editor.isError) {
     return (
       <Screen title={t('screen.S20')} testID="screen-S20-edit">
-        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
-          {t(recMessage(recProblemOf(editor.error)))}
-        </Text>
+        <ScreenError
+          message={t(recMessage(recProblemOf(editor.error)))}
+          onRetry={() => void editor.refetch()}
+        />
       </Screen>
     );
   }
@@ -245,9 +247,7 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
             testID="rec-weekday"
           />
           {err('weekdays') && (
-            <Text accessibilityRole="alert" style={{ color: colors.expense }}>
-              {err('weekdays')}
-            </Text>
+            <AlertText style={{ color: colors.expense }}>{err('weekdays')}</AlertText>
           )}
         </>
       )}
@@ -283,9 +283,7 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
         testID="rec-start"
       />
       {err('startDate') && (
-        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
-          {err('startDate')}
-        </Text>
+        <AlertText style={{ color: colors.expense }}>{err('startDate')}</AlertText>
       )}
       <Field
         label={t('rec.time')}
@@ -313,9 +311,7 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
             testID="rec-end-date"
           />
           {err('endDate') && (
-            <Text accessibilityRole="alert" style={{ color: colors.expense }}>
-              {err('endDate')}
-            </Text>
+            <AlertText style={{ color: colors.expense }}>{err('endDate')}</AlertText>
           )}
         </>
       )}
@@ -352,16 +348,12 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
           />
           <Text style={{ color: colors.textMuted }}>{t('rec.effectiveFrom.hint')}</Text>
           {err('effectiveDate') && (
-            <Text accessibilityRole="alert" style={{ color: colors.expense }}>
-              {err('effectiveDate')}
-            </Text>
+            <AlertText style={{ color: colors.expense }}>{err('effectiveDate')}</AlertText>
           )}
         </>
       )}
       {problem !== null && !FIELD_PROBLEMS.has(problem) && (
-        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
-          {t(recMessage(problem))}
-        </Text>
+        <AlertText style={{ color: colors.expense }}>{t(recMessage(problem))}</AlertText>
       )}
       <View style={styles.actions}>
         <Button kind="secondary" label={t('common.cancel')} onPress={() => router.back()} />

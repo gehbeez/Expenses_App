@@ -29,6 +29,8 @@ import { Card } from '../components/Card.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
+import { ScreenError } from '../components/ScreenError.tsx';
+import { AlertText } from '../components/AlertText.tsx';
 
 /** S08 budget overview (EP-013, ADR-006) on the Budget tab. */
 export function BudgetScreen() {
@@ -87,17 +89,11 @@ export function BudgetScreen() {
         />
       </View>
       <Text style={[styles.caption, muted]}>{t('bud.monthly')}</Text>
-      {problem && (
-        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
-          {problem}
-        </Text>
-      )}
+      {problem && <AlertText style={{ color: colors.expense }}>{problem}</AlertText>}
       {view.isPending ? (
         <Text style={muted}>{t('common.loading')}</Text>
       ) : view.isError ? (
-        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
-          {t('error.generic')}
-        </Text>
+        <ScreenError message={t('error.generic')} onRetry={() => void view.refetch()} />
       ) : view.data.cards.length === 0 ? (
         <View testID="budgets-empty">
           <Card>

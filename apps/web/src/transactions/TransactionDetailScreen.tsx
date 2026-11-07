@@ -25,6 +25,7 @@ import {
   txProblemOf,
   type TxProblem,
 } from './parts.ts';
+import { ScreenError } from '../components/ScreenError.tsx';
 
 /** S05 transaction detail (EP-010). */
 export function TransactionDetailScreen() {
@@ -48,9 +49,10 @@ function EntryDetailScreen() {
     return (
       <section className="screen" data-screen-id="S05">
         <h1 className="screen-title">{t('screen.S05')}</h1>
-        <p className="field-error" role="alert">
-          {t(TX_MESSAGES[txProblemOf(detail.error)])}
-        </p>
+        <ScreenError
+          message={t(TX_MESSAGES[txProblemOf(detail.error)])}
+          onRetry={() => void detail.refetch()}
+        />
       </section>
     );
   }

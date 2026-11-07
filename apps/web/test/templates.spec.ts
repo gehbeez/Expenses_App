@@ -94,11 +94,11 @@ test('S13 creates, edits, duplicates, searches, filters by type and deletes', as
   await expect(rent).toContainText('3,200.00');
   await rent.getByRole('button', { name: 'Duplicate' }).click();
   await expect(page.locator('[data-template="Rent (copy)"]')).toBeVisible();
-  page.once('dialog', (dialog) => void dialog.accept());
   await page
     .locator('[data-template="Rent (copy)"]')
     .getByRole('button', { name: 'Delete' })
     .click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByTestId('template-row')).toHaveCount(2);
 });
 

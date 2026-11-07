@@ -18,6 +18,7 @@ import { Screen } from '../components/Screen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { ErrorText, problemOf, useProblemText, type Problem } from './parts.tsx';
+import { ScreenError } from '../components/ScreenError.tsx';
 
 /** S06 wallet list (EP-009): balances from the ledger, totals per currency. */
 export function WalletsScreen() {
@@ -109,7 +110,9 @@ export function WalletsScreen() {
       </View>
       <ErrorText text={problemText(problem)} />
       {overview.isPending && <Text style={{ color: colors.textMuted }}>{t('common.loading')}</Text>}
-      {overview.isError && <ErrorText text={t('error.generic')} />}
+      {overview.isError && (
+        <ScreenError message={t('error.generic')} onRetry={() => void overview.refetch()} />
+      )}
       {data && (
         <>
           {data.totals.length > 0 && (

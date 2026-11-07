@@ -25,6 +25,7 @@ import { detailRoute, editorRoute } from '../transactions/parts.ts';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { ErrorText, TypeChoice, problemOf, useProblemText, type Problem } from './parts.tsx';
+import { ScreenError } from '../components/ScreenError.tsx';
 
 const BALANCE_LABELS = {
   balance: 'wallet.balance',
@@ -47,7 +48,10 @@ export function WalletDetailScreen({ id }: { id: string }) {
   if (detail.isError) {
     return (
       <Screen title={t('screen.S07')} testID="screen-S07">
-        <ErrorText text={problemText(problemOf(detail.error))} />
+        <ScreenError
+          message={problemText(problemOf(detail.error)) ?? t('error.generic')}
+          onRetry={() => void detail.refetch()}
+        />
       </Screen>
     );
   }

@@ -31,13 +31,18 @@ export function Button({
       style={[
         styles.button,
         {
-          backgroundColor: primary ? colors.primary : colors.surface,
-          borderColor: primary ? colors.primary : colors.border,
-          opacity: disabled ? 0.6 : 1,
+          // Disabled uses the disabled token, not opacity, so it keeps 3:1 (EP-070).
+          backgroundColor: primary && !disabled ? colors.primary : colors.surface,
+          borderColor: disabled ? colors.disabled : primary ? colors.primary : colors.border,
         },
       ]}
     >
-      <Text style={[styles.label, { color: primary ? colors.onPrimary : colors.text }]}>
+      <Text
+        style={[
+          styles.label,
+          { color: disabled ? colors.disabled : primary ? colors.onPrimary : colors.text },
+        ]}
+      >
         {label}
       </Text>
     </Pressable>

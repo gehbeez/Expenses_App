@@ -19,6 +19,8 @@ import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
+import { ScreenError } from '../components/ScreenError.tsx';
+import { AlertText } from '../components/AlertText.tsx';
 
 const TYPES: readonly HistoryType[] = ['expense', 'income', 'transfer'];
 const PRIORITIES: readonly Priority[] = ['essential', 'normal', 'discretionary'];
@@ -27,7 +29,6 @@ const PRIORITIES: readonly Priority[] = ['essential', 'normal', 'discretionary']
 export function TemplateEditorScreen({ id }: { id: string | null }) {
   const { active } = useServices();
   const { t } = useLanguage();
-  const colors = useTheme();
   const editor = useQuery({
     queryKey: ['templates', 'editor', id ?? 'new'],
     queryFn: () => openTemplateEditor(active, id),
@@ -38,9 +39,7 @@ export function TemplateEditorScreen({ id }: { id: string | null }) {
   if (editor.isError) {
     return (
       <Screen title={t('screen.S13')} testID="screen-S13">
-        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
-          {t('tpl.error.notFound')}
-        </Text>
+        <ScreenError message={t('tpl.error.notFound')} onRetry={() => void editor.refetch()} />
       </Screen>
     );
   }
@@ -180,9 +179,9 @@ function EditorForm({ editor }: { editor: TemplateEditor }) {
         testID="tpl-note"
       />
       {(problem === 'conflict' || problem === 'notFound' || problem === 'generic') && (
-        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
+        <AlertText style={{ color: colors.expense }}>
           {problem === 'generic' ? t('error.generic') : t(`tpl.error.${problem}`)}
-        </Text>
+        </AlertText>
       )}
       <View style={styles.actions}>
         <Button

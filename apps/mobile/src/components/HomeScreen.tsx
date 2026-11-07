@@ -35,6 +35,8 @@ import { Card } from './Card.tsx';
 import { ChoiceList } from './ChoiceList.tsx';
 import { DateField } from './DateField.tsx';
 import { Screen } from './Screen.tsx';
+import { ScreenError } from './ScreenError.tsx';
+import { AlertText } from './AlertText.tsx';
 
 /** S02 home dashboard (EP-012); same use case and rules as the web. */
 export function HomeScreen() {
@@ -63,9 +65,7 @@ export function HomeScreen() {
       {view.isPending ? (
         <Text style={{ color: colors.textMuted }}>{t('common.loading')}</Text>
       ) : view.isError ? (
-        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
-          {t('error.generic')}
-        </Text>
+        <ScreenError message={t('error.generic')} onRetry={() => void view.refetch()} />
       ) : view.data.checklist.visible ? (
         <ChecklistCard checklist={view.data.checklist} />
       ) : view.data.summary === null ? (
@@ -189,9 +189,7 @@ function Summary({
           <DateField label={t('filter.from')} value={from} onChange={setFrom} testID="home-from" />
           <DateField label={t('filter.to')} value={to} onChange={setTo} testID="home-to" />
           {from > to && (
-            <Text accessibilityRole="alert" style={{ color: colors.expense }}>
-              {t('home.error.dates')}
-            </Text>
+            <AlertText style={{ color: colors.expense }}>{t('home.error.dates')}</AlertText>
           )}
           <View style={styles.actions}>
             <Button

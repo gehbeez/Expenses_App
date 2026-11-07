@@ -177,8 +177,8 @@ test('Make recurring from a template keeps working after the template is deleted
 
   await tab(page, 'more');
   await page.getByRole('link', { name: 'Templates' }).click();
-  page.once('dialog', (d) => void d.accept());
   await page.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByTestId('templates-empty')).toBeVisible();
   await openRecurring(page);
   await expect(page.getByTestId('rule-row')).toContainText('Internet bill');

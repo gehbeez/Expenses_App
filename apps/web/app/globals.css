@@ -31,7 +31,7 @@ body {
 
 /* Links take the token colour, and standalone ones meet the touch target (EP-069, D4). */
 a {
-  color: var(--color-primary);
+  color: var(--color-link);
 }
 
 .screen a:not([class]) {
@@ -332,7 +332,8 @@ a {
 
 .segment:disabled {
   border-style: dashed;
-  color: var(--color-text-muted);
+  border-color: var(--color-disabled);
+  color: var(--color-disabled);
   cursor: not-allowed;
 }
 
@@ -423,6 +424,39 @@ a {
   font-size: var(--type-label-size);
 }
 
+/* EP-071: a screen's load error with Retry. */
+.screen-error {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-lg);
+  align-items: center;
+  margin-block-start: var(--space-lg);
+}
+
+.screen-error .field-error {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+/* EP-071: ConfirmDialog on the native <dialog>, sized for 320 px screens. */
+.confirm-dialog {
+  inline-size: min(28rem, calc(100vw - 2 * var(--space-lg)));
+  padding: var(--space-xl);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.confirm-dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+.confirm-dialog-message {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .notice {
   border-inline-start: 4px solid var(--color-warning);
 }
@@ -461,9 +495,16 @@ a {
   color: var(--color-text);
 }
 
+/* Disabled controls use the disabled token, not opacity, so they keep 3:1 (EP-070). */
 .button-primary:disabled,
 .button-secondary:disabled {
-  opacity: 0.6;
+  border-color: var(--color-disabled);
+  background: var(--color-surface);
+  color: var(--color-disabled);
+  cursor: not-allowed;
+}
+
+.button-primary[aria-busy='true'] {
   cursor: progress;
 }
 
@@ -551,7 +592,8 @@ a {
 }
 
 .icon-button:disabled {
-  opacity: 0.4;
+  border-color: var(--color-disabled);
+  color: var(--color-disabled);
   cursor: default;
 }
 
@@ -818,10 +860,13 @@ button.category-main {
   font-size: var(--type-caption-size);
 }
 
+/* Stored colours stay as they are; the outline carries the 3:1 contrast (EP-070, D1). */
 .category-swatch {
   inline-size: 14px;
   block-size: 14px;
   border-radius: var(--radius-pill);
+  outline: 1px solid var(--color-text);
+  outline-offset: 0;
 }
 
 .category-row[data-archived] .category-name {
@@ -875,9 +920,8 @@ button.category-main {
 }
 
 .category-menu-panel button:disabled {
-  color: var(--color-text-muted);
+  color: var(--color-disabled);
   cursor: default;
-  opacity: 0.6;
 }
 
 /* S02 dashboard (EP-012) */
@@ -948,6 +992,13 @@ button.category-main {
 .trend-row {
   display: grid;
   gap: 2px;
+}
+
+/* A one-line trend link is still a 24 px target (WCAG 2.5.8; found by EP-072's guard). */
+.trend-row > a.bar-label {
+  display: flex;
+  align-items: center;
+  min-block-size: 24px;
 }
 
 .bar-details {

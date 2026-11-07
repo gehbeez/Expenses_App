@@ -15,6 +15,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { ScreenError } from '../components/ScreenError.tsx';
+import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
 
 /** S09 budget editor (EP-013): /budget/edit/ creates, /budget/edit/?id=… edits. */
 export function BudgetEditorScreen() {
@@ -32,9 +34,7 @@ export function BudgetEditorScreen() {
     return (
       <section className="screen" data-screen-id="S09">
         <h1 className="screen-title">{t('screen.S09')}</h1>
-        <p className="field-error" role="alert">
-          {t('bud.error.notFound')}
-        </p>
+        <ScreenError message={t('bud.error.notFound')} onRetry={() => void editor.refetch()} />
       </section>
     );
   }
@@ -48,6 +48,7 @@ function EditorForm({ editor }: { editor: BudgetEditor }) {
   const [form, setForm] = useState<BudgetForm>(editor.form);
   const [problem, setProblem] = useState<BudgetProblem | 'generic' | null>(null);
   const [busy, setBusy] = useState(false);
+  useFocusFirstInvalid(problem, busy);
   const set = (changes: Partial<BudgetForm>) => setForm((f) => ({ ...f, ...changes }));
   const overlaps = budgetFormOverlaps(editor, form);
   const fieldError = (field: BudgetProblem) =>

@@ -14,6 +14,10 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { ScreenError } from '../components/ScreenError.tsx';
+import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
+import { SegmentedControl } from '../components/SegmentedControl.tsx';
+import { Field } from '../components/Field.tsx';
 
 const TYPES: readonly HistoryType[] = ['expense', 'income', 'transfer'];
 const PRIORITIES: readonly Priority[] = ['essential', 'normal', 'discretionary'];
@@ -34,9 +38,7 @@ export function TemplateEditorScreen() {
     return (
       <section className="screen" data-screen-id="S13">
         <h1 className="screen-title">{t('screen.S13')}</h1>
-        <p className="field-error" role="alert">
-          {t('tpl.error.notFound')}
-        </p>
+        <ScreenError message={t('tpl.error.notFound')} onRetry={() => void editor.refetch()} />
       </section>
     );
   }
@@ -50,6 +52,7 @@ function EditorForm({ editor }: { editor: TemplateEditor }) {
   const [form, setForm] = useState<TemplateForm>(editor.form);
   const [problem, setProblem] = useState<TemplateProblem | 'generic' | null>(null);
   const [busy, setBusy] = useState(false);
+  useFocusFirstInvalid(problem, busy);
   const set = (changes: Partial<TemplateForm>) => setForm((f) => ({ ...f, ...changes }));
   const isTransfer = form.type === 'transfer';
   const categories = form.type === 'transfer' ? [] : editor.categories[form.type];
@@ -84,38 +87,31 @@ function EditorForm({ editor }: { editor: TemplateEditor }) {
             .finally(() => setBusy(false));
         }}
       >
-        <div className="field">
-          <label className="label" htmlFor="template-title">
-            {t('tpl.title')}
-          </label>
-          <input
-            id="template-title"
-            className="input"
-            value={form.title}
-            maxLength={80}
-            aria-invalid={problem === 'title'}
-            onChange={(e) => set({ title: e.target.value })}
-          />
-          {error('title')}
-        </div>
+        <Field
+          id="template-title"
+          label={t('tpl.title')}
+          error={problem === 'title' ? t('tpl.error.title') : null}
+        >
+          {(control) => (
+            <input
+              {...control}
+              className="input"
+              value={form.title}
+              maxLength={80}
+              onChange={(e) => set({ title: e.target.value })}
+            />
+          )}
+        </Field>
         <fieldset className="field">
           <legend className="label">{t('tx.type')}</legend>
-          <div className="segmented" role="radiogroup" aria-label={t('tx.type')}>
-            {TYPES.map((type) => (
-              <button
-                key={type}
-                type="button"
-                role="radio"
-                aria-checked={form.type === type}
-                className="segment"
-                onClick={() =>
-                  set({ type, categoryId: '', priority: type === 'expense' ? form.priority : null })
-                }
-              >
-                {t(`tx.type.${type}`)}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label={t('tx.type')}
+            value={form.type}
+            options={TYPES.map((type) => ({ value: type, label: t(`tx.type.${type}`) }))}
+            onChange={(type) =>
+              set({ type, categoryId: '', priority: type === 'expense' ? form.priority : null })
+            }
+          />
         </fieldset>
         <div className="field">
           <label className="label" htmlFor="template-wallet">

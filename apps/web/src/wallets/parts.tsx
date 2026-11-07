@@ -13,7 +13,7 @@ export function problemOf(error: unknown): Problem {
   return error instanceof WalletError ? error.problem : 'generic';
 }
 
-const FIELD_MESSAGES: Partial<Record<Problem, MessageKey>> = {
+export const FIELD_MESSAGES: Partial<Record<Problem, MessageKey>> = {
   name: 'onboarding.error.walletName',
   currency: 'onboarding.error.currency',
   conflict: 'wallet.error.conflict',

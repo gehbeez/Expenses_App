@@ -10,7 +10,7 @@
 |---|---|
 | Catalog version | 1.3 |
 | Last updated | 2026-11-06 |
-| Source Git commit | `0c02247` on `main` |
+| Source Git commit | `0d12323` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
 | Implemented | 47 |
@@ -4826,7 +4826,7 @@ Generated from the repository each time the catalog is built.
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 14 | recurring.ts, refund.ts |
-| Test files | 126 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/scopedCommit.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/wallets.test.ts, packages/ui/test/recurring.test.ts |
+| Test files | 132 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/indicators-ar.yaml, apps/mobile/e2e/indicators.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/indicators.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/analytics.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/widgets.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/scopedCommit.test.ts, packages/domain/test/analytics.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/wallets.test.ts, packages/ui/test/recurring.test.ts |
 
 ### Backlog items to features
 
@@ -5041,6 +5041,8 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/category-tree.yaml` | **None** |
 | `apps/mobile/e2e/dashboard.yaml` | F-15.01, F-15.17 |
 | `apps/mobile/e2e/history.yaml` | F-01.12 |
+| `apps/mobile/e2e/indicators-ar.yaml` | **None** |
+| `apps/mobile/e2e/indicators.yaml` | **None** |
 | `apps/mobile/e2e/layout-long-amounts.yaml` | F-19.09 |
 | `apps/mobile/e2e/onboarding-arabic.yaml` | F-16.20 |
 | `apps/mobile/e2e/onboarding-offline.yaml` | F-16.03 |
@@ -5084,6 +5086,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/categories.spec.ts` | F-02.01, F-02.03, F-17.10 |
 | `apps/web/test/dashboard.spec.ts` | F-15.01, F-17.02 |
 | `apps/web/test/history.spec.ts` | F-01.12, F-17.09 |
+| `apps/web/test/indicators.spec.ts` | **None** |
 | `apps/web/test/layout.spec.ts` | F-19.09 |
 | `apps/web/test/onboarding.spec.ts` | F-16.03, F-17.01 |
 | `apps/web/test/recurring.spec.ts` | **None** |
@@ -5094,6 +5097,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/transactions.spec.ts` | F-01.10, F-01.13 |
 | `apps/web/test/ux-states.spec.ts` | **None** |
 | `apps/web/test/wallets.spec.ts` | F-01.01 |
+| `packages/application/test/analytics.test.ts` | **None** |
 | `packages/application/test/archivedWallets.test.ts` | F-01.14 |
 | `packages/application/test/benchmark.test.ts` | **None** |
 | `packages/application/test/budgets.test.ts` | F-02.05 |
@@ -5114,6 +5118,7 @@ Generated from the repository each time the catalog is built.
 | `packages/application/test/transactions.test.ts` | F-01.07, F-01.08 |
 | `packages/application/test/walletHistoryAndCurrency.test.ts` | F-01.01, F-01.13 |
 | `packages/application/test/wallets.test.ts` | F-01.01, F-01.05 |
+| `packages/application/test/widgets.test.ts` | **None** |
 | `packages/config/test/boundaries.test.ts` | F-16.22 |
 | `packages/config/test/index.test.ts` | F-16.22 |
 | `packages/contracts/test/compatibility.test.ts` | F-16.05 |
@@ -5125,6 +5130,7 @@ Generated from the repository each time the catalog is built.
 | `packages/data-access/test/core.test.ts` | F-16.03 |
 | `packages/data-access/test/scopedCommit.test.ts` | **None** |
 | `packages/data-access/test/sqlite.test.ts` | F-01.20, F-16.01, F-16.04 |
+| `packages/domain/test/analytics.test.ts` | **None** |
 | `packages/domain/test/annotate.test.ts` | F-01.14 |
 | `packages/domain/test/budgets.test.ts` | F-02.05, F-02.06, F-02.08 |
 | `packages/domain/test/categories.test.ts` | F-02.01, F-02.04, F-02.07 |

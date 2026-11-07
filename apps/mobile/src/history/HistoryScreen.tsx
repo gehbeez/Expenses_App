@@ -23,6 +23,7 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { detailRoute, editorRoute } from '../transactions/parts.ts';
 import { FilterSheet } from './FilterSheet.tsx';
+import { ScreenError } from '../components/ScreenError.tsx';
 
 const PARAM_KEYS = ['q', 'from', 'to', 'min', 'max', 'type', 'wallet', 'category', 'priority'];
 
@@ -137,9 +138,7 @@ export function HistoryScreen() {
   const empty = history.isPending ? (
     <Text style={[styles.body, muted]}>{t('common.loading')}</Text>
   ) : history.isError ? (
-    <Text accessibilityRole="alert" style={[styles.body, { color: colors.expense }]}>
-      {t('error.generic')}
-    </Text>
+    <ScreenError message={t('error.generic')} onRetry={() => void history.refetch()} />
   ) : (
     <View testID="history-empty">
       <Card>

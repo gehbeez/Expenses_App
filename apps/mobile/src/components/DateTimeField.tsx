@@ -5,6 +5,7 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { Button } from './Button.tsx';
+import { AlertText } from './AlertText.tsx';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -81,11 +82,7 @@ export function DateTimeField({
           onChange={(_, picked) => picked && onChange(toLocal(picked))}
         />
       )}
-      {error && (
-        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
-          {error}
-        </Text>
-      )}
+      {error && <AlertText style={{ color: colors.expense }}>{error}</AlertText>}
     </View>
   );
 }

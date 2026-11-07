@@ -34,6 +34,8 @@ import { Screen } from '../components/Screen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { RefundLines } from '../refunds/RefundLines.tsx';
 import { useTheme } from '../theme/useTheme.ts';
+import { ScreenError } from '../components/ScreenError.tsx';
+import { AlertText } from '../components/AlertText.tsx';
 
 const RANGES = ['thisMonth', 'last3Months', 'thisYear', 'custom'] as const;
 const UNITS: readonly TrendUnit[] = ['day', 'week', 'month'];
@@ -158,9 +160,7 @@ export function StatisticsScreen() {
           <DateField label={t('filter.from')} value={from} onChange={setFrom} testID="stats-from" />
           <DateField label={t('filter.to')} value={to} onChange={setTo} testID="stats-to" />
           {from > to && (
-            <Text accessibilityRole="alert" style={{ color: colors.expense }}>
-              {t('home.error.dates')}
-            </Text>
+            <AlertText style={{ color: colors.expense }}>{t('home.error.dates')}</AlertText>
           )}
           <View style={styles.actions}>
             <Button
@@ -218,9 +218,7 @@ export function StatisticsScreen() {
       {view.isPending ? (
         <Text style={muted}>{t('common.loading')}</Text>
       ) : view.isError ? (
-        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
-          {t('error.generic')}
-        </Text>
+        <ScreenError message={t('error.generic')} onRetry={() => void view.refetch()} />
       ) : s === null ? (
         <Card>
           <Text style={muted}>{t('stats.noWallets')}</Text>

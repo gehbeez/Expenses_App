@@ -29,6 +29,8 @@ import {
   ruleEditorHref,
   ruleHref,
 } from './parts.ts';
+import { ScreenError } from '../components/ScreenError.tsx';
+import { SegmentedControl } from '../components/SegmentedControl.tsx';
 
 const STATUSES: readonly RuleStatusFilter[] = ['all', 'active', 'paused', 'completed', 'cancelled'];
 
@@ -142,9 +144,7 @@ function RulesPanel() {
       {rules.isPending ? (
         <p role="status">{t('common.loading')}</p>
       ) : rules.isError ? (
-        <p className="field-error" role="alert">
-          {t('error.generic')}
-        </p>
+        <ScreenError message={t('error.generic')} onRetry={() => void rules.refetch()} />
       ) : rules.data.length === 0 ? (
         <p className="empty card" data-testid="rules-empty">
           {searching ? t('rec.noResults') : t('rec.empty')}
@@ -281,20 +281,15 @@ function UpcomingPanel() {
   });
   return (
     <div data-testid="upcoming">
-      <div className="segmented" role="radiogroup" aria-label={t('up.range')}>
-        {(['7', '30', 'custom'] as const).map((c) => (
-          <button
-            key={c}
-            type="button"
-            role="radio"
-            className="segment"
-            aria-checked={choice === c}
-            onClick={() => setChoice(c)}
-          >
-            {t(c === '7' ? 'up.7' : c === '30' ? 'up.30' : 'up.custom')}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        label={t('up.range')}
+        value={choice}
+        options={(['7', '30', 'custom'] as const).map((c) => ({
+          value: c,
+          label: t(c === '7' ? 'up.7' : c === '30' ? 'up.30' : 'up.custom'),
+        }))}
+        onChange={setChoice}
+      />
       {choice === 'custom' && (
         <form
           className="field-row"
@@ -339,9 +334,10 @@ function UpcomingPanel() {
       {range === null ? null : view.isPending ? (
         <p role="status">{t('common.loading')}</p>
       ) : view.isError ? (
-        <p className="field-error" role="alert">
-          {t(recMessage(recProblemOf(view.error)))}
-        </p>
+        <ScreenError
+          message={t(recMessage(recProblemOf(view.error)))}
+          onRetry={() => void view.refetch()}
+        />
       ) : (
         <>
           <div className="card" data-testid="expected">

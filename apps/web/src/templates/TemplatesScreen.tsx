@@ -15,6 +15,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { editorHref } from '../transactions/parts.ts';
 import { ruleEditorHref } from '../recurring/parts.ts';
@@ -115,6 +116,7 @@ function TemplateRow({ summary }: { summary: TemplateSummary }) {
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
   const [problem, setProblem] = useState<string | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const { template, walletName, categoryName, currency } = summary;
   const run = (work: () => Promise<unknown>) => {
     setProblem(null);
@@ -183,15 +185,22 @@ function TemplateRow({ summary }: { summary: TemplateSummary }) {
         <button
           type="button"
           className="button-secondary"
-          onClick={() => {
-            if (window.confirm(t('tpl.deleteConfirm', { title: template.title }))) {
-              run(() => deleteTemplate(deps, active, template));
-            }
-          }}
+          onClick={() => setConfirmingDelete(true)}
         >
           {t('tpl.delete')}
         </button>
       </div>
+      {confirmingDelete && (
+        <ConfirmDialog
+          message={t('tpl.deleteConfirm', { title: template.title })}
+          confirmLabel={t('tpl.delete')}
+          onCancel={() => setConfirmingDelete(false)}
+          onConfirm={() => {
+            setConfirmingDelete(false);
+            run(() => deleteTemplate(deps, active, template));
+          }}
+        />
+      )}
       {problem && (
         <p className="field-error" role="alert">
           {problem}

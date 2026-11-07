@@ -31,12 +31,12 @@ import {
   ruleEditorRoute,
   ruleRoute,
 } from './parts.ts';
+import { ScreenError } from '../components/ScreenError.tsx';
 
 /** S20 rule detail: schedule, actions and the history of its dates. */
 export function RuleDetailScreen({ id }: { id: string }) {
   const { deps, active } = useServices();
   const { t } = useLanguage();
-  const colors = useTheme();
   const detail = useQuery({
     queryKey: ['recurring', 'detail', id],
     queryFn: () => recurringRuleDetail(deps, active, id),
@@ -45,9 +45,10 @@ export function RuleDetailScreen({ id }: { id: string }) {
   if (detail.isError) {
     return (
       <Screen title={t('screen.S20')} testID="screen-S20-rule">
-        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
-          {t(recMessage(recProblemOf(detail.error)))}
-        </Text>
+        <ScreenError
+          message={t(recMessage(recProblemOf(detail.error)))}
+          onRetry={() => void detail.refetch()}
+        />
       </Screen>
     );
   }

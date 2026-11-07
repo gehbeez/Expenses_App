@@ -21,7 +21,16 @@ import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { detailHref, editorHref } from '../transactions/parts.ts';
 import { useLanguage } from '../language/LanguageProvider.tsx';
-import { AmountField, ProblemText, TypeSelect, problemOf, type Problem } from './parts.tsx';
+import {
+  AmountField,
+  FIELD_MESSAGES,
+  ProblemText,
+  TypeSelect,
+  problemOf,
+  type Problem,
+} from './parts.tsx';
+import { ScreenError } from '../components/ScreenError.tsx';
+import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
 
 const BALANCE_LABELS = {
   balance: 'wallet.balance',
@@ -46,7 +55,10 @@ export function WalletDetailScreen() {
     return (
       <section className="screen" data-screen-id="S07">
         <h1 className="screen-title">{t('screen.S07')}</h1>
-        <ProblemText problem={problemOf(detail.error)} />
+        <ScreenError
+          message={t(FIELD_MESSAGES[problemOf(detail.error)] ?? 'error.generic')}
+          onRetry={() => void detail.refetch()}
+        />
       </section>
     );
   }
@@ -63,6 +75,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
   const [panel, setPanel] = useState<Panel>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, setBusy] = useState(false);
+  useFocusFirstInvalid(problem, busy);
   const [name, setName] = useState(wallet.name);
   const [type, setType] = useState<string>(wallet.type);
   const [amount, setAmount] = useState('');

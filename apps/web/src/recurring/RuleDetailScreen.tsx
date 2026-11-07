@@ -19,6 +19,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { detailHref } from '../transactions/parts.ts';
 import {
@@ -29,6 +30,7 @@ import {
   ruleEditorHref,
   ruleHref,
 } from './parts.ts';
+import { ScreenError } from '../components/ScreenError.tsx';
 
 /** S20 rule detail: schedule, actions and the history of its dates. */
 export function RuleDetailScreen() {
@@ -44,9 +46,10 @@ export function RuleDetailScreen() {
     return (
       <section className="screen" data-screen-id="S20">
         <h1 className="screen-title">{t('screen.S20')}</h1>
-        <p className="field-error" role="alert">
-          {t(recMessage(recProblemOf(detail.error)))}
-        </p>
+        <ScreenError
+          message={t(recMessage(recProblemOf(detail.error)))}
+          onRetry={() => void detail.refetch()}
+        />
         <Link href={RECURRING_HREF}>{t('common.back')}</Link>
       </section>
     );
@@ -59,6 +62,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
   const { language, t } = useLanguage();
   const router = useRouter();
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  const [confirming, setConfirming] = useState<'stop' | 'delete' | null>(null);
   const { summary } = detail;
   const { rule, version } = summary;
   const d = version.defaults;
@@ -190,23 +194,29 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
           {t('rec.duplicate')}
         </button>
         {live && (
-          <button
-            type="button"
-            className="button-secondary"
-            onClick={() => {
-              if (window.confirm(t('rec.stopConfirm', { title: rule.title }))) {
-                run(() => stopRecurringRule(deps, active, rule.id, rule.version));
-              }
-            }}
-          >
+          <button type="button" className="button-secondary" onClick={() => setConfirming('stop')}>
             {t('rec.stop')}
           </button>
         )}
-        <button
-          type="button"
-          className="button-secondary"
-          onClick={() => {
-            if (window.confirm(t('rec.deleteConfirm', { title: rule.title }))) {
+        <button type="button" className="button-secondary" onClick={() => setConfirming('delete')}>
+          {t('rec.delete')}
+        </button>
+      </div>
+      {confirming !== null && (
+        <ConfirmDialog
+          message={
+            confirming === 'stop'
+              ? t('rec.stopConfirm', { title: rule.title })
+              : t('rec.deleteConfirm', { title: rule.title })
+          }
+          confirmLabel={confirming === 'stop' ? t('rec.stop') : t('rec.delete')}
+          onCancel={() => setConfirming(null)}
+          onConfirm={() => {
+            const action = confirming;
+            setConfirming(null);
+            if (action === 'stop') {
+              run(() => stopRecurringRule(deps, active, rule.id, rule.version));
+            } else if (action === 'delete') {
               run(
                 () => deleteRecurringRule(deps, active, rule.id, rule.version),
                 () => {
@@ -215,10 +225,8 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
               );
             }
           }}
-        >
-          {t('rec.delete')}
-        </button>
-      </div>
+        />
+      )}
       {message && (
         <p
           className={message.error ? 'field-error' : 'hint'}

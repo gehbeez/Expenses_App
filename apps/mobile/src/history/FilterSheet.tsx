@@ -8,7 +8,7 @@ import {
 import { SPACE, TYPE, type MessageKey } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
@@ -17,6 +17,7 @@ import { DateField } from '../components/DateField.tsx';
 import { Field } from '../components/Field.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
+import { AlertText } from '../components/AlertText.tsx';
 
 const TYPES: readonly HistoryFilterType[] = ['expense', 'income', 'transfer', 'refund'];
 const PRIORITIES: readonly PriorityFilter[] = ['essential', 'normal', 'discretionary', 'none'];
@@ -139,9 +140,9 @@ export function FilterSheet({
           testID="filter-priority"
         />
         {error && (
-          <Text accessibilityRole="alert" style={[styles.error, { color: colors.expense }]}>
+          <AlertText style={[styles.error, { color: colors.expense }]}>
             {t(ERROR_MESSAGES[error])}
-          </Text>
+          </AlertText>
         )}
         <View style={styles.actions}>
           <Button label={t('filter.apply')} onPress={submit} testID="filter-apply" />

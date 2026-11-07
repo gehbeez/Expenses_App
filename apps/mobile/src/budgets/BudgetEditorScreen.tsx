@@ -22,12 +22,13 @@ import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
+import { ScreenError } from '../components/ScreenError.tsx';
+import { AlertText } from '../components/AlertText.tsx';
 
 /** S09 budget editor (EP-013), above the tabs: no id creates, an id edits. */
 export function BudgetEditorScreen({ id }: { id: string | null }) {
   const { active } = useServices();
   const { t } = useLanguage();
-  const colors = useTheme();
   const editor = useQuery({
     queryKey: ['budgets', 'editor', id ?? 'new'],
     queryFn: () => openBudgetEditor(active, id),
@@ -38,9 +39,7 @@ export function BudgetEditorScreen({ id }: { id: string | null }) {
   if (editor.isError) {
     return (
       <Screen title={t('screen.S09')} testID="screen-S09">
-        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
-          {t('bud.error.notFound')}
-        </Text>
+        <ScreenError message={t('bud.error.notFound')} onRetry={() => void editor.refetch()} />
       </Screen>
     );
   }
@@ -103,9 +102,7 @@ function EditorForm({ editor }: { editor: BudgetEditor }) {
         {t('bud.categories.hint')}
       </Text>
       {err('categories') && (
-        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
-          {err('categories')}
-        </Text>
+        <AlertText style={{ color: colors.expense }}>{err('categories')}</AlertText>
       )}
       {overlaps.length > 0 && (
         <View testID="budget-overlap">
@@ -120,9 +117,9 @@ function EditorForm({ editor }: { editor: BudgetEditor }) {
         problem === 'conflict' ||
         problem === 'notFound' ||
         problem === 'generic') && (
-        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
+        <AlertText style={{ color: colors.expense }}>
           {problem === 'generic' ? t('error.generic') : t(`bud.error.${problem}`)}
-        </Text>
+        </AlertText>
       )}
       <View style={styles.actions}>
         <Button

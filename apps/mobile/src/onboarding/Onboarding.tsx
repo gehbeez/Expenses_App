@@ -17,6 +17,7 @@ import { CurrencyPicker } from '../components/CurrencyPicker.tsx';
 import { Field } from '../components/Field.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
+import { AlertText } from '../components/AlertText.tsx';
 
 type Step = 'language' | 'profile' | 'privacy' | 'wallet';
 const STEPS: readonly Step[] = ['language', 'profile', 'privacy', 'wallet'];
@@ -153,9 +154,9 @@ export function Onboarding() {
             <Text style={[styles.body, muted]}>{t('onboarding.privacy.body')}</Text>
             <Text style={[styles.body, muted]}>{t('onboarding.privacy.sync')}</Text>
             {failed && (
-              <Text accessibilityRole="alert" style={[styles.body, { color: colors.expense }]}>
+              <AlertText style={[styles.body, { color: colors.expense }]}>
                 {t('error.generic')}
-              </Text>
+              </AlertText>
             )}
             <View style={styles.actions}>
               <Button kind="secondary" label={t('common.back')} onPress={() => go('profile')} />
@@ -208,9 +209,9 @@ export function Onboarding() {
               </Card>
             )}
             {failed && (
-              <Text accessibilityRole="alert" style={[styles.body, { color: colors.expense }]}>
+              <AlertText style={[styles.body, { color: colors.expense }]}>
                 {t('error.generic')}
-              </Text>
+              </AlertText>
             )}
             <View style={styles.actions}>
               <Button

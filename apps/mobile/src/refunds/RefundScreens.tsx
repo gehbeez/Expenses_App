@@ -45,6 +45,7 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { detailRoute, refundEditRoute, refundMessageOf } from '../transactions/parts.ts';
 import { ErrorText } from '../wallets/parts.tsx';
+import { ScreenError } from '../components/ScreenError.tsx';
 
 const FIELD_ISSUES: ReadonlySet<RefundIssue> = new Set([
   'amount',
@@ -71,7 +72,10 @@ export function RefundEditorScreen({ request }: { request: RefundEditorRequest }
   if (editor.isError) {
     return (
       <Screen title={t('screen.S04')} testID="screen-S04">
-        <ErrorText text={t(refundMessageOf(refundIssueOf(editor.error)))} />
+        <ScreenError
+          message={t(refundMessageOf(refundIssueOf(editor.error)))}
+          onRetry={() => void editor.refetch()}
+        />
       </Screen>
     );
   }
@@ -325,7 +329,10 @@ export function RefundDetailScreen({ id }: { id: string }) {
   if (detail.isError) {
     return (
       <Screen title={t('screen.S05')} testID="screen-S05">
-        <ErrorText text={t(refundMessageOf(refundIssueOf(detail.error)))} />
+        <ScreenError
+          message={t(refundMessageOf(refundIssueOf(detail.error)))}
+          onRetry={() => void detail.refetch()}
+        />
       </Screen>
     );
   }

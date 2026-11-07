@@ -4,6 +4,7 @@ import { MIN_TOUCH_TARGET, RADIUS, SPACE, TYPE, type MessageKey } from '@expense
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
+import { useAnnounce } from '../components/useAnnounce.ts';
 
 export const WALLET_TYPES = ['cash', 'bank', 'credit', 'other'] as const;
 
@@ -42,6 +43,7 @@ export function useProblemText(): (
 
 export function ErrorText({ text }: { text: string | null }) {
   const colors = useTheme();
+  useAnnounce(text);
   if (!text) return null;
   return (
     <Text accessibilityRole="alert" style={[styles.error, { color: colors.expense }]}>

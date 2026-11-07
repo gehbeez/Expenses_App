@@ -37,6 +37,8 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { ErrorText } from '../wallets/parts.tsx';
 import { TX_MESSAGES, detailRoute, refundRoute, txProblemOf, type TxProblem } from './parts.ts';
+import { ScreenError } from '../components/ScreenError.tsx';
+import { AlertText } from '../components/AlertText.tsx';
 
 const TYPES: readonly EntryType[] = ['expense', 'income', 'transfer'];
 const PRIORITIES: readonly Priority[] = ['essential', 'normal', 'discretionary'];
@@ -77,7 +79,10 @@ export function TransactionEditorScreen({
   if (editor.isError) {
     return (
       <Screen title={t('screen.S04')} testID="screen-S04">
-        <ErrorText text={t(TX_MESSAGES[txProblemOf(editor.error)])} />
+        <ScreenError
+          message={t(TX_MESSAGES[txProblemOf(editor.error)])}
+          onRetry={() => void editor.refetch()}
+        />
       </Screen>
     );
   }
@@ -511,9 +516,9 @@ function SaveAsTemplate({ editor, form }: { editor: TransactionEditor; form: Tra
             testID="tpl-title"
           />
           {status !== null && status !== 'saved' && (
-            <Text accessibilityRole="alert" style={{ color: colors.expense }}>
+            <AlertText style={{ color: colors.expense }}>
               {status === 'generic' ? t('error.generic') : t(`tpl.error.${status}`)}
-            </Text>
+            </AlertText>
           )}
           <View style={styles.actions}>
             <Button

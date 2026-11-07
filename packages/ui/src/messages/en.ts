@@ -41,6 +41,12 @@ export const en = {
   'language.temporary': 'Language will move to Settings soon.',
   'common.continue': 'Continue',
   'common.back': 'Back',
+  'common.retry': 'Try again',
+  'error.page.title': 'Something went wrong',
+  'error.page.body': 'This screen could not open. Your data has not changed.',
+  'error.page.home': 'Go to Home',
+  'notFound.title': 'Page not found',
+  'notFound.body': "This page doesn't exist in the app.",
   'error.generic': 'Something went wrong. Please try again.',
   'error.upgradeRequired':
     "This was saved by a newer version of the app, so it can't be changed here. Update the app to change it.",

@@ -16,6 +16,10 @@ export interface ColorTokens {
   expense: string;
   warning: string;
   focus: string;
+  /** Inline and standalone links (EP-070). */
+  link: string;
+  /** Text and borders of disabled controls; at least 3:1, though WCAG exempts them (EP-070). */
+  disabled: string;
 }
 
 export const COLORS: Record<ColorScheme, ColorTokens> = {
@@ -32,6 +36,8 @@ export const COLORS: Record<ColorScheme, ColorTokens> = {
     expense: '#B3261E',
     warning: '#875200',
     focus: '#1D4ED8',
+    link: '#1A56C4',
+    disabled: '#757E8A',
   },
   dark: {
     background: '#0E1116',
@@ -46,6 +52,8 @@ export const COLORS: Record<ColorScheme, ColorTokens> = {
     expense: '#FF8F86',
     warning: '#F2BA4E',
     focus: '#8DB6FF',
+    link: '#8DB6FF',
+    disabled: '#7D8794',
   },
 };
 
@@ -75,12 +83,24 @@ export const CONTRAST_PAIRS: readonly {
   bg: keyof ColorTokens;
   min: number;
 }[] = [
-  ...(['text', 'textMuted', 'primary', 'income', 'expense', 'warning'] as const).flatMap((fg) =>
-    (['background', 'surface', 'surfaceAlt'] as const).map((bg) => ({ fg, bg, min: 4.5 })),
+  ...(['text', 'textMuted', 'primary', 'income', 'expense', 'warning', 'link'] as const).flatMap(
+    (fg) => (['background', 'surface', 'surfaceAlt'] as const).map((bg) => ({ fg, bg, min: 4.5 })),
   ),
   { fg: 'onPrimary', bg: 'primary', min: 4.5 },
   ...(['background', 'surface'] as const).map((bg) => ({ fg: 'focus' as const, bg, min: 3 })),
+  ...(['background', 'surface', 'surfaceAlt'] as const).map((bg) => ({
+    fg: 'disabled' as const,
+    bg,
+    min: 3,
+  })),
 ];
+
+/**
+ * Category swatches keep their stored colours (EP-070, D1), so some are under 3:1 on a
+ * surface. Every swatch gets a 1 px outline in this token, which carries the 3:1 non-text
+ * contrast; the colour's name is always in the label, so colour is never the only cue.
+ */
+export const CATEGORY_SWATCH_OUTLINE: keyof ColorTokens = 'text';
 
 function channel(hex: string, offset: number): number {
   const c = parseInt(hex.slice(offset, offset + 2), 16) / 255;

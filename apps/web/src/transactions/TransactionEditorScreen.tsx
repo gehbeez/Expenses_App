@@ -40,6 +40,8 @@ import {
   txProblemOf,
   type TxProblem,
 } from './parts.ts';
+import { ScreenError } from '../components/ScreenError.tsx';
+import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
 
 const TYPES: readonly EntryType[] = ['expense', 'income', 'transfer'];
 const PRIORITIES: readonly Priority[] = ['essential', 'normal', 'discretionary'];
@@ -70,9 +72,10 @@ function EntryEditorScreen({ params }: { params: URLSearchParams }) {
     return (
       <section className="screen" data-screen-id="S04">
         <h1 className="screen-title">{t('screen.S04')}</h1>
-        <p className="field-error" role="alert">
-          {t(TX_MESSAGES[txProblemOf(editor.error)])}
-        </p>
+        <ScreenError
+          message={t(TX_MESSAGES[txProblemOf(editor.error)])}
+          onRetry={() => void editor.refetch()}
+        />
       </section>
     );
   }
@@ -86,6 +89,7 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
   const [form, setForm] = useState<TransactionForm>(editor.form);
   const [problem, setProblem] = useState<TxProblem | null>(null);
   const [busy, setBusy] = useState(false);
+  useFocusFirstInvalid(problem, busy);
   // One key per form: a repeated save posts once (S04 acceptance).
   const [key] = useState(() => deps.ids.newId());
   const [categoryQuery, setCategoryQuery] = useState('');

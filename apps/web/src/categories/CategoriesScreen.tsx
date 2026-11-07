@@ -27,6 +27,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
+import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 
 const PROBLEM_MESSAGES: Record<CategoryProblem, MessageKey> = {
@@ -337,6 +338,7 @@ function CategoryRow({
   const marks = categoryTreeMarks(language);
   const icon = categoryIconOf(category.icon);
   const count = subCount === undefined ? '' : t('cat.subCount', { count: String(subCount) });
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const content = (
     <>
       <span className="category-mark" aria-hidden>
@@ -424,19 +426,22 @@ function CategoryRow({
           >
             {archived ? t('cat.restore') : t('cat.archive')}
           </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              if (window.confirm(t('cat.deleteConfirm', { name }))) {
-                run(() => deleteCategory(deps, active, category));
-              }
-            }}
-          >
+          <button type="button" disabled={busy} onClick={() => setConfirmingDelete(true)}>
             {t('cat.delete')}
           </button>
         </div>
       </details>
+      {confirmingDelete && (
+        <ConfirmDialog
+          message={t('cat.deleteConfirm', { name })}
+          confirmLabel={t('cat.delete')}
+          onCancel={() => setConfirmingDelete(false)}
+          onConfirm={() => {
+            setConfirmingDelete(false);
+            run(() => deleteCategory(deps, active, category));
+          }}
+        />
+      )}
     </div>
   );
 }

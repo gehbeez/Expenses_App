@@ -35,6 +35,7 @@ import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
+import { AlertText } from '../components/AlertText.tsx';
 
 const PROBLEM_MESSAGES: Record<CategoryProblem, MessageKey> = {
   name: 'cat.error.name',
@@ -301,9 +302,7 @@ export function CategoriesScreen() {
         />
       )}
       {problem !== null && editing === null && (
-        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
-          {problemText(problem)}
-        </Text>
+        <AlertText style={{ color: colors.expense }}>{problemText(problem)}</AlertText>
       )}
       {editing && overview.data && (
         <CategoryEditor
@@ -425,11 +424,7 @@ function CategoryEditor({
         onChange={setColor}
         testID="category-color"
       />
-      {error && (
-        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
-          {error}
-        </Text>
-      )}
+      {error && <AlertText style={{ color: colors.expense }}>{error}</AlertText>}
       <View style={styles.actions}>
         <Button
           label={t('common.save')}

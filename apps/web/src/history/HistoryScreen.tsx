@@ -20,6 +20,7 @@ import { AmountText } from '../components/AmountText.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { detailHref, editorHref } from '../transactions/parts.ts';
 import { FilterSheet } from './FilterSheet.tsx';
+import { ScreenError } from '../components/ScreenError.tsx';
 
 export const HISTORY_PATH = '/more/transactions/';
 
@@ -141,9 +142,7 @@ export function HistoryScreen() {
       {history.isPending ? (
         <p role="status">{t('common.loading')}</p>
       ) : history.isError ? (
-        <p className="field-error" role="alert">
-          {t('error.generic')}
-        </p>
+        <ScreenError message={t('error.generic')} onRetry={() => void history.refetch()} />
       ) : days.length === 0 ? (
         <div className="card" data-testid="history-empty">
           <p className="empty">{filtered ? t('txlist.noResults') : t('txlist.empty')}</p>

@@ -329,6 +329,23 @@ Choices made within that approval; the owner reviews them with the PR.
 - "Make recurring" on S04 hands the unsaved form to the editor in memory only; after a reload the editor starts empty. The rule's time is 09:00 by default, not the entry's time.
 - An edit cannot change the rule's type.
 
+## Batch 2 plan: EP-070 to EP-072 (product owner, 2026-11-07)
+The plan in docs/architecture/batch-2-plan.md is approved with D1 to D4 as recommended, in one PR.
+- D1: category colours keep their stored values; every swatch gets a 1 px outline in the text colour, which the contrast test checks.
+- D2: Android confirmations keep `Alert.alert`.
+- D3: the 720 px content column stays for R1; a wider layout comes with EP-050 or EP-074.
+- D4: no success feedback in this batch.
+
+## Batch 2 implementation notes (2026-11-07)
+Choices made within that approval; the owner reviews them with the PR.
+- `link` is #1A56C4 light and #8DB6FF dark; `disabled` is #757E8A light and #7D8794 dark, at least 3:1 on every surface. Disabled buttons, choices and menu items use it instead of opacity. Links move from the primary teal to `link` blue.
+- `ConfirmDialog` is a native modal `<dialog>` with `role="alertdialog"`. The browser makes the page inert rather than wrapping Tab, so focus can leave only for the browser's own controls. Focus starts on Cancel.
+- The two-step deletes that were already inline cards (S05, S07) stay as they are; only the 4 `window.confirm` calls changed.
+- Focus on errors moves to the first field marked invalid after a failed save on S04, the refund form, S09, S13, S20 and the wallet forms. Android announces every alert (`AlertText`, `Field` and `ErrorText` errors, and `ScreenError`) when it appears.
+- Android had 16 screen errors as well; all 16 get Retry.
+- The new 24 px target check counts a checkbox together with its label, and skips links inside text (WCAG 2.5.8).
+- The not-found test skips WebKit, which drops storage on a full page load here.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

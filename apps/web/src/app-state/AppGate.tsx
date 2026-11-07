@@ -19,9 +19,13 @@ export function AppGate({ children }: { children: React.ReactNode }) {
       );
     case 'error':
       return (
-        <p className="startup" role="alert">
-          {t('error.generic')}
-        </p>
+        <div className="startup">
+          <p role="alert">{t('error.generic')}</p>
+          {/* The local database could not open; Retry starts the app again (EP-071). */}
+          <button type="button" className="button-primary" onClick={() => window.location.reload()}>
+            {t('common.retry')}
+          </button>
+        </div>
       );
     case 'upgradeRequired':
       return (

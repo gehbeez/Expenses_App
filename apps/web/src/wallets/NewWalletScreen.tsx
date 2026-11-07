@@ -9,6 +9,7 @@ import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { AmountField, ProblemText, TypeSelect, problemOf, type Problem } from './parts.tsx';
+import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
 
 /** S07 create mode (EP-009): the wallet and its OPENING entry in one commit. */
 export function NewWalletScreen() {
@@ -21,6 +22,7 @@ export function NewWalletScreen() {
   const [opening, setOpening] = useState('');
   const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, setBusy] = useState(false);
+  useFocusFirstInvalid(problem, busy);
   // One key per form: a repeated submit returns the same wallet.
   const [key] = useState(() => deps.ids.newId());
   const options = useMemo(() => currencyOptions(language), [language]);

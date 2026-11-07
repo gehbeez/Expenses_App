@@ -26,6 +26,8 @@ import { Screen } from '../components/Screen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { confirmRoute, recMessage, recProblemOf, ruleEditorRoute, ruleRoute } from './parts.ts';
+import { ScreenError } from '../components/ScreenError.tsx';
+import { AlertText } from '../components/AlertText.tsx';
 
 const STATUSES: readonly RuleStatusFilter[] = ['all', 'active', 'paused', 'completed', 'cancelled'];
 
@@ -107,9 +109,7 @@ function RulesPanel() {
       {rules.isPending ? (
         <Text style={{ color: colors.textMuted }}>{t('common.loading')}</Text>
       ) : rules.isError ? (
-        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
-          {t('error.generic')}
-        </Text>
+        <ScreenError message={t('error.generic')} onRetry={() => void rules.refetch()} />
       ) : rules.data.length === 0 ? (
         <Text testID="rules-empty" style={[styles.empty, { color: colors.textMuted }]}>
           {searching ? t('rec.noResults') : t('rec.empty')}
@@ -213,11 +213,7 @@ function PendingRow({ item }: { item: PendingItem }) {
           }}
         />
       </View>
-      {problem && (
-        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
-          {problem}
-        </Text>
-      )}
+      {problem && <AlertText style={{ color: colors.expense }}>{problem}</AlertText>}
     </View>
   );
 }
@@ -266,9 +262,10 @@ function UpcomingPanel() {
       {range === null ? null : view.isPending ? (
         <Text style={{ color: colors.textMuted }}>{t('common.loading')}</Text>
       ) : view.isError ? (
-        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
-          {t(recMessage(recProblemOf(view.error)))}
-        </Text>
+        <ScreenError
+          message={t(recMessage(recProblemOf(view.error)))}
+          onRetry={() => void view.refetch()}
+        />
       ) : (
         <>
           <View testID="expected">

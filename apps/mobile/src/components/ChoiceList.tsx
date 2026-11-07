@@ -1,6 +1,7 @@
 import { MIN_TOUCH_TARGET, RADIUS, SPACE, TYPE } from '@expense-planner/ui';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme/useTheme.ts';
+import { AlertText } from './AlertText.tsx';
 
 export interface Choice {
   value: string;
@@ -67,11 +68,7 @@ export function ChoiceList({
           );
         })}
       </View>
-      {error && (
-        <Text accessibilityRole="alert" style={[styles.detail, { color: colors.expense }]}>
-          {error}
-        </Text>
-      )}
+      {error && <AlertText style={[styles.detail, { color: colors.expense }]}>{error}</AlertText>}
     </View>
   );
 }

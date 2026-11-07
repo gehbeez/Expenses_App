@@ -8,7 +8,8 @@ import { expect, onboard, test } from './fixtures.ts';
 // A stuck click should fail fast and say so.
 test.use({ actionTimeout: 10_000 });
 
-const WIDTHS = [320, 375, 400, 800, 1024, 1280];
+// EP-072 adds 600, 768, 1440 and 1920 px: tablet and desktop widths stay usable.
+const WIDTHS = [320, 375, 400, 600, 768, 800, 1024, 1280, 1440, 1920];
 const LANGUAGES = ['en', 'ar'] as const;
 const ID_PATTERN = /\bS\d\d\b|\bEP-\d+/;
 
@@ -75,6 +76,7 @@ const ROUTES: Route[] = [
   { name: 'S10', open: (page) => more(page, 'statistics') },
   { name: 'S11', open: (page) => more(page, 'categories') },
   { name: 'S12', open: (page) => more(page, 'templates') },
+  { name: 'S20', open: (page) => more(page, 'recurring') },
   { name: 'S16', open: (page) => more(page, 'settings') },
   { name: 'S17', open: (page) => more(page, 'sync') },
   { name: 'More', open: (page) => tab(page, 'more') },
@@ -137,13 +139,30 @@ const layoutProblems = (page: Page) =>
     for (const name of document.querySelectorAll('.wallet-name')) {
       if (name.getBoundingClientRect().width < 60) clipped.push(`name: ${name.textContent}`);
     }
+    // Controls are at least 24 by 24 px (WCAG 2.5.8; EP-072). Links inside text are exempt.
+    const small: string[] = [];
+    const controls = document.querySelectorAll<HTMLElement>(
+      'main button, main select, main input:not([type="hidden"]), main summary, main a[class]',
+    );
+    for (const control of controls) {
+      // A checkbox or radio inside its label is pressed through the whole label.
+      const target =
+        control instanceof HTMLInputElement && ['checkbox', 'radio'].includes(control.type)
+          ? (control.closest('label') ?? control)
+          : control;
+      const r = target.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) continue;
+      if (r.width < 24 || r.height < 24) {
+        small.push(`${control.tagName} ${control.textContent?.trim().slice(0, 30) ?? ''}`);
+      }
+    }
     const root = document.documentElement;
-    return { clipped, sideways: root.scrollWidth - root.clientWidth };
+    return { clipped, small, sideways: root.scrollWidth - root.clientWidth };
   });
 
 for (const language of LANGUAGES) {
   test(`D1, D3: amounts fit and pages never scroll sideways (${language})`, async ({ page }) => {
-    test.setTimeout(300_000);
+    test.setTimeout(600_000);
     await seedLargeAmounts(page);
     if (language === 'ar') await toArabic(page);
     for (const width of WIDTHS) {
@@ -152,6 +171,7 @@ for (const language of LANGUAGES) {
         await show(page, route);
         expect(await layoutProblems(page), `${route.name} at ${width} px`).toEqual({
           clipped: [],
+          small: [],
           sideways: 0,
         });
       }
@@ -179,7 +199,7 @@ test('D1: the largest supported amounts fit at the narrowest width', async ({ pa
   await page.setViewportSize({ width: 320, height: 900 });
   for (const route of ROUTES.filter((r) => ['S02', 'S03', 'S05', 'S06', 'S07'].includes(r.name))) {
     await show(page, route);
-    expect(await layoutProblems(page), route.name).toEqual({ clipped: [], sideways: 0 });
+    expect(await layoutProblems(page), route.name).toEqual({ clipped: [], small: [], sideways: 0 });
   }
 });
 

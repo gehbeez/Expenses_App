@@ -69,7 +69,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-07:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. EP-018 PR A (recurring rules, versions and occurrences, with no screens) is in open PR #39; PR B adds S20, and EP-032 follows.
+**Where the code is, as of 2026-11-07:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. PR B adds S20, and EP-032 follows.
 
 ## How to Read This Catalog
 
@@ -157,16 +157,16 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
-| F-04.01 | 4 | Recurrence schedules | Partial (open PR #39: engine, storage and use cases; S20 screens follow in EP-018 PR B) | Accepted | P1 | R1 | ADR-016 | EP-018 | F-01.14, F-01.07 |
-| F-04.02 | 4 | Start date, end date and occurrence limits | Partial (open PR #39: engine, storage and use cases; S20 screens follow in EP-018 PR B) | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
-| F-04.03 | 4 | Recurring income, expenses and transfers | Partial (open PR #39: engine, storage and use cases; S20 screens follow in EP-018 PR B) | Accepted | P1 | R1 | ADR-016, ADR-021 | EP-018 | F-04.01, F-01.09 |
-| F-04.04 | 4 | Automatic and confirm-first posting with catch-up | Partial (open PR #39: engine, storage and use cases; S20 screens follow in EP-018 PR B) | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
-| F-04.05 | 4 | Pause, resume, skip and stop | Partial (open PR #39: engine, storage and use cases; S20 screens follow in EP-018 PR B) | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
-| F-04.06 | 4 | Edit future occurrences | Partial (open PR #39: engine, storage and use cases; S20 screens follow in EP-018 PR B) | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
+| F-04.01 | 4 | Recurrence schedules | Partial (PR #39 merged: engine, storage and use cases; S20 screens follow in EP-018 PR B) | Accepted | P1 | R1 | ADR-016 | EP-018 | F-01.14, F-01.07 |
+| F-04.02 | 4 | Start date, end date and occurrence limits | Partial (PR #39 merged: engine, storage and use cases; S20 screens follow in EP-018 PR B) | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
+| F-04.03 | 4 | Recurring income, expenses and transfers | Partial (PR #39 merged: engine, storage and use cases; S20 screens follow in EP-018 PR B) | Accepted | P1 | R1 | ADR-016, ADR-021 | EP-018 | F-04.01, F-01.09 |
+| F-04.04 | 4 | Automatic and confirm-first posting with catch-up | Partial (PR #39 merged: engine, storage and use cases; S20 screens follow in EP-018 PR B) | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
+| F-04.05 | 4 | Pause, resume, skip and stop | Partial (PR #39 merged: engine, storage and use cases; S20 screens follow in EP-018 PR B) | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
+| F-04.06 | 4 | Edit future occurrences | Partial (PR #39 merged: engine, storage and use cases; S20 screens follow in EP-018 PR B) | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
 | F-04.07 | 4 | Recurring transactions screen | Planned | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
 | F-04.08 | 4 | Upcoming recurring transactions | Planned | Accepted | P1 | R1 | ADR-016 | EP-032 | F-04.04 |
 | F-04.09 | 4 | Template integration | Designed | Accepted | P1 | R1 | ADR-016, ADR-027 | EP-032, EP-018 | F-04.01, F-03.01 |
-| F-04.10 | 4 | Duplicate prevention across devices | Partial (open PR #39: engine, storage and use cases; S20 screens follow in EP-018 PR B, and sync in EP-019 to EP-021) | Accepted | P0 | R1 | ADR-016, ADR-027, ADR-007 | EP-018, EP-019, EP-021 | F-04.04, F-16.08, F-16.10 |
+| F-04.10 | 4 | Duplicate prevention across devices | Partial (PR #39 merged: engine, storage and use cases; S20 screens follow in EP-018 PR B, and sync in EP-019 to EP-021) | Accepted | P0 | R1 | ADR-016, ADR-027, ADR-007 | EP-018, EP-019, EP-021 | F-04.04, F-16.08, F-16.10 |
 | F-04.11 | 4 | Reminders, calendar and pause until a date | Planned | Accepted | P2 | R2 | ADR-027 | EP-033 | F-04.08, F-16.07 |
 
 ### Matrix: 5. Banking and Cards
@@ -460,7 +460,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Total documented features | 184 |
 | Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 38 |
 | Partially implemented | 36 |
-| In progress (local branch or open PR) | 7 |
+| In progress (local branch or open PR) | 0 |
 | Approved but not started | 81 |
 | Proposed | 21 |
 | Pending decision | 9 |
@@ -480,7 +480,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| #39 | EP-018: recurring transactions core (PR A) | Open, waiting for owner review |
+| None | | |
 
 ### Critical defects
 
@@ -1275,7 +1275,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A day missing from a month falls on the last day of that month. Occurrences are dated on the scheduled local date at 09:00 in the rule's zone.
 - **Financial Impact:** None until an occurrence posts.
 - **Dependencies:** F-01.14, F-01.07
-- **Implementation Status:** Partial (open PR #39: engine, storage and use cases; S20 screens follow in EP-018 PR B)
+- **Implementation Status:** Partial (PR #39 merged: engine, storage and use cases; S20 screens follow in EP-018 PR B)
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
@@ -1296,7 +1296,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A rule's time zone is the profile's at creation (ADR-005).
 - **Financial Impact:** None directly.
 - **Dependencies:** F-04.01
-- **Implementation Status:** Partial (open PR #39: engine, storage and use cases; S20 screens follow in EP-018 PR B)
+- **Implementation Status:** Partial (PR #39 merged: engine, storage and use cases; S20 screens follow in EP-018 PR B)
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
@@ -1317,7 +1317,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A same-currency transfer may be automatic. A cross-currency one is confirm-first, with the arriving amount entered at confirmation. A rule cannot post to a debt (ADR-021).
 - **Financial Impact:** Each posted occurrence behaves as an ordinary transaction or transfer.
 - **Dependencies:** F-04.01, F-01.09
-- **Implementation Status:** Partial (open PR #39: engine, storage and use cases; S20 screens follow in EP-018 PR B)
+- **Implementation Status:** Partial (PR #39 merged: engine, storage and use cases; S20 screens follow in EP-018 PR B)
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
@@ -1338,7 +1338,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A pending occurrence is not a transaction. Automatic catch-up posts at most 50 per rule, then switches that rule to confirm-first.
 - **Financial Impact:** Pending occurrences affect no balance, budget or report. Posted ones count exactly once.
 - **Dependencies:** F-04.01
-- **Implementation Status:** Partial (open PR #39: engine, storage and use cases; S20 screens follow in EP-018 PR B)
+- **Implementation Status:** Partial (PR #39 merged: engine, storage and use cases; S20 screens follow in EP-018 PR B)
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
@@ -1359,7 +1359,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Pausing keeps configuration and history. Resuming continues from the next scheduled date. Stopping or deleting never touches posted transactions.
 - **Financial Impact:** None on posted entries.
 - **Dependencies:** F-04.01
-- **Implementation Status:** Partial (open PR #39: engine, storage and use cases; S20 screens follow in EP-018 PR B)
+- **Implementation Status:** Partial (PR #39 merged: engine, storage and use cases; S20 screens follow in EP-018 PR B)
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
@@ -1380,7 +1380,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Already posted occurrences stay ordinary transactions and change only if the user edits them. A rule edited on two devices is a conflict.
 - **Financial Impact:** Only future occurrences change.
 - **Dependencies:** F-04.01
-- **Implementation Status:** Partial (open PR #39: engine, storage and use cases; S20 screens follow in EP-018 PR B)
+- **Implementation Status:** Partial (PR #39 merged: engine, storage and use cases; S20 screens follow in EP-018 PR B)
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
@@ -1464,7 +1464,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** The server answers a second copy with IDEMPOTENCY_REPLAY. Different confirmed values are a conflict for review. Timestamps and device id are not compared.
 - **Financial Impact:** Guarantees exactly one posting.
 - **Dependencies:** F-04.04, F-16.08, F-16.10
-- **Implementation Status:** Partial (open PR #39: engine, storage and use cases; S20 screens follow in EP-018 PR B, and sync in EP-019 to EP-021)
+- **Implementation Status:** Partial (PR #39 merged: engine, storage and use cases; S20 screens follow in EP-018 PR B, and sync in EP-019 to EP-021)
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
@@ -4796,7 +4796,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
-| 1.3 | 2026-11-07 | PR #39, open | Status update, with no requirement change: F-04.01 to F-04.06 and F-04.10 Partial (open PR #39). EP-018 PR A builds rules, versions, occurrences, deterministic ids and catch-up, with no screens; D1 to D9 recorded |
+| 1.3 | 2026-11-07 | PR #39, open | Status update, with no requirement change: F-04.01 to F-04.06 and F-04.10 Partial. EP-018 PR A builds rules, versions, occurrences, deterministic ids and catch-up, with no screens; D1 to D9 recorded |
 | 1.3 | 2026-11-07 | PR #38 | Status update, with no requirement change: F-16.06 Implemented, EP-037 Done; every target met at 50,000 entries on the emulator and in browsers |
 | 1.3 | 2026-11-07 | PR #37 | ADR-037 accepted, and owner decisions on EP-037's targets recorded. F-16.06 stays Partial |
 | 1.3 | 2026-11-07 | PR #36 | Status update, with no requirement change: F-16.06 Partial. EP-037 PR A merged with its baseline; saves, S02 and S10 miss their targets at 50,000 entries, and scoped ledger loading is not started |

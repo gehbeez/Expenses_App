@@ -292,6 +292,31 @@ Choices made within that approval; the owner reviews them with the PR.
 - PR C: a transfer's fee is found by the transfer's date, as S05 already does, because a posted fee always carries it (ADR-003).
 - PR C: comparison with the full ledger is a test-only option, not run in the app.
 
+## EP-018 recurring transactions (product owner, 2026-11-07)
+The plan in docs/architecture/ep-018-plan.md is approved with decisions D1 to D9 as recommended: two PRs in turn, the financial core and then the S20 screens.
+- D1: a skipped occurrence counts toward an occurrence count; dates inside a pause do not.
+- D2: an occurrence is due once its scheduled date at its time (09:00 by default) has passed in the rule's zone.
+- D3: an automatic occurrence that cannot post (wallet archived or deleted, category archived) waits as pending with a reason, and the user picks a replacement at confirmation.
+- D4: stopping or deleting a rule cancels its pending occurrences; posted transactions are never touched.
+- D5: an edit may change the schedule, which then counts from the edit date.
+- D6: each rule has a time, 09:00 by default, editable.
+- D7: a voided generated transaction keeps its occurrence posted; it is never generated again.
+- D8: catch-up runs when the app opens or returns to the foreground, and every 5 minutes while open.
+- D9: S02 shows a dismissible notice after a catch-up, linking to S20, which sits under More.
+
+Choices made within that approval (PR A); the owner reviews them with the PR.
+- An edit applies from today or a later date ("future only"); an earlier date is rejected.
+- A pending occurrence holds no values: confirmation reads the version in force on its scheduled date, so an edit from a date also changes pending occurrences from that date.
+- Resuming skips every date scheduled at or before the moment of resuming, so resuming at 15:00 does not generate that day's 09:00 occurrence.
+- "Edit next occurrence" creates the next date early as pending, even on an automatic rule. A pending occurrence can be confirmed only once it is due.
+- Confirmation may change the values and the date. The occurrence and its ids stay tied to the scheduled date.
+- A rule for a transfer between currencies stores no arriving amount; it is entered at each confirmation.
+- An occurrence count covers the whole rule, across versions.
+- Duplicate starts today, or at the rule's own start if that is later, and keeps the title, mode and source template.
+- A generated transfer has no `origin` (ADR-020 puts it on transactions only); its occurrence records what it posted.
+- When the ledger rejects an automatic posting, the occurrence waits with the reason `rejected`.
+- The first catch-up after a long absence creates every missed confirm-first occurrence at once: 20 daily rules after a year make 7,320 pending occurrences in about 4.4 s on Node (SQLite in memory); later catch-ups take about 5 ms.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

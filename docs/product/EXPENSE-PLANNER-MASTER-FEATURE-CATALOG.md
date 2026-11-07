@@ -69,7 +69,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-07:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. `main` also includes PR #41 (Batch 1): S20 on web and Android, the Upcoming view and "Make recurring"; EP-018 and EP-032 Done. Batch 2 (EP-070 to EP-072, R1 parts) is in open PR #42, branch `batch-2-ui`, not on `main`.
+**Where the code is, as of 2026-11-07:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. `main` also includes PR #41 (Batch 1): S20 on web and Android, the Upcoming view and "Make recurring"; EP-018 and EP-032 Done. `main` also includes PR #42 (Batch 2): EP-070 to EP-072, R1 parts, Done.
 
 ## How to Read This Catalog
 
@@ -390,8 +390,8 @@ Releases follow the repository's approved releases. The status bars count the fe
 ### R1 — Financial and Application Foundation
 
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
-- **Done recently:** performance baseline (EP-037), recurring transactions and Upcoming (EP-018, EP-032)
-- **In review:** design system, UX states and responsive, R1 parts (EP-070 to EP-072, Batch 2), PR #42
+- **Done recently:** recurring transactions and Upcoming (EP-018, EP-032), design system, UX states and responsive, R1 parts (EP-070 to EP-072)
+- **In review:** none
 - **Next:** dashboard foundation (EP-049 to EP-052, Batch 3)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051; EP-053 if confirmed
@@ -465,7 +465,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Proposed | 21 |
 | Pending decision | 9 |
 | Blocked | 7 |
-| R1 completion | 47 of 99 features; 34 of 54 backlog items Done |
+| R1 completion | 47 of 99 features; 37 of 54 backlog items Done |
 | R2 completion | 0 of 82 features; 0 of 30 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
@@ -480,7 +480,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| #42 | Batch 2: EP-070 to EP-072, design system, UX states and responsive (R1 parts) | Open |
+| None | | |
 
 ### Critical defects
 
@@ -4044,7 +4044,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-013, ADR-024. Backlog: EP-004, EP-069, EP-072. Other: `apps/web/test/shell.spec.ts`
 - **Acceptance Criteria:** No horizontal page scroll at phone width, in either direction.
-- **Open Questions:** One breakpoint and no tablet layout (F-19.05). Sideways scroll was fixed by EP-069. Batch 2 (open PR #42) extends the layout guards to 600, 768, 1440 and 1920 px (EP-072); not on `main` yet.
+- **Open Questions:** One breakpoint and no tablet layout (F-19.05). Sideways scroll was fixed by EP-069. Batch 2 (PR #42, on `main`) extends the layout guards to 600, 768, 1440 and 1920 px (EP-072).
 
 #### F-17.12 Reset data
 
@@ -4154,7 +4154,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-012, ADR-035. Backlog: EP-004, EP-070. Other: `packages/ui/src/tokens.ts`; `packages/ui/test/tokens.test.ts`; `apps/web/src/theme.ts`; `docs/design/DESIGN-SYSTEM.md`
 - **Acceptance Criteria:** Every proposed token has light and dark values, and text pairs pass the contrast test. The category palette joins that test.
-- **Open Questions:** None Batch 2 (open PR #42) adds the `link` and `disabled` tokens and outlined category swatches (EP-070); not on `main` yet.
+- **Open Questions:** None Batch 2 (PR #42, on `main`) adds the `link` and `disabled` tokens and outlined category swatches (EP-070).
 
 #### F-19.02 Themes
 
@@ -4196,7 +4196,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-035. Backlog: EP-070, EP-074. Other: `apps/mobile/src/components/Button.tsx`; `apps/web/app/globals.css`; `docs/design/DESIGN-SYSTEM.md`
 - **Acceptance Criteria:** Each component has a written contract and an implementation on both platforms, and existing screen tests pass unchanged.
-- **Open Questions:** None Batch 2 (open PR #42) adds web `Button`, `LinkButton`, `Field`, `Card`, `SegmentedControl` and `ConfirmDialog` (EP-070, EP-071); not on `main` yet.
+- **Open Questions:** None Batch 2 (PR #42, on `main`) adds web `Button`, `LinkButton`, `Field`, `Card`, `SegmentedControl` and `ConfirmDialog` (EP-070, EP-071).
 
 #### F-19.04 Financial components
 
@@ -4238,7 +4238,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-035, ADR-024. Backlog: EP-072, EP-074, EP-075. Other: S02, S04; `apps/web/app/globals.css`
 - **Acceptance Criteria:** No sideways page scroll at 400, 800 and 1280 px in either language, by an automated check.
-- **Open Questions:** None. Mobile tablet layouts are R2 (EP-074). On Android, the keyboard hides S04's note field and Save on `main`; the fix (EP-075) is in an open PR. Batch 2 (open PR #42) guards 320 to 1920 px, including 600, 768, 1440 and 1920 (EP-072); tablet layouts stay in EP-074. Not on `main` yet.
+- **Open Questions:** None. Mobile tablet layouts are R2 (EP-074). On Android, the keyboard hides S04's note field and Save on `main`; the fix (EP-075) is in an open PR. Batch 2 (PR #42, on `main`) guards 320 to 1920 px, including 600, 768, 1440 and 1920 (EP-072); tablet layouts stay in EP-074.
 
 #### F-19.06 Accessibility target
 
@@ -4301,7 +4301,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-035, ADR-007. Backlog: EP-071, EP-021, EP-022, EP-074. Other: `docs/design/UI-UX-GUIDELINES.md`
 - **Acceptance Criteria:** Every screen specifies each state that applies, and each state is tested.
-- **Open Questions:** None Batch 2 (open PR #42) adds Retry on screen errors, `ConfirmDialog`, focus on errors and translated error and not-found pages (EP-071); offline, sync and conflict states stay in EP-021 and EP-022. Not on `main` yet.
+- **Open Questions:** None Batch 2 (PR #42, on `main`) adds Retry on screen errors, `ConfirmDialog`, focus on errors and translated error and not-found pages (EP-071); offline, sync and conflict states stay in EP-021 and EP-022.
 
 #### F-19.09 Web UI defect fixes and layout guards
 
@@ -4796,6 +4796,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.3 | 2026-11-07 | PR #42 | Status update, with no requirement change: EP-070 to EP-072 (R1 parts) Done, merged. F-17.11, F-19.01, F-19.03, F-19.05 and F-19.08 stay Partial, as their remaining parts are in EP-074, EP-021 and EP-022 |
 | 1.3 | 2026-11-07 | PR #42, open | Status update, with no requirement change: Batch 2 (EP-070 to EP-072, R1 parts) In review; F-17.11, F-19.01, F-19.03, F-19.05 and F-19.08 stay Partial |
 | 1.3 | 2026-11-07 | PR #41 | Status update, with no requirement change: F-04.01 to F-04.09 Implemented, EP-018 and EP-032 Done (Batch 1). F-04.10 stays Partial until sync |
 | 1.3 | 2026-11-07 | PR #39, open | Status update, with no requirement change: F-04.01 to F-04.06 and F-04.10 Partial. EP-018 PR A builds rules, versions, occurrences, deterministic ids and catch-up, with no screens; D1 to D9 recorded |

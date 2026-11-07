@@ -1,6 +1,6 @@
 # Batch 2 plan: EP-070, EP-071 and EP-072 (R1 parts)
 
-Date: 2026-11-07. Status: **approved by the product owner on 2026-11-07, with the recommended decisions D1 to D4.** Follows ADR-035 and docs/design/UI-UX-GAP-ANALYSIS.md. One PR (DECISIONS.md, 2026-11-07, batching). No ledger, schema, migration or dependency change, and no redesign.
+Date: 2026-11-07. Status: **approved by the product owner on 2026-11-07, with the recommended decisions D1 to D4. Built and merged as PR #42 (2026-11-07).** Follows ADR-035 and docs/design/UI-UX-GAP-ANALYSIS.md. One PR (DECISIONS.md, 2026-11-07, batching). No ledger, schema, migration or dependency change, and no redesign.
 
 ## Scope
 

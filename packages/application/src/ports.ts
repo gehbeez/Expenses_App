@@ -16,6 +16,13 @@ import type {
   RecordLink,
   RecordLinkInput,
   RecordRevision,
+  OccurrenceBlock,
+  OccurrenceStatus,
+  RecurringDefaults,
+  RecurringOccurrence,
+  RecurringRule,
+  RecurringRuleVersion,
+  RecurringSchedule,
   Template,
   Transaction,
   TransactionAnnotation,
@@ -246,6 +253,72 @@ export interface TemplateRepositoryPort {
   delete(id: Uuid, expectedVersion: number): Promise<void>;
 }
 
+export type RecurringRuleInputPort = Pick<
+  RecurringRule,
+  'title' | 'postingMode' | 'timeZone' | 'sourceTemplateId'
+>;
+
+export interface RecurringVersionInputPort {
+  effectiveFrom: LocalDate;
+  defaults: RecurringDefaults;
+  schedule: RecurringSchedule;
+}
+
+export interface NewOccurrencePort {
+  id: Uuid;
+  ruleId: Uuid;
+  scheduledDate: LocalDate;
+  status: 'pending' | 'skipped';
+  versionId: Uuid | null;
+  blockedReason: OccurrenceBlock | null;
+}
+
+export type OccurrencePostingPort =
+  | { type: 'transaction.record'; payload: TransactionInput }
+  | { type: 'transfer.record'; payload: TransferInput };
+
+export type RecurringRuleChangePort = Partial<
+  Pick<
+    RecurringRule,
+    'title' | 'postingMode' | 'status' | 'pausedAt' | 'resumedAt' | 'autoSwitchedAt' | 'deletedAt'
+  >
+>;
+
+/** Recurring rules, versions and occurrences (S20, ADR-016, ADR-027). */
+export interface RecurringRepositoryPort {
+  listRules(): Promise<RecurringRule[]>;
+  getRule(id: Uuid): Promise<RecurringRule | null>;
+  /** Oldest effective date first. */
+  listVersions(ruleId: Uuid): Promise<RecurringRuleVersion[]>;
+  allVersions(): Promise<Map<Uuid, RecurringRuleVersion[]>>;
+  createRule(
+    input: RecurringRuleInputPort,
+    first: RecurringVersionInputPort,
+  ): Promise<{ rule: RecurringRule; version: RecurringRuleVersion }>;
+  updateRule(
+    id: Uuid,
+    expectedVersion: number,
+    change: RecurringRuleChangePort,
+    options?: { cancelPending?: boolean; version?: RecurringVersionInputPort },
+  ): Promise<RecurringRule>;
+  putVersion(ruleId: Uuid, input: RecurringVersionInputPort): Promise<RecurringRuleVersion>;
+  getOccurrence(id: Uuid): Promise<RecurringOccurrence | null>;
+  occurrencesOf(ruleId: Uuid): Promise<RecurringOccurrence[]>;
+  occurrencesIn(status: OccurrenceStatus): Promise<RecurringOccurrence[]>;
+  latestOf(
+    ruleId: Uuid,
+    options: { withCount: boolean },
+  ): Promise<{ last: RecurringOccurrence | null; count: number }>;
+  addOccurrence(
+    input: NewOccurrencePort,
+  ): Promise<{ occurrence: RecurringOccurrence; created: boolean }>;
+  skip(id: Uuid, expectedVersion: number): Promise<RecurringOccurrence>;
+  post(
+    occurrence: Omit<NewOccurrencePort, 'status' | 'blockedReason'>,
+    posting: OccurrencePostingPort,
+  ): Promise<RecurringOccurrence>;
+}
+
 /** Per-profile settings stored as text (EP-012). */
 export interface SettingsRepositoryPort {
   get(key: string): Promise<string | null>;
@@ -297,6 +370,7 @@ export interface ProfileSession {
   readonly links: RecordLinkRepositoryPort;
   readonly categories: CategoryRepositoryPort;
   readonly templates: TemplateRepositoryPort;
+  readonly recurring: RecurringRepositoryPort;
   readonly settings: SettingsRepositoryPort;
   readonly budgets: BudgetRepositoryPort;
   close(): Promise<void>;

@@ -9,3 +9,4 @@ export * from './budgetRepository.ts';
 export * from './movementRepository.ts';
 export * from './refundRepository.ts';
 export * from './recordLinkRepository.ts';
+export * from './recurringRepository.ts';

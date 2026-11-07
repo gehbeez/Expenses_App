@@ -23,7 +23,7 @@ describe('SQLite adapter on node:sqlite', () => {
       (name, records) => writeSqliteV1Records(nodeSqliteDriver(file(name)), records),
     );
     expect(results.filter((r) => !r.ok)).toEqual([]);
-    expect(results.length).toBe(43);
+    expect(results.length).toBe(45);
     // The whole suite runs in one test, and slow CI runners passed the 5 s default.
   }, 60_000);
 
@@ -39,8 +39,8 @@ describe('SQLite adapter on node:sqlite', () => {
 
   it('migrates to the latest schema once and records it in user_version', async () => {
     const driver = nodeSqliteDriver(file('migrate'));
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 0, to: 10 });
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 10, to: 10 });
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 0, to: 11 });
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 11, to: 11 });
     await driver.close();
   });
 
@@ -127,13 +127,54 @@ describe('SQLite adapter on node:sqlite', () => {
     const tables = () => driver.all("SELECT name FROM sqlite_master WHERE type = 'table'");
     const before = await dump();
     const known = (await tables()) as { name: string }[];
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 9, to: 10 });
+    expect(
+      await migrate(
+        driver,
+        SQLITE_MIGRATIONS.filter((m) => m.version <= 10),
+      ),
+    ).toEqual({ from: 9, to: 10 });
     expect(await dump()).toEqual(before);
     expect(await driver.all('SELECT * FROM wallet_day_totals')).toEqual([]);
     const added = ((await tables()) as { name: string }[])
       .map((t) => t.name)
       .filter((name) => !known.some((k) => k.name === name));
     expect(added).toEqual(['wallet_day_totals']);
+    await driver.close();
+  });
+
+  it('migration 11 adds only empty recurring tables, and leaves every row alone (EP-018)', async () => {
+    const driver = nodeSqliteDriver(file('from-10'));
+    await migrate(
+      driver,
+      SQLITE_MIGRATIONS.filter((m) => m.version <= 10),
+    );
+    await driver.run(
+      "INSERT INTO ledger_entries (id, owner_id, wallet_id, source_id, occurred_at, data) VALUES ('e1', 'o', 'w', 's', '2026-01-01T00:00:00.000Z', '{}')",
+    );
+    await driver.run(
+      "INSERT INTO templates (id, owner_id, version, deleted_at, data) VALUES ('t1', 'o', 0, NULL, '{}')",
+    );
+    const tables = () => driver.all("SELECT name FROM sqlite_master WHERE type = 'table'");
+    const dump = async () => [
+      await driver.all('SELECT * FROM ledger_entries'),
+      await driver.all('SELECT * FROM templates'),
+    ];
+    const before = await dump();
+    const known = (await tables()) as { name: string }[];
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 10, to: 11 });
+    expect(await dump()).toEqual(before);
+    const added = ((await tables()) as { name: string }[])
+      .map((t) => t.name)
+      .filter((name) => !known.some((k) => k.name === name));
+    expect(added).toEqual(['recurring_rules', 'recurring_rule_versions', 'recurring_occurrences']);
+    for (const name of added) expect(await driver.all(`SELECT * FROM ${name}`)).toEqual([]);
+    // One occurrence per rule and date, enforced by the database too.
+    const insert = (id: string) =>
+      driver.run(
+        `INSERT INTO recurring_occurrences (id, owner_id, version, rule_id, scheduled_date, status, data) VALUES ('${id}', 'o', 0, 'r', '2026-11-01', 'pending', '{}')`,
+      );
+    await insert('a');
+    await expect(insert('b')).rejects.toThrow(/UNIQUE/);
     await driver.close();
   });
 

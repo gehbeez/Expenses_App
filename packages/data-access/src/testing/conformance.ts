@@ -13,6 +13,9 @@ import {
 } from '@expense-planner/contracts';
 import {
   balanceFromDayTotals,
+  entryIdsOf,
+  occurrenceIdOf,
+  postingIdsOf,
   recordLinkId,
   uuidV5,
   walletBalance,
@@ -29,6 +32,7 @@ import {
   RefundRepository,
   RecordLinkRepository,
   TemplateRepository,
+  RecurringRepository,
   TransactionRepository,
   WalletRepository,
   categoryDisplayName,
@@ -165,6 +169,7 @@ function repos(store: LocalStore, start: number) {
     refunds: new RefundRepository(store, ledger, ctx),
     links: new RecordLinkRepository(store, ctx),
     templates: new TemplateRepository(store, ctx),
+    recurring: new RecurringRepository(store, ledger, ctx),
     budgets: new BudgetRepository(store, ctx),
   };
 }
@@ -2095,6 +2100,167 @@ const CASES: [string, Case][] = [
         tx.listEntries({ ownerId: uuid(0xfff), walletId: uuid(1) }),
       );
       assert(otherOwner.items.length === 0, "another owner's entries stay hidden");
+      await store.close();
+    },
+  ],
+  [
+    'recurring: one occurrence per date, lookups by rule and status, posted with its entries in one commit (ADR-016, ADR-027)',
+    async (open, db) => {
+      let store = await open(db);
+      let r = repos(store, 0xe100);
+      const wallet = await r.wallets.create(newWallet('Cash', 100000));
+      const { rule, version } = await r.recurring.createRule(
+        {
+          title: ' Rent ',
+          postingMode: 'confirm',
+          timeZone: 'Asia/Riyadh',
+          sourceTemplateId: null,
+        },
+        {
+          effectiveFrom: '2026-11-01',
+          defaults: {
+            type: 'expense',
+            amountMinor: 3000,
+            walletId: wallet.id,
+            destinationWalletId: null,
+            destinationAmountMinor: null,
+            categoryId: uuid(0xca7),
+            priority: null,
+            note: null,
+            excludeFromBalance: false,
+            feeMinor: null,
+          },
+          schedule: {
+            frequency: 'monthly',
+            interval: 1,
+            weekdays: [],
+            dayOfMonth: 1,
+            month: null,
+            anchorDate: '2026-11-01',
+            localTime: '09:00',
+            end: { kind: 'none' },
+          },
+        },
+      );
+      assert(rule.title === 'Rent' && rule.status === 'active', 'rule fields');
+      const occurrence = (date: string) => ({
+        id: occurrenceIdOf(rule.id, date),
+        ruleId: rule.id,
+        scheduledDate: date,
+        versionId: version.id,
+      });
+      const pending = (date: string) =>
+        r.recurring.addOccurrence({ ...occurrence(date), status: 'pending', blockedReason: null });
+      await pending('2026-12-01');
+      await pending('2026-11-01');
+      assert(!(await pending('2026-11-01')).created, 'a second copy of a date was created');
+      const byRule = await r.recurring.occurrencesOf(rule.id);
+      assert(
+        byRule.map((o) => o.scheduledDate).join() === '2026-11-01,2026-12-01',
+        'occurrences in date order',
+      );
+      assert((await r.recurring.occurrencesIn('pending')).length === 2, 'two pending');
+      const latest = await r.recurring.latestOf(rule.id, { withCount: true });
+      assert(latest.last?.scheduledDate === '2026-12-01' && latest.count === 2, 'latest and count');
+
+      const posting = (date: string) => ({
+        type: 'transaction.record' as const,
+        payload: {
+          ...expenseInput(0, wallet.id, 3000),
+          transactionId: postingIdsOf(occurrenceIdOf(rule.id, date)).transactionId,
+          origin: 'recurring' as const,
+          occurredAt: `${date}T06:00:00.000Z`,
+          occurredLocalDate: date,
+        },
+      });
+      const posted = await r.recurring.post(occurrence('2026-11-01'), posting('2026-11-01'));
+      assert(posted.status === 'posted' && posted.version === 1, 'occurrence marked posted');
+      const entryId = entryIdsOf(occurrenceIdOf(rule.id, '2026-11-01')).newId();
+      const after = await r.wallets.entries(wallet.id);
+      assert(
+        after.some((e) => e.id === entryId),
+        'the entry id is derived from the occurrence',
+      );
+
+      // After a restart the same posting replays: nothing more is written.
+      await store.close();
+      store = await open(db);
+      r = repos(store, 0xe200);
+      await r.recurring.post(occurrence('2026-11-01'), posting('2026-11-01'));
+      assert((await r.wallets.entries(wallet.id)).length === after.length, 'posted twice');
+      assert((await r.recurring.occurrencesIn('pending')).length === 1, 'one left pending');
+
+      // A skipped occurrence cannot post, and the failed commit leaves no entry behind.
+      const left = (await r.recurring.occurrencesIn('pending'))[0]!;
+      await r.recurring.skip(left.id, left.version);
+      await rejectsWith(
+        () => r.recurring.post(occurrence('2026-12-01'), posting('2026-12-01')),
+        'VALIDATION_ERROR',
+      );
+      assert((await r.wallets.entries(wallet.id)).length === after.length, 'a failed post wrote');
+      const skipped = await r.recurring.getOccurrence(left.id);
+      assert(skipped?.status === 'skipped', 'still skipped');
+
+      // Stopping cancels pending ones in the same transaction; posted ones stay.
+      await pending('2027-01-01');
+      const current = (await r.recurring.getRule(rule.id))!;
+      await r.recurring.updateRule(
+        rule.id,
+        current.version,
+        { status: 'stopped' },
+        {
+          cancelPending: true,
+        },
+      );
+      const statuses = (await r.recurring.occurrencesOf(rule.id)).map((o) => o.status).join();
+      assert(statuses === 'posted,skipped,cancelled', `statuses after stop: ${statuses}`);
+      await rejectsWith(
+        () => r.recurring.updateRule(rule.id, current.version, { title: 'x' }),
+        'VERSION_CONFLICT',
+      );
+      await store.close();
+    },
+  ],
+  [
+    'migration 11 leaves older data as it was, and the recurring tables start empty',
+    async (open, db, writeV1) => {
+      const entry = {
+        id: uuid(0xe300),
+        ownerId: OWNER,
+        createdAt: NOW,
+        schemaVersion: 1,
+        deviceId: DEVICE,
+        ...WHEN,
+        walletId: uuid(1),
+        deltaMinor: 4321,
+        currency: 'SAR',
+        entryType: 'OPENING',
+        sourceType: 'wallet',
+        sourceId: uuid(1),
+        reversesEntryId: null,
+        affectsBalance: true,
+        inReports: false,
+      };
+      const walletRow = {
+        id: uuid(1),
+        ownerId: OWNER,
+        createdAt: NOW,
+        updatedAt: NOW,
+        schemaVersion: 1,
+        version: 0,
+        deletedAt: null,
+        deviceId: DEVICE,
+        name: 'Old',
+        currency: 'SAR',
+        archivedAt: null,
+      };
+      await writeV1(db, { wallets: [walletRow], categories: [], entries: [entry] });
+      const store = await open(db);
+      const { wallets, recurring } = repos(store, 0xe400);
+      const stored = await wallets.entries(uuid(1));
+      assert(JSON.stringify(stored) === JSON.stringify([entry]), 'the entry changed');
+      assert((await recurring.listRules()).length === 0, 'rules start empty');
+      assert((await recurring.occurrencesIn('pending')).length === 0, 'occurrences start empty');
       await store.close();
     },
   ],

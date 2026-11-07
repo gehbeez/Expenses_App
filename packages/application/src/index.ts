@@ -11,3 +11,4 @@ export * from './dashboard.ts';
 export * from './budgets.ts';
 export * from './statistics.ts';
 export * from './refunds.ts';
+export * from './recurring.ts';

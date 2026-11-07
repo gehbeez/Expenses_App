@@ -11,6 +11,9 @@ import {
   RefundSchema,
   ProfileSchema,
   RecordLinkSchema,
+  RecurringOccurrenceSchema,
+  RecurringRuleSchema,
+  RecurringRuleVersionSchema,
   RecordRevisionSchema,
   StoredLedgerEntrySchema,
   TemplateSchema,
@@ -57,6 +60,15 @@ const current: Shapes = {
   movements: shapeOf(MovementSchema, KNOWN_SCHEMA_VERSIONS.movements),
   refunds: shapeOf(RefundSchema, KNOWN_SCHEMA_VERSIONS.refunds),
   record_links: shapeOf(RecordLinkSchema, KNOWN_SCHEMA_VERSIONS.record_links),
+  recurring_rules: shapeOf(RecurringRuleSchema, KNOWN_SCHEMA_VERSIONS.recurring_rules),
+  recurring_rule_versions: shapeOf(
+    RecurringRuleVersionSchema,
+    KNOWN_SCHEMA_VERSIONS.recurring_rule_versions,
+  ),
+  recurring_occurrences: shapeOf(
+    RecurringOccurrenceSchema,
+    KNOWN_SCHEMA_VERSIONS.recurring_occurrences,
+  ),
   // Old entries cannot be rewritten, so a raised version applies only to new entries. Version 2
   // adds the movement types (EP-035), and version 3 the refund type and source (EP-063).
   ledgerEntries: shapeOf(LedgerEntrySchema, 3),

@@ -23,6 +23,10 @@ export const KNOWN_SCHEMA_VERSIONS = {
   movements: 1,
   refunds: 1,
   record_links: 1,
+  // EP-018: recurring rules, their versions and occurrences (ADR-016, ADR-027).
+  recurring_rules: 1,
+  recurring_rule_versions: 1,
+  recurring_occurrences: 1,
 } as const;
 
 export type SyncCompatibility = 'ok' | 'upgradeRequired';

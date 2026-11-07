@@ -23,6 +23,7 @@ import {
   type ListOptions,
   type LocalStore,
   type Page,
+  type OccurrenceLookup,
   type RefundLookup,
   type RevisionListOptions,
   type StoreTx,
@@ -48,7 +49,7 @@ export const INDEXEDDB_SCHEMA_V1 = {
 } as const;
 
 /** Newest schema version declared in ExpenseDb below. Raise it with every new version. */
-export const INDEXEDDB_SCHEMA_VERSION = 10;
+export const INDEXEDDB_SCHEMA_VERSION = 11;
 
 /**
  * IndexedDB schema versions, tracked separately from SQLite. Records are stored as
@@ -65,6 +66,9 @@ class ExpenseDb extends Dexie {
   declare movements: Table<TableRecords['movements'], string>;
   declare refunds: Table<TableRecords['refunds'], string>;
   declare record_links: Table<TableRecords['record_links'], string>;
+  declare recurring_rules: Table<TableRecords['recurring_rules'], string>;
+  declare recurring_rule_versions: Table<TableRecords['recurring_rule_versions'], string>;
+  declare recurring_occurrences: Table<TableRecords['recurring_occurrences'], string>;
   declare recordRevisions: Table<RevisionRow, number>;
   declare ledgerEntries: Table<EntryRow, number>;
   declare walletDayTotals: Table<DayTotalRow, [string, string, string]>;
@@ -160,6 +164,14 @@ class ExpenseDb extends Dexie {
       refunds:
         'id, [ownerId+id], [walletId+occurredAt], originalTransactionId, [ownerId+occurredAt]',
     });
+    // EP-018: same as SQLite migration 11, new stores for recurring rules, versions and
+    // occurrences (ADR-016). Existing data is untouched.
+    this.version(11).stores({
+      recurring_rules: 'id, [ownerId+id]',
+      recurring_rule_versions: 'id, [ownerId+id], ruleId',
+      recurring_occurrences:
+        'id, [ownerId+id], &[ownerId+ruleId+scheduledDate], [ownerId+status+scheduledDate]',
+    });
   }
 
   table_<N extends TableName>(name: N): Table<TableRecords[N], string> {
@@ -236,6 +248,46 @@ class DexieTx implements StoreTx {
       .limit(limit + 1)
       .toArray();
     return page(rows as TableRecords[N][], limit, occurredCursor);
+  }
+
+  async listOccurrences(o: OccurrenceLookup): Promise<TableRecords['recurring_occurrences'][]> {
+    const table = this.trans.table('recurring_occurrences') as Table<
+      TableRecords['recurring_occurrences'],
+      string
+    >;
+    const [index, key] =
+      'ruleId' in o
+        ? ['[ownerId+ruleId+scheduledDate]', o.ruleId]
+        : ['[ownerId+status+scheduledDate]', o.status];
+    const rows = await table
+      .where(index)
+      .between([o.ownerId, key, Dexie.minKey], [o.ownerId, key, Dexie.maxKey], true, true)
+      .toArray();
+    // The index orders by date; ties cannot happen for one rule, and by status they sort by id.
+    return rows.sort((a, b) =>
+      a.scheduledDate === b.scheduledDate
+        ? a.id < b.id
+          ? -1
+          : 1
+        : a.scheduledDate < b.scheduledDate
+          ? -1
+          : 1,
+    );
+  }
+
+  async lastOccurrence(o: {
+    ownerId: Uuid;
+    ruleId: Uuid;
+  }): Promise<TableRecords['recurring_occurrences'] | null> {
+    const table = this.trans.table('recurring_occurrences') as Table<
+      TableRecords['recurring_occurrences'],
+      string
+    >;
+    const last = await table
+      .where('[ownerId+ruleId+scheduledDate]')
+      .between([o.ownerId, o.ruleId, Dexie.minKey], [o.ownerId, o.ruleId, Dexie.maxKey], true, true)
+      .last();
+    return last ?? null;
   }
 
   async listRefundsFor(o: RefundLookup): Promise<TableRecords['refunds'][]> {

@@ -11,6 +11,7 @@ import {
   checkExpectedVersion,
   occurredCursor,
   parseOccurredCursor,
+  type OccurrenceLookup,
   type RefundLookup,
   recordForWrite,
   validatedRevision,
@@ -68,6 +69,13 @@ const EXTRA_COLUMNS: { [N in TableName]: (r: TableRecords[N]) => Record<string, 
     original_transaction_id: r.originalTransactionId,
   }),
   record_links: (r) => ({ source_id: r.sourceId, target_id: r.targetId }),
+  recurring_rules: () => ({}),
+  recurring_rule_versions: (r) => ({ rule_id: r.ruleId }),
+  recurring_occurrences: (r) => ({
+    rule_id: r.ruleId,
+    scheduled_date: r.scheduledDate,
+    status: r.status,
+  }),
 };
 
 function page<T>(rows: T[], limit: number, cursorOf: (row: T) => string): Page<T> {
@@ -137,6 +145,28 @@ class SqliteTx implements StoreTx {
       limit,
       occurredCursor,
     );
+  }
+
+  async listOccurrences(o: OccurrenceLookup): Promise<TableRecords['recurring_occurrences'][]> {
+    const [column, value] = 'ruleId' in o ? ['rule_id', o.ruleId] : ['status', o.status];
+    const rows = await this.db.all<{ data: string }>(
+      `SELECT data FROM recurring_occurrences WHERE owner_id = ? AND ${column} = ?
+       ORDER BY scheduled_date, id`,
+      [o.ownerId, value],
+    );
+    return rows.map((r) => JSON.parse(r.data) as TableRecords['recurring_occurrences']);
+  }
+
+  async lastOccurrence(o: {
+    ownerId: Uuid;
+    ruleId: Uuid;
+  }): Promise<TableRecords['recurring_occurrences'] | null> {
+    const [row] = await this.db.all<{ data: string }>(
+      `SELECT data FROM recurring_occurrences WHERE owner_id = ? AND rule_id = ?
+       ORDER BY scheduled_date DESC LIMIT 1`,
+      [o.ownerId, o.ruleId],
+    );
+    return row ? (JSON.parse(row.data) as TableRecords['recurring_occurrences']) : null;
   }
 
   async listRefundsFor(o: RefundLookup): Promise<TableRecords['refunds'][]> {

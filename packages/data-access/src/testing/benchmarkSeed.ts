@@ -18,6 +18,7 @@ import {
   RefundRepository,
   SettingsRepository,
   TemplateRepository,
+  RecurringRepository,
   TransactionRepository,
   WalletRepository,
 } from '../repositories/index.ts';
@@ -214,6 +215,7 @@ export function benchmarkSession(
     refunds: new RefundRepository(store, ledger, ctx),
     links: new RecordLinkRepository(store, ctx),
     templates: new TemplateRepository(store, ctx),
+    recurring: new RecurringRepository(store, ledger, ctx),
     settings: new SettingsRepository(store),
     budgets: new BudgetRepository(store, ctx),
     categories: new CategoryRepository(store, ctx),

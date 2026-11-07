@@ -42,11 +42,21 @@ export class TransactionRepository {
     return this.store.transaction(async (tx) => {
       const transfer = await tx.get('transfers', id);
       if (!transfer) return null;
-      const fee =
-        (await readAll(tx, 'transactions', this.ctx.ownerId)).find(
-          (t) => t.transferId === id && t.status === 'posted',
-        ) ?? null;
-      return { transfer, fee };
+      // A fee shares its transfer's date (ADR-003), so the date index finds it.
+      let after: string | null = null;
+      do {
+        const page: Page<Transaction> = await tx.listByOccurred('transactions', {
+          ownerId: this.ctx.ownerId,
+          fromAt: transfer.occurredAt,
+          toAt: transfer.occurredAt,
+          after,
+          limit: 50,
+        });
+        const fee = page.items.find((t) => t.transferId === id && t.status === 'posted');
+        if (fee) return { transfer, fee };
+        after = page.next;
+      } while (after !== null);
+      return { transfer, fee: null };
     });
   }
 

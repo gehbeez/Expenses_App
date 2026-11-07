@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- EP-037 PR A merged (PR #36), item still In progress: benchmark at 10,000 and 50,000 entries on Android (emulator-only), Chromium, Firefox and WebKit, indexed lookups with no migration, and a baseline in docs/ep-037/results.md. Saves, S02 and S10 miss their targets at 50,000 entries; balances matched the full ledger in all 8 runs. Scoped ledger loading is not started and needs its own plan.
 - EP-077 and EP-078 In review (PR #27). EP-077: a wallet with financial history, including a record since moved away, can only be archived; its own opening and adjustment entries do not count. EP-078: no transaction, transfer or movement moves to a wallet in another currency, active or archived, in the application and the domain. Nothing is converted. No schema change.
 - EP-075 and EP-076 In review, one PR. EP-075: on Android, S04 makes room for the keyboard, so the note stays visible and Save works with the keyboard open. EP-076: on a record in an archived wallet, a category, note or priority edit now saves and posts nothing; other ledger changes are rejected with a new message in English and Arabic. Moving such a record to an active wallet in the same currency stays allowed, as a reversal and replacement; a move to another currency is now rejected. No schema change.
 - Docs: EP-075 (Android S04 keyboard) and EP-076 (metadata edits on records in archived wallets) added; catalog 1.1. No application code change.

@@ -10,12 +10,12 @@
 |---|---|
 | Catalog version | 1.3 |
 | Last updated | 2026-11-06 |
-| Source Git commit | `aedb7eb` on `main` |
+| Source Git commit | `684b856` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
 | Implemented | 37 |
-| Partially implemented | 29 |
-| Planned | 91 |
+| Partially implemented | 30 |
+| Planned | 90 |
 | Proposed | 21 |
 | Open decisions | 32 |
 
@@ -33,9 +33,9 @@ Core finance, categories, budgets, templates, local storage and the two-language
 |---|---:|
 | Total features documented | 184 |
 | Implemented, merged into `main` | 37 |
-| Partially implemented | 29 |
+| Partially implemented | 30 |
 | of which built only on a local branch | 0 |
-| Approved but not implemented | 89 |
+| Approved but not implemented | 88 |
 | Proposed (rules await ADR acceptance) | 21 |
 | Pending decision, not implemented | 9 |
 | of which missing requirements (no rule or backlog item) | 3 |
@@ -62,14 +62,14 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
 | 14. Product and Price Intelligence | 5 | 0 | 0 | 0 | 3 | 2 | 0 |
 | 15. Dashboards and Analytics | 19 | 0 | 5 | 7 | 7 | 0 | 0 |
-| 16. Offline, Synchronization and Security | 22 | 6 | 4 | 0 | 12 | 0 | 0 |
+| 16. Offline, Synchronization and Security | 22 | 6 | 5 | 0 | 11 | 0 | 0 |
 | 17. Settings and User Experience | 12 | 5 | 4 | 0 | 3 | 0 | 0 |
 | 18. Other Proposals | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
 | 19. Design System and User Experience | 13 | 1 | 11 | 0 | 1 | 0 | 0 |
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-06:** `main` includes PR #25, EP-036, metadata edits and record links. EP-075 to EP-078 are in open PR #27, on branch `ep-075-076-s04-fixes`. EP-063 is next, after its plan.
+**Where the code is, as of 2026-11-07:** `main` includes PR #36, EP-037 PR A: the benchmark, indexed lookups and baseline. Scoped ledger loading is not started and needs its own plan.
 
 ## How to Read This Catalog
 
@@ -320,7 +320,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-16.03 | 16 | Offline-first operation | Implemented | Accepted | P0 | R1 | ADR-007, ADR-015 | EP-005, EP-008, EP-010 | F-16.01, F-16.02 |
 | F-16.04 | 16 | Schema migrations | Implemented | Accepted | P0 | R1 | ADR-018 | EP-005, EP-007, EP-034 | F-16.01, F-16.02 |
 | F-16.05 | 16 | Forward compatibility | Implemented | Accepted | P0 | R1 | ADR-018 | EP-034 | F-01.20 |
-| F-16.06 | 16 | Indexed lookups and performance baseline | Planned | Accepted | P0 | R1 | ADR-024 | EP-037 | F-01.15, F-01.14, F-01.16 |
+| F-16.06 | 16 | Indexed lookups and performance baseline | Partial | Accepted | P0 | R1 | ADR-024 | EP-037 | F-01.15, F-01.14, F-01.16 |
 | F-16.07 | 16 | Web PWA | Planned | Accepted | P0 | R1 | ADR-010 | EP-031 | None |
 | F-16.08 | 16 | Supabase schema, data ownership and access controls | Planned | Accepted | P0 | R1 | ADR-007, ADR-008, ADR-027 | EP-019 | F-01.15, F-01.14, F-16.06, F-04.10, F-01.16 |
 | F-16.09 | 16 | Opt-in sign-in and local-to-cloud linking | Planned | Accepted | P0 | R1 | ADR-007, ADR-008 | EP-020 | F-16.08 |
@@ -459,16 +459,16 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 |---|---|
 | Total documented features | 184 |
 | Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 37 |
-| Partially implemented | 29 |
+| Partially implemented | 30 |
 | In progress (local branch or open PR) | 0 |
-| Approved but not started | 89 |
+| Approved but not started | 88 |
 | Proposed | 21 |
 | Pending decision | 9 |
 | Blocked | 7 |
 | R1 completion | 37 of 99 features; 31 of 54 backlog items Done |
 | R2 completion | 0 of 82 features; 0 of 30 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
-| Open PRs | 1 |
+| Open PRs | 0 |
 | Outstanding decisions | 32 |
 | Critical defects | 0 |
 
@@ -480,7 +480,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| [#27](https://github.com/gehbeez/Expenses_App/pull/27) | EP-075 to EP-078: S04 keyboard, archived-wallet edits, wallet history and currency moves | Open, awaiting owner review |
+| None | | |
 
 ### Critical defects
 
@@ -3464,11 +3464,11 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Performance
 - **Business Value:** The app stays fast for years of data.
 - **User Scenario:** A phone with 50,000 entries still opens the dashboard within 2 seconds.
-- **Functional Requirements:** Index lookups in both adapters, and a benchmark of saves, S02, S08, S10, filtering and refresh. Nothing has been measured yet, and today every dashboard request loads all transactions.
+- **Functional Requirements:** Index lookups in both adapters, and a benchmark of saves, S02, S08, S10, filtering and refresh. Merged in PR #36 (PR A): the benchmark, indexed lookups and a baseline in `docs/ep-037/results.md`. Saves, S02 and S10 miss their targets at 50,000 entries, because saves and dashboard requests still load the full ledger; scoped loading is not started. Android figures are emulator-only.
 - **Business Rules:** Targets: save at most 500 ms p95, dashboard at most 2 s p95. No stored summary without evidence and its own plan.
 - **Financial Impact:** None; balances must match the full ledger.
 - **Dependencies:** F-01.15, F-01.14, F-01.16
-- **Implementation Status:** Planned
+- **Implementation Status:** Partial
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
@@ -4722,7 +4722,7 @@ Listed so they are not lost; nothing here should be built until decided: F-18.01
 | AT-07 through the screens | Only domain level today | EP-030 |
 | INV-D14 credit card repayment | Test missing; transfers are otherwise covered | EP-049 |
 | iOS | Never run | EP-025, needs a Mac |
-| Performance | Never measured | EP-037 |
+| Performance | Baseline on `main`; targets missed at 50,000 entries; no real phone yet | EP-037 |
 
 ### Technical Specification v1.1
 
@@ -4796,6 +4796,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.3 | 2026-11-07 | PR #36 | Status update, with no requirement change: F-16.06 Partial. EP-037 PR A merged with its baseline; saves, S02 and S10 miss their targets at 50,000 entries, and scoped ledger loading is not started |
 | 1.3 | 2026-11-06 | PR #27, open | Owner decisions: financial history blocks a wallet delete (F-01.01, EP-077), and no record moves to a wallet in another currency (F-01.13, EP-078). Neither is on `main` yet |
 | 1.2 | 2026-11-06 | PR #27, open | Owner decision: a record in an archived wallet can move to an active wallet, with safeguards (F-01.14, EP-076). A move to another currency is rejected. EP-075 and EP-076 in one open PR; neither is on `main` yet |
 | 1.1 | 2026-11-06 | PR #26 | Owner decision: a metadata edit on a record in an archived wallet is allowed (F-01.14, EP-076). EP-075 added for the Android S04 keyboard defect (F-19.05). Both come before EP-063. Nothing newly built |
@@ -4819,7 +4820,7 @@ Generated from the repository each time the catalog is built.
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 13 | refund.ts |
-| Test files | 109 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/web/test/refunds.spec.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/refunds.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/wallets.test.ts |
+| Test files | 112 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/web/test/refunds.spec.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/refunds.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/domain/test/refunds.test.ts, packages/domain/test/wallets.test.ts |
 
 ### Backlog items to features
 
@@ -5052,6 +5053,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/wallets-credit.yaml` | **None** |
 | `apps/mobile/e2e/wallets.yaml` | F-01.01 |
 | `apps/mobile/test/amountText.test.tsx` | F-01.06 |
+| `apps/mobile/test/benchmarkRoute.test.tsx` | **None** |
 | `apps/mobile/test/bottomBar.test.tsx` | F-17.08 |
 | `apps/mobile/test/budgets.test.tsx` | F-02.05 |
 | `apps/mobile/test/categories.test.tsx` | F-02.03 |
@@ -5079,6 +5081,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/transactions.spec.ts` | F-01.10, F-01.13 |
 | `apps/web/test/wallets.spec.ts` | F-01.01 |
 | `packages/application/test/archivedWallets.test.ts` | F-01.14 |
+| `packages/application/test/benchmark.test.ts` | **None** |
 | `packages/application/test/budgets.test.ts` | F-02.05 |
 | `packages/application/test/categories.test.ts` | F-02.02, F-02.04 |
 | `packages/application/test/categoryReorganize.test.ts` | **None** |
@@ -5099,6 +5102,7 @@ Generated from the repository each time the catalog is built.
 | `packages/contracts/test/compatibility.test.ts` | F-16.05 |
 | `packages/contracts/test/contracts.test.ts` | F-01.20 |
 | `packages/contracts/test/history.test.ts` | F-17.09 |
+| `packages/data-access/browser/benchmark.spec.ts` | **None** |
 | `packages/data-access/browser/conformance.spec.ts` | F-16.02 |
 | `packages/data-access/test/core.test.ts` | F-16.03 |
 | `packages/data-access/test/sqlite.test.ts` | F-01.20, F-16.01, F-16.04 |

@@ -1468,6 +1468,21 @@ const CASES: [string, Case][] = [
         'VALIDATION_ERROR',
       );
       assert((await balance(cash.id)) === 80000, 'a rejected refund changes nothing');
+      // EP-037: the indexed lookups return what a full read and filter would.
+      const all = await refunds.list();
+      const ofOriginal = await refunds.listForOriginal(first.originalTransactionId as string);
+      assert(
+        JSON.stringify(ofOriginal) ===
+          JSON.stringify(
+            all.filter((r) => r.originalTransactionId === first.originalTransactionId),
+          ),
+        'refunds of an expense by index',
+      );
+      assert(
+        JSON.stringify(await refunds.listForWallet(cash.id)) ===
+          JSON.stringify(all.filter((r) => r.walletId === cash.id)),
+        'refunds of a wallet by index',
+      );
       assert(
         (await transactions.get(jacket))?.version === 0 &&
           JSON.stringify((await wallets.entries(cash.id)).filter((e) => e.sourceId === jacket)) ===

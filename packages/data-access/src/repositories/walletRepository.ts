@@ -298,15 +298,8 @@ export class WalletRepository {
   }
 
   private async usedIn(tx: StoreTx, id: Uuid): Promise<boolean> {
-    return (
-      (await readAll(tx, 'transactions', this.ctx.ownerId)).some((t) => t.walletId === id) ||
-      (await readAll(tx, 'transfers', this.ctx.ownerId)).some(
-        (t) => t.sourceWalletId === id || t.destinationWalletId === id,
-      ) ||
-      (await readAll(tx, 'movements', this.ctx.ownerId)).some((m) => m.walletId === id) ||
-      (await readAll(tx, 'refunds', this.ctx.ownerId)).some((r) => r.walletId === id) ||
-      (await this.hasHistoryEntry(tx, id))
-    );
+    // Every record posts its entries in the same commit, so the ledger alone answers (EP-077).
+    return this.hasHistoryEntry(tx, id);
   }
 
   private async hasHistoryEntry(tx: StoreTx, walletId: Uuid): Promise<boolean> {

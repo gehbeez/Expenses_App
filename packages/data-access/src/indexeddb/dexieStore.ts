@@ -22,6 +22,7 @@ import {
   type ListOptions,
   type LocalStore,
   type Page,
+  type RefundLookup,
   type RevisionListOptions,
   type StoreTx,
   type StoredCommand,
@@ -223,6 +224,18 @@ class DexieTx implements StoreTx {
       .limit(limit + 1)
       .toArray();
     return page(rows as TableRecords[N][], limit, occurredCursor);
+  }
+
+  async listRefundsFor(o: RefundLookup): Promise<TableRecords['refunds'][]> {
+    const refunds = this.trans.table('refunds') as Table<TableRecords['refunds'], string>;
+    const found =
+      'originalTransactionId' in o
+        ? refunds.where('originalTransactionId').equals(o.originalTransactionId)
+        : refunds
+            .where('[walletId+occurredAt]')
+            .between([o.walletId, Dexie.minKey], [o.walletId, Dexie.maxKey], true, true);
+    const rows = await found.filter((r) => r.ownerId === o.ownerId).toArray();
+    return rows.sort((a, b) => (a.id < b.id ? -1 : 1));
   }
 
   async put<N extends TableName>(

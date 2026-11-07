@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>EP-037 IndexedDB benchmark</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "@expense-planner/contracts": "/dist/packages/contracts/src/index.js",
+          "@expense-planner/domain": "/dist/packages/domain/src/index.js",
+          "zod": "/vendor/zod/index.js",
+          "dexie": "/vendor/dexie.mjs"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <p id="status">loading…</p>
+    <script type="module">
+      import { runBenchmark } from '/dist/packages/application/src/testing/benchmark.js';
+      import {
+        benchmarkSession,
+        fullTableScan,
+        seedBenchmarkLedger,
+      } from '/dist/packages/data-access/src/testing/benchmarkSeed.js';
+      import { openDexieStore } from '/dist/packages/data-access/src/indexeddb/index.js';
+      import { uuidV7Generator } from '/dist/packages/data-access/src/uuidv7.js';
+      window.runEp037 = async (entries) => {
+        const store = await openDexieStore(`ep037-${String(entries)}-${String(Date.now())}`);
+        const ids = uuidV7Generator((n) => crypto.getRandomValues(new Uint8Array(n)));
+        return runBenchmark({
+          entries,
+          ids,
+          now: () => performance.now(),
+          sessionFor: async (profileId, deviceId) =>
+            benchmarkSession(store, profileId, deviceId, ids, () => new Date().toISOString()),
+          seed: ({ profileId, deviceId, wallets, categories, endAt }) =>
+            seedBenchmarkLedger(store, {
+              ownerId: profileId,
+              deviceId,
+              ids,
+              endAt,
+              entries,
+              wallets,
+              categories,
+            }),
+          fullScan: (profileId) => fullTableScan(store, profileId),
+          log: (line) => console.log(line),
+        });
+      };
+      document.getElementById('status').textContent = 'ready';
+    </script>
+  </body>
+</html>

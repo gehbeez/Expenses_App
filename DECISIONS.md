@@ -288,6 +288,9 @@ PR #36 (PR A) merged. The plan for scoped loading is approved.
 Choices made within that approval; the owner reviews them with the PR.
 - The migration only creates an empty table. The first read fills it, in one transaction, instead of the migration doing so as planned. A crash cannot leave partial totals, both adapters share one path, and a read also rebuilds totals that have fallen behind the ledger.
 - The benchmark seed now puts about 90% of ordinary records in one wallet, the hard case. S07 and wallet lookups are not comparable with PR A.
+- PR C: a save reads its records inside its commit transaction, so the reload on a stale ledger is no longer needed for saves. `LedgerStore.load` and `apply` stay for tests and the benchmark seed.
+- PR C: a transfer's fee is found by the transfer's date, as S05 already does, because a posted fee always carries it (ADR-003).
+- PR C: comparison with the full ledger is a test-only option, not run in the app.
 
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.

@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import {
   benchmarkSession,
+  clearDayTotals,
   fullTableScan,
   seedBenchmarkLedger,
 } from '@expense-planner/data-access/testing';
@@ -44,6 +45,7 @@ export async function nodeHost(
         wallets,
         categories,
       }),
+    clearDayTotals: (profileId) => clearDayTotals(store, profileId),
     fullScan: (profileId) => fullTableScan(store, profileId),
     ...options,
   };

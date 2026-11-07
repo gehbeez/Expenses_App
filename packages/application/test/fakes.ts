@@ -57,6 +57,7 @@ const notUsedHere = {
   adjustBalance: unused,
   correctOpening: unused,
   entries: unused,
+  dayTotals: unused,
 };
 
 export class MemoryOpener implements ProfileOpener {

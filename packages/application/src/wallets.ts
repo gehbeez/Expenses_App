@@ -15,6 +15,7 @@ import {
   checkedAdd,
   localDateOf,
   openingBalance,
+  balanceFromDayTotals,
   walletBalance,
 } from '@expense-planner/domain';
 
@@ -82,13 +83,11 @@ export interface WalletOverview {
 /** S06: every wallet with its balance from the ledger, and totals per currency. */
 export async function walletOverview({ session }: OpenProfile): Promise<WalletOverview> {
   const wallets = await session.wallets.list({ includeArchived: true });
-  const summaries: WalletSummary[] = [];
-  for (const wallet of wallets) {
-    summaries.push({
-      wallet,
-      balanceMinor: walletBalance(await session.wallets.entries(wallet.id), wallet.id),
-    });
-  }
+  const dayTotals = await session.wallets.dayTotals();
+  const summaries: WalletSummary[] = wallets.map((wallet) => ({
+    wallet,
+    balanceMinor: balanceFromDayTotals(dayTotals, wallet.id),
+  }));
   const owed = amountsOwed(summaries);
   const totals = new Map<CurrencyCode, number>();
   for (const { wallet, balanceMinor } of summaries) {

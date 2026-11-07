@@ -1,6 +1,12 @@
 import type { LedgerEntry, Transaction, Wallet } from '@expense-planner/contracts';
 import { describe, expect, it } from 'vitest';
-import { daysIn, dashboardSummary, netMovement, periodOf } from '../src/index.ts';
+import {
+  walletDayTotalsOf,
+  daysIn,
+  dashboardSummary,
+  netMovement,
+  periodOf,
+} from '../src/index.ts';
 import { DEVICE, ISSUED_AT, OWNER, uuid } from './ledgerFixtures.ts';
 
 describe('periodOf (EP-012)', () => {
@@ -106,7 +112,7 @@ describe('dashboardSummary (S02)', () => {
       currency: 'SAR',
       period,
       wallets: [cash, gone, usd],
-      entries,
+      dayTotals: walletDayTotalsOf(entries),
       transactions: [],
       categories: [],
     });
@@ -128,7 +134,7 @@ describe('dashboardSummary (S02)', () => {
       currency: 'SAR',
       period,
       wallets: [cash],
-      entries: [],
+      dayTotals: [],
       transactions,
       categories: [],
     });
@@ -150,7 +156,7 @@ describe('dashboardSummary (S02)', () => {
       currency: 'SAR',
       period,
       wallets: [cash],
-      entries: [],
+      dayTotals: [],
       transactions,
       categories: [],
       options: { includeBalanceExcluded: false },
@@ -163,7 +169,7 @@ describe('dashboardSummary (S02)', () => {
       currency: 'SAR',
       period: { from: '2026-11-01', to: '2026-12-31' },
       wallets: [cash],
-      entries: [],
+      dayTotals: [],
       transactions: [tx('2026-12-31', 'expense', 100)],
       categories: [],
     });

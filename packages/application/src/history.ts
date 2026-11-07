@@ -8,6 +8,7 @@ import {
   type HistoryFilter,
   type HistoryFilterType,
   type LocalDate,
+  type Transaction,
   type Uuid,
 } from '@expense-planner/contracts';
 import {
@@ -23,6 +24,7 @@ import {
   type FilterContext,
   type HistoryRecord,
   type HistoryRefund,
+  type Period,
 } from '@expense-planner/domain';
 import type { OpenProfile } from './onboarding.ts';
 import type { OccurredRangePort, PagePort } from './ports.ts';
@@ -70,6 +72,25 @@ export function utcBoundsOf(
     fromAt: from === null ? null : at(from, -BEFORE_MS),
     toAt: to === null ? null : at(to, 86_400_000 - 1 + AFTER_MS),
   };
+}
+
+/** Transactions that may fall in the local dates of `period`; the domain applies the exact dates. */
+export async function transactionsInPeriod(
+  { session }: OpenProfile,
+  period: Period,
+): Promise<Transaction[]> {
+  const all: Transaction[] = [];
+  let after: string | null = null;
+  do {
+    const page: PagePort<Transaction> = await session.transactions.listByOccurred({
+      ...utcBoundsOf(period.from, period.to),
+      after,
+      limit: 500,
+    });
+    all.push(...page.items);
+    after = page.next;
+  } while (after !== null);
+  return all;
 }
 
 function cursorOf(item: HistoryRecord): string {

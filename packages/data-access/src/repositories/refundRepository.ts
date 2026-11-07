@@ -7,7 +7,7 @@ import type {
 } from '@expense-planner/contracts';
 import { isCategoryArchived, type LedgerSuccess } from '@expense-planner/domain';
 import { commitOnce, type LedgerStore } from '../ledgerStore.ts';
-import { StoreError, readAll, type LocalStore } from '../store.ts';
+import { StoreError, readAll, type LocalStore, type OccurredRange, type Page } from '../store.ts';
 import type { RepositoryContext } from './context.ts';
 
 /**
@@ -34,6 +34,13 @@ export class RefundRepository {
   listForOriginal(transactionId: Uuid): Promise<Refund[]> {
     return this.store.transaction((tx) =>
       tx.listRefundsFor({ ownerId: this.ctx.ownerId, originalTransactionId: transactionId }),
+    );
+  }
+
+  /** Refunds newest first, voided included, paged by cursor. */
+  listByOccurred(range: OccurredRange = {}): Promise<Page<Refund>> {
+    return this.store.transaction((tx) =>
+      tx.listByOccurred('refunds', { ...range, ownerId: this.ctx.ownerId }),
     );
   }
 

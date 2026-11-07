@@ -7,6 +7,8 @@ import {
   type LedgerState,
   type LedgerSuccess,
   type ProcessedCommand,
+  type WalletDayTotal,
+  walletDayTotalsOf,
 } from '@expense-planner/domain';
 import { StoreError, readAll, type LocalStore, type Page, type StoreTx } from './store.ts';
 
@@ -37,6 +39,20 @@ async function readEntries(tx: StoreTx, ownerId: Uuid): Promise<LedgerEntry[]> {
     after = page.next;
   } while (after !== null);
   return all;
+}
+
+/**
+ * The owner's daily totals (ADR-037), rebuilt from the ledger first when their entry count differs
+ * from the ledger's: empty after the migration, or behind after a write that bypassed
+ * `appendEntries`. The ledger stays the source of truth.
+ */
+export async function readWalletDayTotals(tx: StoreTx, ownerId: Uuid): Promise<WalletDayTotal[]> {
+  const stored = await tx.listWalletDayTotals(ownerId);
+  const counted = stored.reduce((total, t) => total + t.entryCount, 0);
+  if (counted === (await tx.countEntries(ownerId))) return stored;
+  const rebuilt = walletDayTotalsOf(await readEntries(tx, ownerId));
+  await tx.replaceWalletDayTotals(ownerId, rebuilt);
+  return rebuilt;
 }
 
 async function revisionOf(tx: StoreTx): Promise<number> {

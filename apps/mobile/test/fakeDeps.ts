@@ -26,6 +26,7 @@ const notUsedHere = {
   adjustBalance: unused,
   correctOpening: unused,
   entries: unused,
+  dayTotals: unused,
 };
 
 /** In-memory ports for the real use cases: one "database" per profile, kept across opens. */

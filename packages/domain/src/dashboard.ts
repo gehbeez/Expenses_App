@@ -2,12 +2,12 @@
 import type {
   Category,
   CurrencyCode,
-  LedgerEntry,
   LocalDate,
   Priority,
   Transaction,
   Wallet,
 } from '@expense-planner/contracts';
+import type { WalletDayTotal } from './ledger/balance.ts';
 import { rollUpByCategory, type MainCategoryTotal } from './categories.ts';
 import { DEFAULT_REPORTING, countsInReports, type ReportingOptions } from './history.ts';
 import type { RefundLine } from './refunds.ts';
@@ -82,7 +82,8 @@ export interface DashboardInput {
   currency: CurrencyCode;
   period: Period;
   wallets: readonly Wallet[];
-  entries: readonly LedgerEntry[];
+  /** Daily totals of the wallets (ADR-037); balances come from these, not from every entry. */
+  dayTotals: readonly WalletDayTotal[];
   transactions: readonly Transaction[];
   categories: readonly Category[];
   options?: ReportingOptions;
@@ -106,10 +107,10 @@ export function dashboardSummary(input: DashboardInput): DashboardSummary {
   );
   let openingMinor = 0;
   let closingMinor = 0;
-  for (const e of input.entries) {
-    if (!e.affectsBalance || !wallets.has(e.walletId)) continue;
-    if (e.occurredLocalDate < period.from) openingMinor = checkedAdd(openingMinor, e.deltaMinor);
-    if (e.occurredLocalDate <= period.to) closingMinor = checkedAdd(closingMinor, e.deltaMinor);
+  for (const t of input.dayTotals) {
+    if (!wallets.has(t.walletId)) continue;
+    if (t.localDate < period.from) openingMinor = checkedAdd(openingMinor, t.balanceDeltaMinor);
+    if (t.localDate <= period.to) closingMinor = checkedAdd(closingMinor, t.balanceDeltaMinor);
   }
 
   const inPeriod = input.transactions.filter(

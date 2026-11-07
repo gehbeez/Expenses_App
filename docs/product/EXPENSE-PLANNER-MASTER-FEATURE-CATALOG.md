@@ -10,7 +10,7 @@
 |---|---|
 | Catalog version | 1.3 |
 | Last updated | 2026-11-06 |
-| Source Git commit | `684b856` on `main` |
+| Source Git commit | `c3cdb3e` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
 | Implemented | 37 |
@@ -69,7 +69,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-07:** `main` includes PR #36, EP-037 PR A: the benchmark, indexed lookups and baseline. Scoped ledger loading is not started and needs its own plan.
+**Where the code is, as of 2026-11-07:** `main` includes PR #37, EP-037 PR B: daily wallet totals and period reads. PR C, scoped saves, is next.
 
 ## How to Read This Catalog
 
@@ -3464,7 +3464,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Performance
 - **Business Value:** The app stays fast for years of data.
 - **User Scenario:** A phone with 50,000 entries still opens the dashboard within 2 seconds.
-- **Functional Requirements:** Index lookups in both adapters, and a benchmark of saves, S02, S08, S10, filtering and refresh. Merged in PR #36 (PR A): the benchmark, indexed lookups and a baseline in `docs/ep-037/results.md`. Saves, S02 and S10 miss their targets at 50,000 entries, because saves and dashboard requests still load the full ledger; scoped loading is not started. Android figures are emulator-only.
+- **Functional Requirements:** Index lookups in both adapters, and a benchmark of saves, S02, S08, S10, filtering and refresh. Merged in PR #36 (PR A): the benchmark, indexed lookups and a baseline in `docs/ep-037/results.md`. Saves, S02 and S10 missed their targets at 50,000 entries. PR #37 (PR B) adds daily totals (ADR-037) and brings S02 and S10 within target; saves still load the full ledger until PR C. Android figures are emulator-only.
 - **Business Rules:** Targets: save at most 500 ms p95, dashboard at most 2 s p95. No stored summary without evidence and its own plan.
 - **Financial Impact:** None; balances must match the full ledger.
 - **Dependencies:** F-01.15, F-01.14, F-01.16
@@ -4722,7 +4722,7 @@ Listed so they are not lost; nothing here should be built until decided: F-18.01
 | AT-07 through the screens | Only domain level today | EP-030 |
 | INV-D14 credit card repayment | Test missing; transfers are otherwise covered | EP-049 |
 | iOS | Never run | EP-025, needs a Mac |
-| Performance | Baseline on `main`; targets missed at 50,000 entries; no real phone yet | EP-037 |
+| Performance | Baseline and daily totals on `main`; saves still miss at 50,000 entries; no real phone yet | EP-037 |
 
 ### Technical Specification v1.1
 
@@ -4796,6 +4796,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.3 | 2026-11-07 | PR #37 | ADR-037 accepted, and owner decisions on EP-037's targets recorded. F-16.06 stays Partial |
 | 1.3 | 2026-11-07 | PR #36 | Status update, with no requirement change: F-16.06 Partial. EP-037 PR A merged with its baseline; saves, S02 and S10 miss their targets at 50,000 entries, and scoped ledger loading is not started |
 | 1.3 | 2026-11-06 | PR #27, open | Owner decisions: financial history blocks a wallet delete (F-01.01, EP-077), and no record moves to a wallet in another currency (F-01.13, EP-078). Neither is on `main` yet |
 | 1.2 | 2026-11-06 | PR #27, open | Owner decision: a record in an archived wallet can move to an active wallet, with safeguards (F-01.14, EP-076). A move to another currency is rejected. EP-075 and EP-076 in one open PR; neither is on `main` yet |
@@ -4816,11 +4817,11 @@ Generated from the repository each time the catalog is built.
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
 | Backlog items | 84 | EP-079, EP-080, EP-081, EP-082, EP-083 |
-| ADRs | 36 | ADR-036 |
+| ADRs | 37 | ADR-036, ADR-037 |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 13 | refund.ts |
-| Test files | 112 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/web/test/refunds.spec.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/refunds.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/domain/test/refunds.test.ts, packages/domain/test/wallets.test.ts |
+| Test files | 114 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/web/test/refunds.spec.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/refunds.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/wallets.test.ts |
 
 ### Backlog items to features
 
@@ -4951,6 +4952,7 @@ Generated from the repository each time the catalog is built.
 | ADR-034 | F-13.01, F-13.02, F-13.03, F-13.04, F-13.05, F-13.06, F-13.07 |
 | ADR-035 | F-19.01, F-19.03, F-19.04, F-19.05, F-19.06, F-19.08, F-19.09, F-19.10, F-19.11, F-19.13 |
 | ADR-036 | **None** |
+| ADR-037 | **None** |
 
 ### Screens to features
 
@@ -5087,6 +5089,7 @@ Generated from the repository each time the catalog is built.
 | `packages/application/test/categoryReorganize.test.ts` | **None** |
 | `packages/application/test/compatibility.test.ts` | F-16.05 |
 | `packages/application/test/dashboard.test.ts` | F-01.21 |
+| `packages/application/test/dayTotals.test.ts` | **None** |
 | `packages/application/test/history.test.ts` | F-01.12 |
 | `packages/application/test/metadataEdits.test.ts` | F-01.14 |
 | `packages/application/test/movements.test.ts` | F-01.15 |
@@ -5111,6 +5114,7 @@ Generated from the repository each time the catalog is built.
 | `packages/domain/test/categories.test.ts` | F-02.01, F-02.04, F-02.07 |
 | `packages/domain/test/compatibility.test.ts` | F-16.05 |
 | `packages/domain/test/dashboard.test.ts` | F-01.21, F-15.01 |
+| `packages/domain/test/dayTotals.test.ts` | **None** |
 | `packages/domain/test/history.test.ts` | F-01.09, F-01.12, F-17.09 |
 | `packages/domain/test/ledger.test.ts` | F-01.08, F-01.10 |
 | `packages/domain/test/ledgerInvariants.test.ts` | F-01.20 |

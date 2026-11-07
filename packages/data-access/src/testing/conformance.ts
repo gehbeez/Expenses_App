@@ -12,13 +12,15 @@ import {
   type Wallet,
 } from '@expense-planner/contracts';
 import {
+  balanceFromDayTotals,
   recordLinkId,
   uuidV5,
   walletBalance,
+  walletDayTotalsOf,
   walletTotals,
   type IdGenerator,
 } from '@expense-planner/domain';
-import { LedgerStore, TRANSACTIONS_SINCE_EXPORT } from '../ledgerStore.ts';
+import { LedgerStore, TRANSACTIONS_SINCE_EXPORT, readWalletDayTotals } from '../ledgerStore.ts';
 import {
   CategoryRepository,
   ProfileRepository,
@@ -1952,6 +1954,145 @@ const CASES: [string, Case][] = [
       assert(stored.length === 1 && walletBalance(stored, uuid(1)) === 4321, 'the balance changed');
       assert((await links.listBySource(uuid(1))).length === 0, 'links start empty');
       assert((await transactions.revisions(uuid(1))).length === 0, 'revisions start empty');
+      await store.close();
+    },
+  ],
+  [
+    'daily totals: follow every commit, roll back with it, and rebuild when behind (ADR-037)',
+    async (open, db) => {
+      const store = await open(db);
+      await store.transaction(async (tx) => {
+        await tx.put('wallets', wallet(1), null);
+        await tx.put('wallets', wallet(2), null);
+      });
+      const ledger = new LedgerStore(store, OWNER, idsFrom(0xc100));
+      const allEntries = () =>
+        store.transaction(
+          async (tx) => (await tx.listEntries({ ownerId: OWNER, limit: 9999 })).items,
+        );
+      const stored = () => store.transaction((tx) => tx.listWalletDayTotals(OWNER));
+      const sameAsLedger = async (step: string) => {
+        const expected = walletDayTotalsOf(await allEntries());
+        const sorted = (await stored()).sort((a, b) =>
+          `${a.walletId}${a.localDate}` < `${b.walletId}${b.localDate}` ? -1 : 1,
+        );
+        assert(JSON.stringify(sorted) === JSON.stringify(expected), `totals differ: ${step}`);
+      };
+      const apply = async (c: LedgerCommand) => {
+        const result = await ledger.apply(await ledger.load(), c);
+        assert(result.status === 'committed', `not committed: ${c.type}`);
+      };
+      await apply(opening(1, 10000));
+      await apply(opening(2, 500));
+      await sameAsLedger('openings');
+      await apply(expense(0xc001, 1, 700));
+      await sameAsLedger('an expense');
+      const earlier = {
+        ...WHEN,
+        occurredAt: '2026-10-05T09:00:00.000Z',
+        occurredLocalDate: '2026-10-05',
+      };
+      const backDated = command('transaction.record', {
+        transactionId: uuid(0xc002),
+        kind: 'expense',
+        walletId: uuid(1),
+        categoryId: null,
+        amountMinor: 300,
+        note: null,
+        priority: null,
+        affectsBalance: false,
+        inReports: true,
+        ...earlier,
+      });
+      await apply(backDated);
+      await sameAsLedger('a back-dated entry that does not affect the balance');
+      const day = (await stored()).find((t) => t.localDate === '2026-10-05');
+      assert(day?.balanceDeltaMinor === 0 && day.entryCount === 1, 'it counts, with no balance');
+      await apply(command('transaction.void', { transactionId: uuid(0xc001) }, 0));
+      await sameAsLedger('a void');
+      const balance = balanceFromDayTotals(await stored(), uuid(1));
+      assert(balance === walletBalance(await allEntries(), uuid(1)), 'the balance differs');
+      assert(balance === 10000, 'the void restored the balance');
+
+      // A failed transaction leaves entries and totals as they were.
+      const before = JSON.stringify(await stored());
+      const entry = (await allEntries())[0];
+      assert(entry !== undefined, 'an entry exists');
+      await store
+        .transaction(async (tx) => {
+          await tx.appendEntries([{ ...entry, id: uuid(0xc0ff) }]);
+          throw new Error('stop');
+        })
+        .catch(() => undefined);
+      assert(JSON.stringify(await stored()) === before, 'a failed commit changed the totals');
+
+      // Behind the ledger: empty, as after the migration, or missing one entry.
+      await store.transaction((tx) => tx.replaceWalletDayTotals(OWNER, []));
+      const rebuilt = await store.transaction((tx) => readWalletDayTotals(tx, OWNER));
+      assert(balanceFromDayTotals(rebuilt, uuid(1)) === 10000, 'the rebuild is wrong');
+      await sameAsLedger('after a rebuild');
+      await store.transaction((tx) => tx.replaceWalletDayTotals(OWNER, rebuilt.slice(1)));
+      await store.transaction((tx) => readWalletDayTotals(tx, OWNER));
+      await sameAsLedger('after rebuilding a partial table');
+
+      // Rows survive a restart, and new entries add to them.
+      await store.close();
+      const again = await open(db);
+      const after = await again.transaction((tx) => tx.listWalletDayTotals(OWNER));
+      assert(after.length === rebuilt.length, 'the totals did not survive a restart');
+      await again.close();
+    },
+  ],
+  [
+    'daily totals: filled after the migration; entries read by wallet and by record (ADR-037)',
+    async (open, db, writeV1) => {
+      const old = (id: number, walletId: number, deltaMinor: number, sourceId: number) => ({
+        id: uuid(id),
+        ownerId: OWNER,
+        createdAt: NOW,
+        schemaVersion: 1,
+        deviceId: DEVICE,
+        ...WHEN,
+        walletId: uuid(walletId),
+        deltaMinor,
+        currency: 'SAR',
+        entryType: 'ADJUSTMENT',
+        sourceType: 'wallet',
+        sourceId: uuid(sourceId),
+        reversesEntryId: null,
+        affectsBalance: true,
+        inReports: false,
+      });
+      const v1Wallet = (n: number) => ({
+        ...wallet(n),
+        type: undefined,
+        icon: undefined,
+        sortOrder: undefined,
+      });
+      await writeV1(db, {
+        wallets: [v1Wallet(1), v1Wallet(2)],
+        categories: [],
+        entries: [old(0xc200, 1, 100, 1), old(0xc201, 2, 40, 2), old(0xc202, 1, -30, 1)],
+      });
+      const store = await open(db);
+      const empty = await store.transaction((tx) => tx.listWalletDayTotals(OWNER));
+      assert(empty.length === 0, 'the migration leaves the totals to the first read');
+      const totals = await store.transaction((tx) => readWalletDayTotals(tx, OWNER));
+      assert(balanceFromDayTotals(totals, uuid(1)) === 70, 'wallet 1 is wrong after the fill');
+      assert(balanceFromDayTotals(totals, uuid(2)) === 40, 'wallet 2 is wrong after the fill');
+
+      const read = (o: { walletId?: string; sourceId?: string; after?: string | null }) =>
+        store.transaction((tx) => tx.listEntries({ ownerId: OWNER, limit: 1, ...o }));
+      const first = await read({ walletId: uuid(1) });
+      assert(first.items[0]?.id === uuid(0xc200) && first.next !== null, 'first page by wallet');
+      const second = await read({ walletId: uuid(1), after: first.next });
+      assert(second.items[0]?.id === uuid(0xc202) && second.next === null, 'next page by wallet');
+      const bySource = await read({ sourceId: uuid(2) });
+      assert(bySource.items[0]?.id === uuid(0xc201) && bySource.next === null, 'page by record');
+      const otherOwner = await store.transaction((tx) =>
+        tx.listEntries({ ownerId: uuid(0xfff), walletId: uuid(1) }),
+      );
+      assert(otherOwner.items.length === 0, "another owner's entries stay hidden");
       await store.close();
     },
   ],

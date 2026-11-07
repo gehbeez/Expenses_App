@@ -5,6 +5,7 @@ import {
   type RecordRevision,
   type Uuid,
 } from '@expense-planner/contracts';
+import { addEntryToDayTotal, type WalletDayTotal } from '@expense-planner/domain';
 import { Dexie, type Table, type Transaction } from 'dexie';
 import {
   DEFAULT_PAGE_SIZE,
@@ -31,6 +32,7 @@ import {
 } from '../store.ts';
 
 type EntryRow = LedgerEntry & { seq?: number };
+type DayTotalRow = WalletDayTotal & { ownerId: Uuid };
 type RevisionRow = RecordRevision & { seq?: number };
 
 /** IndexedDB schema v1 (EP-005); later versions only add upgrade steps. */
@@ -46,7 +48,7 @@ export const INDEXEDDB_SCHEMA_V1 = {
 } as const;
 
 /** Newest schema version declared in ExpenseDb below. Raise it with every new version. */
-export const INDEXEDDB_SCHEMA_VERSION = 9;
+export const INDEXEDDB_SCHEMA_VERSION = 10;
 
 /**
  * IndexedDB schema versions, tracked separately from SQLite. Records are stored as
@@ -65,6 +67,7 @@ class ExpenseDb extends Dexie {
   declare record_links: Table<TableRecords['record_links'], string>;
   declare recordRevisions: Table<RevisionRow, number>;
   declare ledgerEntries: Table<EntryRow, number>;
+  declare walletDayTotals: Table<DayTotalRow, [string, string, string]>;
   declare commands: Table<StoredCommand, string>;
   declare meta: Table<{ key: string; value: string }, string>;
 
@@ -147,6 +150,15 @@ class ExpenseDb extends Dexie {
     // EP-063: same as SQLite migration 9, a new store for refunds.
     this.version(9).stores({
       refunds: 'id, [ownerId+id], [walletId+occurredAt], originalTransactionId',
+    });
+    // EP-037: same as SQLite migration 10, daily wallet totals (ADR-037), empty until the first
+    // read. Also indexes that let a wallet's or record's entries be read without a full scan.
+    this.version(10).stores({
+      walletDayTotals: '[ownerId+walletId+localDate]',
+      ledgerEntries:
+        '++seq, &id, [ownerId+seq], walletId, sourceId, [walletId+seq], [sourceId+seq]',
+      refunds:
+        'id, [ownerId+id], [walletId+occurredAt], originalTransactionId, [ownerId+occurredAt]',
     });
   }
 
@@ -258,17 +270,68 @@ class DexieTx implements StoreTx {
         throw new StoreError('VALIDATION_ERROR', `ledger entry ${entry.id} exists`);
       }
       await this.entries.add({ ...parsed.data });
+      const { ownerId, walletId, occurredLocalDate } = parsed.data;
+      const stored = await this.dayTotals.get([ownerId, walletId, occurredLocalDate]);
+      await this.dayTotals.put({
+        ownerId,
+        ...addEntryToDayTotal(stored ?? null, parsed.data),
+      });
     }
+  }
+
+  private get dayTotals(): Table<DayTotalRow, [string, string, string]> {
+    return this.trans.table('walletDayTotals') as Table<DayTotalRow, [string, string, string]>;
+  }
+
+  private dayTotalsOf(ownerId: Uuid) {
+    return this.dayTotals
+      .where('[ownerId+walletId+localDate]')
+      .between(
+        [ownerId, Dexie.minKey, Dexie.minKey],
+        [ownerId, Dexie.maxKey, Dexie.maxKey],
+        true,
+        true,
+      );
+  }
+
+  countEntries(ownerId: Uuid): Promise<number> {
+    return this.entries
+      .where('[ownerId+seq]')
+      .between([ownerId, Dexie.minKey], [ownerId, Dexie.maxKey], true, true)
+      .count();
+  }
+
+  async listWalletDayTotals(ownerId: Uuid): Promise<WalletDayTotal[]> {
+    const rows = await this.dayTotalsOf(ownerId).toArray();
+    return rows.map(({ walletId, localDate, balanceDeltaMinor, entryCount }) => ({
+      walletId,
+      localDate,
+      balanceDeltaMinor,
+      entryCount,
+    }));
+  }
+
+  async replaceWalletDayTotals(ownerId: Uuid, totals: readonly WalletDayTotal[]): Promise<void> {
+    await this.dayTotalsOf(ownerId).delete();
+    await this.dayTotals.bulkPut(totals.map((t) => ({ ownerId, ...t })));
   }
 
   async listEntries(o: EntryListOptions): Promise<Page<LedgerEntry>> {
     const limit = o.limit ?? DEFAULT_PAGE_SIZE;
     const after = o.after ? Number(o.after) : null;
+    // The narrowest index, so a wallet's or a record's entries are read without a full scan.
+    const [index, key] =
+      o.sourceId !== undefined
+        ? (['[sourceId+seq]', o.sourceId] as const)
+        : o.walletId !== undefined
+          ? (['[walletId+seq]', o.walletId] as const)
+          : (['[ownerId+seq]', o.ownerId] as const);
     const rows = await this.entries
-      .where('[ownerId+seq]')
-      .between([o.ownerId, after ?? Dexie.minKey], [o.ownerId, Dexie.maxKey], after === null, true)
+      .where(index)
+      .between([key, after ?? Dexie.minKey], [key, Dexie.maxKey], after === null, true)
       .filter(
         (e) =>
+          e.ownerId === o.ownerId &&
           (o.walletId === undefined || e.walletId === o.walletId) &&
           (o.sourceId === undefined || e.sourceId === o.sourceId),
       )
@@ -380,6 +443,7 @@ export async function openDexieStore(
   const tables = [
     ...TABLE_NAMES.map((t) => db.table_(t)),
     db.ledgerEntries,
+    db.walletDayTotals,
     db.recordRevisions,
     db.commands,
     db.meta,

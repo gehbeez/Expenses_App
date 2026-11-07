@@ -1,6 +1,56 @@
 # EP-037 performance baseline
 
-PR B results come first, then the PR A baseline they are measured against. **Android figures are emulator-only and do not prove the blueprint targets**, which refer to mid-range phones. The owner's real phone test comes before release (DECISIONS.md).
+PR C results come first, then PR B and the PR A baseline. **Android figures are emulator-only and do not prove the blueprint targets**, which refer to mid-range phones. The owner's real phone test comes before release (DECISIONS.md).
+
+## PR C: scoped saves, measured 2026-11-07
+
+- **Every target is met on every platform at both sizes.** At 50,000 entries on Android, Save expense went from 2,124 to 85 ms, and S10 "This year", newly measured, takes 886 ms.
+- **Balances matched the full ledger in all 8 runs.**
+- The seed and limits are as for PR B. S07, S03 and "category in use" have no target and still read their records in full; S03 text filtering belongs to EP-052.
+
+### 10,000 entries, p95 in ms
+
+| Operation | Target | Android | Chromium | Firefox | WebKit |
+|---|---|---:|---:|---:|---:|
+| Save expense | 500 ms | 54 | 55 | 35 | 47 |
+| Save edit (repost) | 500 ms | 55 | 53 | 76 | 53 |
+| Save refund | 500 ms | 48 | 50 | 38 | 44 |
+| S02 dashboard | 2,000 ms | 45 | 51 | 36 | 71 |
+| S08 budgets | 2,000 ms | 139 | 101 | 314 | 94 |
+| S10 statistics | 2,000 ms | 40 | 45 | 26 | 58 |
+| S10 this year | 2,000 ms | 158 | 326 | 199 | 248 |
+| First load after update (fills totals) | none | 851 | 473 | 579 | 853 |
+| S06 wallets | none | 26 | 52 | 20 | 43 |
+| S07 wallet | none | 274 | 424 | 514 | 631 |
+| S03 first page | none | 126 | 249 | 118 | 116 |
+| S03 text filter | none | 897 | 1,450 | 1,103 | 1,049 |
+| S03 category drill-down | none | 139 | 79 | 420 | 92 |
+| Lookup: category in use | none | 296 | 457 | 283 | 620 |
+
+### 50,000 entries, p95 in ms
+
+| Operation | Target | Android | Chromium | Firefox | WebKit |
+|---|---|---:|---:|---:|---:|
+| Save expense | 500 ms | 85 | 67 | 34 | 124 |
+| Save edit (repost) | 500 ms | 90 | 66 | 54 | 130 |
+| Save refund | 500 ms | 84 | 82 | 32 | 122 |
+| S02 dashboard | 2,000 ms | 131 | 89 | 156 | 169 |
+| S08 budgets | 2,000 ms | 662 | 383 | 631 | 411 |
+| S10 statistics | 2,000 ms | 76 | 101 | 48 | 159 |
+| S10 this year | 2,000 ms | 886 | 567 | 1,031 | 1,105 |
+| First load after update (fills totals) | none | 2,456 | 1,724 | 2,041 | 3,819 |
+| S06 wallets | none | 51 | 75 | 30 | 130 |
+| S07 wallet | none | 1,808 | 1,692 | 2,262 | 3,291 |
+| S03 first page | none | 644 | 654 | 601 | 646 |
+| S03 text filter | none | 4,553 | 3,445 | 3,801 | 5,396 |
+| S03 category drill-down | none | 572 | 424 | 504 | 429 |
+| Lookup: category in use | none | 909 | 1,572 | 1,860 | 3,618 |
+
+### What changed
+
+- A save commits in one transaction that reads only what its command needs: its records, the fee and refunds that its rules check, the entries it may reverse, and wallet balances from the daily totals. Reading inside the commit transaction also means no other commit can come between the read and the write.
+- The ledger engine takes wallet balances as an input when it is given only part of the ledger. It makes the same decisions, and its tests run unchanged.
+- A test mode runs every commit against the full ledger as well and throws on any difference. The application and conformance suites use it, and so does a randomized test of 2,100 valid and invalid commands. Five deliberately broken scopes each made that test fail.
 
 ## PR B: daily totals and period reads (ADR-037), measured 2026-11-07
 

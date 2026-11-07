@@ -25,6 +25,11 @@ export interface LedgerState {
   readonly refunds: ReadonlyMap<Uuid, Refund>;
   /** Append-only. Entries are never changed or removed. */
   readonly entries: readonly LedgerEntry[];
+  /**
+   * Balances before this command, when `entries` holds only the records the command reads
+   * (EP-037). Absent means `entries` is the whole ledger.
+   */
+  readonly walletBalances?: ReadonlyMap<Uuid, MinorAmount>;
   /** Applied commands by idempotency key (ADR-007 keeps them at least 90 days). */
   readonly processed: ReadonlyMap<string, ProcessedCommand>;
 }

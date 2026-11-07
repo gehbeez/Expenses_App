@@ -112,7 +112,7 @@ export class RefundRepository {
     idempotencyKey: Uuid,
     expectedVersion?: number,
   ): Promise<LedgerSuccess> {
-    const { outcome } = await commitOnce(this.store, this.ledger, {
+    const { outcome } = await commitOnce(this.ledger, {
       ...command,
       idempotencyKey,
       actorId: this.ctx.ownerId,

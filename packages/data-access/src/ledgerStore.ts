@@ -1,4 +1,10 @@
-import type { LedgerCommand, LedgerEntry, Uuid, Wallet } from '@expense-planner/contracts';
+import type {
+  ErrorCode,
+  LedgerCommand,
+  LedgerEntry,
+  Uuid,
+  Wallet,
+} from '@expense-planner/contracts';
 import {
   applyLedgerCommand,
   emptyLedger,
@@ -10,6 +16,7 @@ import {
   type WalletDayTotal,
   walletDayTotalsOf,
 } from '@expense-planner/domain';
+import { loadScopedState } from './ledgerScope.ts';
 import { StoreError, readAll, type LocalStore, type Page, type StoreTx } from './store.ts';
 
 /** Bumped by every ledger commit; a commit based on an older revision is stale. */
@@ -72,6 +79,47 @@ export interface ApplyOptions {
   newWallet?: Wallet;
 }
 
+export interface LedgerStoreOptions {
+  /**
+   * For tests: each commit also runs against the full ledger, and throws if the outcome differs
+   * from the scoped one, so a command that reads something outside its scope is caught (EP-037).
+   */
+  compareWithFullLedger?: boolean;
+}
+
+export type ScopedCommit =
+  | { status: 'committed' | 'replayed'; outcome: LedgerSuccess }
+  | {
+      status: 'rejected';
+      code: ErrorCode;
+      message: string;
+    };
+
+/** Hands out the ids of the first run again, so a second run of a command can be compared. */
+function recordingIds(ids: IdGenerator): { recorder: IdGenerator; replay: () => IdGenerator } {
+  const used: string[] = [];
+  return {
+    recorder: {
+      newId: () => {
+        const id = ids.newId();
+        used.push(id);
+        return id;
+      },
+    },
+    replay: () => {
+      let next = 0;
+      return {
+        newId: () => {
+          const id = used[next];
+          next += 1;
+          if (id === undefined) throw new Error('the full-ledger run used more ids');
+          return id;
+        },
+      };
+    },
+  };
+}
+
 /**
  * Persists the EP-006 ledger engine. Commands are applied to a state loaded from the
  * store and written back in one transaction. Inside that transaction the stored
@@ -83,7 +131,86 @@ export class LedgerStore {
     private readonly store: LocalStore,
     private readonly ownerId: Uuid,
     private readonly ids: IdGenerator,
+    private readonly options: LedgerStoreOptions = {},
   ) {}
+
+  /**
+   * Commits a command in one transaction, reading only what it needs: its records, and wallet
+   * balances from the daily totals (ADR-037). A command already processed commits nothing and
+   * returns its first outcome. Reading inside the transaction means no other commit can come
+   * between the read and the write. Rejected commands write nothing.
+   */
+  commit(command: LedgerCommand, { newWallet }: ApplyOptions = {}): Promise<ScopedCommit> {
+    return this.store.transaction(async (tx) => {
+      const done = await tx.getCommand(command.idempotencyKey);
+      if (done) return { status: 'replayed', outcome: done.outcome };
+      const scoped = await loadScopedState(tx, this.ownerId, command, readWalletDayTotals);
+      const wallets = new Map(scoped.wallets);
+      if (newWallet) wallets.set(newWallet.id, newWallet);
+      const { recorder, replay } = recordingIds(this.ids);
+      const result = applyLedgerCommand({ ...scoped, wallets }, command, recorder);
+      if (this.options.compareWithFullLedger) {
+        const full = await this.loadIn(tx);
+        const fullWallets = new Map(full.state.wallets);
+        if (newWallet) fullWallets.set(newWallet.id, newWallet);
+        const expected = applyLedgerCommand(
+          { ...full.state, wallets: fullWallets },
+          command,
+          replay(),
+        );
+        const a = JSON.stringify(expected.outcome);
+        const b = JSON.stringify(result.outcome);
+        if (a !== b) {
+          throw new Error(`${command.type}: scoped outcome differs.\nfull: ${a}\nscoped: ${b}`);
+        }
+      }
+      const { outcome } = result;
+      if (!outcome.ok) return { status: 'rejected', code: outcome.code, message: outcome.message };
+      await this.persist(tx, result, command, newWallet);
+      await tx.setMeta(LEDGER_REVISION, String((await revisionOf(tx)) + 1));
+      return { status: 'committed', outcome };
+    });
+  }
+
+  /** Writes a successful command's records and entries, in the caller's transaction. */
+  private async persist(
+    tx: StoreTx,
+    result: ApplyResult,
+    command: LedgerCommand,
+    newWallet: Wallet | undefined,
+  ): Promise<void> {
+    const { outcome } = result;
+    if (!outcome.ok) throw new Error('only a successful command can be saved');
+    if (newWallet) await tx.put('wallets', newWallet, null);
+    for (const t of outcome.transactions) {
+      await tx.put('transactions', t, t.version === 0 ? null : t.version - 1);
+    }
+    for (const t of outcome.transfers) {
+      await tx.put('transfers', t, t.version === 0 ? null : t.version - 1);
+    }
+    for (const m of outcome.movements) {
+      await tx.put('movements', m, m.version === 0 ? null : m.version - 1);
+    }
+    const refunds = outcome.refunds ?? [];
+    for (const r of refunds) {
+      await tx.put('refunds', r, r.version === 0 ? null : r.version - 1);
+    }
+    await tx.appendEntries(outcome.entries);
+    await tx.appendRevisions(outcome.revisions);
+    const applied = result.state.processed.get(command.idempotencyKey);
+    if (!applied) throw new Error('ledger engine did not record the command');
+    await tx.putCommand({ key: command.idempotencyKey, ...applied });
+    const created = [
+      ...outcome.transactions.filter((t) => t.transferId === null),
+      ...outcome.transfers,
+      ...outcome.movements,
+      ...refunds,
+    ].filter((r) => r.version === 0).length;
+    if (created > 0) {
+      const count = Number((await tx.getMeta(TRANSACTIONS_SINCE_EXPORT)) ?? '0');
+      await tx.setMeta(TRANSACTIONS_SINCE_EXPORT, String(count + created));
+    }
+  }
 
   async load(): Promise<LoadedLedger> {
     return this.store.transaction(async (tx) => this.loadIn(tx));
@@ -150,36 +277,7 @@ export class LedgerStore {
         } as const;
       }
 
-      const { outcome } = result;
-      if (newWallet) await tx.put('wallets', newWallet, null);
-      for (const t of outcome.transactions) {
-        await tx.put('transactions', t, t.version === 0 ? null : t.version - 1);
-      }
-      for (const t of outcome.transfers) {
-        await tx.put('transfers', t, t.version === 0 ? null : t.version - 1);
-      }
-      for (const m of outcome.movements) {
-        await tx.put('movements', m, m.version === 0 ? null : m.version - 1);
-      }
-      const refunds = outcome.refunds ?? [];
-      for (const r of refunds) {
-        await tx.put('refunds', r, r.version === 0 ? null : r.version - 1);
-      }
-      await tx.appendEntries(outcome.entries);
-      await tx.appendRevisions(outcome.revisions);
-      const applied = result.state.processed.get(command.idempotencyKey);
-      if (!applied) throw new Error('ledger engine did not record the command');
-      await tx.putCommand({ key: command.idempotencyKey, ...applied });
-      const created = [
-        ...outcome.transactions.filter((t) => t.transferId === null),
-        ...outcome.transfers,
-        ...outcome.movements,
-        ...refunds,
-      ].filter((r) => r.version === 0).length;
-      if (created > 0) {
-        const count = Number((await tx.getMeta(TRANSACTIONS_SINCE_EXPORT)) ?? '0');
-        await tx.setMeta(TRANSACTIONS_SINCE_EXPORT, String(count + created));
-      }
+      await this.persist(tx, result, command, newWallet);
       const revision = ledger.revision + 1;
       await tx.setMeta(LEDGER_REVISION, String(revision));
       return { status: 'committed', result, ledger: { state, revision } } as const;
@@ -194,20 +292,10 @@ export class LedgerStore {
  * first commit's outcome is returned. Rejections become StoreErrors with the ledger's code.
  */
 export async function commitOnce(
-  store: LocalStore,
   ledger: LedgerStore,
   command: LedgerCommand,
-): Promise<{ replayed: boolean; state: LedgerState; outcome: LedgerSuccess }> {
-  const done = await store.transaction((tx) => tx.getCommand(command.idempotencyKey));
-  const loaded = await ledger.load();
-  if (done) return { replayed: true, state: loaded.state, outcome: done.outcome };
-  const result = await ledger.apply(loaded, command);
-  if (!result.result.outcome.ok) {
-    throw new StoreError(result.result.outcome.code, result.result.outcome.message);
-  }
-  return {
-    replayed: result.status === 'replayed',
-    state: result.ledger.state,
-    outcome: result.result.outcome,
-  };
+): Promise<{ replayed: boolean; outcome: LedgerSuccess }> {
+  const result = await ledger.commit(command);
+  if (result.status === 'rejected') throw new StoreError(result.code, result.message);
+  return { replayed: result.status === 'replayed', outcome: result.outcome };
 }

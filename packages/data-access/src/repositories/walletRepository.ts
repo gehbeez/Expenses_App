@@ -16,7 +16,7 @@ import {
   readWalletDayTotals,
   type LedgerStore,
 } from '../ledgerStore.ts';
-import { walletBalance, type WalletDayTotal } from '@expense-planner/domain';
+import { balanceFromDayTotals, type WalletDayTotal } from '@expense-planner/domain';
 import { StoreError, readAll, type LocalStore, type Page, type StoreTx } from '../store.ts';
 import { RECORD_SCHEMA_VERSION, bySortOrder, type RepositoryContext } from './context.ts';
 
@@ -93,8 +93,7 @@ export class WalletRepository {
       sortOrder: all.reduce((max, w) => Math.max(max, w.sortOrder + 1), 0),
       archivedAt: null,
     };
-    const result = await this.ledger.apply(
-      await this.ledger.load(),
+    const result = await this.ledger.commit(
       {
         type: 'wallet.postOpening',
         idempotencyKey,
@@ -111,9 +110,7 @@ export class WalletRepository {
       },
       { newWallet: wallet },
     );
-    if (!result.result.outcome.ok) {
-      throw new StoreError(result.result.outcome.code, result.result.outcome.message);
-    }
+    if (result.status === 'rejected') throw new StoreError(result.code, result.message);
     return wallet;
   }
 
@@ -190,14 +187,14 @@ export class WalletRepository {
       | { type: 'wallet.adjustBalance'; payload: AdjustBalanceCommand['payload'] }
       | { type: 'wallet.correctOpening'; payload: CorrectOpeningCommand['payload'] },
   ): Promise<number> {
-    const { state } = await commitOnce(this.store, this.ledger, {
+    await commitOnce(this.ledger, {
       ...command,
       idempotencyKey,
       actorId: this.ctx.ownerId,
       deviceId: this.ctx.deviceId,
       issuedAt: this.ctx.now(),
     });
-    return walletBalance(state.entries, id);
+    return balanceFromDayTotals(await this.dayTotals(), id);
   }
 
   update(id: Uuid, changes: WalletChanges, expectedVersion: number): Promise<Wallet> {

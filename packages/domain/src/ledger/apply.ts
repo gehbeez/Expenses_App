@@ -552,12 +552,16 @@ function postOpening(p: Posting, state: LedgerState, c: PostOpeningCommand): voi
   });
 }
 
+/** A wallet's balance before this command. */
+function balanceBefore(state: LedgerState, walletId: Uuid): MinorAmount {
+  return state.walletBalances
+    ? (state.walletBalances.get(walletId) ?? 0)
+    : walletBalance(state.entries, walletId);
+}
+
 function adjustBalance(p: Posting, state: LedgerState, c: AdjustBalanceCommand): void {
   const wallet = p.activeWallet(c.payload.walletId);
-  const delta = checkedSubtract(
-    c.payload.targetBalanceMinor,
-    walletBalance(state.entries, wallet.id),
-  );
+  const delta = checkedSubtract(c.payload.targetBalanceMinor, balanceBefore(state, wallet.id));
   if (delta === 0) return;
   p.post(wallet, {
     deltaMinor: delta,
@@ -953,7 +957,10 @@ export function applyLedgerCommand(
     entries = [...state.entries, ...draft.entries];
     // Inside the try: a balance that leaves the safe-integer range rejects the command.
     for (const walletId of draft.wallets) {
-      const balanceMinor = walletBalance(entries, walletId);
+      const balanceMinor = checkedAdd(
+        balanceBefore(state, walletId),
+        walletBalance(draft.entries, walletId),
+      );
       if (balanceMinor < 0) warnings.push({ code: 'NEGATIVE_BALANCE', walletId, balanceMinor });
     }
   } catch (error) {

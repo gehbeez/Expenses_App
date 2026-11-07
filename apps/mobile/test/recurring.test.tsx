@@ -197,7 +197,7 @@ describe('S20 recurring transactions (EP-018)', () => {
     mocked.pendingOccurrenceList.mockResolvedValue([]);
     await renderScreen(<RecurringScreen />, 'ar');
     expect(await screen.findByRole('header', { name: 'المعاملات المتكررة' })).toBeTruthy();
-    expect(screen.getByTestId('rules-empty')).toHaveTextContent(/لا توجد قواعد متكررة بعد/);
+    expect(await screen.findByTestId('rules-empty')).toHaveTextContent(/لا توجد قواعد متكررة بعد/);
   });
 });
 

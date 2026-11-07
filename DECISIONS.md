@@ -346,6 +346,14 @@ Choices made within that approval; the owner reviews them with the PR.
 - The new 24 px target check counts a checkbox together with its label, and skips links inside text (WCAG 2.5.8).
 - The not-found test skips WebKit, which drops storage on a full page load here.
 
+## Batch 3 plan: EP-049 to EP-052 (product owner, 2026-11-07)
+The plan in docs/architecture/batch-3-plan.md is approved with D1 to D5 as recommended, in one PR; EP-053 is evaluated at the end, not built.
+- D1: `includeInAvailableCash` (for `other` wallets) and `isRestricted` (cash, bank and `other`) are added now as optional wallet fields, absent meaning false, set on the S07 edit form. No migration and no `schemaVersion` change (ADR-018, ADR-026); they never post or change a balance. `isInvestment` waits for EP-043.
+- D2: the new S02 indicators go below today's content: Balances (as of today), Savings (the S02 period), Budgets this month (current month).
+- D3: the incomplete-report notice shows at the top of S02, S08 and S10 while such records exist, not dismissible; not on S03.
+- D4: an S10 average outside the safe integer range shows "Too large to show"; totals are unchanged.
+- D5: S19 gains a currency choice.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

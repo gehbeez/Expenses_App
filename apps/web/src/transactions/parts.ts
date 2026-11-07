@@ -31,6 +31,8 @@ export const TX_MESSAGES: Record<TxProblem, MessageKey> = {
   archivedWallet: 'tx.error.archivedWallet',
   moveCurrency: 'tx.error.moveCurrency',
   refundProtected: 'tx.error.refundProtected',
+  occurrenceNotPending: 'tx.error.occurrenceNotPending',
+  occurrenceNotDue: 'tx.error.occurrenceNotDue',
   upgradeRequired: 'error.upgradeRequired',
   generic: 'error.generic',
 };
@@ -95,6 +97,8 @@ export function requestFromParams(params: URLSearchParams): EditorRequest {
   const type = params.get('type');
   const walletId = params.get('wallet');
   const templateId = params.get('template');
+  const occurrenceId = params.get('occurrence');
+  if (occurrenceId) return { action: 'create', occurrenceId };
   return {
     action: 'create',
     ...(type === 'expense' || type === 'income' || type === 'transfer' ? { type } : {}),

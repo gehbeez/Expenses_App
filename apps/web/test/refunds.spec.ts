@@ -174,7 +174,7 @@ test('a transfer with fee refunds asks first, then voids everything together', a
   const transfer = page.url();
 
   await tab(page, 'more');
-  await page.getByRole('link', { name: 'Transactions' }).click();
+  await page.getByRole('link', { name: 'Transactions', exact: true }).click();
   await page.getByRole('link', { name: 'Transfer fee' }).click();
   await page.getByRole('link', { name: 'Refund', exact: true }).click();
   await page.getByLabel('Wallet', { exact: true }).selectOption({ label: 'Cash (SAR)' });
@@ -183,7 +183,7 @@ test('a transfer with fee refunds asks first, then voids everything together', a
   await expect(page.locator('[data-screen-id="S05"][data-variant="refund"]')).toBeVisible();
 
   await tab(page, 'more');
-  await page.getByRole('link', { name: 'Transactions' }).click();
+  await page.getByRole('link', { name: 'Transactions', exact: true }).click();
   await page.locator('[data-testid="history-row"][data-type="transfer"]').getByRole('link').click();
   await expect(page).toHaveURL(transfer);
   await page.getByRole('button', { name: 'Delete', exact: true }).click();

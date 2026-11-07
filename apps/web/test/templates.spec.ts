@@ -17,7 +17,7 @@ async function openTemplates(page: Page, name = 'Templates') {
 
 const historyRows = async (page: Page) => {
   await tab(page, 'more');
-  await page.getByRole('link', { name: 'Transactions' }).click();
+  await page.getByRole('link', { name: 'Transactions', exact: true }).click();
   await expect(page.locator('[data-screen-id="S03"]')).toBeVisible();
   return page.getByTestId('history-row');
 };

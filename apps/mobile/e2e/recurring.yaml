@@ -1,0 +1,89 @@
+# EP-018 PR B and EP-032 in airplane mode: a confirm-first daily rule at 00:00 (so today's date
+# is due), the catch-up when the app opens again, the S02 notice, confirming on S04, and the
+# Upcoming view. Also the first run of migration 11 on expo-sqlite.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1000'
+- tapOn: 'More'
+- tapOn: 'Recurring transactions'
+- scrollUntilVisible:
+    element:
+      id: 'rules-empty'
+- scrollUntilVisible:
+    element:
+      id: 'rec-add'
+    direction: UP
+- tapOn:
+    id: 'rec-add'
+- tapOn:
+    id: 'rec-title'
+- inputText: 'Rent'
+- pressKey: Enter
+- tapOn:
+    id: 'rec-amount'
+- inputText: '300'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Groceries'
+- tapOn: 'Groceries'
+- scrollUntilVisible:
+    element:
+      id: 'rec-frequency-daily'
+- tapOn:
+    id: 'rec-frequency-daily'
+- scrollUntilVisible:
+    element:
+      id: 'rec-time'
+- tapOn:
+    id: 'rec-time'
+- eraseText: 10
+- inputText: '00:00'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'rec-save'
+- tapOn:
+    id: 'rec-save'
+- assertVisible: 'Every day, at 00:00'
+- takeScreenshot: docs/ep-018/android-rule-detail
+# Opening the app again runs the catch-up: today's date waits for confirmation.
+- launchApp
+- assertVisible: 'Recurring entries. Recorded: 0. Waiting for you: 1.'
+- takeScreenshot: docs/ep-018/android-notice
+- tapOn:
+    id: 'recurring-notice-open'
+- assertVisible:
+    id: 'rec-waiting'
+- tapOn:
+    id: 'review-Rent-.*'
+- assertVisible: 'Confirm recurring entry'
+- takeScreenshot: docs/ep-018/android-confirm
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- assertVisible:
+    id: 'screen-S05'
+# S05 replaced the confirmation above the tabs; Back returns to S20.
+- back
+- assertNotVisible:
+    id: 'rec-waiting'
+- tapOn: 'Wallets'
+- assertVisible: '.*700\.00.*'
+# Upcoming: the next six days at 300 each are expected, never recorded.
+- tapOn: 'More'
+- tapOn: 'More'
+- tapOn: 'Recurring transactions'
+- tapOn:
+    id: 'rec-tab-upcoming'
+- assertVisible: 'Expected expenses'
+- assertVisible: '.*1,800\.00.*'
+- takeScreenshot: docs/ep-018/android-upcoming
+- tapOn: 'Wallets'
+- assertVisible: '.*700\.00.*'
+- setAirplaneMode: disabled

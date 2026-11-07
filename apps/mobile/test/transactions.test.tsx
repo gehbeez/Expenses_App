@@ -103,6 +103,7 @@ function editor(over: Partial<application.TransactionEditor> = {}): application.
     },
     feeCategoryId: 'fees',
     prefilledLocalDateTime: '2026-11-04T09:00',
+    occurrence: null,
     template: null,
     form: {
       type: 'expense',

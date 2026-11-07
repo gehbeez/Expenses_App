@@ -22,6 +22,7 @@ import { useServices } from '../app-state/AppProvider.tsx';
 import { historyHref } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { AmountText } from './AmountText.tsx';
+import { RecurringNotice } from '../recurring/CatchUp.tsx';
 
 /**
  * S02 home dashboard (EP-012). While there is no data it shows the "Getting started"
@@ -47,6 +48,7 @@ export function HomeScreen() {
         {t('screen.S02')}
       </h1>
       {name && <p className="greeting">{t('home.greeting', { name })}</p>}
+      <RecurringNotice />
       {view.isPending ? (
         <p role="status">{t('common.loading')}</p>
       ) : view.isError ? (

@@ -23,6 +23,7 @@ import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import { Screen } from '../components/Screen.tsx';
+import { ruleEditorRoute } from '../recurring/parts.ts';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { ErrorText } from '../wallets/parts.tsx';
@@ -276,6 +277,14 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
           label={t('tx.duplicate')}
           onPress={() => router.push(editorRoute({ action: 'duplicate', ref: entry }))}
         />
+        {!(detail.type === 'transaction' && detail.feeOfTransferId) && (
+          <Button
+            kind="secondary"
+            label={t('rec.make')}
+            testID="tx-make-recurring"
+            onPress={() => router.push(ruleEditorRoute({ entry }))}
+          />
+        )}
         {refunds && !detail.voided && refunds.refundableMinor > 0 && (
           <Button
             kind="secondary"

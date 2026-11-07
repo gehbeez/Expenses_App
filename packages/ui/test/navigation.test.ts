@@ -28,7 +28,6 @@ describe('navigation model (blueprint §5, §19)', () => {
       'S14',
       'S15',
       'S18',
-      'S20',
     ]);
   });
 

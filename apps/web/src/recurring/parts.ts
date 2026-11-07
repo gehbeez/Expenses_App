@@ -1,0 +1,66 @@
+import {
+  RecurringError,
+  type EntryRef,
+  type RecurringEditorRequest,
+  type RecurringForm,
+  type RecurringProblem,
+} from '@expense-planner/application';
+import type { MessageKey } from '@expense-planner/ui';
+
+export const RECURRING_HREF = '/more/recurring/';
+export const UPCOMING_HREF = '/more/recurring/?tab=upcoming';
+
+export const ruleHref = (id: string) => `/recurring/?id=${id}`;
+
+/** S20 editor: new, edit, or "Make recurring" from a template, an entry or the S04 form. */
+export function ruleEditorHref(
+  from?: { ruleId: string } | { templateId: string } | { entry: EntryRef } | { draft: true },
+): string {
+  if (!from) return '/recurring/edit/';
+  if ('ruleId' in from) return `/recurring/edit/?id=${from.ruleId}`;
+  if ('templateId' in from) return `/recurring/edit/?template=${from.templateId}`;
+  if ('entry' in from) return `/recurring/edit/?entry=${from.entry.type}:${from.entry.id}`;
+  return '/recurring/edit/?draft=1';
+}
+
+/** S04 confirmation of a pending occurrence (a variant of S04). */
+export const confirmHref = (occurrenceId: string) => `/add/?occurrence=${occurrenceId}`;
+
+// "Make recurring" on S04 hands the unsaved form to the editor in memory; after a reload the
+// editor starts empty, as nothing was saved.
+let draft: RecurringForm | null = null;
+export function handOffDraft(form: RecurringForm) {
+  draft = form;
+}
+function takeDraft(): RecurringForm | null {
+  const taken = draft;
+  draft = null;
+  return taken;
+}
+
+export function editorRequestOf(params: URLSearchParams): RecurringEditorRequest {
+  const id = params.get('id');
+  if (id) return { action: 'edit', ruleId: id };
+  const templateId = params.get('template');
+  if (templateId) return { action: 'create', templateId };
+  const entry = params.get('entry');
+  if (entry) {
+    const [type, entryId] = entry.split(':');
+    if ((type === 'transaction' || type === 'transfer') && entryId) {
+      return { action: 'create', entry: { type, id: entryId } };
+    }
+  }
+  if (params.get('draft')) {
+    const initial = takeDraft();
+    if (initial) return { action: 'create', initial };
+  }
+  return { action: 'create' };
+}
+
+export type RecProblem = RecurringProblem | 'generic';
+
+export const recProblemOf = (error: unknown): RecProblem =>
+  error instanceof RecurringError ? error.problem : 'generic';
+
+export const recMessage = (problem: RecProblem): MessageKey =>
+  problem === 'generic' ? 'error.generic' : (`rec.error.${problem}` as MessageKey);

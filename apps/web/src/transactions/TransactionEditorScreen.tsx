@@ -23,7 +23,10 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
+import { recurringFormOfTransaction } from '@expense-planner/application';
+import { localDateOf } from '@expense-planner/domain';
 import { useServices } from '../app-state/AppProvider.tsx';
+import { handOffDraft, ruleEditorHref } from '../recurring/parts.ts';
 import { AmountText } from '../components/AmountText.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { RefundEditorScreen } from '../refunds/RefundScreens.tsx';
@@ -132,9 +135,27 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
   return (
     <section className="screen" data-screen-id="S04" aria-labelledby="screen-title">
       <h1 id="screen-title" className="screen-title">
-        {t(editor.mode === 'edit' ? 'tx.editTitle' : 'screen.S04')}
+        {t(
+          editor.occurrence
+            ? 'rec.confirmTitle'
+            : editor.mode === 'edit'
+              ? 'tx.editTitle'
+              : 'screen.S04',
+        )}
       </h1>
-      {editor.template ? (
+      {editor.occurrence ? (
+        <div className="card notice" role="note" data-testid="from-occurrence">
+          <p>{t('rec.confirmFrom', { title: editor.occurrence.ruleTitle })}</p>
+          {editor.occurrence.blockedReason && (
+            <p className="field-error">{t(`rec.blocked.${editor.occurrence.blockedReason}`)}</p>
+          )}
+          {editor.occurrence.replaced.map((what) => (
+            <p key={what} className="field-error">
+              {t(`tpl.replace.${what}`)}
+            </p>
+          ))}
+        </div>
+      ) : editor.template ? (
         <div className="card notice" role="note" data-testid="from-template">
           <p>{t('tpl.from', { title: editor.template.title })}</p>
           {editor.template.replaced.map((what) => (
@@ -172,7 +193,7 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
           <legend className="label">{t('tx.type')}</legend>
           <div
             className={
-              editor.mode === 'create' && !editor.template
+              editor.mode === 'create' && !editor.template && !editor.occurrence
                 ? 'segmented segmented-wrap'
                 : 'segmented'
             }
@@ -185,14 +206,18 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
                 role="radio"
                 className="segment"
                 aria-checked={form.type === type}
-                // An edit cannot turn a transfer into a transaction or back (EP-010).
-                disabled={editor.mode === 'edit' && (type === 'transfer') !== isTransfer}
+                // An edit cannot turn a transfer into a transaction or back (EP-010); an
+                // occurrence keeps its rule's type.
+                disabled={
+                  (editor.mode === 'edit' && (type === 'transfer') !== isTransfer) ||
+                  (editor.occurrence !== null && type !== form.type)
+                }
                 onClick={() => set({ type, categoryId: '' })}
               >
                 {t(`tx.type.${type}`)}
               </button>
             ))}
-            {editor.mode === 'create' && !editor.template && (
+            {editor.mode === 'create' && !editor.template && !editor.occurrence && (
               <button
                 type="button"
                 role="radio"
@@ -480,7 +505,22 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
           </button>
         </div>
       </form>
-      <SaveAsTemplate editor={editor} form={form} />
+      {!editor.occurrence && <SaveAsTemplate editor={editor} form={form} />}
+      {!editor.occurrence && (
+        <p>
+          <button
+            type="button"
+            className="button-secondary"
+            onClick={() => {
+              const today = localDateOf(deps.clock.now(), active.profile.timeZone);
+              handOffDraft(recurringFormOfTransaction(form, today));
+              router.push(ruleEditorHref({ draft: true }));
+            }}
+          >
+            {t('rec.make')}
+          </button>
+        </p>
+      )}
     </section>
   );
 }

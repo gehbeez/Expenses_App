@@ -54,7 +54,7 @@ const SCREEN_BACKLOG: Record<ScreenId, [string, ScreenInfo['release']]> = {
   S17: ['EP-020', 'MVP'],
   S18: ['EP-017', 'Later'],
   S19: ['EP-011', 'MVP'],
-  S20: ['EP-018', 'Later'],
+  S20: ['EP-018', 'MVP'],
 };
 
 export const SCREENS: Record<ScreenId, ScreenInfo> = Object.fromEntries(
@@ -128,6 +128,7 @@ export const MORE_ITEMS: readonly { screen: ScreenId; path: string }[] = [
   { screen: 'S03', path: '/more/transactions' },
   { screen: 'S11', path: '/more/categories' },
   { screen: 'S12', path: '/more/templates' },
+  { screen: 'S20', path: '/more/recurring' },
   { screen: 'S16', path: '/more/settings' },
   { screen: 'S17', path: '/more/sync' },
 ];

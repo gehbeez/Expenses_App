@@ -178,6 +178,24 @@ export function nextScheduledDate(input: ScanInput, now: UtcTimestamp): Schedule
   );
 }
 
+/**
+ * Scheduled dates still to come after `now`, up to `through` (inclusive), for the Upcoming view
+ * (EP-032). They are projections only: nothing is created and nothing counts as actual. Dates
+ * already due but not yet generated are left to the catch-up, which runs before this is shown.
+ */
+export function upcomingDates(
+  input: ScanInput,
+  now: UtcTimestamp,
+  through: LocalDate,
+): ScheduledDate[] {
+  const yesterday = addDays(localDateOf(now, input.rule.timeZone), -1);
+  const lastDate =
+    input.lastDate !== null && input.lastDate > yesterday ? input.lastDate : yesterday;
+  return scheduledDates({ ...input, lastDate }, through).filter(
+    (s) => scheduledInstant(s.date, s.version.schedule, input.rule.timeZone) > now,
+  );
+}
+
 // Deterministic ids (ADR-016, ADR-027). The namespace is fixed for this app: changing it would
 // give the same occurrence two ids.
 const RECURRING_NAMESPACE = '247bb3ab-7763-4859-bd2a-f239076406ce';

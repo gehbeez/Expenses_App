@@ -10,12 +10,12 @@
 |---|---|
 | Catalog version | 1.3 |
 | Last updated | 2026-11-06 |
-| Source Git commit | `df684a1` on `main` |
+| Source Git commit | `abc45ae` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
-| Implemented | 38 |
-| Partially implemented | 36 |
-| Planned | 83 |
+| Implemented | 47 |
+| Partially implemented | 30 |
+| Planned | 80 |
 | Proposed | 21 |
 | Open decisions | 32 |
 
@@ -32,10 +32,10 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 184 |
-| Implemented, merged into `main` | 38 |
-| Partially implemented | 36 |
+| Implemented, merged into `main` | 47 |
+| Partially implemented | 30 |
 | of which built only on a local branch | 0 |
-| Approved but not implemented | 81 |
+| Approved but not implemented | 78 |
 | Proposed (rules await ADR acceptance) | 21 |
 | Pending decision, not implemented | 9 |
 | of which missing requirements (no rule or backlog item) | 3 |
@@ -50,7 +50,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 1. Core Financial Management | 22 | 12 | 4 | 5 | 1 | 0 | 0 |
 | 2. Categories and Budgets | 8 | 8 | 0 | 0 | 0 | 0 | 0 |
 | 3. Transaction Templates | 6 | 5 | 0 | 0 | 1 | 0 | 0 |
-| 4. Recurring Transactions | 11 | 0 | 7 | 1 | 3 | 0 | 0 |
+| 4. Recurring Transactions | 11 | 9 | 1 | 0 | 1 | 0 | 0 |
 | 5. Banking and Cards | 6 | 0 | 1 | 1 | 0 | 4 | 0 |
 | 6. Family and People | 7 | 0 | 0 | 2 | 3 | 2 | 0 |
 | 7. Assets | 10 | 0 | 0 | 6 | 0 | 4 | 0 |
@@ -69,7 +69,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-07:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. PR B adds S20, and EP-032 follows.
+**Where the code is, as of 2026-11-07:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. `main` also includes PR #41 (Batch 1): S20 on web and Android, the Upcoming view and "Make recurring"; EP-018 and EP-032 Done.
 
 ## How to Read This Catalog
 
@@ -157,15 +157,15 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
-| F-04.01 | 4 | Recurrence schedules | Partial | Accepted | P1 | R1 | ADR-016 | EP-018 | F-01.14, F-01.07 |
-| F-04.02 | 4 | Start date, end date and occurrence limits | Partial | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
-| F-04.03 | 4 | Recurring income, expenses and transfers | Partial | Accepted | P1 | R1 | ADR-016, ADR-021 | EP-018 | F-04.01, F-01.09 |
-| F-04.04 | 4 | Automatic and confirm-first posting with catch-up | Partial | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
-| F-04.05 | 4 | Pause, resume, skip and stop | Partial | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
-| F-04.06 | 4 | Edit future occurrences | Partial | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
-| F-04.07 | 4 | Recurring transactions screen | Planned | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
-| F-04.08 | 4 | Upcoming recurring transactions | Planned | Accepted | P1 | R1 | ADR-016 | EP-032 | F-04.04 |
-| F-04.09 | 4 | Template integration | Designed | Accepted | P1 | R1 | ADR-016, ADR-027 | EP-032, EP-018 | F-04.01, F-03.01 |
+| F-04.01 | 4 | Recurrence schedules | Implemented | Accepted | P1 | R1 | ADR-016 | EP-018 | F-01.14, F-01.07 |
+| F-04.02 | 4 | Start date, end date and occurrence limits | Implemented | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
+| F-04.03 | 4 | Recurring income, expenses and transfers | Implemented | Accepted | P1 | R1 | ADR-016, ADR-021 | EP-018 | F-04.01, F-01.09 |
+| F-04.04 | 4 | Automatic and confirm-first posting with catch-up | Implemented | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
+| F-04.05 | 4 | Pause, resume, skip and stop | Implemented | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
+| F-04.06 | 4 | Edit future occurrences | Implemented | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
+| F-04.07 | 4 | Recurring transactions screen | Implemented | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
+| F-04.08 | 4 | Upcoming recurring transactions | Implemented | Accepted | P1 | R1 | ADR-016 | EP-032 | F-04.04 |
+| F-04.09 | 4 | Template integration | Implemented | Accepted | P1 | R1 | ADR-016, ADR-027 | EP-032, EP-018 | F-04.01, F-03.01 |
 | F-04.10 | 4 | Duplicate prevention across devices | Partial | Accepted | P0 | R1 | ADR-016, ADR-027, ADR-007 | EP-018, EP-019, EP-021 | F-04.04, F-16.08, F-16.10 |
 | F-04.11 | 4 | Reminders, calendar and pause until a date | Planned | Accepted | P2 | R2 | ADR-027 | EP-033 | F-04.08, F-16.07 |
 
@@ -390,7 +390,7 @@ Releases follow the repository's approved releases. The status bars count the fe
 ### R1 — Financial and Application Foundation
 
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
-- **Done recently:** capital movements (EP-035), UI defect fixes (EP-069), metadata and record links (EP-036)
+- **Done recently:** performance baseline (EP-037), recurring transactions and Upcoming (EP-018, EP-032)
 - **In review:** small S04 and wallet fixes (EP-075 to EP-078), in one PR
 - **Next:** refunds (EP-063), credit wallet display (EP-064), performance baseline (EP-037)
 - **Recurring:** EP-018, EP-032
@@ -458,14 +458,14 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 184 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 38 |
-| Partially implemented | 36 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 47 |
+| Partially implemented | 30 |
 | In progress (local branch or open PR) | 0 |
-| Approved but not started | 81 |
+| Approved but not started | 78 |
 | Proposed | 21 |
 | Pending decision | 9 |
 | Blocked | 7 |
-| R1 completion | 38 of 99 features; 32 of 54 backlog items Done |
+| R1 completion | 47 of 99 features; 34 of 54 backlog items Done |
 | R2 completion | 0 of 82 features; 0 of 30 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
@@ -1275,13 +1275,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A day missing from a month falls on the last day of that month. Occurrences are dated on the scheduled local date at 09:00 in the rule's zone.
 - **Financial Impact:** None until an occurrence posts.
 - **Dependencies:** F-01.14, F-01.07
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-016. Backlog: EP-018. Other: S20
 - **Acceptance Criteria:** Generated dates match worked examples, including month ends and leap years.
-- **Open Questions:** None. On `main` since PR #39: engine, storage and use cases; S20 screens follow in EP-018 PR B.
+- **Open Questions:** None. On `main` since PR #41 (screens) and PR #39 (engine, storage and use cases); iOS not tested.
 
 #### F-04.02 Start date, end date and occurrence limits
 
@@ -1296,13 +1296,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A rule's time zone is the profile's at creation (ADR-005).
 - **Financial Impact:** None directly.
 - **Dependencies:** F-04.01
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-016. Backlog: EP-018. Other: S20
 - **Acceptance Criteria:** A rule generates exactly the expected occurrences and then stops.
-- **Open Questions:** None. On `main` since PR #39: engine, storage and use cases; S20 screens follow in EP-018 PR B.
+- **Open Questions:** None. On `main` since PR #41 (screens) and PR #39 (engine, storage and use cases); iOS not tested.
 
 #### F-04.03 Recurring income, expenses and transfers
 
@@ -1317,13 +1317,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A same-currency transfer may be automatic. A cross-currency one is confirm-first, with the arriving amount entered at confirmation. A rule cannot post to a debt (ADR-021).
 - **Financial Impact:** Each posted occurrence behaves as an ordinary transaction or transfer.
 - **Dependencies:** F-04.01, F-01.09
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-016, ADR-021. Backlog: EP-018. Other: S20
 - **Acceptance Criteria:** Posted occurrences affect balances and reports exactly once.
-- **Open Questions:** None. On `main` since PR #39: engine, storage and use cases; S20 screens follow in EP-018 PR B.
+- **Open Questions:** None. On `main` since PR #41 (screens) and PR #39 (engine, storage and use cases); iOS not tested.
 
 #### F-04.04 Automatic and confirm-first posting with catch-up
 
@@ -1338,13 +1338,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A pending occurrence is not a transaction. Automatic catch-up posts at most 50 per rule, then switches that rule to confirm-first.
 - **Financial Impact:** Pending occurrences affect no balance, budget or report. Posted ones count exactly once.
 - **Dependencies:** F-04.01
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-016. Backlog: EP-018. Other: S20; INV-D11
 - **Acceptance Criteria:** Generation is idempotent across retries. Pending occurrences never affect balances or reports until confirmed.
-- **Open Questions:** None. On `main` since PR #39: engine, storage and use cases; S20 screens follow in EP-018 PR B.
+- **Open Questions:** None. On `main` since PR #41 (screens) and PR #39 (engine, storage and use cases); iOS not tested.
 
 #### F-04.05 Pause, resume, skip and stop
 
@@ -1359,13 +1359,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Pausing keeps configuration and history. Resuming continues from the next scheduled date. Stopping or deleting never touches posted transactions.
 - **Financial Impact:** None on posted entries.
 - **Dependencies:** F-04.01
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-016. Backlog: EP-018. Other: S20
 - **Acceptance Criteria:** Dates during a pause never generate. Posted transactions survive stop and delete.
-- **Open Questions:** None. On `main` since PR #39: engine, storage and use cases; S20 screens follow in EP-018 PR B.
+- **Open Questions:** None. On `main` since PR #41 (screens) and PR #39 (engine, storage and use cases); iOS not tested.
 
 #### F-04.06 Edit future occurrences
 
@@ -1380,13 +1380,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Already posted occurrences stay ordinary transactions and change only if the user edits them. A rule edited on two devices is a conflict.
 - **Financial Impact:** Only future occurrences change.
 - **Dependencies:** F-04.01
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-016. Backlog: EP-018. Other: S20
 - **Acceptance Criteria:** Editing from a date leaves earlier posted transactions identical.
-- **Open Questions:** None. On `main` since PR #39: engine, storage and use cases; S20 screens follow in EP-018 PR B.
+- **Open Questions:** None. On `main` since PR #41 (screens) and PR #39 (engine, storage and use cases); iOS not tested.
 
 #### F-04.07 Recurring transactions screen
 
@@ -1401,13 +1401,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Rules are kept distinct from posted transactions. `navigation.ts` still labels S20 "Later", to be fixed in EP-018.
 - **Financial Impact:** Read only.
 - **Dependencies:** F-04.01
-- **Implementation Status:** Planned
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-016. Backlog: EP-018. Other: S20; `packages/ui/src/navigation.ts`
 - **Acceptance Criteria:** S20 lists and filters rules in both languages, offline, passing axe checks.
-- **Open Questions:** None
+- **Open Questions:** None. On `main` since PR #41 (screens) and PR #39 (engine, storage and use cases); iOS not tested.
 
 #### F-04.08 Upcoming recurring transactions
 
@@ -1422,13 +1422,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Upcoming amounts never count as actual transactions.
 - **Financial Impact:** None; expected amounts stay separate.
 - **Dependencies:** F-04.04
-- **Implementation Status:** Planned
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-016. Backlog: EP-032. Other: S20; INV-D11
 - **Acceptance Criteria:** Upcoming totals match the rules' scheduled occurrences and never count as actual.
-- **Open Questions:** None
+- **Open Questions:** None. On `main` since PR #41 (screens) and PR #39 (engine, storage and use cases); iOS not tested.
 
 #### F-04.09 Template integration
 
@@ -1443,13 +1443,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** The rule copies defaults once. Editing or deleting the template never changes the rule or what it posted.
 - **Financial Impact:** None directly.
 - **Dependencies:** F-04.01, F-03.01
-- **Implementation Status:** Designed
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-016, ADR-027. Backlog: EP-032, EP-018. Other: S04, S05, S12, S20
 - **Acceptance Criteria:** A rule keeps working after its template is edited or deleted.
-- **Open Questions:** None
+- **Open Questions:** None. On `main` since PR #41 (screens) and PR #39 (engine, storage and use cases); iOS not tested.
 
 #### F-04.10 Duplicate prevention across devices
 
@@ -1470,7 +1470,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-016, ADR-027, ADR-007. Backlog: EP-018, EP-019, EP-021. Other: AT-03
 - **Acceptance Criteria:** Two devices converge with identical entries after repeated reconnects.
-- **Open Questions:** None. On `main` since PR #39: engine, storage and use cases; S20 screens follow in EP-018 PR B, and sync in EP-019 to EP-021.
+- **Open Questions:** None. On `main` since PR #39 and PR #41 on one device; across devices it needs sync (EP-019 to EP-021).
 
 #### F-04.11 Reminders, calendar and pause until a date
 
@@ -4796,6 +4796,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.3 | 2026-11-07 | PR #41 | Status update, with no requirement change: F-04.01 to F-04.09 Implemented, EP-018 and EP-032 Done (Batch 1). F-04.10 stays Partial until sync |
 | 1.3 | 2026-11-07 | PR #39, open | Status update, with no requirement change: F-04.01 to F-04.06 and F-04.10 Partial. EP-018 PR A builds rules, versions, occurrences, deterministic ids and catch-up, with no screens; D1 to D9 recorded |
 | 1.3 | 2026-11-07 | PR #38 | Status update, with no requirement change: F-16.06 Implemented, EP-037 Done; every target met at 50,000 entries on the emulator and in browsers |
 | 1.3 | 2026-11-07 | PR #37 | ADR-037 accepted, and owner decisions on EP-037's targets recorded. F-16.06 stays Partial |
@@ -4823,7 +4824,7 @@ Generated from the repository each time the catalog is built.
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 14 | recurring.ts, refund.ts |
-| Test files | 118 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/web/test/refunds.spec.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/refunds.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/scopedCommit.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/wallets.test.ts |
+| Test files | 124 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/scopedCommit.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/wallets.test.ts, packages/ui/test/recurring.test.ts |
 
 ### Backlog items to features
 
@@ -5041,6 +5042,8 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/layout-long-amounts.yaml` | F-19.09 |
 | `apps/mobile/e2e/onboarding-arabic.yaml` | F-16.20 |
 | `apps/mobile/e2e/onboarding-offline.yaml` | F-16.03 |
+| `apps/mobile/e2e/recurring-ar.yaml` | **None** |
+| `apps/mobile/e2e/recurring.yaml` | **None** |
 | `apps/mobile/e2e/refunds-ar.yaml` | **None** |
 | `apps/mobile/e2e/refunds.yaml` | **None** |
 | `apps/mobile/e2e/s04-arabic.yaml` | **None** |
@@ -5066,6 +5069,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/test/history.test.tsx` | F-01.12 |
 | `apps/mobile/test/languageSwitch.test.tsx` | F-17.03 |
 | `apps/mobile/test/onboarding.test.tsx` | F-17.01 |
+| `apps/mobile/test/recurring.test.tsx` | **None** |
 | `apps/mobile/test/refunds.test.tsx` | **None** |
 | `apps/mobile/test/screenKeyboard.test.tsx` | **None** |
 | `apps/mobile/test/screens.test.tsx` | F-17.08 |
@@ -5079,6 +5083,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/history.spec.ts` | F-01.12, F-17.09 |
 | `apps/web/test/layout.spec.ts` | F-19.09 |
 | `apps/web/test/onboarding.spec.ts` | F-16.03, F-17.01 |
+| `apps/web/test/recurring.spec.ts` | **None** |
 | `apps/web/test/refunds.spec.ts` | **None** |
 | `apps/web/test/shell.spec.ts` | F-17.08, F-17.11, F-19.02 |
 | `apps/web/test/statistics.spec.ts` | F-15.02 |
@@ -5098,6 +5103,7 @@ Generated from the repository each time the catalog is built.
 | `packages/application/test/movements.test.ts` | F-01.15 |
 | `packages/application/test/onboarding.test.ts` | F-17.01 |
 | `packages/application/test/recurring.test.ts` | **None** |
+| `packages/application/test/recurringScreens.test.ts` | **None** |
 | `packages/application/test/refunds.test.ts` | **None** |
 | `packages/application/test/statistics.test.ts` | F-15.02 |
 | `packages/application/test/templates.test.ts` | F-03.01, F-03.02, F-03.03, F-03.04, F-03.05 |
@@ -5139,6 +5145,7 @@ Generated from the repository each time the catalog is built.
 | `packages/ui/test/locale.test.ts` | F-16.20 |
 | `packages/ui/test/messages.test.ts` | F-16.20 |
 | `packages/ui/test/navigation.test.ts` | F-17.08 |
+| `packages/ui/test/recurring.test.ts` | **None** |
 | `packages/ui/test/tokens.test.ts` | F-17.06, F-19.01, F-19.06 |
 | `spikes/portable-core/browser/probes.spec.ts` | F-16.22 |
 | `spikes/portable-core/test/probes.test.ts` | F-16.22 |

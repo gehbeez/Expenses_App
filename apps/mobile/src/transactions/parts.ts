@@ -31,6 +31,8 @@ export const TX_MESSAGES: Record<TxProblem, MessageKey> = {
   archivedWallet: 'tx.error.archivedWallet',
   moveCurrency: 'tx.error.moveCurrency',
   refundProtected: 'tx.error.refundProtected',
+  occurrenceNotPending: 'tx.error.occurrenceNotPending',
+  occurrenceNotDue: 'tx.error.occurrenceNotDue',
   upgradeRequired: 'error.upgradeRequired',
   generic: 'error.generic',
 };
@@ -73,6 +75,13 @@ export function refundRequestFromParams(
 
 /** Router target of S04: the Add tab creates; app/entry edits or duplicates. */
 export function editorRoute(request: EditorRequest) {
+  if (request.action === 'create' && request.occurrenceId) {
+    // S20 confirmation of a pending occurrence, above the tabs (EP-018).
+    return {
+      pathname: '/entry' as const,
+      params: { action: 'occurrence', id: request.occurrenceId },
+    };
+  }
   if (request.action === 'create' && request.templateId) {
     // A template opens S04 above the tabs (from S12 on the More stack); EP-015.
     return {
@@ -102,6 +111,7 @@ export function requestFromParams(params: Record<string, string | undefined>): E
     return { action, ref: { type: type === 'transfer' ? 'transfer' : 'transaction', id } };
   }
   if (action === 'template' && id) return { action: 'create', templateId: id };
+  if (action === 'occurrence' && id) return { action: 'create', occurrenceId: id };
   return {
     action: 'create',
     ...(type === 'expense' || type === 'income' || type === 'transfer' ? { type } : {}),

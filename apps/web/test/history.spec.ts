@@ -15,7 +15,7 @@ const rows = (page: Page) => page.getByTestId('history-row');
 
 async function openHistory(page: Page, name = 'Transactions') {
   await tab(page, 'more');
-  await page.getByRole('link', { name }).click();
+  await page.getByRole('link', { name, exact: true }).click();
   await expect(s03(page)).toBeVisible();
 }
 

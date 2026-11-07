@@ -2,6 +2,7 @@ import { SPACE, TYPE } from '@expense-planner/ui';
 import { StyleSheet, Text, View } from 'react-native';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { Onboarding } from '../onboarding/Onboarding.tsx';
+import { CatchUpProvider } from '../recurring/CatchUp.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { useApp } from './AppProvider.tsx';
 
@@ -32,7 +33,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
     case 'onboarding':
       return <Onboarding />;
     case 'ready':
-      return <>{children}</>;
+      return <CatchUpProvider>{children}</CatchUpProvider>;
   }
 }
 

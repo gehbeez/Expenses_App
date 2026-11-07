@@ -25,6 +25,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useActiveProfile, useServices } from '../app-state/AppProvider.tsx';
+import { RecurringNotice } from '../recurring/CatchUp.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { RefundLines } from '../refunds/RefundLines.tsx';
 import { useTheme } from '../theme/useTheme.ts';
@@ -58,6 +59,7 @@ export function HomeScreen() {
           {t('home.greeting', { name })}
         </Text>
       )}
+      <RecurringNotice />
       {view.isPending ? (
         <Text style={{ color: colors.textMuted }}>{t('common.loading')}</Text>
       ) : view.isError ? (

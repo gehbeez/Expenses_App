@@ -78,7 +78,7 @@ export async function onboardedProfile(baseCurrency = 'SAR', timeZone = 'Asia/Ri
         const store = stores.get(profileId) ?? (await openSqliteStore(memoryDriver()));
         stores.set(profileId, store);
         const ctx = { ownerId: profileId, deviceId, ids, now: clock.now };
-        const ledger = new LedgerStore(store, profileId, ids);
+        const ledger = new LedgerStore(store, profileId, ids, { compareWithFullLedger: true });
         return {
           profileId,
           profiles: new ProfileRepository(store, ctx),

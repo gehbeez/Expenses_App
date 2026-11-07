@@ -191,6 +191,20 @@ export async function runBenchmark(host: BenchmarkHost): Promise<BenchmarkReport
       }),
     ),
   );
+  await time(
+    'S10 this year',
+    loadRuns,
+    2000,
+    loads(() =>
+      statisticsView(deps, open, {
+        range: { kind: 'thisYear' },
+        currency: 'SAR',
+        walletIds: [],
+        categoryIds: [],
+        unit: 'month',
+      }),
+    ),
+  );
   if (host.clearDayTotals) {
     await host.clearDayTotals(open.profile.id);
     await time(

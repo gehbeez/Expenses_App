@@ -1,0 +1,199 @@
+// EP-037: what one ledger command reads, so a save does not load the whole ledger.
+import type {
+  LedgerCommand,
+  LedgerEntry,
+  Movement,
+  Refund,
+  Transaction,
+  Transfer,
+  Uuid,
+} from '@expense-planner/contracts';
+import { balanceFromDayTotals, emptyLedger, type LedgerState } from '@expense-planner/domain';
+import { readAll, type Page, type StoreTx } from './store.ts';
+
+/** The records a command may read, by id. `refundsOf` also loads active-refund candidates. */
+interface Scope {
+  transactions: Uuid[];
+  transfers: Uuid[];
+  movements: Uuid[];
+  refunds: Uuid[];
+  /** Expenses whose refunds the command checks. */
+  refundsOf: Uuid[];
+  /** Records whose entries the command may reverse or read. */
+  entriesOf: Uuid[];
+}
+
+const emptyScope = (): Scope => ({
+  transactions: [],
+  transfers: [],
+  movements: [],
+  refunds: [],
+  refundsOf: [],
+  entriesOf: [],
+});
+
+/** The posted fee of a transfer: it always carries the transfer's date (ADR-003). */
+async function feeOfTransfer(
+  tx: StoreTx,
+  ownerId: Uuid,
+  transfer: Transfer,
+): Promise<Transaction | null> {
+  let after: string | null = null;
+  do {
+    const page: Page<Transaction> = await tx.listByOccurred('transactions', {
+      ownerId,
+      fromAt: transfer.occurredAt,
+      toAt: transfer.occurredAt,
+      after,
+      limit: 50,
+    });
+    const fee = page.items.find((t) => t.transferId === transfer.id && t.status === 'posted');
+    if (fee) return fee;
+    after = page.next;
+  } while (after !== null);
+  return null;
+}
+
+/**
+ * Every record `applyLedgerCommand` reads for this command. The switch is exhaustive, so a new
+ * command does not compile until it states its scope. Comparison mode in `LedgerStore` runs each
+ * commit against the full ledger too, and the test suites turn it on.
+ */
+async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Promise<Scope> {
+  const scope = emptyScope();
+  const ownedGet = async <N extends 'transfers' | 'refunds'>(table: N, id: Uuid) => {
+    const record = await tx.get(table, id);
+    return record && record.ownerId === ownerId ? record : null;
+  };
+  const addTransfer = async (transferId: Uuid, feeId: Uuid | null) => {
+    scope.transfers.push(transferId);
+    scope.entriesOf.push(transferId);
+    if (feeId !== null) scope.transactions.push(feeId);
+    const transfer = await ownedGet('transfers', transferId);
+    const fee = transfer && (await feeOfTransfer(tx, ownerId, transfer));
+    if (!fee) return;
+    scope.transactions.push(fee.id);
+    scope.entriesOf.push(fee.id);
+    scope.refundsOf.push(fee.id);
+  };
+  const addOriginal = (id: Uuid | null) => {
+    if (id === null) return;
+    scope.transactions.push(id);
+    scope.refundsOf.push(id);
+  };
+  switch (command.type) {
+    case 'wallet.postOpening':
+    case 'wallet.correctOpening':
+      // A wallet's OPENING and ADJUSTMENT entries have the wallet as their source.
+      scope.entriesOf.push(command.payload.walletId);
+      return scope;
+    case 'wallet.adjustBalance':
+      return scope;
+    case 'transaction.record':
+      scope.transactions.push(command.payload.transactionId);
+      return scope;
+    case 'transaction.annotate':
+      scope.transactions.push(command.payload.transactionId);
+      return scope;
+    case 'transaction.revise':
+    case 'transaction.void':
+      scope.transactions.push(command.payload.transactionId);
+      scope.entriesOf.push(command.payload.transactionId);
+      scope.refundsOf.push(command.payload.transactionId);
+      return scope;
+    case 'transfer.record':
+      scope.transfers.push(command.payload.transferId);
+      if (command.payload.fee) scope.transactions.push(command.payload.fee.transactionId);
+      return scope;
+    case 'transfer.annotate':
+      scope.transfers.push(command.payload.transferId);
+      return scope;
+    case 'transfer.revise':
+      await addTransfer(command.payload.transferId, command.payload.fee?.transactionId ?? null);
+      return scope;
+    case 'transfer.void':
+    case 'transfer.voidWithFeeRefunds':
+      await addTransfer(command.payload.transferId, null);
+      return scope;
+    case 'movement.record':
+      scope.movements.push(command.payload.movementId);
+      return scope;
+    case 'movement.revise':
+    case 'movement.void':
+      scope.movements.push(command.payload.movementId);
+      scope.entriesOf.push(command.payload.movementId);
+      return scope;
+    case 'refund.record':
+      scope.refunds.push(command.payload.refundId);
+      addOriginal(command.payload.originalTransactionId);
+      return scope;
+    case 'refund.revise':
+    case 'refund.void': {
+      scope.refunds.push(command.payload.refundId);
+      scope.entriesOf.push(command.payload.refundId);
+      const refund = await ownedGet('refunds', command.payload.refundId);
+      addOriginal(refund?.originalTransactionId ?? null);
+      return scope;
+    }
+    case 'refund.link':
+      scope.refunds.push(command.payload.refundId);
+      addOriginal(command.payload.originalTransactionId);
+      return scope;
+  }
+}
+
+/** A state holding only what `command` reads, with wallet balances from the daily totals. */
+export async function loadScopedState(
+  tx: StoreTx,
+  ownerId: Uuid,
+  command: LedgerCommand,
+  readTotals: (tx: StoreTx, ownerId: Uuid) => ReturnType<StoreTx['listWalletDayTotals']>,
+): Promise<LedgerState> {
+  const scope = await scopeOf(tx, ownerId, command);
+  const load = async <R extends { id: Uuid; ownerId: Uuid }>(
+    ids: readonly Uuid[],
+    get: (id: Uuid) => Promise<R | null>,
+  ): Promise<Map<Uuid, R>> => {
+    const found = new Map<Uuid, R>();
+    for (const id of new Set(ids)) {
+      const record = await get(id);
+      if (record && record.ownerId === ownerId) found.set(id, record);
+    }
+    return found;
+  };
+
+  const wallets = await readAll(tx, 'wallets', ownerId);
+  const totals = await readTotals(tx, ownerId);
+  const refunds = await load<Refund>(scope.refunds, (id) => tx.get('refunds', id));
+  const entriesOf = [...scope.entriesOf];
+  for (const originalTransactionId of new Set(scope.refundsOf)) {
+    for (const refund of await tx.listRefundsFor({ ownerId, originalTransactionId })) {
+      refunds.set(refund.id, refund);
+      // Voiding a transfer with its fee's refunds reverses those refunds too.
+      if (command.type === 'transfer.voidWithFeeRefunds') entriesOf.push(refund.id);
+    }
+  }
+  const entries: LedgerEntry[] = [];
+  for (const sourceId of new Set(entriesOf)) {
+    let after: string | null = null;
+    do {
+      const page: Page<LedgerEntry> = await tx.listEntries({
+        ownerId,
+        sourceId,
+        after,
+        limit: 500,
+      });
+      entries.push(...page.items);
+      after = page.next;
+    } while (after !== null);
+  }
+  return {
+    ...emptyLedger(wallets),
+    transactions: await load<Transaction>(scope.transactions, (id) => tx.get('transactions', id)),
+    transfers: await load<Transfer>(scope.transfers, (id) => tx.get('transfers', id)),
+    movements: await load<Movement>(scope.movements, (id) => tx.get('movements', id)),
+    refunds,
+    entries,
+    walletBalances: new Map(wallets.map((w) => [w.id, balanceFromDayTotals(totals, w.id)])),
+  };
+}

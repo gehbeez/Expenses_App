@@ -152,7 +152,9 @@ function repos(store: LocalStore, start: number) {
     ids: idsFrom(start),
     now: () => NOW,
   };
-  const ledger = new LedgerStore(store, OWNER, idsFrom(start + 0x10000));
+  const ledger = new LedgerStore(store, OWNER, idsFrom(start + 0x10000), {
+    compareWithFullLedger: true,
+  });
   return {
     ledger,
     wallets: new WalletRepository(store, ledger, ctx),

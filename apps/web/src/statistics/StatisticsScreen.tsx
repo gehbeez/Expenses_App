@@ -1,16 +1,13 @@
 'use client';
 
 import {
+  drillDownFilter,
   expenseHistoryTypes,
   statisticsView,
   type StatisticsQuery,
   type StatisticsRange,
 } from '@expense-planner/application';
-import {
-  EMPTY_HISTORY_FILTER,
-  type CurrencyCode,
-  type HistoryFilter,
-} from '@expense-planner/contracts';
+import { type CurrencyCode, type HistoryFilter } from '@expense-planner/contracts';
 import type { MainCategoryTotal, TrendUnit } from '@expense-planner/domain';
 import { formatAmount, formatLocalDate, toIsolatedText } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -62,9 +59,7 @@ export function StatisticsScreen() {
   const link = (f: Partial<HistoryFilter>) =>
     s
       ? historyHref({
-          ...EMPTY_HISTORY_FILTER,
-          from: s.period.from,
-          to: s.period.to,
+          ...drillDownFilter(s.period, s.currency),
           walletIds: query.walletIds,
           categoryIds: query.categoryIds,
           ...f,

@@ -1,4 +1,5 @@
 import {
+  drillDownFilter,
   expenseHistoryTypes,
   dashboard,
   dismissChecklist,
@@ -11,7 +12,6 @@ import {
   type WidgetId,
 } from '@expense-planner/application';
 import {
-  EMPTY_HISTORY_FILTER,
   type CurrencyCode,
   type HistoryFilter,
   type HistoryFilterType,
@@ -158,12 +158,7 @@ function Summary({
   const open = (f: Partial<HistoryFilter>) =>
     router.push({
       pathname: '/more/transactions',
-      params: historyFilterToParams({
-        ...EMPTY_HISTORY_FILTER,
-        from: s.period.from,
-        to: s.period.to,
-        ...f,
-      }),
+      params: historyFilterToParams(drillDownFilter(s.period, s.currency, f)),
     });
   const [from, setFrom] = useState(s.period.from);
   const [to, setTo] = useState(s.period.to);

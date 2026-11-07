@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  drillDownFilter,
   expenseHistoryTypes,
   BudgetError,
   archiveBudget,
@@ -10,7 +11,6 @@ import {
   unarchiveBudget,
   type BudgetCard,
 } from '@expense-planner/application';
-import { EMPTY_HISTORY_FILTER } from '@expense-planner/contracts';
 import { formatAmount, formatMonth, toIsolatedText } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -170,13 +170,12 @@ function BudgetItem({
     >
       <Link
         className="history-label"
-        href={historyHref({
-          ...EMPTY_HISTORY_FILTER,
-          from: period.from,
-          to: period.to,
-          types: expenseHistoryTypes(card.refundsMinor),
-          categoryIds: budget.categoryIds,
-        })}
+        href={historyHref(
+          drillDownFilter(period, budget.currency, {
+            types: expenseHistoryTypes(card.refundsMinor),
+            categoryIds: budget.categoryIds,
+          }),
+        )}
       >
         {budget.name}
       </Link>

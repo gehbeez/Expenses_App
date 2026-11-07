@@ -1,15 +1,12 @@
 import {
+  drillDownFilter,
   expenseHistoryTypes,
   historyFilterToParams,
   statisticsView,
   type StatisticsQuery,
   type StatisticsRange,
 } from '@expense-planner/application';
-import {
-  EMPTY_HISTORY_FILTER,
-  type CurrencyCode,
-  type HistoryFilter,
-} from '@expense-planner/contracts';
+import { type CurrencyCode, type HistoryFilter } from '@expense-planner/contracts';
 import type { MainCategoryTotal, TrendUnit } from '@expense-planner/domain';
 import {
   RADIUS,
@@ -75,9 +72,7 @@ export function StatisticsScreen() {
     router.push({
       pathname: '/more/transactions',
       params: historyFilterToParams({
-        ...EMPTY_HISTORY_FILTER,
-        from: s.period.from,
-        to: s.period.to,
+        ...drillDownFilter(s.period, s.currency),
         walletIds: query.walletIds,
         categoryIds: query.categoryIds,
         ...f,

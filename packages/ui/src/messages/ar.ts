@@ -308,6 +308,7 @@ export const ar: Record<MessageKey, string> = {
   'filter.maxAmount': 'أعلى مبلغ',
   'filter.amount.hint': 'يُقارن بعملة كل معاملة.',
   'filter.types': 'النوع',
+  'filter.currencies': 'العملات',
   'filter.wallets': 'المحافظ',
   'filter.categories': 'الفئات',
   'filter.priorities': 'الأولوية',

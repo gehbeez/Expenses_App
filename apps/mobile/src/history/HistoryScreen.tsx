@@ -25,7 +25,18 @@ import { detailRoute, editorRoute } from '../transactions/parts.ts';
 import { FilterSheet } from './FilterSheet.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 
-const PARAM_KEYS = ['q', 'from', 'to', 'min', 'max', 'type', 'wallet', 'category', 'priority'];
+const PARAM_KEYS = [
+  'q',
+  'from',
+  'to',
+  'min',
+  'max',
+  'type',
+  'wallet',
+  'category',
+  'priority',
+  'currency',
+];
 
 /** Route parameters for a filter; every key is set so that cleared ones are removed. */
 function paramsOf(filter: HistoryFilter): Record<string, string | undefined> {
@@ -43,6 +54,7 @@ const CLEARED = {
   walletIds: [],
   categoryIds: [],
   priorities: [],
+  currencies: [],
 } satisfies HistoryFilter;
 
 /**

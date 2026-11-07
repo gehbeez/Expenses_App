@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LocalDateSchema, UuidSchema } from './primitives.ts';
+import { CurrencyCodeSchema, LocalDateSchema, UuidSchema } from './primitives.ts';
 
 /** S03 history row types: transfers are their own type, never income or expense. */
 export const HistoryTypeSchema = z.enum(['expense', 'income', 'transfer']);
@@ -39,6 +39,8 @@ export const HistoryFilterSchema = z
     walletIds: z.array(UuidSchema).default([]),
     categoryIds: z.array(UuidSchema).default([]),
     priorities: z.array(PriorityFilterSchema).default([]),
+    /** EP-052: currencies of the records, so a drill-down from a figure lists that currency. */
+    currencies: z.array(CurrencyCodeSchema).default([]),
   })
   .refine((f) => f.from === null || f.to === null || f.from <= f.to, {
     message: 'start date is after end date',
@@ -57,6 +59,14 @@ export type HistoryFilterType = z.infer<typeof HistoryFilterTypeSchema>;
 export type PriorityFilter = z.infer<typeof PriorityFilterSchema>;
 export type HistoryFilter = z.output<typeof HistoryFilterSchema>;
 
+/**
+ * EP-052: the shared filter of S03, S10 and dashboards (dashboard-architecture.md §6). It
+ * lives in links and memory, never in storage, so it never syncs. A facet is added only
+ * when its module exists.
+ */
+export const FilterSpecSchema = HistoryFilterSchema;
+export type FilterSpec = HistoryFilter;
+
 /** No filters: the full history. */
 export const EMPTY_HISTORY_FILTER: HistoryFilter = Object.freeze(HistoryFilterSchema.parse({}));
 
@@ -71,6 +81,7 @@ export function isEmptyHistoryFilter(f: HistoryFilter): boolean {
     f.types.length === 0 &&
     f.walletIds.length === 0 &&
     f.categoryIds.length === 0 &&
-    f.priorities.length === 0
+    f.priorities.length === 0 &&
+    f.currencies.length === 0
   );
 }

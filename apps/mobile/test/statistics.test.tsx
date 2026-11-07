@@ -75,7 +75,13 @@ describe('S10 statistics (EP-014)', () => {
     await fireEvent.press(screen.getByTestId('ranking-expense-Food'));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/more/transactions',
-      params: { from: '2026-11-01', to: '2026-11-30', type: 'expense', category: 'c1' },
+      params: {
+        from: '2026-11-01',
+        to: '2026-11-30',
+        type: 'expense',
+        category: 'c1',
+        currency: 'SAR',
+      },
     });
   });
 

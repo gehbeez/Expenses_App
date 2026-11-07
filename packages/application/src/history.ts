@@ -5,6 +5,7 @@ import {
   currencyInfo,
   isEmptyHistoryFilter,
   type CategoryKind,
+  type CurrencyCode,
   type HistoryFilter,
   type HistoryFilterType,
   type LocalDate,
@@ -334,6 +335,8 @@ export interface FilterOption {
 
 export interface HistoryFilterOptions {
   wallets: FilterOption[];
+  /** Currencies of the wallets, base currency first (EP-052). */
+  currencies: CurrencyCode[];
   categories: Record<CategoryKind, FilterOption[]>;
 }
 
@@ -351,6 +354,9 @@ export async function historyFilterOptions({
     }));
   return {
     wallets: wallets.map((w) => ({ id: w.id, name: w.name })),
+    currencies: [...new Set(wallets.map((w) => w.currency))].sort((a, b) =>
+      a === profile.baseCurrency ? -1 : b === profile.baseCurrency ? 1 : a < b ? -1 : 1,
+    ),
     categories: { expense: of('expense'), income: of('income') },
   };
 }
@@ -362,6 +368,7 @@ const LIST_PARAMS = {
   wallet: 'walletIds',
   category: 'categoryIds',
   priority: 'priorities',
+  currency: 'currencies',
 } as const;
 const VALUE_PARAMS = {
   q: 'text',
@@ -410,3 +417,21 @@ export function historyFilterFromParams(
 }
 
 export { EMPTY_HISTORY_FILTER, isEmptyHistoryFilter };
+
+/**
+ * EP-052: the S03 filter a summarizing figure drills down to: its period, its currency (D5)
+ * and its own facets, so the list reconciles with the figure (INV-D12).
+ */
+export function drillDownFilter(
+  period: { from: LocalDate; to: LocalDate },
+  currency: CurrencyCode,
+  facets: Partial<HistoryFilter> = {},
+): HistoryFilter {
+  return {
+    ...EMPTY_HISTORY_FILTER,
+    from: period.from,
+    to: period.to,
+    currencies: [currency],
+    ...facets,
+  };
+}

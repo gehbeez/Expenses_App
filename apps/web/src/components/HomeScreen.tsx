@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  drillDownFilter,
   expenseHistoryTypes,
   dashboard,
   dismissChecklist,
@@ -8,12 +9,7 @@ import {
   type DashboardPeriod,
   type DashboardView,
 } from '@expense-planner/application';
-import {
-  EMPTY_HISTORY_FILTER,
-  type CurrencyCode,
-  type HistoryFilter,
-  type Money,
-} from '@expense-planner/contracts';
+import { type CurrencyCode, type HistoryFilter, type Money } from '@expense-planner/contracts';
 import { formatAmount, formatLocalDate, toIsolatedText } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -111,8 +107,7 @@ function Summary({
   const s = view.summary!;
   const money = (amountMinor: number): Money => ({ currency: s.currency, amountMinor });
   const text = (amountMinor: number) => toIsolatedText(formatAmount(money(amountMinor), language));
-  const link = (f: Partial<HistoryFilter>) =>
-    historyHref({ ...EMPTY_HISTORY_FILTER, from: s.period.from, to: s.period.to, ...f });
+  const link = (f: Partial<HistoryFilter>) => historyHref(drillDownFilter(s.period, s.currency, f));
   const [from, setFrom] = useState(s.period.from);
   const [to, setTo] = useState(s.period.to);
   const [dateError, setDateError] = useState(false);

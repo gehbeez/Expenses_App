@@ -1,10 +1,18 @@
 // EP-049: one loader for reports, and the incomplete-report count (ADR-018, ADR-022, INV-D17).
-import type { Refund, Transaction, Wallet } from '@expense-planner/contracts';
+import {
+  EMPTY_HISTORY_FILTER,
+  type Refund,
+  type Transaction,
+  type Wallet,
+} from '@expense-planner/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   budgetMonth,
   createWallet,
   dashboard,
+  drillDownFilter,
+  historyFilterFromParams,
+  historyFilterToParams,
   loadAnalyticsData,
   openTransactionEditor,
   saveTransaction,
@@ -220,5 +228,33 @@ describe('wallet classification on S07 (ADR-026, EP-051 D1)', () => {
     const detail = await walletDetail(active, other.id);
     expect(detail.balanceMinor).toBe(1000);
     expect(detail.history).toHaveLength(1);
+  });
+});
+
+describe('shared filter links (EP-052)', () => {
+  it('keeps old links working and round-trips the currency facet', () => {
+    // A link S02 built before EP-052: no currency, same result as before.
+    const old = historyFilterFromParams({ from: '2026-11-01', to: '2026-11-30', type: 'expense' });
+    expect(old).toEqual({
+      ...EMPTY_HISTORY_FILTER,
+      from: '2026-11-01',
+      to: '2026-11-30',
+      types: ['expense'],
+    });
+    const drill = drillDownFilter({ from: '2026-11-01', to: '2026-11-30' }, 'SAR', {
+      categoryIds: [uuid(9)],
+    });
+    expect(historyFilterToParams(drill)).toEqual({
+      from: '2026-11-01',
+      to: '2026-11-30',
+      category: uuid(9),
+      currency: 'SAR',
+    });
+    expect(historyFilterFromParams(historyFilterToParams(drill))).toEqual(drill);
+    // An unknown currency is dropped, the rest of the link still applies.
+    expect(historyFilterFromParams({ currency: 'XXQ', type: 'income' })).toEqual({
+      ...EMPTY_HISTORY_FILTER,
+      types: ['income'],
+    });
   });
 });

@@ -137,6 +137,17 @@ function withinAmount(
 }
 
 /**
+ * The currencies a record moves (EP-052): its own, or both sides of a transfer, so a
+ * cross-currency transfer matches either. A refund matches by its wallet's currency.
+ */
+function historyCurrenciesOf(item: HistoryRecord): CurrencyCode[] {
+  if (item.type === 'transfer')
+    return [item.transfer.sourceCurrency, item.transfer.destinationCurrency];
+  if (item.type === 'refund') return [item.refund.currency];
+  return [item.transaction.currency];
+}
+
+/**
  * FR-006 / S19: AND between facets, OR within a facet, an empty facet matches all.
  * Category and priority facets only match transactions that carry them: a transfer never
  * matches a category, and only expenses match a priority ("none" = expense without one).
@@ -153,6 +164,12 @@ export function matchesHistoryFilter(
   if (filter.from !== null && date < filter.from) return false;
   if (filter.to !== null && date > filter.to) return false;
   if (filter.types.length > 0 && !filter.types.includes(historyTypeOf(item))) return false;
+  if (
+    filter.currencies.length > 0 &&
+    !historyCurrenciesOf(item).some((c) => filter.currencies.includes(c))
+  ) {
+    return false;
+  }
 
   const query = normalizeSearchText(filter.text);
   if (item.type === 'transfer') {

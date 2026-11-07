@@ -1,6 +1,7 @@
 import { historyFilterOptions } from '@expense-planner/application';
 import {
   HistoryFilterSchema,
+  type CurrencyCode,
   type HistoryFilter,
   type HistoryFilterType,
   type PriorityFilter,
@@ -116,6 +117,18 @@ export function FilterSheet({
             testID="filter-wallet"
           />
         )}
+        {/* EP-052, D5: only when there is a choice. */}
+        {options.data && (options.data.currencies.length > 1 || draft.currencies.length > 0) && (
+          <CheckList
+            label={t('filter.currencies')}
+            items={options.data.currencies.map((c) => ({ value: c, label: c }))}
+            selected={draft.currencies}
+            onToggle={(v) =>
+              setDraft({ ...draft, currencies: toggle(draft.currencies, v as CurrencyCode) })
+            }
+            testID="filter-currency"
+          />
+        )}
         {options.data && (
           <CheckList
             label={t('filter.categories')}
@@ -151,7 +164,14 @@ export function FilterSheet({
             label={t('filter.reset')}
             testID="filter-reset"
             onPress={() => {
-              setDraft({ ...draft, types: [], walletIds: [], categoryIds: [], priorities: [] });
+              setDraft({
+                ...draft,
+                types: [],
+                walletIds: [],
+                categoryIds: [],
+                priorities: [],
+                currencies: [],
+              });
               setFrom('');
               setTo('');
               setMin('');

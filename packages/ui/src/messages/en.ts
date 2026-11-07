@@ -313,6 +313,7 @@ export const en = {
   'filter.maxAmount': 'Maximum amount',
   'filter.amount.hint': "Compared in each transaction's own currency.",
   'filter.types': 'Type',
+  'filter.currencies': 'Currencies',
   'filter.wallets': 'Wallets',
   'filter.categories': 'Categories',
   'filter.priorities': 'Priority',

@@ -149,10 +149,16 @@ export function operatingSavings(incomeMinor: MinorAmount, expenseMinor: MinorAm
 }
 
 /** The wallet classification fields of ADR-026; absent means false. */
-type ClassifiedWallet = Pick<Wallet, 'id' | 'currency' | 'type' | 'archivedAt' | 'deletedAt'> & {
-  includeInAvailableCash?: boolean;
-  isRestricted?: boolean;
-};
+type ClassifiedWallet = Pick<
+  Wallet,
+  | 'id'
+  | 'currency'
+  | 'type'
+  | 'archivedAt'
+  | 'deletedAt'
+  | 'includeInAvailableCash'
+  | 'isRestricted'
+>;
 
 export interface WalletHoldings {
   currency: CurrencyCode;

@@ -12,19 +12,19 @@ import {
   EMPTY_HISTORY_FILTER,
   type CurrencyCode,
   type HistoryFilter,
+  type Money,
 } from '@expense-planner/contracts';
 import { formatAmount, formatLocalDate, toIsolatedText } from '@expense-planner/ui';
-import { RefundLines } from '../refunds/RefundLines.tsx';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { historyHref } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
-import { AmountText } from './AmountText.tsx';
 import { RecurringNotice } from '../recurring/CatchUp.tsx';
 import { ScreenError } from './ScreenError.tsx';
 import { IncompleteNotice } from './IncompleteNotice.tsx';
+import { LAST_CORE_WIDGET, renderWidget, type WidgetContext } from '../dashboard/widgets.tsx';
 
 /**
  * S02 home dashboard (EP-012). While there is no data it shows the "Getting started"
@@ -109,19 +109,22 @@ function Summary({
 }) {
   const { language, t } = useLanguage();
   const s = view.summary!;
-  const money = (amountMinor: number) => ({ currency: s.currency, amountMinor });
+  const money = (amountMinor: number): Money => ({ currency: s.currency, amountMinor });
   const text = (amountMinor: number) => toIsolatedText(formatAmount(money(amountMinor), language));
   const link = (f: Partial<HistoryFilter>) =>
     historyHref({ ...EMPTY_HISTORY_FILTER, from: s.period.from, to: s.period.to, ...f });
   const [from, setFrom] = useState(s.period.from);
   const [to, setTo] = useState(s.period.to);
   const [dateError, setDateError] = useState(false);
-  const maxCategory = Math.max(1, ...s.expenseCategories.map((c) => c.totalMinor));
-  const maxPriority = Math.max(1, ...s.priorities.map((p) => p.totalMinor));
-  const maxBucket = Math.max(1, ...s.buckets.flatMap((b) => [b.incomeMinor, b.expenseMinor]));
-  const width = (value: number, max: number) => `${Math.round((Math.max(0, value) / max) * 100)}%`;
   const empty = s.incomeMinor === 0 && s.grossExpenseMinor === 0 && s.refundsMinor === 0;
-  const expenseTypes = expenseHistoryTypes(s.refundsMinor);
+  const ctx: WidgetContext = {
+    summary: s,
+    categoryNames: view.categoryNames,
+    link,
+    text,
+    money,
+    expenseTypes: expenseHistoryTypes(s.refundsMinor),
+  };
 
   return (
     <>
@@ -217,163 +220,18 @@ function Summary({
         {formatLocalDate(s.period.from, language)} – {formatLocalDate(s.period.to, language)}
       </p>
 
-      <div className="tiles">
-        <div className="card tile" data-testid="tile-opening">
-          <p className="label">{t('home.opening')}</p>
-          <p className="balance">
-            <AmountText money={money(s.openingMinor)} />
-          </p>
-        </div>
-        <div className="card tile" data-testid="tile-closing">
-          <p className="label">{t('home.closing')}</p>
-          <p className="balance">
-            <AmountText money={money(s.closingMinor)} />
-          </p>
-        </div>
-        <Link className="card tile" data-testid="tile-income" href={link({ types: ['income'] })}>
-          <span className="label">{t('home.income')}</span>
-          <span className="balance">
-            <AmountText money={money(s.incomeMinor)} kind="income" />
-          </span>
-        </Link>
-        <Link className="card tile" data-testid="tile-expense" href={link({ types: expenseTypes })}>
-          <span className="label">{t(s.refundsMinor > 0 ? 'report.net' : 'home.expense')}</span>
-          <span className="balance">
-            <AmountText money={money(s.expenseMinor)} kind="expense" />
-          </span>
-          <RefundLines
-            currency={s.currency}
-            grossMinor={s.grossExpenseMinor}
-            refundsMinor={s.refundsMinor}
-          />
-        </Link>
-      </div>
-      <p className="hint">{t('home.note', { currency: s.currency })}</p>
-
-      {empty ? (
-        <p className="empty card">{t('home.noData')}</p>
-      ) : (
-        <>
-          {s.priorities.length > 0 && (
-            <div className="card">
-              <h2 className="card-title">{t('home.priorities')}</h2>
-              <ul className="bars">
-                {s.priorities.map((p) => (
-                  <li key={p.priority ?? 'none'}>
-                    <Link
-                      className="bar-row"
-                      href={link({ types: expenseTypes, priorities: [p.priority ?? 'none'] })}
-                    >
-                      <span className="bar-label">
-                        {p.priority ? t(`priority.${p.priority}`) : t('filter.priority.none')}
-                      </span>
-                      <span className="bar-value">{text(p.totalMinor)}</span>
-                      {p.totalMinor > 0 && (
-                        <span
-                          className="bar"
-                          aria-hidden
-                          style={{ inlineSize: width(p.totalMinor, maxPriority) }}
-                        />
-                      )}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
+      {view.widgets.map((w) => (
+        <Fragment key={w.id}>
+          {renderWidget(w, ctx)}
+          {/* Today's S02 order: no breakdown without activity, then the history link. */}
+          {w.id === 'tiles' && empty && <p className="empty card">{t('home.noData')}</p>}
+          {w.id === LAST_CORE_WIDGET(view) && !empty && (
+            <p>
+              <Link href={link({})}>{t('home.seeTransactions')}</Link>
+            </p>
           )}
-          {s.expenseCategories.length > 0 && (
-            <div className="card" data-testid="categories">
-              <h2 className="card-title">{t('home.categories')}</h2>
-              <ul className="bars">
-                {s.expenseCategories.map((c) => {
-                  const nameOf = (id: string) => view.categoryNames[id] ?? '';
-                  return (
-                    <li key={c.categoryId} data-category={nameOf(c.categoryId)}>
-                      <Link
-                        className="bar-row"
-                        href={link({ types: expenseTypes, categoryIds: [c.categoryId] })}
-                      >
-                        <span className="bar-label">{nameOf(c.categoryId)}</span>
-                        <span className="bar-value">{text(c.totalMinor)}</span>
-                        {c.totalMinor > 0 && (
-                          <span
-                            className="bar"
-                            aria-hidden
-                            style={{ inlineSize: width(c.totalMinor, maxCategory) }}
-                          />
-                        )}
-                      </Link>
-                      {c.subcategories.length > 0 && (
-                        <details className="bar-details">
-                          <summary>{t('cat.expand', { name: nameOf(c.categoryId) })}</summary>
-                          <ul className="bars">
-                            {c.directMinor !== 0 && (
-                              <li className="bar-row">
-                                <span className="bar-label">
-                                  {t('home.direct', { name: nameOf(c.categoryId) })}
-                                </span>
-                                <span className="bar-value">{text(c.directMinor)}</span>
-                              </li>
-                            )}
-                            {c.subcategories.map((sub) => (
-                              <li key={sub.categoryId}>
-                                <Link
-                                  className="bar-row"
-                                  href={link({
-                                    types: expenseTypes,
-                                    categoryIds: [sub.categoryId],
-                                  })}
-                                >
-                                  <span className="bar-label">{nameOf(sub.categoryId)}</span>
-                                  <span className="bar-value">{text(sub.totalMinor)}</span>
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        </details>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-          <div className="card">
-            <h2 className="card-title">{t('home.trend')}</h2>
-            <ul className="bars trend">
-              {s.buckets
-                .filter((b) => b.incomeMinor > 0 || b.expenseMinor !== 0)
-                .map((b) => (
-                  <li key={b.from} className="trend-row">
-                    <span className="bar-label">
-                      {t('home.bucket', {
-                        date:
-                          b.from === b.to
-                            ? formatLocalDate(b.from, language)
-                            : `${formatLocalDate(b.from, language)} – ${formatLocalDate(b.to, language)}`,
-                        income: text(b.incomeMinor),
-                        expense: text(b.expenseMinor),
-                      })}
-                    </span>
-                    <span
-                      className="bar bar-income"
-                      aria-hidden
-                      style={{ inlineSize: width(b.incomeMinor, maxBucket) }}
-                    />
-                    <span
-                      className="bar bar-expense"
-                      aria-hidden
-                      style={{ inlineSize: width(b.expenseMinor, maxBucket) }}
-                    />
-                  </li>
-                ))}
-            </ul>
-          </div>
-          <p>
-            <Link href={link({})}>{t('home.seeTransactions')}</Link>
-          </p>
-        </>
-      )}
+        </Fragment>
+      ))}
     </>
   );
 }

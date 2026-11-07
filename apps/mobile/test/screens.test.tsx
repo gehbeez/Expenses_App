@@ -24,7 +24,35 @@ jest.mock('expo-router', () => ({
 }));
 const mockedDashboard = jest.mocked(application.dashboard);
 
+const EMPTY_DATA: application.AnalyticsData = {
+  period: null,
+  wallets: [],
+  dayTotals: [],
+  transactions: [],
+  refunds: [],
+  budgets: [],
+  categories: [],
+  unreadable: 0,
+};
+
+/** The widgets the real registry computes from a summary (EP-050). */
+function withWidgets(view: Omit<application.DashboardView, 'widgets'>): application.DashboardView {
+  const summary = view.summary;
+  return {
+    ...view,
+    widgets: summary
+      ? application.computeWidgets(application.dashboardWidgets('main'), {
+          currency: summary.currency,
+          summary,
+          data: EMPTY_DATA,
+          month: EMPTY_DATA,
+        })
+      : [],
+  };
+}
+
 const checklistView: application.DashboardView = {
+  widgets: [],
   currencies: [],
   unreadable: 0,
   summary: null,
@@ -55,35 +83,37 @@ describe('placeholder screens (S01-S20 traceability)', () => {
 
 describe('Home (S02)', () => {
   it('shows tiles and categories; a category opens history filtered to the period', async () => {
-    mockedDashboard.mockResolvedValue({
-      currencies: ['SAR'],
-      unreadable: 0,
-      categoryNames: { c1: 'Food & dining', c2: 'Coffee shops' },
-      checklist: { visible: false, steps: [] },
-      summary: {
-        currency: 'SAR',
-        period: { from: '2026-11-01', to: '2026-11-30' },
-        openingMinor: 0,
-        closingMinor: 94000,
-        incomeMinor: 300000,
-        expenseMinor: 6000,
-        grossExpenseMinor: 6000,
-        refundsMinor: 0,
-        priorities: [{ priority: 'essential', totalMinor: 4000 }],
-        expenseCategories: [
-          {
-            categoryId: 'c1',
-            currency: 'SAR',
-            directMinor: 800,
-            totalMinor: 2000,
-            subcategories: [{ categoryId: 'c2', totalMinor: 1200 }],
-          },
-        ],
-        buckets: [
-          { from: '2026-11-04', to: '2026-11-04', incomeMinor: 300000, expenseMinor: 6000 },
-        ],
-      },
-    });
+    mockedDashboard.mockResolvedValue(
+      withWidgets({
+        currencies: ['SAR'],
+        unreadable: 0,
+        categoryNames: { c1: 'Food & dining', c2: 'Coffee shops' },
+        checklist: { visible: false, steps: [] },
+        summary: {
+          currency: 'SAR',
+          period: { from: '2026-11-01', to: '2026-11-30' },
+          openingMinor: 0,
+          closingMinor: 94000,
+          incomeMinor: 300000,
+          expenseMinor: 6000,
+          grossExpenseMinor: 6000,
+          refundsMinor: 0,
+          priorities: [{ priority: 'essential', totalMinor: 4000 }],
+          expenseCategories: [
+            {
+              categoryId: 'c1',
+              currency: 'SAR',
+              directMinor: 800,
+              totalMinor: 2000,
+              subcategories: [{ categoryId: 'c2', totalMinor: 1200 }],
+            },
+          ],
+          buckets: [
+            { from: '2026-11-04', to: '2026-11-04', incomeMinor: 300000, expenseMinor: 6000 },
+          ],
+        },
+      }),
+    );
     const value = {
       app: {
         status: 'ready' as const,

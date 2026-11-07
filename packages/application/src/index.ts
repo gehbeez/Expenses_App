@@ -9,6 +9,7 @@ export * from './categories.ts';
 export * from './templates.ts';
 export * from './analytics.ts';
 export * from './dashboard.ts';
+export * from './widgets.ts';
 export * from './budgets.ts';
 export * from './statistics.ts';
 export * from './refunds.ts';

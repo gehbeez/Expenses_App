@@ -105,3 +105,14 @@ export function toIsolatedText(amount: FormattedAmount): string {
     .join('');
   return `${amount.direction === 'rtl' ? RLI : LRI}${inner}${PDI}`;
 }
+
+/**
+ * A ratio in basis points as a percentage with two decimals, e.g. 8667 → "86.67%" and
+ * −2000 → "-20.00%". Integer arithmetic only; Western digits in both languages (ADR-011).
+ * The sign and digits run left to right, so wrap the text in an LTR isolate when shown.
+ */
+export function formatBasisPoints(basisPoints: number): string {
+  const sign = basisPoints < 0 ? '-' : '';
+  const abs = Math.abs(basisPoints);
+  return `${sign}${Math.trunc(abs / 100)}.${String(abs % 100).padStart(2, '0')}%`;
+}

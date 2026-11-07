@@ -6,23 +6,29 @@ import {
   type Checklist,
   type DashboardPeriod,
   type DashboardView,
+  type DashboardWidget,
+  type WidgetData,
+  type WidgetId,
 } from '@expense-planner/application';
 import {
   EMPTY_HISTORY_FILTER,
   type CurrencyCode,
   type HistoryFilter,
+  type HistoryFilterType,
+  type Money,
 } from '@expense-planner/contracts';
 import {
   RADIUS,
   SPACE,
   TYPE,
   formatAmount,
+  formatBasisPoints,
   formatLocalDate,
   toIsolatedText,
 } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useActiveProfile, useServices } from '../app-state/AppProvider.tsx';
 import { RecurringNotice } from '../recurring/CatchUp.tsx';
@@ -147,7 +153,7 @@ function Summary({
   const colors = useTheme();
   const router = useRouter();
   const s = view.summary!;
-  const money = (amountMinor: number) => ({ currency: s.currency, amountMinor });
+  const money = (amountMinor: number): Money => ({ currency: s.currency, amountMinor });
   const text = (amountMinor: number) => toIsolatedText(formatAmount(money(amountMinor), language));
   const open = (f: Partial<HistoryFilter>) =>
     router.push({
@@ -161,13 +167,17 @@ function Summary({
     });
   const [from, setFrom] = useState(s.period.from);
   const [to, setTo] = useState(s.period.to);
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const maxCategory = Math.max(1, ...s.expenseCategories.map((c) => c.totalMinor));
-  const maxPriority = Math.max(1, ...s.priorities.map((p) => p.totalMinor));
   const empty = s.incomeMinor === 0 && s.grossExpenseMinor === 0 && s.refundsMinor === 0;
-  const expenseTypes = expenseHistoryTypes(s.refundsMinor);
-  const nameOf = (id: string) => view.categoryNames[id] ?? '';
   const muted = { color: colors.textMuted };
+  const ctx: WidgetContext = {
+    summary: s,
+    categoryNames: view.categoryNames,
+    open,
+    text,
+    money,
+    expenseTypes: expenseHistoryTypes(s.refundsMinor),
+  };
+  const lastCore = view.widgets.filter((w) => CORE.includes(w.id)).at(-1)?.id;
 
   return (
     <View>
@@ -217,6 +227,68 @@ function Summary({
         {formatLocalDate(s.period.from, language)} – {formatLocalDate(s.period.to, language)}
       </Text>
 
+      {view.widgets.map((w) => (
+        <Fragment key={w.id}>
+          {renderWidget(w, ctx)}
+          {/* Today's S02 order: no breakdown without activity, then the history link. */}
+          {w.id === 'tiles' && empty && (
+            <Card>
+              <Text style={muted}>{t('home.noData')}</Text>
+            </Card>
+          )}
+          {w.id === lastCore && !empty && (
+            <View style={styles.actions}>
+              <Button kind="secondary" label={t('home.seeTransactions')} onPress={() => open({})} />
+            </View>
+          )}
+        </Fragment>
+      ))}
+    </View>
+  );
+}
+
+// EP-050: one renderer per widget id; a missing renderer is a compile error. Markup of
+// today's S02 sections is unchanged.
+interface WidgetContext {
+  summary: WidgetData['tiles'];
+  categoryNames: Record<string, string>;
+  open: (filter: Partial<HistoryFilter>) => void;
+  text: (amountMinor: number) => string;
+  money: (amountMinor: number) => Money;
+  expenseTypes: HistoryFilterType[];
+}
+
+const CORE: readonly WidgetId[] = ['tiles', 'priorities', 'categories', 'trend'];
+
+type Renderers = {
+  [Id in WidgetId]: (props: { data: WidgetData[Id]; ctx: WidgetContext }) => ReactNode;
+};
+
+const RENDERERS: Renderers = {
+  tiles: TilesWidget,
+  priorities: PrioritiesWidget,
+  categories: CategoriesWidget,
+  trend: TrendWidget,
+  balances: BalancesWidget,
+  savings: SavingsWidget,
+  budgetsMonth: BudgetsMonthWidget,
+};
+
+function renderWidget(widget: DashboardWidget, ctx: WidgetContext): ReactNode {
+  const Render = RENDERERS[widget.id] as (props: {
+    data: unknown;
+    ctx: WidgetContext;
+  }) => ReactNode;
+  return <Render data={widget.data} ctx={ctx} />;
+}
+
+function TilesWidget({ ctx }: { data: WidgetData['tiles']; ctx: WidgetContext }) {
+  const { t } = useLanguage();
+  const colors = useTheme();
+  const { summary: s, money, open, expenseTypes } = ctx;
+  const muted = { color: colors.textMuted };
+  return (
+    <>
       <View style={styles.tiles}>
         <View
           style={[styles.tile, { borderColor: colors.border, backgroundColor: colors.surface }]}
@@ -260,112 +332,247 @@ function Summary({
       <Text style={[styles.caption, muted, styles.gap]}>
         {t('home.note', { currency: s.currency })}
       </Text>
+    </>
+  );
+}
 
-      {empty ? (
-        <Card>
-          <Text style={muted}>{t('home.noData')}</Text>
-        </Card>
-      ) : (
-        <>
-          {s.priorities.length > 0 && (
-            <Card title={t('home.priorities')}>
-              {s.priorities.map((p) => (
-                <Pressable
-                  key={p.priority ?? 'none'}
-                  accessibilityRole="link"
-                  onPress={() => open({ types: expenseTypes, priorities: [p.priority ?? 'none'] })}
-                  style={styles.barRow}
-                >
-                  <View style={styles.inline}>
-                    <Text style={{ color: colors.text }}>
-                      {p.priority ? t(`priority.${p.priority}`) : t('filter.priority.none')}
-                    </Text>
-                    <Text style={{ color: colors.text }}>{text(p.totalMinor)}</Text>
-                  </View>
-                  <Bar value={p.totalMinor} max={maxPriority} color={colors.expense} />
-                </Pressable>
-              ))}
-            </Card>
-          )}
-          {s.expenseCategories.length > 0 && (
-            <View testID="home-categories">
-              <Card title={t('home.categories')}>
-                {s.expenseCategories.map((c) => (
-                  <View key={c.categoryId}>
-                    <Pressable
-                      accessibilityRole="link"
-                      testID={`home-category-${nameOf(c.categoryId)}`}
-                      onPress={() => open({ types: expenseTypes, categoryIds: [c.categoryId] })}
-                      style={styles.barRow}
-                    >
-                      <View style={styles.inline}>
-                        <Text style={{ color: colors.text, flexShrink: 1 }}>
-                          {nameOf(c.categoryId)}
-                        </Text>
-                        <Text style={{ color: colors.text }}>{text(c.totalMinor)}</Text>
-                      </View>
-                      <Bar value={c.totalMinor} max={maxCategory} color={colors.expense} />
-                    </Pressable>
-                    {c.subcategories.length > 0 && (
-                      <Button
-                        kind="secondary"
-                        label={t(expanded === c.categoryId ? 'cat.collapse' : 'cat.expand', {
-                          name: nameOf(c.categoryId),
-                        })}
-                        onPress={() => setExpanded(expanded === c.categoryId ? null : c.categoryId)}
-                      />
-                    )}
-                    {expanded === c.categoryId && (
-                      <View style={styles.subs}>
-                        {c.directMinor !== 0 && (
-                          <View style={styles.inline}>
-                            <Text style={muted}>
-                              {t('home.direct', { name: nameOf(c.categoryId) })}
-                            </Text>
-                            <Text style={muted}>{text(c.directMinor)}</Text>
-                          </View>
-                        )}
-                        {c.subcategories.map((sub) => (
-                          <Pressable
-                            key={sub.categoryId}
-                            accessibilityRole="link"
-                            onPress={() =>
-                              open({ types: expenseTypes, categoryIds: [sub.categoryId] })
-                            }
-                            style={[styles.inline, styles.subRow]}
-                          >
-                            <Text style={{ color: colors.text }}>{nameOf(sub.categoryId)}</Text>
-                            <Text style={{ color: colors.text }}>{text(sub.totalMinor)}</Text>
-                          </Pressable>
-                        ))}
-                      </View>
-                    )}
-                  </View>
-                ))}
-              </Card>
-            </View>
-          )}
-          <Card title={t('home.trend')}>
-            {s.buckets
-              .filter((b) => b.incomeMinor > 0 || b.expenseMinor !== 0)
-              .map((b) => (
-                <Text key={b.from} style={[styles.caption, { color: colors.text }]}>
-                  {t('home.bucket', {
-                    date:
-                      b.from === b.to
-                        ? formatLocalDate(b.from, language)
-                        : `${formatLocalDate(b.from, language)} – ${formatLocalDate(b.to, language)}`,
-                    income: text(b.incomeMinor),
-                    expense: text(b.expenseMinor),
-                  })}
-                </Text>
-              ))}
-          </Card>
-          <View style={styles.actions}>
-            <Button kind="secondary" label={t('home.seeTransactions')} onPress={() => open({})} />
+function PrioritiesWidget({ data, ctx }: { data: WidgetData['priorities']; ctx: WidgetContext }) {
+  const { t } = useLanguage();
+  const colors = useTheme();
+  const { open, text, expenseTypes } = ctx;
+  const maxPriority = Math.max(1, ...data.map((p) => p.totalMinor));
+  return (
+    <Card title={t('home.priorities')}>
+      {data.map((p) => (
+        <Pressable
+          key={p.priority ?? 'none'}
+          accessibilityRole="link"
+          onPress={() => open({ types: expenseTypes, priorities: [p.priority ?? 'none'] })}
+          style={styles.barRow}
+        >
+          <View style={styles.inline}>
+            <Text style={{ color: colors.text }}>
+              {p.priority ? t(`priority.${p.priority}`) : t('filter.priority.none')}
+            </Text>
+            <Text style={{ color: colors.text }}>{text(p.totalMinor)}</Text>
           </View>
-        </>
-      )}
+          <Bar value={p.totalMinor} max={maxPriority} color={colors.expense} />
+        </Pressable>
+      ))}
+    </Card>
+  );
+}
+
+function CategoriesWidget({ data, ctx }: { data: WidgetData['categories']; ctx: WidgetContext }) {
+  const { t } = useLanguage();
+  const colors = useTheme();
+  const { open, text, expenseTypes } = ctx;
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const maxCategory = Math.max(1, ...data.map((c) => c.totalMinor));
+  const nameOf = (id: string) => ctx.categoryNames[id] ?? '';
+  const muted = { color: colors.textMuted };
+  return (
+    <View testID="home-categories">
+      <Card title={t('home.categories')}>
+        {data.map((c) => (
+          <View key={c.categoryId}>
+            <Pressable
+              accessibilityRole="link"
+              testID={`home-category-${nameOf(c.categoryId)}`}
+              onPress={() => open({ types: expenseTypes, categoryIds: [c.categoryId] })}
+              style={styles.barRow}
+            >
+              <View style={styles.inline}>
+                <Text style={{ color: colors.text, flexShrink: 1 }}>{nameOf(c.categoryId)}</Text>
+                <Text style={{ color: colors.text }}>{text(c.totalMinor)}</Text>
+              </View>
+              <Bar value={c.totalMinor} max={maxCategory} color={colors.expense} />
+            </Pressable>
+            {c.subcategories.length > 0 && (
+              <Button
+                kind="secondary"
+                label={t(expanded === c.categoryId ? 'cat.collapse' : 'cat.expand', {
+                  name: nameOf(c.categoryId),
+                })}
+                onPress={() => setExpanded(expanded === c.categoryId ? null : c.categoryId)}
+              />
+            )}
+            {expanded === c.categoryId && (
+              <View style={styles.subs}>
+                {c.directMinor !== 0 && (
+                  <View style={styles.inline}>
+                    <Text style={muted}>{t('home.direct', { name: nameOf(c.categoryId) })}</Text>
+                    <Text style={muted}>{text(c.directMinor)}</Text>
+                  </View>
+                )}
+                {c.subcategories.map((sub) => (
+                  <Pressable
+                    key={sub.categoryId}
+                    accessibilityRole="link"
+                    onPress={() => open({ types: expenseTypes, categoryIds: [sub.categoryId] })}
+                    style={[styles.inline, styles.subRow]}
+                  >
+                    <Text style={{ color: colors.text }}>{nameOf(sub.categoryId)}</Text>
+                    <Text style={{ color: colors.text }}>{text(sub.totalMinor)}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
+          </View>
+        ))}
+      </Card>
+    </View>
+  );
+}
+
+function TrendWidget({ data, ctx }: { data: WidgetData['trend']; ctx: WidgetContext }) {
+  const { language, t } = useLanguage();
+  const colors = useTheme();
+  const { text } = ctx;
+  return (
+    <Card title={t('home.trend')}>
+      {data.map((b) => (
+        <Text key={b.from} style={[styles.caption, { color: colors.text }]}>
+          {t('home.bucket', {
+            date:
+              b.from === b.to
+                ? formatLocalDate(b.from, language)
+                : `${formatLocalDate(b.from, language)} – ${formatLocalDate(b.to, language)}`,
+            income: text(b.incomeMinor),
+            expense: text(b.expenseMinor),
+          })}
+        </Text>
+      ))}
+    </Card>
+  );
+}
+
+function Fact({ label, testID, children }: { label: string; testID: string; children: ReactNode }) {
+  const colors = useTheme();
+  return (
+    <View style={styles.inline} testID={testID}>
+      <Text style={[styles.caption, { color: colors.textMuted, flexShrink: 1 }]}>{label}</Text>
+      {children}
+    </View>
+  );
+}
+
+function BalancesWidget({ data }: { data: WidgetData['balances']; ctx: WidgetContext }) {
+  const { t } = useLanguage();
+  const colors = useTheme();
+  const router = useRouter();
+  const money = (amountMinor: number) => ({ currency: data.currency, amountMinor });
+  return (
+    <View testID="widget-balances">
+      <Card title={t('dash.balances')}>
+        <Fact label={t('dash.availableCash')} testID="balances-available">
+          <AmountText money={money(data.availableCashMinor)} />
+        </Fact>
+        <Fact label={t('dash.holdings')} testID="balances-holdings">
+          <AmountText money={money(data.holdingsMinor)} />
+        </Fact>
+        {data.restrictedMinor !== null && (
+          <Fact label={t('dash.restricted')} testID="balances-restricted">
+            <AmountText money={money(data.restrictedMinor)} />
+          </Fact>
+        )}
+        {data.hasCredit && (
+          <Fact label={t('dash.creditOwed')} testID="balances-owed">
+            <AmountText money={money(data.creditOwedMinor)} />
+          </Fact>
+        )}
+        <Text style={[styles.caption, { color: colors.textMuted }]}>
+          {t('dash.balancesNote', { currency: data.currency })}
+        </Text>
+        <Button
+          kind="secondary"
+          label={t('dash.seeWallets')}
+          onPress={() => router.push('/wallets')}
+          testID="balances-open"
+        />
+      </Card>
+    </View>
+  );
+}
+
+function SavingsWidget({ data, ctx }: { data: WidgetData['savings']; ctx: WidgetContext }) {
+  const { t } = useLanguage();
+  const colors = useTheme();
+  const money = (amountMinor: number) => ({ currency: data.currency, amountMinor });
+  return (
+    <View testID="widget-savings">
+      <Card title={t('dash.savings')}>
+        <Fact label={t('dash.operatingSavings')} testID="savings-net">
+          <AmountText money={money(data.netMinor)} />
+        </Fact>
+        <Fact label={t('dash.savingsRate')} testID="savings-rate">
+          <Text style={{ color: colors.text, writingDirection: 'ltr' }}>
+            {data.rateBp === null ? t('dash.savingsRate.none') : formatBasisPoints(data.rateBp)}
+          </Text>
+        </Fact>
+        <Fact label={t('dash.netCashFlow')} testID="savings-cashflow">
+          <AmountText money={money(data.netCashFlowMinor)} />
+        </Fact>
+        <Text style={[styles.caption, { color: colors.textMuted }]}>{t('dash.savingsNote')}</Text>
+        <Button
+          kind="secondary"
+          label={t('home.seeTransactions')}
+          onPress={() => ctx.open({})}
+          testID="savings-open"
+        />
+      </Card>
+    </View>
+  );
+}
+
+function BudgetsMonthWidget({ data }: { data: WidgetData['budgetsMonth']; ctx: WidgetContext }) {
+  const { language, t } = useLanguage();
+  const colors = useTheme();
+  const router = useRouter();
+  const percent = Math.floor(Math.max(0, data.utilizationBp) / 100);
+  const text = (amountMinor: number) =>
+    toIsolatedText(formatAmount({ currency: data.currency, amountMinor }, language));
+  const fill =
+    data.status === 'exceeded'
+      ? colors.expense
+      : data.status === 'approaching'
+        ? colors.warning
+        : colors.primary;
+  return (
+    <View testID="widget-budgets">
+      <Card title={t('dash.budgetsMonth')}>
+        <Text style={[styles.caption, { color: colors.textMuted }]}>
+          {formatLocalDate(data.month.from, language)} – {formatLocalDate(data.month.to, language)}
+        </Text>
+        <Text style={{ color: colors.text }} testID="budgets-spent">
+          {t('dash.budgetsSpent', {
+            spent: text(data.spentMinor),
+            budgeted: text(data.budgetedMinor),
+          })}
+        </Text>
+        <View
+          accessibilityRole="progressbar"
+          accessibilityLabel={t('dash.budgetsMonth')}
+          accessibilityValue={{ min: 0, max: 100, now: Math.min(percent, 100) }}
+          style={[styles.meter, { backgroundColor: colors.surfaceAlt }]}
+        >
+          <View
+            style={[styles.bar, { backgroundColor: fill, width: `${Math.min(percent, 100)}%` }]}
+          />
+        </View>
+        <Text style={[styles.caption, { color: colors.textMuted }]} testID="budgets-used">
+          {`${t('bud.used', { percent: String(percent) })} · ${t('dash.budgetsStatus', {
+            approaching: String(data.approaching),
+            exceeded: String(data.exceeded),
+          })}`}
+        </Text>
+        <Button
+          kind="secondary"
+          label={t('dash.seeBudgets')}
+          onPress={() => router.push('/budget')}
+          testID="budgets-open"
+        />
+      </Card>
     </View>
   );
 }
@@ -396,5 +603,6 @@ const styles = StyleSheet.create({
   },
   subs: { marginStart: SPACE.lg, gap: SPACE.xs },
   subRow: { minHeight: 44 },
+  meter: { height: 8, borderRadius: RADIUS.pill, overflow: 'hidden' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.md },
 });

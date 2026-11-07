@@ -11,6 +11,7 @@ import {
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import type { PagePort } from './ports.ts';
 import { loadAnalyticsData } from './analytics.ts';
+import { computeWidgets, dashboardWidgets, needsOf, type DashboardWidget } from './widgets.ts';
 import { categoryOptionOf } from './transactions.ts';
 
 const CHECKLIST_DISMISSED = 'checklistDismissed';
@@ -36,6 +37,8 @@ export interface DashboardView {
   checklist: Checklist;
   /** Records in the period this app cannot fully read; above zero, S02 says so (EP-049). */
   unreadable: number;
+  /** The visible widgets with data, in display order (EP-050); empty without a summary. */
+  widgets: DashboardWidget[];
 }
 
 export type DashboardPeriod =
@@ -92,15 +95,18 @@ export async function dashboard(
 
   const chosen = currency !== null && currencies.includes(currency) ? currency : currencies[0];
   if (chosen === undefined) {
-    return { currencies, summary: null, categoryNames: {}, checklist, unreadable: 0 };
+    return { currencies, summary: null, categoryNames: {}, checklist, unreadable: 0, widgets: [] };
   }
   const today = localDateOf(deps.clock.now(), profile.timeZone);
   const range = period.kind === 'custom' ? period.period : periodOf(period.kind, today);
-  const data = await loadAnalyticsData(
-    open,
-    ['dayTotals', 'transactions', 'refunds', 'categories'],
-    range,
-  );
+  const widgets = dashboardWidgets('main');
+  const needs = needsOf(widgets);
+  const data = await loadAnalyticsData(open, needs, range);
+  data.wallets = wallets;
+  // The budget widget always shows the current month (EP-051, D2).
+  const thisMonth = periodOf('month', today);
+  const sameMonth = range.from === thisMonth.from && range.to === thisMonth.to;
+  const month = sameMonth ? data : await loadAnalyticsData(open, needs, thisMonth);
   const { categories } = data;
   const summary = dashboardSummary({
     currency: chosen,
@@ -119,7 +125,14 @@ export async function dashboard(
       if (c) categoryNames[id] = categoryOptionOf(c, byId, profile.locale).name;
     }
   }
-  return { currencies, summary, categoryNames, checklist, unreadable: data.unreadable };
+  return {
+    currencies,
+    summary,
+    categoryNames,
+    checklist,
+    unreadable: data.unreadable,
+    widgets: computeWidgets(widgets, { currency: chosen, summary, data, month }),
+  };
 }
 
 export async function dismissChecklist(deps: AppDeps, { session }: OpenProfile): Promise<void> {

@@ -61,6 +61,7 @@ describe('S08 budgets (EP-013)', () => {
   it('AT-05: shows 85% used and "Approaching the limit"; moves between months', async () => {
     mocked.budgetMonth.mockResolvedValue({
       month: '2026-11',
+      unreadable: 0,
       period: { from: '2026-11-01', to: '2026-11-30' },
       cards: [
         {
@@ -100,6 +101,7 @@ describe('S08 budgets (EP-013)', () => {
   it('shows the empty state in Arabic', async () => {
     mocked.budgetMonth.mockResolvedValue({
       month: '2026-11',
+      unreadable: 0,
       period: { from: '2026-11-01', to: '2026-11-30' },
       cards: [],
       totals: [],

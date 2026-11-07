@@ -1,5 +1,5 @@
 // S08 budget overview and S09 budget editor (EP-013, ADR-006, ADR-017).
-import type { Budget, CurrencyCode, Transaction, Uuid } from '@expense-planner/contracts';
+import type { Budget, CurrencyCode, Uuid } from '@expense-planner/contracts';
 import {
   budgetBreakdown,
   budgetOverlaps,
@@ -17,7 +17,7 @@ import {
   parsePositiveAmount,
   type CategoryOption,
 } from './transactions.ts';
-import { loadRefundLines } from './refunds.ts';
+import { loadAnalyticsData } from './analytics.ts';
 
 export type BudgetField = 'name' | 'amount' | 'currency' | 'categories';
 export type BudgetProblem = BudgetField | 'taken' | 'conflict' | 'notFound' | 'upgradeRequired';
@@ -49,22 +49,6 @@ async function guarded<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
-async function allTransactions({ session }: OpenProfile, period: Period): Promise<Transaction[]> {
-  const all: Transaction[] = [];
-  let after: string | null = null;
-  // Wide UTC bounds around the local month (ADR-005); exact dates are checked in the domain.
-  const fromAt = new Date(
-    Date.parse(`${period.from}T00:00:00.000Z`) - 14 * 3_600_000,
-  ).toISOString();
-  const toAt = new Date(Date.parse(`${period.to}T23:59:59.999Z`) + 12 * 3_600_000).toISOString();
-  do {
-    const page = await session.transactions.listByOccurred({ after, limit: 500, fromAt, toAt });
-    all.push(...page.items);
-    after = page.next;
-  } while (after !== null);
-  return all;
-}
-
 export interface BudgetCard extends BudgetUsage {
   /** "Main › Sub" names of the budget's categories (ADR-017). */
   categoryNames: string[];
@@ -87,6 +71,8 @@ export interface BudgetMonth {
   cards: BudgetCard[];
   totals: BudgetTotals[];
   archived: Budget[];
+  /** Records in the month this app cannot fully read; above zero, S08 says so (EP-049). */
+  unreadable: number;
 }
 
 /** "YYYY-MM" of a month shifted by `delta` months. */
@@ -109,15 +95,14 @@ export function currentMonth(deps: AppDeps, { profile }: OpenProfile): string {
 
 /** S08: each active budget's spent, remaining, utilization and status for one month. */
 export async function budgetMonth(open: OpenProfile, month: string): Promise<BudgetMonth> {
-  const { session, profile } = open;
+  const { profile } = open;
   const period = periodOf('month', `${month}-01`);
-  const [budgets, categories] = await Promise.all([
-    session.budgets.list({ includeArchived: true }),
-    session.categories.list({ includeArchived: true }),
-  ]);
+  const { budgets, categories, transactions, refunds, unreadable } = await loadAnalyticsData(
+    open,
+    ['budgets', 'categories', 'transactions', 'refunds'],
+    period,
+  );
   const byId = new Map(categories.map((c) => [c.id, c]));
-  const transactions = await allTransactions(open, period);
-  const refunds = await loadRefundLines(open);
   const overview = budgetOverview(budgets, transactions, categories, period, undefined, refunds);
   const breakdownOf = (budget: Budget): BudgetCardLine[] => {
     const lines = budgetBreakdown(budget, transactions, categories, period, undefined, refunds);
@@ -144,6 +129,7 @@ export async function budgetMonth(open: OpenProfile, month: string): Promise<Bud
     })),
     totals: overview.totals,
     archived: budgets.filter((b) => b.archivedAt !== null),
+    unreadable,
   };
 }
 

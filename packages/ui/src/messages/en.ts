@@ -512,6 +512,9 @@ export const en = {
   'stats.incomeRanking': 'Income by category',
   'stats.expenseRanking': 'Expenses by category',
   'stats.none': 'Nothing recorded for these filters.',
+  'report.incomplete':
+    "Some records were saved by a newer version of the app and aren't counted here. Update the app to see complete figures.",
+  'stats.tooLarge': 'Too large to show',
   'stats.noWallets': 'Add a wallet to see statistics.',
   'stats.currencyNote':
     'Amounts are in {currency}; other currencies are shown separately, never combined.',

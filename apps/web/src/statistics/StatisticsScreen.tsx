@@ -22,6 +22,7 @@ import { historyHref } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { RefundLines } from '../refunds/RefundLines.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
+import { IncompleteNotice } from '../components/IncompleteNotice.tsx';
 
 const RANGES = ['thisMonth', 'last3Months', 'thisYear', 'custom'] as const;
 const UNITS: readonly TrendUnit[] = ['day', 'week', 'month'];
@@ -52,8 +53,12 @@ export function StatisticsScreen() {
   });
   const set = (changes: Partial<StatisticsQuery>) => setQuery((q) => ({ ...q, ...changes }));
   const s = view.data?.stats ?? null;
-  const text = (amountMinor: number) =>
-    s ? toIsolatedText(formatAmount({ currency: s.currency, amountMinor }, language)) : '';
+  const text = (amountMinor: number | null) =>
+    !s
+      ? ''
+      : amountMinor === null
+        ? t('stats.tooLarge')
+        : toIsolatedText(formatAmount({ currency: s.currency, amountMinor }, language));
   const link = (f: Partial<HistoryFilter>) =>
     s
       ? historyHref({
@@ -144,6 +149,7 @@ export function StatisticsScreen() {
       <h1 id="screen-title" className="screen-title">
         {t('screen.S10')}
       </h1>
+      <IncompleteNotice count={view.data?.unreadable} />
       <div className="field-row">
         <div className="field">
           <label className="label" htmlFor="stats-range">

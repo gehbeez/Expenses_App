@@ -505,6 +505,9 @@ export const ar: Record<MessageKey, string> = {
   'stats.incomeRanking': 'الدخل حسب الفئة',
   'stats.expenseRanking': 'المصروفات حسب الفئة',
   'stats.none': 'لا يوجد شيء مسجّل لعوامل التصفية هذه.',
+  'report.incomplete':
+    'بعض السجلات حُفظت بإصدار أحدث من التطبيق ولم تُحسب هنا. حدّث التطبيق لرؤية الأرقام كاملة.',
+  'stats.tooLarge': 'أكبر من أن يُعرض',
   'stats.noWallets': 'أضف محفظة لعرض الإحصاءات.',
   'stats.currencyNote':
     'المبالغ بعملة {currency}؛ تُعرض العملات الأخرى بشكل منفصل ولا تُجمع أبدًا.',

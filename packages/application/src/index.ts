@@ -7,6 +7,7 @@ export * from './transactions.ts';
 export * from './history.ts';
 export * from './categories.ts';
 export * from './templates.ts';
+export * from './analytics.ts';
 export * from './dashboard.ts';
 export * from './budgets.ts';
 export * from './statistics.ts';

@@ -26,6 +26,7 @@ const mockedDashboard = jest.mocked(application.dashboard);
 
 const checklistView: application.DashboardView = {
   currencies: [],
+  unreadable: 0,
   summary: null,
   categoryNames: {},
   checklist: {
@@ -56,6 +57,7 @@ describe('Home (S02)', () => {
   it('shows tiles and categories; a category opens history filtered to the period', async () => {
     mockedDashboard.mockResolvedValue({
       currencies: ['SAR'],
+      unreadable: 0,
       categoryNames: { c1: 'Food & dining', c2: 'Coffee shops' },
       checklist: { visible: false, steps: [] },
       summary: {

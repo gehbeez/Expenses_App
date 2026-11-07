@@ -32,9 +32,10 @@ export interface StatisticsInput {
   refunds?: readonly RefundLine[];
 }
 
+/** An average outside the safe integer range is null: "Too large to show" (EP-049, D7). */
 export interface Averages {
-  incomeMinor: number;
-  expenseMinor: number;
+  incomeMinor: number | null;
+  expenseMinor: number | null;
 }
 
 export interface Statistics {
@@ -64,13 +65,18 @@ const dateOf = (day: number) => new Date(day * MS_PER_DAY).toISOString().slice(0
 const max = (a: LocalDate, b: LocalDate) => (a > b ? a : b);
 const min = (a: LocalDate, b: LocalDate) => (a < b ? a : b);
 
-/** Exact a × b ÷ c rounded half away from zero, in BigInt (no binary floating point). */
-function mulDivRound(a: bigint, b: bigint, c: bigint): number {
+/**
+ * Exact a × b ÷ c rounded half away from zero, in BigInt (no binary floating point); null
+ * when the result is outside the safe integer range (D7: a one-day month average of the
+ * largest amounts), so the screen shows "Too large to show" instead of crashing.
+ */
+function mulDivRound(a: bigint, b: bigint, c: bigint): number | null {
   const n = a * b;
   const q = n / c;
   const r = n % c;
   const rounded = 2n * (r < 0n ? -r : r) >= c ? q + (n < 0n ? -1n : 1n) : q;
-  return Number(rounded);
+  const max = BigInt(Number.MAX_SAFE_INTEGER);
+  return rounded > max || rounded < -max ? null : Number(rounded);
 }
 
 // Month lengths 28–31 share this common multiple, so month shares add up exactly.

@@ -10,9 +10,9 @@ import {
   type TrendUnit,
 } from '@expense-planner/domain';
 import { shiftMonth } from './budgets.ts';
-import { transactionsInPeriod, type FilterOption } from './history.ts';
+import { loadAnalyticsData } from './analytics.ts';
+import type { FilterOption } from './history.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
-import { loadRefundLines } from './refunds.ts';
 import { categoryOptionOf, categoryOptionsInTreeOrder } from './transactions.ts';
 
 export type StatisticsRange =
@@ -34,6 +34,8 @@ export interface StatisticsView {
   categories: FilterOption[];
   /** Names of categories in the rankings. */
   categoryNames: Record<Uuid, string>;
+  /** Records in the period this app cannot fully read; above zero, S10 says so (EP-049). */
+  unreadable: number;
 }
 
 /** The dates of a preset range around `today` (local dates, ADR-005). */
@@ -53,11 +55,12 @@ export async function statisticsView(
   open: OpenProfile,
   query: StatisticsQuery,
 ): Promise<StatisticsView> {
-  const { session, profile } = open;
-  const wallets = (await session.wallets.list({ includeArchived: true })).filter(
-    (w) => w.deletedAt === null,
-  );
-  const allCategories = await session.categories.list({ includeArchived: true });
+  const { profile } = open;
+  const {
+    wallets,
+    categories: allCategories,
+    dayTotals,
+  } = await loadAnalyticsData(open, ['wallets', 'categories', 'dayTotals']);
   const byId = new Map(allCategories.map((c) => [c.id, c]));
   const currencies = [...new Set(wallets.map((w) => w.currency))].sort((a, b) =>
     a === profile.baseCurrency ? -1 : b === profile.baseCurrency ? 1 : a < b ? -1 : 1,
@@ -75,22 +78,23 @@ export async function statisticsView(
   };
   const currency =
     query.currency !== null && currencies.includes(query.currency) ? query.currency : currencies[0];
-  if (currency === undefined) return { ...base, stats: null, categoryNames: {} };
+  if (currency === undefined) return { ...base, stats: null, categoryNames: {}, unreadable: 0 };
 
   // The first day with data: the earliest ledger entry of any wallet that is not deleted.
   const walletIds = new Set(wallets.map((w) => w.id));
   let firstDate: LocalDate | null = null;
-  for (const t of await session.wallets.dayTotals()) {
+  for (const t of dayTotals) {
     if (walletIds.has(t.walletId) && (firstDate === null || t.localDate < firstDate)) {
       firstDate = t.localDate;
     }
   }
   const today = localDateOf(deps.clock.now(), profile.timeZone);
   const period = rangePeriod(query.range, today);
+  const data = await loadAnalyticsData(open, ['transactions', 'refunds'], period);
   const stats = statistics({
     currency,
     period,
-    transactions: await transactionsInPeriod(open, period),
+    transactions: data.transactions,
     categories: allCategories,
     walletIds: query.walletIds,
     categoryIds:
@@ -98,7 +102,7 @@ export async function statisticsView(
     firstDate,
     today,
     unit: query.unit,
-    refunds: await loadRefundLines(open, period),
+    refunds: data.refunds,
   });
   const categoryNames: Record<Uuid, string> = {};
   for (const total of [...stats.income, ...stats.expense]) {
@@ -107,5 +111,5 @@ export async function statisticsView(
       if (c) categoryNames[id] = categoryOptionOf(c, byId, profile.locale).name;
     }
   }
-  return { ...base, stats, categoryNames };
+  return { ...base, stats, categoryNames, unreadable: data.unreadable };
 }

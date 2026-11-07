@@ -10,8 +10,7 @@ import {
 } from '@expense-planner/domain';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import type { PagePort } from './ports.ts';
-import { loadRefundLines } from './refunds.ts';
-import { transactionsInPeriod } from './history.ts';
+import { loadAnalyticsData } from './analytics.ts';
 import { categoryOptionOf } from './transactions.ts';
 
 const CHECKLIST_DISMISSED = 'checklistDismissed';
@@ -35,6 +34,8 @@ export interface DashboardView {
   /** Names of the main categories in `summary.expenseCategories` ("Main"; subcategories too). */
   categoryNames: Record<Uuid, string>;
   checklist: Checklist;
+  /** Records in the period this app cannot fully read; above zero, S02 says so (EP-049). */
+  unreadable: number;
 }
 
 export type DashboardPeriod =
@@ -66,9 +67,7 @@ export async function dashboard(
   currency: CurrencyCode | null,
 ): Promise<DashboardView> {
   const { session, profile } = open;
-  const wallets = [...(await session.wallets.list({ includeArchived: true }))].filter(
-    (w) => w.deletedAt === null,
-  );
+  const wallets = (await loadAnalyticsData(open, ['wallets'])).wallets;
   const currencies = [...new Set(wallets.map((w) => w.currency))].sort((a, b) =>
     a === profile.baseCurrency ? -1 : b === profile.baseCurrency ? 1 : a < b ? -1 : 1,
   );
@@ -92,18 +91,25 @@ export async function dashboard(
   };
 
   const chosen = currency !== null && currencies.includes(currency) ? currency : currencies[0];
-  if (chosen === undefined) return { currencies, summary: null, categoryNames: {}, checklist };
+  if (chosen === undefined) {
+    return { currencies, summary: null, categoryNames: {}, checklist, unreadable: 0 };
+  }
   const today = localDateOf(deps.clock.now(), profile.timeZone);
   const range = period.kind === 'custom' ? period.period : periodOf(period.kind, today);
-  const categories = await session.categories.list({ includeArchived: true });
+  const data = await loadAnalyticsData(
+    open,
+    ['dayTotals', 'transactions', 'refunds', 'categories'],
+    range,
+  );
+  const { categories } = data;
   const summary = dashboardSummary({
     currency: chosen,
     period: range,
     wallets,
-    dayTotals: await session.wallets.dayTotals(),
-    transactions: await transactionsInPeriod(open, range),
+    dayTotals: data.dayTotals,
+    transactions: data.transactions,
     categories,
-    refunds: await loadRefundLines(open, range),
+    refunds: data.refunds,
   });
   const byId = new Map(categories.map((c) => [c.id, c]));
   const categoryNames: Record<Uuid, string> = {};
@@ -113,7 +119,7 @@ export async function dashboard(
       if (c) categoryNames[id] = categoryOptionOf(c, byId, profile.locale).name;
     }
   }
-  return { currencies, summary, categoryNames, checklist };
+  return { currencies, summary, categoryNames, checklist, unreadable: data.unreadable };
 }
 
 export async function dismissChecklist(deps: AppDeps, { session }: OpenProfile): Promise<void> {

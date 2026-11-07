@@ -37,6 +37,7 @@ import { DateField } from './DateField.tsx';
 import { Screen } from './Screen.tsx';
 import { ScreenError } from './ScreenError.tsx';
 import { AlertText } from './AlertText.tsx';
+import { IncompleteNotice } from './IncompleteNotice.tsx';
 
 /** S02 home dashboard (EP-012); same use case and rules as the web. */
 export function HomeScreen() {
@@ -56,6 +57,7 @@ export function HomeScreen() {
   const name = profile.data?.name;
   return (
     <Screen title={t('screen.S02')} testID="screen-S02">
+      <IncompleteNotice count={view.data?.unreadable} />
       {name && (
         <Text style={[styles.greeting, { color: colors.text }]}>
           {t('home.greeting', { name })}

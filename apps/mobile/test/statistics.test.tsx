@@ -29,6 +29,7 @@ const value: AppContextValue = {
 
 const view: application.StatisticsView = {
   currencies: ['SAR'],
+  unreadable: 0,
   wallets: [{ id: 'w1', name: 'Cash (SAR)' }],
   categories: [{ id: 'c1', name: 'Food' }],
   categoryNames: { c1: 'Food' },

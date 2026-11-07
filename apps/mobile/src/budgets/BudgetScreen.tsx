@@ -31,6 +31,7 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { AlertText } from '../components/AlertText.tsx';
+import { IncompleteNotice } from '../components/IncompleteNotice.tsx';
 
 /** S08 budget overview (EP-013, ADR-006) on the Budget tab. */
 export function BudgetScreen() {
@@ -57,6 +58,7 @@ export function BudgetScreen() {
   const muted = { color: colors.textMuted };
   return (
     <Screen title={t('screen.S08')} testID="screen-S08">
+      <IncompleteNotice count={view.data?.unreadable} />
       <View style={styles.actions}>
         <Button
           label={t('bud.add')}

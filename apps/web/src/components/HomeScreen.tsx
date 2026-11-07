@@ -24,6 +24,7 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { AmountText } from './AmountText.tsx';
 import { RecurringNotice } from '../recurring/CatchUp.tsx';
 import { ScreenError } from './ScreenError.tsx';
+import { IncompleteNotice } from './IncompleteNotice.tsx';
 
 /**
  * S02 home dashboard (EP-012). While there is no data it shows the "Getting started"
@@ -49,6 +50,7 @@ export function HomeScreen() {
         {t('screen.S02')}
       </h1>
       {name && <p className="greeting">{t('home.greeting', { name })}</p>}
+      <IncompleteNotice count={view.data?.unreadable} />
       <RecurringNotice />
       {view.isPending ? (
         <p role="status">{t('common.loading')}</p>

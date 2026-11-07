@@ -13,8 +13,8 @@
 | Source Git commit | `daad980` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
-| Implemented | 37 |
-| Partially implemented | 30 |
+| Implemented | 38 |
+| Partially implemented | 29 |
 | Planned | 90 |
 | Proposed | 21 |
 | Open decisions | 32 |
@@ -32,8 +32,8 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 184 |
-| Implemented, merged into `main` | 37 |
-| Partially implemented | 30 |
+| Implemented, merged into `main` | 38 |
+| Partially implemented | 29 |
 | of which built only on a local branch | 0 |
 | Approved but not implemented | 88 |
 | Proposed (rules await ADR acceptance) | 21 |
@@ -62,14 +62,14 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
 | 14. Product and Price Intelligence | 5 | 0 | 0 | 0 | 3 | 2 | 0 |
 | 15. Dashboards and Analytics | 19 | 0 | 5 | 7 | 7 | 0 | 0 |
-| 16. Offline, Synchronization and Security | 22 | 6 | 5 | 0 | 11 | 0 | 0 |
+| 16. Offline, Synchronization and Security | 22 | 7 | 4 | 0 | 11 | 0 | 0 |
 | 17. Settings and User Experience | 12 | 5 | 4 | 0 | 3 | 0 | 0 |
 | 18. Other Proposals | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
 | 19. Design System and User Experience | 13 | 1 | 11 | 0 | 1 | 0 | 0 |
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-07:** `main` includes PR #37, EP-037 PR B: daily wallet totals and period reads. PR C, scoped saves, is next.
+**Where the code is, as of 2026-11-07:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. EP-018 and EP-032 are next, after their plan.
 
 ## How to Read This Catalog
 
@@ -320,7 +320,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-16.03 | 16 | Offline-first operation | Implemented | Accepted | P0 | R1 | ADR-007, ADR-015 | EP-005, EP-008, EP-010 | F-16.01, F-16.02 |
 | F-16.04 | 16 | Schema migrations | Implemented | Accepted | P0 | R1 | ADR-018 | EP-005, EP-007, EP-034 | F-16.01, F-16.02 |
 | F-16.05 | 16 | Forward compatibility | Implemented | Accepted | P0 | R1 | ADR-018 | EP-034 | F-01.20 |
-| F-16.06 | 16 | Indexed lookups and performance baseline | Partial | Accepted | P0 | R1 | ADR-024 | EP-037 | F-01.15, F-01.14, F-01.16 |
+| F-16.06 | 16 | Indexed lookups and performance baseline | Implemented | Accepted | P0 | R1 | ADR-024 | EP-037 | F-01.15, F-01.14, F-01.16 |
 | F-16.07 | 16 | Web PWA | Planned | Accepted | P0 | R1 | ADR-010 | EP-031 | None |
 | F-16.08 | 16 | Supabase schema, data ownership and access controls | Planned | Accepted | P0 | R1 | ADR-007, ADR-008, ADR-027 | EP-019 | F-01.15, F-01.14, F-16.06, F-04.10, F-01.16 |
 | F-16.09 | 16 | Opt-in sign-in and local-to-cloud linking | Planned | Accepted | P0 | R1 | ADR-007, ADR-008 | EP-020 | F-16.08 |
@@ -458,14 +458,14 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 184 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 37 |
-| Partially implemented | 30 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 38 |
+| Partially implemented | 29 |
 | In progress (local branch or open PR) | 0 |
 | Approved but not started | 88 |
 | Proposed | 21 |
 | Pending decision | 9 |
 | Blocked | 7 |
-| R1 completion | 37 of 99 features; 31 of 54 backlog items Done |
+| R1 completion | 38 of 99 features; 32 of 54 backlog items Done |
 | R2 completion | 0 of 82 features; 0 of 30 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
@@ -3464,11 +3464,11 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Performance
 - **Business Value:** The app stays fast for years of data.
 - **User Scenario:** A phone with 50,000 entries still opens the dashboard within 2 seconds.
-- **Functional Requirements:** Index lookups in both adapters, and a benchmark of saves, S02, S08, S10, filtering and refresh. Merged in PR #36 (PR A): the benchmark, indexed lookups and a baseline in `docs/ep-037/results.md`. Saves, S02 and S10 missed their targets at 50,000 entries. PR #37 (PR B) adds daily totals (ADR-037) and brings S02 and S10 within target. PR C, in review on branch `ep-037-scoped-saves`, scopes saves; with it every target is met at 50,000 entries. Android figures are emulator-only, and a real phone test comes before release.
+- **Functional Requirements:** Index lookups in both adapters, and a benchmark of saves, S02, S08, S10, filtering and refresh. Merged in PR #36 (PR A): the benchmark, indexed lookups and a baseline in `docs/ep-037/results.md`. Saves, S02 and S10 missed their targets at 50,000 entries. PR #37 (PR B) adds daily totals (ADR-037) and brings S02 and S10 within target. PR #38 (PR C) scopes saves, and every target is met at 50,000 entries. Android figures are emulator-only, and a real phone test comes before release.
 - **Business Rules:** Targets: save at most 500 ms p95, dashboard at most 2 s p95. No stored summary without evidence and its own plan.
 - **Financial Impact:** None; balances must match the full ledger.
 - **Dependencies:** F-01.15, F-01.14, F-01.16
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
@@ -4722,7 +4722,7 @@ Listed so they are not lost; nothing here should be built until decided: F-18.01
 | AT-07 through the screens | Only domain level today | EP-030 |
 | INV-D14 credit card repayment | Test missing; transfers are otherwise covered | EP-049 |
 | iOS | Never run | EP-025, needs a Mac |
-| Performance | Targets met at 50,000 entries with PR C, in review; emulator and browsers only, no real phone yet | EP-037 |
+| Performance | Targets met at 50,000 entries on `main`; emulator and browsers only, no real phone yet | EP-025, EP-026 |
 
 ### Technical Specification v1.1
 
@@ -4796,7 +4796,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
-| 1.3 | 2026-11-07 | Branch `ep-037-scoped-saves` | Status update, with no requirement change: EP-037 In review with PR C; every target met at 50,000 entries on the emulator and in browsers |
+| 1.3 | 2026-11-07 | PR #38 | Status update, with no requirement change: F-16.06 Implemented, EP-037 Done; every target met at 50,000 entries on the emulator and in browsers |
 | 1.3 | 2026-11-07 | PR #37 | ADR-037 accepted, and owner decisions on EP-037's targets recorded. F-16.06 stays Partial |
 | 1.3 | 2026-11-07 | PR #36 | Status update, with no requirement change: F-16.06 Partial. EP-037 PR A merged with its baseline; saves, S02 and S10 miss their targets at 50,000 entries, and scoped ledger loading is not started |
 | 1.3 | 2026-11-06 | PR #27, open | Owner decisions: financial history blocks a wallet delete (F-01.01, EP-077), and no record moves to a wallet in another currency (F-01.13, EP-078). Neither is on `main` yet |

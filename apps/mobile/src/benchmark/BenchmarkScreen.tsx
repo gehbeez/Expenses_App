@@ -53,7 +53,7 @@ export function BenchmarkScreen({ entries }: { entries: number }) {
     })().catch((error: unknown) => setStatus(`failed: ${String(error)}`));
   }, [entries]);
   return (
-    <ScrollView contentContainerStyle={{ padding: 24 }}>
+    <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 96 }}>
       <Text testID="benchmark-status">{status}</Text>
     </ScrollView>
   );

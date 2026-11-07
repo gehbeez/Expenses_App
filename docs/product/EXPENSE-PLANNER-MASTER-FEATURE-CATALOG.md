@@ -10,7 +10,7 @@
 |---|---|
 | Catalog version | 1.3 |
 | Last updated | 2026-11-06 |
-| Source Git commit | `aedb7eb` on `main` |
+| Source Git commit | `684b856` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
 | Implemented | 37 |
@@ -3464,7 +3464,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Performance
 - **Business Value:** The app stays fast for years of data.
 - **User Scenario:** A phone with 50,000 entries still opens the dashboard within 2 seconds.
-- **Functional Requirements:** Index lookups in both adapters, and a benchmark of saves, S02, S08, S10, filtering and refresh. Nothing has been measured yet, and today every dashboard request loads all transactions.
+- **Functional Requirements:** Index lookups in both adapters, and a benchmark of saves, S02, S08, S10, filtering and refresh. On branch `ep-037-performance-baseline` (PR A, not merged): the benchmark, indexed lookups and a baseline in `docs/ep-037/results.md`. Saves, S02 and S10 miss their targets at 50,000 entries, because saves and dashboard requests still load the full ledger; scoped loading is not started. Android figures are emulator-only.
 - **Business Rules:** Targets: save at most 500 ms p95, dashboard at most 2 s p95. No stored summary without evidence and its own plan.
 - **Financial Impact:** None; balances must match the full ledger.
 - **Dependencies:** F-01.15, F-01.14, F-01.16
@@ -4722,7 +4722,7 @@ Listed so they are not lost; nothing here should be built until decided: F-18.01
 | AT-07 through the screens | Only domain level today | EP-030 |
 | INV-D14 credit card repayment | Test missing; transfers are otherwise covered | EP-049 |
 | iOS | Never run | EP-025, needs a Mac |
-| Performance | Never measured | EP-037 |
+| Performance | Baseline in review, not merged; targets missed at 50,000 entries; no real phone yet | EP-037 |
 
 ### Technical Specification v1.1
 
@@ -4819,7 +4819,7 @@ Generated from the repository each time the catalog is built.
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 13 | refund.ts |
-| Test files | 109 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/web/test/refunds.spec.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/refunds.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/wallets.test.ts |
+| Test files | 112 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/web/test/refunds.spec.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/refunds.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/domain/test/refunds.test.ts, packages/domain/test/wallets.test.ts |
 
 ### Backlog items to features
 
@@ -5052,6 +5052,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/wallets-credit.yaml` | **None** |
 | `apps/mobile/e2e/wallets.yaml` | F-01.01 |
 | `apps/mobile/test/amountText.test.tsx` | F-01.06 |
+| `apps/mobile/test/benchmarkRoute.test.tsx` | **None** |
 | `apps/mobile/test/bottomBar.test.tsx` | F-17.08 |
 | `apps/mobile/test/budgets.test.tsx` | F-02.05 |
 | `apps/mobile/test/categories.test.tsx` | F-02.03 |
@@ -5079,6 +5080,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/transactions.spec.ts` | F-01.10, F-01.13 |
 | `apps/web/test/wallets.spec.ts` | F-01.01 |
 | `packages/application/test/archivedWallets.test.ts` | F-01.14 |
+| `packages/application/test/benchmark.test.ts` | **None** |
 | `packages/application/test/budgets.test.ts` | F-02.05 |
 | `packages/application/test/categories.test.ts` | F-02.02, F-02.04 |
 | `packages/application/test/categoryReorganize.test.ts` | **None** |
@@ -5099,6 +5101,7 @@ Generated from the repository each time the catalog is built.
 | `packages/contracts/test/compatibility.test.ts` | F-16.05 |
 | `packages/contracts/test/contracts.test.ts` | F-01.20 |
 | `packages/contracts/test/history.test.ts` | F-17.09 |
+| `packages/data-access/browser/benchmark.spec.ts` | **None** |
 | `packages/data-access/browser/conformance.spec.ts` | F-16.02 |
 | `packages/data-access/test/core.test.ts` | F-16.03 |
 | `packages/data-access/test/sqlite.test.ts` | F-01.20, F-16.01, F-16.04 |

@@ -9,6 +9,9 @@ import {
   openTransactionEditor,
   saveTransaction,
   statisticsView,
+  updateWallet,
+  walletClassificationOf,
+  walletDetail,
   type OpenProfile,
   type TransactionForm,
 } from '../src/index.ts';
@@ -174,5 +177,48 @@ describe('S02, S08 and S10 on the shared loader (INV-D12)', () => {
     expect(home.summary).toMatchObject({ incomeMinor: 30000, expenseMinor: 4000 });
     expect(stats.stats).toMatchObject({ incomeMinor: 30000, expenseMinor: 4000 });
     expect([home.unreadable, stats.unreadable, month.unreadable]).toEqual([0, 0, 0]);
+  });
+});
+
+describe('wallet classification on S07 (ADR-026, EP-051 D1)', () => {
+  it('saves only offered fields, adds none to an untouched wallet, and posts nothing', async () => {
+    const { deps, active } = await onboardedProfile();
+    const create = (name: string, type: string, key: number) =>
+      createWallet(deps, active, { name, type, currency: 'SAR', openingBalance: '10' }, uuid(key));
+    const other = await create('Savings', 'other', 0xd101);
+    const card = await create('Card', 'credit', 0xd102);
+    const untouched = await updateWallet(deps, active, other, { name: 'Savings', type: 'other' });
+    expect('includeInAvailableCash' in untouched || 'isRestricted' in untouched).toBe(false);
+
+    const marked = await updateWallet(deps, active, untouched, {
+      name: 'Savings',
+      type: 'other',
+      includeInAvailableCash: true,
+      isRestricted: true,
+    });
+    expect(walletClassificationOf(marked)).toEqual({
+      includeInAvailableCash: true,
+      isRestricted: true,
+    });
+    // Becoming a bank wallet drops the `other`-only choice, keeps restricted.
+    const bank = await updateWallet(deps, active, marked, { name: 'Savings', type: 'bank' });
+    expect(walletClassificationOf(bank)).toEqual({
+      includeInAvailableCash: false,
+      isRestricted: true,
+    });
+    // A credit wallet takes neither.
+    const cardSaved = await updateWallet(deps, active, card, {
+      name: 'Card',
+      type: 'credit',
+      includeInAvailableCash: true,
+      isRestricted: true,
+    });
+    expect(walletClassificationOf(cardSaved)).toEqual({
+      includeInAvailableCash: false,
+      isRestricted: false,
+    });
+    const detail = await walletDetail(active, other.id);
+    expect(detail.balanceMinor).toBe(1000);
+    expect(detail.history).toHaveLength(1);
   });
 });

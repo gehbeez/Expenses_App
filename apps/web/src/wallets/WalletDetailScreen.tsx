@@ -8,6 +8,8 @@ import {
   previewDifference,
   unarchiveWallet,
   updateWallet,
+  walletClassificationOf,
+  walletClassificationOptions,
   walletBalanceView,
   walletDetail,
   type WalletDetail,
@@ -78,6 +80,8 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
   useFocusFirstInvalid(problem, busy);
   const [name, setName] = useState(wallet.name);
   const [type, setType] = useState<string>(wallet.type);
+  const [classification, setClassification] = useState(() => walletClassificationOf(wallet));
+  const offered = walletClassificationOptions(type);
   const [amount, setAmount] = useState('');
   // New key each time a posting panel opens: one confirmation posts at most once.
   const [key, setKey] = useState(() => deps.ids.newId());
@@ -95,6 +99,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
     setAmount('');
     setName(wallet.name);
     setType(wallet.type);
+    setClassification(walletClassificationOf(wallet));
     setKey(deps.ids.newId());
   };
 
@@ -240,7 +245,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            run(() => updateWallet(deps, active, opened, { name, type }));
+            run(() => updateWallet(deps, active, opened, { name, type, ...classification }));
           }}
         >
           <div className="field">
@@ -256,6 +261,31 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
             />
           </div>
           <TypeSelect value={type} onChange={setType} />
+          {(['includeInAvailableCash', 'isRestricted'] as const).map(
+            (key) =>
+              offered[key] && (
+                <div className="field" key={key}>
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={classification[key]}
+                      aria-describedby={`${key}-hint`}
+                      onChange={(e) =>
+                        setClassification((c) => ({ ...c, [key]: e.target.checked }))
+                      }
+                    />
+                    {t(key === 'isRestricted' ? 'wallet.restricted' : 'wallet.availableCash')}
+                  </label>
+                  <p className="hint" id={`${key}-hint`}>
+                    {t(
+                      key === 'isRestricted'
+                        ? 'wallet.restricted.hint'
+                        : 'wallet.availableCash.hint',
+                    )}
+                  </p>
+                </div>
+              ),
+          )}
           {problem !== 'conflict' && <ProblemText problem={problem} />}
           <div className="actions">
             <button type="button" className="button-secondary" onClick={() => setPanel(null)}>

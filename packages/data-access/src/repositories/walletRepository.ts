@@ -37,6 +37,9 @@ export interface WalletChanges {
   name?: string;
   type?: WalletType;
   icon?: string | null;
+  /** ADR-026: classification only; never posts or changes a balance. */
+  includeInAvailableCash?: boolean;
+  isRestricted?: boolean;
 }
 
 /**
@@ -203,6 +206,10 @@ export class WalletRepository {
       ...(changes.name === undefined ? {} : { name: changes.name.trim() }),
       ...(changes.type === undefined ? {} : { type: changes.type }),
       ...(changes.icon === undefined ? {} : { icon: changes.icon }),
+      ...(changes.includeInAvailableCash === undefined
+        ? {}
+        : { includeInAvailableCash: changes.includeInAvailableCash }),
+      ...(changes.isRestricted === undefined ? {} : { isRestricted: changes.isRestricted }),
     }));
   }
 

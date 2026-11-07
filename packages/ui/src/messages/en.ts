@@ -100,6 +100,12 @@ export const en = {
   'wallets.empty': 'No wallets yet. Add one to start tracking your money.',
   'wallets.totals': 'Totals by currency',
   'wallets.totalsWithOwed': 'Totals by currency, including amounts owed',
+  'wallet.availability': 'Availability',
+  'wallet.availableCash': 'Counts as available cash',
+  'wallet.availableCash.hint': 'Money you can spend now. This never changes the balance.',
+  'wallet.restricted': 'Restricted funds',
+  'wallet.restricted.hint':
+    "Money you can't use yet, such as a deposit. It stays out of available cash; the balance doesn't change.",
   'wallet.amountOwed': 'Amount owed',
   'wallet.creditBalance': 'Credit balance',
   'wallet.creditEntryHint': 'For an amount owed, enter a negative number, such as -500.',

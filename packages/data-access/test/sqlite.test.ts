@@ -23,7 +23,7 @@ describe('SQLite adapter on node:sqlite', () => {
       (name, records) => writeSqliteV1Records(nodeSqliteDriver(file(name)), records),
     );
     expect(results.filter((r) => !r.ok)).toEqual([]);
-    expect(results.length).toBe(45);
+    expect(results.length).toBe(46);
     // The whole suite runs in one test, and slow CI runners passed the 5 s default.
   }, 60_000);
 

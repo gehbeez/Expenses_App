@@ -85,6 +85,8 @@ export interface NewWalletInput {
 export interface WalletChangesInput {
   name?: string;
   type?: WalletType;
+  includeInAvailableCash?: boolean;
+  isRestricted?: boolean;
 }
 
 export interface Occurrence {

@@ -6,6 +6,8 @@ import {
   previewDifference,
   unarchiveWallet,
   updateWallet,
+  walletClassificationOf,
+  walletClassificationOptions,
   walletBalanceView,
   walletDetail,
   type WalletDetail,
@@ -26,6 +28,7 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { ErrorText, TypeChoice, problemOf, useProblemText, type Problem } from './parts.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
+import { CheckList } from '../components/CheckList.tsx';
 
 const BALANCE_LABELS = {
   balance: 'wallet.balance',
@@ -72,6 +75,8 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState(wallet.name);
   const [type, setType] = useState<string>(wallet.type);
+  const [classification, setClassification] = useState(() => walletClassificationOf(wallet));
+  const offered = walletClassificationOptions(type);
   const [amount, setAmount] = useState('');
   // New key each time a posting panel opens: one confirmation posts at most once.
   const [key, setKey] = useState(() => deps.ids.newId());
@@ -90,6 +95,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
     setAmount('');
     setName(wallet.name);
     setType(wallet.type);
+    setClassification(walletClassificationOf(wallet));
     setKey(deps.ids.newId());
   };
 
@@ -242,12 +248,39 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
             error={problem === 'name' ? problemText('name') : null}
           />
           <TypeChoice value={type} onChange={setType} />
+          {(offered.includeInAvailableCash || offered.isRestricted) && (
+            <>
+              <CheckList
+                label={t('wallet.availability')}
+                items={(['includeInAvailableCash', 'isRestricted'] as const)
+                  .filter((key) => offered[key])
+                  .map((key) => ({
+                    value: key,
+                    label: t(key === 'isRestricted' ? 'wallet.restricted' : 'wallet.availableCash'),
+                  }))}
+                selected={(['includeInAvailableCash', 'isRestricted'] as const).filter(
+                  (key) => offered[key] && classification[key],
+                )}
+                onToggle={(value) => {
+                  const key = value as keyof typeof classification;
+                  setClassification((c) => ({ ...c, [key]: !c[key] }));
+                }}
+                testID="edit-availability"
+              />
+              {offered.includeInAvailableCash && (
+                <Text style={[styles.body, muted]}>{t('wallet.availableCash.hint')}</Text>
+              )}
+              <Text style={[styles.body, muted]}>{t('wallet.restricted.hint')}</Text>
+            </>
+          )}
           <View style={styles.actions}>
             <Button kind="secondary" label={t('common.cancel')} onPress={() => setPanel(null)} />
             <Button
               label={t('common.save')}
               disabled={locked}
-              onPress={() => run(() => updateWallet(deps, active, opened, { name, type }))}
+              onPress={() =>
+                run(() => updateWallet(deps, active, opened, { name, type, ...classification }))
+              }
             />
           </View>
         </Card>

@@ -101,6 +101,12 @@ export const ar: Record<MessageKey, string> = {
   'wallets.empty': 'لا توجد محافظ بعد. أضف محفظة لتبدأ بتتبع أموالك.',
   'wallets.totals': 'الإجماليات حسب العملة',
   'wallets.totalsWithOwed': 'الإجماليات حسب العملة، شاملة المبالغ المستحقة',
+  'wallet.availability': 'التوفّر',
+  'wallet.availableCash': 'يُحسب ضمن النقد المتاح',
+  'wallet.availableCash.hint': 'مال يمكنك إنفاقه الآن. لا يغيّر هذا الرصيد أبدًا.',
+  'wallet.restricted': 'أموال مقيّدة',
+  'wallet.restricted.hint':
+    'مال لا يمكنك استخدامه بعد، مثل الوديعة. يبقى خارج النقد المتاح، ولا يتغيّر الرصيد.',
   'wallet.amountOwed': 'المبلغ المستحق',
   'wallet.creditBalance': 'رصيد دائن',
   'wallet.creditEntryHint': 'للمبلغ المستحق، أدخل رقمًا سالبًا، مثل \u2066-500\u2069.',

@@ -2,6 +2,7 @@ import type {
   AdjustmentKind,
   CurrencyCode,
   LedgerEntry,
+  LocalDate,
   MinorAmount,
   Uuid,
   Wallet,
@@ -18,6 +19,61 @@ export function walletBalance(entries: readonly LedgerEntry[], walletId: Uuid): 
     if (entry.walletId === walletId && entry.affectsBalance) {
       balance = checkedAdd(balance, entry.deltaMinor);
     }
+  }
+  return balance;
+}
+
+/** One wallet's entries on one local date (ADR-037). Derived from the ledger, never edited. */
+export interface WalletDayTotal {
+  walletId: Uuid;
+  localDate: LocalDate;
+  /** Sum of the day's balance-affecting entries. */
+  balanceDeltaMinor: MinorAmount;
+  /** All the day's entries, including those that do not affect the balance. */
+  entryCount: number;
+}
+
+/** The total after one more entry; `current` is the stored total of its wallet and date. */
+export function addEntryToDayTotal(
+  current: WalletDayTotal | null,
+  entry: LedgerEntry,
+): WalletDayTotal {
+  return {
+    walletId: entry.walletId,
+    localDate: entry.occurredLocalDate,
+    balanceDeltaMinor: entry.affectsBalance
+      ? checkedAdd(current?.balanceDeltaMinor ?? 0, entry.deltaMinor)
+      : (current?.balanceDeltaMinor ?? 0),
+    entryCount: (current?.entryCount ?? 0) + 1,
+  };
+}
+
+/** Daily totals of a list of entries (ADR-037), by wallet and date. */
+export function walletDayTotalsOf(entries: readonly LedgerEntry[]): WalletDayTotal[] {
+  const totals = new Map<string, WalletDayTotal>();
+  for (const entry of entries) {
+    const key = `${entry.walletId}|${entry.occurredLocalDate}`;
+    totals.set(key, addEntryToDayTotal(totals.get(key) ?? null, entry));
+  }
+  return [...totals.values()].sort((a, b) =>
+    a.walletId === b.walletId
+      ? a.localDate < b.localDate
+        ? -1
+        : 1
+      : a.walletId < b.walletId
+        ? -1
+        : 1,
+  );
+}
+
+/** A wallet's balance from its daily totals; equals `walletBalance` of the same entries. */
+export function balanceFromDayTotals(
+  totals: readonly WalletDayTotal[],
+  walletId: Uuid,
+): MinorAmount {
+  let balance = 0;
+  for (const t of totals) {
+    if (t.walletId === walletId) balance = checkedAdd(balance, t.balanceDeltaMinor);
   }
   return balance;
 }

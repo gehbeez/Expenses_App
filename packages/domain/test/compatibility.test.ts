@@ -11,6 +11,7 @@ import {
   budgetOverview,
   countsInReports,
   dashboardSummary,
+  walletDayTotalsOf,
   flowTotals,
   rollUpByCategory,
   statistics,
@@ -122,7 +123,7 @@ describe('FC-01: balances with ledger entries of unknown types', () => {
       currency: 'SAR',
       period: MONTH,
       wallets: [wallet],
-      entries,
+      dayTotals: walletDayTotalsOf(entries),
       transactions: [known],
       categories: [food],
     });
@@ -150,7 +151,7 @@ describe('FC-02: transactions of an unknown kind', () => {
       currency: 'SAR',
       period: MONTH,
       wallets: [wallet],
-      entries: [],
+      dayTotals: [],
       transactions: [known, future],
       categories: [food],
     });

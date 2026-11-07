@@ -10,8 +10,13 @@ import type {
   Wallet,
   WalletType,
 } from '@expense-planner/contracts';
-import { bumpLedgerRevision, commitOnce, type LedgerStore } from '../ledgerStore.ts';
-import { walletBalance } from '@expense-planner/domain';
+import {
+  bumpLedgerRevision,
+  commitOnce,
+  readWalletDayTotals,
+  type LedgerStore,
+} from '../ledgerStore.ts';
+import { walletBalance, type WalletDayTotal } from '@expense-planner/domain';
 import { StoreError, readAll, type LocalStore, type Page, type StoreTx } from '../store.ts';
 import { RECORD_SCHEMA_VERSION, bySortOrder, type RepositoryContext } from './context.ts';
 
@@ -137,6 +142,11 @@ export class WalletRepository {
       type: 'wallet.correctOpening',
       payload: { walletId: id, openingMinor },
     });
+  }
+
+  /** Daily totals of all the owner's wallets (ADR-037), checked against the ledger. */
+  dayTotals(): Promise<WalletDayTotal[]> {
+    return this.store.transaction((tx) => readWalletDayTotals(tx, this.ctx.ownerId));
   }
 
   /**

@@ -26,7 +26,7 @@ import {
   type Uuid,
   type Wallet,
 } from '@expense-planner/contracts';
-import type { ProcessedCommand } from '@expense-planner/domain';
+import type { ProcessedCommand, WalletDayTotal } from '@expense-planner/domain';
 
 /** Mutable record tables. Ledger entries and processed commands have their own methods. */
 export interface TableRecords {
@@ -106,7 +106,7 @@ export interface LinkListOptions {
 }
 
 /** Tables of dated financial records (ADR-005 occurrence fields). */
-export type DatedTableName = 'transactions' | 'transfers';
+export type DatedTableName = 'transactions' | 'transfers' | 'refunds';
 
 export interface OccurredListOptions extends OccurredRange {
   ownerId: Uuid;
@@ -169,6 +169,12 @@ export interface StoreTx {
   appendEntries(entries: readonly LedgerEntry[]): Promise<void>;
   /** In append order, paged by cursor. */
   listEntries(options: EntryListOptions): Promise<Page<LedgerEntry>>;
+  /** The owner's number of ledger entries. */
+  countEntries(ownerId: Uuid): Promise<number>;
+  /** The stored daily totals (ADR-037). Read them with `readWalletDayTotals`, which checks them. */
+  listWalletDayTotals(ownerId: Uuid): Promise<WalletDayTotal[]>;
+  /** Replaces all the owner's daily totals (ADR-037), to rebuild them from the ledger. */
+  replaceWalletDayTotals(ownerId: Uuid, totals: readonly WalletDayTotal[]): Promise<void>;
   /** Append-only, like ledger entries: never updated or deleted (OD-40). */
   appendRevisions(revisions: readonly RecordRevision[]): Promise<void>;
   /** A record's revisions, oldest first. */

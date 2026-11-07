@@ -188,4 +188,20 @@ CREATE INDEX IF NOT EXISTS refunds_wallet ON refunds (wallet_id, occurred_at);
 CREATE INDEX IF NOT EXISTS refunds_original ON refunds (original_transaction_id);
 `,
   },
+  {
+    // EP-037: daily wallet totals (ADR-037), derived from the ledger. Empty here: the first read
+    // fills them in one transaction. Existing rows are untouched.
+    version: 10,
+    sql: `
+CREATE TABLE IF NOT EXISTS wallet_day_totals (
+  owner_id TEXT NOT NULL,
+  wallet_id TEXT NOT NULL,
+  local_date TEXT NOT NULL,
+  balance_delta_minor INTEGER NOT NULL,
+  entry_count INTEGER NOT NULL CHECK (entry_count > 0),
+  PRIMARY KEY (owner_id, wallet_id, local_date)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS refunds_occurred ON refunds (owner_id, occurred_at);
+`,
+  },
 ];

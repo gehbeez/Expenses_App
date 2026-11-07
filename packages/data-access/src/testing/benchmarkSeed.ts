@@ -130,7 +130,8 @@ export async function seedBenchmarkLedger(
         continue;
       }
       const income = roll < 0.13;
-      const wallet = pick(seed.wallets);
+      // Most entries in one wallet, the hard case for anything scoped by wallet (ADR-037).
+      const wallet = next() < 0.9 ? (seed.wallets[0] as Wallet) : pick(seed.wallets);
       const value = amount();
       const input = {
         transactionId: seed.ids.newId(),
@@ -221,6 +222,11 @@ export function benchmarkSession(
 }
 
 /** The old way to look a record up, kept only to compare against the indexed reads. */
+/** Empties the daily totals, as the migration leaves them (ADR-037). */
+export function clearDayTotals(store: LocalStore, ownerId: Uuid): Promise<void> {
+  return store.transaction((tx) => tx.replaceWalletDayTotals(ownerId, []));
+}
+
 export async function fullTableScan(store: LocalStore, ownerId: Uuid): Promise<number> {
   const all = await store.transaction((tx) => readAll(tx, 'transactions', ownerId));
   return all.filter((t) => t.transferId !== null).length;

@@ -28,6 +28,24 @@ import {
   type TableRecords,
 } from '../store.ts';
 import { migrate, type SqlDriver, type SqlMigration, type SqlValue } from './driver.ts';
+import { addEntryToDayTotal, type WalletDayTotal } from '@expense-planner/domain';
+
+interface DayTotalRow {
+  wallet_id: string;
+  local_date: string;
+  balance_delta_minor: number;
+  entry_count: number;
+}
+
+const DAY_TOTAL_SELECT =
+  'SELECT wallet_id, local_date, balance_delta_minor, entry_count FROM wallet_day_totals';
+
+const dayTotalOf = (row: DayTotalRow): WalletDayTotal => ({
+  walletId: row.wallet_id,
+  localDate: row.local_date,
+  balanceDeltaMinor: row.balance_delta_minor,
+  entryCount: row.entry_count,
+});
 import { SQLITE_MIGRATIONS } from './schema.ts';
 
 /** Columns besides the shared ones, filled from the record. */
@@ -178,7 +196,43 @@ class SqliteTx implements StoreTx {
           JSON.stringify(parsed.data),
         ],
       );
+      await this.addToDayTotal(parsed.data);
     }
+  }
+
+  private async addToDayTotal(entry: LedgerEntry): Promise<void> {
+    const [row] = await this.db.all<DayTotalRow>(
+      `${DAY_TOTAL_SELECT} WHERE owner_id = ? AND wallet_id = ? AND local_date = ?`,
+      [entry.ownerId, entry.walletId, entry.occurredLocalDate],
+    );
+    await this.putDayTotal(entry.ownerId, addEntryToDayTotal(row ? dayTotalOf(row) : null, entry));
+  }
+
+  private async putDayTotal(ownerId: Uuid, total: WalletDayTotal): Promise<void> {
+    await this.db.run(
+      'INSERT OR REPLACE INTO wallet_day_totals (owner_id, wallet_id, local_date, balance_delta_minor, entry_count) VALUES (?, ?, ?, ?, ?)',
+      [ownerId, total.walletId, total.localDate, total.balanceDeltaMinor, total.entryCount],
+    );
+  }
+
+  async countEntries(ownerId: Uuid): Promise<number> {
+    const [row] = await this.db.all<{ n: number }>(
+      'SELECT COUNT(*) AS n FROM ledger_entries WHERE owner_id = ?',
+      [ownerId],
+    );
+    return row?.n ?? 0;
+  }
+
+  async listWalletDayTotals(ownerId: Uuid): Promise<WalletDayTotal[]> {
+    const rows = await this.db.all<DayTotalRow>(`${DAY_TOTAL_SELECT} WHERE owner_id = ?`, [
+      ownerId,
+    ]);
+    return rows.map(dayTotalOf);
+  }
+
+  async replaceWalletDayTotals(ownerId: Uuid, totals: readonly WalletDayTotal[]): Promise<void> {
+    await this.db.run('DELETE FROM wallet_day_totals WHERE owner_id = ?', [ownerId]);
+    for (const total of totals) await this.putDayTotal(ownerId, total);
   }
 
   async listEntries(o: EntryListOptions): Promise<Page<LedgerEntry>> {

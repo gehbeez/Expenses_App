@@ -23,9 +23,12 @@ import {
   localDateTimeOf,
   refundLines,
   refundsOutstanding,
+  type Period,
   type RefundLine,
 } from '@expense-planner/domain';
+import { utcBoundsOf } from './history.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
+import type { PagePort } from './ports.ts';
 import {
   NOTE_MAX_LENGTH,
   amountText,
@@ -133,8 +136,27 @@ export async function voidTransferWithFeeRefunds(
 }
 
 /** Refund lines for reports, reading each original directly as it may fall in another month. */
-export async function loadRefundLines({ session }: OpenProfile): Promise<RefundLine[]> {
-  const refunds = await session.refunds.list();
+/** Refunds that may fall in the local dates of `period`; the domain applies the exact dates. */
+async function refundsInPeriod(session: OpenProfile['session'], period: Period): Promise<Refund[]> {
+  const all: Refund[] = [];
+  let after: string | null = null;
+  do {
+    const page: PagePort<Refund> = await session.refunds.listByOccurred({
+      ...utcBoundsOf(period.from, period.to),
+      after,
+      limit: 500,
+    });
+    all.push(...page.items);
+    after = page.next;
+  } while (after !== null);
+  return all;
+}
+
+export async function loadRefundLines(
+  { session }: OpenProfile,
+  period?: Period,
+): Promise<RefundLine[]> {
+  const refunds = period ? await refundsInPeriod(session, period) : await session.refunds.list();
   if (refunds.length === 0) return [];
   const ids = [...new Set(refunds.flatMap((r) => r.originalTransactionId ?? []))];
   const found = await Promise.all(ids.map((id) => session.transactions.get(id)));

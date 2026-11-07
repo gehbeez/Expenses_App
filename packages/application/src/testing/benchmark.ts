@@ -43,6 +43,8 @@ export interface BenchmarkHost {
     categories: Category[];
     endAt: string;
   }): Promise<BenchmarkReport['seeded']>;
+  /** Empties the daily totals, as the migration leaves them (ADR-037). */
+  clearDayTotals?(profileId: Uuid): Promise<void>;
   /** The old full-table read, for comparison. */
   fullScan(profileId: Uuid): Promise<unknown>;
   saveRuns?: number;
@@ -189,6 +191,15 @@ export async function runBenchmark(host: BenchmarkHost): Promise<BenchmarkReport
       }),
     ),
   );
+  if (host.clearDayTotals) {
+    await host.clearDayTotals(open.profile.id);
+    await time(
+      'First load after update (fills totals)',
+      1,
+      null,
+      loads(() => session.wallets.dayTotals()),
+    );
+  }
   await time(
     'S06 wallets',
     loadRuns,

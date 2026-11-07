@@ -20,6 +20,7 @@
       import { runBenchmark } from '/dist/packages/application/src/testing/benchmark.js';
       import {
         benchmarkSession,
+        clearDayTotals,
         fullTableScan,
         seedBenchmarkLedger,
       } from '/dist/packages/data-access/src/testing/benchmarkSeed.js';
@@ -44,6 +45,7 @@
               wallets,
               categories,
             }),
+          clearDayTotals: (profileId) => clearDayTotals(store, profileId),
           fullScan: (profileId) => fullTableScan(store, profileId),
           log: (line) => console.log(line),
         });

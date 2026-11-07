@@ -1,5 +1,5 @@
 // S10 statistics and trends (EP-014).
-import type { CurrencyCode, LocalDate, Transaction, Uuid } from '@expense-planner/contracts';
+import type { CurrencyCode, LocalDate, Uuid } from '@expense-planner/contracts';
 import {
   expandCategoryIds,
   localDateOf,
@@ -10,7 +10,7 @@ import {
   type TrendUnit,
 } from '@expense-planner/domain';
 import { shiftMonth } from './budgets.ts';
-import type { FilterOption } from './history.ts';
+import { transactionsInPeriod, type FilterOption } from './history.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import { loadRefundLines } from './refunds.ts';
 import { categoryOptionOf, categoryOptionsInTreeOrder } from './transactions.ts';
@@ -47,17 +47,6 @@ export function rangePeriod(range: StatisticsRange, today: LocalDate): Period {
   return { from: `${today.slice(0, 4)}-01-01`, to: `${today.slice(0, 4)}-12-31` };
 }
 
-async function allTransactions({ session }: OpenProfile): Promise<Transaction[]> {
-  const all: Transaction[] = [];
-  let after: string | null = null;
-  do {
-    const page = await session.transactions.listByOccurred({ after, limit: 500 });
-    all.push(...page.items);
-    after = page.next;
-  } while (after !== null);
-  return all;
-}
-
 /** S10: one currency's statistics for the range and filters, and the filter choices. */
 export async function statisticsView(
   deps: AppDeps,
@@ -89,17 +78,19 @@ export async function statisticsView(
   if (currency === undefined) return { ...base, stats: null, categoryNames: {} };
 
   // The first day with data: the earliest ledger entry of any wallet that is not deleted.
+  const walletIds = new Set(wallets.map((w) => w.id));
   let firstDate: LocalDate | null = null;
-  for (const w of wallets) {
-    for (const e of await session.wallets.entries(w.id)) {
-      if (firstDate === null || e.occurredLocalDate < firstDate) firstDate = e.occurredLocalDate;
+  for (const t of await session.wallets.dayTotals()) {
+    if (walletIds.has(t.walletId) && (firstDate === null || t.localDate < firstDate)) {
+      firstDate = t.localDate;
     }
   }
   const today = localDateOf(deps.clock.now(), profile.timeZone);
+  const period = rangePeriod(query.range, today);
   const stats = statistics({
     currency,
-    period: rangePeriod(query.range, today),
-    transactions: await allTransactions(open),
+    period,
+    transactions: await transactionsInPeriod(open, period),
     categories: allCategories,
     walletIds: query.walletIds,
     categoryIds:
@@ -107,7 +98,7 @@ export async function statisticsView(
     firstDate,
     today,
     unit: query.unit,
-    refunds: await loadRefundLines(open),
+    refunds: await loadRefundLines(open, period),
   });
   const categoryNames: Record<Uuid, string> = {};
   for (const total of [...stats.income, ...stats.expense]) {

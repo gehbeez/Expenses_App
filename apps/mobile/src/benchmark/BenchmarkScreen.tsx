@@ -4,6 +4,7 @@ import { openSqliteStore } from '@expense-planner/data-access/sqlite';
 import { openExpoSqliteDriver } from '@expense-planner/data-access/sqlite/expo';
 import {
   benchmarkSession,
+  clearDayTotals,
   fullTableScan,
   seedBenchmarkLedger,
 } from '@expense-planner/data-access/testing';
@@ -45,6 +46,7 @@ export function BenchmarkScreen({ entries }: { entries: number }) {
             wallets,
             categories,
           }),
+        clearDayTotals: (profileId) => clearDayTotals(store, profileId),
         fullScan: (profileId) => fullTableScan(store, profileId),
         log: setStatus,
       });

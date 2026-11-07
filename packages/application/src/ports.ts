@@ -28,6 +28,7 @@ import type {
   Wallet,
   WalletType,
 } from '@expense-planner/contracts';
+import type { WalletDayTotal } from '@expense-planner/domain';
 
 // Ports the use cases need (ADR-014). data-access implements them; TypeScript matches them by
 // shape, so data-access never imports this package.
@@ -107,6 +108,8 @@ export interface WalletRepositoryPort {
   correctOpening(id: Uuid, openingMinor: number, idempotencyKey: Uuid): Promise<number>;
   /** History order: occurrence time, then append order. */
   entries(walletId: Uuid): Promise<LedgerEntry[]>;
+  /** Daily totals of all the wallets (ADR-037): balances without reading every entry. */
+  dayTotals(): Promise<WalletDayTotal[]>;
 }
 
 export interface TransferWithFeePort {
@@ -268,6 +271,8 @@ export interface BudgetRepositoryPort {
 export interface RefundRepositoryPort {
   get(id: Uuid): Promise<Refund | null>;
   list(): Promise<Refund[]>;
+  /** Newest first, voided included. */
+  listByOccurred(range?: OccurredRangePort): Promise<PagePort<Refund>>;
   listForOriginal(transactionId: Uuid): Promise<Refund[]>;
   listForWallet(walletId: Uuid): Promise<Refund[]>;
   record(input: RefundInput, idempotencyKey: Uuid): Promise<Refund>;

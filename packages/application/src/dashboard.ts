@@ -1,5 +1,5 @@
 // S02 home dashboard (EP-012) and the "Getting started" checklist (DECISIONS.md 2026-11-03).
-import type { CurrencyCode, LedgerEntry, Transaction, Uuid } from '@expense-planner/contracts';
+import type { CurrencyCode, Transaction, Uuid } from '@expense-planner/contracts';
 import {
   dashboardSummary,
   localDateOf,
@@ -9,7 +9,9 @@ import {
   type PeriodKind,
 } from '@expense-planner/domain';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
+import type { PagePort } from './ports.ts';
 import { loadRefundLines } from './refunds.ts';
+import { transactionsInPeriod } from './history.ts';
 import { categoryOptionOf } from './transactions.ts';
 
 const CHECKLIST_DISMISSED = 'checklistDismissed';
@@ -38,15 +40,18 @@ export interface DashboardView {
 export type DashboardPeriod =
   { kind: Exclude<PeriodKind, 'custom'> } | { kind: 'custom'; period: Period };
 
-async function allTransactions({ session }: OpenProfile): Promise<Transaction[]> {
-  const all: Transaction[] = [];
+/** Whether any transaction is posted and not voided; stops at the first one found. */
+async function hasPostedTransaction({ session }: OpenProfile): Promise<boolean> {
   let after: string | null = null;
   do {
-    const page = await session.transactions.listByOccurred({ after, limit: 500 });
-    all.push(...page.items);
+    const page: PagePort<Transaction> = await session.transactions.listByOccurred({
+      after,
+      limit: 50,
+    });
+    if (page.items.some((t) => t.status === 'posted' && t.deletedAt === null)) return true;
     after = page.next;
   } while (after !== null);
-  return all;
+  return false;
 }
 
 /**
@@ -67,12 +72,11 @@ export async function dashboard(
   const currencies = [...new Set(wallets.map((w) => w.currency))].sort((a, b) =>
     a === profile.baseCurrency ? -1 : b === profile.baseCurrency ? 1 : a < b ? -1 : 1,
   );
-  const transactions = await allTransactions(open);
   const steps: ChecklistStep[] = [
     { id: 'wallet', done: wallets.length > 0, optional: false },
     {
       id: 'expense',
-      done: transactions.some((t) => t.status === 'posted' && t.deletedAt === null),
+      done: await hasPostedTransaction(open),
       optional: false,
     },
     {
@@ -91,19 +95,15 @@ export async function dashboard(
   if (chosen === undefined) return { currencies, summary: null, categoryNames: {}, checklist };
   const today = localDateOf(deps.clock.now(), profile.timeZone);
   const range = period.kind === 'custom' ? period.period : periodOf(period.kind, today);
-  const entries: LedgerEntry[] = [];
-  for (const w of wallets.filter((x) => x.currency === chosen)) {
-    entries.push(...(await session.wallets.entries(w.id)));
-  }
   const categories = await session.categories.list({ includeArchived: true });
   const summary = dashboardSummary({
     currency: chosen,
     period: range,
     wallets,
-    entries,
-    transactions,
+    dayTotals: await session.wallets.dayTotals(),
+    transactions: await transactionsInPeriod(open, range),
     categories,
-    refunds: await loadRefundLines(open),
+    refunds: await loadRefundLines(open, range),
   });
   const byId = new Map(categories.map((c) => [c.id, c]));
   const categoryNames: Record<Uuid, string> = {};

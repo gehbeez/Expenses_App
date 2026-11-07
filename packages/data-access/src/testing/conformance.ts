@@ -419,6 +419,33 @@ const CASES: [string, Case][] = [
     },
   ],
   [
+    'wallets: classification fields (ADR-026) are optional, saved and read back',
+    async (open, db) => {
+      const store = await open(db);
+      const { wallets, ledger } = repos(store, 0x1800);
+      const other = await wallets.create({ ...newWallet('Savings', 5000), type: 'other' });
+      assert(!('includeInAvailableCash' in other) && !('isRestricted' in other), 'no field added');
+      const before = (await ledger.load()).state.entries.length;
+      const marked = await wallets.update(
+        other.id,
+        { includeInAvailableCash: true, isRestricted: true },
+        0,
+      );
+      assert(WalletSchema.safeParse(marked).success, 'classified wallet is invalid');
+      const reread = await wallets.get(other.id);
+      assert(
+        reread?.includeInAvailableCash === true && reread.isRestricted === true,
+        'fields not saved',
+      );
+      const cleared = await wallets.update(other.id, { isRestricted: false }, marked.version);
+      assert(cleared.isRestricted === false && cleared.includeInAvailableCash === true, 'cleared');
+      const after = (await ledger.load()).state;
+      assert(after.entries.length === before, 'a classification change posted entries');
+      assert(walletBalance(after.entries, other.id) === 5000, 'balance changed');
+      await store.close();
+    },
+  ],
+  [
     'wallets: archive blocks postings, unarchive restores them, reorder sticks',
     async (open, db) => {
       const store = await open(db);

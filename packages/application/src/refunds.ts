@@ -137,7 +137,11 @@ export async function voidTransferWithFeeRefunds(
 
 /** Refund lines for reports, reading each original directly as it may fall in another month. */
 /** Refunds that may fall in the local dates of `period`; the domain applies the exact dates. */
-async function refundsInPeriod(session: OpenProfile['session'], period: Period): Promise<Refund[]> {
+/** Refunds that may fall in the local dates of `period`; the domain applies the exact dates. */
+export async function refundsInPeriod(
+  session: OpenProfile['session'],
+  period: Period,
+): Promise<Refund[]> {
   const all: Refund[] = [];
   let after: string | null = null;
   do {
@@ -157,6 +161,14 @@ export async function loadRefundLines(
   period?: Period,
 ): Promise<RefundLine[]> {
   const refunds = period ? await refundsInPeriod(session, period) : await session.refunds.list();
+  return refundLinesOf({ session }, refunds);
+}
+
+/** The report lines of these refunds, with each linked refund's original read once. */
+export async function refundLinesOf(
+  { session }: Pick<OpenProfile, 'session'>,
+  refunds: readonly Refund[],
+): Promise<RefundLine[]> {
   if (refunds.length === 0) return [];
   const ids = [...new Set(refunds.flatMap((r) => r.originalTransactionId ?? []))];
   const found = await Promise.all(ids.map((id) => session.transactions.get(id)));

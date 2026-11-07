@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  drillDownFilter,
   expenseHistoryTypes,
   BudgetError,
   archiveBudget,
@@ -10,7 +11,6 @@ import {
   unarchiveBudget,
   type BudgetCard,
 } from '@expense-planner/application';
-import { EMPTY_HISTORY_FILTER } from '@expense-planner/contracts';
 import { formatAmount, formatMonth, toIsolatedText } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -20,6 +20,7 @@ import { AmountText } from '../components/AmountText.tsx';
 import { historyHref } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
+import { IncompleteNotice } from '../components/IncompleteNotice.tsx';
 
 export const budgetEditorHref = (id?: string) => (id ? `/budget/edit/?id=${id}` : '/budget/edit/');
 
@@ -60,6 +61,7 @@ export function BudgetScreen() {
           {t('bud.add')}
         </Link>
       </div>
+      <IncompleteNotice count={view.data?.unreadable} />
       <div className="month-nav">
         <button
           type="button"
@@ -168,13 +170,12 @@ function BudgetItem({
     >
       <Link
         className="history-label"
-        href={historyHref({
-          ...EMPTY_HISTORY_FILTER,
-          from: period.from,
-          to: period.to,
-          types: expenseHistoryTypes(card.refundsMinor),
-          categoryIds: budget.categoryIds,
-        })}
+        href={historyHref(
+          drillDownFilter(period, budget.currency, {
+            types: expenseHistoryTypes(card.refundsMinor),
+            categoryIds: budget.categoryIds,
+          }),
+        )}
       >
         {budget.name}
       </Link>

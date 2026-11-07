@@ -220,6 +220,7 @@ describe('S03 history (EP-011)', () => {
     mocked.transactionHistory.mockResolvedValue(page([]));
     mocked.historyFilterOptions.mockResolvedValue({
       wallets: [{ id: '00000000-0000-4000-8000-000000000001', name: 'Cash' }],
+      currencies: ['SAR'],
       categories: { expense: [], income: [] },
     });
     await renderScreen();

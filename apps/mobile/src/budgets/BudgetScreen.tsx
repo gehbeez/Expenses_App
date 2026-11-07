@@ -1,4 +1,5 @@
 import {
+  drillDownFilter,
   expenseHistoryTypes,
   BudgetError,
   archiveBudget,
@@ -9,7 +10,6 @@ import {
   unarchiveBudget,
   type BudgetCard,
 } from '@expense-planner/application';
-import { EMPTY_HISTORY_FILTER } from '@expense-planner/contracts';
 import {
   RADIUS,
   SPACE,
@@ -31,6 +31,7 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { AlertText } from '../components/AlertText.tsx';
+import { IncompleteNotice } from '../components/IncompleteNotice.tsx';
 
 /** S08 budget overview (EP-013, ADR-006) on the Budget tab. */
 export function BudgetScreen() {
@@ -57,6 +58,7 @@ export function BudgetScreen() {
   const muted = { color: colors.textMuted };
   return (
     <Screen title={t('screen.S08')} testID="screen-S08">
+      <IncompleteNotice count={view.data?.unreadable} />
       <View style={styles.actions}>
         <Button
           label={t('bud.add')}
@@ -180,13 +182,12 @@ function BudgetItem({
         onPress={() =>
           router.push({
             pathname: '/more/transactions',
-            params: historyFilterToParams({
-              ...EMPTY_HISTORY_FILTER,
-              from: period.from,
-              to: period.to,
-              types: expenseHistoryTypes(card.refundsMinor),
-              categoryIds: budget.categoryIds,
-            }),
+            params: historyFilterToParams(
+              drillDownFilter(period, budget.currency, {
+                types: expenseHistoryTypes(card.refundsMinor),
+                categoryIds: budget.categoryIds,
+              }),
+            ),
           })
         }
         style={styles.inline}

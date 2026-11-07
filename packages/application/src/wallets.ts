@@ -274,19 +274,63 @@ export async function createWallet(
   return wallet;
 }
 
-/** Renames a wallet or changes its type; the currency never changes (S07). */
+/** Wallet classification (ADR-026) as the S07 edit form shows it; absent fields are false. */
+export interface WalletClassification {
+  includeInAvailableCash: boolean;
+  isRestricted: boolean;
+}
+
+/**
+ * The classification a form offers for a wallet type: credit wallets have none, and only
+ * `other` wallets choose whether they count as available cash (ADR-026, EP-051 D1).
+ */
+export function walletClassificationOptions(type: string): {
+  includeInAvailableCash: boolean;
+  isRestricted: boolean;
+} {
+  return { includeInAvailableCash: type === 'other', isRestricted: type !== 'credit' };
+}
+
+export function walletClassificationOf(wallet: Wallet): WalletClassification {
+  return {
+    includeInAvailableCash: wallet.includeInAvailableCash === true,
+    isRestricted: wallet.isRestricted === true,
+  };
+}
+
+/**
+ * Renames a wallet, changes its type or its classification; the currency never changes
+ * (S07). A classification change posts nothing and changes no balance. A field the form does
+ * not offer for the new type is stored as false only if the wallet already had it, so a
+ * save of an untouched wallet adds no fields.
+ */
 export async function updateWallet(
   deps: AppDeps,
   { session }: OpenProfile,
   wallet: Wallet,
-  changes: { name: string; type: string },
+  changes: { name: string; type: string } & Partial<WalletClassification>,
 ): Promise<Wallet> {
   const name = changes.name.trim();
   if (name === '' || name.length > 80) throw new WalletError('name', 'invalid name');
   const type = WalletTypeSchema.safeParse(changes.type);
   if (!type.success) throw new WalletError('type', 'invalid type');
+  const offered = walletClassificationOptions(type.data);
+  const current = walletClassificationOf(wallet);
+  const field = (key: keyof WalletClassification) => {
+    const next = offered[key] ? (changes[key] ?? current[key]) : false;
+    return next === current[key] ? {} : { [key]: next };
+  };
   const updated = await guarded(() =>
-    session.wallets.update(wallet.id, { name, type: type.data }, wallet.version),
+    session.wallets.update(
+      wallet.id,
+      {
+        name,
+        type: type.data,
+        ...field('includeInAvailableCash'),
+        ...field('isRestricted'),
+      },
+      wallet.version,
+    ),
   );
   deps.events.emit(['wallets']);
   return updated;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatAmount, toIsolatedText } from '../src/index.ts';
+import { formatAmount, formatBasisPoints, toIsolatedText } from '../src/index.ts';
 
 const LRI = '⁦';
 const RLI = '⁧';
@@ -80,5 +80,15 @@ describe('toIsolatedText', () => {
     expect(ar).toBe(`${RLI}${LRI}-1,234.50${PDI}${NBSP}${FSI}ر.س.${PDI}${PDI}`);
     const en = toIsolatedText(formatAmount({ currency: 'SAR', amountMinor: 100 }, 'en'));
     expect(en).toBe(`${LRI}${FSI}SAR${PDI}${NBSP}${LRI}1.00${PDI}${PDI}`);
+  });
+});
+
+describe('formatBasisPoints (EP-051)', () => {
+  it('formats basis points as a percentage with two decimals', () => {
+    expect(formatBasisPoints(8667)).toBe('86.67%');
+    expect(formatBasisPoints(5)).toBe('0.05%');
+    expect(formatBasisPoints(-2000)).toBe('-20.00%');
+    expect(formatBasisPoints(0)).toBe('0.00%');
+    expect(formatBasisPoints(14000)).toBe('140.00%');
   });
 });

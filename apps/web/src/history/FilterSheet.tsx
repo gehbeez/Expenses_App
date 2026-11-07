@@ -3,6 +3,7 @@
 import { historyFilterOptions, type FilterOption } from '@expense-planner/application';
 import {
   HistoryFilterSchema,
+  type CurrencyCode,
   type HistoryFilter,
   type HistoryFilterType,
   type PriorityFilter,
@@ -188,6 +189,16 @@ export function FilterSheet({
           checks(t('filter.wallets'), options.data.wallets, draft.walletIds, (id) =>
             setDraft({ ...draft, walletIds: toggle(draft.walletIds, id) }),
           )}
+        {/* EP-052, D5: only when there is a choice. */}
+        {options.data &&
+          (options.data.currencies.length > 1 || draft.currencies.length > 0) &&
+          checks(
+            t('filter.currencies'),
+            options.data.currencies.map((c) => ({ id: c, name: c })),
+            draft.currencies,
+            (id) =>
+              setDraft({ ...draft, currencies: toggle(draft.currencies, id as CurrencyCode) }),
+          )}
         {options.data &&
           checks(
             t('filter.categories'),
@@ -222,7 +233,14 @@ export function FilterSheet({
             type="button"
             className="button-secondary"
             onClick={() => {
-              setDraft({ ...draft, types: [], walletIds: [], categoryIds: [], priorities: [] });
+              setDraft({
+                ...draft,
+                types: [],
+                walletIds: [],
+                categoryIds: [],
+                priorities: [],
+                currencies: [],
+              });
               setFrom('');
               setTo('');
               setMin('');

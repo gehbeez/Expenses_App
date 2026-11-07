@@ -19,6 +19,13 @@ export const WalletSchema = z.strictObject({
   /** Position in the wallet list (FR-001 reorder). */
   sortOrder: z.int().nonnegative(),
   archivedAt: UtcTimestampSchema.nullable(),
+  /**
+   * ADR-026, EP-051: an `other` wallet counts as available cash. Optional and additive under
+   * ADR-018 (absent means false); credit wallets ignore it. Never changes a balance.
+   */
+  includeInAvailableCash: z.boolean().optional(),
+  /** ADR-026, EP-051: funds exist but are not available. Absent means false. */
+  isRestricted: z.boolean().optional(),
 });
 
 export type WalletType = z.infer<typeof WalletTypeSchema>;

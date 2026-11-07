@@ -107,9 +107,11 @@ Navigation is text with one "+" glyph. Categories use 16 emoji with spoken names
 | `TransactionRow` | **Partial.** Written per screen | Type, amount, category, wallet, date, voided and refunded states |
 | `CategoryPicker` | **Partial.** Main then sub in S04 | Shared, two-level, with archived handling (ADR-017) |
 | Recurrence controls | **Proposed,** EP-018 | Schedule, end, mode, status |
-| `KpiCard` | **Partial.** S02 tiles | Typed view data (ADR-024), EP-050 |
+| `KpiCard` | **Partial.** S02 tiles; Batch 3 (PR #43) adds `Fact`, a labelled figure in the Balances and Savings widgets | Typed view data (ADR-024), EP-050 |
+| Dashboard widgets | **Partial,** Batch 3 (PR #43): a registry in `packages/application/src/widgets.ts` (tiles, priorities, categories, trend, balances, savings, budgetsMonth); each platform renders an id with its own component (`apps/web/src/dashboard/widgets.tsx`, `apps/mobile/src/components/HomeScreen.tsx`); a widget with no data is not shown | Shared widget contracts for every dashboard, EP-053 onward |
+| Incomplete-report notice | **Exists** on both, Batch 3 (PR #43): S02, S08, S10, not dismissible | Keep (ADR-022, INV-D17) |
 | Charts | **Partial.** Bars on both, written per screen | Bars with text values, EP-050. No chart library without approval |
-| Filters | **Partial.** S19 sheet | `FilterSpec`, EP-052 |
+| Filters | **Partial.** S19 sheet; Batch 3 (PR #43) adds the currency facet | `FilterSpec`, EP-052 |
 | `BudgetMeter` | **Partial.** S08 | Text and meter, stops at 0% for display (ADR-025) |
 | Refund, attachment, debt and asset rows | **Proposed** | With their modules |
 

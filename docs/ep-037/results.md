@@ -1,6 +1,52 @@
 # EP-037 performance baseline
 
-PR C results come first, then PR B and the PR A baseline. **Android figures are emulator-only and do not prove the blueprint targets**, which refer to mid-range phones. The owner's real phone test comes before release (DECISIONS.md).
+The Batch 3 rerun comes first, then PR C, PR B and the PR A baseline. **Android figures are emulator-only and do not prove the blueprint targets**, which refer to mid-range phones. The owner's real phone test comes before release (DECISIONS.md).
+
+## Batch 3 rerun (EP-049 and EP-052), measured 2026-11-08
+
+- **Every target is still met on every platform at both sizes.** Balances matched the full ledger in all 8 runs. Same seed, limits and commands as PR C.
+- **S02 now includes its widgets:** wallet holdings, savings and the current month's budgets, read once with the period. At 50,000 entries it went from 131 to 157 ms on Android and from 89 to 176 ms in Chromium.
+- **S08 is faster** (Android 662 to 21 ms at 50,000 entries): it read every refund before, and now reads the month's records through the shared loader (EP-049).
+- **S03 now applies the currency facet (EP-052).** Its numbers are close to PR C's, except Firefox at 50,000 entries (first page 601 to 1,720 ms, drill-down 504 to 1,748 ms), which has no target; a rerun is needed to tell noise from a cause.
+- **Seeding** took Android 81 s and 384 s; Chromium 29 s and 125 s; Firefox 29 s and 178 s; WebKit 39 s and 148 s.
+
+### 10,000 entries, p95 in ms
+
+| Operation | Target | Android | Chromium | Firefox | WebKit |
+|---|---|---:|---:|---:|---:|
+| Save expense | 500 ms | 54 | 49 | 51 | 75 |
+| Save edit (repost) | 500 ms | 63 | 59 | 37 | 61 |
+| Save refund | 500 ms | 58 | 39 | 32 | 59 |
+| S02 dashboard | 2,000 ms | 70 | 150 | 143 | 217 |
+| S08 budgets | 2,000 ms | 15 | 10 | 29 | 32 |
+| S10 statistics | 2,000 ms | 35 | 51 | 27 | 85 |
+| S10 this year | 2,000 ms | 172 | 171 | 173 | 379 |
+| First load after update (fills totals) | none | 882 | 398 | 641 | 992 |
+| S06 wallets | none | 33 | 53 | 22 | 53 |
+| S07 wallet | none | 278 | 416 | 509 | 1,126 |
+| S03 first page | none | 135 | 103 | 117 | 261 |
+| S03 text filter | none | 913 | 843 | 1,443 | 1,863 |
+| S03 category drill-down | none | 134 | 151 | 139 | 194 |
+| Lookup: category in use | none | 197 | 323 | 493 | 741 |
+
+### 50,000 entries, p95 in ms
+
+| Operation | Target | Android | Chromium | Firefox | WebKit |
+|---|---|---:|---:|---:|---:|
+| Save expense | 500 ms | 84 | 118 | 64 | 143 |
+| Save edit (repost) | 500 ms | 92 | 84 | 181 | 129 |
+| Save refund | 500 ms | 84 | 100 | 48 | 136 |
+| S02 dashboard | 2,000 ms | 157 | 176 | 191 | 338 |
+| S08 budgets | 2,000 ms | 21 | 97 | 57 | 42 |
+| S10 statistics | 2,000 ms | 73 | 91 | 209 | 243 |
+| S10 this year | 2,000 ms | 905 | 596 | 1,545 | 1,382 |
+| First load after update (fills totals) | none | 2,266 | 2,332 | 3,947 | 4,779 |
+| S06 wallets | none | 54 | 74 | 63 | 194 |
+| S07 wallet | none | 1,330 | 1,902 | 3,396 | 4,021 |
+| S03 first page | none | 574 | 384 | 1,720 | 485 |
+| S03 text filter | none | 4,574 | 3,708 | 5,657 | 5,885 |
+| S03 category drill-down | none | 575 | 492 | 1,748 | 647 |
+| Lookup: category in use | none | 881 | 1,724 | 1,908 | 3,757 |
 
 ## PR C: scoped saves, measured 2026-11-07
 

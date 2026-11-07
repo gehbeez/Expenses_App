@@ -198,6 +198,7 @@ const CLEARED = {
   walletIds: [],
   categoryIds: [],
   priorities: [],
+  currencies: [],
 } satisfies HistoryFilter;
 
 function Day({ day }: { day: HistoryDayView }) {

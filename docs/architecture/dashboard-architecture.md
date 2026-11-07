@@ -1,6 +1,6 @@
 # Dashboard architecture: assessment and proposal
 
-Date: 2026-11-05. Status: **accepted by the product owner. Nothing here is implemented**, except where a section says "exists today". The decisions are in [ADR-024](../adr/ADR-024.md).
+Date: 2026-11-05. Status: **accepted by the product owner.** Batch 3 (EP-049 to EP-052, PR #43, merged 2026-11-08) builds the shared analytics core and one report loader (`packages/domain/src/analytics.ts`, `packages/application/src/analytics.ts`), the widget registry (`packages/application/src/widgets.ts`) with S02 on it, the Balances, Savings and Budgets this month indicators, the incomplete-report notice and the currency facet. EP-053 and everything after it are not implemented. The decisions are in [ADR-024](../adr/ADR-024.md).
 
 **Summary:** the financial rules are already centralized and tested, so no rewrite is needed. What is missing is a shared way to load data, describe widgets and apply filters. Build these underneath the current screens first, without visible change, then add indicators. Specialized dashboards ship with their modules.
 
@@ -142,7 +142,7 @@ interface WidgetDefinition<Data> {
 | Bank account | `walletIds` with a wallet-type choice; no separate facet | Exists; EP-041 adds cards |
 | Transaction type | `types` | Exists |
 | Main category, subcategory | `categoryIds` through `expandCategoryIds` (ADR-017) | Exists |
-| Currency | `currencies` | EP-052 |
+| Currency | `currencies` | Exists (EP-052, PR #43) |
 | Family member | `personIds` through record links | EP-040 |
 | Asset | `assetIds` through record links | EP-042 |
 | Event or trip | `eventIds` through record links | EP-039 |

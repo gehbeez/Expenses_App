@@ -101,6 +101,7 @@ const NO_FILTER: HistoryFilter = {
   walletIds: [],
   categoryIds: [],
   priorities: [],
+  currencies: [],
 };
 const filter = (f: Partial<HistoryFilter>): HistoryFilter => ({ ...NO_FILTER, ...f });
 const match = (item: HistoryRecord, f: Partial<HistoryFilter>) =>
@@ -233,5 +234,20 @@ describe('ordering and day groups', () => {
     expect(days[0]?.totals).toEqual([
       { currency: 'SAR', incomeMinor: 0, expenseMinor: 400, refundsMinor: 0 },
     ]);
+  });
+});
+
+describe('currency facet (EP-052)', () => {
+  it('matches a record by its currency, and a transfer by either side', () => {
+    const sar = tx(0x901);
+    const usd = tx(0x902, { currency: 'USD' });
+    const cross = transfer(0x903, { sourceCurrency: 'SAR', destinationCurrency: 'USD' });
+    expect(match(sar, { currencies: ['SAR'] })).toBe(true);
+    expect(match(usd, { currencies: ['SAR'] })).toBe(false);
+    expect(match(usd, { currencies: ['SAR', 'USD'] })).toBe(true);
+    expect(match(cross, { currencies: ['USD'] })).toBe(true);
+    expect(match(cross, { currencies: ['EUR'] })).toBe(false);
+    // An empty facet does not filter.
+    expect(match(usd, { currencies: [] })).toBe(true);
   });
 });

@@ -1,16 +1,13 @@
 'use client';
 
 import {
+  drillDownFilter,
   expenseHistoryTypes,
   statisticsView,
   type StatisticsQuery,
   type StatisticsRange,
 } from '@expense-planner/application';
-import {
-  EMPTY_HISTORY_FILTER,
-  type CurrencyCode,
-  type HistoryFilter,
-} from '@expense-planner/contracts';
+import { type CurrencyCode, type HistoryFilter } from '@expense-planner/contracts';
 import type { MainCategoryTotal, TrendUnit } from '@expense-planner/domain';
 import { formatAmount, formatLocalDate, toIsolatedText } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -22,6 +19,7 @@ import { historyHref } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { RefundLines } from '../refunds/RefundLines.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
+import { IncompleteNotice } from '../components/IncompleteNotice.tsx';
 
 const RANGES = ['thisMonth', 'last3Months', 'thisYear', 'custom'] as const;
 const UNITS: readonly TrendUnit[] = ['day', 'week', 'month'];
@@ -52,14 +50,16 @@ export function StatisticsScreen() {
   });
   const set = (changes: Partial<StatisticsQuery>) => setQuery((q) => ({ ...q, ...changes }));
   const s = view.data?.stats ?? null;
-  const text = (amountMinor: number) =>
-    s ? toIsolatedText(formatAmount({ currency: s.currency, amountMinor }, language)) : '';
+  const text = (amountMinor: number | null) =>
+    !s
+      ? ''
+      : amountMinor === null
+        ? t('stats.tooLarge')
+        : toIsolatedText(formatAmount({ currency: s.currency, amountMinor }, language));
   const link = (f: Partial<HistoryFilter>) =>
     s
       ? historyHref({
-          ...EMPTY_HISTORY_FILTER,
-          from: s.period.from,
-          to: s.period.to,
+          ...drillDownFilter(s.period, s.currency),
           walletIds: query.walletIds,
           categoryIds: query.categoryIds,
           ...f,
@@ -144,6 +144,7 @@ export function StatisticsScreen() {
       <h1 id="screen-title" className="screen-title">
         {t('screen.S10')}
       </h1>
+      <IncompleteNotice count={view.data?.unreadable} />
       <div className="field-row">
         <div className="field">
           <label className="label" htmlFor="stats-range">

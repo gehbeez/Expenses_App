@@ -125,6 +125,21 @@ describe('statistics (S10, EP-014)', () => {
     });
   });
 
+  it('D7: an average beyond the safe integer range is null, and totals are unchanged', () => {
+    // One covered day of the largest amount: the monthly average would be about 30 times it.
+    const s = statistics(
+      base({
+        period: { from: '2026-11-01', to: '2026-11-01' },
+        transactions: [tx('2026-11-01', 'income', SALARY, 9_007_199_254_740_991)],
+        firstDate: '2026-11-01',
+        today: '2026-11-01',
+      }),
+    );
+    expect(s.incomeMinor).toBe(9_007_199_254_740_991);
+    expect(s.daily).toEqual({ incomeMinor: 9_007_199_254_740_991, expenseMinor: 0 });
+    expect(s.monthly).toEqual({ incomeMinor: null, expenseMinor: 0 });
+  });
+
   it('counts partial months by their share of days across month ends and leap years', () => {
     // 15 Jan to 29 Feb 2028: 17/31 + 29/29 months.
     const s = statistics(

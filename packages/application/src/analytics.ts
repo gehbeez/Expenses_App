@@ -1,0 +1,96 @@
+// EP-049: one data loader for every report and dashboard (ADR-024, dashboard-architecture.md
+// §4). Each request reads each need once; S02, S08 and S10 use it and show the same figures.
+import {
+  KNOWN_SCHEMA_VERSIONS,
+  TransactionKindSchema,
+  type Budget,
+  type Category,
+  type Refund,
+  type Transaction,
+  type Wallet,
+} from '@expense-planner/contracts';
+import {
+  unreadableRecordCount,
+  type Period,
+  type RefundLine,
+  type WalletDayTotal,
+} from '@expense-planner/domain';
+import { transactionsInPeriod } from './history.ts';
+import type { OpenProfile } from './onboarding.ts';
+import { refundLinesOf, refundsInPeriod } from './refunds.ts';
+
+/** What a report or widget reads (dashboard-architecture.md §5). */
+export type DataNeed =
+  'wallets' | 'dayTotals' | 'transactions' | 'refunds' | 'budgets' | 'categories';
+
+export interface AnalyticsData {
+  /** Null when no dated need was asked for. */
+  period: Period | null;
+  /** Wallets that are not deleted, archived ones included. */
+  wallets: Wallet[];
+  dayTotals: WalletDayTotal[];
+  /** Transactions that may fall in the period and that this app can fully read. */
+  transactions: Transaction[];
+  refunds: RefundLine[];
+  budgets: Budget[];
+  categories: Category[];
+  /**
+   * Records in the period that reports leave out because a newer app wrote them (ADR-018,
+   * ADR-022). Above zero, a report says it may be incomplete (INV-D17).
+   */
+  unreadable: number;
+}
+
+const KNOWN_KINDS: ReadonlySet<string> = new Set(TransactionKindSchema.options);
+
+function readable(t: Transaction): boolean {
+  return t.schemaVersion <= KNOWN_SCHEMA_VERSIONS.transactions && KNOWN_KINDS.has(t.kind);
+}
+
+/**
+ * Reads what `needs` names for one period, once. Needs not asked for come back empty, so a
+ * caller can never read data it did not declare. A record a newer app wrote is left out of
+ * the figures and counted in `unreadable`; history (S03) still lists it.
+ */
+export async function loadAnalyticsData(
+  open: OpenProfile,
+  needs: Iterable<DataNeed>,
+  period: Period | null = null,
+): Promise<AnalyticsData> {
+  const { session } = open;
+  const wanted = new Set(needs);
+  if (period === null && (wanted.has('transactions') || wanted.has('refunds'))) {
+    throw new Error('transactions and refunds are read for a period');
+  }
+  const [wallets, dayTotals, allTransactions, allRefunds, budgets, categories] = await Promise.all([
+    wanted.has('wallets')
+      ? session.wallets
+          .list({ includeArchived: true })
+          .then((list) => list.filter((w) => w.deletedAt === null))
+      : [],
+    wanted.has('dayTotals') ? session.wallets.dayTotals() : [],
+    wanted.has('transactions') && period ? transactionsInPeriod(open, period) : [],
+    wanted.has('refunds') && period ? refundsInPeriod(session, period) : ([] as Refund[]),
+    wanted.has('budgets') ? session.budgets.list({ includeArchived: true }) : [],
+    wanted.has('categories') ? session.categories.list({ includeArchived: true }) : [],
+  ]);
+  const refunds = allRefunds.filter((r) => r.schemaVersion <= KNOWN_SCHEMA_VERSIONS.refunds);
+  const unreadable = !period
+    ? 0
+    : unreadableRecordCount(
+        allTransactions,
+        KNOWN_SCHEMA_VERSIONS.transactions,
+        period,
+        KNOWN_KINDS,
+      ) + unreadableRecordCount(allRefunds, KNOWN_SCHEMA_VERSIONS.refunds, period);
+  return {
+    period,
+    wallets: [...wallets],
+    dayTotals: [...dayTotals],
+    transactions: allTransactions.filter(readable),
+    refunds: await refundLinesOf(open, refunds),
+    budgets: [...budgets],
+    categories: [...categories],
+    unreadable,
+  };
+}

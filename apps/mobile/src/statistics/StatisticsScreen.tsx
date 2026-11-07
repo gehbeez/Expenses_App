@@ -1,15 +1,12 @@
 import {
+  drillDownFilter,
   expenseHistoryTypes,
   historyFilterToParams,
   statisticsView,
   type StatisticsQuery,
   type StatisticsRange,
 } from '@expense-planner/application';
-import {
-  EMPTY_HISTORY_FILTER,
-  type CurrencyCode,
-  type HistoryFilter,
-} from '@expense-planner/contracts';
+import { type CurrencyCode, type HistoryFilter } from '@expense-planner/contracts';
 import type { MainCategoryTotal, TrendUnit } from '@expense-planner/domain';
 import {
   RADIUS,
@@ -36,6 +33,7 @@ import { RefundLines } from '../refunds/RefundLines.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { AlertText } from '../components/AlertText.tsx';
+import { IncompleteNotice } from '../components/IncompleteNotice.tsx';
 
 const RANGES = ['thisMonth', 'last3Months', 'thisYear', 'custom'] as const;
 const UNITS: readonly TrendUnit[] = ['day', 'week', 'month'];
@@ -63,16 +61,18 @@ export function StatisticsScreen() {
   });
   const set = (changes: Partial<StatisticsQuery>) => setQuery((q) => ({ ...q, ...changes }));
   const s = view.data?.stats ?? null;
-  const text = (amountMinor: number) =>
-    s ? toIsolatedText(formatAmount({ currency: s.currency, amountMinor }, language)) : '';
+  const text = (amountMinor: number | null) =>
+    !s
+      ? ''
+      : amountMinor === null
+        ? t('stats.tooLarge')
+        : toIsolatedText(formatAmount({ currency: s.currency, amountMinor }, language));
   const open = (f: Partial<HistoryFilter>) => {
     if (!s) return;
     router.push({
       pathname: '/more/transactions',
       params: historyFilterToParams({
-        ...EMPTY_HISTORY_FILTER,
-        from: s.period.from,
-        to: s.period.to,
+        ...drillDownFilter(s.period, s.currency),
         walletIds: query.walletIds,
         categoryIds: query.categoryIds,
         ...f,
@@ -141,6 +141,7 @@ export function StatisticsScreen() {
 
   return (
     <Screen title={t('screen.S10')} testID="screen-S10">
+      <IncompleteNotice count={view.data?.unreadable} />
       <ChoiceList
         label={t('home.period')}
         choices={RANGES.map((r) => ({ value: r, label: t(`stats.range.${r}`) }))}

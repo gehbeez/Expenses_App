@@ -1,4 +1,5 @@
 import {
+  dashboardRefreshesOn,
   changeLanguage,
   createFirstWallet,
   createLocalProfile,
@@ -91,7 +92,9 @@ export function AppProvider({
           void queryClient.invalidateQueries({ queryKey: [entity] });
           // Balances are derived from the ledger, so wallet views refresh with it.
           if (entity === 'ledger') void queryClient.invalidateQueries({ queryKey: ['wallets'] });
-          // The dashboard summarises everything, so any change refreshes it (EP-012).
+        }
+        // The dashboard refreshes only when what its widgets read changed (EP-050).
+        if (dashboardRefreshesOn('main', entities)) {
           void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
         }
       }),

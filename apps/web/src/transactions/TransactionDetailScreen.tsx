@@ -14,6 +14,7 @@ import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { ruleEditorHref } from '../recurring/parts.ts';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { RefundDetailScreen } from '../refunds/RefundScreens.tsx';
 import {
@@ -269,6 +270,11 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         >
           {t('tx.duplicate')}
         </Link>
+        {!(detail.type === 'transaction' && detail.feeOfTransferId) && (
+          <Link className="button-secondary link-button" href={ruleEditorHref({ entry })}>
+            {t('rec.make')}
+          </Link>
+        )}
         {refunds && !detail.voided && refunds.refundableMinor > 0 && (
           <Link className="button-secondary link-button" href={refundHref(record.id)}>
             {t('refund.add')}

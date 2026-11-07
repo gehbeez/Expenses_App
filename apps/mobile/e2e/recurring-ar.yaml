@@ -1,0 +1,68 @@
+# EP-018 PR B in Arabic: S20 right to left, a monthly rule and its schedule in Arabic.
+appId: dev.expenseplanner.app
+---
+- setAirplaneMode: enabled
+- clearState
+- launchApp
+- tapOn:
+    id: 'onboarding-language-ar'
+- tapOn: 'Restart'
+- scrollUntilVisible:
+    element:
+      text: 'متابعة'
+- tapOn: 'متابعة'
+- scrollUntilVisible:
+    element:
+      text: 'متابعة'
+- tapOn: 'متابعة'
+- scrollUntilVisible:
+    element:
+      text: 'المتابعة دون اتصال'
+- tapOn: 'المتابعة دون اتصال'
+- tapOn:
+    id: 'wallet-opening'
+- inputText: '1000'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'إنشاء المحفظة'
+- tapOn: 'إنشاء المحفظة'
+- tapOn: 'المزيد'
+- tapOn: 'المعاملات المتكررة'
+- scrollUntilVisible:
+    element:
+      text: 'لا توجد قواعد متكررة بعد.*'
+- scrollUntilVisible:
+    element:
+      id: 'rec-add'
+    direction: UP
+- tapOn:
+    id: 'rec-add'
+- assertVisible: 'قاعدة متكررة جديدة'
+- tapOn:
+    id: 'rec-title'
+- inputText: 'Rent'
+- pressKey: Enter
+- tapOn:
+    id: 'rec-amount'
+- inputText: '3000'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'البقالة'
+- tapOn: 'البقالة'
+- takeScreenshot: docs/ep-018/android-ar-editor
+- scrollUntilVisible:
+    element:
+      id: 'rec-save'
+- tapOn:
+    id: 'rec-save'
+- assertVisible: 'كل شهر في اليوم .*، الساعة 09:00'
+- takeScreenshot: docs/ep-018/android-ar-rule-detail
+# The rule detail replaced the editor above the tabs; Back returns to S20.
+- back
+- scrollUntilVisible:
+    element:
+      id: 'rule-Rent'
+- takeScreenshot: docs/ep-018/android-ar-list
+- setAirplaneMode: disabled

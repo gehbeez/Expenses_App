@@ -314,7 +314,8 @@ a {
 
 /* Selected options are marked by shape and weight as well as colour (EP-069, D2). */
 .segment[aria-pressed='true'],
-.segment[aria-checked='true'] {
+.segment[aria-checked='true'],
+.segment[aria-selected='true'] {
   background: var(--color-primary);
   border-color: var(--color-primary);
   color: var(--color-on-primary);
@@ -322,7 +323,8 @@ a {
 }
 
 .segment[aria-pressed='true']::before,
-.segment[aria-checked='true']::before {
+.segment[aria-checked='true']::before,
+.segment[aria-selected='true']::before {
   content: '\2713';
   content: '\2713' / '';
   margin-inline-end: var(--space-xs);

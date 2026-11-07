@@ -22,7 +22,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { recurringFormOfTransaction } from '@expense-planner/application';
+import { localDateOf } from '@expense-planner/domain';
 import { useServices } from '../app-state/AppProvider.tsx';
+import { handOffDraft, ruleEditorRoute } from '../recurring/parts.ts';
 import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
@@ -152,11 +155,35 @@ function EditorForm({
 
   return (
     <Screen
-      title={t(editor.mode === 'edit' ? 'tx.editTitle' : 'screen.S04')}
+      title={t(
+        editor.occurrence
+          ? 'rec.confirmTitle'
+          : editor.mode === 'edit'
+            ? 'tx.editTitle'
+            : 'screen.S04',
+      )}
       testID="screen-S04"
       avoidKeyboard
     >
-      {editor.template ? (
+      {editor.occurrence ? (
+        <View testID="from-occurrence">
+          <Card>
+            <Text style={{ color: colors.text }}>
+              {t('rec.confirmFrom', { title: editor.occurrence.ruleTitle })}
+            </Text>
+            {editor.occurrence.blockedReason && (
+              <Text style={{ color: colors.expense }}>
+                {t(`rec.blocked.${editor.occurrence.blockedReason}`)}
+              </Text>
+            )}
+            {editor.occurrence.replaced.map((what) => (
+              <Text key={what} style={{ color: colors.expense }}>
+                {t(`tpl.replace.${what}`)}
+              </Text>
+            ))}
+          </Card>
+        </View>
+      ) : editor.template ? (
         <View testID="from-template">
           <Card>
             <Text style={{ color: colors.text }}>
@@ -189,7 +216,10 @@ function EditorForm({
         {TYPES.map((type) => {
           const selected = form.type === type;
           // An edit cannot turn a transfer into a transaction or back (EP-010).
-          const disabled = editor.mode === 'edit' && (type === 'transfer') !== isTransfer;
+          // An occurrence keeps its rule's type.
+          const disabled =
+            (editor.mode === 'edit' && (type === 'transfer') !== isTransfer) ||
+            (editor.occurrence !== null && type !== form.type);
           return (
             <Pressable
               key={type}
@@ -213,7 +243,7 @@ function EditorForm({
             </Pressable>
           );
         })}
-        {editor.mode === 'create' && !editor.template && (
+        {editor.mode === 'create' && !editor.template && !editor.occurrence && (
           <Pressable
             testID="tx-type-refund"
             accessibilityRole="radio"
@@ -439,7 +469,21 @@ function EditorForm({
           }}
         />
       </View>
-      <SaveAsTemplate editor={editor} form={form} />
+      {!editor.occurrence && <SaveAsTemplate editor={editor} form={form} />}
+      {!editor.occurrence && (
+        <View style={styles.actions}>
+          <Button
+            kind="secondary"
+            label={t('rec.make')}
+            testID="tx-make-recurring"
+            onPress={() => {
+              const today = localDateOf(deps.clock.now(), active.profile.timeZone);
+              handOffDraft(recurringFormOfTransaction(form, today));
+              router.push(ruleEditorRoute({ draft: true }));
+            }}
+          />
+        </View>
+      )}
     </Screen>
   );
 }

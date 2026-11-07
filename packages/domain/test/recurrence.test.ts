@@ -10,6 +10,7 @@ import {
   scheduledInstant,
   scheduledOn,
   versionOn,
+  upcomingDates,
   type ScanInput,
 } from '../src/index.ts';
 
@@ -252,5 +253,70 @@ describe('deterministic ids (ADR-016, ADR-027)', () => {
     expect(run(second)).toEqual(entries);
     expect(new Set([...entries, ...ids, a]).size).toBe(8);
     for (const id of [a, ...ids, ...entries]) expect(id[14]).toBe('5');
+  });
+});
+
+describe('upcoming dates (EP-032, F-04.08)', () => {
+  const at = (iso: string) => new Date(Date.parse(iso)).toISOString();
+  const dates = (input: ScanInput, now: string, through: string) =>
+    upcomingDates(input, at(now), through).map((s) => s.date);
+  const weekly = version(
+    schedule({ frequency: 'weekly', weekdays: [0, 3], dayOfMonth: null, anchorDate: '2026-11-01' }),
+  );
+
+  it('lists the next 7 and 30 days, and starts with today while its time is still to come', () => {
+    // Sunday 1 Nov 2026 at 08:00 in Riyadh: today's 09:00 is still to come.
+    const input = scan([weekly]);
+    expect(dates(input, '2026-11-01T08:00:00+03:00', '2026-11-07')).toEqual([
+      '2026-11-01',
+      '2026-11-04',
+    ]);
+    expect(dates(input, '2026-11-01T10:00:00+03:00', '2026-11-07')).toEqual(['2026-11-04']);
+    expect(dates(input, '2026-11-01T10:00:00+03:00', '2026-11-30')).toHaveLength(8);
+  });
+
+  it('skips dates that already have an occurrence (posted, skipped or held early)', () => {
+    const input = scan([weekly], { lastDate: '2026-11-04', existingCount: 2 });
+    expect(dates(input, '2026-11-01T10:00:00+03:00', '2026-11-11')).toEqual([
+      '2026-11-08',
+      '2026-11-11',
+    ]);
+  });
+
+  it('uses the version in force on each date, and stops at a count end', () => {
+    const first = version(schedule({ dayOfMonth: 5, anchorDate: '2026-11-01' }));
+    const later = version(schedule({ dayOfMonth: 20, anchorDate: '2026-11-01' }), '2027-01-01');
+    const found = upcomingDates(
+      scan([first, later]),
+      at('2026-11-01T10:00:00+03:00'),
+      '2027-02-28',
+    );
+    expect(found.map((s) => [s.date, s.version.id])).toEqual([
+      ['2026-11-05', first.id],
+      ['2026-12-05', first.id],
+      ['2027-01-20', later.id],
+      ['2027-02-20', later.id],
+    ]);
+    const counted = version(
+      schedule({ dayOfMonth: 5, anchorDate: '2026-11-01', end: { kind: 'count', count: 3 } }),
+    );
+    const input = scan([counted], { lastDate: '2026-11-05', existingCount: 1 });
+    expect(dates(input, '2026-11-06T10:00:00+03:00', '2027-12-31')).toEqual([
+      '2026-12-05',
+      '2027-01-05',
+    ]);
+  });
+
+  it('leaves out dates that passed during a pause', () => {
+    const daily = version(
+      schedule({ frequency: 'daily', dayOfMonth: null, anchorDate: '2026-11-01' }),
+    );
+    const input = scan([daily], {
+      rule: { timeZone: TZ, resumedAt: at('2026-11-03T12:00:00+03:00') },
+    });
+    expect(dates(input, '2026-11-03T12:00:00+03:00', '2026-11-05')).toEqual([
+      '2026-11-04',
+      '2026-11-05',
+    ]);
   });
 });

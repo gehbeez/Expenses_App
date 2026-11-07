@@ -1,6 +1,7 @@
 'use client';
 
 import { AppShell } from '../components/AppShell.tsx';
+import { CatchUpProvider } from '../recurring/CatchUp.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { Onboarding } from '../onboarding/Onboarding.tsx';
 import { useApp } from './AppProvider.tsx';
@@ -43,6 +44,10 @@ export function AppGate({ children }: { children: React.ReactNode }) {
     case 'onboarding':
       return <Onboarding />;
     case 'ready':
-      return <AppShell>{children}</AppShell>;
+      return (
+        <CatchUpProvider>
+          <AppShell>{children}</AppShell>
+        </CatchUpProvider>
+      );
   }
 }

@@ -28,7 +28,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | S17 | Cloud and sync | Placeholder | `/more/sync` | `more/[item]` | EP-020 |
 | S18 | Receipts | Not built | None | None | EP-017 |
 | S19 | Search and filters | Delivered | Inside S03 | Inside S03 | EP-011 |
-| S20 | Recurring transactions | Not built | None | None | EP-018 |
+| S20 | Recurring transactions | Built, in review (web and Android) | Shared tokens, existing form components | None | EP-018, EP-032 |
 | S21 | Debt & Installment dashboard | Not built | None | None | EP-057 |
 | S22 | Family Spending dashboard | Not built | None | None | EP-058 |
 | S23 | Assets dashboard | Not built | None | None | EP-059 |

@@ -317,6 +317,18 @@ Choices made within that approval (PR A); the owner reviews them with the PR.
 - When the ledger rejects an automatic posting, the occurrence waits with the reason `rejected`.
 - The first catch-up after a long absence creates every missed confirm-first occurrence at once: 20 daily rules after a year make 7,320 pending occurrences in about 4.4 s on Node (SQLite in memory); later catch-ups take about 5 ms.
 
+## Batching and EP-018 PR B (product owner, 2026-11-07)
+- Remaining R1 work runs in batches, one plan each, still approved before coding: 1) EP-018 PR B and EP-032; 2) EP-070 to EP-072; 3) EP-049 to EP-052, with EP-053 evaluated at the end; 4) EP-030, EP-024 and EP-031; 5) EP-027 and EP-028. Batches 1 to 4 are one PR each; batch 5 and sync (EP-019 to EP-022) keep one PR per item. EP-023, EP-025 and EP-026 stay on their own.
+- Per batch: one full web E2E run plus the affected Maestro flows, one hands-on test by the owner at the end, and one catalog update at the merge.
+- Batch 1 outline approved: S20 under More, the S02 notice in memory only, "Waiting for you" at the top of S20, an edit applying from today by default; Upcoming capped at 366 days, a transfer between currencies shown with its leaving amount only, no "Make recurring" on a refund.
+
+Choices made within that approval; the owner reviews them with the PR.
+- Upcoming is a tab of S20. Its expected totals include the overdue dates, and leave transfers out.
+- Confirming on S04 keeps the scheduled time unless the date field is changed, and the rule's type cannot change. A wallet or category that is archived or deleted is left empty to be chosen, as with templates.
+- A changed start date resets the weekday, day and month to the new date's, as choosing a frequency does.
+- "Make recurring" on S04 hands the unsaved form to the editor in memory only; after a reload the editor starts empty. The rule's time is 09:00 by default, not the entry's time.
+- An edit cannot change the rule's type.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

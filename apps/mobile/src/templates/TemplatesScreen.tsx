@@ -18,6 +18,7 @@ import { Button } from '../components/Button.tsx';
 import { ChoiceList } from '../components/ChoiceList.tsx';
 import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
+import { ruleEditorRoute } from '../recurring/parts.ts';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { editorRoute } from '../transactions/parts.ts';
@@ -145,6 +146,12 @@ function TemplateRow({ summary }: { summary: TemplateSummary }) {
               ),
             )
           }
+        />
+        <Button
+          kind="secondary"
+          label={t('rec.make')}
+          testID={`tpl-recurring-${template.title}`}
+          onPress={() => router.push(ruleEditorRoute({ templateId: template.id }))}
         />
         <Button
           kind="secondary"

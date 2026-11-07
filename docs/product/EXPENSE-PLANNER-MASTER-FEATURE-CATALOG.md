@@ -10,12 +10,12 @@
 |---|---|
 | Catalog version | 1.3 |
 | Last updated | 2026-11-06 |
-| Source Git commit | `df684a1` on `main` |
+| Source Git commit | `abc45ae` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
 | Implemented | 38 |
-| Partially implemented | 36 |
-| Planned | 83 |
+| Partially implemented | 39 |
+| Planned | 80 |
 | Proposed | 21 |
 | Open decisions | 32 |
 
@@ -33,9 +33,9 @@ Core finance, categories, budgets, templates, local storage and the two-language
 |---|---:|
 | Total features documented | 184 |
 | Implemented, merged into `main` | 38 |
-| Partially implemented | 36 |
+| Partially implemented | 39 |
 | of which built only on a local branch | 0 |
-| Approved but not implemented | 81 |
+| Approved but not implemented | 78 |
 | Proposed (rules await ADR acceptance) | 21 |
 | Pending decision, not implemented | 9 |
 | of which missing requirements (no rule or backlog item) | 3 |
@@ -50,7 +50,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 1. Core Financial Management | 22 | 12 | 4 | 5 | 1 | 0 | 0 |
 | 2. Categories and Budgets | 8 | 8 | 0 | 0 | 0 | 0 | 0 |
 | 3. Transaction Templates | 6 | 5 | 0 | 0 | 1 | 0 | 0 |
-| 4. Recurring Transactions | 11 | 0 | 7 | 1 | 3 | 0 | 0 |
+| 4. Recurring Transactions | 11 | 0 | 10 | 0 | 1 | 0 | 0 |
 | 5. Banking and Cards | 6 | 0 | 1 | 1 | 0 | 4 | 0 |
 | 6. Family and People | 7 | 0 | 0 | 2 | 3 | 2 | 0 |
 | 7. Assets | 10 | 0 | 0 | 6 | 0 | 4 | 0 |
@@ -69,7 +69,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-07:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. PR B adds S20, and EP-032 follows.
+**Where the code is, as of 2026-11-07:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. PR #41 (open, Batch 1) adds S20 on web and Android (EP-018 PR B) with the Upcoming view and "Make recurring" (EP-032).
 
 ## How to Read This Catalog
 
@@ -163,9 +163,9 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-04.04 | 4 | Automatic and confirm-first posting with catch-up | Partial | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
 | F-04.05 | 4 | Pause, resume, skip and stop | Partial | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
 | F-04.06 | 4 | Edit future occurrences | Partial | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
-| F-04.07 | 4 | Recurring transactions screen | Planned | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
-| F-04.08 | 4 | Upcoming recurring transactions | Planned | Accepted | P1 | R1 | ADR-016 | EP-032 | F-04.04 |
-| F-04.09 | 4 | Template integration | Designed | Accepted | P1 | R1 | ADR-016, ADR-027 | EP-032, EP-018 | F-04.01, F-03.01 |
+| F-04.07 | 4 | Recurring transactions screen | Partial (open PR #41) | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
+| F-04.08 | 4 | Upcoming recurring transactions | Partial (open PR #41) | Accepted | P1 | R1 | ADR-016 | EP-032 | F-04.04 |
+| F-04.09 | 4 | Template integration | Partial (open PR #41) | Accepted | P1 | R1 | ADR-016, ADR-027 | EP-032, EP-018 | F-04.01, F-03.01 |
 | F-04.10 | 4 | Duplicate prevention across devices | Partial | Accepted | P0 | R1 | ADR-016, ADR-027, ADR-007 | EP-018, EP-019, EP-021 | F-04.04, F-16.08, F-16.10 |
 | F-04.11 | 4 | Reminders, calendar and pause until a date | Planned | Accepted | P2 | R2 | ADR-027 | EP-033 | F-04.08, F-16.07 |
 
@@ -459,9 +459,9 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 |---|---|
 | Total documented features | 184 |
 | Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 38 |
-| Partially implemented | 36 |
-| In progress (local branch or open PR) | 0 |
-| Approved but not started | 81 |
+| Partially implemented | 39 |
+| In progress (local branch or open PR) | 3 |
+| Approved but not started | 78 |
 | Proposed | 21 |
 | Pending decision | 9 |
 | Blocked | 7 |
@@ -480,7 +480,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| None | | |
+| #41 | EP-018 PR B and EP-032: S20 screens, Upcoming and Make recurring (Batch 1) | Open |
 
 ### Critical defects
 
@@ -1401,7 +1401,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Rules are kept distinct from posted transactions. `navigation.ts` still labels S20 "Later", to be fixed in EP-018.
 - **Financial Impact:** Read only.
 - **Dependencies:** F-04.01
-- **Implementation Status:** Planned
+- **Implementation Status:** Partial (open PR #41)
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
@@ -1422,7 +1422,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Upcoming amounts never count as actual transactions.
 - **Financial Impact:** None; expected amounts stay separate.
 - **Dependencies:** F-04.04
-- **Implementation Status:** Planned
+- **Implementation Status:** Partial (open PR #41)
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
@@ -1443,7 +1443,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** The rule copies defaults once. Editing or deleting the template never changes the rule or what it posted.
 - **Financial Impact:** None directly.
 - **Dependencies:** F-04.01, F-03.01
-- **Implementation Status:** Designed
+- **Implementation Status:** Partial (open PR #41)
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
@@ -4823,7 +4823,7 @@ Generated from the repository each time the catalog is built.
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 14 | recurring.ts, refund.ts |
-| Test files | 118 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/web/test/refunds.spec.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/refunds.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/scopedCommit.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/wallets.test.ts |
+| Test files | 124 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/scopedCommit.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/wallets.test.ts, packages/ui/test/recurring.test.ts |
 
 ### Backlog items to features
 
@@ -5041,6 +5041,8 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/layout-long-amounts.yaml` | F-19.09 |
 | `apps/mobile/e2e/onboarding-arabic.yaml` | F-16.20 |
 | `apps/mobile/e2e/onboarding-offline.yaml` | F-16.03 |
+| `apps/mobile/e2e/recurring-ar.yaml` | **None** |
+| `apps/mobile/e2e/recurring.yaml` | **None** |
 | `apps/mobile/e2e/refunds-ar.yaml` | **None** |
 | `apps/mobile/e2e/refunds.yaml` | **None** |
 | `apps/mobile/e2e/s04-arabic.yaml` | **None** |
@@ -5066,6 +5068,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/test/history.test.tsx` | F-01.12 |
 | `apps/mobile/test/languageSwitch.test.tsx` | F-17.03 |
 | `apps/mobile/test/onboarding.test.tsx` | F-17.01 |
+| `apps/mobile/test/recurring.test.tsx` | **None** |
 | `apps/mobile/test/refunds.test.tsx` | **None** |
 | `apps/mobile/test/screenKeyboard.test.tsx` | **None** |
 | `apps/mobile/test/screens.test.tsx` | F-17.08 |
@@ -5079,6 +5082,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/history.spec.ts` | F-01.12, F-17.09 |
 | `apps/web/test/layout.spec.ts` | F-19.09 |
 | `apps/web/test/onboarding.spec.ts` | F-16.03, F-17.01 |
+| `apps/web/test/recurring.spec.ts` | **None** |
 | `apps/web/test/refunds.spec.ts` | **None** |
 | `apps/web/test/shell.spec.ts` | F-17.08, F-17.11, F-19.02 |
 | `apps/web/test/statistics.spec.ts` | F-15.02 |
@@ -5098,6 +5102,7 @@ Generated from the repository each time the catalog is built.
 | `packages/application/test/movements.test.ts` | F-01.15 |
 | `packages/application/test/onboarding.test.ts` | F-17.01 |
 | `packages/application/test/recurring.test.ts` | **None** |
+| `packages/application/test/recurringScreens.test.ts` | **None** |
 | `packages/application/test/refunds.test.ts` | **None** |
 | `packages/application/test/statistics.test.ts` | F-15.02 |
 | `packages/application/test/templates.test.ts` | F-03.01, F-03.02, F-03.03, F-03.04, F-03.05 |
@@ -5139,6 +5144,7 @@ Generated from the repository each time the catalog is built.
 | `packages/ui/test/locale.test.ts` | F-16.20 |
 | `packages/ui/test/messages.test.ts` | F-16.20 |
 | `packages/ui/test/navigation.test.ts` | F-17.08 |
+| `packages/ui/test/recurring.test.ts` | **None** |
 | `packages/ui/test/tokens.test.ts` | F-17.06, F-19.01, F-19.06 |
 | `spikes/portable-core/browser/probes.spec.ts` | F-16.22 |
 | `spikes/portable-core/test/probes.test.ts` | F-16.22 |

@@ -11,7 +11,9 @@ import {
   type DecimalRate,
   type IanaTimeZone,
   type Locale,
+  type OccurrenceBlock,
   type Priority,
+  type RecurringOccurrence,
   type Refund,
   type Transaction,
   type TransactionInput,
@@ -36,6 +38,13 @@ import {
 } from '@expense-planner/domain';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import type { TransferWithFeePort } from './ports.ts';
+import {
+  RecurringError,
+  confirmOccurrence,
+  occurrenceValues,
+  type OccurrenceValues,
+  type RecurringProblem,
+} from './recurring.ts';
 
 export type EntryType = 'expense' | 'income' | 'transfer';
 
@@ -88,6 +97,10 @@ export type TransactionProblem =
   | 'moveCurrency'
   /** ADR-025: the change would break what the record's active refunds rely on. */
   | 'refundProtected'
+  /** S20 confirmation: the occurrence was already confirmed, skipped or cancelled. */
+  | 'occurrenceNotPending'
+  /** S20 confirmation: its scheduled date and time have not come yet (D2). */
+  | 'occurrenceNotDue'
   | 'upgradeRequired';
 
 export class TransactionError extends Error {
@@ -168,13 +181,24 @@ export interface TransactionEditor {
    * point at an archived or deleted wallet or category and were left empty to be chosen again.
    */
   template: { id: Uuid; title: string; replaced: TemplateReplacement[] } | null;
+  /**
+   * Set when the form confirms a pending recurring occurrence (S20, EP-018). Saving posts it with
+   * the ids derived from the occurrence (ADR-027); its type cannot change. `replaced` lists values
+   * that point at an archived or deleted wallet or category, left empty to be chosen (D3).
+   */
+  occurrence: {
+    id: Uuid;
+    ruleTitle: string;
+    blockedReason: OccurrenceBlock | null;
+    replaced: TemplateReplacement[];
+  } | null;
   form: TransactionForm;
 }
 
 export type TemplateReplacement = 'wallet' | 'destinationWallet' | 'category';
 
 export type EditorRequest =
-  | { action: 'create'; walletId?: Uuid; type?: EntryType; templateId?: Uuid }
+  | { action: 'create'; walletId?: Uuid; type?: EntryType; templateId?: Uuid; occurrenceId?: Uuid }
   | { action: 'edit' | 'duplicate'; ref: EntryRef };
 
 /** Category name in a language: the custom name, or the built-in label (EP-007). */
@@ -358,7 +382,52 @@ export async function openTransactionEditor(
 
   let form: TransactionForm;
   let fromTemplate: TransactionEditor['template'] = null;
-  if (loaded) {
+  let fromOccurrence: TransactionEditor['occurrence'] = null;
+  let zone = profile.timeZone;
+  const occurrenceId = request.action === 'create' ? (request.occurrenceId ?? null) : null;
+  if (occurrenceId !== null) {
+    const found = await recurringGuarded(() => occurrenceValues(open, occurrenceId));
+    const v = found.values;
+    zone = found.rule.timeZone;
+    const replaced: TemplateReplacement[] = [];
+    const live = (id: Uuid | null, what: TemplateReplacement) => {
+      if (id === null) return '';
+      if (active.some((w) => w.id === id)) return id;
+      replaced.push(what);
+      return '';
+    };
+    const source = live(v.walletId, 'wallet');
+    const destination =
+      v.type === 'transfer' ? live(v.destinationWalletId, 'destinationWallet') : '';
+    // The amount keeps the rule's currency even when its wallet must be chosen again (D3).
+    const ruleWallet = await session.wallets.get(v.walletId);
+    const text = (minor: number | null) =>
+      minor === null || !ruleWallet ? '' : amountText(minor, ruleWallet.currency);
+    let categoryId = '';
+    if (v.type !== 'transfer' && v.categoryId !== null) {
+      if (options(v.type).some((o) => o.category.id === v.categoryId)) categoryId = v.categoryId;
+      else replaced.push('category');
+    }
+    form = {
+      type: v.type,
+      amount: text(v.amountMinor),
+      walletId: source,
+      destinationWalletId: destination,
+      destinationAmount: '',
+      categoryId,
+      localDateTime: localDateTimeOf(v.occurredAt, zone),
+      priority: v.type === 'expense' ? v.priority : null,
+      note: v.note ?? '',
+      fee: v.type === 'transfer' ? text(v.feeMinor) : '',
+      excludeFromBalance: v.excludeFromBalance,
+    };
+    fromOccurrence = {
+      id: occurrenceId,
+      ruleTitle: found.rule.title,
+      blockedReason: found.occurrence.blockedReason,
+      replaced,
+    };
+  } else if (loaded) {
     form = editing ? loaded.form : { ...loaded.form, localDateTime: nowLocal };
     if (!editing) {
       // Archived wallets and categories are not offered for a new entry.
@@ -436,13 +505,15 @@ export async function openTransactionEditor(
       transfer: editing && loaded?.ref.type === 'transfer' ? loaded.ref.id : deps.ids.newId(),
       fee: (editing ? loaded?.feeId : null) ?? deps.ids.newId(),
     },
-    // An edit keeps the zone the entry was recorded in (ADR-005).
-    timeZone: editing && loaded ? loaded.occurredTz : profile.timeZone,
+    // An edit keeps the zone the entry was recorded in (ADR-005); an occurrence uses its rule's.
+    timeZone: editing && loaded ? loaded.occurredTz : zone,
     wallets,
     categories: { expense: options('expense'), income: options('income') },
     feeCategoryId: all.find((c) => c.seedKey === FEES_CATEGORY_KEY)?.id ?? null,
-    prefilledLocalDateTime: editing ? null : nowLocal,
+    // An occurrence keeps its scheduled time unless the user changes it.
+    prefilledLocalDateTime: editing || fromOccurrence ? null : nowLocal,
     template: fromTemplate,
+    occurrence: fromOccurrence,
     form,
   };
 }
@@ -697,6 +768,7 @@ export async function saveTransaction(
   idempotencyKey: Uuid,
 ): Promise<EntryRef> {
   const { session } = open;
+  if (editor.occurrence) return confirmFromForm(deps, open, editor, form);
   const built = build(editor, form, deps.clock.now());
   const editing = editor.editing;
   // A retried save of a form filled from a template must not count as another use.
@@ -733,6 +805,84 @@ export async function saveTransaction(
     );
   }
   return ref;
+}
+
+const RECURRING_PROBLEMS: Partial<Record<RecurringProblem, TransactionProblem>> = {
+  amount: 'amount',
+  wallet: 'wallet',
+  destinationWallet: 'destinationWallet',
+  destinationAmount: 'destinationAmount',
+  category: 'category',
+  fee: 'fee',
+  note: 'note',
+  priority: 'category',
+  conflict: 'conflict',
+  notFound: 'notFound',
+  notPending: 'occurrenceNotPending',
+  notDue: 'occurrenceNotDue',
+  upgradeRequired: 'upgradeRequired',
+};
+
+/** Runs a recurring use case and reports its problem as S04's. */
+async function recurringGuarded<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    if (error instanceof RecurringError) {
+      const problem = RECURRING_PROBLEMS[error.problem];
+      if (problem) throw new TransactionError(problem, error.message);
+    }
+    throw error;
+  }
+}
+
+const refOfOccurrence = (o: RecurringOccurrence): EntryRef | null =>
+  o.transferId !== null
+    ? { type: 'transfer', id: o.transferId }
+    : o.transactionId !== null
+      ? { type: 'transaction', id: o.transactionId }
+      : null;
+
+/**
+ * S04 as the confirmation of a pending occurrence (ADR-016): posts it with the form's values. A
+ * repeated save finds it already posted and opens what it posted.
+ */
+async function confirmFromForm(
+  deps: AppDeps,
+  open: OpenProfile,
+  editor: TransactionEditor,
+  form: TransactionForm,
+): Promise<EntryRef> {
+  const occurrence = editor.occurrence as NonNullable<TransactionEditor['occurrence']>;
+  const existing = await open.session.recurring.getOccurrence(occurrence.id);
+  const already = existing?.status === 'posted' ? refOfOccurrence(existing) : null;
+  if (already) return already;
+  const built = build(editor, form, null);
+  const changes: Partial<OccurrenceValues> =
+    built.type === 'transfer'
+      ? {
+          amountMinor: built.input.sourceAmountMinor,
+          walletId: built.input.sourceWalletId,
+          destinationWalletId: built.input.destinationWalletId,
+          destinationAmountMinor:
+            built.input.rate === null ? null : built.input.destinationAmountMinor,
+          note: built.input.note,
+          feeMinor: built.input.fee?.amountMinor ?? null,
+          occurredAt: built.input.occurredAt,
+        }
+      : {
+          amountMinor: built.input.amountMinor,
+          walletId: built.input.walletId,
+          categoryId: built.input.categoryId,
+          note: built.input.note,
+          priority: built.input.priority,
+          excludeFromBalance: !built.input.affectsBalance,
+          occurredAt: built.input.occurredAt,
+        };
+  const posted = await recurringGuarded(() =>
+    confirmOccurrence(deps, open, occurrence.id, changes),
+  );
+  return refOfOccurrence(posted) ?? { type: 'transaction', id: editor.ids.transaction };
 }
 
 export type SyncState = 'localOnly';

@@ -323,7 +323,7 @@ test('S04: main category then optional subcategory; history shows Main › Sub',
   await expect(page.getByText('Food & dining › Coffee shops')).toBeVisible();
 
   await tab(page, 'more');
-  await page.getByRole('link', { name: 'Transactions' }).click();
+  await page.getByRole('link', { name: 'Transactions', exact: true }).click();
   await expect(page.getByTestId('history-row')).toContainText('Food & dining › Coffee shops');
 });
 

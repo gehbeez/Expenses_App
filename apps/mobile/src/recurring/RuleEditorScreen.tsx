@@ -1,0 +1,389 @@
+import {
+  openRecurringEditor,
+  saveRecurringRule,
+  scheduleFieldsFor,
+  type EntryType,
+  type RecurringEditor,
+  type RecurringEndKind,
+  type RecurringForm,
+} from '@expense-planner/application';
+import type { Priority, RecurringFrequency } from '@expense-planner/contracts';
+import { SPACE, type MessageKey } from '@expense-planner/ui';
+import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, Switch, Text, View } from 'react-native';
+import { useServices } from '../app-state/AppProvider.tsx';
+import { Button } from '../components/Button.tsx';
+import { CheckList } from '../components/CheckList.tsx';
+import { ChoiceList } from '../components/ChoiceList.tsx';
+import { DateField } from '../components/DateField.tsx';
+import { Field } from '../components/Field.tsx';
+import { Screen } from '../components/Screen.tsx';
+import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useTheme } from '../theme/useTheme.ts';
+import { editorRequestOf, recMessage, recProblemOf, ruleRoute, type RecProblem } from './parts.ts';
+
+const TYPES: readonly EntryType[] = ['expense', 'income', 'transfer'];
+const FREQUENCIES: readonly RecurringFrequency[] = ['daily', 'weekly', 'monthly', 'yearly'];
+const PRIORITIES: readonly Priority[] = ['essential', 'normal', 'discretionary'];
+const ENDS: readonly RecurringEndKind[] = ['none', 'until', 'count'];
+const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
+const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const FIELD_PROBLEMS = new Set<RecProblem>([
+  'title',
+  'amount',
+  'wallet',
+  'destinationWallet',
+  'category',
+  'fee',
+  'note',
+  'interval',
+  'weekdays',
+  'dayOfMonth',
+  'month',
+  'startDate',
+  'time',
+  'endDate',
+  'endCount',
+  'effectiveDate',
+  'automaticCrossCurrency',
+]);
+
+/** S20 rule editor, above the tabs: new, edit from a date, or "Make recurring" (EP-032). */
+export function RuleEditorScreen({ params }: { params: Record<string, string | undefined> }) {
+  const { deps, active } = useServices();
+  const { t } = useLanguage();
+  const colors = useTheme();
+  // Read once: a draft handed over from S04 is taken from memory only once.
+  const [request] = useState(() => editorRequestOf(params));
+  const editor = useQuery({
+    queryKey: ['recurring', 'editor', JSON.stringify(params)],
+    queryFn: () => openRecurringEditor(deps, active, request),
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+  if (editor.isPending) return <Screen title={t('common.loading')}>{null}</Screen>;
+  if (editor.isError) {
+    return (
+      <Screen title={t('screen.S20')} testID="screen-S20-edit">
+        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
+          {t(recMessage(recProblemOf(editor.error)))}
+        </Text>
+      </Screen>
+    );
+  }
+  return <EditorForm editor={editor.data} />;
+}
+
+function EditorForm({ editor }: { editor: RecurringEditor }) {
+  const { deps, active } = useServices();
+  const { t } = useLanguage();
+  const colors = useTheme();
+  const router = useRouter();
+  const [form, setForm] = useState<RecurringForm>(editor.form);
+  const [problem, setProblem] = useState<RecProblem | null>(null);
+  const [busy, setBusy] = useState(false);
+  const set = (changes: Partial<RecurringForm>) => setForm((f) => ({ ...f, ...changes }));
+  const isTransfer = form.type === 'transfer';
+  const categories = form.type === 'transfer' ? [] : editor.categories[form.type];
+  const source = editor.wallets.find((w) => w.id === form.walletId);
+  const destination = editor.wallets.find((w) => w.id === form.destinationWalletId);
+  const crossCurrency =
+    isTransfer && source && destination && source.currency !== destination.currency;
+  const err = (field: RecProblem) => (problem === field ? t(recMessage(field)) : null);
+  const walletChoices = editor.wallets.map((w) => ({
+    value: w.id,
+    label: w.name,
+    detail: w.currency,
+  }));
+
+  return (
+    <Screen
+      title={t(editor.rule ? 'rec.editTitle' : 'rec.newTitle')}
+      testID="screen-S20-edit"
+      avoidKeyboard
+    >
+      <Text style={{ color: colors.textMuted }}>{t('rec.hint')}</Text>
+      <Field
+        label={t('rec.title')}
+        value={form.title}
+        onChangeText={(title) => set({ title })}
+        error={err('title')}
+        testID="rec-title"
+      />
+      <ChoiceList
+        label={t('tx.type')}
+        // An edit keeps the type, as the entries it records do.
+        choices={TYPES.filter((type) => !editor.rule || type === form.type).map((type) => ({
+          value: type,
+          label: t(`tx.type.${type}`),
+        }))}
+        value={form.type}
+        onChange={(v) => {
+          const type = v as EntryType;
+          set({ type, categoryId: '', priority: type === 'expense' ? form.priority : null });
+        }}
+        testID="rec-type"
+      />
+      <Field
+        label={t('tx.amount')}
+        value={form.amount}
+        onChangeText={(amount) => set({ amount })}
+        keyboardType="numbers-and-punctuation"
+        ltr
+        error={err('amount')}
+        testID="rec-amount"
+      />
+      <ChoiceList
+        label={t(isTransfer ? 'tx.from' : 'tx.wallet')}
+        choices={walletChoices}
+        value={form.walletId}
+        onChange={(walletId) => set({ walletId })}
+        error={err('wallet')}
+        testID="rec-wallet"
+      />
+      {isTransfer && (
+        <>
+          <ChoiceList
+            label={t('tx.to')}
+            choices={walletChoices.filter((w) => w.value !== form.walletId)}
+            value={form.destinationWalletId}
+            onChange={(destinationWalletId) => set({ destinationWalletId })}
+            error={err('destinationWallet')}
+            testID="rec-destination"
+          />
+          {crossCurrency && (
+            <Text style={{ color: colors.textMuted }}>{t('rec.crossCurrency')}</Text>
+          )}
+          <Field
+            label={t('tx.fee')}
+            hint={t('tx.fee.hint')}
+            value={form.fee}
+            onChangeText={(fee) => set({ fee })}
+            keyboardType="numbers-and-punctuation"
+            ltr
+            error={err('fee')}
+            testID="rec-fee"
+          />
+        </>
+      )}
+      {!isTransfer && (
+        <ChoiceList
+          label={t('tx.category')}
+          choices={categories.map((o) => ({ value: o.category.id, label: o.fullName }))}
+          value={form.categoryId}
+          onChange={(categoryId) => set({ categoryId })}
+          error={err('category')}
+          testID="rec-category"
+        />
+      )}
+      {form.type === 'expense' && (
+        <ChoiceList
+          label={t('tx.priority')}
+          choices={[
+            { value: '', label: t('priority.none') },
+            ...PRIORITIES.map((p) => ({ value: p, label: t(`priority.${p}`) })),
+          ]}
+          value={form.priority ?? ''}
+          onChange={(v) => set({ priority: (v || null) as Priority | null })}
+          testID="rec-priority"
+        />
+      )}
+      <Field
+        label={t('tx.note')}
+        value={form.note}
+        onChangeText={(note) => set({ note })}
+        multiline
+        error={err('note')}
+        testID="rec-note"
+      />
+      {!isTransfer && (
+        <View style={styles.switchRow}>
+          <Text style={{ color: colors.text, flex: 1 }}>{t('tx.exclude')}</Text>
+          <Switch
+            accessibilityLabel={t('tx.exclude')}
+            value={form.excludeFromBalance}
+            onValueChange={(excludeFromBalance) => set({ excludeFromBalance })}
+          />
+        </View>
+      )}
+      <ChoiceList
+        label={t('rec.frequency')}
+        choices={FREQUENCIES.map((f) => ({ value: f, label: t(`rec.freq.${f}`) }))}
+        value={form.frequency}
+        onChange={(v) => set(scheduleFieldsFor(v as RecurringFrequency, form.startDate))}
+        testID="rec-frequency"
+      />
+      <Field
+        label={t('rec.interval')}
+        hint={t('rec.interval.hint')}
+        value={form.interval}
+        onChangeText={(interval) => set({ interval })}
+        keyboardType="number-pad"
+        ltr
+        error={err('interval')}
+        testID="rec-interval"
+      />
+      {form.frequency === 'weekly' && (
+        <>
+          <CheckList
+            label={t('rec.weekdays')}
+            items={WEEKDAYS.map((d) => ({
+              value: String(d),
+              label: t(`weekday.${d}` as MessageKey),
+            }))}
+            selected={form.weekdays.map(String)}
+            onToggle={(v) => {
+              const d = Number(v);
+              set({
+                weekdays: form.weekdays.includes(d)
+                  ? form.weekdays.filter((x) => x !== d)
+                  : [...form.weekdays, d].sort((a, b) => a - b),
+              });
+            }}
+            testID="rec-weekday"
+          />
+          {err('weekdays') && (
+            <Text accessibilityRole="alert" style={{ color: colors.expense }}>
+              {err('weekdays')}
+            </Text>
+          )}
+        </>
+      )}
+      {form.frequency === 'yearly' && (
+        <ChoiceList
+          label={t('rec.month')}
+          choices={MONTHS.map((m) => ({ value: String(m), label: t(`month.${m}` as MessageKey) }))}
+          value={form.month}
+          onChange={(month) => set({ month })}
+          error={err('month')}
+          testID="rec-month"
+        />
+      )}
+      {(form.frequency === 'monthly' || form.frequency === 'yearly') && (
+        <Field
+          label={t('rec.dayOfMonth')}
+          hint={t('rec.dayOfMonth.hint')}
+          value={form.dayOfMonth}
+          onChangeText={(dayOfMonth) => set({ dayOfMonth })}
+          keyboardType="number-pad"
+          ltr
+          error={err('dayOfMonth')}
+          testID="rec-day"
+        />
+      )}
+      <DateField
+        label={t('rec.start')}
+        value={form.startDate}
+        // The weekday, day and month follow a new start date.
+        onChange={(startDate) =>
+          set({ startDate, ...scheduleFieldsFor(form.frequency, startDate) })
+        }
+        testID="rec-start"
+      />
+      {err('startDate') && (
+        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
+          {err('startDate')}
+        </Text>
+      )}
+      <Field
+        label={t('rec.time')}
+        hint={t('rec.time.hint')}
+        value={form.localTime}
+        onChangeText={(localTime) => set({ localTime })}
+        keyboardType="numbers-and-punctuation"
+        ltr
+        error={err('time')}
+        testID="rec-time"
+      />
+      <ChoiceList
+        label={t('rec.end')}
+        choices={ENDS.map((k) => ({ value: k, label: t(`rec.end.${k}`) }))}
+        value={form.endKind}
+        onChange={(v) => set({ endKind: v as RecurringEndKind })}
+        testID="rec-end"
+      />
+      {form.endKind === 'until' && (
+        <>
+          <DateField
+            label={t('rec.endDate')}
+            value={form.endDate}
+            onChange={(endDate) => set({ endDate })}
+            testID="rec-end-date"
+          />
+          {err('endDate') && (
+            <Text accessibilityRole="alert" style={{ color: colors.expense }}>
+              {err('endDate')}
+            </Text>
+          )}
+        </>
+      )}
+      {form.endKind === 'count' && (
+        <Field
+          label={t('rec.endCount')}
+          hint={t('rec.endCount.hint')}
+          value={form.endCount}
+          onChangeText={(endCount) => set({ endCount })}
+          keyboardType="number-pad"
+          ltr
+          error={err('endCount')}
+          testID="rec-end-count"
+        />
+      )}
+      <ChoiceList
+        label={t('rec.mode')}
+        choices={(crossCurrency ? (['confirm'] as const) : (['confirm', 'automatic'] as const)).map(
+          (m) => ({ value: m, label: t(`rec.mode.${m}`) }),
+        )}
+        value={form.postingMode}
+        onChange={(v) => set({ postingMode: v as RecurringForm['postingMode'] })}
+        error={err('automaticCrossCurrency')}
+        testID="rec-mode"
+      />
+      <Text style={{ color: colors.textMuted }}>{t('rec.mode.hint')}</Text>
+      {editor.rule && (
+        <>
+          <DateField
+            label={t('rec.effectiveFrom')}
+            value={form.effectiveFrom}
+            onChange={(effectiveFrom) => set({ effectiveFrom })}
+            testID="rec-from"
+          />
+          <Text style={{ color: colors.textMuted }}>{t('rec.effectiveFrom.hint')}</Text>
+          {err('effectiveDate') && (
+            <Text accessibilityRole="alert" style={{ color: colors.expense }}>
+              {err('effectiveDate')}
+            </Text>
+          )}
+        </>
+      )}
+      {problem !== null && !FIELD_PROBLEMS.has(problem) && (
+        <Text accessibilityRole="alert" style={{ color: colors.expense }}>
+          {t(recMessage(problem))}
+        </Text>
+      )}
+      <View style={styles.actions}>
+        <Button kind="secondary" label={t('common.cancel')} onPress={() => router.back()} />
+        <Button
+          label={t('common.save')}
+          disabled={busy}
+          testID="rec-save"
+          onPress={() => {
+            setBusy(true);
+            setProblem(null);
+            saveRecurringRule(deps, active, editor, form)
+              .then((rule) => router.replace(ruleRoute(rule.id)))
+              .catch((e: unknown) => setProblem(recProblemOf(e)))
+              .finally(() => setBusy(false));
+          }}
+        />
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  switchRow: { flexDirection: 'row', alignItems: 'center', marginTop: SPACE.lg, gap: SPACE.md },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.lg },
+});

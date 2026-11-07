@@ -62,7 +62,19 @@ export type RecurringProblem =
   | 'notActive'
   /** The rule has no scheduled date left. */
   | 'completed'
-  | 'upgradeRequired';
+  | 'upgradeRequired'
+  // S20 form fields (EP-018 PR B).
+  | 'note'
+  | 'interval'
+  | 'weekdays'
+  | 'dayOfMonth'
+  | 'month'
+  | 'startDate'
+  | 'time'
+  | 'endDate'
+  | 'endCount'
+  /** Upcoming (EP-032): a custom range ends on or after its start, at most 366 days later. */
+  | 'range';
 
 export class RecurringError extends Error {
   constructor(

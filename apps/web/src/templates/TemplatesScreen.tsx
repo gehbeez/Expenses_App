@@ -17,6 +17,7 @@ import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { editorHref } from '../transactions/parts.ts';
+import { ruleEditorHref } from '../recurring/parts.ts';
 
 export const templateEditorHref = (id?: string) => (id ? `/template/?id=${id}` : '/template/');
 
@@ -173,6 +174,12 @@ function TemplateRow({ summary }: { summary: TemplateSummary }) {
         >
           {t('tpl.duplicate')}
         </button>
+        <Link
+          className="button-secondary link-button"
+          href={ruleEditorHref({ templateId: template.id })}
+        >
+          {t('rec.make')}
+        </Link>
         <button
           type="button"
           className="button-secondary"

@@ -14,8 +14,8 @@
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
 | Implemented | 37 |
-| Partially implemented | 29 |
-| Planned | 91 |
+| Partially implemented | 30 |
+| Planned | 90 |
 | Proposed | 21 |
 | Open decisions | 32 |
 
@@ -33,9 +33,9 @@ Core finance, categories, budgets, templates, local storage and the two-language
 |---|---:|
 | Total features documented | 184 |
 | Implemented, merged into `main` | 37 |
-| Partially implemented | 29 |
+| Partially implemented | 30 |
 | of which built only on a local branch | 0 |
-| Approved but not implemented | 89 |
+| Approved but not implemented | 88 |
 | Proposed (rules await ADR acceptance) | 21 |
 | Pending decision, not implemented | 9 |
 | of which missing requirements (no rule or backlog item) | 3 |
@@ -62,7 +62,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
 | 14. Product and Price Intelligence | 5 | 0 | 0 | 0 | 3 | 2 | 0 |
 | 15. Dashboards and Analytics | 19 | 0 | 5 | 7 | 7 | 0 | 0 |
-| 16. Offline, Synchronization and Security | 22 | 6 | 4 | 0 | 12 | 0 | 0 |
+| 16. Offline, Synchronization and Security | 22 | 6 | 5 | 0 | 11 | 0 | 0 |
 | 17. Settings and User Experience | 12 | 5 | 4 | 0 | 3 | 0 | 0 |
 | 18. Other Proposals | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
 | 19. Design System and User Experience | 13 | 1 | 11 | 0 | 1 | 0 | 0 |
@@ -320,7 +320,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-16.03 | 16 | Offline-first operation | Implemented | Accepted | P0 | R1 | ADR-007, ADR-015 | EP-005, EP-008, EP-010 | F-16.01, F-16.02 |
 | F-16.04 | 16 | Schema migrations | Implemented | Accepted | P0 | R1 | ADR-018 | EP-005, EP-007, EP-034 | F-16.01, F-16.02 |
 | F-16.05 | 16 | Forward compatibility | Implemented | Accepted | P0 | R1 | ADR-018 | EP-034 | F-01.20 |
-| F-16.06 | 16 | Indexed lookups and performance baseline | Partially implemented | Accepted | P0 | R1 | ADR-024 | EP-037 | F-01.15, F-01.14, F-01.16 |
+| F-16.06 | 16 | Indexed lookups and performance baseline | Partial | Accepted | P0 | R1 | ADR-024 | EP-037 | F-01.15, F-01.14, F-01.16 |
 | F-16.07 | 16 | Web PWA | Planned | Accepted | P0 | R1 | ADR-010 | EP-031 | None |
 | F-16.08 | 16 | Supabase schema, data ownership and access controls | Planned | Accepted | P0 | R1 | ADR-007, ADR-008, ADR-027 | EP-019 | F-01.15, F-01.14, F-16.06, F-04.10, F-01.16 |
 | F-16.09 | 16 | Opt-in sign-in and local-to-cloud linking | Planned | Accepted | P0 | R1 | ADR-007, ADR-008 | EP-020 | F-16.08 |
@@ -459,16 +459,16 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 |---|---|
 | Total documented features | 184 |
 | Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 37 |
-| Partially implemented | 29 |
+| Partially implemented | 30 |
 | In progress (local branch or open PR) | 0 |
-| Approved but not started | 89 |
+| Approved but not started | 88 |
 | Proposed | 21 |
 | Pending decision | 9 |
 | Blocked | 7 |
 | R1 completion | 37 of 99 features; 31 of 54 backlog items Done |
 | R2 completion | 0 of 82 features; 0 of 30 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
-| Open PRs | 1 |
+| Open PRs | 0 |
 | Outstanding decisions | 32 |
 | Critical defects | 0 |
 
@@ -3468,7 +3468,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Targets: save at most 500 ms p95, dashboard at most 2 s p95. No stored summary without evidence and its own plan.
 - **Financial Impact:** None; balances must match the full ledger.
 - **Dependencies:** F-01.15, F-01.14, F-01.16
-- **Implementation Status:** Partially implemented
+- **Implementation Status:** Partial
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
@@ -4796,7 +4796,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
-| 1.3 | 2026-11-07 | PR #36 | Status update, with no requirement change: F-16.06 Partially implemented. EP-037 PR A merged with its baseline; saves, S02 and S10 miss their targets at 50,000 entries, and scoped ledger loading is not started |
+| 1.3 | 2026-11-07 | PR #36 | Status update, with no requirement change: F-16.06 Partial. EP-037 PR A merged with its baseline; saves, S02 and S10 miss their targets at 50,000 entries, and scoped ledger loading is not started |
 | 1.3 | 2026-11-06 | PR #27, open | Owner decisions: financial history blocks a wallet delete (F-01.01, EP-077), and no record moves to a wallet in another currency (F-01.13, EP-078). Neither is on `main` yet |
 | 1.2 | 2026-11-06 | PR #27, open | Owner decision: a record in an archived wallet can move to an active wallet, with safeguards (F-01.14, EP-076). A move to another currency is rejected. EP-075 and EP-076 in one open PR; neither is on `main` yet |
 | 1.1 | 2026-11-06 | PR #26 | Owner decision: a metadata edit on a record in an archived wallet is allowed (F-01.14, EP-076). EP-075 added for the Android S04 keyboard defect (F-19.05). Both come before EP-063. Nothing newly built |

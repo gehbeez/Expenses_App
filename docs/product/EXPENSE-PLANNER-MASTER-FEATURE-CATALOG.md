@@ -69,7 +69,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-06:** `main` includes PR #25, EP-036, metadata edits and record links. EP-075 to EP-078 are in open PR #27, on branch `ep-075-076-s04-fixes`. EP-063 is next, after its plan.
+**Where the code is, as of 2026-11-07:** `main` includes PR #36, EP-037 PR A: the benchmark, indexed lookups and baseline. Scoped ledger loading is not started and needs its own plan.
 
 ## How to Read This Catalog
 
@@ -320,7 +320,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-16.03 | 16 | Offline-first operation | Implemented | Accepted | P0 | R1 | ADR-007, ADR-015 | EP-005, EP-008, EP-010 | F-16.01, F-16.02 |
 | F-16.04 | 16 | Schema migrations | Implemented | Accepted | P0 | R1 | ADR-018 | EP-005, EP-007, EP-034 | F-16.01, F-16.02 |
 | F-16.05 | 16 | Forward compatibility | Implemented | Accepted | P0 | R1 | ADR-018 | EP-034 | F-01.20 |
-| F-16.06 | 16 | Indexed lookups and performance baseline | Planned | Accepted | P0 | R1 | ADR-024 | EP-037 | F-01.15, F-01.14, F-01.16 |
+| F-16.06 | 16 | Indexed lookups and performance baseline | Partially implemented | Accepted | P0 | R1 | ADR-024 | EP-037 | F-01.15, F-01.14, F-01.16 |
 | F-16.07 | 16 | Web PWA | Planned | Accepted | P0 | R1 | ADR-010 | EP-031 | None |
 | F-16.08 | 16 | Supabase schema, data ownership and access controls | Planned | Accepted | P0 | R1 | ADR-007, ADR-008, ADR-027 | EP-019 | F-01.15, F-01.14, F-16.06, F-04.10, F-01.16 |
 | F-16.09 | 16 | Opt-in sign-in and local-to-cloud linking | Planned | Accepted | P0 | R1 | ADR-007, ADR-008 | EP-020 | F-16.08 |
@@ -480,7 +480,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| [#27](https://github.com/gehbeez/Expenses_App/pull/27) | EP-075 to EP-078: S04 keyboard, archived-wallet edits, wallet history and currency moves | Open, awaiting owner review |
+| None | | |
 
 ### Critical defects
 
@@ -3464,11 +3464,11 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Performance
 - **Business Value:** The app stays fast for years of data.
 - **User Scenario:** A phone with 50,000 entries still opens the dashboard within 2 seconds.
-- **Functional Requirements:** Index lookups in both adapters, and a benchmark of saves, S02, S08, S10, filtering and refresh. On branch `ep-037-performance-baseline` (PR A, not merged): the benchmark, indexed lookups and a baseline in `docs/ep-037/results.md`. Saves, S02 and S10 miss their targets at 50,000 entries, because saves and dashboard requests still load the full ledger; scoped loading is not started. Android figures are emulator-only.
+- **Functional Requirements:** Index lookups in both adapters, and a benchmark of saves, S02, S08, S10, filtering and refresh. Merged in PR #36 (PR A): the benchmark, indexed lookups and a baseline in `docs/ep-037/results.md`. Saves, S02 and S10 miss their targets at 50,000 entries, because saves and dashboard requests still load the full ledger; scoped loading is not started. Android figures are emulator-only.
 - **Business Rules:** Targets: save at most 500 ms p95, dashboard at most 2 s p95. No stored summary without evidence and its own plan.
 - **Financial Impact:** None; balances must match the full ledger.
 - **Dependencies:** F-01.15, F-01.14, F-01.16
-- **Implementation Status:** Planned
+- **Implementation Status:** Partially implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
@@ -4722,7 +4722,7 @@ Listed so they are not lost; nothing here should be built until decided: F-18.01
 | AT-07 through the screens | Only domain level today | EP-030 |
 | INV-D14 credit card repayment | Test missing; transfers are otherwise covered | EP-049 |
 | iOS | Never run | EP-025, needs a Mac |
-| Performance | Baseline in review, not merged; targets missed at 50,000 entries; no real phone yet | EP-037 |
+| Performance | Baseline on `main`; targets missed at 50,000 entries; no real phone yet | EP-037 |
 
 ### Technical Specification v1.1
 
@@ -4796,6 +4796,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.3 | 2026-11-07 | PR #36 | Status update, with no requirement change: F-16.06 Partially implemented. EP-037 PR A merged with its baseline; saves, S02 and S10 miss their targets at 50,000 entries, and scoped ledger loading is not started |
 | 1.3 | 2026-11-06 | PR #27, open | Owner decisions: financial history blocks a wallet delete (F-01.01, EP-077), and no record moves to a wallet in another currency (F-01.13, EP-078). Neither is on `main` yet |
 | 1.2 | 2026-11-06 | PR #27, open | Owner decision: a record in an archived wallet can move to an active wallet, with safeguards (F-01.14, EP-076). A move to another currency is rejected. EP-075 and EP-076 in one open PR; neither is on `main` yet |
 | 1.1 | 2026-11-06 | PR #26 | Owner decision: a metadata edit on a record in an archived wallet is allowed (F-01.14, EP-076). EP-075 added for the Android S04 keyboard defect (F-19.05). Both come before EP-063. Nothing newly built |

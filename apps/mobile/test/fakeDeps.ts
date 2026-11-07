@@ -48,6 +48,7 @@ export function fakeDeps(initial: Partial<RegistryState> = {}) {
         movements: {} as ProfileSession['movements'],
         refunds: { list: () => Promise.resolve([]) } as unknown as ProfileSession['refunds'],
         links: {} as ProfileSession['links'],
+        recurring: {} as ProfileSession['recurring'],
         profiles: {
           get: () => Promise.resolve(db.profile),
           createWithDefaults: (input: NewProfileInput) => {

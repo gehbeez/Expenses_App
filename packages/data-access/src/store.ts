@@ -6,6 +6,9 @@ import {
   ProfileSchema,
   RecordLinkSchema,
   RecordRevisionSchema,
+  RecurringOccurrenceSchema,
+  RecurringRuleSchema,
+  RecurringRuleVersionSchema,
   TransactionSchema,
   BudgetSchema,
   TemplateSchema,
@@ -20,6 +23,9 @@ import {
   type Profile,
   type RecordLink,
   type RecordRevision,
+  type RecurringOccurrence,
+  type RecurringRule,
+  type RecurringRuleVersion,
   type Template,
   type Transaction,
   type Transfer,
@@ -40,6 +46,9 @@ export interface TableRecords {
   movements: Movement;
   refunds: Refund;
   record_links: RecordLink;
+  recurring_rules: RecurringRule;
+  recurring_rule_versions: RecurringRuleVersion;
+  recurring_occurrences: RecurringOccurrence;
 }
 
 export type TableName = keyof TableRecords;
@@ -55,6 +64,9 @@ export const TABLE_NAMES = [
   'movements',
   'refunds',
   'record_links',
+  'recurring_rules',
+  'recurring_rule_versions',
+  'recurring_occurrences',
 ] as const satisfies readonly TableName[];
 
 /** Every write is validated against its contract schema before it reaches storage. */
@@ -69,6 +81,9 @@ export const TABLE_SCHEMAS = {
   movements: MovementSchema,
   refunds: RefundSchema,
   record_links: RecordLinkSchema,
+  recurring_rules: RecurringRuleSchema,
+  recurring_rule_versions: RecurringRuleVersionSchema,
+  recurring_occurrences: RecurringOccurrenceSchema,
 } as const;
 
 export interface Page<T> {
@@ -137,6 +152,10 @@ export function parseOccurredCursor(cursor: string): { occurredAt: string; id: s
   return { occurredAt, id };
 }
 
+/** Occurrences of one rule, or the owner's occurrences in one status, by index. */
+export type OccurrenceLookup =
+  { ownerId: Uuid; ruleId: Uuid } | { ownerId: Uuid; status: RecurringOccurrence['status'] };
+
 export interface StoredCommand extends ProcessedCommand {
   key: string;
 }
@@ -181,6 +200,10 @@ export interface StoreTx {
   listRevisions(options: RevisionListOptions): Promise<RecordRevision[]>;
   /** In id order. */
   listLinks(options: LinkListOptions): Promise<RecordLink[]>;
+  /** Occurrences by rule or by status, in scheduled date order, then id. */
+  listOccurrences(options: OccurrenceLookup): Promise<RecurringOccurrence[]>;
+  /** The rule's occurrence with the latest scheduled date, or null. */
+  lastOccurrence(options: { ownerId: Uuid; ruleId: Uuid }): Promise<RecurringOccurrence | null>;
   getCommand(key: string): Promise<StoredCommand | null>;
   putCommand(command: StoredCommand): Promise<void>;
   getMeta(key: string): Promise<string | null>;

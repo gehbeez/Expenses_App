@@ -79,6 +79,20 @@ export interface ApplyOptions {
   newWallet?: Wallet;
 }
 
+export interface CommitOptions extends ApplyOptions {
+  /**
+   * Ledger entry ids for this command instead of random ones: a generated posting derives them
+   * from its occurrence (ADR-027).
+   */
+  ids?: IdGenerator;
+  /**
+   * Runs in the commit's transaction after the command is saved, or after a replay finds it
+   * already processed, so a record that goes with the posting is never written without it.
+   * Throwing rolls back the whole commit.
+   */
+  alongside?: (tx: StoreTx, outcome: LedgerSuccess) => Promise<void>;
+}
+
 export interface LedgerStoreOptions {
   /**
    * For tests: each commit also runs against the full ledger, and throws if the outcome differs
@@ -140,14 +154,20 @@ export class LedgerStore {
    * returns its first outcome. Reading inside the transaction means no other commit can come
    * between the read and the write. Rejected commands write nothing.
    */
-  commit(command: LedgerCommand, { newWallet }: ApplyOptions = {}): Promise<ScopedCommit> {
+  commit(
+    command: LedgerCommand,
+    { newWallet, ids, alongside }: CommitOptions = {},
+  ): Promise<ScopedCommit> {
     return this.store.transaction(async (tx) => {
       const done = await tx.getCommand(command.idempotencyKey);
-      if (done) return { status: 'replayed', outcome: done.outcome };
+      if (done) {
+        if (done.outcome.ok) await alongside?.(tx, done.outcome);
+        return { status: 'replayed', outcome: done.outcome };
+      }
       const scoped = await loadScopedState(tx, this.ownerId, command, readWalletDayTotals);
       const wallets = new Map(scoped.wallets);
       if (newWallet) wallets.set(newWallet.id, newWallet);
-      const { recorder, replay } = recordingIds(this.ids);
+      const { recorder, replay } = recordingIds(ids ?? this.ids);
       const result = applyLedgerCommand({ ...scoped, wallets }, command, recorder);
       if (this.options.compareWithFullLedger) {
         const full = await this.loadIn(tx);
@@ -168,6 +188,7 @@ export class LedgerStore {
       if (!outcome.ok) return { status: 'rejected', code: outcome.code, message: outcome.message };
       await this.persist(tx, result, command, newWallet);
       await tx.setMeta(LEDGER_REVISION, String((await revisionOf(tx)) + 1));
+      await alongside?.(tx, outcome);
       return { status: 'committed', outcome };
     });
   }
@@ -294,8 +315,9 @@ export class LedgerStore {
 export async function commitOnce(
   ledger: LedgerStore,
   command: LedgerCommand,
+  options: CommitOptions = {},
 ): Promise<{ replayed: boolean; outcome: LedgerSuccess }> {
-  const result = await ledger.commit(command);
+  const result = await ledger.commit(command, options);
   if (result.status === 'rejected') throw new StoreError(result.code, result.message);
   return { replayed: result.status === 'replayed', outcome: result.outcome };
 }

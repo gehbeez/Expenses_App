@@ -204,4 +204,46 @@ CREATE TABLE IF NOT EXISTS wallet_day_totals (
 CREATE INDEX IF NOT EXISTS refunds_occurred ON refunds (owner_id, occurred_at);
 `,
   },
+  {
+    // EP-018: recurring rules, their versions and occurrences (ADR-016, ADR-027). New tables;
+    // existing data is untouched.
+    version: 11,
+    sql: `
+CREATE TABLE IF NOT EXISTS recurring_rules (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS recurring_rules_owner ON recurring_rules (owner_id, id);
+
+CREATE TABLE IF NOT EXISTS recurring_rule_versions (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  rule_id TEXT NOT NULL,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS recurring_rule_versions_owner ON recurring_rule_versions (owner_id, id);
+CREATE INDEX IF NOT EXISTS recurring_rule_versions_rule ON recurring_rule_versions (rule_id);
+
+CREATE TABLE IF NOT EXISTS recurring_occurrences (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  rule_id TEXT NOT NULL,
+  scheduled_date TEXT NOT NULL,
+  status TEXT NOT NULL,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS recurring_occurrences_owner ON recurring_occurrences (owner_id, id);
+CREATE UNIQUE INDEX IF NOT EXISTS recurring_occurrences_rule
+  ON recurring_occurrences (owner_id, rule_id, scheduled_date);
+CREATE INDEX IF NOT EXISTS recurring_occurrences_status
+  ON recurring_occurrences (owner_id, status, scheduled_date);
+`,
+  },
 ];

@@ -69,7 +69,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-07:** `main` includes PR #36, EP-037 PR A: the benchmark, indexed lookups and baseline. Scoped ledger loading is not started and needs its own plan.
+**Where the code is, as of 2026-11-07:** `main` includes PR #37, EP-037 PR B: daily wallet totals and period reads. PR C, scoped saves, is next.
 
 ## How to Read This Catalog
 
@@ -3464,7 +3464,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Performance
 - **Business Value:** The app stays fast for years of data.
 - **User Scenario:** A phone with 50,000 entries still opens the dashboard within 2 seconds.
-- **Functional Requirements:** Index lookups in both adapters, and a benchmark of saves, S02, S08, S10, filtering and refresh. Merged in PR #36 (PR A): the benchmark, indexed lookups and a baseline in `docs/ep-037/results.md`. Saves, S02 and S10 missed their targets at 50,000 entries. PR B, in review on branch `ep-037-day-totals`, adds daily totals (proposed ADR-037) and brings S02 and S10 within target; saves still load the full ledger until PR C. Android figures are emulator-only.
+- **Functional Requirements:** Index lookups in both adapters, and a benchmark of saves, S02, S08, S10, filtering and refresh. Merged in PR #36 (PR A): the benchmark, indexed lookups and a baseline in `docs/ep-037/results.md`. Saves, S02 and S10 missed their targets at 50,000 entries. PR #37 (PR B) adds daily totals (ADR-037) and brings S02 and S10 within target; saves still load the full ledger until PR C. Android figures are emulator-only.
 - **Business Rules:** Targets: save at most 500 ms p95, dashboard at most 2 s p95. No stored summary without evidence and its own plan.
 - **Financial Impact:** None; balances must match the full ledger.
 - **Dependencies:** F-01.15, F-01.14, F-01.16
@@ -4722,7 +4722,7 @@ Listed so they are not lost; nothing here should be built until decided: F-18.01
 | AT-07 through the screens | Only domain level today | EP-030 |
 | INV-D14 credit card repayment | Test missing; transfers are otherwise covered | EP-049 |
 | iOS | Never run | EP-025, needs a Mac |
-| Performance | Baseline on `main`, with PR B in review; saves still miss at 50,000 entries; no real phone yet | EP-037 |
+| Performance | Baseline and daily totals on `main`; saves still miss at 50,000 entries; no real phone yet | EP-037 |
 
 ### Technical Specification v1.1
 
@@ -4796,7 +4796,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
-| 1.3 | 2026-11-07 | Branch `ep-037-day-totals` | ADR-037 proposed, and owner decisions on EP-037's targets recorded. F-16.06 stays Partial |
+| 1.3 | 2026-11-07 | PR #37 | ADR-037 accepted, and owner decisions on EP-037's targets recorded. F-16.06 stays Partial |
 | 1.3 | 2026-11-07 | PR #36 | Status update, with no requirement change: F-16.06 Partial. EP-037 PR A merged with its baseline; saves, S02 and S10 miss their targets at 50,000 entries, and scoped ledger loading is not started |
 | 1.3 | 2026-11-06 | PR #27, open | Owner decisions: financial history blocks a wallet delete (F-01.01, EP-077), and no record moves to a wallet in another currency (F-01.13, EP-078). Neither is on `main` yet |
 | 1.2 | 2026-11-06 | PR #27, open | Owner decision: a record in an archived wallet can move to an active wallet, with safeguards (F-01.14, EP-076). A move to another currency is rejected. EP-075 and EP-076 in one open PR; neither is on `main` yet |

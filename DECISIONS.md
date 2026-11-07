@@ -281,7 +281,7 @@ Choices made within that approval; the owner reviews them with the PR.
 
 ## EP-037 scoped loading (product owner, 2026-11-07)
 PR #36 (PR A) merged. The plan for scoped loading is approved.
-- ADR-037 (daily wallet totals) is approved as a decision. It stays Proposed until the owner accepts its text.
+- ADR-037 (daily wallet totals) accepted, text included.
 - The blueprint's targets apply to Android at 50,000 entries, on target hardware. Web and 10,000-entry figures are reported as extra evidence and do not block EP-037.
 - Two PRs in turn, with a stop after each: PR B (daily totals and screen reads), then PR C (scoped saves).
 

@@ -13,8 +13,8 @@
 | Source Git commit | `ac154c0` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
-| Implemented | 63 |
-| Partially implemented | 27 |
+| Implemented | 65 |
+| Partially implemented | 25 |
 | Planned | 67 |
 | Proposed | 21 |
 | Open decisions | 29 |
@@ -32,8 +32,8 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 184 |
-| Implemented, merged into `main` | 63 |
-| Partially implemented | 27 |
+| Implemented, merged into `main` | 65 |
+| Partially implemented | 25 |
 | of which built only on a local branch | 0 |
 | Approved but not implemented | 67 |
 | Proposed (rules await ADR acceptance) | 21 |
@@ -62,14 +62,14 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
 | 14. Product and Price Intelligence | 5 | 0 | 0 | 0 | 3 | 2 | 0 |
 | 15. Dashboards and Analytics | 19 | 6 | 5 | 1 | 7 | 0 | 0 |
-| 16. Offline, Synchronization and Security | 22 | 8 | 5 | 0 | 9 | 0 | 0 |
+| 16. Offline, Synchronization and Security | 22 | 10 | 3 | 0 | 9 | 0 | 0 |
 | 17. Settings and User Experience | 12 | 9 | 2 | 0 | 1 | 0 | 0 |
 | 18. Other Proposals | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
 | 19. Design System and User Experience | 13 | 2 | 10 | 0 | 1 | 0 | 0 |
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-07:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. `main` also includes PR #41 (Batch 1): S20 on web and Android, the Upcoming view and "Make recurring"; EP-018 and EP-032 Done. `main` also includes PR #42 (Batch 2): EP-070 to EP-072, R1 parts, Done. `main` also includes PR #43 (Batch 3, 2026-11-08): EP-049 to EP-052 Done, the dashboard foundation; EP-053 evaluated and not built. `main` also includes PR #44 (Batch 4, 2026-11-08): EP-030, EP-024 and EP-031 Done: exchange rates, S16 Settings and the web PWA. EP-027 (CSV export and import) is in open PR #45, branch `ep-027-export`, not on `main`.
+**Where the code is, as of 2026-11-07:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. `main` also includes PR #41 (Batch 1): S20 on web and Android, the Upcoming view and "Make recurring"; EP-018 and EP-032 Done. `main` also includes PR #42 (Batch 2): EP-070 to EP-072, R1 parts, Done. `main` also includes PR #43 (Batch 3, 2026-11-08): EP-049 to EP-052 Done, the dashboard foundation; EP-053 evaluated and not built. `main` also includes PR #44 (Batch 4, 2026-11-08): EP-030, EP-024 and EP-031 Done: exchange rates, S16 Settings and the web PWA. `main` also includes PR #45 (2026-11-08): EP-027 Done, CSV export and import.
 
 ## How to Read This Catalog
 
@@ -327,11 +327,11 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-16.10 | 16 | Sync queue, cursors and idempotent push and pull | Planned | Accepted | P0 | R1 | ADR-007, ADR-018, ADR-020 | EP-021 | F-16.08, F-16.09, F-15.19 |
 | F-16.11 | 16 | Device conflict resolution | Planned | Accepted | P0 | R1 | ADR-007, ADR-020, ADR-025 | EP-022 | F-16.10 |
 | F-16.12 | 16 | Admin portal and audit logging | Planned | Accepted | P2 | R1 | ADR-008 | EP-023 | F-16.08 |
-| F-16.13 | 16 | CSV export and import | Partial (open PR #45) | Accepted | P0 | R1 | ADR-018 | EP-027, EP-024 | F-01.15, F-01.14, F-01.16 |
+| F-16.13 | 16 | CSV export and import | Implemented | Accepted | P0 | R1 | ADR-018 | EP-027, EP-024 | F-01.15, F-01.14, F-01.16 |
 | F-16.14 | 16 | Excel export | Planned | Accepted | P2 | R2 | None | EP-066 | F-16.13 |
 | F-16.15 | 16 | Encrypted backup and restore | Planned | Accepted | P0 | R1 | ADR-008, ADR-018 | EP-028, EP-026 | F-01.15, F-01.14, F-01.16, F-16.05 |
 | F-16.16 | 16 | Backup to the user's own cloud drive | Planned | Accepted | P2 | R2 | None | EP-067 | F-16.15 |
-| F-16.17 | 16 | Web storage health and export reminders | Partial (open PR #45) | Accepted | P0 | R1 | ADR-010 | EP-005, EP-008, EP-024, EP-027 | F-16.02 |
+| F-16.17 | 16 | Web storage health and export reminders | Implemented | Accepted | P0 | R1 | ADR-010 | EP-005, EP-008, EP-024, EP-027 | F-16.02 |
 | F-16.18 | 16 | Privacy controls | Partial | Accepted | P0 | R1 | ADR-008 | EP-008, EP-024 | None |
 | F-16.19 | 16 | App lock | Planned | Accepted | P2 | R2 | None | EP-029 | None |
 | F-16.20 | 16 | Arabic and English | Implemented | Accepted | P0 | R1 | ADR-011, ADR-013 | EP-004 | None |
@@ -390,13 +390,13 @@ Releases follow the repository's approved releases. The status bars count the fe
 ### R1 — Financial and Application Foundation
 
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
-- **Done recently:** dashboard foundation (EP-049 to EP-052); rate table, settings and web PWA (EP-030, EP-024, EP-031, Batch 4)
-- **In review:** CSV export and import (EP-027, open PR #45)
+- **Done recently:** rate table, settings and web PWA (EP-030, EP-024, EP-031, Batch 4); CSV export and import (EP-027)
+- **In review:** none
 - **Next:** encrypted backup (EP-028, Batch 5)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051
 - **Design system, R1 parts only:** EP-070, EP-071, EP-072
-- **Local features:** export (EP-027), backup (EP-028); rate table, settings and web PWA done
+- **Local features:** backup (EP-028); rate table, settings, web PWA and CSV export done
 - **Cloud:** EP-019 to EP-022, admin (EP-023)
 - **Release:** cross-platform suite (EP-025), readiness (EP-026)
 
@@ -458,14 +458,14 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 184 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 63 |
-| Partially implemented | 27 |
-| In progress (local branch or open PR) | 2 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 65 |
+| Partially implemented | 25 |
+| In progress (local branch or open PR) | 0 |
 | Approved but not started | 67 |
 | Proposed | 21 |
 | Pending decision | 7 |
 | Blocked | 7 |
-| R1 completion | 63 of 97 features; 44 of 53 backlog items Done |
+| R1 completion | 65 of 97 features; 45 of 53 backlog items Done |
 | R2 completion | 0 of 84 features; 0 of 31 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
@@ -480,7 +480,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| #45 | EP-027: CSV export and import, export reminder and checklist step (R1) | Open |
+| None | | |
 
 ### Critical defects
 
@@ -3611,17 +3611,17 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Data export; Export; CSV export
 - **Business Value:** Users own their data, and web users need it as a safety net.
 - **User Scenario:** A user exports before changing phones, and on import sees 3 duplicates flagged.
-- **Functional Requirements:** Export and import in S16 on web and Android (open PR #45), in the documented format (docs/architecture/csv-format.md), with a preview, duplicate handling and wallets and categories created as needed (D2).
+- **Functional Requirements:** Export and import in S16 on web and Android (PR #45), in the documented format (docs/architecture/csv-format.md), with a preview, duplicate handling and wallets and categories created as needed (D2).
 - **Business Rules:** Duplicates are previewed before commit. Round trip preserves the ledger. Includes refunds and movements.
 - **Financial Impact:** Import posts through normal commands.
 - **Dependencies:** F-01.15, F-01.14, F-01.16
-- **Implementation Status:** Partial (open PR #45)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: ADR-018. Backlog: EP-027, EP-024. Other: S16; AT-09
 - **Acceptance Criteria:** Round-trip export and import preserves the ledger.
-- **Open Questions:** In open PR #45, not on `main`. Round trip as defined in D1: voided records and earlier edits are not recreated. Statistics CSV stays out of R1 (D3). iOS not tested.
+- **Open Questions:** Round trip as defined in D1: voided records and earlier edits are not recreated. Statistics CSV stays out of R1 (D3). iOS not tested.
 
 #### F-16.14 Excel export
 
@@ -3695,11 +3695,11 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Export reminders
 - **Business Value:** Browser data can vanish, so users must be told.
 - **User Scenario:** After 30 days with no export, a reminder appears.
-- **Functional Requirements:** The health check and policy exist. The one-time notice shows in S01. S16 shows the storage status and the last export. The S02 reminder, with Export now, is in open PR #45.
+- **Functional Requirements:** The health check and policy exist. The one-time notice shows in S01. S16 shows the storage status and the last export. S02 shows the reminder with Export now (PR #45).
 - **Business Rules:** Not persisted: 30 days or 50 new records. Persisted: 90 days. Counts unique financial records, not postings.
 - **Financial Impact:** None.
 - **Dependencies:** F-16.02
-- **Implementation Status:** Partial (open PR #45)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
@@ -4065,7 +4065,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: None. Backlog: EP-024. Other: S16
 - **Acceptance Criteria:** Reset needs confirmation, and logout never triggers it.
-- **Open Questions:** "Export first" in the reset confirmation is in open PR #45.
+- **Open Questions:** "Export first" in the reset confirmation shipped with EP-027 (PR #45).
 
 ### Module 18: Other Proposals
 
@@ -4796,6 +4796,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.4 | 2026-11-08 | PR #45 | Status update: EP-027 Done. F-16.13 and F-16.17 Implemented |
 | 1.4 | 2026-11-08 | PR #45, open | Owner decisions with the Batch 5 plan (D1 to D6), and EP-027 in open PR #45: F-16.13 and F-16.17 Partial (open PR #45). Nothing new on `main` |
 | 1.4 | 2026-11-08 | PR #44 | Status update: EP-030, EP-024 and EP-031 Done (Batch 4); ADR-038 accepted. F-01.10, F-01.11, F-15.17, F-16.07, F-17.03, F-17.04, F-17.05, F-17.12 and F-19.02 Implemented; F-16.17 and F-16.18 stay Partial (export reminders in EP-027, cloud privacy with sync) |
 | 1.4 | 2026-11-08 | PR #44, open | Owner decisions with the Batch 4 plan: date format leaves R1 (F-17.05, D6), EP-053 and its features move to R2 (F-15.16, F-19.12, D9), export rows and the reminder banner move to EP-027 (D8). Batch 4 in open PR #44: F-01.10, F-01.11, F-15.17, F-16.07, F-17.03 to F-17.05, F-17.12 and F-19.02 Partial (open PR #44); ADR-038 proposed. Nothing new on `main` |

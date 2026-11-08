@@ -393,6 +393,15 @@ Choices made within that approval; the owner reviews them with the PR.
 - ADR-038 (manual exchange-rate table) accepted.
 - The Batch 4 implementation notes are agreed, including: the theme is a device choice, not a profile setting; Reset data also clears the device id.
 
+## Batch 5 plan: EP-027 and EP-028 (product owner, 2026-11-08)
+The plan in docs/architecture/batch-5-plan.md is approved with D1 to D6 as recommended: two PRs, EP-027 first.
+- D1: a CSV round trip into an empty profile gives the same wallets, live records, values and balances; voided records and earlier edits are exported, not re-imported. The backup is the exact copy.
+- D2: missing wallets are created in the file's currency with their opening row; missing categories are created by path; both are listed in the preview.
+- D3: statistics CSV (S10) stays out of R1.
+- D4: new dependencies approved: `expo-file-system`, `expo-sharing`, `expo-document-picker` (Android); `@noble/ciphers`, `@noble/hashes` (both platforms).
+- D5: backup format version 1 has no attachments; a later version adds them with EP-017 (OD-19).
+- D6: a restore replaces all data on the device; it never merges.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

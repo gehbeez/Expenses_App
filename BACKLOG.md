@@ -1,6 +1,6 @@
 # Expense Planner - implementation backlog (v1.1, 2026-10-25)
 
-Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-027 and ADR-035 to ADR-037 are accepted and ADR-028 to ADR-034 and ADR-038 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
+Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-027 and ADR-035 to ADR-038 are accepted and ADR-028 to ADR-034 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
 
 
 ## Foundation
@@ -91,7 +91,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Finance
 
-- [ ] **EP-030** (P1, R1) Manual exchange-rate table and cross-currency transfer UI. Dependencies: EP-006,EP-009. **Done when:** AT-07 passes; stored rate immutable. **Note:** cross-currency transfers entered as two amounts ship with EP-010 (DECISIONS.md, 2026-11-04); EP-030 adds the rate table, entering a rate instead of a destination amount, and combined estimates. **Status:** In review (Batch 4 branch `batch-4-settings`; ADR-038 proposed; iOS not tested).
+- [ ] **EP-030** (P1, R1) Manual exchange-rate table and cross-currency transfer UI. Dependencies: EP-006,EP-009. **Done when:** AT-07 passes; stored rate immutable. **Note:** cross-currency transfers entered as two amounts ship with EP-010 (DECISIONS.md, 2026-11-04); EP-030 adds the rate table, entering a rate instead of a destination amount, and combined estimates. **Status:** In review (Batch 4, PR #44; ADR-038 accepted; iOS not tested).
 
 ## Web
 

@@ -364,7 +364,7 @@ Choices made within that approval; the owner reviews them with the PR.
 - An `other` wallet left unclassified never counts as available cash; a restricted wallet stays in total wallet holdings and shows on its own Restricted line, only when one exists.
 
 ## Batch 4 plan: EP-030, EP-024 and EP-031 (product owner, 2026-11-08)
-The plan in docs/architecture/batch-4-plan.md is approved with D1 to D9 as recommended, in one PR. ADR-038 (manual exchange-rate table) is proposed with it.
+The plan in docs/architecture/batch-4-plan.md is approved with D1 to D9 as recommended, in one PR. ADR-038 (manual exchange-rate table) was proposed with it and accepted the same day.
 - D1: one rate per currency pair, no history; editing replaces the value and its date; rates for an earlier base currency are kept and not used.
 - D2: "Enter rate" on a transfer between currencies works out the arriving amount; the typed rate is saved as typed; the table also gives the opposite direction, rounded to 6 decimal places.
 - D3: the combined estimate is on S06 only for now.
@@ -388,6 +388,10 @@ Choices made within that approval; the owner reviews them with the PR.
 - The web service worker is registered only in production builds. It caches every file of the build and answers same-origin requests from that cache, ignoring the query string. It never takes over by itself: "Reload" activates it and every open tab reloads.
 - Playwright blocks service workers except in the PWA spec, so the other specs keep their routing. Playwright routes a worker's own requests only in Chromium, and its update check not at all, so the update test uses a real local server.
 - Storage status on S16 reads the browser's answer without asking again; the request stays at the end of onboarding (2026-11-03).
+
+## Batch 4 review (product owner, 2026-11-08)
+- ADR-038 (manual exchange-rate table) accepted.
+- The Batch 4 implementation notes are agreed, including: the theme is a device choice, not a profile setting; Reset data also clears the device id.
 
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.

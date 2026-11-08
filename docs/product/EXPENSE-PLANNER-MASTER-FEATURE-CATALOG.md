@@ -719,7 +719,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Explicit rates; Currency preferences (rates)
 - **Business Value:** Users can see a rough overall total without the app guessing a rate.
 - **User Scenario:** A user sets 1 USD = 3.75 SAR. S06 adds "Estimate at your rate of 3.75 (set 3 Nov 2026)".
-- **Functional Requirements:** Enter, change and delete one rate per currency against the base currency, with the date it was set (ADR-038, proposed). Use a rate on a transfer form. Show combined totals only as labelled estimates, on S06 for now (D3).
+- **Functional Requirements:** Enter, change and delete one rate per currency against the base currency, with the date it was set (ADR-038). Use a rate on a transfer form. Show combined totals only as labelled estimates, on S06 for now (D3).
 - **Business Rules:** No automatic rate fetching (non-goal). A stored transfer rate never changes when the table changes. With no rate, no combined figure appears.
 - **Financial Impact:** Display only, apart from rates recorded on transfers.
 - **Dependencies:** F-01.10
@@ -729,7 +729,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-001, ADR-038. Backlog: EP-030. Other: S16, S06; AT-07; `packages/contracts/src/entities/exchangeRate.ts`; `packages/domain/test/fx.test.ts`; `packages/application/test/rates.test.ts`
 - **Acceptance Criteria:** AT-07 passes. Changing the table changes no recorded rate. No figure appears without a rate.
-- **Open Questions:** Built in open PR #44 (Batch 4), not on `main`. Estimates elsewhere than S06 are not built. ADR-038 is proposed. iOS not tested.
+- **Open Questions:** Built in open PR #44 (Batch 4), not on `main`. Estimates elsewhere than S06 are not built. ADR-038 accepted on 2026-11-08. iOS not tested.
 
 #### F-01.12 Transaction history
 
@@ -4765,7 +4765,7 @@ Direct bank connectivity, real-money transfers, AI-generated financial advice, p
 | Previous draft | [Version 0.2](archive/CATALOG-v0.2-draft-649b58c.md), from commit `649b58c` |
 | Baseline commit | The merge commit of the PR that records this approval, tagged `catalog-baseline-v1.0` |
 
-**What the approval covers:** the features, their scope, and their release and priority classification. **What it does not cover:** it does not mark anything as built, does not accept the open decisions above, and does not accept rules in proposed ADRs (ADR-028 to ADR-034, and ADR-038 from 2026-11-08).
+**What the approval covers:** the features, their scope, and their release and priority classification. **What it does not cover:** it does not mark anything as built, does not accept the open decisions above, and does not accept rules in proposed ADRs (ADR-028 to ADR-034).
 
 ### Final consistency verification
 
@@ -4796,7 +4796,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
-| 1.4 | 2026-11-08 | PR #44, open | Owner decisions with the Batch 4 plan: date format leaves R1 (F-17.05, D6), EP-053 and its features move to R2 (F-15.16, F-19.12, D9), export rows and the reminder banner move to EP-027 (D8). Batch 4 in open PR #44: F-01.10, F-01.11, F-15.17, F-16.07, F-17.03 to F-17.05, F-17.12 and F-19.02 Partial (open PR #44); ADR-038 proposed. Nothing new on `main` |
+| 1.4 | 2026-11-08 | PR #44, open | Owner decisions with the Batch 4 plan: date format leaves R1 (F-17.05, D6), EP-053 and its features move to R2 (F-15.16, F-19.12, D9), export rows and the reminder banner move to EP-027 (D8). Batch 4 in open PR #44: F-01.10, F-01.11, F-15.17, F-16.07, F-17.03 to F-17.05, F-17.12 and F-19.02 Partial (open PR #44); ADR-038 accepted. Nothing new on `main` |
 | 1.3 | 2026-11-08 | PR #43 | Status update, with no requirement change: EP-049 to EP-052 Done (Batch 3). F-01.22, F-05.05, F-15.01, F-15.11, F-15.12, F-15.15 and F-15.19 Implemented; F-15.13, F-15.14 and F-15.18 stay Partial, as their remaining parts are R2 (EP-054 to EP-056). EP-053 evaluated, not built |
 | 1.3 | 2026-11-07 | PR #42 | Status update, with no requirement change: EP-070 to EP-072 (R1 parts) Done, merged. F-17.11, F-19.01, F-19.03, F-19.05 and F-19.08 stay Partial, as their remaining parts are in EP-074, EP-021 and EP-022 |
 | 1.3 | 2026-11-07 | PR #42, open | Status update, with no requirement change: Batch 2 (EP-070 to EP-072, R1 parts) In review; F-17.11, F-19.01, F-19.03, F-19.05 and F-19.08 stay Partial |

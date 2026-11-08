@@ -47,7 +47,7 @@ async function importText(page: Page, text: string) {
 
 test('exports a CSV, ticks the web checklist step and shows the last export', async ({ page }) => {
   await onboard(page, { opening: '100' });
-  await expect(page.getByTestId('checklist')).toContainText('Export a backup');
+  await expect(page.getByTestId('checklist')).toContainText('Export a backup (optional)');
   await addExpense(page, '12.5', 'bread, "fresh"');
   await openSettings(page);
   await expect(page.getByTestId('last-export')).toHaveText('Never');
@@ -58,7 +58,7 @@ test('exports a CSV, ticks the web checklist step and shows the last export', as
   expect(text).toContain(',opening,posted,');
   await expect(page.getByTestId('export-done')).toHaveText('Rows exported: 2');
   await expect(page.getByTestId('last-export')).not.toHaveText('Never');
-  // Wallet, expense and export done: the Getting started list goes away.
+  // The required steps are done: Getting started gives way to the figures.
   await tab(page, 'home');
   await expect(page.getByTestId('checklist')).toHaveCount(0);
 });

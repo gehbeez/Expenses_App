@@ -791,7 +791,7 @@ export const en = {
   'pwa.update': 'A new version of the app is ready.',
   'pwa.reload': 'Reload',
   // EP-027 export and import.
-  'home.checklist.export': 'Export a backup',
+  'home.checklist.export': 'Export a backup (optional)',
   'export.title': 'Export and import',
   'export.csv': 'Export CSV',
   'export.hint': 'A spreadsheet file of every record, for your own copy or another app.',

@@ -91,9 +91,11 @@ export async function dashboard(
     },
   ];
   // Web: "Export a backup", done once an export was made (EP-027). Derived, never a flag.
+  // Optional like the budget step, so it never keeps the figures off S02; the export
+  // reminder handles a web user who never exports.
   if (options.exportStep) {
     const { lastExportAt } = await session.settings.exportStatus();
-    steps.push({ id: 'export', done: lastExportAt !== null, optional: false });
+    steps.push({ id: 'export', done: lastExportAt !== null, optional: true });
   }
   const dismissed = (await session.settings.get(CHECKLIST_DISMISSED)) === 'true';
   const checklist = {

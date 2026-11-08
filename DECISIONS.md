@@ -402,6 +402,14 @@ The plan in docs/architecture/batch-5-plan.md is approved with D1 to D6 as recom
 - D5: backup format version 1 has no attachments; a later version adds them with EP-017 (OD-19).
 - D6: a restore replaces all data on the device; it never merges.
 
+## EP-027 implementation notes (2026-11-08)
+Choices made within the Batch 5 approval; the owner reviews them with the PR.
+- The web S02 step "Export a backup" is optional, like the budget step. As a required step it kept "Getting started" on screen, and the S02 figures hidden, until a first export. The export reminder covers a web user who never exports.
+- An export is recorded when the file is made: on Android, cancelling the share sheet still counts as an export.
+- A row whose original expense is missing (a refund) is reported by line after the import, and the other rows are imported.
+- A duplicate imported anyway gets an id of its own, so it is a new record rather than a replay.
+- Rows without a time are placed at 12:00 local time on their date.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

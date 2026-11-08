@@ -779,7 +779,7 @@ export const ar: Record<MessageKey, string> = {
   'pwa.update': 'إصدار جديد من التطبيق جاهز.',
   'pwa.reload': 'إعادة التحميل',
   // EP-027 export and import.
-  'home.checklist.export': 'صدّر نسخة احتياطية',
+  'home.checklist.export': 'صدّر نسخة احتياطية (اختياري)',
   'export.title': 'التصدير والاستيراد',
   'export.csv': 'تصدير CSV',
   'export.hint': 'ملف جدول بكل السجلات، لنسختك الخاصة أو لتطبيق آخر.',

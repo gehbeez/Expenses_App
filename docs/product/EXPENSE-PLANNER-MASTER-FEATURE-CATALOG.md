@@ -13,8 +13,8 @@
 | Source Git commit | `17da2ea` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
-| Implemented | 65 |
-| Partially implemented | 26 |
+| Implemented | 66 |
+| Partially implemented | 25 |
 | Planned | 66 |
 | Proposed | 21 |
 | Open decisions | 29 |
@@ -32,8 +32,8 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 184 |
-| Implemented, merged into `main` | 65 |
-| Partially implemented | 26 |
+| Implemented, merged into `main` | 66 |
+| Partially implemented | 25 |
 | of which built only on a local branch | 0 |
 | Approved but not implemented | 66 |
 | Proposed (rules await ADR acceptance) | 21 |
@@ -62,7 +62,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
 | 14. Product and Price Intelligence | 5 | 0 | 0 | 0 | 3 | 2 | 0 |
 | 15. Dashboards and Analytics | 19 | 6 | 5 | 1 | 7 | 0 | 0 |
-| 16. Offline, Synchronization and Security | 22 | 10 | 4 | 0 | 8 | 0 | 0 |
+| 16. Offline, Synchronization and Security | 22 | 11 | 3 | 0 | 8 | 0 | 0 |
 | 17. Settings and User Experience | 12 | 9 | 2 | 0 | 1 | 0 | 0 |
 | 18. Other Proposals | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
 | 19. Design System and User Experience | 13 | 2 | 10 | 0 | 1 | 0 | 0 |
@@ -329,7 +329,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-16.12 | 16 | Admin portal and audit logging | Planned | Accepted | P2 | R1 | ADR-008 | EP-023 | F-16.08 |
 | F-16.13 | 16 | CSV export and import | Implemented | Accepted | P0 | R1 | ADR-018 | EP-027, EP-024 | F-01.15, F-01.14, F-01.16 |
 | F-16.14 | 16 | Excel export | Planned | Accepted | P2 | R2 | None | EP-066 | F-16.13 |
-| F-16.15 | 16 | Encrypted backup and restore | Partial (open PR #46) | Accepted | P0 | R1 | ADR-008, ADR-018 | EP-028, EP-026 | F-01.15, F-01.14, F-01.16, F-16.05 |
+| F-16.15 | 16 | Encrypted backup and restore | Implemented | Accepted | P0 | R1 | ADR-008, ADR-018 | EP-028, EP-026 | F-01.15, F-01.14, F-01.16, F-16.05 |
 | F-16.16 | 16 | Backup to the user's own cloud drive | Planned | Accepted | P2 | R2 | None | EP-067 | F-16.15 |
 | F-16.17 | 16 | Web storage health and export reminders | Implemented | Accepted | P0 | R1 | ADR-010 | EP-005, EP-008, EP-024, EP-027 | F-16.02 |
 | F-16.18 | 16 | Privacy controls | Partial | Accepted | P0 | R1 | ADR-008 | EP-008, EP-024 | None |
@@ -390,13 +390,13 @@ Releases follow the repository's approved releases. The status bars count the fe
 ### R1 — Financial and Application Foundation
 
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
-- **Done recently:** rate table, settings and web PWA (EP-030, EP-024, EP-031, Batch 4); CSV export and import (EP-027)
-- **In review:** encrypted backup and restore (EP-028, PR #46)
+- **Done recently:** rate table, settings and web PWA (EP-030, EP-024, EP-031, Batch 4); CSV export and import (EP-027); encrypted backup and restore (EP-028)
+- **In review:** none
 - **Next:** cloud sync (EP-019 to EP-022)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051
 - **Design system, R1 parts only:** EP-070, EP-071, EP-072
-- **Local features:** backup (EP-028); rate table, settings, web PWA and CSV export done
+- **Local features:** rate table, settings, web PWA, CSV export and encrypted backup done
 - **Cloud:** EP-019 to EP-022, admin (EP-023)
 - **Release:** cross-platform suite (EP-025), readiness (EP-026)
 
@@ -458,17 +458,17 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 184 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 65 |
-| Partially implemented | 26 |
-| In progress (local branch or open PR) | 1 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 66 |
+| Partially implemented | 25 |
+| In progress (local branch or open PR) | 0 |
 | Approved but not started | 66 |
 | Proposed | 21 |
 | Pending decision | 7 |
 | Blocked | 7 |
-| R1 completion | 65 of 97 features; 45 of 53 backlog items Done |
+| R1 completion | 66 of 97 features; 46 of 53 backlog items Done |
 | R2 completion | 0 of 84 features; 0 of 31 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
-| Open PRs | 1 |
+| Open PRs | 0 |
 | Outstanding decisions | 29 |
 | Critical defects | 0 |
 
@@ -480,7 +480,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| [#46](https://github.com/gehbeez/Expenses_App/pull/46) | EP-028: encrypted backup and restore | Open |
+| None | | |
 
 ### Critical defects
 
@@ -3657,13 +3657,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A lost passphrase is unrecoverable, and the user is told at creation. An older app refuses a newer backup.
 - **Financial Impact:** Restores the ledger exactly.
 - **Dependencies:** F-01.15, F-01.14, F-01.16, F-16.05
-- **Implementation Status:** Partial (open PR #46)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: ADR-008, ADR-018. Backlog: EP-028, EP-026. Other: S16
 - **Acceptance Criteria:** Backup restores on a clean install across platforms.
-- **Open Questions:** None. Format version 1 has no attachments; a later version adds them with EP-017 (D5). Built on web and Android in open PR #46, with native key derivation (DECISIONS.md, 2026-11-08); iOS not tested.
+- **Open Questions:** None. Format version 1 has no attachments; a later version adds them with EP-017 (D5). Merged to `main` in PR #46 (2026-11-08), on web and Android, with native key derivation (DECISIONS.md, 2026-11-08); iOS not tested.
 
 #### F-16.16 Backup to the user's own cloud drive
 
@@ -4796,6 +4796,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.4 | 2026-11-08 | PR #46 | Status update: EP-028 Done. F-16.15 Implemented |
 | 1.4 | 2026-11-08 | PR #46, open | EP-028 in open PR #46: F-16.15 Partial (open PR #46). Owner approved native key derivation on Android (`react-native-quick-crypto`). Nothing new on `main` |
 | 1.4 | 2026-11-08 | PR #45 | Status update: EP-027 Done. F-16.13 and F-16.17 Implemented |
 | 1.4 | 2026-11-08 | PR #45, open | Owner decisions with the Batch 5 plan (D1 to D6), and EP-027 in open PR #45: F-16.13 and F-16.17 Partial (open PR #45). Nothing new on `main` |

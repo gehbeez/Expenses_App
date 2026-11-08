@@ -12,7 +12,7 @@ import {
 } from '@expense-planner/application';
 import type { CurrencyCode, ThemeChoice } from '@expense-planner/contracts';
 import { storageStatus } from '@expense-planner/data-access/indexeddb';
-import { LANGUAGES, currencyOptions } from '@expense-planner/ui';
+import { LANGUAGES, currencyOptions, formatDateTime } from '@expense-planner/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useMemo, useState, useSyncExternalStore } from 'react';
@@ -22,6 +22,7 @@ import { ScreenError } from '../components/ScreenError.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { installState, promptInstall, subscribePwa } from '../pwa/pwa.ts';
+import { DataCard, useExportCsv } from './DataCard.tsx';
 
 const THEMES: readonly ThemeChoice[] = ['system', 'light', 'dark'];
 
@@ -215,9 +216,16 @@ export function SettingsScreen() {
               </p>
             )}
             <p>
-              {t('settings.lastExport')}: {t('settings.lastExport.never')}
+              {t('settings.lastExport')}:{' '}
+              <span data-testid="last-export">
+                {shown.lastExportAt === null
+                  ? t('settings.lastExport.never')
+                  : formatDateTime(shown.lastExportAt, active.profile.timeZone, language)}
+              </span>
             </p>
           </div>
+
+          <DataCard />
 
           <InstallCard />
 
@@ -268,6 +276,8 @@ function InstallCard() {
 /** Reset data (F-17.12, D7): a checkbox and a separate Erase, never one tap. */
 function ResetCard() {
   const { t } = useLanguage();
+  // EP-027: a last CSV before erasing.
+  const exportNow = useExportCsv();
   const { resetApp } = useApp();
   const [confirming, setConfirming] = useState(false);
   const [understood, setUnderstood] = useState(false);
@@ -285,6 +295,9 @@ function ResetCard() {
             {t('settings.reset.confirmTitle')}
           </p>
           <p>{t('settings.reset.confirmBody')}</p>
+          <div className="actions">
+            <Button onClick={() => void exportNow()}>{t('settings.reset.exportFirst')}</Button>
+          </div>
           <label className="check">
             <input
               type="checkbox"

@@ -21,6 +21,7 @@ import { RecurringNotice } from '../recurring/CatchUp.tsx';
 import { ScreenError } from './ScreenError.tsx';
 import { IncompleteNotice } from './IncompleteNotice.tsx';
 import { LAST_CORE_WIDGET, renderWidget, type WidgetContext } from '../dashboard/widgets.tsx';
+import { ExportReminder } from '../settings/DataCard.tsx';
 
 /**
  * S02 home dashboard (EP-012). While there is no data it shows the "Getting started"
@@ -35,7 +36,7 @@ export function HomeScreen() {
   const view = useQuery({
     // Refreshed by every change event (AppProvider, ADR-015).
     queryKey: ['dashboard', period, currency],
-    queryFn: () => dashboard(deps, active, period, currency),
+    queryFn: () => dashboard(deps, active, period, currency, { exportStep: true }),
     // Keep the previous summary on screen while another period or currency loads.
     placeholderData: (previous) => previous,
   });
@@ -48,6 +49,7 @@ export function HomeScreen() {
       {name && <p className="greeting">{t('home.greeting', { name })}</p>}
       <IncompleteNotice count={view.data?.unreadable} />
       <RecurringNotice />
+      <ExportReminder />
       {view.isPending ? (
         <p role="status">{t('common.loading')}</p>
       ) : view.isError ? (
@@ -63,7 +65,12 @@ export function HomeScreen() {
   );
 }
 
-const STEP_LINKS = { wallet: '/wallets/new/', expense: '/add/', budget: '/budget/' } as const;
+const STEP_LINKS = {
+  wallet: '/wallets/new/',
+  expense: '/add/',
+  budget: '/budget/',
+  export: '/more/settings/',
+} as const;
 
 function ChecklistCard({ checklist }: { checklist: Checklist }) {
   const { deps, active } = useServices();

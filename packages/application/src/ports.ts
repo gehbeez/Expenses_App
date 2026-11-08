@@ -344,6 +344,10 @@ export interface ExchangeRateRepositoryPort {
 export interface SettingsRepositoryPort {
   get(key: string): Promise<string | null>;
   set(key: string, value: string): Promise<void>;
+  /** The last export and the financial records saved since (EP-005, EP-027). */
+  exportStatus(): Promise<{ lastExportAt: string | null; sinceExport: number }>;
+  /** Records an export and restarts the count. */
+  markExported(at: string): Promise<void>;
 }
 
 export type BudgetInputPort = Pick<

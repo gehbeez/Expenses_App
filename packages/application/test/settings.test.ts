@@ -68,6 +68,7 @@ describe('S16 report settings (EP-024)', () => {
       includeBalanceExcluded: true,
       approachingPercent: 80,
       weekStart: 0,
+      lastExportAt: null,
     });
   });
 

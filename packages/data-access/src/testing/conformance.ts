@@ -32,6 +32,7 @@ import {
   RefundRepository,
   RecordLinkRepository,
   TemplateRepository,
+  ExchangeRateRepository,
   RecurringRepository,
   TransactionRepository,
   WalletRepository,
@@ -169,6 +170,7 @@ function repos(store: LocalStore, start: number) {
     refunds: new RefundRepository(store, ledger, ctx),
     links: new RecordLinkRepository(store, ctx),
     templates: new TemplateRepository(store, ctx),
+    rates: new ExchangeRateRepository(store, ctx),
     recurring: new RecurringRepository(store, ledger, ctx),
     budgets: new BudgetRepository(store, ctx),
   };
@@ -2288,6 +2290,45 @@ const CASES: [string, Case][] = [
       assert(JSON.stringify(stored) === JSON.stringify([entry]), 'the entry changed');
       assert((await recurring.listRules()).length === 0, 'rules start empty');
       assert((await recurring.occurrencesIn('pending')).length === 0, 'occurrences start empty');
+      await store.close();
+    },
+  ],
+  [
+    'exchange rates: one live rate per pair, version checks, delete and set again (EP-030)',
+    async (open, db) => {
+      const store = await open(db);
+      const { rates } = repos(store, 0xe500);
+      const usd = {
+        currency: 'USD',
+        quoteCurrency: 'SAR',
+        rate: '3.75',
+        setOn: '2026-11-03',
+      } as const;
+      const first = await rates.set(usd, null);
+      assert(first.version === 0 && first.source === 'manual', 'a new rate starts at version 0');
+      await rejectsAny(() => rates.set(usd, null), 'VERSION_CONFLICT');
+      const changed = await rates.set({ ...usd, rate: '3.76', setOn: '2026-11-04' }, 0);
+      assert(changed.id === first.id && changed.version === 1, 'setting a pair again changes it');
+      await rejectsAny(() => rates.set({ ...usd, rate: '3.7' }, 0), 'VERSION_CONFLICT');
+      await rejectsAny(() => rates.set({ ...usd, quoteCurrency: 'USD' }, null), 'VALIDATION_ERROR');
+      await rates.set({ ...usd, currency: 'EUR', rate: '4.1' }, null);
+      const listed = await rates.list();
+      assert(
+        JSON.stringify(listed.map((r) => [r.currency, r.rate])) ===
+          JSON.stringify([
+            ['EUR', '4.1'],
+            ['USD', '3.76'],
+          ]),
+        `unexpected list ${JSON.stringify(listed.map((r) => r.currency))}`,
+      );
+      await rejectsAny(() => rates.delete(first.id, 0), 'VERSION_CONFLICT');
+      await rates.delete(first.id, 1);
+      assert((await rates.list()).length === 1, 'a deleted rate is hidden');
+      await rejectsAny(() => rates.delete(first.id, 2), 'NOT_FOUND');
+      const back = await rates.set(usd, null);
+      assert(back.id === first.id && back.version === 3, 'a deleted pair comes back as itself');
+      assert(back.createdAt === first.createdAt && back.deletedAt === null, 'kept its creation');
+      assert((await ledgerRevision(store)) === null, 'rates never touch the ledger');
       await store.close();
     },
   ],

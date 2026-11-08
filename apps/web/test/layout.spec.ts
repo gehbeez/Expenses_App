@@ -120,7 +120,8 @@ async function seedLargeAmounts(page: Page): Promise<void> {
 
 async function toArabic(page: Page): Promise<void> {
   await tab(page, 'more');
-  await page.getByRole('button', { name: 'العربية' }).click();
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('radio', { name: 'العربية' }).click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
 }
 

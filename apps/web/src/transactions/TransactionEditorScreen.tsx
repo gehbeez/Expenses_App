@@ -4,7 +4,9 @@ import {
   isCrossCurrency,
   openTransactionEditor,
   parsePositiveAmount,
+  destinationAtTypedRate,
   previewTransferRate,
+  suggestedTransferRate,
   saveTransaction,
   type EntryType,
   type TransactionEditor,
@@ -28,6 +30,8 @@ import { localDateOf } from '@expense-planner/domain';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { handOffDraft, ruleEditorHref } from '../recurring/parts.ts';
 import { AmountText } from '../components/AmountText.tsx';
+import { SegmentedControl } from '../components/SegmentedControl.tsx';
+import { formatAmount, formatLocalDate, toIsolatedText } from '@expense-planner/ui';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { RefundEditorScreen } from '../refunds/RefundScreens.tsx';
 import { AmountField } from '../wallets/parts.tsx';
@@ -84,7 +88,7 @@ function EntryEditorScreen({ params }: { params: URLSearchParams }) {
 
 function EditorForm({ editor }: { editor: TransactionEditor }) {
   const { deps, active } = useServices();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const router = useRouter();
   const [form, setForm] = useState<TransactionForm>(editor.form);
   const [problem, setProblem] = useState<TxProblem | null>(null);
@@ -100,6 +104,10 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
   const isTransfer = form.type === 'transfer';
   const crossCurrency = isCrossCurrency(editor, form);
   const rate = previewTransferRate(editor, form);
+  // EP-030 "Enter rate": the form holds a typed rate only in this mode.
+  const rateMode = crossCurrency && form.rate !== undefined;
+  const suggested = suggestedTransferRate(editor, form);
+  const arriving = rateMode ? destinationAtTypedRate(editor, form) : null;
   const amountPreview = wallet ? parsePositiveAmount(form.amount, wallet.currency) : null;
   const categories = form.type === 'transfer' ? [] : editor.categories[form.type];
   // ADR-017: pick a main category, then optionally one of its subcategories. The form keeps
@@ -294,22 +302,82 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
               </select>
               {error('destinationWallet')}
             </div>
-            {crossCurrency && destination && (
+            {crossCurrency && destination && wallet && (
               <>
-                <AmountField
-                  id="tx-received"
-                  label={t('tx.received')}
-                  value={form.destinationAmount}
-                  onChange={(destinationAmount) => set({ destinationAmount })}
-                  invalid={problem === 'destinationAmount'}
-                  hint={t('tx.received.hint')}
+                <p className="label" id="rate-mode-label">
+                  {t('tx.rateMode')}
+                </p>
+                <SegmentedControl
+                  labelledBy="rate-mode-label"
+                  value={rateMode ? 'rate' : 'amount'}
+                  onChange={(mode) =>
+                    set(
+                      mode === 'rate'
+                        ? { rate: form.rate ?? suggested?.rate ?? '' }
+                        : { rate: undefined },
+                    )
+                  }
+                  options={[
+                    { value: 'amount', label: t('tx.rateMode.amount') },
+                    { value: 'rate', label: t('tx.rateMode.rate') },
+                  ]}
                 />
-                {rate && wallet && (
-                  <p className="preview" data-testid="rate">
-                    {t('tx.rate', { from: wallet.currency, rate, to: destination.currency })}
-                  </p>
+                {rateMode ? (
+                  <div className="field">
+                    <label className="label" htmlFor="tx-rate">
+                      {t('tx.rateInput', { from: wallet.currency, to: destination.currency })}
+                    </label>
+                    <input
+                      id="tx-rate"
+                      className="input"
+                      inputMode="decimal"
+                      dir="ltr"
+                      autoComplete="off"
+                      value={form.rate ?? ''}
+                      aria-invalid={problem === 'rate' || undefined}
+                      aria-describedby={suggested ? 'tx-rate-hint' : undefined}
+                      onChange={(e) => set({ rate: e.target.value })}
+                    />
+                    {suggested && (
+                      <p className="hint" id="tx-rate-hint" data-testid="rate-suggested">
+                        {t('tx.rateSuggested', {
+                          rate: suggested.rate,
+                          date: formatLocalDate(suggested.setOn, language),
+                        })}
+                      </p>
+                    )}
+                    {arriving !== null && (
+                      <p className="preview" data-testid="arriving">
+                        {t('tx.arriving', {
+                          amount: toIsolatedText(
+                            formatAmount(
+                              { currency: destination.currency, amountMinor: arriving },
+                              language,
+                            ),
+                          ),
+                        })}
+                      </p>
+                    )}
+                    {error('rate')}
+                  </div>
+                ) : (
+                  <>
+                    <AmountField
+                      id="tx-received"
+                      label={t('tx.received')}
+                      value={form.destinationAmount}
+                      onChange={(destinationAmount) => set({ destinationAmount })}
+                      invalid={problem === 'destinationAmount'}
+                      hint={t('tx.received.hint')}
+                    />
+                    {rate && (
+                      <p className="preview" data-testid="rate">
+                        {t('tx.rate', { from: wallet.currency, rate, to: destination.currency })}
+                      </p>
+                    )}
+                    {error('destinationAmount')}
+                  </>
                 )}
-                {error('destinationAmount')}
               </>
             )}
             <AmountField
@@ -478,7 +546,8 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
             </label>
             {form.excludeFromBalance && (
               <p className="hint" id="exclude-hint" data-testid="exclude-hint">
-                {t('tx.exclude.hint')}
+                {t('tx.exclude.hint')}{' '}
+                <Link href="/more/settings/">{t('tx.exclude.settings')}</Link>
               </p>
             )}
           </div>

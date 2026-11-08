@@ -204,8 +204,9 @@ export const WIDGETS: { readonly [Id in WidgetId]: WidgetDefinition<Id> } = {
         month.transactions,
         month.categories,
         month.period,
-        undefined,
+        month.settings.reporting,
         month.refunds,
+        month.settings.thresholds,
       );
       const totals = overview.totals.find((t) => t.currency === currency);
       const spentMinor = totals?.spentMinor ?? 0;
@@ -217,7 +218,7 @@ export const WIDGETS: { readonly [Id in WidgetId]: WidgetDefinition<Id> } = {
         spentMinor,
         budgetedMinor,
         utilizationBp,
-        status: budgetStatus(utilizationBp),
+        status: budgetStatus(utilizationBp, month.settings.thresholds),
         approaching: overview.usages.filter((u) => u.status === 'approaching').length,
         exceeded: overview.usages.filter((u) => u.status === 'exceeded').length,
       };

@@ -3,7 +3,6 @@
 import { MORE_ITEMS, SCREENS } from '@expense-planner/ui';
 import Link from 'next/link';
 import { useLanguage } from '../language/LanguageProvider.tsx';
-import { LanguageSwitch } from './LanguageSwitch.tsx';
 
 export function MoreHub() {
   const { t } = useLanguage();
@@ -21,7 +20,6 @@ export function MoreHub() {
           </li>
         ))}
       </ul>
-      <LanguageSwitch />
     </section>
   );
 }

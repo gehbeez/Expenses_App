@@ -33,10 +33,14 @@ const typeVars = Object.entries(TYPE)
   )
   .join('');
 
+// The device setting applies unless S16 chose Light or Dark (EP-024): the preload script sets
+// data-theme on <html> before first paint, so a manual choice never flashes the other theme.
 export const THEME_CSS =
   `:root{color-scheme:light dark;${colorVars(COLORS.light)}${scaleVars('space', SPACE)}` +
   `${scaleVars('radius', RADIUS)}${typeVars}--touch-target:${MIN_TOUCH_TARGET}px;}` +
-  `@media (prefers-color-scheme: dark){:root{${colorVars(COLORS.dark)}}}`;
+  `@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){${colorVars(COLORS.dark)}}}` +
+  `:root[data-theme="light"]{color-scheme:light;}` +
+  `:root[data-theme="dark"]{color-scheme:dark;${colorVars(COLORS.dark)}}`;
 
 /** Media query for the wide layout (sidebar); CSS repeats the value in globals.css. */
 export const WIDE_LAYOUT_QUERY = `(min-width: ${WIDE_LAYOUT_MIN_WIDTH}px)`;

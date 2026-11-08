@@ -246,4 +246,18 @@ CREATE INDEX IF NOT EXISTS recurring_occurrences_status
   ON recurring_occurrences (owner_id, status, scheduled_date);
 `,
   },
+  {
+    // EP-030: manual exchange rates (ADR-038). A new table; existing data is untouched.
+    version: 12,
+    sql: `
+CREATE TABLE IF NOT EXISTS exchange_rates (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS exchange_rates_owner ON exchange_rates (owner_id, id);
+`,
+  },
 ];

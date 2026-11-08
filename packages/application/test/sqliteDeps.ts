@@ -8,6 +8,7 @@ import {
   BudgetRepository,
   SettingsRepository,
   TemplateRepository,
+  ExchangeRateRepository,
   RecurringRepository,
   MovementRepository,
   RefundRepository,
@@ -58,6 +59,7 @@ export async function onboardedProfile(baseCurrency = 'SAR', timeZone = 'Asia/Ri
     activeProfileId: null,
     pendingProfileId: null,
     language: null,
+    theme: null,
   };
   const stores = new Map<string, LocalStore>();
   let next = 1;
@@ -75,6 +77,13 @@ export async function onboardedProfile(baseCurrency = 'SAR', timeZone = 'Asia/Ri
       },
     },
     opener: {
+      async erase(profileId) {
+        await stores
+          .get(profileId)
+          ?.close()
+          .catch(() => undefined);
+        stores.delete(profileId);
+      },
       async open(profileId, deviceId) {
         const store = stores.get(profileId) ?? (await openSqliteStore(memoryDriver()));
         stores.set(profileId, store);
@@ -89,6 +98,7 @@ export async function onboardedProfile(baseCurrency = 'SAR', timeZone = 'Asia/Ri
           refunds: new RefundRepository(store, ledger, ctx),
           links: new RecordLinkRepository(store, ctx),
           templates: new TemplateRepository(store, ctx),
+          rates: new ExchangeRateRepository(store, ctx),
           recurring: new RecurringRepository(store, ledger, ctx),
           settings: new SettingsRepository(store),
           budgets: new BudgetRepository(store, ctx),

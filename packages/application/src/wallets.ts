@@ -17,11 +17,13 @@ import {
   openingBalance,
   balanceFromDayTotals,
   walletBalance,
+  type CombinedEstimate,
 } from '@expense-planner/domain';
 
 export { walletBalanceView, type WalletBalanceView } from '@expense-planner/domain';
 import { parseSignedAmountInput } from './amountInput.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
+import { walletsEstimate } from './rates.ts';
 
 export type WalletField = 'name' | 'type' | 'currency' | 'amount';
 
@@ -78,10 +80,13 @@ export interface WalletOverview {
   deleted: Wallet[];
   /** One total per currency; archived wallets count, deleted ones do not (EP-007). */
   totals: CurrencyTotal[];
+  /** The totals combined in the base currency at the user's rates, as an estimate (EP-030). */
+  estimate: CombinedEstimate;
 }
 
 /** S06: every wallet with its balance from the ledger, and totals per currency. */
-export async function walletOverview({ session }: OpenProfile): Promise<WalletOverview> {
+export async function walletOverview(open: OpenProfile): Promise<WalletOverview> {
+  const { session } = open;
   const wallets = await session.wallets.list({ includeArchived: true });
   const dayTotals = await session.wallets.dayTotals();
   const summaries: WalletSummary[] = wallets.map((wallet) => ({
@@ -102,6 +107,10 @@ export async function walletOverview({ session }: OpenProfile): Promise<WalletOv
       totalMinor,
       owedMinor: owed.get(currency) ?? null,
     })),
+    estimate: await walletsEstimate(
+      open,
+      [...totals].map(([currency, amountMinor]) => ({ currency, amountMinor })),
+    ),
   };
 }
 

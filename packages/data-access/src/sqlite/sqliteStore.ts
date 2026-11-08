@@ -76,6 +76,7 @@ const EXTRA_COLUMNS: { [N in TableName]: (r: TableRecords[N]) => Record<string, 
     scheduled_date: r.scheduledDate,
     status: r.status,
   }),
+  exchange_rates: () => ({}),
 };
 
 function page<T>(rows: T[], limit: number, cursorOf: (row: T) => string): Page<T> {

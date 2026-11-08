@@ -29,11 +29,18 @@ export function daysIn(period: Period): number {
   return dayNumber(period.to) - dayNumber(period.from) + 1;
 }
 
+/** First day of the week: 0 is Sunday, 1 Monday, 6 Saturday (S16 setting, EP-024). */
+export type WeekStart = 0 | 1 | 6;
+
 /**
- * "This week" (Sunday to Saturday, DECISIONS.md 2026-11-04) or "this month" around `today`,
- * in local dates (ADR-005). Pure calendar arithmetic, no time zone involved.
+ * "This week" (from `weekStart`, Sunday by default, DECISIONS.md 2026-11-04) or "this month"
+ * around `today`, in local dates (ADR-005). Pure calendar arithmetic, no time zone involved.
  */
-export function periodOf(kind: Exclude<PeriodKind, 'custom'>, today: LocalDate): Period {
+export function periodOf(
+  kind: Exclude<PeriodKind, 'custom'>,
+  today: LocalDate,
+  weekStart: WeekStart = 0,
+): Period {
   if (kind === 'month') {
     const [y, m] = today.split('-').map(Number) as [number, number];
     const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -42,7 +49,8 @@ export function periodOf(kind: Exclude<PeriodKind, 'custom'>, today: LocalDate):
   }
   const day = dayNumber(today);
   const weekday = new Date(day * MS_PER_DAY).getUTCDay(); // 0 = Sunday
-  return { from: dateOf(day - weekday), to: dateOf(day - weekday + 6) };
+  const back = (weekday - weekStart + 7) % 7;
+  return { from: dateOf(day - back), to: dateOf(day - back + 6) };
 }
 
 export interface FlowBucket {

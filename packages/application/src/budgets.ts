@@ -97,15 +97,27 @@ export function currentMonth(deps: AppDeps, { profile }: OpenProfile): string {
 export async function budgetMonth(open: OpenProfile, month: string): Promise<BudgetMonth> {
   const { profile } = open;
   const period = periodOf('month', `${month}-01`);
-  const { budgets, categories, transactions, refunds, unreadable } = await loadAnalyticsData(
-    open,
-    ['budgets', 'categories', 'transactions', 'refunds'],
-    period,
-  );
+  const { budgets, categories, transactions, refunds, unreadable, settings } =
+    await loadAnalyticsData(open, ['budgets', 'categories', 'transactions', 'refunds'], period);
   const byId = new Map(categories.map((c) => [c.id, c]));
-  const overview = budgetOverview(budgets, transactions, categories, period, undefined, refunds);
+  const overview = budgetOverview(
+    budgets,
+    transactions,
+    categories,
+    period,
+    settings.reporting,
+    refunds,
+    settings.thresholds,
+  );
   const breakdownOf = (budget: Budget): BudgetCardLine[] => {
-    const lines = budgetBreakdown(budget, transactions, categories, period, undefined, refunds);
+    const lines = budgetBreakdown(
+      budget,
+      transactions,
+      categories,
+      period,
+      settings.reporting,
+      refunds,
+    );
     // A single line naming the budget's own category, or only main categories, says nothing new.
     const useful =
       lines.some((l) => !l.direct) &&

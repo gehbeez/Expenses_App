@@ -19,6 +19,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: PRELOAD_DIRECTION_SCRIPT }} />
         <style dangerouslySetInnerHTML={{ __html: THEME_CSS }} />
+        {/* EP-031: installable web app. */}
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+        <meta name="theme-color" content="#0E6A62" />
       </head>
       <body>
         <AppProvider>

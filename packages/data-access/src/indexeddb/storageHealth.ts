@@ -57,3 +57,11 @@ export async function requestPersistentStorage(
     quotaBytes: (estimate as { quota?: number }).quota ?? null,
   };
 }
+
+/** The storage status for S16 (EP-024), without asking the browser for anything. */
+export async function storageStatus(
+  storage: StorageManagerLike | undefined = defaultStorage(),
+): Promise<Pick<StorageHealth, 'supported' | 'persisted'>> {
+  if (!storage?.persisted) return { supported: false, persisted: false };
+  return { supported: true, persisted: await storage.persisted().catch(() => false) };
+}

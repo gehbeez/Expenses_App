@@ -14,3 +14,4 @@ export * from './refunds.ts';
 export * from './wallets.ts';
 export * from './recurrence.ts';
 export * from './analytics.ts';
+export * from './fx.ts';

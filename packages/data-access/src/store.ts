@@ -11,6 +11,7 @@ import {
   RecurringRuleVersionSchema,
   TransactionSchema,
   BudgetSchema,
+  ExchangeRateSchema,
   TemplateSchema,
   TransferSchema,
   WalletSchema,
@@ -20,6 +21,7 @@ import {
   type Movement,
   type Refund,
   type Budget,
+  type ExchangeRate,
   type Profile,
   type RecordLink,
   type RecordRevision,
@@ -49,6 +51,7 @@ export interface TableRecords {
   recurring_rules: RecurringRule;
   recurring_rule_versions: RecurringRuleVersion;
   recurring_occurrences: RecurringOccurrence;
+  exchange_rates: ExchangeRate;
 }
 
 export type TableName = keyof TableRecords;
@@ -67,6 +70,7 @@ export const TABLE_NAMES = [
   'recurring_rules',
   'recurring_rule_versions',
   'recurring_occurrences',
+  'exchange_rates',
 ] as const satisfies readonly TableName[];
 
 /** Every write is validated against its contract schema before it reaches storage. */
@@ -84,6 +88,7 @@ export const TABLE_SCHEMAS = {
   recurring_rules: RecurringRuleSchema,
   recurring_rule_versions: RecurringRuleVersionSchema,
   recurring_occurrences: RecurringOccurrenceSchema,
+  exchange_rates: ExchangeRateSchema,
 } as const;
 
 export interface Page<T> {

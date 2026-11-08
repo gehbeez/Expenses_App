@@ -74,6 +74,7 @@ export async function runBenchmark(host: BenchmarkHost): Promise<BenchmarkReport
     activeProfileId: null,
     pendingProfileId: null,
     language: null,
+    theme: null,
   };
   const deps: AppDeps = {
     registry: {
@@ -83,7 +84,10 @@ export async function runBenchmark(host: BenchmarkHost): Promise<BenchmarkReport
         return Promise.resolve();
       },
     },
-    opener: { open: (profileId, deviceId) => host.sessionFor(profileId, deviceId) },
+    opener: {
+      open: (profileId, deviceId) => host.sessionFor(profileId, deviceId),
+      erase: () => Promise.reject(new Error('not used by the benchmark')),
+    },
     ids,
     clock: { now: iso },
     events: new ChangeEvents(),

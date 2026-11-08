@@ -7,7 +7,12 @@ import {
   type ProfileOpener,
   type RegistryState,
 } from '@expense-planner/application';
-import { LocaleSchema, UuidSchema, type UtcTimestamp } from '@expense-planner/contracts';
+import {
+  LocaleSchema,
+  ThemeChoiceSchema,
+  UuidSchema,
+  type UtcTimestamp,
+} from '@expense-planner/contracts';
 import {
   CategoryRepository,
   LedgerStore,
@@ -15,6 +20,7 @@ import {
   BudgetRepository,
   SettingsRepository,
   TemplateRepository,
+  ExchangeRateRepository,
   RecurringRepository,
   MovementRepository,
   RefundRepository,
@@ -24,7 +30,11 @@ import {
   uuidV7Generator,
   webCryptoRandom,
 } from '@expense-planner/data-access';
-import { indexedDbName, openDexieStore } from '@expense-planner/data-access/indexeddb';
+import {
+  deleteDexieStore,
+  indexedDbName,
+  openDexieStore,
+} from '@expense-planner/data-access/indexeddb';
 
 /** localStorage keys of the device registry. It never holds financial data. */
 export const REGISTRY_KEYS = {
@@ -32,6 +42,7 @@ export const REGISTRY_KEYS = {
   activeProfileId: 'ep.activeProfileId',
   pendingProfileId: 'ep.pendingProfileId',
   language: 'ep.language',
+  theme: 'ep.theme',
 } as const satisfies Record<keyof RegistryState, string>;
 
 function read(key: string): string | null {
@@ -66,6 +77,7 @@ export const webRegistry: AppRegistry = {
       activeProfileId: parsed(UuidSchema, read(REGISTRY_KEYS.activeProfileId)),
       pendingProfileId: parsed(UuidSchema, read(REGISTRY_KEYS.pendingProfileId)),
       language: parsed(LocaleSchema, read(REGISTRY_KEYS.language)),
+      theme: parsed(ThemeChoiceSchema, read(REGISTRY_KEYS.theme)),
     });
   },
   update(patch) {
@@ -80,9 +92,11 @@ export const webRegistry: AppRegistry = {
  * Runs before first paint (ADR-013) so a saved Arabic choice opens right-to-left without a
  * flash of the LTR layout. Kept tiny and dependency-free because it is inlined in <head>.
  */
-export const PRELOAD_DIRECTION_SCRIPT = `try{if(localStorage.getItem(${JSON.stringify(
+export const PRELOAD_DIRECTION_SCRIPT = `try{var h=document.documentElement;if(localStorage.getItem(${JSON.stringify(
   REGISTRY_KEYS.language,
-)})==='ar'){var h=document.documentElement;h.lang='ar';h.dir='rtl';}}catch(e){}`;
+)})==='ar'){h.lang='ar';h.dir='rtl';}var m=localStorage.getItem(${JSON.stringify(
+  REGISTRY_KEYS.theme,
+)});if(m==='light'||m==='dark')h.dataset.theme=m;}catch(e){}`;
 
 export function createWebServices(onClosedByBrowser: () => void): AppDeps {
   const ids = uuidV7Generator(webCryptoRandom());
@@ -101,6 +115,7 @@ export function createWebServices(onClosedByBrowser: () => void): AppDeps {
         refunds: new RefundRepository(store, ledger, ctx),
         links: new RecordLinkRepository(store, ctx),
         templates: new TemplateRepository(store, ctx),
+        rates: new ExchangeRateRepository(store, ctx),
         recurring: new RecurringRepository(store, ledger, ctx),
         settings: new SettingsRepository(store),
         budgets: new BudgetRepository(store, ctx),
@@ -108,6 +123,7 @@ export function createWebServices(onClosedByBrowser: () => void): AppDeps {
         close: () => store.close(),
       };
     },
+    erase: (profileId) => deleteDexieStore(indexedDbName(profileId)),
   };
   return {
     registry: webRegistry,

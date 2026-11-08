@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { APP_ROUTES } from '../routes.ts';
+import { UpdateNotice } from '../pwa/UpdateNotice.tsx';
 
 function isActive(tab: TabInfo, pathname: string): boolean {
   const path = pathname.replace(/\/+$/, '') || '/';
@@ -52,6 +53,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </ul>
       </nav>
       <main id="main" className="main" tabIndex={-1}>
+        <UpdateNotice />
         {children}
       </main>
     </div>

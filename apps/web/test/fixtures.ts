@@ -8,10 +8,10 @@ import { APP_ROUTES } from '../src/routes.ts';
 // Serves the static export (out/) on http://localhost through Playwright routing, as in the
 // EP-003a spikes: WebKit here cannot reach a local Node HTTP server. Same files a browser
 // would load from a static host.
-const ROOT = fileURLToPath(new URL('../out/', import.meta.url));
+export const ROOT = fileURLToPath(new URL('../out/', import.meta.url));
 export const ORIGIN = 'http://localhost';
 
-const TYPES: Record<string, string> = {
+export const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -20,9 +20,11 @@ const TYPES: Record<string, string> = {
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
+  '.png': 'image/png',
+  '.webmanifest': 'application/manifest+json',
 };
 
-async function findFile(pathname: string): Promise<string | null> {
+export async function findFile(pathname: string): Promise<string | null> {
   const safe = normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, '');
   for (const candidate of [safe, join(safe, 'index.html')]) {
     const file = join(ROOT, candidate);
@@ -87,12 +89,14 @@ export interface OnboardOptions {
   name?: string;
   /** Opening balance to create the first wallet with; omit to skip the wallet step. */
   opening?: string;
+  /** Another server than the routed http://localhost, such as a real one (EP-031). */
+  origin?: string;
 }
 
 /** Completes S01 from a fresh browser context and lands on Home (S02). */
 export async function onboard(page: Page, options: OnboardOptions = {}): Promise<void> {
   const language = options.language ?? 'en';
-  await page.goto('/');
+  await page.goto(options.origin ? `${options.origin}/` : '/');
   await expect(page.locator('[data-screen-id="S01"]')).toBeVisible();
   if (language === 'ar') await page.getByRole('radio', { name: 'العربية' }).click();
   await page.getByRole('button', { name: tr(language, 'common.continue') }).click();

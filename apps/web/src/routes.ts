@@ -3,7 +3,7 @@ import { MORE_ITEMS, TABS } from '@expense-planner/ui';
 /**
  * Every screen of the app, with the trailing slash of the static export. Their route files
  * are prefetched while online so that moving between screens keeps working offline for the
- * rest of the session (EP-010); opening the app offline needs EP-031.
+ * rest of the session (EP-010). The service worker (EP-031) also keeps them for the next visit.
  */
 export const APP_ROUTES: readonly string[] = [
   ...TABS.map((t) => t.path),
@@ -15,4 +15,5 @@ export const APP_ROUTES: readonly string[] = [
   '/budget/edit',
   '/recurring',
   '/recurring/edit',
+  '/more/settings/rates',
 ].map((path) => (path === '/' ? '/' : `${path}/`));

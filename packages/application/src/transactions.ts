@@ -2,6 +2,7 @@
 // command (record, revise, annotate or void, ADR-002, ADR-020) carrying the form's idempotency
 // key; screens never touch balances. Transfers and their optional fee follow ADR-001 and ADR-003.
 import {
+  DecimalRateSchema,
   FEES_CATEGORY_KEY,
   currencyInfo,
   defaultCategoryLabel,
@@ -24,6 +25,7 @@ import {
 } from '@expense-planner/contracts';
 import {
   DomainError,
+  amountAtRate,
   categoryTree,
   changeClass,
   isCategoryArchived,
@@ -34,7 +36,10 @@ import {
   localDateTimeOf,
   parseAmount,
   refundsOutstanding,
+  rateFor,
   transferChangeClass,
+  type PairRate,
+  type RateQuote,
 } from '@expense-planner/domain';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import type { TransferWithFeePort } from './ports.ts';
@@ -68,6 +73,12 @@ export interface TransactionForm {
   fee: string;
   /** "Exclude from balance" (ADR-002); not offered for transfers. */
   excludeFromBalance: boolean;
+  /**
+   * EP-030 "Enter rate": the rate typed for a transfer between currencies, destination units per
+   * source unit. Set, it gives the arriving amount and is saved as typed (D2); empty or absent,
+   * the rate is worked out from the two amounts.
+   */
+  rate?: string | undefined;
 }
 
 export type TransactionField =
@@ -78,7 +89,8 @@ export type TransactionField =
   | 'category'
   | 'date'
   | 'note'
-  | 'fee';
+  | 'fee'
+  | 'rate';
 
 /**
  * Why a transaction action did not happen. `conflict`: it changed elsewhere since the screen
@@ -170,6 +182,8 @@ export interface TransactionEditor {
   categories: Record<CategoryKind, CategoryOption[]>;
   /** The ADR-003 fee category, or null if the user deleted it. */
   feeCategoryId: Uuid | null;
+  /** The manual rate table (EP-030), to suggest a rate between two currencies. */
+  rates?: readonly RateQuote[];
   /**
    * The date and time a new entry was prefilled with ("now", to the minute), or null when
    * editing. Left unchanged, the entry is dated at the exact moment it is saved, so it never
@@ -287,7 +301,26 @@ function formOfTransfer({ transfer: t, fee }: TransferWithFeePort, localDateTime
         : amountText(t.destinationAmountMinor, t.destinationCurrency),
     note: t.note ?? '',
     fee: fee ? amountText(fee.amountMinor, fee.currency) : '',
+    // A rate typed with "Enter rate" (EP-030) differs from the one the amounts give; keep it, so
+    // an unchanged save does not look like a ledger change.
+    ...(t.rate !== null && t.rate !== derivedRateOf(t) ? { rate: t.rate } : {}),
   };
+}
+
+function derivedRateOf(t: TransferWithFeePort['transfer']): DecimalRate | null {
+  try {
+    return deriveTransferRate(
+      { currency: t.sourceCurrency, amountMinor: t.sourceAmountMinor },
+      { currency: t.destinationCurrency, amountMinor: t.destinationAmountMinor },
+      {
+        source: currencyInfo(t.sourceCurrency).exponent,
+        destination: currencyInfo(t.destinationCurrency).exponent,
+      },
+    );
+  } catch (error) {
+    if (error instanceof DomainError) return null;
+    throw error;
+  }
 }
 
 interface Loaded {
@@ -510,6 +543,7 @@ export async function openTransactionEditor(
     wallets,
     categories: { expense: options('expense'), income: options('income') },
     feeCategoryId: all.find((c) => c.seedKey === FEES_CATEGORY_KEY)?.id ?? null,
+    rates: await session.rates.list(),
     // An occurrence keeps its scheduled time unless the user changes it.
     prefilledLocalDateTime: editing || fromOccurrence ? null : nowLocal,
     template: fromTemplate,
@@ -548,12 +582,64 @@ export function isCrossCurrency(editor: TransactionEditor, form: TransactionForm
   return !!source && !!destination && source.currency !== destination.currency;
 }
 
+/** The typed rate of "Enter rate" (EP-030): null when none is typed, 'invalid' when not a rate. */
+export function typedTransferRate(form: TransactionForm): DecimalRate | null | 'invalid' {
+  const text = (form.rate ?? '').trim();
+  if (text === '') return null;
+  return DecimalRateSchema.safeParse(text).data ?? 'invalid';
+}
+
+/**
+ * The arriving amount at the typed rate (EP-030, AT-07: 100 USD at 3.75 gives 375 SAR), as
+ * minor units of the destination currency; null when the amount or rate is missing or invalid,
+ * or the result rounds to nothing.
+ */
+export function destinationAtTypedRate(
+  editor: TransactionEditor,
+  form: TransactionForm,
+): number | null {
+  if (!isCrossCurrency(editor, form)) return null;
+  const rate = typedTransferRate(form);
+  if (rate === null || rate === 'invalid') return null;
+  const source = editor.wallets.find((w) => w.id === form.walletId) as Wallet;
+  const destination = editor.wallets.find((w) => w.id === form.destinationWalletId) as Wallet;
+  const s = parsePositiveAmount(form.amount, source.currency);
+  if (s === null) return null;
+  try {
+    const minor = amountAtRate(s, rate, {
+      source: currencyInfo(source.currency).exponent,
+      destination: currencyInfo(destination.currency).exponent,
+    });
+    return minor > 0 ? minor : null;
+  } catch (error) {
+    if (error instanceof DomainError) return null;
+    throw error;
+  }
+}
+
+/**
+ * The table's rate for the form's two currencies (EP-030), to fill "Enter rate"; the opposite
+ * direction is inverted (D2). Null when the table has neither.
+ */
+export function suggestedTransferRate(
+  editor: TransactionEditor,
+  form: TransactionForm,
+): PairRate | null {
+  if (!isCrossCurrency(editor, form)) return null;
+  const source = editor.wallets.find((w) => w.id === form.walletId) as Wallet;
+  const destination = editor.wallets.find((w) => w.id === form.destinationWalletId) as Wallet;
+  return rateFor(editor.rates ?? [], source.currency, destination.currency);
+}
+
 /** The rate a cross-currency transfer would record, for display; null when incomplete. */
 export function previewTransferRate(
   editor: TransactionEditor,
   form: TransactionForm,
 ): DecimalRate | null {
   if (!isCrossCurrency(editor, form)) return null;
+  const typed = typedTransferRate(form);
+  if (typed === 'invalid') return null;
+  if (typed !== null) return destinationAtTypedRate(editor, form) === null ? null : typed;
   const source = editor.wallets.find((w) => w.id === form.walletId) as Wallet;
   const destination = editor.wallets.find((w) => w.id === form.destinationWalletId) as Wallet;
   const s = parsePositiveAmount(form.amount, source.currency);
@@ -614,10 +700,19 @@ function build(editor: TransactionEditor, form: TransactionForm, now: string | n
     let destinationAmountMinor = amountMinor;
     let rate: DecimalRate | null = null;
     if (destination.currency !== wallet.currency) {
-      destinationAmountMinor =
-        parsePositiveAmount(form.destinationAmount, destination.currency) ??
-        fail('destinationAmount');
-      rate = previewTransferRate(editor, form) ?? fail('destinationAmount');
+      const typed = typedTransferRate(form);
+      if (typed === 'invalid') fail('rate');
+      if (typed !== null) {
+        // D2: the typed rate gives the arriving amount, and is saved as typed (ADR-001: both
+        // amounts are stored; the rate never changes with the rate table).
+        destinationAmountMinor = destinationAtTypedRate(editor, form) ?? fail('rate');
+        rate = typed as DecimalRate;
+      } else {
+        destinationAmountMinor =
+          parsePositiveAmount(form.destinationAmount, destination.currency) ??
+          fail('destinationAmount');
+        rate = previewTransferRate(editor, form) ?? fail('destinationAmount');
+      }
     }
     let fee: TransferInput['fee'] = null;
     if (form.fee.trim() !== '') {

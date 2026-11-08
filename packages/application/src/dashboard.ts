@@ -11,6 +11,7 @@ import {
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import type { PagePort } from './ports.ts';
 import { loadAnalyticsData } from './analytics.ts';
+import { reportSettings } from './settings.ts';
 import { computeWidgets, dashboardWidgets, needsOf, type DashboardWidget } from './widgets.ts';
 import { categoryOptionOf } from './transactions.ts';
 
@@ -98,7 +99,8 @@ export async function dashboard(
     return { currencies, summary: null, categoryNames: {}, checklist, unreadable: 0, widgets: [] };
   }
   const today = localDateOf(deps.clock.now(), profile.timeZone);
-  const range = period.kind === 'custom' ? period.period : periodOf(period.kind, today);
+  const { weekStart } = await reportSettings(session);
+  const range = period.kind === 'custom' ? period.period : periodOf(period.kind, today, weekStart);
   const widgets = dashboardWidgets('main');
   const needs = needsOf(widgets);
   const data = await loadAnalyticsData(open, needs, range);
@@ -116,6 +118,7 @@ export async function dashboard(
     transactions: data.transactions,
     categories,
     refunds: data.refunds,
+    options: data.settings.reporting,
   });
   const byId = new Map(categories.map((c) => [c.id, c]));
   const categoryNames: Record<Uuid, string> = {};

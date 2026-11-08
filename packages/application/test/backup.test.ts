@@ -1,5 +1,5 @@
 // EP-028: encrypted backup and restore (ADR-008, ADR-018; D5, D6).
-import { randomBytes } from 'node:crypto';
+import { pbkdf2Sync, randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
   BACKUP_FORMAT,
@@ -9,6 +9,7 @@ import {
   createWallet,
   fromBase64,
   openBackup,
+  pbkdf2Js,
   resetData,
   restoreBackup,
   toBase64,
@@ -64,6 +65,33 @@ const balances = async (open: OpenProfile) =>
   (await walletOverview(open)).active.map((s) => [s.wallet.name, s.balanceMinor]);
 
 describe('backup file', () => {
+  it('derives the same PBKDF2-SHA256 key as a native implementation', async () => {
+    // RFC 7914 section 11 vector, then random inputs against Node's OpenSSL.
+    const vector = await pbkdf2Js(
+      new TextEncoder().encode('passwd'),
+      new TextEncoder().encode('salt'),
+      1,
+      64,
+    );
+    expect(Buffer.from(vector).toString('hex')).toBe(
+      '55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc' +
+        '49ca9cccf179b645991664b39d77ef317c71b845b1e30bd509112041d3a19783',
+    );
+    const password = new Uint8Array(randomBytes(17));
+    const salt = new Uint8Array(randomBytes(16));
+    expect(Buffer.from(await pbkdf2Js(password, salt, 1000, 32))).toEqual(
+      pbkdf2Sync(password, salt, 1000, 32, 'sha256'),
+    );
+  });
+
+  it('opens a file whose key came from another implementation', async () => {
+    const { deps, active } = await profileWithData();
+    const native = (p: Uint8Array, s: Uint8Array, c: number, len: number) =>
+      Promise.resolve(new Uint8Array(pbkdf2Sync(p, s, c, len, 'sha256')));
+    const { text } = await createBackup(deps, active, PASS, { ...crypto, pbkdf2: native });
+    expect((await openBackup(text, PASS)).wallets).toBe(1);
+  });
+
   it('base64 round-trips every length', () => {
     for (let k = 0; k < 7; k++) {
       const bytes = new Uint8Array(randomBytes(k));
@@ -146,9 +174,9 @@ describe('restore', () => {
     expect(copy.revisions).toEqual(source.revisions);
     expect(copy.revisions).toHaveLength(1);
     expect(copy.commands).toEqual(source.commands);
-    const { ['ledger.revision']: _r, ...meta } = copy.meta;
-    const { ['ledger.revision']: _s, ...sourceMeta } = source.meta;
-    expect(meta).toEqual(sourceMeta);
+    const withoutRevision = (m: Record<string, unknown>) =>
+      Object.fromEntries(Object.entries(m).filter(([k]) => k !== 'ledger.revision'));
+    expect(withoutRevision(copy.meta)).toEqual(withoutRevision(source.meta));
     expect(await restored.session.settings.get('report.includeExcluded')).toBe('false');
     expect(await balances(restored)).toEqual(await balances(a.active));
     expect(await balances(restored)).toEqual([['Cash', 500_00 - 12_50]]);

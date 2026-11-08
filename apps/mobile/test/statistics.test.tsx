@@ -29,6 +29,7 @@ const value: AppContextValue = {
   setTheme: jest.fn(),
   profileChanged: jest.fn(),
   resetApp: jest.fn(),
+  restoreApp: jest.fn(),
 };
 
 const view: application.StatisticsView = {

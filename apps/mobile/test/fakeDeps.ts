@@ -145,6 +145,8 @@ export function fakeDeps(initial: Partial<RegistryState> = {}) {
           archive: unused,
           unarchive: unused,
         },
+        snapshot: () => Promise.reject(new Error('not in the fake')),
+        replaceAll: () => Promise.reject(new Error('not in the fake')),
         close: () => Promise.resolve(),
       });
     },

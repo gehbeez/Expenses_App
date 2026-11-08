@@ -18,6 +18,7 @@ import { CheckList } from '../components/CheckList.tsx';
 import { Field } from '../components/Field.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { pickText, saveAndShare } from '../services/files.ts';
+import { nativePbkdf2 } from '../services/pbkdf2.ts';
 import { useTheme } from '../theme/useTheme.ts';
 
 type Problem = BackupProblem | 'generic';
@@ -81,7 +82,10 @@ export function BackupCard() {
           setProblem(invalid);
           if (invalid) return;
           setBusy(true);
-          createBackup(deps, active, passphrase, { randomBytes: getRandomBytes })
+          createBackup(deps, active, passphrase, {
+            randomBytes: getRandomBytes,
+            pbkdf2: nativePbkdf2,
+          })
             .then(async (file) => {
               await saveAndShare(file.fileName, file.text, 'application/octet-stream');
               setSaved(file.fileName);
@@ -157,7 +161,7 @@ export function RestoreForm({ replacing }: { replacing: boolean }) {
             if (text === null) return;
             setBusy(true);
             setProblem(null);
-            openBackup(text, passphrase).then((backup) => {
+            openBackup(text, passphrase, nativePbkdf2).then((backup) => {
               setOpened(backup);
               setBusy(false);
             }, fail);

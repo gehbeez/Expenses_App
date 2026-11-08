@@ -9,6 +9,7 @@ import {
   type OpenedBackup,
 } from '@expense-planner/application';
 import { useState } from 'react';
+import { webPbkdf2 } from '../services/pbkdf2.ts';
 import { useApp, useServices } from '../app-state/AppProvider.tsx';
 import { Button } from '../components/Button.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -55,7 +56,7 @@ export function BackupCard() {
           setProblem(invalid);
           if (invalid) return;
           setBusy(true);
-          createBackup(deps, active, passphrase, { randomBytes })
+          createBackup(deps, active, passphrase, { randomBytes, pbkdf2: webPbkdf2 })
             .then((file) => {
               download(file.fileName, file.text);
               setSaved(file.fileName);
@@ -200,7 +201,7 @@ export function RestoreForm({ replacing, onDone }: { replacing: boolean; onDone?
               if (text === null) return;
               setBusy(true);
               setProblem(null);
-              openBackup(text, passphrase).then((backup) => {
+              openBackup(text, passphrase, webPbkdf2).then((backup) => {
                 setOpened(backup);
                 setBusy(false);
               }, fail);

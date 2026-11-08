@@ -10,12 +10,12 @@
 |---|---|
 | Catalog version | 1.4 |
 | Last updated | 2026-11-08 |
-| Source Git commit | `ac154c0` on `main` |
+| Source Git commit | `17da2ea` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
 | Implemented | 65 |
-| Partially implemented | 25 |
-| Planned | 67 |
+| Partially implemented | 26 |
+| Planned | 66 |
 | Proposed | 21 |
 | Open decisions | 29 |
 
@@ -33,9 +33,9 @@ Core finance, categories, budgets, templates, local storage and the two-language
 |---|---:|
 | Total features documented | 184 |
 | Implemented, merged into `main` | 65 |
-| Partially implemented | 25 |
+| Partially implemented | 26 |
 | of which built only on a local branch | 0 |
-| Approved but not implemented | 67 |
+| Approved but not implemented | 66 |
 | Proposed (rules await ADR acceptance) | 21 |
 | Pending decision, not implemented | 7 |
 | of which missing requirements (no rule or backlog item) | 3 |
@@ -62,7 +62,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
 | 14. Product and Price Intelligence | 5 | 0 | 0 | 0 | 3 | 2 | 0 |
 | 15. Dashboards and Analytics | 19 | 6 | 5 | 1 | 7 | 0 | 0 |
-| 16. Offline, Synchronization and Security | 22 | 10 | 3 | 0 | 9 | 0 | 0 |
+| 16. Offline, Synchronization and Security | 22 | 10 | 4 | 0 | 8 | 0 | 0 |
 | 17. Settings and User Experience | 12 | 9 | 2 | 0 | 1 | 0 | 0 |
 | 18. Other Proposals | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
 | 19. Design System and User Experience | 13 | 2 | 10 | 0 | 1 | 0 | 0 |
@@ -329,7 +329,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-16.12 | 16 | Admin portal and audit logging | Planned | Accepted | P2 | R1 | ADR-008 | EP-023 | F-16.08 |
 | F-16.13 | 16 | CSV export and import | Implemented | Accepted | P0 | R1 | ADR-018 | EP-027, EP-024 | F-01.15, F-01.14, F-01.16 |
 | F-16.14 | 16 | Excel export | Planned | Accepted | P2 | R2 | None | EP-066 | F-16.13 |
-| F-16.15 | 16 | Encrypted backup and restore | Planned | Accepted | P0 | R1 | ADR-008, ADR-018 | EP-028, EP-026 | F-01.15, F-01.14, F-01.16, F-16.05 |
+| F-16.15 | 16 | Encrypted backup and restore | Partial (open PR #46) | Accepted | P0 | R1 | ADR-008, ADR-018 | EP-028, EP-026 | F-01.15, F-01.14, F-01.16, F-16.05 |
 | F-16.16 | 16 | Backup to the user's own cloud drive | Planned | Accepted | P2 | R2 | None | EP-067 | F-16.15 |
 | F-16.17 | 16 | Web storage health and export reminders | Implemented | Accepted | P0 | R1 | ADR-010 | EP-005, EP-008, EP-024, EP-027 | F-16.02 |
 | F-16.18 | 16 | Privacy controls | Partial | Accepted | P0 | R1 | ADR-008 | EP-008, EP-024 | None |
@@ -391,8 +391,8 @@ Releases follow the repository's approved releases. The status bars count the fe
 
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
 - **Done recently:** rate table, settings and web PWA (EP-030, EP-024, EP-031, Batch 4); CSV export and import (EP-027)
-- **In review:** none
-- **Next:** encrypted backup (EP-028, Batch 5)
+- **In review:** encrypted backup and restore (EP-028, PR #46)
+- **Next:** cloud sync (EP-019 to EP-022)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051
 - **Design system, R1 parts only:** EP-070, EP-071, EP-072
@@ -459,16 +459,16 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 |---|---|
 | Total documented features | 184 |
 | Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 65 |
-| Partially implemented | 25 |
-| In progress (local branch or open PR) | 0 |
-| Approved but not started | 67 |
+| Partially implemented | 26 |
+| In progress (local branch or open PR) | 1 |
+| Approved but not started | 66 |
 | Proposed | 21 |
 | Pending decision | 7 |
 | Blocked | 7 |
 | R1 completion | 65 of 97 features; 45 of 53 backlog items Done |
 | R2 completion | 0 of 84 features; 0 of 31 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
-| Open PRs | 0 |
+| Open PRs | 1 |
 | Outstanding decisions | 29 |
 | Critical defects | 0 |
 
@@ -480,7 +480,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| None | | |
+| [#46](https://github.com/gehbeez/Expenses_App/pull/46) | EP-028: encrypted backup and restore | Open |
 
 ### Critical defects
 
@@ -3657,13 +3657,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A lost passphrase is unrecoverable, and the user is told at creation. An older app refuses a newer backup.
 - **Financial Impact:** Restores the ledger exactly.
 - **Dependencies:** F-01.15, F-01.14, F-01.16, F-16.05
-- **Implementation Status:** Planned
+- **Implementation Status:** Partial (open PR #46)
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: ADR-008, ADR-018. Backlog: EP-028, EP-026. Other: S16
 - **Acceptance Criteria:** Backup restores on a clean install across platforms.
-- **Open Questions:** Are attachments included?
+- **Open Questions:** None. Format version 1 has no attachments; a later version adds them with EP-017 (D5). Built on web and Android in open PR #46, with native key derivation (DECISIONS.md, 2026-11-08); iOS not tested.
 
 #### F-16.16 Backup to the user's own cloud drive
 
@@ -4796,6 +4796,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.4 | 2026-11-08 | PR #46, open | EP-028 in open PR #46: F-16.15 Partial (open PR #46). Owner approved native key derivation on Android (`react-native-quick-crypto`). Nothing new on `main` |
 | 1.4 | 2026-11-08 | PR #45 | Status update: EP-027 Done. F-16.13 and F-16.17 Implemented |
 | 1.4 | 2026-11-08 | PR #45, open | Owner decisions with the Batch 5 plan (D1 to D6), and EP-027 in open PR #45: F-16.13 and F-16.17 Partial (open PR #45). Nothing new on `main` |
 | 1.4 | 2026-11-08 | PR #44 | Status update: EP-030, EP-024 and EP-031 Done (Batch 4); ADR-038 accepted. F-01.10, F-01.11, F-15.17, F-16.07, F-17.03, F-17.04, F-17.05, F-17.12 and F-19.02 Implemented; F-16.17 and F-16.18 stay Partial (export reminders in EP-027, cloud privacy with sync) |
@@ -4831,7 +4832,7 @@ Generated from the repository each time the catalog is built.
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 15 | recurring.ts, refund.ts |
-| Test files | 142 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/data.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/settings.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/scopedCommit.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/wallets.test.ts, packages/ui/test/recurring.test.ts |
+| Test files | 145 | apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/backup.spec.ts, apps/web/test/data.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/settings.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/scopedCommit.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/wallets.test.ts, packages/ui/test/recurring.test.ts |
 
 ### Backlog items to features
 
@@ -5036,6 +5037,7 @@ Generated from the repository each time the catalog is built.
 
 | Test file | Features |
 |---|---|
+| `apps/mobile/e2e/backup-restore.yaml` | **None** |
 | `apps/mobile/e2e/budget-breakdown-ar.yaml` | **None** |
 | `apps/mobile/e2e/budget-breakdown.yaml` | **None** |
 | `apps/mobile/e2e/budgets-at05.yaml` | F-02.05 |
@@ -5092,6 +5094,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/test/transactions.test.tsx` | F-01.07 |
 | `apps/mobile/test/uxStates.test.tsx` | **None** |
 | `apps/mobile/test/wallets.test.tsx` | F-01.01 |
+| `apps/web/test/backup.spec.ts` | **None** |
 | `apps/web/test/budgets.spec.ts` | F-02.05 |
 | `apps/web/test/categories.spec.ts` | F-02.01, F-02.03, F-17.10 |
 | `apps/web/test/dashboard.spec.ts` | F-15.01, F-17.02 |
@@ -5112,6 +5115,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/wallets.spec.ts` | F-01.01 |
 | `packages/application/test/analytics.test.ts` | F-15.11 |
 | `packages/application/test/archivedWallets.test.ts` | F-01.14 |
+| `packages/application/test/backup.test.ts` | **None** |
 | `packages/application/test/benchmark.test.ts` | **None** |
 | `packages/application/test/budgets.test.ts` | F-02.05 |
 | `packages/application/test/categories.test.ts` | F-02.02, F-02.04 |

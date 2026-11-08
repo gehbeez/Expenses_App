@@ -18,6 +18,7 @@ import { Field } from '../components/Field.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { AlertText } from '../components/AlertText.tsx';
+import { RestoreForm } from '../settings/BackupCard.tsx';
 
 type Step = 'language' | 'profile' | 'privacy' | 'wallet';
 const STEPS: readonly Step[] = ['language', 'profile', 'privacy', 'wallet'];
@@ -36,6 +37,7 @@ export function Onboarding() {
   const [busy, setBusy] = useState(false);
   const [walletName, setWalletName] = useState<string | null>(null);
   const [opening, setOpening] = useState('');
+  const [restoring, setRestoring] = useState(false);
 
   const baseCurrency = active?.profile.baseCurrency ?? 'SAR';
   const preview = opening.trim() === '' ? null : previewOpeningBalance(opening, baseCurrency);
@@ -109,6 +111,21 @@ export function Onboarding() {
             <View style={styles.actions}>
               <Button label={t('common.continue')} onPress={() => go('profile')} />
             </View>
+            {/* EP-028: a fresh install can start from a backup instead (D6). */}
+            {!restoring ? (
+              <View style={styles.actions}>
+                <Button
+                  kind="secondary"
+                  label={t('restore.start')}
+                  testID="restore-start"
+                  onPress={() => setRestoring(true)}
+                />
+              </View>
+            ) : (
+              <Card title={t('restore.title')}>
+                <RestoreForm replacing={false} />
+              </Card>
+            )}
           </>
         )}
 

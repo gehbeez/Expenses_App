@@ -1,5 +1,6 @@
 // Encrypted local backup and restore (EP-028, ADR-008, ADR-018; Batch 5 plan D5, D6).
 import { gcm } from '@noble/ciphers/aes.js';
+import { bytesToUtf8, utf8ToBytes } from '@noble/ciphers/utils.js';
 import { pbkdf2Async } from '@noble/hashes/pbkdf2.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import {
@@ -15,8 +16,11 @@ import type { BackupSnapshot } from './ports.ts';
 /** Version of the backup file itself; an app refuses a file with a higher one (ADR-018). */
 export const BACKUP_FORMAT = 1;
 export const BACKUP_FILE_MARKER = 'expense-planner-backup';
-/** Set from the Hermes measurement in docs/ep-028/verification.md. Stored in each file. */
-export const BACKUP_ITERATIONS = 200_000;
+/**
+ * PBKDF2-SHA256 iterations for new files (OWASP guidance). Pure JS took 38 s for 200,000 on
+ * Hermes (docs/ep-028/verification.md), so the apps pass a native `pbkdf2`. Stored in each file.
+ */
+export const BACKUP_ITERATIONS = 600_000;
 /** Bounds on a file's iteration count, so a crafted file cannot hang the app. */
 const MIN_ITERATIONS = 10_000;
 const MAX_ITERATIONS = 5_000_000;
@@ -71,10 +75,26 @@ export interface OpenedBackup {
   snapshot: BackupSnapshot;
 }
 
+/**
+ * PBKDF2-HMAC-SHA256 from a platform library (WebCrypto, native crypto on Android). Any correct
+ * implementation gives the same key, so a file opens on every platform.
+ */
+export type Pbkdf2 = (
+  password: Uint8Array,
+  salt: Uint8Array,
+  iterations: number,
+  length: number,
+) => Promise<Uint8Array>;
+
+/** The pure JS fallback (@noble/hashes), used when no platform function is given. */
+export const pbkdf2Js: Pbkdf2 = (password, salt, iterations, length) =>
+  pbkdf2Async(sha256, password, salt, { c: iterations, dkLen: length });
+
 export interface BackupCrypto {
   randomBytes: (length: number) => Uint8Array;
   /** Tests use fewer iterations; files always record their own count. */
   iterations?: number;
+  pbkdf2?: Pbkdf2;
 }
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -126,14 +146,16 @@ function headerBytes(h: BackupHeader): Uint8Array {
     kdf: { name: h.kdf.name, iterations: h.kdf.iterations, salt: h.kdf.salt },
     cipher: { name: h.cipher.name, iv: h.cipher.iv },
   };
-  return new TextEncoder().encode(JSON.stringify(ordered));
+  return utf8ToBytes(JSON.stringify(ordered));
 }
 
-function deriveKey(passphrase: string, salt: Uint8Array, iterations: number): Promise<Uint8Array> {
-  return pbkdf2Async(sha256, new TextEncoder().encode(passphrase.normalize('NFC')), salt, {
-    c: iterations,
-    dkLen: 32,
-  });
+function deriveKey(
+  passphrase: string,
+  salt: Uint8Array,
+  iterations: number,
+  pbkdf2: Pbkdf2 = pbkdf2Js,
+): Promise<Uint8Array> {
+  return pbkdf2(utf8ToBytes(passphrase.normalize('NFC')), salt, iterations, 32);
 }
 
 /** S16 create form rules (ADR-008). */
@@ -175,8 +197,8 @@ export async function createBackup(
     kdf: { name: 'PBKDF2-SHA256', iterations, salt: toBase64(salt) },
     cipher: { name: 'AES-256-GCM', iv: toBase64(iv) },
   };
-  const key = await deriveKey(passphrase, salt, iterations);
-  const plain = new TextEncoder().encode(JSON.stringify(payload));
+  const key = await deriveKey(passphrase, salt, iterations, crypto.pbkdf2);
+  const plain = utf8ToBytes(JSON.stringify(payload));
   const sealed = gcm(key, iv, headerBytes(header)).encrypt(plain);
   return {
     text: JSON.stringify({ ...header, ciphertext: toBase64(sealed) }),
@@ -260,7 +282,11 @@ function checkedPayload(value: unknown): BackupPayload & { profile: Profile } {
       if (!isObject(row) || row['ownerId'] !== profileId) throw new BackupError('damaged');
     }
   }
-  for (const row of [...snapshot['entries'], ...snapshot['revisions']]) {
+  const ledgerRows: unknown[] = [
+    ...(snapshot['entries'] as unknown[]),
+    ...(snapshot['revisions'] as unknown[]),
+  ];
+  for (const row of ledgerRows) {
     if (!isObject(row) || row['ownerId'] !== profileId) throw new BackupError('damaged');
   }
   const profiles = records['profile'] as Profile[];
@@ -278,9 +304,18 @@ function checkedPayload(value: unknown): BackupPayload & { profile: Profile } {
  * Decrypts and checks a backup file. Nothing is written: a wrong passphrase, a damaged file or a
  * newer format fails here with a BackupError.
  */
-export async function openBackup(text: string, passphrase: string): Promise<OpenedBackup> {
+export async function openBackup(
+  text: string,
+  passphrase: string,
+  pbkdf2?: Pbkdf2,
+): Promise<OpenedBackup> {
   const { header, ciphertext } = parseHeader(text);
-  const key = await deriveKey(passphrase, fromBase64(header.kdf.salt), header.kdf.iterations);
+  const key = await deriveKey(
+    passphrase,
+    fromBase64(header.kdf.salt),
+    header.kdf.iterations,
+    pbkdf2,
+  );
   let plain: Uint8Array;
   try {
     plain = gcm(key, fromBase64(header.cipher.iv), headerBytes(header)).decrypt(
@@ -291,7 +326,7 @@ export async function openBackup(text: string, passphrase: string): Promise<Open
   }
   let parsed: unknown;
   try {
-    parsed = JSON.parse(new TextDecoder().decode(plain));
+    parsed = JSON.parse(bytesToUtf8(plain));
   } catch {
     throw new BackupError('damaged');
   }

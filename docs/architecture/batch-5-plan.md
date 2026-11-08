@@ -1,6 +1,6 @@
 # Batch 5 plan: EP-027 (CSV export and import) and EP-028 (encrypted backup)
 
-Date: 2026-11-08. Status: **approved by the product owner on 2026-11-08, with the recommended decisions D1 to D6. EP-027 done: PR #45 merged 2026-11-08.** Two PRs, reviewed together: EP-027 first, then EP-028 (DECISIONS.md, 2026-11-07, batching). Follows ADR-001, ADR-008, ADR-018 and ADR-025.
+Date: 2026-11-08. Status: **approved by the product owner on 2026-11-08, with the recommended decisions D1 to D6. EP-027 done: PR #45 merged 2026-11-08. EP-028 in review: PR #46; native key derivation approved 2026-11-08 (DECISIONS.md).** Two PRs, reviewed together: EP-027 first, then EP-028 (DECISIONS.md, 2026-11-07, batching). Follows ADR-001, ADR-008, ADR-018 and ADR-025.
 
 ## EP-027: CSV export and import (and the items moved from EP-024)
 - **Export** (S16, web and Android): one UTF-8 CSV with a byte-order mark. One row per record: incomes, expenses, transfers with their fee, refunds, movements, and each wallet's opening balance and adjustments. Columns: id, type, status, UTC time, local date, time zone, wallet, currency, amount, destination wallet, destination currency and amount, rate, fee, category path, priority, note, excluded from balance, in reports, original (for refunds), applied amount and currency, adjustment kind, movement purpose. Documented in docs/architecture/csv-format.md. A cell starting with `=`, `+`, `-` or `@` is prefixed with `'`, except numbers.

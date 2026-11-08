@@ -49,7 +49,7 @@ export const INDEXEDDB_SCHEMA_V1 = {
 } as const;
 
 /** Newest schema version declared in ExpenseDb below. Raise it with every new version. */
-export const INDEXEDDB_SCHEMA_VERSION = 11;
+export const INDEXEDDB_SCHEMA_VERSION = 12;
 
 /**
  * IndexedDB schema versions, tracked separately from SQLite. Records are stored as
@@ -69,6 +69,7 @@ class ExpenseDb extends Dexie {
   declare recurring_rules: Table<TableRecords['recurring_rules'], string>;
   declare recurring_rule_versions: Table<TableRecords['recurring_rule_versions'], string>;
   declare recurring_occurrences: Table<TableRecords['recurring_occurrences'], string>;
+  declare exchange_rates: Table<TableRecords['exchange_rates'], string>;
   declare recordRevisions: Table<RevisionRow, number>;
   declare ledgerEntries: Table<EntryRow, number>;
   declare walletDayTotals: Table<DayTotalRow, [string, string, string]>;
@@ -172,6 +173,8 @@ class ExpenseDb extends Dexie {
       recurring_occurrences:
         'id, [ownerId+id], &[ownerId+ruleId+scheduledDate], [ownerId+status+scheduledDate]',
     });
+    // EP-030: same as SQLite migration 12, a new store for manual exchange rates (ADR-038).
+    this.version(12).stores({ exchange_rates: 'id, [ownerId+id]' });
   }
 
   table_<N extends TableName>(name: N): Table<TableRecords[N], string> {
@@ -559,4 +562,12 @@ export async function writeIndexedDbV1Records(
   await db.table('transactions').bulkAdd(records.transactions ?? []);
   await db.table('ledgerEntries').bulkAdd((records.entries ?? []).map((e) => ({ ...e })));
   db.close();
+}
+
+/**
+ * Deletes a profile's database (Reset data, EP-024). Other tabs holding it open get a
+ * versionchange and close, so the deletion is not left blocked.
+ */
+export async function deleteDexieStore(name: string): Promise<void> {
+  await Dexie.delete(name);
 }

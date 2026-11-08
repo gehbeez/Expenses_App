@@ -6,7 +6,9 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './test',
   reporter: 'list',
-  use: { baseURL: 'http://localhost' },
+  // Service workers are blocked except in the PWA spec (EP-031), so the other specs keep being
+  // served by test/fixtures.ts routing.
+  use: { baseURL: 'http://localhost', serviceWorkers: 'block' },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },

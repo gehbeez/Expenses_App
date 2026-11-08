@@ -3,9 +3,11 @@
 import {
   dashboardRefreshesOn,
   changeLanguage,
+  changeTheme,
   createFirstWallet,
   createLocalProfile,
   isUpgradeRequired,
+  resetData,
   startApp,
   type AppDeps,
   type ChangedEntity,
@@ -13,12 +15,13 @@ import {
   type OpenProfile,
   type ProfileForm,
 } from '@expense-planner/application';
-import type { Uuid, Wallet } from '@expense-planner/contracts';
+import type { Profile, ThemeChoice, Uuid, Wallet } from '@expense-planner/contracts';
 import { requestPersistentStorage } from '@expense-planner/data-access/indexeddb';
 import type { Language } from '@expense-planner/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { LanguageProvider } from '../language/LanguageProvider.tsx';
+import { startPwa } from '../pwa/pwa.ts';
 import { createWebServices } from '../services/webServices.ts';
 
 export type AppStatus =
@@ -41,6 +44,20 @@ interface AppContextValue {
   createProfile: (form: ProfileForm) => Promise<OpenProfile>;
   createWallet: (form: FirstWalletForm) => Promise<Wallet>;
   finishOnboarding: () => void;
+  /** This device's theme choice (EP-024); 'system' follows the device. */
+  theme: ThemeChoice;
+  setTheme: (theme: ThemeChoice) => void;
+  /** Keeps the open profile current after a change such as the base currency (EP-024). */
+  profileChanged: (profile: Profile) => void;
+  /** Reset data (EP-024): erases everything on this device and starts again at S01. */
+  resetApp: () => Promise<void>;
+}
+
+/** The manual choice sits on <html> as data-theme; the device setting needs none (ADR-012). */
+function applyTheme(theme: ThemeChoice): void {
+  const root = document.documentElement;
+  if (theme === 'system') delete root.dataset['theme'];
+  else root.dataset['theme'] = theme;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -58,14 +75,24 @@ function newQueryClient(): QueryClient {
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [app, setApp] = useState<AppStatus>({ status: 'loading' });
   const [language, setLanguageState] = useState<Language | null>(null);
+  const [theme, setThemeState] = useState<ThemeChoice>('system');
   const [queryClient] = useState(newQueryClient);
   const [deps] = useState<AppDeps>(() =>
     createWebServices(() => setApp({ status: 'closedByBrowser' })),
   );
 
+  // EP-031: the service worker and install prompt, from the first screen on.
+  useEffect(startPwa, []);
+
   useEffect(
     () =>
       deps.events.subscribe((entities: readonly ChangedEntity[]) => {
+        // Settings, rates and the profile (base currency) change what many screens show, and
+        // change rarely (EP-024, EP-030): every screen refreshes.
+        if (entities.some((e) => e === 'settings' || e === 'rates' || e === 'profile')) {
+          void queryClient.invalidateQueries();
+          return;
+        }
         for (const entity of entities) {
           void queryClient.invalidateQueries({ queryKey: [entity] });
           // Balances are derived from the ledger, so wallet views refresh with it.
@@ -81,6 +108,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let live = true;
+    void deps.registry.load().then((registry) => {
+      if (live) setThemeState(registry.theme ?? 'system');
+    });
     startApp(deps).then(
       (started) => {
         if (!live) return;
@@ -152,8 +182,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             : current,
         );
       },
+      theme,
+      setTheme(next) {
+        void changeTheme(deps, next).then(() => {
+          setThemeState(next);
+          applyTheme(next);
+        });
+      },
+      profileChanged(profile) {
+        setApp((current) =>
+          (current.status === 'ready' || current.status === 'onboarding') && current.active
+            ? { ...current, active: { ...current.active, profile } }
+            : current,
+        );
+      },
+      async resetApp() {
+        await resetData(deps, active);
+        queryClient.clear();
+        applyTheme('system');
+        setThemeState('system');
+        const started = await startApp(deps);
+        setLanguageState(started.language ?? 'en');
+        setApp({ status: 'onboarding', deviceId: started.deviceId, active: null });
+      },
     }),
-    [app, active, deps],
+    [app, active, deps, theme, queryClient],
   );
 
   return (

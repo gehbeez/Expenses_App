@@ -1,6 +1,6 @@
 # Expense Planner - implementation backlog (v1.1, 2026-10-25)
 
-Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-027 and ADR-035 to ADR-037 are accepted and ADR-028 to ADR-034 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
+Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-027 and ADR-035 to ADR-038 are accepted and ADR-028 to ADR-034 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
 
 
 ## Foundation
@@ -73,7 +73,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Settings
 
-- [ ] **EP-024** (P0, R1) S16 settings, currencies, privacy and export; optional manual theme choice (ADR-012). Dependencies: EP-004,EP-012,EP-030. **Done when:** AT-07 and AT-09 pass; data export validated; export reminders for web users.
+- [x] **EP-024** (P0, R1) S16 settings, currencies, privacy and export; optional manual theme choice (ADR-012). Dependencies: EP-004,EP-012,EP-030. **Done when:** AT-07 and AT-09 pass; data export validated; export reminders for web users. **Status:** Done (PR #44 merged 2026-11-08; iOS not tested). Export rows, "data export validated" and the reminder banner moved to EP-027 (DECISIONS.md, 2026-11-08, D8).
 
 ## Quality
 
@@ -85,17 +85,17 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Settings
 
-- [ ] **EP-027** (P0, R1) CSV export and import with preview and duplicate handling (FR-013). Dependencies: EP-010,EP-035,EP-036,EP-018,EP-063. **Done when:** Round-trip export/import preserves ledger; duplicates previewed before commit.
+- [ ] **EP-027** (P0, R1) CSV export and import with preview and duplicate handling (FR-013); the S16 export rows, the web export reminder banner and "Export first" before Reset data (moved from EP-024, D8). Dependencies: EP-010,EP-035,EP-036,EP-018,EP-063,EP-024. **Done when:** Round-trip export/import preserves ledger; duplicates previewed before commit; data export validated; export reminders for web users.
 - [ ] **EP-028** (P0, R1) Local encrypted backup and restore (moved out of EP-026), with a versioned file format (ADR-018). Dependencies: EP-005,EP-003a,EP-034,EP-035,EP-036,EP-018,EP-063. **Done when:** Backup restores on a clean install across platforms; passphrase loss warning shown at creation; an older app refuses a newer backup.
 - [ ] **EP-029** (P2, R2) App lock with PIN and biometrics. Dependencies: EP-004,EP-005. **Done when:** Auto-lock works; no data visible when locked.
 
 ## Finance
 
-- [ ] **EP-030** (P1, R1) Manual exchange-rate table and cross-currency transfer UI. Dependencies: EP-006,EP-009. **Done when:** AT-07 passes; stored rate immutable. **Note:** cross-currency transfers entered as two amounts ship with EP-010 (DECISIONS.md, 2026-11-04); EP-030 adds the rate table, entering a rate instead of a destination amount, and combined estimates.
+- [x] **EP-030** (P1, R1) Manual exchange-rate table and cross-currency transfer UI. Dependencies: EP-006,EP-009. **Done when:** AT-07 passes; stored rate immutable. **Note:** cross-currency transfers entered as two amounts ship with EP-010 (DECISIONS.md, 2026-11-04); EP-030 adds the rate table, entering a rate instead of a destination amount, and combined estimates. **Status:** Done (PR #44 merged 2026-11-08; ADR-038 accepted; iOS not tested).
 
 ## Web
 
-- [ ] **EP-031** (P0, R1) Web PWA: manifest, offline service worker and install prompt. Dependencies: EP-004. **Done when:** after one online visit the web app loads and works offline in the ADR-010 browsers; it can be installed (Chromium) or added to the Home Screen (iOS Safari); an app update never leaves an old tab writing to a newer database.
+- [x] **EP-031** (P0, R1) Web PWA: manifest, offline service worker and install prompt. Dependencies: EP-004. **Done when:** after one online visit the web app loads and works offline in the ADR-010 browsers; it can be installed (Chromium) or added to the Home Screen (iOS Safari); an app update never leaves an old tab writing to a newer database. **Status:** Done (PR #44 merged 2026-11-08; offline opening, updates and install tested automatically in Chromium only; Firefox, real Safari and iOS not tested).
 
 ## Architecture foundation (approved 2026-11-05; before cloud sync)
 
@@ -124,7 +124,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 - [x] **EP-050** (P1, R1) Dashboard framework: dashboard and widget registries, data contracts, reusable KPI cards, charts and tables taken from today's screens, and drill-down. S02 moves onto them with no redesign; uses the EP-070 components. Dependencies: EP-049,EP-070. **Done when:** Existing S02 tests pass unchanged on web and mobile; a widget with no data is not shown. **Status:** Done (PR #43 merged 2026-11-08; iOS not tested).
 - [x] **EP-051** (P1, R1) Main dashboard indicators from existing data: wallet balances (available cash, total wallet holdings and credit liabilities), monthly income and expenses, operating savings, net cash flow and budget utilization; wallet classification fields (ADR-026). Dependencies: EP-050,EP-013. **Done when:** Each indicator reconciles with its source screen in English and Arabic, on web and mobile; no placeholder amount appears. **Status:** Done (PR #43 merged 2026-11-08; iOS not tested; `isInvestment` waits for EP-043).
 - [x] **EP-052** (P1, R1) Shared filter engine for S03, S10 and dashboards, starting with today's facets and currency. Dependencies: EP-049,EP-037. **Done when:** Existing history links and filters still work; main categories include their subcategories; filter benchmarks are rerun against EP-037. **Status:** Done (PR #43 merged 2026-11-08; iOS not tested).
-- [ ] **EP-053** (P2, R1 only if confirmed after EP-052) Dashboard preferences: widget visibility and order, preferred dashboard, default period and currencies, per form factor; stored locally and synced when EP-021 allows. Dependencies: EP-050. **Done when:** Preferences survive a restart offline; unknown widget ids are kept, not dropped; two devices cannot create duplicate records. **Status:** Not started; evaluated in Batch 3 (PR #43, docs/batch-3/verification.md), not built; recommended for R2 after EP-021, pending the owner's decision.
+- [ ] **EP-053** (P2, R2, after EP-021; moved from R1 on 2026-11-08, D9) Dashboard preferences: widget visibility and order, preferred dashboard, default period and currencies, per form factor; stored locally and synced when EP-021 allows. Dependencies: EP-050. **Done when:** Preferences survive a restart offline; unknown widget ids are kept, not dropped; two devices cannot create duplicate records. **Status:** Not started; evaluated in Batch 3 (PR #43, docs/batch-3/verification.md); the owner moved it to R2, after EP-021, on 2026-11-08.
 
 ## Future dashboards (R2; none to be implemented before its module)
 

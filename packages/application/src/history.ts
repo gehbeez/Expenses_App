@@ -26,9 +26,11 @@ import {
   type HistoryRecord,
   type HistoryRefund,
   type Period,
+  type ReportingOptions,
 } from '@expense-planner/domain';
 import type { OpenProfile } from './onboarding.ts';
 import type { OccurredRangePort, PagePort } from './ports.ts';
+import { reportSettings } from './settings.ts';
 import { categoryOptionOf, categoryOptionsInTreeOrder, type DetailRef } from './transactions.ts';
 
 export const HISTORY_PAGE_SIZE = 50;
@@ -42,6 +44,8 @@ export interface HistoryPage {
   rows: HistoryRow[];
   /** Pass to the next call; null when nothing older matches. */
   next: string | null;
+  /** The S16 setting for balance-excluded entries in the day totals (EP-024). */
+  reporting: ReportingOptions;
 }
 
 /** A history row with the names S03 shows; `ref` opens S05. */
@@ -240,10 +244,12 @@ export async function transactionHistory(
       isFee: t.transferId !== null,
     };
   };
+  const { reporting } = await reportSettings(session);
   const done = (items: HistoryRecord[], next: string | null): HistoryPage => ({
     items,
     rows: items.map(rowOf),
     next,
+    reporting,
   });
   const range = utcBoundsOf(filter.from, filter.to);
   const repo = session.transactions;
@@ -320,7 +326,7 @@ export function historyDays(pages: readonly HistoryPage[]): HistoryDayView[] {
   const rows = new Map(pages.flatMap((p) => p.rows).map((r) => [r.ref.id, r]));
   return groupByDay(
     pages.flatMap((p) => p.items),
-    DEFAULT_REPORTING,
+    pages[0]?.reporting ?? DEFAULT_REPORTING,
   ).map((day) => ({
     date: day.date,
     totals: day.totals,

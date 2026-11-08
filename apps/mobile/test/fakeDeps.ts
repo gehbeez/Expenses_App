@@ -36,6 +36,7 @@ export function fakeDeps(initial: Partial<RegistryState> = {}) {
     activeProfileId: null,
     pendingProfileId: null,
     language: null,
+    theme: null,
     ...initial,
   };
   const databases = new Map<Uuid, { profile: Profile | null; wallets: NewWalletInput[] }>();
@@ -48,6 +49,7 @@ export function fakeDeps(initial: Partial<RegistryState> = {}) {
         movements: {} as ProfileSession['movements'],
         refunds: { list: () => Promise.resolve([]) } as unknown as ProfileSession['refunds'],
         links: {} as ProfileSession['links'],
+        rates: { list: () => Promise.resolve([]) } as unknown as ProfileSession['rates'],
         recurring: {} as ProfileSession['recurring'],
         profiles: {
           get: () => Promise.resolve(db.profile),
@@ -145,6 +147,10 @@ export function fakeDeps(initial: Partial<RegistryState> = {}) {
         },
         close: () => Promise.resolve(),
       });
+    },
+    erase(profileId) {
+      databases.delete(profileId);
+      return Promise.resolve();
     },
   };
   let next = 1;

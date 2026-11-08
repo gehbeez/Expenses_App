@@ -43,6 +43,8 @@ appId: dev.expenseplanner.app
 - assertVisible: 'لنبدأ'
 - tapOn: 'المزيد'
 - tapOn:
+    id: 'more-S16'
+- tapOn:
     id: 'language-en'
 - tapOn: 'إعادة التشغيل'
 - assertVisible: 'Hello, Sara'

@@ -5,7 +5,16 @@ import {
   type WalletSummary,
   walletBalanceView,
 } from '@expense-planner/application';
-import { MIN_TOUCH_TARGET, RADIUS, SPACE, TYPE } from '@expense-planner/ui';
+import type { CombinedEstimate } from '@expense-planner/domain';
+import {
+  MIN_TOUCH_TARGET,
+  RADIUS,
+  SPACE,
+  TYPE,
+  formatAmount,
+  formatLocalDate,
+  toIsolatedText,
+} from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -136,6 +145,7 @@ export function WalletsScreen() {
                   )}
                 </View>
               ))}
+              <Estimate estimate={data.estimate} />
             </Card>
           )}
           {data.active.length === 0 && data.archived.length === 0 && (
@@ -186,7 +196,49 @@ export function WalletsScreen() {
   );
 }
 
+/** EP-030: the totals combined at the user's rates, always labelled as an estimate (ADR-001). */
+function Estimate({ estimate }: { estimate: CombinedEstimate }) {
+  const { t, language } = useLanguage();
+  const colors = useTheme();
+  const router = useRouter();
+  if (estimate.status === 'notNeeded') return null;
+  if (estimate.status === 'missingRates') {
+    return (
+      <Pressable
+        accessibilityRole="link"
+        onPress={() => router.push('/more/rates')}
+        style={styles.estimate}
+        testID="estimate-missing"
+      >
+        <Text style={[styles.meta, { color: colors.textMuted }]}>
+          {t('wallets.estimate.missing', { currencies: estimate.missing.join(', ') })}
+        </Text>
+        <Text style={[styles.meta, { color: colors.link }]}>{t('settings.rates')}</Text>
+      </Pressable>
+    );
+  }
+  return (
+    <View style={styles.estimate} testID="estimate">
+      <Text style={[styles.meta, { color: colors.text }]}>
+        {t('wallets.estimate', {
+          amount: toIsolatedText(formatAmount(estimate.total, language)),
+        })}
+      </Text>
+      {estimate.rates.map((line) => (
+        <Text key={line.currency} style={[styles.meta, { color: colors.textMuted }]}>
+          {t('wallets.estimate.line', {
+            currency: line.currency,
+            rate: line.rate,
+            date: formatLocalDate(line.setOn, language),
+          })}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  estimate: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', marginTop: SPACE.sm },
   actions: { flexDirection: 'row', justifyContent: 'flex-end' },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, marginTop: SPACE.sm },
   // A long amount moves to its own line rather than squeezing the wallet name (EP-069).

@@ -290,10 +290,6 @@ a {
   text-decoration: none;
 }
 
-.language-switch {
-  border: 1px solid var(--color-border);
-}
-
 .segmented {
   display: flex;
   gap: var(--space-sm);
@@ -1090,4 +1086,60 @@ button.category-main {
 /* What credit wallets owe, beside a currency's total (ADR-026). */
 .total-owed {
   display: block;
+}
+
+/* EP-031: a new version is ready. */
+.update-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-md);
+  margin-block-end: var(--space-lg);
+  padding: var(--space-md) var(--space-lg);
+  background: var(--color-surface);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+}
+
+/* EP-024: Reset data confirmation inside its card. */
+.danger-zone {
+  display: grid;
+  gap: var(--space-md);
+  padding-block-start: var(--space-md);
+  border-block-start: 1px solid var(--color-border);
+}
+
+/* EP-030: the combined estimate under the S06 totals. */
+.estimate {
+  margin-block-start: var(--space-md);
+  padding-block-start: var(--space-md);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.estimate ul {
+  margin: var(--space-xs) 0 0;
+  padding-inline-start: var(--space-lg);
+}
+
+.rate-list {
+  display: grid;
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rate-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-md);
+}
+
+.rate-value {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }

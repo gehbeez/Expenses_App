@@ -31,9 +31,11 @@ async function openTab(page: Page, tab: (typeof TAB_IDS)[number]) {
   await expect(page.locator(`[data-tab="${tab}"]`)).toHaveAttribute('aria-current', 'page');
 }
 
+/** The language choice is in S16 Settings, under More (EP-024). */
 async function switchToArabic(page: Page) {
   await openTab(page, 'more');
-  await page.getByRole('button', { name: 'العربية' }).click();
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('radio', { name: 'العربية' }).click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
 }
 
@@ -129,9 +131,9 @@ test.describe('Arabic (RTL)', () => {
   test('switches back to English', async ({ page }) => {
     await onboard(page);
     await switchToArabic(page);
-    await page.getByRole('button', { name: 'English' }).click();
+    await page.getByRole('radio', { name: 'English' }).click();
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('More');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Settings');
   });
 
   test('titles the page in the current language on every screen', async ({ page }) => {

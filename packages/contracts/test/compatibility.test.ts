@@ -14,6 +14,7 @@ import {
   RecurringOccurrenceSchema,
   RecurringRuleSchema,
   RecurringRuleVersionSchema,
+  ExchangeRateSchema,
   RecordRevisionSchema,
   StoredLedgerEntrySchema,
   TemplateSchema,
@@ -69,6 +70,7 @@ const current: Shapes = {
     RecurringOccurrenceSchema,
     KNOWN_SCHEMA_VERSIONS.recurring_occurrences,
   ),
+  exchange_rates: shapeOf(ExchangeRateSchema, KNOWN_SCHEMA_VERSIONS.exchange_rates),
   // Old entries cannot be rewritten, so a raised version applies only to new entries. Version 2
   // adds the movement types (EP-035), and version 3 the refund type and source (EP-063).
   ledgerEntries: shapeOf(LedgerEntrySchema, 3),

@@ -9,8 +9,15 @@ import { checkedAdd, checkedSubtract } from './money.ts';
 
 export type BudgetStatus = 'onTrack' | 'approaching' | 'exceeded';
 
-/** ADR-006 default warnings: 80% and 100% (a setting later, EP-024). */
-export const BUDGET_THRESHOLDS = Object.freeze({ warnBp: 8000, limitBp: 10000 });
+export interface BudgetThresholds {
+  /** "Approaching" from here, in basis points; a setting from EP-024 (50% to 95%). */
+  warnBp: number;
+  /** "Exceeded" from here; stays at 100% (EP-024, D4). */
+  limitBp: number;
+}
+
+/** ADR-006 default warnings: 80% and 100%. */
+export const BUDGET_THRESHOLDS: BudgetThresholds = Object.freeze({ warnBp: 8000, limitBp: 10000 });
 
 export interface BudgetUsage {
   budget: Budget;
@@ -42,9 +49,12 @@ export interface BudgetOverview {
   totals: BudgetTotals[];
 }
 
-export function budgetStatus(utilizationBp: number): BudgetStatus {
-  if (utilizationBp >= BUDGET_THRESHOLDS.limitBp) return 'exceeded';
-  if (utilizationBp >= BUDGET_THRESHOLDS.warnBp) return 'approaching';
+export function budgetStatus(
+  utilizationBp: number,
+  thresholds: BudgetThresholds = BUDGET_THRESHOLDS,
+): BudgetStatus {
+  if (utilizationBp >= thresholds.limitBp) return 'exceeded';
+  if (utilizationBp >= thresholds.warnBp) return 'approaching';
   return 'onTrack';
 }
 
@@ -194,6 +204,7 @@ export function budgetOverview(
   month: Period,
   options: ReportingOptions = DEFAULT_REPORTING,
   refunds: readonly RefundLine[] = [],
+  thresholds: BudgetThresholds = BUDGET_THRESHOLDS,
 ): BudgetOverview {
   const active = budgets.filter((b) => b.archivedAt === null && b.deletedAt === null);
   const byId = new Map(categories.map((c) => [c.id, c]));
@@ -212,7 +223,7 @@ export function budgetOverview(
       refundsMinor,
       remainingMinor: checkedSubtract(budget.limitMinor, spentMinor),
       utilizationBp,
-      status: budgetStatus(utilizationBp),
+      status: budgetStatus(utilizationBp, thresholds),
       nested: isNested(budget, active, byId),
     };
   });

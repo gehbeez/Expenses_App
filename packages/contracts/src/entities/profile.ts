@@ -5,6 +5,10 @@ import { CurrencyCodeSchema, IanaTimeZoneSchema } from '../primitives.ts';
 /** Interface languages; English is the default (ADR-011). */
 export const LocaleSchema = z.enum(['en', 'ar']);
 
+/** Theme choice on this device (ADR-012, EP-024): follow the device, or always light or dark. */
+export const ThemeChoiceSchema = z.enum(['system', 'light', 'dark']);
+export type ThemeChoice = z.infer<typeof ThemeChoiceSchema>;
+
 /** Optional display name from onboarding (S01): 1-80 characters after trimming. */
 export const ProfileNameSchema = z.string().trim().min(1).max(80);
 

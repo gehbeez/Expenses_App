@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- EP-031 app icon: a wallet on the primary colour. The artwork stays inside the central
+       80% so the maskable icon keeps it whole. -->
+  <rect width="512" height="512" fill="#0E6A62"/>
+  <rect x="128" y="160" width="256" height="192" rx="28" fill="#FFFFFF"/>
+  <rect x="128" y="160" width="256" height="44" rx="22" fill="#CFE7E4"/>
+  <rect x="296" y="232" width="88" height="64" rx="18" fill="#0E6A62"/>
+  <circle cx="330" cy="264" r="12" fill="#FFFFFF"/>
+</svg>

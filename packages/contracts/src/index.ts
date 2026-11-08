@@ -21,3 +21,4 @@ export * from './history.ts';
 export * from './entities/template.ts';
 export * from './entities/budget.ts';
 export * from './entities/recurring.ts';
+export * from './entities/exchangeRate.ts';

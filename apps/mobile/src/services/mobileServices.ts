@@ -7,7 +7,13 @@ import {
   type ProfileOpener,
   type RegistryState,
 } from '@expense-planner/application';
-import { LocaleSchema, UuidSchema, type UtcTimestamp, type Uuid } from '@expense-planner/contracts';
+import {
+  LocaleSchema,
+  ThemeChoiceSchema,
+  UuidSchema,
+  type UtcTimestamp,
+  type Uuid,
+} from '@expense-planner/contracts';
 import {
   CategoryRepository,
   LedgerStore,
@@ -15,6 +21,7 @@ import {
   BudgetRepository,
   SettingsRepository,
   TemplateRepository,
+  ExchangeRateRepository,
   RecurringRepository,
   MovementRepository,
   RefundRepository,
@@ -27,7 +34,7 @@ import { openSqliteStore } from '@expense-planner/data-access/sqlite';
 import { openExpoSqliteDriver, sqliteDatabaseName } from '@expense-planner/data-access/sqlite/expo';
 import { getRandomBytes } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
-import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
+import { deleteDatabaseAsync, openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 
 /**
  * Device registry in a small app-level database, outside every profile database: it is
@@ -40,6 +47,7 @@ const REGISTRY_KEYS: Record<keyof RegistryState, string> = {
   activeProfileId: 'activeProfileId',
   pendingProfileId: 'pendingProfileId',
   language: 'language',
+  theme: 'theme',
 };
 
 let registryDb: Promise<SQLiteDatabase> | undefined;
@@ -75,6 +83,7 @@ export const nativeRegistry: AppRegistry = {
       activeProfileId: parsed(UuidSchema, get('activeProfileId')),
       pendingProfileId: parsed(UuidSchema, get('pendingProfileId')),
       language: parsed(LocaleSchema, get('language')),
+      theme: parsed(ThemeChoiceSchema, get('theme')),
     };
   },
   async update(patch) {
@@ -133,12 +142,22 @@ export function createMobileServices(): AppDeps {
         refunds: new RefundRepository(store, ledger, ctx),
         links: new RecordLinkRepository(store, ctx),
         templates: new TemplateRepository(store, ctx),
+        rates: new ExchangeRateRepository(store, ctx),
         recurring: new RecurringRepository(store, ledger, ctx),
         settings: new SettingsRepository(store),
         budgets: new BudgetRepository(store, ctx),
         categories: new CategoryRepository(store, ctx),
         close: () => store.close(),
       };
+    },
+    async erase(profileId) {
+      // Reset data (EP-024): the database file, then its key, which nothing can use any more.
+      await deleteDatabaseAsync(sqliteDatabaseName(profileId)).catch((error: unknown) => {
+        if (!/not found|no such file|does not exist/i.test(String(error))) throw error;
+      });
+      await SecureStore.deleteItemAsync(`ep.dbkey.${profileId}`, {
+        keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+      });
     },
   };
   return {

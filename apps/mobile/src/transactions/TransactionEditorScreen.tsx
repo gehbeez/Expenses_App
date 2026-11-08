@@ -8,7 +8,9 @@ import {
   instantOfForm,
   openTransactionEditor,
   parsePositiveAmount,
+  destinationAtTypedRate,
   previewTransferRate,
+  suggestedTransferRate,
   saveTransaction,
   type EditorRequest,
   type EntryType,
@@ -17,7 +19,16 @@ import {
   searchCategoryOptions,
 } from '@expense-planner/application';
 import type { Priority } from '@expense-planner/contracts';
-import { MIN_TOUCH_TARGET, RADIUS, SPACE, TYPE, formatDateTime } from '@expense-planner/ui';
+import {
+  MIN_TOUCH_TARGET,
+  RADIUS,
+  SPACE,
+  TYPE,
+  formatAmount,
+  formatDateTime,
+  formatLocalDate,
+  toIsolatedText,
+} from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -121,6 +132,10 @@ function EditorForm({
   const destination = editor.wallets.find((w) => w.id === form.destinationWalletId);
   const isTransfer = form.type === 'transfer';
   const rate = previewTransferRate(editor, form);
+  // EP-030 "Enter rate": the form holds a typed rate only in this mode.
+  const rateMode = isCrossCurrency(editor, form) && form.rate !== undefined;
+  const suggested = suggestedTransferRate(editor, form);
+  const arriving = rateMode ? destinationAtTypedRate(editor, form) : null;
   const preview = wallet ? parsePositiveAmount(form.amount, wallet.currency) : null;
   // ADR-017: a main category, then an optional subcategory; one category id in the form.
   const typeOptions = form.type === 'transfer' ? [] : editor.categories[form.type];
@@ -298,22 +313,74 @@ function EditorForm({
             error={message('destinationWallet')}
             testID="tx-destination"
           />
-          {isCrossCurrency(editor, form) && destination && (
+          {isCrossCurrency(editor, form) && destination && wallet && (
             <>
-              <Field
-                label={t('tx.received')}
-                hint={t('tx.received.hint')}
-                value={form.destinationAmount}
-                onChangeText={(destinationAmount) => set({ destinationAmount })}
-                keyboardType="numbers-and-punctuation"
-                ltr
-                testID="tx-received"
-                error={message('destinationAmount')}
+              <ChoiceList
+                label={t('tx.rateMode')}
+                choices={[
+                  { value: 'amount', label: t('tx.rateMode.amount') },
+                  { value: 'rate', label: t('tx.rateMode.rate') },
+                ]}
+                value={rateMode ? 'rate' : 'amount'}
+                onChange={(mode) =>
+                  set(
+                    mode === 'rate'
+                      ? { rate: form.rate ?? suggested?.rate ?? '' }
+                      : { rate: undefined },
+                  )
+                }
+                testID="tx-rate-mode"
               />
-              {rate && wallet && (
-                <Text style={[styles.body, { color: colors.text }]} testID="tx-rate">
-                  {t('tx.rate', { from: wallet.currency, rate, to: destination.currency })}
-                </Text>
+              {rateMode ? (
+                <>
+                  <Field
+                    label={t('tx.rateInput', { from: wallet.currency, to: destination.currency })}
+                    {...(suggested
+                      ? {
+                          hint: t('tx.rateSuggested', {
+                            rate: suggested.rate,
+                            date: formatLocalDate(suggested.setOn, language),
+                          }),
+                        }
+                      : {})}
+                    value={form.rate ?? ''}
+                    onChangeText={(rateText) => set({ rate: rateText })}
+                    keyboardType="decimal-pad"
+                    ltr
+                    testID="tx-rate-input"
+                    error={message('rate')}
+                  />
+                  {arriving !== null && (
+                    <Text style={[styles.body, { color: colors.text }]} testID="tx-arriving">
+                      {t('tx.arriving', {
+                        amount: toIsolatedText(
+                          formatAmount(
+                            { currency: destination.currency, amountMinor: arriving },
+                            language,
+                          ),
+                        ),
+                      })}
+                    </Text>
+                  )}
+                </>
+              ) : (
+                <>
+                  <Field
+                    label={t('tx.received')}
+                    hint={t('tx.received.hint')}
+                    value={form.destinationAmount}
+                    onChangeText={(destinationAmount) => set({ destinationAmount })}
+                    keyboardType="numbers-and-punctuation"
+                    ltr
+                    testID="tx-received"
+                    error={message('destinationAmount')}
+                  />
+                  {rate && (
+                    <Text style={[styles.body, { color: colors.text }]} testID="tx-rate">
+                      {t('tx.rate', { from: wallet.currency, rate, to: destination.currency })}
+                    </Text>
+                  )}
+                </>
               )}
             </>
           )}
@@ -434,9 +501,21 @@ function EditorForm({
             />
           </View>
           {form.excludeFromBalance && (
-            <Text style={[styles.hint, { color: colors.textMuted }]} testID="tx-exclude-hint">
-              {t('tx.exclude.hint')}
-            </Text>
+            <>
+              <Text style={[styles.hint, { color: colors.textMuted }]} testID="tx-exclude-hint">
+                {t('tx.exclude.hint')}
+              </Text>
+              <Pressable
+                accessibilityRole="link"
+                onPress={() => router.push('/more/settings')}
+                style={styles.inlineLink}
+                testID="tx-exclude-settings"
+              >
+                <Text style={[styles.hint, { color: colors.link }]}>
+                  {t('tx.exclude.settings')}
+                </Text>
+              </Pressable>
+            </>
           )}
         </View>
       )}
@@ -587,4 +666,5 @@ const styles = StyleSheet.create({
     gap: SPACE.sm,
     marginTop: SPACE.xl,
   },
+  inlineLink: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
 });

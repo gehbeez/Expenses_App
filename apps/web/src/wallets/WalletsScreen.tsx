@@ -7,6 +7,8 @@ import {
   type WalletSummary,
   walletBalanceView,
 } from '@expense-planner/application';
+import type { CombinedEstimate } from '@expense-planner/domain';
+import { formatAmount, formatLocalDate, toIsolatedText } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -115,6 +117,7 @@ export function WalletsScreen() {
                   </li>
                 ))}
               </ul>
+              <Estimate estimate={overview.data.estimate} />
             </div>
           )}
           {overview.data.active.length === 0 && overview.data.archived.length === 0 && (
@@ -153,5 +156,39 @@ export function WalletsScreen() {
         </>
       )}
     </section>
+  );
+}
+
+/** EP-030: the totals combined at the user's rates, always labelled as an estimate (ADR-001). */
+function Estimate({ estimate }: { estimate: CombinedEstimate }) {
+  const { t, language } = useLanguage();
+  if (estimate.status === 'notNeeded') return null;
+  if (estimate.status === 'missingRates') {
+    return (
+      <p className="hint" data-testid="estimate-missing">
+        {t('wallets.estimate.missing', { currencies: estimate.missing.join(', ') })}{' '}
+        <Link href="/more/settings/rates/">{t('settings.rates')}</Link>
+      </p>
+    );
+  }
+  return (
+    <div className="estimate" data-testid="estimate">
+      <p>
+        {t('wallets.estimate', {
+          amount: toIsolatedText(formatAmount(estimate.total, language)),
+        })}
+      </p>
+      <ul className="hint">
+        {estimate.rates.map((line) => (
+          <li key={line.currency}>
+            {t('wallets.estimate.line', {
+              currency: line.currency,
+              rate: line.rate,
+              date: formatLocalDate(line.setOn, language),
+            })}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

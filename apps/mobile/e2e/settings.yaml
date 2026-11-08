@@ -1,0 +1,166 @@
+# Batch 4 in airplane mode: a rate on the S16 rates screen (EP-030), the S06 estimate, AT-07
+# (100 USD into a SAR wallet at an explicit 3.75 gives 375 SAR), AT-09 (Arabic and back keeps
+# every amount) and Reset data (EP-024).
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '0'
+- tapOn: 'Wallets'
+- tapOn: 'Add wallet'
+- tapOn:
+    id: 'wallet-name'
+- inputText: 'Dollars'
+- pressKey: Enter
+- tapOn:
+    id: 'currency-search'
+- inputText: 'USD'
+- pressKey: Enter
+- tapOn:
+    id: 'currency-USD'
+- scrollUntilVisible:
+    element:
+      id: 'wallet-opening'
+- tapOn:
+    id: 'wallet-opening'
+- inputText: '100'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Create wallet'
+- tapOn: 'Create wallet'
+- assertVisible: 'Opening balance'
+# No rate yet: S06 names the missing currency.
+- tapOn: 'Wallets'
+- tapOn: 'Wallets'
+- assertVisible: 'No combined estimate yet: add a rate for USD.'
+# A rate on S16.
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S16'
+- assertVisible: 'Theme'
+- takeScreenshot: docs/batch-4/android-settings
+- scrollUntilVisible:
+    element:
+      text: 'Reports and budgets'
+- scrollUntilVisible:
+    element:
+      id: 'settings-rates'
+- tapOn:
+    id: 'settings-rates'
+- tapOn:
+    id: 'currency-search'
+- inputText: 'USD'
+- pressKey: Enter
+- tapOn:
+    id: 'currency-USD'
+- tapOn:
+    id: 'rate-value'
+- inputText: '3.7'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'rate-save'
+- tapOn:
+    id: 'rate-save'
+- assertVisible: '1 USD = 3.7 SAR'
+- tapOn: 'Wallets'
+- assertVisible: '.*Estimate at your rates: .*370\.00.*'
+- assertVisible: 'USD: your rate of 3.7.*'
+- takeScreenshot: docs/batch-4/android-estimate
+# AT-07: a transfer by rate, filled from the table and typed over.
+- tapOn: 'Add'
+- tapOn:
+    id: 'tx-type-transfer'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '100'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Dollars'
+- tapOn: 'Dollars'
+- scrollUntilVisible:
+    element:
+      text: 'Cash'
+      index: 1
+- tapOn:
+    text: 'Cash'
+    index: 1
+- scrollUntilVisible:
+    element:
+      id: 'tx-rate-mode-rate'
+- tapOn:
+    id: 'tx-rate-mode-rate'
+- scrollUntilVisible:
+    element:
+      text: 'From your rates: 3.7.*'
+- tapOn:
+    id: 'tx-rate-input'
+- eraseText
+- inputText: '3.75'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'tx-arriving'
+- assertVisible: 'Arrives: .*375\.00.*'
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'Rate: 1 USD = 3.75 SAR'
+- back
+- tapOn: 'Wallets'
+- assertVisible: '.*SAR.375\.00.*'
+# AT-09: Arabic and back; every amount stays. The More tab keeps its stack, so a second tap
+# returns to the menu.
+- tapOn: 'More'
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- tapOn: 'المحافظ'
+- assertVisible: '.*375\.00.*'
+- tapOn: 'المزيد'
+- tapOn:
+    id: 'more-S16'
+- assertVisible: 'السمة'
+- takeScreenshot: docs/batch-4/android-ar-settings
+- scrollUntilVisible:
+    element:
+      text: 'التقارير والميزانيات'
+- scrollUntilVisible:
+    element:
+      id: 'language-en'
+    direction: UP
+- tapOn:
+    id: 'language-en'
+- tapOn: 'إعادة التشغيل'
+- tapOn: 'Wallets'
+- assertVisible: '.*SAR.375\.00.*'
+# Reset data: the checkbox first, then Erase; the app starts again at S01.
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S16'
+- scrollUntilVisible:
+    element:
+      id: 'settings-reset'
+- tapOn:
+    id: 'settings-reset'
+- scrollUntilVisible:
+    element:
+      id: 'reset-erase'
+- tapOn:
+    id: 'reset-erase'
+- assertVisible: 'Erase all data?'
+- tapOn:
+    id: 'reset-understand-understood'
+- tapOn:
+    id: 'reset-erase'
+- assertVisible: 'Step 1 of 4'
+- setAirplaneMode: disabled

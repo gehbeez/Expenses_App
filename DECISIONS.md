@@ -363,6 +363,36 @@ Choices made within that approval; the owner reviews them with the PR.
 - S19 shows the currency choice only when the profile has wallets in more than one currency, or a currency is already chosen. Drill-downs from S02, S08 and S10 carry their currency, so the list matches the figure.
 - An `other` wallet left unclassified never counts as available cash; a restricted wallet stays in total wallet holdings and shows on its own Restricted line, only when one exists.
 
+## Batch 4 plan: EP-030, EP-024 and EP-031 (product owner, 2026-11-08)
+The plan in docs/architecture/batch-4-plan.md is approved with D1 to D9 as recommended, in one PR. ADR-038 (manual exchange-rate table) was proposed with it and accepted the same day.
+- D1: one rate per currency pair, no history; editing replaces the value and its date; rates for an earlier base currency are kept and not used.
+- D2: "Enter rate" on a transfer between currencies works out the arriving amount; the typed rate is saved as typed; the table also gives the opposite direction, rounded to 6 decimal places.
+- D3: the combined estimate is on S06 only for now.
+- D4: only the budget "approaching" threshold changes (50% to 95%, steps of 5, default 80%); "exceeded" stays at 100%.
+- D5: start of week is Saturday, Sunday or Monday (default Sunday) and changes only S02's "This week".
+- D6: date format is left out of R1; dates follow the language. The catalog version goes up.
+- D7: Reset data erases this device's profile database, its key and the app registry, after a checkbox and a separate Erase; signing out never runs it; "Export first" comes with EP-027.
+- D8: the S16 export rows, "data export validated" and the web export reminder banner move to EP-027.
+- D9: EP-053 moves to R2, after EP-021.
+
+## Batch 4 implementation notes (2026-11-08)
+Choices made within that approval; the owner reviews them with the PR.
+- Report settings are read on every report load, from the settings table, so S02, S03 day totals, S08 and S10 always agree. A change of setting, rate or base currency refreshes every screen.
+- New rates are quoted in the base currency, dated today in the profile's time zone; "03.750" is saved as "3.75". At most 9 whole digits and 6 decimals.
+- An edited transfer whose rate was typed keeps that rate in its form, so an unchanged save posts nothing. A transfer saved from two amounts opens with no typed rate.
+- The S06 estimate converts each currency's total once and then adds; when a total is too large to add safely, no estimate is shown.
+- The theme is a device choice, kept in the app registry with the startup language, not in the profile. Web applies it before the first paint; Android uses `Appearance.setColorScheme`.
+- Reset data also clears the device id, so the next start is a new device. An Arabic layout restarts into English after a reset (ADR-013).
+- The temporary language switch left More; the `LanguageSwitch` component on web was removed, and Android's now sits in S16.
+- The S04 hint for "Exclude from balance" links to the setting.
+- The web service worker is registered only in production builds. It caches every file of the build and answers same-origin requests from that cache, ignoring the query string. It never takes over by itself: "Reload" activates it and every open tab reloads.
+- Playwright blocks service workers except in the PWA spec, so the other specs keep their routing. Playwright routes a worker's own requests only in Chromium, and its update check not at all, so the update test uses a real local server.
+- Storage status on S16 reads the browser's answer without asking again; the request stays at the end of onboarding (2026-11-03).
+
+## Batch 4 review (product owner, 2026-11-08)
+- ADR-038 (manual exchange-rate table) accepted.
+- The Batch 4 implementation notes are agreed, including: the theme is a device choice, not a profile setting; Reset data also clears the device id.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

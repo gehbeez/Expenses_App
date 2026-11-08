@@ -27,6 +27,8 @@ export const KNOWN_SCHEMA_VERSIONS = {
   recurring_rules: 1,
   recurring_rule_versions: 1,
   recurring_occurrences: 1,
+  // EP-030: manual exchange rates (ADR-038).
+  exchange_rates: 1,
 } as const;
 
 export type SyncCompatibility = 'ok' | 'upgradeRequired';

@@ -423,7 +423,12 @@ test('shows the exclusion hint and explains invalid input', async ({ page }) => 
   await page.getByLabel('Category').selectOption({ label: 'Groceries' });
   await page.getByLabel('Exclude from balance').check();
   await expect(page.getByTestId('exclude-hint')).toHaveText(
-    'The wallet balance does not change. This entry still counts in budgets and reports.',
+    'The wallet balance does not change. This entry still counts in budgets and reports. Change this in Settings',
+  );
+  // EP-024: the hint links to the setting that decides it.
+  await expect(page.getByTestId('exclude-hint').getByRole('link')).toHaveAttribute(
+    'href',
+    '/more/settings/',
   );
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Excluded from balance')).toBeVisible();

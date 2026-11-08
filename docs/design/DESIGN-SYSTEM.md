@@ -74,8 +74,8 @@ Navigation is text with one "+" glyph. Categories use 16 emoji with spoken names
 |---|---|---|
 | Light | **Exists** | |
 | Dark | **Exists** | CSS media query on web, `useColorScheme` on mobile |
-| System preference | **Exists** | The only mode today |
-| Manual choice | **Proposed** | In S16, EP-024; ADR-012 already allows it |
+| System preference | **Exists** | The default |
+| Manual choice | **Exists** (Batch 4, PR #44) | S16, EP-024. Web: `data-theme` on `<html>`, set before first paint from the app registry; the dark tokens apply under `[data-theme="dark"]` and under the media query unless `[data-theme="light"]`. Android: `Appearance.setColorScheme`, so every `useColorScheme` follows it |
 
 ## Core components
 

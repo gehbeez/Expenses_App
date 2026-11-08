@@ -3,10 +3,13 @@ import type {
   Category,
   CategoryKind,
   CurrencyCode,
+  DecimalRate,
+  ExchangeRate,
   IanaTimeZone,
   LedgerEntry,
   LocalDate,
   Locale,
+  ThemeChoice,
   Movement,
   MovementInput,
   Refund,
@@ -51,6 +54,8 @@ export interface RegistryState {
   pendingProfileId: Uuid | null;
   /** Copy of the profile locale for startup; the profile is the source of truth. */
   language: Locale | null;
+  /** Theme choice of this device (EP-024); null follows the device. */
+  theme: ThemeChoice | null;
 }
 
 export interface AppRegistry {
@@ -321,6 +326,20 @@ export interface RecurringRepositoryPort {
   ): Promise<RecurringOccurrence>;
 }
 
+export interface ExchangeRateInputPort {
+  currency: CurrencyCode;
+  quoteCurrency: CurrencyCode;
+  rate: DecimalRate;
+  setOn: LocalDate;
+}
+
+/** Manual exchange rates (EP-030, ADR-038): one live rate per pair. */
+export interface ExchangeRateRepositoryPort {
+  list(): Promise<ExchangeRate[]>;
+  set(input: ExchangeRateInputPort, expectedVersion: number | null): Promise<ExchangeRate>;
+  delete(id: Uuid, expectedVersion: number): Promise<void>;
+}
+
 /** Per-profile settings stored as text (EP-012). */
 export interface SettingsRepositoryPort {
   get(key: string): Promise<string | null>;
@@ -373,6 +392,7 @@ export interface ProfileSession {
   readonly categories: CategoryRepositoryPort;
   readonly templates: TemplateRepositoryPort;
   readonly recurring: RecurringRepositoryPort;
+  readonly rates: ExchangeRateRepositoryPort;
   readonly settings: SettingsRepositoryPort;
   readonly budgets: BudgetRepositoryPort;
   close(): Promise<void>;
@@ -381,4 +401,6 @@ export interface ProfileSession {
 /** Opens (creating if needed) the database of one local profile. */
 export interface ProfileOpener {
   open(profileId: Uuid, deviceId: Uuid): Promise<ProfileSession>;
+  /** Deletes the profile's database (and its key on mobile), for Reset data (EP-024). */
+  erase(profileId: Uuid): Promise<void>;
 }

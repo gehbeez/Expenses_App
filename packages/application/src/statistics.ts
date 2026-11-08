@@ -103,6 +103,7 @@ export async function statisticsView(
     today,
     unit: query.unit,
     refunds: data.refunds,
+    options: data.settings.reporting,
   });
   const categoryNames: Record<Uuid, string> = {};
   for (const total of [...stats.income, ...stats.expense]) {

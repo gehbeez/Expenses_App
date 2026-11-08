@@ -18,6 +18,7 @@ import {
 import { transactionsInPeriod } from './history.ts';
 import type { OpenProfile } from './onboarding.ts';
 import { refundLinesOf, refundsInPeriod } from './refunds.ts';
+import { reportSettings, type ReportSettings } from './settings.ts';
 
 /** What a report or widget reads (dashboard-architecture.md §5). */
 export type DataNeed =
@@ -39,6 +40,8 @@ export interface AnalyticsData {
    * ADR-022). Above zero, a report says it may be incomplete (INV-D17).
    */
   unreadable: number;
+  /** S16 report settings (EP-024), read on every load. */
+  settings: ReportSettings;
 }
 
 const KNOWN_KINDS: ReadonlySet<string> = new Set(TransactionKindSchema.options);
@@ -62,18 +65,20 @@ export async function loadAnalyticsData(
   if (period === null && (wanted.has('transactions') || wanted.has('refunds'))) {
     throw new Error('transactions and refunds are read for a period');
   }
-  const [wallets, dayTotals, allTransactions, allRefunds, budgets, categories] = await Promise.all([
-    wanted.has('wallets')
-      ? session.wallets
-          .list({ includeArchived: true })
-          .then((list) => list.filter((w) => w.deletedAt === null))
-      : [],
-    wanted.has('dayTotals') ? session.wallets.dayTotals() : [],
-    wanted.has('transactions') && period ? transactionsInPeriod(open, period) : [],
-    wanted.has('refunds') && period ? refundsInPeriod(session, period) : ([] as Refund[]),
-    wanted.has('budgets') ? session.budgets.list({ includeArchived: true }) : [],
-    wanted.has('categories') ? session.categories.list({ includeArchived: true }) : [],
-  ]);
+  const [wallets, dayTotals, allTransactions, allRefunds, budgets, categories, settings] =
+    await Promise.all([
+      wanted.has('wallets')
+        ? session.wallets
+            .list({ includeArchived: true })
+            .then((list) => list.filter((w) => w.deletedAt === null))
+        : [],
+      wanted.has('dayTotals') ? session.wallets.dayTotals() : [],
+      wanted.has('transactions') && period ? transactionsInPeriod(open, period) : [],
+      wanted.has('refunds') && period ? refundsInPeriod(session, period) : ([] as Refund[]),
+      wanted.has('budgets') ? session.budgets.list({ includeArchived: true }) : [],
+      wanted.has('categories') ? session.categories.list({ includeArchived: true }) : [],
+      reportSettings(session),
+    ]);
   const refunds = allRefunds.filter((r) => r.schemaVersion <= KNOWN_SCHEMA_VERSIONS.refunds);
   const unreadable = !period
     ? 0
@@ -92,5 +97,6 @@ export async function loadAnalyticsData(
     budgets: [...budgets],
     categories: [...categories],
     unreadable,
+    settings,
   };
 }

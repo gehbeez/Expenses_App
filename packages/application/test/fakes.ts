@@ -20,6 +20,7 @@ export class MemoryRegistry implements AppRegistry {
     activeProfileId: null,
     pendingProfileId: null,
     language: null,
+    theme: null,
   };
   writes: Partial<RegistryState>[] = [];
 
@@ -65,6 +66,14 @@ export class MemoryOpener implements ProfileOpener {
   opens: Uuid[] = [];
   failNextOpen = false;
 
+  erased: Uuid[] = [];
+
+  erase(profileId: Uuid): Promise<void> {
+    this.erased.push(profileId);
+    this.databases.delete(profileId);
+    return Promise.resolve();
+  }
+
   open(profileId: Uuid, deviceId: Uuid): Promise<ProfileSession> {
     this.opens.push(profileId);
     if (this.failNextOpen) {
@@ -83,6 +92,7 @@ export class MemoryOpener implements ProfileOpener {
       refunds: { list: () => Promise.resolve([]) } as unknown as ProfileSession['refunds'],
       links: {} as ProfileSession['links'],
       recurring: {} as ProfileSession['recurring'],
+      rates: { list: () => Promise.resolve([]) } as unknown as ProfileSession['rates'],
       profiles: {
         get: () => Promise.resolve(data.profile),
         createWithDefaults: (input: NewProfileInput) => {

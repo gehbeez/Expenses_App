@@ -39,8 +39,11 @@ appId: dev.expenseplanner.app
 - tapOn: 'More'
 - tapOn:
     id: 'more-S16'
-- assertVisible: 'Reports and budgets'
+- assertVisible: 'Theme'
 - takeScreenshot: docs/batch-4/android-settings
+- scrollUntilVisible:
+    element:
+      text: 'Reports and budgets'
 - scrollUntilVisible:
     element:
       id: 'settings-rates'
@@ -90,7 +93,9 @@ appId: dev.expenseplanner.app
       id: 'tx-rate-mode-rate'
 - tapOn:
     id: 'tx-rate-mode-rate'
-- assertVisible: 'From your rates: 3.7.*'
+- scrollUntilVisible:
+    element:
+      text: 'From your rates: 3.7.*'
 - tapOn:
     id: 'tx-rate-input'
 - eraseText
@@ -124,8 +129,15 @@ appId: dev.expenseplanner.app
 - tapOn: 'المزيد'
 - tapOn:
     id: 'more-S16'
-- assertVisible: 'التقارير والميزانيات'
+- assertVisible: 'السمة'
 - takeScreenshot: docs/batch-4/android-ar-settings
+- scrollUntilVisible:
+    element:
+      text: 'التقارير والميزانيات'
+- scrollUntilVisible:
+    element:
+      id: 'language-en'
+    direction: UP
 - tapOn:
     id: 'language-en'
 - tapOn: 'إعادة التشغيل'

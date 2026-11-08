@@ -136,7 +136,7 @@ export function fakeDeps(initial: Partial<RegistryState> = {}) {
           markUsed: unused,
           delete: unused,
         },
-        settings: { get: unused, set: unused },
+        settings: { get: unused, set: unused, exportStatus: unused, markExported: unused },
         budgets: {
           list: unused,
           get: unused,

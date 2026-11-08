@@ -85,7 +85,12 @@ export function HomeScreen() {
   );
 }
 
-const STEP_ROUTES = { wallet: '/wallets/new', expense: '/add', budget: '/budget' } as const;
+const STEP_ROUTES = {
+  wallet: '/wallets/new',
+  expense: '/add',
+  budget: '/budget',
+  export: '/more/settings',
+} as const;
 
 function ChecklistCard({ checklist }: { checklist: Checklist }) {
   const { deps, active } = useServices();

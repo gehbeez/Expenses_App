@@ -85,7 +85,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Settings
 
-- [ ] **EP-027** (P0, R1) CSV export and import with preview and duplicate handling (FR-013); the S16 export rows, the web export reminder banner and "Export first" before Reset data (moved from EP-024, D8). Dependencies: EP-010,EP-035,EP-036,EP-018,EP-063,EP-024. **Done when:** Round-trip export/import preserves ledger; duplicates previewed before commit; data export validated; export reminders for web users.
+- [x] **EP-027** (P0, R1) CSV export and import with preview and duplicate handling (FR-013); the S16 export rows, the web export reminder banner and "Export first" before Reset data (moved from EP-024, D8). Dependencies: EP-010,EP-035,EP-036,EP-018,EP-063,EP-024. **Done when:** Round-trip export/import preserves ledger; duplicates previewed before commit; data export validated; export reminders for web users. **Status:** Done (PR #45 merged 2026-11-08; iOS not tested).
 - [ ] **EP-028** (P0, R1) Local encrypted backup and restore (moved out of EP-026), with a versioned file format (ADR-018). Dependencies: EP-005,EP-003a,EP-034,EP-035,EP-036,EP-018,EP-063. **Done when:** Backup restores on a clean install across platforms; passphrase loss warning shown at creation; an older app refuses a newer backup.
 - [ ] **EP-029** (P2, R2) App lock with PIN and biometrics. Dependencies: EP-004,EP-005. **Done when:** Auto-lock works; no data visible when locked.
 

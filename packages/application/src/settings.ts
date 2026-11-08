@@ -73,6 +73,21 @@ export interface SettingsView {
   includeBalanceExcluded: boolean;
   approachingPercent: number;
   weekStart: WeekStart;
+  /** The last CSV export (EP-027), or null. */
+  lastExportAt: string | null;
+}
+
+/**
+ * What the web export reminder needs (EP-005 policy, EP-027): the last export, the profile's
+ * first use, and the records saved since. Persistence comes from the browser.
+ */
+export async function exportStatusOf(open: OpenProfile): Promise<{
+  lastExportAt: string | null;
+  firstUseAt: string;
+  transactionsSinceExport: number;
+}> {
+  const { lastExportAt, sinceExport } = await open.session.settings.exportStatus();
+  return { lastExportAt, firstUseAt: open.profile.createdAt, transactionsSinceExport: sinceExport };
 }
 
 export async function settingsView(open: OpenProfile): Promise<SettingsView> {
@@ -84,6 +99,7 @@ export async function settingsView(open: OpenProfile): Promise<SettingsView> {
     includeBalanceExcluded: report.reporting.includeBalanceExcluded,
     approachingPercent: report.thresholds.warnBp / 100,
     weekStart: report.weekStart,
+    lastExportAt: (await open.session.settings.exportStatus()).lastExportAt,
   };
 }
 

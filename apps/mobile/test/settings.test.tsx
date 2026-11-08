@@ -6,6 +6,8 @@ import { AppContext, type AppContextValue } from '../src/app-state/AppProvider.t
 import { RatesScreen } from '../src/settings/RatesScreen.tsx';
 import { SettingsScreen } from '../src/settings/SettingsScreen.tsx';
 import { WalletsScreen } from '../src/wallets/WalletsScreen.tsx';
+import { DataCard } from '../src/settings/DataCard.tsx';
+import * as files from '../src/services/files.ts';
 import { renderIn } from './helpers.tsx';
 
 // Screens only: the use cases run against real repositories in packages/application.
@@ -18,6 +20,13 @@ jest.mock('@expense-planner/application', () => ({
   saveExchangeRate: jest.fn(),
   deleteExchangeRate: jest.fn(),
   walletOverview: jest.fn(),
+  exportCsv: jest.fn(),
+  planImport: jest.fn(),
+  applyImport: jest.fn(),
+}));
+jest.mock('../src/services/files.ts', () => ({
+  saveAndShare: jest.fn(() => Promise.resolve()),
+  pickText: jest.fn(() => Promise.resolve('type,wallet,currency,amount\n')),
 }));
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
@@ -85,6 +94,7 @@ beforeEach(() => {
     includeBalanceExcluded: true,
     approachingPercent: 80,
     weekStart: 0,
+    lastExportAt: null,
   });
   mocked.ratesView.mockResolvedValue(ratesOf([rate()]));
   mocked.changeReportSetting.mockResolvedValue();
@@ -200,5 +210,68 @@ describe('S06 combined estimate (EP-030)', () => {
     await renderScreen(<WalletsScreen />);
     await fireEvent.press(await screen.findByTestId('estimate-missing'));
     expect(mockPush).toHaveBeenCalledWith('/more/rates');
+  });
+});
+
+describe('S16 export and import (EP-027)', () => {
+  it('exports and shares the CSV, and says how many rows', async () => {
+    mocked.exportCsv.mockResolvedValue({
+      fileName: 'expense-planner-2026-11-08.csv',
+      text: 'x',
+      rows: 7,
+    });
+    await renderScreen(<DataCard />);
+    await fireEvent.press(screen.getByTestId('export-csv'));
+    expect(await screen.findByText('Rows exported: 7')).toBeTruthy();
+    expect(jest.mocked(files.saveAndShare)).toHaveBeenCalledWith(
+      'expense-planner-2026-11-08.csv',
+      'x',
+      'text/csv',
+    );
+  });
+
+  it('previews a picked file, then imports the new rows and ticked duplicates', async () => {
+    const line = (n: number, outcome: application.ImportOutcome): application.ImportLine => ({
+      line: n,
+      type: 'expense',
+      localDate: '2026-11-02',
+      wallet: 'Cash',
+      amount: '40',
+      currency: 'SAR',
+      note: '',
+      outcome,
+      op: null,
+    });
+    mocked.planImport.mockResolvedValue({
+      fileId: 'f',
+      lines: [
+        line(2, { kind: 'new' }),
+        line(3, { kind: 'duplicate', reason: 'sameValues' }),
+        line(4, { kind: 'error', problem: 'currency' }),
+      ],
+      newWallets: [{ name: 'Cash', currency: 'SAR', type: 'cash', openingMinor: 0, opened: null }],
+      newCategories: [],
+      counts: { new: 1, duplicate: 1, skipped: 0, error: 1 },
+    });
+    mocked.applyImport.mockResolvedValue({ imported: 2, failed: [] });
+    await renderScreen(<DataCard />);
+    await fireEvent.press(screen.getByTestId('import-choose'));
+    expect(await screen.findByText('New: 1')).toBeTruthy();
+    expect(screen.getByText('Wallets to create: Cash (SAR)')).toBeTruthy();
+    expect(screen.getByText('Unknown currency')).toBeTruthy();
+    expect(screen.getByText('Looks like an existing record')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('import-anyway-3'));
+    await fireEvent.press(screen.getByTestId('import-confirm'));
+    expect(await screen.findByText('Records imported: 2')).toBeTruthy();
+    expect(mocked.applyImport.mock.calls[0]?.[3]).toEqual(new Set([3]));
+  });
+
+  it('names a file problem', async () => {
+    mocked.planImport.mockRejectedValue(new application.ImportFileError('columns', 'x'));
+    await renderScreen(<DataCard />);
+    await fireEvent.press(screen.getByTestId('import-choose'));
+    expect(
+      await screen.findByText('The file needs the columns type, wallet, currency and amount.'),
+    ).toBeTruthy();
   });
 });

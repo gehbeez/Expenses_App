@@ -32,6 +32,7 @@ import {
   RefundRepository,
   RecordLinkRepository,
   TemplateRepository,
+  SettingsRepository,
   ExchangeRateRepository,
   RecurringRepository,
   TransactionRepository,
@@ -2290,6 +2291,29 @@ const CASES: [string, Case][] = [
       assert(JSON.stringify(stored) === JSON.stringify([entry]), 'the entry changed');
       assert((await recurring.listRules()).length === 0, 'rules start empty');
       assert((await recurring.occurrencesIn('pending')).length === 0, 'occurrences start empty');
+      await store.close();
+    },
+  ],
+  [
+    'export status: records count since the last export, and an export restarts it (EP-027)',
+    async (open, db) => {
+      const store = await open(db);
+      const { wallets, transactions } = repos(store, 0xe600);
+      const settings = new SettingsRepository(store);
+      assert(
+        JSON.stringify(await settings.exportStatus()) ===
+          JSON.stringify({ lastExportAt: null, sinceExport: 0 }),
+        'no export yet',
+      );
+      const wallet = await wallets.create(newWallet('Cash', 1000), uuid(0xe6f0));
+      await transactions.record(expenseInput(0xe6f1, wallet.id, 100), uuid(0xe6f2));
+      assert((await settings.exportStatus()).sinceExport === 1, 'one record since');
+      await settings.markExported(NOW);
+      assert(
+        JSON.stringify(await settings.exportStatus()) ===
+          JSON.stringify({ lastExportAt: NOW, sinceExport: 0 }),
+        'an export restarts the count',
+      );
       await store.close();
     },
   ],

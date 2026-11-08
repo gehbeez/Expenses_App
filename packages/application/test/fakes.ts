@@ -177,7 +177,7 @@ export class MemoryOpener implements ProfileOpener {
         markUsed: unused,
         delete: unused,
       },
-      settings: { get: unused, set: unused },
+      settings: { get: unused, set: unused, exportStatus: unused, markExported: unused },
       budgets: {
         list: unused,
         get: unused,

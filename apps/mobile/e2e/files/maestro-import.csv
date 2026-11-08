@@ -1,0 +1,4 @@
+type,local_date,wallet,currency,amount,category,note
+opening,2026-11-01,Imported,SAR,500,,
+expense,2026-11-02,Imported,SAR,40,Groceries,from file
+expense,2026-11-02,Imported,ZZZ,1,Groceries,bad

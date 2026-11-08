@@ -10,14 +10,14 @@
 |---|---|
 | Catalog version | 1.4 |
 | Last updated | 2026-11-08 |
-| Source Git commit | `fc476b2` on `main` |
+| Source Git commit | `ac154c0` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
-| Implemented | 63 |
-| Partially implemented | 26 |
-| Planned | 68 |
+| Implemented | 65 |
+| Partially implemented | 25 |
+| Planned | 67 |
 | Proposed | 21 |
-| Open decisions | 30 |
+| Open decisions | 29 |
 
 <!-- /generated:header -->
 
@@ -32,10 +32,10 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 184 |
-| Implemented, merged into `main` | 63 |
-| Partially implemented | 26 |
+| Implemented, merged into `main` | 65 |
+| Partially implemented | 25 |
 | of which built only on a local branch | 0 |
-| Approved but not implemented | 68 |
+| Approved but not implemented | 67 |
 | Proposed (rules await ADR acceptance) | 21 |
 | Pending decision, not implemented | 7 |
 | of which missing requirements (no rule or backlog item) | 3 |
@@ -62,14 +62,14 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
 | 14. Product and Price Intelligence | 5 | 0 | 0 | 0 | 3 | 2 | 0 |
 | 15. Dashboards and Analytics | 19 | 6 | 5 | 1 | 7 | 0 | 0 |
-| 16. Offline, Synchronization and Security | 22 | 8 | 4 | 0 | 10 | 0 | 0 |
+| 16. Offline, Synchronization and Security | 22 | 10 | 3 | 0 | 9 | 0 | 0 |
 | 17. Settings and User Experience | 12 | 9 | 2 | 0 | 1 | 0 | 0 |
 | 18. Other Proposals | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
 | 19. Design System and User Experience | 13 | 2 | 10 | 0 | 1 | 0 | 0 |
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-07:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. `main` also includes PR #41 (Batch 1): S20 on web and Android, the Upcoming view and "Make recurring"; EP-018 and EP-032 Done. `main` also includes PR #42 (Batch 2): EP-070 to EP-072, R1 parts, Done. `main` also includes PR #43 (Batch 3, 2026-11-08): EP-049 to EP-052 Done, the dashboard foundation; EP-053 evaluated and not built. `main` also includes PR #44 (Batch 4, 2026-11-08): EP-030, EP-024 and EP-031 Done: exchange rates, S16 Settings and the web PWA.
+**Where the code is, as of 2026-11-07:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. `main` also includes PR #41 (Batch 1): S20 on web and Android, the Upcoming view and "Make recurring"; EP-018 and EP-032 Done. `main` also includes PR #42 (Batch 2): EP-070 to EP-072, R1 parts, Done. `main` also includes PR #43 (Batch 3, 2026-11-08): EP-049 to EP-052 Done, the dashboard foundation; EP-053 evaluated and not built. `main` also includes PR #44 (Batch 4, 2026-11-08): EP-030, EP-024 and EP-031 Done: exchange rates, S16 Settings and the web PWA. `main` also includes PR #45 (2026-11-08): EP-027 Done, CSV export and import.
 
 ## How to Read This Catalog
 
@@ -327,11 +327,11 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-16.10 | 16 | Sync queue, cursors and idempotent push and pull | Planned | Accepted | P0 | R1 | ADR-007, ADR-018, ADR-020 | EP-021 | F-16.08, F-16.09, F-15.19 |
 | F-16.11 | 16 | Device conflict resolution | Planned | Accepted | P0 | R1 | ADR-007, ADR-020, ADR-025 | EP-022 | F-16.10 |
 | F-16.12 | 16 | Admin portal and audit logging | Planned | Accepted | P2 | R1 | ADR-008 | EP-023 | F-16.08 |
-| F-16.13 | 16 | CSV export and import | Planned | Accepted | P0 | R1 | ADR-018 | EP-027, EP-024 | F-01.15, F-01.14, F-01.16 |
+| F-16.13 | 16 | CSV export and import | Implemented | Accepted | P0 | R1 | ADR-018 | EP-027, EP-024 | F-01.15, F-01.14, F-01.16 |
 | F-16.14 | 16 | Excel export | Planned | Accepted | P2 | R2 | None | EP-066 | F-16.13 |
 | F-16.15 | 16 | Encrypted backup and restore | Planned | Accepted | P0 | R1 | ADR-008, ADR-018 | EP-028, EP-026 | F-01.15, F-01.14, F-01.16, F-16.05 |
 | F-16.16 | 16 | Backup to the user's own cloud drive | Planned | Accepted | P2 | R2 | None | EP-067 | F-16.15 |
-| F-16.17 | 16 | Web storage health and export reminders | Partial | Accepted | P0 | R1 | ADR-010 | EP-005, EP-008, EP-024, EP-027 | F-16.02 |
+| F-16.17 | 16 | Web storage health and export reminders | Implemented | Accepted | P0 | R1 | ADR-010 | EP-005, EP-008, EP-024, EP-027 | F-16.02 |
 | F-16.18 | 16 | Privacy controls | Partial | Accepted | P0 | R1 | ADR-008 | EP-008, EP-024 | None |
 | F-16.19 | 16 | App lock | Planned | Accepted | P2 | R2 | None | EP-029 | None |
 | F-16.20 | 16 | Arabic and English | Implemented | Accepted | P0 | R1 | ADR-011, ADR-013 | EP-004 | None |
@@ -390,13 +390,13 @@ Releases follow the repository's approved releases. The status bars count the fe
 ### R1 — Financial and Application Foundation
 
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
-- **Done recently:** dashboard foundation (EP-049 to EP-052); rate table, settings and web PWA (EP-030, EP-024, EP-031, Batch 4)
+- **Done recently:** rate table, settings and web PWA (EP-030, EP-024, EP-031, Batch 4); CSV export and import (EP-027)
 - **In review:** none
-- **Next:** export and backup (EP-027, EP-028, Batch 5)
+- **Next:** encrypted backup (EP-028, Batch 5)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051
 - **Design system, R1 parts only:** EP-070, EP-071, EP-072
-- **Local features:** export (EP-027), backup (EP-028); rate table, settings and web PWA done
+- **Local features:** backup (EP-028); rate table, settings, web PWA and CSV export done
 - **Cloud:** EP-019 to EP-022, admin (EP-023)
 - **Release:** cross-platform suite (EP-025), readiness (EP-026)
 
@@ -458,18 +458,18 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 184 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 63 |
-| Partially implemented | 26 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 65 |
+| Partially implemented | 25 |
 | In progress (local branch or open PR) | 0 |
-| Approved but not started | 68 |
+| Approved but not started | 67 |
 | Proposed | 21 |
 | Pending decision | 7 |
 | Blocked | 7 |
-| R1 completion | 63 of 97 features; 44 of 53 backlog items Done |
+| R1 completion | 65 of 97 features; 45 of 53 backlog items Done |
 | R2 completion | 0 of 84 features; 0 of 31 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
-| Outstanding decisions | 30 |
+| Outstanding decisions | 29 |
 | Critical defects | 0 |
 
 <!-- /generated:progress -->
@@ -3611,17 +3611,17 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Data export; Export; CSV export
 - **Business Value:** Users own their data, and web users need it as a safety net.
 - **User Scenario:** A user exports before changing phones, and on import sees 3 duplicates flagged.
-- **Functional Requirements:** Not built. The web onboarding notice already tells users to export, so this must ship before any web release.
+- **Functional Requirements:** Export and import in S16 on web and Android (PR #45), in the documented format (docs/architecture/csv-format.md), with a preview, duplicate handling and wallets and categories created as needed (D2).
 - **Business Rules:** Duplicates are previewed before commit. Round trip preserves the ledger. Includes refunds and movements.
 - **Financial Impact:** Import posts through normal commands.
 - **Dependencies:** F-01.15, F-01.14, F-01.16
-- **Implementation Status:** Planned
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: ADR-018. Backlog: EP-027, EP-024. Other: S16; AT-09
 - **Acceptance Criteria:** Round-trip export and import preserves the ledger.
-- **Open Questions:** None
+- **Open Questions:** Round trip as defined in D1: voided records and earlier edits are not recreated. Statistics CSV stays out of R1 (D3). iOS not tested.
 
 #### F-16.14 Excel export
 
@@ -3695,11 +3695,11 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Export reminders
 - **Business Value:** Browser data can vanish, so users must be told.
 - **User Scenario:** After 30 days with no export, a reminder appears.
-- **Functional Requirements:** The health check and policy exist. The one-time notice shows in S01. S16 shows the storage status and the last export (PR #44). The reminder banner ships with export, in EP-027 (D8).
+- **Functional Requirements:** The health check and policy exist. The one-time notice shows in S01. S16 shows the storage status and the last export. S02 shows the reminder with Export now (PR #45).
 - **Business Rules:** Not persisted: 30 days or 50 new records. Persisted: 90 days. Counts unique financial records, not postings.
 - **Financial Impact:** None.
 - **Dependencies:** F-16.02
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
@@ -4065,7 +4065,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: None. Backlog: EP-024. Other: S16
 - **Acceptance Criteria:** Reset needs confirmation, and logout never triggers it.
-- **Open Questions:** "Export first" is added with EP-027.
+- **Open Questions:** "Export first" in the reset confirmation shipped with EP-027 (PR #45).
 
 ### Module 18: Other Proposals
 
@@ -4613,7 +4613,6 @@ These stay open. Baseline approval does not decide them.
 | OD-16 | How does the write-off flag appear in reports? | F-08.09 | Decide when planning EP-016 |
 | OD-17 | Default karats, splitting a holding, resale of making charges | F-09.01, F-09.02 | Decide when planning EP-043 |
 | OD-18 | Card due-date reminders, and expired-card warnings | F-05.02, F-05.04 | Decide when planning EP-041 |
-| OD-19 | Are attachments included in encrypted backups? | F-12.07, F-16.15 | Decide when planning EP-028 |
 | OD-20 | Can a rating apply to a visit? Who merges duplicates? | F-11.03, F-11.04, F-14.01 | Decide when planning EP-045 |
 | OD-21 | Is event budget spend gross or net of refunds? | F-10.02 | Net |
 | OD-22 | AI provider, on-device or server, paid-service approval | F-13.01 to F-13.07 | Blocks EP-046, EP-047, EP-068 |
@@ -4643,6 +4642,7 @@ These stay open. Baseline approval does not decide them.
 | OD-40 | How modification history is kept for metadata edits | F-01.14 | An append-only `record_revisions` table, added in EP-036 | 2026-11-05 |
 | OD-28 | Does EP-053 join R1? | F-15.16 | No: R2, after EP-021 (D9) | 2026-11-08 |
 | OD-32 | Offer a final export before reset? | F-17.12 | Yes, added with EP-027 (D7) | 2026-11-08 |
+| OD-19 | Are attachments included in encrypted backups? | F-12.07, F-16.15 | Not in backup format 1; a later format adds them with EP-017 (Batch 5, D5) | 2026-11-08 |
 
 ## Requirements Gap Report
 
@@ -4796,6 +4796,8 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.4 | 2026-11-08 | PR #45 | Status update: EP-027 Done. F-16.13 and F-16.17 Implemented |
+| 1.4 | 2026-11-08 | PR #45, open | Owner decisions with the Batch 5 plan (D1 to D6), and EP-027 in open PR #45: F-16.13 and F-16.17 Partial (open PR #45). Nothing new on `main` |
 | 1.4 | 2026-11-08 | PR #44 | Status update: EP-030, EP-024 and EP-031 Done (Batch 4); ADR-038 accepted. F-01.10, F-01.11, F-15.17, F-16.07, F-17.03, F-17.04, F-17.05, F-17.12 and F-19.02 Implemented; F-16.17 and F-16.18 stay Partial (export reminders in EP-027, cloud privacy with sync) |
 | 1.4 | 2026-11-08 | PR #44, open | Owner decisions with the Batch 4 plan: date format leaves R1 (F-17.05, D6), EP-053 and its features move to R2 (F-15.16, F-19.12, D9), export rows and the reminder banner move to EP-027 (D8). Batch 4 in open PR #44: F-01.10, F-01.11, F-15.17, F-16.07, F-17.03 to F-17.05, F-17.12 and F-19.02 Partial (open PR #44); ADR-038 proposed. Nothing new on `main` |
 | 1.3 | 2026-11-08 | PR #43 | Status update, with no requirement change: EP-049 to EP-052 Done (Batch 3). F-01.22, F-05.05, F-15.01, F-15.11, F-15.12, F-15.15 and F-15.19 Implemented; F-15.13, F-15.14 and F-15.18 stay Partial, as their remaining parts are R2 (EP-054 to EP-056). EP-053 evaluated, not built |
@@ -4829,7 +4831,7 @@ Generated from the repository each time the catalog is built.
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 15 | recurring.ts, refund.ts |
-| Test files | 139 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/settings.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/scopedCommit.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/wallets.test.ts, packages/ui/test/recurring.test.ts |
+| Test files | 142 | apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/data.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/settings.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/scopedCommit.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/wallets.test.ts, packages/ui/test/recurring.test.ts |
 
 ### Backlog items to features
 
@@ -5045,6 +5047,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/category-tree-ar.yaml` | **None** |
 | `apps/mobile/e2e/category-tree.yaml` | **None** |
 | `apps/mobile/e2e/dashboard.yaml` | F-15.01, F-15.17 |
+| `apps/mobile/e2e/export-import.yaml` | **None** |
 | `apps/mobile/e2e/history.yaml` | F-01.12 |
 | `apps/mobile/e2e/indicators-ar.yaml` | F-15.01 |
 | `apps/mobile/e2e/indicators.yaml` | F-15.01 |
@@ -5092,6 +5095,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/budgets.spec.ts` | F-02.05 |
 | `apps/web/test/categories.spec.ts` | F-02.01, F-02.03, F-17.10 |
 | `apps/web/test/dashboard.spec.ts` | F-15.01, F-17.02 |
+| `apps/web/test/data.spec.ts` | **None** |
 | `apps/web/test/history.spec.ts` | F-01.12, F-17.09 |
 | `apps/web/test/indicators.spec.ts` | F-05.05, F-15.01, F-15.15, F-15.18, F-15.19 |
 | `apps/web/test/layout.spec.ts` | F-19.09 |
@@ -5114,6 +5118,7 @@ Generated from the repository each time the catalog is built.
 | `packages/application/test/categoryReorganize.test.ts` | **None** |
 | `packages/application/test/compatibility.test.ts` | F-16.05 |
 | `packages/application/test/dashboard.test.ts` | F-01.21 |
+| `packages/application/test/dataExchange.test.ts` | **None** |
 | `packages/application/test/dayTotals.test.ts` | **None** |
 | `packages/application/test/history.test.ts` | F-01.12 |
 | `packages/application/test/metadataEdits.test.ts` | F-01.14 |

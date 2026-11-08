@@ -18,7 +18,8 @@ import { categoryOptionOf } from './transactions.ts';
 const CHECKLIST_DISMISSED = 'checklistDismissed';
 
 export interface ChecklistStep {
-  id: 'wallet' | 'expense' | 'budget';
+  /** `export` on web only (DECISIONS.md, 2026-11-03; EP-027). */
+  id: 'wallet' | 'expense' | 'budget' | 'export';
   done: boolean;
   optional: boolean;
 }
@@ -69,6 +70,7 @@ export async function dashboard(
   open: OpenProfile,
   period: DashboardPeriod,
   currency: CurrencyCode | null,
+  options: { exportStep?: boolean } = {},
 ): Promise<DashboardView> {
   const { session, profile } = open;
   const wallets = (await loadAnalyticsData(open, ['wallets'])).wallets;
@@ -88,6 +90,13 @@ export async function dashboard(
       optional: true,
     },
   ];
+  // Web: "Export a backup", done once an export was made (EP-027). Derived, never a flag.
+  // Optional like the budget step, so it never keeps the figures off S02; the export
+  // reminder handles a web user who never exports.
+  if (options.exportStep) {
+    const { lastExportAt } = await session.settings.exportStatus();
+    steps.push({ id: 'export', done: lastExportAt !== null, optional: true });
+  }
   const dismissed = (await session.settings.get(CHECKLIST_DISMISSED)) === 'true';
   const checklist = {
     steps,

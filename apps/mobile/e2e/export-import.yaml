@@ -1,0 +1,61 @@
+# EP-027 in airplane mode: export a CSV from S16 (share sheet), then import
+# e2e/files/maestro-import.csv after its preview. Run `adb push apps/mobile/e2e/files/
+# maestro-import.csv /sdcard/Download/` first: the file comes from the system file picker.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '100'
+- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '25' } }
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S16'
+- scrollUntilVisible:
+    element:
+      id: 'export-csv'
+- tapOn:
+    id: 'export-csv'
+# The system share sheet opens; leave it.
+- waitForAnimationToEnd
+- back
+- scrollUntilVisible:
+    element:
+      text: 'Rows exported: 2'
+- takeScreenshot: docs/ep-027/android-export
+# Import from the picker.
+- scrollUntilVisible:
+    element:
+      id: 'import-choose'
+- tapOn:
+    id: 'import-choose'
+- waitForAnimationToEnd
+# The system picker opens on Recent; the pushed file is in Downloads.
+- tapOn: 'Show roots'
+- tapOn: 'Downloads'
+- tapOn: 'maestro-import.csv'
+- scrollUntilVisible:
+    element:
+      text: 'New: 2'
+- scrollUntilVisible:
+    element:
+      text: 'Rows with errors: 1'
+- scrollUntilVisible:
+    element:
+      text: 'Wallets to create: Imported \(SAR\)'
+- scrollUntilVisible:
+    element:
+      text: 'Unknown currency'
+- takeScreenshot: docs/ep-027/android-import-preview
+- scrollUntilVisible:
+    element:
+      id: 'import-confirm'
+- tapOn:
+    id: 'import-confirm'
+- scrollUntilVisible:
+    element:
+      text: 'Records imported: 2'
+- tapOn: 'Wallets'
+- assertVisible: 'Imported'
+- assertVisible: '.*SAR.460\.00.*'
+- setAirplaneMode: disabled

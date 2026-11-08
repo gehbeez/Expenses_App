@@ -837,7 +837,8 @@ export const en = {
   'import.problem.purpose': 'Unknown movement',
   'import.problem.note': 'Note too long',
   'reminder.title': 'Time to export a backup',
-  'reminder.days': 'Your data lives only in this browser, and your last export was {days} days ago.',
+  'reminder.days':
+    'Your data lives only in this browser, and your last export was {days} days ago.',
   'reminder.never': "Your data lives only in this browser, and you haven't exported it yet.",
   'reminder.transactions': 'You have saved many records since your last export.',
   'reminder.action': 'Export now',

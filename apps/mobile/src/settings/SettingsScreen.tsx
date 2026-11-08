@@ -9,7 +9,7 @@ import {
   type SettingsView,
 } from '@expense-planner/application';
 import type { CurrencyCode, ThemeChoice } from '@expense-planner/contracts';
-import { MIN_TOUCH_TARGET, SCREENS, SPACE, TYPE } from '@expense-planner/ui';
+import { MIN_TOUCH_TARGET, SCREENS, SPACE, TYPE, formatDateTime } from '@expense-planner/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -26,6 +26,7 @@ import { Screen } from '../components/Screen.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
+import { DataCard, useExportCsv } from './DataCard.tsx';
 
 const THEMES: readonly ThemeChoice[] = ['system', 'light', 'dark'];
 
@@ -33,7 +34,7 @@ const THEMES: readonly ThemeChoice[] = ['system', 'light', 'dark'];
 export function SettingsScreen() {
   const { deps, active } = useServices();
   const { theme, setTheme, profileChanged } = useApp();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const colors = useTheme();
   const router = useRouter();
   const [failed, setFailed] = useState(false);
@@ -150,6 +151,13 @@ export function SettingsScreen() {
               {t('settings.weekStart.hint')}
             </Text>
           </Card>
+          <DataCard />
+          <Text style={[styles.caption, { color: colors.textMuted }]} testID="last-export">
+            {t('settings.lastExport')}:{' '}
+            {shown.lastExportAt === null
+              ? t('settings.lastExport.never')
+              : formatDateTime(shown.lastExportAt, active.profile.timeZone, language)}
+          </Text>
           <Card title={t('settings.privacy')}>
             <Text style={[styles.body, { color: colors.text }]}>{t('settings.privacy.body')}</Text>
             {link(t(SCREENS.S17.titleKey), null, () => router.push('/more/sync'), 'settings-sync')}
@@ -166,6 +174,8 @@ function ResetCard() {
   const { t } = useLanguage();
   const colors = useTheme();
   const { resetApp } = useApp();
+  // EP-027: a last CSV before erasing.
+  const exportNow = useExportCsv();
   const [confirming, setConfirming] = useState(false);
   const [understood, setUnderstood] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -184,6 +194,11 @@ function ResetCard() {
           <Text style={[styles.body, { color: colors.text }]}>
             {t('settings.reset.confirmBody')}
           </Text>
+          <Button
+            label={t('settings.reset.exportFirst')}
+            onPress={() => void exportNow()}
+            testID="reset-export-first"
+          />
           <CheckList
             label={t('settings.reset.confirmTitle')}
             items={[{ value: 'understood', label: t('settings.reset.understand') }]}

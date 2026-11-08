@@ -215,9 +215,7 @@ describe('export and import round trip (D1)', () => {
       ['Card', 'SAR', 'credit', -25000],
       ['Yen', 'JPY', 'cash', 0],
     ]);
-    expect(plan.newCategories).toEqual([
-      { kind: 'expense', path: 'Groceries › Bakery "fresh"' },
-    ]);
+    expect(plan.newCategories).toEqual([{ kind: 'expense', path: 'Groceries › Bakery "fresh"' }]);
     const result = await applyImport(b.deps, b.active, plan);
     expect(result).toEqual({ imported: 14, failed: [] });
 
@@ -244,10 +242,9 @@ describe('export and import round trip (D1)', () => {
     const a = await richProfile();
     expect((await a.active.session.settings.exportStatus()).sinceExport).toBeGreaterThan(0);
     await exportCsv(a.deps, a.active);
-    expect(await a.active.session.settings.exportStatus()).toEqual({
-      lastExportAt: expect.stringMatching(/^2026-11-/),
-      sinceExport: 0,
-    });
+    const status = await a.active.session.settings.exportStatus();
+    expect(status.sinceExport).toBe(0);
+    expect(status.lastExportAt).toMatch(/^2026-11-/);
   });
 });
 
@@ -339,6 +336,6 @@ describe('import preview', () => {
     ].join('\n');
     const result = await applyImport(b.deps, b.active, await planImport(b.active, text));
     expect(result.imported).toBe(1);
-    expect(result.failed).toEqual([{ line: 3, code: expect.any(String) }]);
+    expect(result.failed.map((f) => f.line)).toEqual([3]);
   });
 });

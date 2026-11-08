@@ -582,11 +582,14 @@ export function isCrossCurrency(editor: TransactionEditor, form: TransactionForm
   return !!source && !!destination && source.currency !== destination.currency;
 }
 
-/** The typed rate of "Enter rate" (EP-030): null when none is typed, 'invalid' when not a rate. */
-export function typedTransferRate(form: TransactionForm): DecimalRate | null | 'invalid' {
+/** The typed rate of "Enter rate" (EP-030): null when none is typed. */
+export function typedTransferRate(
+  form: TransactionForm,
+): { valid: true; rate: DecimalRate } | { valid: false } | null {
   const text = (form.rate ?? '').trim();
   if (text === '') return null;
-  return DecimalRateSchema.safeParse(text).data ?? 'invalid';
+  const parsed = DecimalRateSchema.safeParse(text);
+  return parsed.success ? { valid: true, rate: parsed.data } : { valid: false };
 }
 
 /**
@@ -599,8 +602,9 @@ export function destinationAtTypedRate(
   form: TransactionForm,
 ): number | null {
   if (!isCrossCurrency(editor, form)) return null;
-  const rate = typedTransferRate(form);
-  if (rate === null || rate === 'invalid') return null;
+  const typed = typedTransferRate(form);
+  if (typed === null || !typed.valid) return null;
+  const rate = typed.rate;
   const source = editor.wallets.find((w) => w.id === form.walletId) as Wallet;
   const destination = editor.wallets.find((w) => w.id === form.destinationWalletId) as Wallet;
   const s = parsePositiveAmount(form.amount, source.currency);
@@ -638,8 +642,9 @@ export function previewTransferRate(
 ): DecimalRate | null {
   if (!isCrossCurrency(editor, form)) return null;
   const typed = typedTransferRate(form);
-  if (typed === 'invalid') return null;
-  if (typed !== null) return destinationAtTypedRate(editor, form) === null ? null : typed;
+  if (typed !== null) {
+    return typed.valid && destinationAtTypedRate(editor, form) !== null ? typed.rate : null;
+  }
   const source = editor.wallets.find((w) => w.id === form.walletId) as Wallet;
   const destination = editor.wallets.find((w) => w.id === form.destinationWalletId) as Wallet;
   const s = parsePositiveAmount(form.amount, source.currency);
@@ -701,12 +706,12 @@ function build(editor: TransactionEditor, form: TransactionForm, now: string | n
     let rate: DecimalRate | null = null;
     if (destination.currency !== wallet.currency) {
       const typed = typedTransferRate(form);
-      if (typed === 'invalid') fail('rate');
       if (typed !== null) {
         // D2: the typed rate gives the arriving amount, and is saved as typed (ADR-001: both
         // amounts are stored; the rate never changes with the rate table).
+        if (!typed.valid) fail('rate');
         destinationAmountMinor = destinationAtTypedRate(editor, form) ?? fail('rate');
-        rate = typed as DecimalRate;
+        rate = typed.valid ? typed.rate : null;
       } else {
         destinationAmountMinor =
           parsePositiveAmount(form.destinationAmount, destination.currency) ??

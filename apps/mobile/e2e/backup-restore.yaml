@@ -1,0 +1,96 @@
+# EP-028 in airplane mode: a fresh install restores e2e/files/maestro-backup.epbackup from
+# S01 (wrong passphrase first), then S16 creates an encrypted backup (share sheet).
+# Run `adb push apps/mobile/e2e/files/maestro-backup.epbackup /sdcard/Download/` first.
+# The fixture's passphrase is "correct horse 10".
+appId: dev.expenseplanner.app
+---
+- setAirplaneMode: enabled
+- clearState
+- launchApp
+- scrollUntilVisible:
+    element:
+      id: 'restore-start'
+- tapOn:
+    id: 'restore-start'
+- scrollUntilVisible:
+    element:
+      id: 'restore-pick'
+- tapOn:
+    id: 'restore-pick'
+- waitForAnimationToEnd
+- tapOn: 'Show roots'
+- tapOn: 'Downloads'
+- tapOn: 'maestro-backup.epbackup'
+- tapOn:
+    id: 'restore-passphrase'
+- inputText: 'wrong passphrase'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'restore-open'
+- tapOn:
+    id: 'restore-open'
+- extendedWaitUntil:
+    visible: 'Wrong passphrase.*'
+    timeout: 60000
+- tapOn:
+    id: 'restore-passphrase'
+- eraseText: 30
+- inputText: 'correct horse 10'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'restore-open'
+- tapOn:
+    id: 'restore-open'
+- extendedWaitUntil:
+    visible:
+      id: 'restore-summary'
+    timeout: 60000
+- assertVisible: '.*1 wallets.*'
+- takeScreenshot: docs/ep-028/android-restore-summary
+- scrollUntilVisible:
+    element:
+      id: 'restore-confirm'
+- tapOn:
+    id: 'restore-confirm'
+- extendedWaitUntil:
+    visible: 'Wallets'
+    timeout: 30000
+- tapOn: 'Wallets'
+- assertVisible: 'Backup Cash'
+- assertVisible: '.*487\.50.*'
+- takeScreenshot: docs/ep-028/android-restored-wallets
+# Create a backup on S16.
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S16'
+- scrollUntilVisible:
+    element:
+      id: 'backup-passphrase'
+- tapOn:
+    id: 'backup-passphrase'
+- inputText: 'another pass 10'
+- pressKey: Enter
+- tapOn:
+    id: 'backup-repeat'
+- inputText: 'another pass 10'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'backup-create'
+- tapOn:
+    id: 'backup-understand-understood'
+- tapOn:
+    id: 'backup-create'
+- extendedWaitUntil:
+    notVisible: 'Working. This can take a few seconds.'
+    timeout: 60000
+# The system share sheet opens; leave it.
+- waitForAnimationToEnd
+- back
+- scrollUntilVisible:
+    element:
+      id: 'backup-done'
+- takeScreenshot: docs/ep-028/android-backup-created
+- setAirplaneMode: disabled

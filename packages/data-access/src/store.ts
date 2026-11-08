@@ -215,11 +215,32 @@ export interface StoreTx {
   setMeta(key: string, value: string): Promise<void>;
 }
 
+/**
+ * Every stored row of one profile database, for an encrypted backup (EP-028). Daily totals are
+ * left out: they are derived from the ledger and rebuilt when the entries are written back.
+ */
+export interface StoreSnapshot {
+  records: { [N in TableName]: TableRecords[N][] };
+  /** Ledger entries and revisions in append order. */
+  entries: LedgerEntry[];
+  revisions: RecordRevision[];
+  commands: StoredCommand[];
+  meta: Record<string, string>;
+}
+
 /** One local database for one local profile (DECISIONS.md, EP-005). */
 export interface LocalStore {
   readonly kind: 'sqlite' | 'indexeddb';
   /** Runs `work` atomically: everything is written, or nothing if it throws. */
   transaction<T>(work: (tx: StoreTx) => Promise<T>): Promise<T>;
+  /** Reads every stored row in one transaction (EP-028). */
+  snapshot(): Promise<StoreSnapshot>;
+  /**
+   * Replaces everything stored with a snapshot, in one transaction (EP-028, D6: never a merge).
+   * Each row passes the same checks as a normal write; if any fails, or the app stops midway,
+   * nothing changes. The only place ledger entries and revisions are ever removed.
+   */
+  replaceAll(snapshot: StoreSnapshot): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -331,4 +352,31 @@ export async function readAll<N extends TableName>(
     after = page.next;
   } while (after !== null);
   return all;
+}
+
+/** Meta key that every save bumps (ledgerStore.ts); duplicated here to avoid an import cycle. */
+const LEDGER_REVISION_KEY = 'ledger.revision';
+
+/**
+ * Writes a snapshot into a store emptied in the same transaction, through the ordinary checked
+ * writes (shared by both adapters). The ledger revision ends above both the old and the
+ * restored value, so an open tab or cached ledger sees the change and reloads.
+ */
+export async function writeSnapshot(
+  tx: StoreTx,
+  snapshot: StoreSnapshot,
+  previousRevision: string | null,
+): Promise<void> {
+  for (const table of TABLE_NAMES) {
+    for (const record of snapshot.records[table]) await tx.put(table, record, null);
+  }
+  await tx.appendEntries(snapshot.entries);
+  await tx.appendRevisions(snapshot.revisions);
+  for (const command of snapshot.commands) await tx.putCommand(command);
+  for (const [key, value] of Object.entries(snapshot.meta)) await tx.setMeta(key, value);
+  const revision = Math.max(
+    Number(previousRevision ?? '0') || 0,
+    Number(snapshot.meta[LEDGER_REVISION_KEY] ?? '0') || 0,
+  );
+  await tx.setMeta(LEDGER_REVISION_KEY, String(revision + 1));
 }

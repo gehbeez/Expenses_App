@@ -91,6 +91,8 @@ export class MemoryOpener implements ProfileOpener {
       movements: {} as ProfileSession['movements'],
       refunds: { list: () => Promise.resolve([]) } as unknown as ProfileSession['refunds'],
       links: {} as ProfileSession['links'],
+      snapshot: () => Promise.reject(new Error('not in the fake')),
+      replaceAll: () => Promise.reject(new Error('not in the fake')),
       recurring: {} as ProfileSession['recurring'],
       rates: { list: () => Promise.resolve([]) } as unknown as ProfileSession['rates'],
       profiles: {

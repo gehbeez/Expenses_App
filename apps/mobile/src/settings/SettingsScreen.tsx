@@ -18,6 +18,7 @@ import { useApp, useServices } from '../app-state/AppProvider.tsx';
 import { AlertText } from '../components/AlertText.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
+import { BackupCard, RestoreCard } from './BackupCard.tsx';
 import { CheckList } from '../components/CheckList.tsx';
 import { ChoiceList } from '../components/ChoiceList.tsx';
 import { CurrencyPicker } from '../components/CurrencyPicker.tsx';
@@ -152,6 +153,10 @@ export function SettingsScreen() {
             </Text>
           </Card>
           <DataCard />
+
+          <BackupCard />
+
+          <RestoreCard />
           <Text style={[styles.caption, { color: colors.textMuted }]} testID="last-export">
             {t('settings.lastExport')}:{' '}
             {shown.lastExportAt === null

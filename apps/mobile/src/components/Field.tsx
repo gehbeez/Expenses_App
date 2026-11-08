@@ -19,7 +19,13 @@ export function Field({
   testID?: string;
 } & Pick<
   TextInputProps,
-  'value' | 'onChangeText' | 'keyboardType' | 'placeholder' | 'autoComplete' | 'multiline'
+  | 'value'
+  | 'onChangeText'
+  | 'keyboardType'
+  | 'placeholder'
+  | 'autoComplete'
+  | 'multiline'
+  | 'secureTextEntry'
 > & {
     ltr?: boolean;
   }) {

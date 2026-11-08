@@ -6,6 +6,8 @@ import {
   createLocalProfile,
   isUpgradeRequired,
   resetData,
+  restoreBackup,
+  type OpenedBackup,
   startApp,
   type AppDeps,
   type ChangedEntity,
@@ -48,6 +50,8 @@ export interface AppContextValue {
   profileChanged: (profile: Profile) => void;
   /** Reset data (EP-024): erases everything on this device and starts again at S01. */
   resetApp: () => Promise<void>;
+  /** Restores a backup (EP-028), replacing everything on this device, and opens it. */
+  restoreApp: (backup: OpenedBackup) => Promise<void>;
 }
 
 /** A manual choice overrides the device for every useColorScheme (ADR-012, EP-024). */
@@ -231,6 +235,15 @@ export function AppProvider({
         if (ensureDirection(DEFAULT_LANGUAGE, host)) return;
         setLanguageState(DEFAULT_LANGUAGE);
         setApp({ status: 'onboarding', deviceId: started.deviceId, active: null });
+      },
+      async restoreApp(backup) {
+        const restored = await restoreBackup(deps, active, backup);
+        queryClient.clear();
+        // The registry already names the restored profile: a direction change restarts into it.
+        if (ensureDirection(restored.profile.locale, host)) return;
+        const { deviceId } = await deps.registry.load();
+        setLanguageState(restored.profile.locale);
+        setApp({ status: 'ready', deviceId: deviceId ?? '', active: restored });
       },
     }),
     [app, active, deps, theme, queryClient, host],

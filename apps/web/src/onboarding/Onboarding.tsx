@@ -13,6 +13,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, type PersistenceResult } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { RestoreForm } from '../settings/BackupCard.tsx';
 
 type Step = 'language' | 'profile' | 'privacy' | 'wallet';
 const STEPS: readonly Step[] = ['language', 'profile', 'privacy', 'wallet'];
@@ -34,6 +35,7 @@ export function Onboarding() {
   const [persistence, setPersistence] = useState<PersistenceResult | null>(null);
   const [walletName, setWalletName] = useState<string | null>(null);
   const [opening, setOpening] = useState('');
+  const [restoring, setRestoring] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
 
   // Move focus to the new step's heading so screen readers announce it.
@@ -66,6 +68,10 @@ export function Onboarding() {
   const finish = () => {
     finishOnboarding();
     // Already on Home: no navigation, so nothing is fetched (works offline before EP-031).
+    if (pathname !== '/') router.replace('/');
+  };
+
+  const finishRestore = () => {
     if (pathname !== '/') router.replace('/');
   };
 
@@ -104,6 +110,21 @@ export function Onboarding() {
               {t('common.continue')}
             </button>
           </div>
+          {/* EP-028: a fresh install can start from a backup instead (D6). */}
+          {!restoring ? (
+            <div className="actions">
+              <button type="button" className="button-secondary" onClick={() => setRestoring(true)}>
+                {t('restore.start')}
+              </button>
+            </div>
+          ) : (
+            <section aria-labelledby="restore-title" className="card">
+              <h2 id="restore-title" className="card-title">
+                {t('restore.title')}
+              </h2>
+              <RestoreForm replacing={false} onDone={finishRestore} />
+            </section>
+          )}
         </section>
       )}
 

@@ -410,6 +410,18 @@ Choices made within the Batch 5 approval; the owner reviews them with the PR.
 - A duplicate imported anyway gets an id of its own, so it is a new record rather than a replay.
 - Rows without a time are placed at 12:00 local time on their date.
 
+## EP-028 key derivation (product owner, 2026-11-08)
+- PBKDF2-SHA256 in pure JavaScript (`@noble/hashes`) took 38 s for 200,000 iterations on Hermes (Android emulator), to create or to open a backup. New backups use 600,000 iterations, and each platform derives the key natively: WebCrypto on web, and `react-native-quick-crypto` on Android. New Android dependencies approved: `react-native-quick-crypto` 1.1.8, with its peers `react-native-nitro-modules` 0.37.1 and `react-native-quick-base64` 3.0.1. On the emulator 600,000 iterations take about 0.3 s.
+- This replaces "the same library on web and Android" in the Batch 5 plan: any correct PBKDF2 gives the same key, so a file opens on either platform. `@noble/ciphers` still does AES-256-GCM on both; `@noble/hashes` stays as the fallback.
+
+Choices made within the Batch 5 approval; the owner reviews them with the PR.
+- The file is JSON: a readable header (marker, format, `DATA_FORMAT`, each table's schema version, creation date, key derivation and its salt, and the cipher's nonce) authenticated with the encrypted body, so a changed header fails like a wrong passphrase. Its iteration count must be between 10,000 and 5,000,000, so a crafted file cannot hang the app.
+- An older app refuses a newer file from its header, before asking for the key's work (ADR-018).
+- Restoring writes every table in one transaction; a failure leaves the device as it was. Daily wallet totals are not in the file and are rebuilt on the first read (ADR-037).
+- A backup of this device's profile replaces it in place; a backup of another profile is written as a new database, made active, and the old one is erased. The device id stays.
+- S01 offers "Restore from a backup" on its first step, with no checkbox, as there is nothing to replace. S16 asks for the checkbox first (D6).
+- Android saves the file to the app's cache and opens the share sheet, as the CSV export does.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

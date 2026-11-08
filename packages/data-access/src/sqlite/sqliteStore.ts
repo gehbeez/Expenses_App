@@ -24,9 +24,12 @@ import {
   type Page,
   type RevisionListOptions,
   type StoreTx,
+  type StoreSnapshot,
   type StoredCommand,
   type TableName,
   type TableRecords,
+  TABLE_NAMES,
+  writeSnapshot,
 } from '../store.ts';
 import { migrate, type SqlDriver, type SqlMigration, type SqlValue } from './driver.ts';
 import { addEntryToDayTotal, type WalletDayTotal } from '@expense-planner/domain';
@@ -346,6 +349,20 @@ class SqliteTx implements StoreTx {
   }
 }
 
+/** The append-only triggers, dropped and re-created inside a restore's transaction only. */
+const IMMUTABLE_TRIGGERS = `
+CREATE TRIGGER ledger_entries_no_update BEFORE UPDATE ON ledger_entries
+BEGIN SELECT RAISE(ABORT, 'ledger entries are immutable'); END;
+CREATE TRIGGER ledger_entries_no_delete BEFORE DELETE ON ledger_entries
+BEGIN SELECT RAISE(ABORT, 'ledger entries are immutable'); END;
+CREATE TRIGGER record_revisions_no_update BEFORE UPDATE ON record_revisions
+BEGIN SELECT RAISE(ABORT, 'record revisions are immutable'); END;
+CREATE TRIGGER record_revisions_no_delete BEFORE DELETE ON record_revisions
+BEGIN SELECT RAISE(ABORT, 'record revisions are immutable'); END;`;
+
+const parseRows = async <T>(db: SqlDriver, sql: string): Promise<T[]> =>
+  (await db.all<{ data: string }>(sql)).map((r) => JSON.parse(r.data) as T);
+
 class SqliteStore implements LocalStore {
   readonly kind = 'sqlite';
   private queue: Promise<unknown> = Promise.resolve();
@@ -367,6 +384,41 @@ class SqliteStore implements LocalStore {
     });
     this.queue = run.catch(() => undefined);
     return run;
+  }
+
+  /** Raw rows, so fields a newer app added are kept in the copy. */
+  snapshot(): Promise<StoreSnapshot> {
+    return this.transaction(async () => {
+      const records = {} as Record<TableName, unknown[]>;
+      for (const table of TABLE_NAMES) {
+        records[table] = await parseRows(this.db, `SELECT data FROM ${table} ORDER BY id`);
+      }
+      const meta = await this.db.all<{ key: string; value: string }>(
+        'SELECT key, value FROM meta ORDER BY key',
+      );
+      return {
+        records: records as StoreSnapshot['records'],
+        entries: await parseRows(this.db, 'SELECT data FROM ledger_entries ORDER BY seq'),
+        revisions: await parseRows(this.db, 'SELECT data FROM record_revisions ORDER BY seq'),
+        commands: await parseRows(this.db, 'SELECT data FROM processed_commands ORDER BY key'),
+        meta: Object.fromEntries(meta.map((m) => [m.key, m.value])),
+      };
+    });
+  }
+
+  replaceAll(snapshot: StoreSnapshot): Promise<void> {
+    return this.transaction(async (tx) => {
+      // DDL is transactional in SQLite: a rollback also restores the triggers.
+      const previous = await tx.getMeta('ledger.revision');
+      await this.db.exec(`
+DROP TRIGGER ledger_entries_no_update; DROP TRIGGER ledger_entries_no_delete;
+DROP TRIGGER record_revisions_no_update; DROP TRIGGER record_revisions_no_delete;
+${TABLE_NAMES.map((t) => `DELETE FROM ${t};`).join('\n')}
+DELETE FROM ledger_entries; DELETE FROM record_revisions; DELETE FROM wallet_day_totals;
+DELETE FROM processed_commands; DELETE FROM meta;
+${IMMUTABLE_TRIGGERS}`);
+      await writeSnapshot(tx, snapshot, previous);
+    });
   }
 
   async close(): Promise<void> {

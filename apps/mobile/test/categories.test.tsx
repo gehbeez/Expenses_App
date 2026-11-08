@@ -61,6 +61,7 @@ const value: AppContextValue = {
   setTheme: jest.fn(),
   profileChanged: jest.fn(),
   resetApp: jest.fn(),
+  restoreApp: jest.fn(),
 };
 
 async function renderScreen(language: 'en' | 'ar' = 'en') {

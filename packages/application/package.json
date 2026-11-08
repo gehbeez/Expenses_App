@@ -16,7 +16,9 @@
   },
   "dependencies": {
     "@expense-planner/contracts": "workspace:*",
-    "@expense-planner/domain": "workspace:*"
+    "@expense-planner/domain": "workspace:*",
+    "@noble/ciphers": "2.4.0",
+    "@noble/hashes": "2.4.0"
   },
   "devDependencies": {
     "@expense-planner/data-access": "workspace:*",

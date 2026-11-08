@@ -2356,6 +2356,65 @@ const CASES: [string, Case][] = [
       await store.close();
     },
   ],
+  [
+    'backup: replaceAll copies a snapshot exactly and a failed replace changes nothing (EP-028)',
+    async (open, db) => {
+      const source = await open(`${db}-a`);
+      const { wallets, transactions, profile } = repos(source, 0xb000);
+      await profile.createWithDefaults({
+        name: null,
+        locale: 'en',
+        baseCurrency: 'SAR',
+        timeZone: 'Asia/Riyadh',
+      });
+      const cash = await wallets.create(newWallet('Cash', 20000));
+      await transactions.record(expenseInput(0xb100, cash.id, 5000), uuid(0xb101));
+      await transactions.revise(expenseInput(0xb100, cash.id, 7000), 0, uuid(0xb102));
+      await source.transaction((tx) => tx.setMeta('setting.example', 'kept'));
+      const snapshot = await source.snapshot();
+      assert(snapshot.entries.length === 4, 'opening, original, reversal and replacement');
+      assert(snapshot.commands.length >= 2, 'processed commands are copied');
+
+      const target = await open(`${db}-b`);
+      const other = repos(target, 0xc000);
+      const stray = await other.wallets.create(newWallet('Stray', 100));
+      await target.replaceAll(snapshot);
+      const copy = await target.snapshot();
+      const { ['ledger.revision']: copiedRevision, ...copiedMeta } = copy.meta;
+      const { ['ledger.revision']: sourceRevision, ...sourceMeta } = snapshot.meta;
+      assert(JSON.stringify(copy.records) === JSON.stringify(snapshot.records), 'same records');
+      assert(JSON.stringify(copy.entries) === JSON.stringify(snapshot.entries), 'same entries');
+      assert(JSON.stringify(copy.commands) === JSON.stringify(snapshot.commands), 'commands');
+      assert(JSON.stringify(copiedMeta) === JSON.stringify(sourceMeta), 'same meta');
+      assert(Number(copiedRevision) > Number(sourceRevision ?? '0'), 'revision moves on');
+      const restored = repos(target, 0xd000);
+      assert((await restored.wallets.get(stray.id)) === null, 'replaced, not merged (D6)');
+      assert(
+        walletBalance(await restored.wallets.entries(cash.id), cash.id) === 13000,
+        'balance equals the ledger',
+      );
+      const totals = await target.transaction((tx) => readWalletDayTotals(tx, OWNER));
+      assert(balanceFromDayTotals(totals, cash.id) === 13000, 'daily totals are rebuilt');
+      await restored.transactions.record(expenseInput(0xb200, cash.id, 1000), uuid(0xb201));
+      await rejectsAny(
+        () => target.transaction((tx) => tx.appendEntries([snapshot.entries[0]!])),
+        'VALIDATION_ERROR',
+      );
+
+      const before = JSON.stringify(await target.snapshot());
+      const broken = { ...snapshot, entries: [...snapshot.entries, { id: 'not-an-entry' }] };
+      let failed = false;
+      try {
+        await target.replaceAll(broken as typeof snapshot);
+      } catch {
+        failed = true;
+      }
+      assert(failed, 'an invalid row fails the restore');
+      assert(JSON.stringify(await target.snapshot()) === before, 'nothing changed');
+      await source.close();
+      await target.close();
+    },
+  ],
 ];
 
 /** Runs every case on a fresh database named `${prefix}-${index}`; never throws. */

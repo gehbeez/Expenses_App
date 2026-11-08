@@ -120,6 +120,8 @@ export function createWebServices(onClosedByBrowser: () => void): AppDeps {
         settings: new SettingsRepository(store),
         budgets: new BudgetRepository(store, ctx),
         categories: new CategoryRepository(store, ctx),
+        snapshot: () => store.snapshot(),
+        replaceAll: (snapshot) => store.replaceAll(snapshot as never),
         close: () => store.close(),
       };
     },

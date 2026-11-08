@@ -53,7 +53,11 @@ function movingClock(start = Date.parse('2026-11-04T09:00:00.000Z')) {
   return { now: () => new Date((ms += 1000)).toISOString() };
 }
 
-export async function onboardedProfile(baseCurrency = 'SAR', timeZone = 'Asia/Riyadh') {
+export async function onboardedProfile(
+  baseCurrency = 'SAR',
+  timeZone = 'Asia/Riyadh',
+  firstId = 1,
+) {
   let state: RegistryState = {
     deviceId: null,
     activeProfileId: null,
@@ -62,7 +66,7 @@ export async function onboardedProfile(baseCurrency = 'SAR', timeZone = 'Asia/Ri
     theme: null,
   };
   const stores = new Map<string, LocalStore>();
-  let next = 1;
+  let next = firstId;
   const ids = { newId: () => uuid(next++) };
   const clock = movingClock();
   const events = new ChangeEvents();
@@ -103,6 +107,8 @@ export async function onboardedProfile(baseCurrency = 'SAR', timeZone = 'Asia/Ri
           settings: new SettingsRepository(store),
           budgets: new BudgetRepository(store, ctx),
           categories: new CategoryRepository(store, ctx),
+          snapshot: () => store.snapshot(),
+          replaceAll: (snapshot) => store.replaceAll(snapshot as never),
           close: () => Promise.resolve(),
         };
       },

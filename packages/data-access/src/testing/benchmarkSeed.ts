@@ -24,7 +24,7 @@ import {
   WalletRepository,
 } from '../repositories/index.ts';
 import type { RepositoryContext } from '../repositories/context.ts';
-import { readAll, type LocalStore } from '../store.ts';
+import { readAll, type LocalStore, type StoreSnapshot } from '../store.ts';
 
 const TZ = 'Asia/Riyadh';
 const DAY_MS = 86_400_000;
@@ -221,6 +221,8 @@ export function benchmarkSession(
     settings: new SettingsRepository(store),
     budgets: new BudgetRepository(store, ctx),
     categories: new CategoryRepository(store, ctx),
+    snapshot: () => store.snapshot(),
+    replaceAll: (snapshot: StoreSnapshot) => store.replaceAll(snapshot),
     close: () => Promise.resolve(),
   };
 }

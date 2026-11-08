@@ -384,6 +384,15 @@ export interface RefundRepositoryPort {
   ): Promise<void>;
 }
 
+/** Every stored row of one profile database (EP-028); data-access's `StoreSnapshot`. */
+export interface BackupSnapshot {
+  records: Record<string, object[]>;
+  entries: LedgerEntry[];
+  revisions: RecordRevision[];
+  commands: object[];
+  meta: Record<string, string>;
+}
+
 /** Repositories of one open profile database. */
 export interface ProfileSession {
   readonly profileId: Uuid;
@@ -399,6 +408,10 @@ export interface ProfileSession {
   readonly rates: ExchangeRateRepositoryPort;
   readonly settings: SettingsRepositoryPort;
   readonly budgets: BudgetRepositoryPort;
+  /** Reads every stored row, for a backup (EP-028). */
+  snapshot(): Promise<BackupSnapshot>;
+  /** Replaces everything with a backup's rows in one transaction; nothing changes on failure. */
+  replaceAll(snapshot: BackupSnapshot): Promise<void>;
   close(): Promise<void>;
 }
 

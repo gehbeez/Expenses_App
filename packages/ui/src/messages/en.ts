@@ -755,6 +755,38 @@ export const en = {
     'Everything on this device is deleted and the app starts again. There is no backup to restore from.',
   'settings.reset.understand': "I understand this can't be undone",
   'settings.reset.erase': 'Erase',
+  'backup.title': 'Encrypted backup',
+  'backup.hint':
+    'A complete copy of this profile in one file, locked with a passphrase. Use it to move to a new device or to recover after a reset.',
+  'backup.passphrase': 'Passphrase',
+  'backup.passphrase.hint': 'At least 10 characters.',
+  'backup.repeat': 'Repeat passphrase',
+  'backup.understand':
+    "I understand a lost passphrase can't be recovered, and nobody can open the backup without it.",
+  'backup.create': 'Create backup',
+  'backup.working': 'Working. This can take a few seconds.',
+  'backup.done': 'Backup saved: {file}',
+  'backup.problem.passphraseTooShort': 'The passphrase needs at least 10 characters.',
+  'backup.problem.passphrasesDiffer': "The passphrases don't match.",
+  'backup.problem.notAcknowledged':
+    'Confirm that you understand a lost passphrase cannot be recovered.',
+  'backup.problem.notABackup': "This file isn't an Expense Planner backup.",
+  'backup.problem.newerVersion':
+    'This backup was made by a newer version of the app. Update the app, then try again. Nothing was changed.',
+  'backup.problem.wrongPassphraseOrDamaged':
+    'Wrong passphrase, or the file is damaged. Nothing was changed.',
+  'backup.problem.damaged': 'The backup is damaged and cannot be restored. Nothing was changed.',
+  'restore.title': 'Restore from backup',
+  'restore.hint':
+    'Restoring replaces all the data on this device with the backup. It never merges.',
+  'restore.file': 'Backup file',
+  'restore.open': 'Open backup',
+  'restore.summary': 'Backup from {date}: {wallets} wallets, {entries} ledger entries.',
+  'restore.replaceWarning':
+    'Everything now on this device will be erased and replaced by the backup.',
+  'restore.understand': 'I understand the data on this device will be replaced.',
+  'restore.confirm': 'Restore',
+  'restore.start': 'Restore from a backup',
   'rates.intro':
     'Rates you enter are used only for estimates and to fill in a transfer. The app never fetches rates, and a saved transfer keeps its own rate.',
   'rates.row': '1 {currency} = {rate} {base}',

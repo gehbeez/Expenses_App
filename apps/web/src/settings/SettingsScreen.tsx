@@ -22,6 +22,7 @@ import { ScreenError } from '../components/ScreenError.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { installState, promptInstall, subscribePwa } from '../pwa/pwa.ts';
+import { BackupCard, RestoreCard } from './BackupCard.tsx';
 import { DataCard, useExportCsv } from './DataCard.tsx';
 
 const THEMES: readonly ThemeChoice[] = ['system', 'light', 'dark'];
@@ -226,6 +227,10 @@ export function SettingsScreen() {
           </div>
 
           <DataCard />
+
+          <BackupCard />
+
+          <RestoreCard />
 
           <InstallCard />
 

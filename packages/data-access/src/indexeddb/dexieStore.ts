@@ -27,9 +27,11 @@ import {
   type RefundLookup,
   type RevisionListOptions,
   type StoreTx,
+  type StoreSnapshot,
   type StoredCommand,
   type TableName,
   type TableRecords,
+  writeSnapshot,
 } from '../store.ts';
 
 type EntryRow = LedgerEntry & { seq?: number };
@@ -503,9 +505,34 @@ export async function openDexieStore(
     db.commands,
     db.meta,
   ];
+  const withoutSeq = <T extends { seq?: number }>(row: T): Omit<T, 'seq'> => {
+    const copy = { ...row };
+    delete copy.seq;
+    return copy;
+  };
   return {
     kind: 'indexeddb',
     transaction: (work) => db.transaction('rw', tables, (trans) => work(new DexieTx(trans))),
+    snapshot: () =>
+      db.transaction('r', tables, async () => {
+        const records = {} as Record<TableName, unknown[]>;
+        for (const table of TABLE_NAMES) records[table] = await db.table_(table).toArray();
+        const meta = await db.meta.toArray();
+        return {
+          records: records as StoreSnapshot['records'],
+          entries: (await db.ledgerEntries.orderBy('seq').toArray()).map(withoutSeq),
+          revisions: (await db.recordRevisions.orderBy('seq').toArray()).map(withoutSeq),
+          commands: await db.commands.toArray(),
+          meta: Object.fromEntries(meta.map((m) => [m.key, m.value])),
+        };
+      }),
+    replaceAll: (snapshot) =>
+      db.transaction('rw', tables, async (trans) => {
+        const tx = new DexieTx(trans);
+        const previous = await tx.getMeta('ledger.revision');
+        for (const table of tables) await table.clear();
+        await writeSnapshot(tx, snapshot, previous);
+      }),
     close: () => {
       notified = true;
       db.close();

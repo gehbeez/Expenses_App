@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import { LanguageSwitch } from '../src/components/LanguageSwitch.tsx';
 import { renderIn } from './helpers.tsx';
 
-describe('LanguageSwitch (temporary, until S16)', () => {
+describe('LanguageSwitch (S16, EP-024)', () => {
   it('marks the current language and asks the app state to switch', async () => {
     const setLanguage = jest.fn();
     await renderIn('ar', <LanguageSwitch />, setLanguage);

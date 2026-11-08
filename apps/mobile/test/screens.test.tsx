@@ -33,6 +33,7 @@ const EMPTY_DATA: application.AnalyticsData = {
   budgets: [],
   categories: [],
   unreadable: 0,
+  settings: application.DEFAULT_REPORT_SETTINGS,
 };
 
 /** The widgets the real registry computes from a summary (EP-050). */
@@ -127,6 +128,10 @@ describe('Home (S02)', () => {
       createProfile: jest.fn(),
       createWallet: jest.fn(),
       finishOnboarding: jest.fn(),
+      theme: 'system' as const,
+      setTheme: jest.fn(),
+      profileChanged: jest.fn(),
+      resetApp: jest.fn(),
     };
     await renderIn(
       'en',
@@ -171,6 +176,10 @@ describe('Home (S02)', () => {
       createProfile: jest.fn(),
       createWallet: jest.fn(),
       finishOnboarding: jest.fn(),
+      theme: 'system' as const,
+      setTheme: jest.fn(),
+      profileChanged: jest.fn(),
+      resetApp: jest.fn(),
     };
     await renderIn(
       'ar',
@@ -192,7 +201,7 @@ describe('Home (S02)', () => {
 });
 
 describe('More hub', () => {
-  it('lists every More destination by name, with no screen ID, and the language switch', async () => {
+  it('lists every More destination by name, with no screen ID; language moved to S16', async () => {
     await renderIn('en', <MoreHub />);
     expect(await screen.findByRole('header', { name: 'More' })).toBeTruthy();
     for (const item of MORE_ITEMS) {
@@ -200,7 +209,7 @@ describe('More hub', () => {
       expect(screen.queryByText(item.screen)).toBeNull();
     }
     expect(screen.getByText('Statistics')).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'English', checked: true })).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: 'English' })).toBeNull();
   });
 
   it('is translated in Arabic', async () => {

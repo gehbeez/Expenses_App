@@ -40,7 +40,6 @@ export const ar: Record<MessageKey, string> = {
   'language.reloadNotice': 'سيُعاد تشغيل التطبيق لتغيير اتجاه الواجهة.',
   'language.restart': 'إعادة التشغيل',
   'common.cancel': 'إلغاء',
-  'language.temporary': 'سينتقل اختيار اللغة إلى الإعدادات قريبًا.',
   'common.continue': 'متابعة',
   'common.back': 'رجوع',
   'common.retry': 'حاول مرة أخرى',

@@ -37,6 +37,10 @@ const value: AppContextValue = {
   createProfile: jest.fn(),
   createWallet: jest.fn(),
   finishOnboarding: jest.fn(),
+  theme: 'system',
+  setTheme: jest.fn(),
+  profileChanged: jest.fn(),
+  resetApp: jest.fn(),
 };
 
 function renderScreen(element: React.ReactElement, language: 'en' | 'ar' = 'en') {

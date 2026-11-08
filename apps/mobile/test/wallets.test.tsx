@@ -61,6 +61,10 @@ const value: AppContextValue = {
   createProfile: jest.fn(),
   createWallet: jest.fn(),
   finishOnboarding: jest.fn(),
+  theme: 'system',
+  setTheme: jest.fn(),
+  profileChanged: jest.fn(),
+  resetApp: jest.fn(),
 };
 
 let client: QueryClient;
@@ -126,6 +130,7 @@ describe('credit wallets (ADR-026)', () => {
       archived: [],
       deleted: [],
       totals: [{ currency: 'SAR', totalMinor: -27000, owedMinor: 30000 }],
+      estimate: { status: 'notNeeded' },
     });
     await renderScreen(<WalletsScreen />);
     expect(await screen.findByText('Totals by currency, including amounts owed')).toBeTruthy();
@@ -163,6 +168,7 @@ describe('S06 wallet list', () => {
       archived: [{ wallet: wallet({ id: 'w3', name: 'Old', archivedAt: 'x' }), balanceMinor: 0 }],
       deleted: [],
       totals: [{ currency: 'SAR', totalMinor: 97450, owedMinor: null }],
+      estimate: { status: 'notNeeded' },
     });
   });
 

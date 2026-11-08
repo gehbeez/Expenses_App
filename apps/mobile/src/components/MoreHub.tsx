@@ -4,7 +4,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { Card } from './Card.tsx';
-import { LanguageSwitch } from './LanguageSwitch.tsx';
 import { Screen } from './Screen.tsx';
 
 export function MoreHub() {
@@ -32,7 +31,6 @@ export function MoreHub() {
           </View>
         ))}
       </Card>
-      <LanguageSwitch />
     </Screen>
   );
 }

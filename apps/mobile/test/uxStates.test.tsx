@@ -29,6 +29,10 @@ const value: AppContextValue = {
   createProfile: jest.fn(),
   createWallet: jest.fn(),
   finishOnboarding: jest.fn(),
+  theme: 'system',
+  setTheme: jest.fn(),
+  profileChanged: jest.fn(),
+  resetApp: jest.fn(),
 };
 
 describe('ScreenError (EP-071)', () => {

@@ -4,7 +4,7 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { Card } from './Card.tsx';
 
-/** Temporary language switch on More until S16 Settings ships (EP-024). */
+/** The language choice in S16 Settings (EP-024; it sat on More until then). */
 export function LanguageSwitch() {
   const { language, setLanguage, t } = useLanguage();
   const colors = useTheme();
@@ -36,7 +36,6 @@ export function LanguageSwitch() {
           );
         })}
       </View>
-      <Text style={[styles.hint, { color: colors.textMuted }]}>{t('language.temporary')}</Text>
     </Card>
   );
 }
@@ -53,5 +52,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   label: { fontSize: TYPE.label.size, lineHeight: TYPE.label.lineHeight },
-  hint: { fontSize: TYPE.caption.size, lineHeight: TYPE.caption.lineHeight },
 });

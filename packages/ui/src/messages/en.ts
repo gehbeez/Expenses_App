@@ -38,7 +38,6 @@ export const en = {
   'language.reloadNotice': 'The app restarts to switch the layout direction.',
   'language.restart': 'Restart',
   'common.cancel': 'Cancel',
-  'language.temporary': 'Language will move to Settings soon.',
   'common.continue': 'Continue',
   'common.back': 'Back',
   'common.retry': 'Try again',

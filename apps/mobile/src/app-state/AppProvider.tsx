@@ -1,9 +1,11 @@
 import {
   dashboardRefreshesOn,
   changeLanguage,
+  changeTheme,
   createFirstWallet,
   createLocalProfile,
   isUpgradeRequired,
+  resetData,
   startApp,
   type AppDeps,
   type ChangedEntity,
@@ -11,11 +13,11 @@ import {
   type OpenProfile,
   type ProfileForm,
 } from '@expense-planner/application';
-import type { Uuid, Wallet } from '@expense-planner/contracts';
+import type { Profile, ThemeChoice, Uuid, Wallet } from '@expense-planner/contracts';
 import { DEFAULT_LANGUAGE, translate, type Language } from '@expense-planner/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Appearance } from 'react-native';
 import {
   ensureDirection,
   nativeDirectionHost,
@@ -39,6 +41,18 @@ export interface AppContextValue {
   createProfile: (form: ProfileForm) => Promise<OpenProfile>;
   createWallet: (form: FirstWalletForm) => Promise<Wallet>;
   finishOnboarding: () => void;
+  /** This device's theme choice (EP-024); 'system' follows the device. */
+  theme: ThemeChoice;
+  setTheme: (theme: ThemeChoice) => void;
+  /** Keeps the open profile current after a change such as the base currency (EP-024). */
+  profileChanged: (profile: Profile) => void;
+  /** Reset data (EP-024): erases everything on this device and starts again at S01. */
+  resetApp: () => Promise<void>;
+}
+
+/** A manual choice overrides the device for every useColorScheme (ADR-012, EP-024). */
+function applyTheme(theme: ThemeChoice): void {
+  Appearance.setColorScheme(theme === 'system' ? 'unspecified' : theme);
 }
 
 export const AppContext = createContext<AppContextValue | null>(null);
@@ -83,11 +97,18 @@ export function AppProvider({
 }) {
   const [app, setApp] = useState<AppStatus>({ status: 'loading' });
   const [language, setLanguageState] = useState<Language>(DEFAULT_LANGUAGE);
+  const [theme, setThemeState] = useState<ThemeChoice>('system');
   const [queryClient] = useState(newQueryClient);
 
   useEffect(
     () =>
       deps.events.subscribe((entities: readonly ChangedEntity[]) => {
+        // Settings, rates and the profile (base currency) change what many screens show, and
+        // change rarely (EP-024, EP-030): every screen refreshes.
+        if (entities.some((e) => e === 'settings' || e === 'rates' || e === 'profile')) {
+          void queryClient.invalidateQueries();
+          return;
+        }
         for (const entity of entities) {
           void queryClient.invalidateQueries({ queryKey: [entity] });
           // Balances are derived from the ledger, so wallet views refresh with it.
@@ -103,6 +124,12 @@ export function AppProvider({
 
   useEffect(() => {
     let live = true;
+    void deps.registry.load().then((registry) => {
+      if (!live) return;
+      const saved = registry.theme ?? 'system';
+      setThemeState(saved);
+      if (saved !== 'system') applyTheme(saved);
+    });
     startApp(deps).then(
       (started) => {
         if (!live) return;
@@ -180,8 +207,33 @@ export function AppProvider({
             : current,
         );
       },
+      theme,
+      setTheme(next) {
+        void changeTheme(deps, next).then(() => {
+          setThemeState(next);
+          applyTheme(next);
+        });
+      },
+      profileChanged(profile) {
+        setApp((current) =>
+          (current.status === 'ready' || current.status === 'onboarding') && current.active
+            ? { ...current, active: { ...current.active, profile } }
+            : current,
+        );
+      },
+      async resetApp() {
+        await resetData(deps, active);
+        queryClient.clear();
+        applyTheme('system');
+        setThemeState('system');
+        const started = await startApp(deps);
+        // Back to the default language: an Arabic layout restarts into LTR first (ADR-013).
+        if (ensureDirection(DEFAULT_LANGUAGE, host)) return;
+        setLanguageState(DEFAULT_LANGUAGE);
+        setApp({ status: 'onboarding', deviceId: started.deviceId, active: null });
+      },
     }),
-    [app, active, deps],
+    [app, active, deps, theme, queryClient, host],
   );
 
   return (

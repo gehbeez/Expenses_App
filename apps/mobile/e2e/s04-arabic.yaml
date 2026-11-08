@@ -8,6 +8,8 @@ appId: dev.expenseplanner.app
       OPENING: '200'
 - tapOn: 'More'
 - tapOn:
+    id: 'more-S16'
+- tapOn:
     id: 'language-ar'
 - tapOn: 'Restart'
 - assertVisible: 'المزيد'

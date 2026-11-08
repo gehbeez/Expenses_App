@@ -13,8 +13,8 @@
 | Source Git commit | `fc476b2` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
-| Implemented | 54 |
-| Partially implemented | 35 |
+| Implemented | 63 |
+| Partially implemented | 26 |
 | Planned | 68 |
 | Proposed | 21 |
 | Open decisions | 30 |
@@ -32,8 +32,8 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 184 |
-| Implemented, merged into `main` | 54 |
-| Partially implemented | 35 |
+| Implemented, merged into `main` | 63 |
+| Partially implemented | 26 |
 | of which built only on a local branch | 0 |
 | Approved but not implemented | 68 |
 | Proposed (rules await ADR acceptance) | 21 |
@@ -47,7 +47,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Module | Features | Implemented | Partial | Designed | Planned | Proposed | Missing |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 1. Core Financial Management | 22 | 13 | 5 | 4 | 0 | 0 | 0 |
+| 1. Core Financial Management | 22 | 15 | 3 | 4 | 0 | 0 | 0 |
 | 2. Categories and Budgets | 8 | 8 | 0 | 0 | 0 | 0 | 0 |
 | 3. Transaction Templates | 6 | 5 | 0 | 0 | 1 | 0 | 0 |
 | 4. Recurring Transactions | 11 | 9 | 1 | 0 | 1 | 0 | 0 |
@@ -61,15 +61,15 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 12. Receipts and Attachments | 7 | 0 | 0 | 2 | 2 | 3 | 0 |
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
 | 14. Product and Price Intelligence | 5 | 0 | 0 | 0 | 3 | 2 | 0 |
-| 15. Dashboards and Analytics | 19 | 5 | 6 | 1 | 7 | 0 | 0 |
-| 16. Offline, Synchronization and Security | 22 | 7 | 5 | 0 | 10 | 0 | 0 |
-| 17. Settings and User Experience | 12 | 5 | 6 | 0 | 1 | 0 | 0 |
+| 15. Dashboards and Analytics | 19 | 6 | 5 | 1 | 7 | 0 | 0 |
+| 16. Offline, Synchronization and Security | 22 | 8 | 4 | 0 | 10 | 0 | 0 |
+| 17. Settings and User Experience | 12 | 9 | 2 | 0 | 1 | 0 | 0 |
 | 18. Other Proposals | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
-| 19. Design System and User Experience | 13 | 1 | 11 | 0 | 1 | 0 | 0 |
+| 19. Design System and User Experience | 13 | 2 | 10 | 0 | 1 | 0 | 0 |
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-07:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. `main` also includes PR #41 (Batch 1): S20 on web and Android, the Upcoming view and "Make recurring"; EP-018 and EP-032 Done. `main` also includes PR #42 (Batch 2): EP-070 to EP-072, R1 parts, Done. `main` also includes PR #43 (Batch 3, 2026-11-08): EP-049 to EP-052 Done, the dashboard foundation; EP-053 evaluated and not built. Batch 4 (EP-030, EP-024, EP-031) is in open PR #44, branch `batch-4-settings`, not on `main`.
+**Where the code is, as of 2026-11-07:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. `main` also includes PR #41 (Batch 1): S20 on web and Android, the Upcoming view and "Make recurring"; EP-018 and EP-032 Done. `main` also includes PR #42 (Batch 2): EP-070 to EP-072, R1 parts, Done. `main` also includes PR #43 (Batch 3, 2026-11-08): EP-049 to EP-052 Done, the dashboard foundation; EP-053 evaluated and not built. `main` also includes PR #44 (Batch 4, 2026-11-08): EP-030, EP-024 and EP-031 Done: exchange rates, S16 Settings and the web PWA.
 
 ## How to Read This Catalog
 
@@ -115,8 +115,8 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-01.07 | 1 | Income and expense transactions | Implemented | Accepted | P0 | R1 | ADR-001, ADR-002, ADR-005 | EP-010 | F-01.01, F-02.01, F-01.20 |
 | F-01.08 | 1 | Priority and exclude from balance | Implemented | Accepted | P0 | R1 | ADR-002 | EP-010 | F-01.07 |
 | F-01.09 | 1 | Transfers and transfer fees | Implemented | Accepted | P0 | R1 | ADR-003 | EP-010 | F-01.01, F-01.20 |
-| F-01.10 | 1 | Cross-currency transfers | Partial (open PR #44) | Accepted | P0 | R1 | ADR-001 | EP-010, EP-030 | F-01.09, F-01.06 |
-| F-01.11 | 1 | Manual exchange rates and combined estimates | Partial (open PR #44) | Accepted | P1 | R1 | ADR-001, ADR-038 | EP-030 | F-01.10 |
+| F-01.10 | 1 | Cross-currency transfers | Implemented | Accepted | P0 | R1 | ADR-001 | EP-010, EP-030 | F-01.09, F-01.06 |
+| F-01.11 | 1 | Manual exchange rates and combined estimates | Implemented | Accepted | P1 | R1 | ADR-001, ADR-038 | EP-030 | F-01.10 |
 | F-01.12 | 1 | Transaction history | Implemented | Accepted | P0 | R1 | ADR-018 | EP-011 | F-01.07, F-01.09 |
 | F-01.13 | 1 | Editing, corrections and voiding | Implemented | Accepted | P0 | R1 | ADR-002, ADR-007 | EP-010, EP-078 | F-01.07, F-01.20 |
 | F-01.14 | 1 | Metadata edits and record links | Implemented | Accepted | P0 | R1 | ADR-020, ADR-028 | EP-036, EP-076 | F-01.13 |
@@ -307,7 +307,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-15.14 | 15 | Drill-down navigation | Partial | Accepted | P1 | R1 | ADR-024 | EP-012, EP-050 | F-15.12 |
 | F-15.15 | 15 | Unified filters | Implemented | Accepted | P1 | R1 | ADR-024 | EP-052 | F-15.11, F-16.06 |
 | F-15.16 | 15 | Widget preferences and ordering | Designed | Accepted | P2 | R2 | ADR-024 | EP-053 | F-15.12 |
-| F-15.17 | 15 | Offline analytics | Partial (open PR #44) | Accepted | P0 | R1 | ADR-024, ADR-015 | EP-012, EP-013, EP-014, EP-031 | F-16.03 |
+| F-15.17 | 15 | Offline analytics | Implemented | Accepted | P0 | R1 | ADR-024, ADR-015 | EP-012, EP-013, EP-014, EP-031 | F-16.03 |
 | F-15.18 | 15 | Main dashboard indicators | Partial | Accepted | P1 | R1 | ADR-024, ADR-026 | EP-051, EP-056 | F-15.13, F-01.04, F-01.22 |
 | F-15.19 | 15 | Incomplete-report warning | Implemented | Accepted | P1 | R1 | ADR-022, ADR-024, ADR-025 | EP-049 | F-15.11, F-16.05 |
 
@@ -321,7 +321,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-16.04 | 16 | Schema migrations | Implemented | Accepted | P0 | R1 | ADR-018 | EP-005, EP-007, EP-034 | F-16.01, F-16.02 |
 | F-16.05 | 16 | Forward compatibility | Implemented | Accepted | P0 | R1 | ADR-018 | EP-034 | F-01.20 |
 | F-16.06 | 16 | Indexed lookups and performance baseline | Implemented | Accepted | P0 | R1 | ADR-024 | EP-037 | F-01.15, F-01.14, F-01.16 |
-| F-16.07 | 16 | Web PWA | Partial (open PR #44) | Accepted | P0 | R1 | ADR-010 | EP-031 | None |
+| F-16.07 | 16 | Web PWA | Implemented | Accepted | P0 | R1 | ADR-010 | EP-031 | None |
 | F-16.08 | 16 | Supabase schema, data ownership and access controls | Planned | Accepted | P0 | R1 | ADR-007, ADR-008, ADR-027 | EP-019 | F-01.15, F-01.14, F-16.06, F-04.10, F-01.16 |
 | F-16.09 | 16 | Opt-in sign-in and local-to-cloud linking | Planned | Accepted | P0 | R1 | ADR-007, ADR-008 | EP-020 | F-16.08 |
 | F-16.10 | 16 | Sync queue, cursors and idempotent push and pull | Planned | Accepted | P0 | R1 | ADR-007, ADR-018, ADR-020 | EP-021 | F-16.08, F-16.09, F-15.19 |
@@ -344,16 +344,16 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 |---|---|---|---|---|---|---|---|---|---|
 | F-17.01 | 17 | Onboarding | Implemented | Accepted | P0 | R1 | ADR-008, ADR-011 | EP-008 | F-16.03 |
 | F-17.02 | 17 | Getting started checklist | Implemented | Accepted | P0 | R1 | None | EP-012 | F-15.01 |
-| F-17.03 | 17 | User preferences and language selection | Partial (open PR #44) | Accepted | P0 | R1 | ADR-013 | EP-004, EP-024 | F-16.20 |
-| F-17.04 | 17 | Currency preferences | Partial (open PR #44) | Accepted | P0 | R1 | ADR-001 | EP-008, EP-024 | F-17.01 |
-| F-17.05 | 17 | Financial settings | Partial (open PR #44) | Accepted | P0 | R1 | ADR-002, ADR-006 | EP-024 | F-01.08, F-02.06 |
+| F-17.03 | 17 | User preferences and language selection | Implemented | Accepted | P0 | R1 | ADR-013 | EP-004, EP-024 | F-16.20 |
+| F-17.04 | 17 | Currency preferences | Implemented | Accepted | P0 | R1 | ADR-001 | EP-008, EP-024 | F-17.01 |
+| F-17.05 | 17 | Financial settings | Implemented | Accepted | P0 | R1 | ADR-002, ADR-006 | EP-024 | F-01.08, F-02.06 |
 | F-17.06 | 17 | Themes and design system | Implemented | Accepted | P0 | R1 | ADR-012 | EP-004, EP-024 | None |
 | F-17.07 | 17 | Notifications | Planned | Accepted | P2 | R2 | ADR-030 | EP-033 | F-16.07 |
 | F-17.08 | 17 | Navigation | Implemented | Accepted | P0 | R1 | ADR-024 | EP-004 | None |
 | F-17.09 | 17 | Search and filters | Implemented | Accepted | P0 | R1 | ADR-017 | EP-011 | F-01.12 |
 | F-17.10 | 17 | Accessibility | Partial | Accepted | P0 | R1 | ADR-012 | EP-004, EP-025 | None |
 | F-17.11 | 17 | Responsive layouts | Partial | Accepted | P0 | R1 | ADR-013, ADR-024 | EP-004, EP-069, EP-072 | F-17.08 |
-| F-17.12 | 17 | Reset data | Partial (open PR #44) | Accepted | P0 | R1 | None | EP-024 | F-16.15 |
+| F-17.12 | 17 | Reset data | Implemented | Accepted | P0 | R1 | None | EP-024 | F-16.15 |
 
 ### Matrix: 18. Other Proposals
 
@@ -368,7 +368,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
 | F-19.01 | 19 | Design foundations | Partial | Accepted | P1 | R1 | ADR-012, ADR-035 | EP-004, EP-070 | None |
-| F-19.02 | 19 | Themes | Partial (open PR #44) | Accepted | P2 | R1 | ADR-012 | EP-004, EP-024 | F-19.01 |
+| F-19.02 | 19 | Themes | Implemented | Accepted | P2 | R1 | ADR-012 | EP-004, EP-024 | F-19.01 |
 | F-19.03 | 19 | Core components | Partial | Accepted | P1 | R1 | ADR-035 | EP-070, EP-074 | F-19.01 |
 | F-19.04 | 19 | Financial components | Partial | Accepted | P1 | R1 | ADR-035, ADR-024 | EP-070, EP-050, EP-052, EP-018 | F-19.03 |
 | F-19.05 | 19 | Responsive layouts for mobile, tablet and desktop | Partial | Accepted | P1 | R1 | ADR-035, ADR-024 | EP-072, EP-074, EP-075 | F-19.01 |
@@ -390,13 +390,13 @@ Releases follow the repository's approved releases. The status bars count the fe
 ### R1 — Financial and Application Foundation
 
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
-- **Done recently:** design system, UX states and responsive, R1 parts (EP-070 to EP-072), dashboard foundation (EP-049 to EP-052)
-- **In review:** rate table, settings and web PWA (EP-030, EP-024, EP-031, Batch 4, open PR #44)
+- **Done recently:** dashboard foundation (EP-049 to EP-052); rate table, settings and web PWA (EP-030, EP-024, EP-031, Batch 4)
+- **In review:** none
 - **Next:** export and backup (EP-027, EP-028, Batch 5)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051
 - **Design system, R1 parts only:** EP-070, EP-071, EP-072
-- **Local features:** rate table (EP-030), settings (EP-024), export (EP-027), backup (EP-028), web PWA (EP-031)
+- **Local features:** export (EP-027), backup (EP-028); rate table, settings and web PWA done
 - **Cloud:** EP-019 to EP-022, admin (EP-023)
 - **Release:** cross-platform suite (EP-025), readiness (EP-026)
 
@@ -458,14 +458,14 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 184 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 54 |
-| Partially implemented | 35 |
-| In progress (local branch or open PR) | 9 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 63 |
+| Partially implemented | 26 |
+| In progress (local branch or open PR) | 0 |
 | Approved but not started | 68 |
 | Proposed | 21 |
 | Pending decision | 7 |
 | Blocked | 7 |
-| R1 completion | 54 of 97 features; 41 of 53 backlog items Done |
+| R1 completion | 63 of 97 features; 44 of 53 backlog items Done |
 | R2 completion | 0 of 84 features; 0 of 31 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
@@ -480,7 +480,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| #44 | Batch 4: EP-030, EP-024 and EP-031, rate table, S16 settings and web PWA (R1) | Open |
+| None | | |
 
 ### Critical defects
 
@@ -698,17 +698,17 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Cross-currency transfers
 - **Business Value:** Exchanging money records what actually happened, and history never changes later.
 - **User Scenario:** Sending 375 SAR to a USD wallet that receives 100 USD: the rate of 3.75 is stored and shown with its date.
-- **Functional Requirements:** The user enters the amount leaving and either the amount arriving, from which the rate is derived, or a rate (EP-030, open PR #44), from which the arriving amount is worked out and the rate saved as typed.
+- **Functional Requirements:** The user enters the amount leaving and either the amount arriving, from which the rate is derived, or a rate (EP-030, PR #44), from which the arriving amount is worked out and the rate saved as typed.
 - **Business Rules:** Both entered amounts are authoritative. The rate is destination divided by source in major units, rounded half away from zero to 6 places, and display only.
 - **Financial Impact:** Each wallet moves in its own currency. No income or expense, except an optional fee.
 - **Dependencies:** F-01.09, F-01.06
-- **Implementation Status:** Partial (open PR #44)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: ADR-001. Backlog: EP-010, EP-030. Other: S04, S05; AT-07; `packages/domain/test/ledger.test.ts`; `packages/domain/test/rate.test.ts`; `apps/web/test/transactions.spec.ts`
 - **Acceptance Criteria:** Both amounts and the rate are stored and do not change later. AT-07 passes through the screens once EP-030 ships.
-- **Open Questions:** Rate entry is in open PR #44 (Batch 4), not on `main`; AT-07 passes there in the application, Playwright and Maestro. iOS not tested.
+- **Open Questions:** Rate entry merged in PR #44; AT-07 passes in the application, Playwright and Maestro. iOS not tested.
 
 #### F-01.11 Manual exchange rates and combined estimates
 
@@ -723,13 +723,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** No automatic rate fetching (non-goal). A stored transfer rate never changes when the table changes. With no rate, no combined figure appears.
 - **Financial Impact:** Display only, apart from rates recorded on transfers.
 - **Dependencies:** F-01.10
-- **Implementation Status:** Partial (open PR #44)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-001, ADR-038. Backlog: EP-030. Other: S16, S06; AT-07; `packages/contracts/src/entities/exchangeRate.ts`; `packages/domain/test/fx.test.ts`; `packages/application/test/rates.test.ts`
 - **Acceptance Criteria:** AT-07 passes. Changing the table changes no recorded rate. No figure appears without a rate.
-- **Open Questions:** Built in open PR #44 (Batch 4), not on `main`. Estimates elsewhere than S06 are not built. ADR-038 accepted on 2026-11-08. iOS not tested.
+- **Open Questions:** Merged in PR #44. Estimates elsewhere than S06 are not built (D3). ADR-038 accepted on 2026-11-08. iOS not tested.
 
 #### F-01.12 Transaction history
 
@@ -3294,17 +3294,17 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Offline analytics; Offline calculations
 - **Business Value:** The app is useful anywhere.
 - **User Scenario:** On a flight, S02, S08 and S10 all work.
-- **Functional Requirements:** Local calculation with TanStack Query as the read cache. It works on these screens on Android; on web the service worker (EP-031, open PR #44) lets the app open offline after one online visit.
+- **Functional Requirements:** Local calculation with TanStack Query as the read cache. It works on these screens on Android; on web the service worker (EP-031, PR #44) lets the app open offline after one online visit.
 - **Business Rules:** The server never computes dashboards. `networkMode` is `always`.
 - **Financial Impact:** None.
 - **Dependencies:** F-16.03
-- **Implementation Status:** Partial (open PR #44)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: ADR-024, ADR-015. Backlog: EP-012, EP-013, EP-014, EP-031. Other: S02, S08, S10; `apps/mobile/e2e/dashboard.yaml`
 - **Acceptance Criteria:** Each dashboard works in airplane mode on web and Android.
-- **Open Questions:** Opening the web app offline is in open PR #44, tested in Chromium; Firefox, WebKit and real Safari by hand only.
+- **Open Questions:** Opening the web app offline is tested automatically in Chromium only; Firefox, WebKit and real Safari by hand only. iOS not tested.
 
 #### F-15.18 Main dashboard indicators
 
@@ -3489,13 +3489,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** An app update never leaves an old tab writing to a newer database. Installing makes persistence more likely and avoids Safari's 7-day deletion on iOS.
 - **Financial Impact:** None.
 - **Dependencies:** None
-- **Implementation Status:** Partial (open PR #44)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: ADR-010. Backlog: EP-031. Other: `apps/web/next.config.ts`
 - **Acceptance Criteria:** Loads and works offline in the ADR-010 browsers, and can be installed.
-- **Open Questions:** In open PR #44, not on `main`. Offline opening and updates are tested in Chromium only, as Playwright routes service worker requests there; Firefox, WebKit, real Safari and iOS install are not tested automatically.
+- **Open Questions:** Merged in PR #44. Offline opening, updates and install are tested automatically in Chromium only, as Playwright routes service worker requests there; Firefox, real Safari and iOS install are not tested.
 
 #### F-16.08 Supabase schema, data ownership and access controls
 
@@ -3695,7 +3695,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Export reminders
 - **Business Value:** Browser data can vanish, so users must be told.
 - **User Scenario:** After 30 days with no export, a reminder appears.
-- **Functional Requirements:** The health check and policy exist. The one-time notice shows in S01. S16 shows the storage status and the last export (open PR #44). The reminder banner ships with export, in EP-027 (D8).
+- **Functional Requirements:** The health check and policy exist. The one-time notice shows in S01. S16 shows the storage status and the last export (PR #44). The reminder banner ships with export, in EP-027 (D8).
 - **Business Rules:** Not persisted: 30 days or 50 new records. Persisted: 90 days. Counts unique financial records, not postings.
 - **Financial Impact:** None.
 - **Dependencies:** F-16.02
@@ -3716,7 +3716,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Privacy; Privacy and access controls
 - **Business Value:** Financial data is highly sensitive.
 - **User Scenario:** Nothing is sent during onboarding.
-- **Functional Requirements:** Local storage, no tracking, a web disclosure, the Keystore key, and a privacy statement on S16 (open PR #44). Cloud privacy controls come with sync.
+- **Functional Requirements:** Local storage, no tracking, a web disclosure, the Keystore key, and a privacy statement on S16 (PR #44). Cloud privacy controls come with sync.
 - **Business Rules:** Not end-to-end encrypted in v1, and this is disclosed. Legal review needed before production sync.
 - **Financial Impact:** None.
 - **Dependencies:** None
@@ -3866,11 +3866,11 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** User preferences; Language selection
 - **Business Value:** The app adapts to the person.
 - **User Scenario:** A user switches to Arabic from More.
-- **Functional Requirements:** The language choice is in S16; the temporary switch on More is gone (open PR #44).
+- **Functional Requirements:** The language choice is in S16; the temporary switch on More is gone (PR #44).
 - **Business Rules:** The choice is saved before any direction change. Mobile reloads when direction changes, after telling the user.
 - **Financial Impact:** None.
 - **Dependencies:** F-16.20
-- **Implementation Status:** Partial (open PR #44)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
@@ -3887,11 +3887,11 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Currency preferences; Default currency configurable
 - **Business Value:** SAR by default, changeable.
 - **User Scenario:** A user in Egypt chooses EGP.
-- **Functional Requirements:** Base currency is on the profile, chosen at onboarding and changed in S16 (open PR #44).
+- **Functional Requirements:** Base currency is on the profile, chosen at onboarding and changed in S16 (PR #44).
 - **Business Rules:** A display preference only; never changes original amounts. No FX fetching.
 - **Financial Impact:** None.
 - **Dependencies:** F-17.01
-- **Implementation Status:** Partial (open PR #44)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
@@ -3908,11 +3908,11 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Financial settings
 - **Business Value:** Report behaviour is visible and in the user's control.
 - **User Scenario:** A user turns off "Include balance-excluded entries".
-- **Functional Requirements:** In S16 (open PR #44): include balance-excluded entries (default on), the budget "approaching" threshold from 50% to 95% (default 80%; "exceeded" stays at 100%), and start of week (Saturday, Sunday or Monday; default Sunday; S02 only).
+- **Functional Requirements:** In S16 (PR #44): include balance-excluded entries (default on), the budget "approaching" threshold from 50% to 95% (default 80%; "exceeded" stays at 100%), and start of week (Saturday, Sunday or Monday; default Sunday; S02 only).
 - **Business Rules:** Disclosed on the dashboard.
 - **Financial Impact:** Changes what reports include, never balances.
 - **Dependencies:** F-01.08, F-02.06
-- **Implementation Status:** Partial (open PR #44)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
@@ -4055,11 +4055,11 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Factory reset; Reset with confirmation
 - **Business Value:** A clean start, or preparing to hand over a device.
 - **User Scenario:** A user selling their phone erases all data.
-- **Functional Requirements:** In S16 (open PR #44): erases this device's profile database, its key and the app registry, after a checkbox and a separate Erase, then opens S01.
+- **Functional Requirements:** In S16 (PR #44): erases this device's profile database, its key and the app registry, after a checkbox and a separate Erase, then opens S01.
 - **Business Rules:** Must never run from logout. Needs an explicit confirmation.
 - **Financial Impact:** Removes local data, irreversibly.
 - **Dependencies:** F-16.15
-- **Implementation Status:** Partial (open PR #44)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
@@ -4165,11 +4165,11 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Themes; Light mode; Dark mode; System preference; Dark mode support; Theme selection
 - **Business Value:** Comfortable use in any light.
 - **User Scenario:** A user chooses Dark in Settings, whatever the phone is set to.
-- **Functional Requirements:** Light, dark and following the device exist on both platforms. A manual choice in S16 (open PR #44) overrides the device and is kept on this device.
+- **Functional Requirements:** Light, dark and following the device exist on both platforms. A manual choice in S16 (PR #44) overrides the device and is kept on this device.
 - **Business Rules:** Web uses a media query and mobile `useColorScheme`. A dark web axe scan had 0 violations on 13 routes on 2026-11-05.
 - **Financial Impact:** None.
 - **Dependencies:** F-19.01
-- **Implementation Status:** Partial (open PR #44)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R1
@@ -4796,7 +4796,8 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
-| 1.4 | 2026-11-08 | PR #44, open | Owner decisions with the Batch 4 plan: date format leaves R1 (F-17.05, D6), EP-053 and its features move to R2 (F-15.16, F-19.12, D9), export rows and the reminder banner move to EP-027 (D8). Batch 4 in open PR #44: F-01.10, F-01.11, F-15.17, F-16.07, F-17.03 to F-17.05, F-17.12 and F-19.02 Partial (open PR #44); ADR-038 accepted. Nothing new on `main` |
+| 1.4 | 2026-11-08 | PR #44 | Status update: EP-030, EP-024 and EP-031 Done (Batch 4); ADR-038 accepted. F-01.10, F-01.11, F-15.17, F-16.07, F-17.03, F-17.04, F-17.05, F-17.12 and F-19.02 Implemented; F-16.17 and F-16.18 stay Partial (export reminders in EP-027, cloud privacy with sync) |
+| 1.4 | 2026-11-08 | PR #44, open | Owner decisions with the Batch 4 plan: date format leaves R1 (F-17.05, D6), EP-053 and its features move to R2 (F-15.16, F-19.12, D9), export rows and the reminder banner move to EP-027 (D8). Batch 4 in open PR #44: F-01.10, F-01.11, F-15.17, F-16.07, F-17.03 to F-17.05, F-17.12 and F-19.02 Partial (open PR #44); ADR-038 proposed. Nothing new on `main` |
 | 1.3 | 2026-11-08 | PR #43 | Status update, with no requirement change: EP-049 to EP-052 Done (Batch 3). F-01.22, F-05.05, F-15.01, F-15.11, F-15.12, F-15.15 and F-15.19 Implemented; F-15.13, F-15.14 and F-15.18 stay Partial, as their remaining parts are R2 (EP-054 to EP-056). EP-053 evaluated, not built |
 | 1.3 | 2026-11-07 | PR #42 | Status update, with no requirement change: EP-070 to EP-072 (R1 parts) Done, merged. F-17.11, F-19.01, F-19.03, F-19.05 and F-19.08 stay Partial, as their remaining parts are in EP-074, EP-021 and EP-022 |
 | 1.3 | 2026-11-07 | PR #42, open | Status update, with no requirement change: Batch 2 (EP-070 to EP-072, R1 parts) In review; F-17.11, F-19.01, F-19.03, F-19.05 and F-19.08 stay Partial |

@@ -23,7 +23,7 @@ The full specification of every screen is in [docs/design/SCREEN-INVENTORY.md](.
 | S13 | Edit template | EP-015 | Delivered |
 | S14 | Contacts | EP-016 | Not started |
 | S15 | Debts | EP-016 | Not started |
-| S16 | Settings | EP-024, EP-030, EP-031 | In review (Batch 4) |
+| S16 | Settings | EP-024, EP-030, EP-031 | Done (PR #44) |
 | S17 | Cloud and sync | EP-020 | Not started |
 | S18 | Receipts | EP-017 | Not started |
 | S19 | Search and filters | EP-011 | Delivered |

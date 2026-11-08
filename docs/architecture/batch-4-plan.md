@@ -1,6 +1,6 @@
 # Batch 4 plan: EP-030, EP-024 and EP-031
 
-Date: 2026-11-08. Status: **approved by the product owner on 2026-11-08, with the recommended decisions D1 to D9.** One PR (DECISIONS.md, 2026-11-07, batching). Follows ADR-001, ADR-010, ADR-012 and ADR-013; ADR-038 (accepted 2026-11-08) describes the rate table. One migration (12), which only adds an empty table. No ledger change and no new dependency.
+Date: 2026-11-08. Status: **approved by the product owner on 2026-11-08, with the recommended decisions D1 to D9. Done: PR #44 merged 2026-11-08.** One PR (DECISIONS.md, 2026-11-07, batching). Follows ADR-001, ADR-010, ADR-012 and ADR-013; ADR-038 (accepted 2026-11-08) describes the rate table. One migration (12), which only adds an empty table. No ledger change and no new dependency.
 
 ## Scope
 

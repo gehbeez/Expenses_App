@@ -24,7 +24,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | None | More menu | Delivered | `/more` | `more/index` | EP-004 |
 | S14 | Contacts and people | Not built | None | None | EP-016, EP-040 |
 | S15 | Debts | Not built | None | None | EP-016, EP-038 |
-| S16 | Settings | Built (web and Android, Batch 4, in review) | `/more/settings`, `/more/settings/rates` | `more/settings`, `more/rates` | EP-024, EP-030, EP-031 |
+| S16 | Settings | Built (web and Android, PR #44) | `/more/settings`, `/more/settings/rates` | `more/settings`, `more/rates` | EP-024, EP-030, EP-031 |
 | S17 | Cloud and sync | Placeholder | `/more/sync` | `more/[item]` | EP-020 |
 | S18 | Receipts | Not built | None | None | EP-017 |
 | S19 | Search and filters | Delivered | Inside S03 | Inside S03 | EP-011 |
@@ -226,7 +226,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 
 ### S16
 
-**Settings.** Features F-01.11, F-17.03 to F-17.06, F-17.12, F-16.07, F-16.13, F-16.17, F-16.18. Built in Batch 4 (EP-024, EP-030, EP-031), in review.
+**Settings.** Features F-01.11, F-17.03 to F-17.06, F-17.12, F-16.07, F-16.13, F-16.17, F-16.18. Built in Batch 4 (EP-024, EP-030, EP-031), PR #44.
 - **Purpose:** language, theme, base currency, exchange rates, financial settings, storage status, install, privacy, reset. Export and backup rows come with EP-027 and EP-028.
 - **Target users:** all; web users rely on export.
 - **Components:** cards with segmented choices (web) or choice lists (Android), selects, a checkbox or switch, menu links, and an inline Reset confirmation with a checkbox.

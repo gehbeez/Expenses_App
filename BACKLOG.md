@@ -73,7 +73,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Settings
 
-- [ ] **EP-024** (P0, R1) S16 settings, currencies, privacy and export; optional manual theme choice (ADR-012). Dependencies: EP-004,EP-012,EP-030. **Done when:** AT-07 and AT-09 pass; data export validated; export reminders for web users. **Status:** In review (Batch 4 branch `batch-4-settings`; iOS not tested). Export rows, "data export validated" and the reminder banner moved to EP-027 (DECISIONS.md, 2026-11-08, D8).
+- [x] **EP-024** (P0, R1) S16 settings, currencies, privacy and export; optional manual theme choice (ADR-012). Dependencies: EP-004,EP-012,EP-030. **Done when:** AT-07 and AT-09 pass; data export validated; export reminders for web users. **Status:** Done (PR #44 merged 2026-11-08; iOS not tested). Export rows, "data export validated" and the reminder banner moved to EP-027 (DECISIONS.md, 2026-11-08, D8).
 
 ## Quality
 
@@ -91,11 +91,11 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Finance
 
-- [ ] **EP-030** (P1, R1) Manual exchange-rate table and cross-currency transfer UI. Dependencies: EP-006,EP-009. **Done when:** AT-07 passes; stored rate immutable. **Note:** cross-currency transfers entered as two amounts ship with EP-010 (DECISIONS.md, 2026-11-04); EP-030 adds the rate table, entering a rate instead of a destination amount, and combined estimates. **Status:** In review (Batch 4, PR #44; ADR-038 accepted; iOS not tested).
+- [x] **EP-030** (P1, R1) Manual exchange-rate table and cross-currency transfer UI. Dependencies: EP-006,EP-009. **Done when:** AT-07 passes; stored rate immutable. **Note:** cross-currency transfers entered as two amounts ship with EP-010 (DECISIONS.md, 2026-11-04); EP-030 adds the rate table, entering a rate instead of a destination amount, and combined estimates. **Status:** Done (PR #44 merged 2026-11-08; ADR-038 accepted; iOS not tested).
 
 ## Web
 
-- [ ] **EP-031** (P0, R1) Web PWA: manifest, offline service worker and install prompt. Dependencies: EP-004. **Done when:** after one online visit the web app loads and works offline in the ADR-010 browsers; it can be installed (Chromium) or added to the Home Screen (iOS Safari); an app update never leaves an old tab writing to a newer database. **Status:** In review (Batch 4 branch `batch-4-settings`; offline opening and updates tested in Chromium; real Safari and iOS not tested).
+- [x] **EP-031** (P0, R1) Web PWA: manifest, offline service worker and install prompt. Dependencies: EP-004. **Done when:** after one online visit the web app loads and works offline in the ADR-010 browsers; it can be installed (Chromium) or added to the Home Screen (iOS Safari); an app update never leaves an old tab writing to a newer database. **Status:** Done (PR #44 merged 2026-11-08; offline opening, updates and install tested automatically in Chromium only; Firefox, real Safari and iOS not tested).
 
 ## Architecture foundation (approved 2026-11-05; before cloud sync)
 

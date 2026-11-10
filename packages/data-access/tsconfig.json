@@ -10,6 +10,7 @@
     "test",
     "browser/**/*.ts",
     "vitest.config.ts",
+    "vitest.supabase.config.ts",
     "playwright.bench.config.ts",
     "playwright.config.ts"
   ]

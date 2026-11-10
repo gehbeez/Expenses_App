@@ -1,24 +1,35 @@
-// vitest config for Supabase RLS integration tests (EP-019).
-// Requires the local Supabase Docker stack to be running:
-//   pnpm supabase start && pnpm supabase db reset
-// Tests run against http://127.0.0.1:54321 — never a remote project (ADR-008).
+// EP-019: cloud schema tests, against the local Supabase stack only (ADR-008).
+// Start it first: pnpm supabase start && pnpm supabase db reset
+// Keys come from the environment, or from `supabase status` on this machine.
+import { execSync } from 'node:child_process';
 import { defineConfig } from 'vitest/config';
+
+function localStatus(): Record<string, string> {
+  if (process.env['SUPABASE_ANON_KEY'] && process.env['SUPABASE_SERVICE_ROLE_KEY']) return {};
+  const out = execSync('pnpm --silent supabase status -o env', { cwd: '../..', encoding: 'utf8' });
+  return Object.fromEntries(
+    out
+      .split('\n')
+      .map((line) => /^([A-Z_]+)="?(.*?)"?$/.exec(line.trim()))
+      .filter((m): m is RegExpExecArray => m !== null)
+      .map((m) => [m[1]!, m[2]!]),
+  );
+}
+
+const status = localStatus();
+const env = process.env as Record<string, string | undefined>;
 
 export default defineConfig({
   test: {
-    name: 'supabase-rls',
     include: ['test/supabase-rls.test.ts'],
-    // Run serially: each test creates users and rows that must not interfere.
-    pool: 'forks',
-    poolOptions: { forks: { singleFork: true } },
-    testTimeout: 30_000,
-    // Env vars are read from the local Supabase stack output (supabase status).
-    // CI sets them in the job environment; locally they fall back to the
-    // well-known defaults of supabase start.
+    fileParallelism: false,
+    testTimeout: 60_000,
+    hookTimeout: 60_000,
     env: {
-      SUPABASE_URL: process.env['SUPABASE_URL'] ?? 'http://127.0.0.1:54321',
-      SUPABASE_ANON_KEY: process.env['SUPABASE_ANON_KEY'] ?? '',
-      SUPABASE_SERVICE_ROLE_KEY: process.env['SUPABASE_SERVICE_ROLE_KEY'] ?? '',
+      SUPABASE_URL: env['SUPABASE_URL'] ?? status['API_URL'] ?? 'http://127.0.0.1:54321',
+      SUPABASE_ANON_KEY: env['SUPABASE_ANON_KEY'] ?? status['ANON_KEY'] ?? '',
+      SUPABASE_SERVICE_ROLE_KEY:
+        env['SUPABASE_SERVICE_ROLE_KEY'] ?? status['SERVICE_ROLE_KEY'] ?? '',
     },
   },
 });

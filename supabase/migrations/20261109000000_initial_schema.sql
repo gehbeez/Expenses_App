@@ -1,395 +1,271 @@
--- EP-019: Initial Supabase cloud schema, RLS policies and immutability triggers.
--- Govering ADRs: ADR-002, ADR-003, ADR-006, ADR-007, ADR-008, ADR-016, ADR-017,
---                ADR-018, ADR-019, ADR-020, ADR-025, ADR-027, ADR-038.
+-- EP-019: first cloud schema. Plan: docs/architecture/ep-019-plan.md (revision 2).
+-- ADRs: ADR-007 (sync, versions, tombstones), ADR-008 (no production use before
+-- legal review), ADR-018 (unknown fields kept in JSONB), ADR-019, ADR-020,
+-- ADR-025, ADR-027, ADR-038.
 --
--- Design principles (see docs/architecture/ep-019-plan.md):
---   • Every user-owned table carries owner_id referencing auth.users(id).
---   • RLS is enabled and forced on every table; no policy = no access.
---   • ledger_entries and record_revisions are append-only: no UPDATE/DELETE
---     RLS policy exists, and triggers enforce immutability even for service-role.
---   • processed_commands uses a composite PK (owner_id, key) to prevent
---     cross-user idempotency-key collision.
---   • meta and wallet_day_totals are intentionally absent:
---       meta   — device-local settings; EP-021 decides what syncs.
---       wallet_day_totals — derived cache rebuilt from ledger; never synced.
+-- Each row stores the full record in `data`; promoted columns are generated from
+-- it, so they cannot disagree with the record. `owner_id` is the Supabase user;
+-- `data.ownerId` stays the local profile id.
 --
--- PRODUCTION DEPLOYMENT BLOCKED (ADR-008): legal review of Saudi data-protection
--- requirements, cloud region and retention timelines is required before this
--- migration is applied to any remote Supabase project.
+-- Classes:
+--   settings  - clients may insert and update their own rows (no delete).
+--   financial - clients may only read; writes come through the EP-021 push function.
+--   append-only financial - no update or delete for any role, outside a purge.
+-- Nobody deletes a row physically, except through purge_owner().
+--
+-- Left out: meta (device settings, EP-021 decides) and wallet_day_totals
+-- (derived cache, ADR-037).
 
 -- ---------------------------------------------------------------------------
--- Shared immutability trigger function (ledger_entries, record_revisions).
+-- Helpers
 -- ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION raise_immutable()
-  RETURNS TRIGGER LANGUAGE plpgsql AS $$
+
+-- Record timestamps are ISO 8601 UTC strings (UtcTimestampSchema), so the cast
+-- does not depend on the session time zone and may be treated as immutable.
+CREATE FUNCTION public.ep_ts(value text) RETURNS timestamptz
+  LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
+  SET search_path = pg_catalog
+  AS $$ SELECT value::timestamptz $$;
+
+-- One sequence for every table: a pull reads server_seq > cursor per owner.
+CREATE SEQUENCE public.sync_seq AS bigint;
+
+CREATE FUNCTION public.ep_set_server_seq() RETURNS trigger
+  LANGUAGE plpgsql SET search_path = pg_catalog, public
+  AS $$
 BEGIN
-  RAISE EXCEPTION 'rows in % are immutable', TG_TABLE_NAME;
-END;
-$$;
+  NEW.server_seq := nextval('public.sync_seq');
+  RETURN NEW;
+END $$;
+
+CREATE FUNCTION public.ep_check_version() RETURNS trigger
+  LANGUAGE plpgsql SET search_path = pg_catalog, public
+  AS $$
+BEGIN
+  IF NEW.id IS DISTINCT FROM OLD.id OR NEW.owner_id IS DISTINCT FROM OLD.owner_id THEN
+    RAISE EXCEPTION 'IMMUTABLE_KEY: id and owner_id of % cannot change', TG_TABLE_NAME
+      USING ERRCODE = 'P0410';
+  END IF;
+  IF NEW.version IS DISTINCT FROM OLD.version + 1 THEN
+    RAISE EXCEPTION 'VERSION_CONFLICT: % % is at version %, update sent version %',
+      TG_TABLE_NAME, OLD.id, OLD.version, NEW.version
+      USING ERRCODE = 'P0409';
+  END IF;
+  RETURN NEW;
+END $$;
+
+-- True only inside purge_owner() for that owner's rows.
+CREATE FUNCTION public.ep_purging(owner uuid) RETURNS boolean
+  LANGUAGE sql STABLE SET search_path = pg_catalog
+  AS $$ SELECT coalesce(current_setting('app.purge_owner', true), '') = owner::text $$;
+
+CREATE FUNCTION public.ep_no_delete() RETURNS trigger
+  LANGUAGE plpgsql SET search_path = pg_catalog, public
+  AS $$
+BEGIN
+  IF public.ep_purging(OLD.owner_id) THEN
+    RETURN OLD;
+  END IF;
+  RAISE EXCEPTION 'rows in % are tombstoned, not deleted', TG_TABLE_NAME
+    USING ERRCODE = 'P0411';
+END $$;
+
+CREATE FUNCTION public.ep_no_update() RETURNS trigger
+  LANGUAGE plpgsql SET search_path = pg_catalog, public
+  AS $$
+BEGIN
+  RAISE EXCEPTION 'rows in % are immutable', TG_TABLE_NAME
+    USING ERRCODE = 'P0412';
+END $$;
 
 -- ---------------------------------------------------------------------------
--- profiles
+-- Settings tables
 -- ---------------------------------------------------------------------------
-CREATE TABLE profiles (
-  id          UUID PRIMARY KEY NOT NULL,
-  owner_id    UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  version     INTEGER NOT NULL CHECK (version >= 0),
-  deleted_at  TIMESTAMPTZ,
-  data        JSONB NOT NULL
+
+CREATE TABLE public.profiles (
+  id          uuid PRIMARY KEY,
+  owner_id    uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users (id) ON DELETE CASCADE,
+  version     integer NOT NULL CHECK (version >= 0),
+  server_seq  bigint NOT NULL,
+  data        jsonb NOT NULL,
+  deleted_at  timestamptz GENERATED ALWAYS AS (public.ep_ts(data ->> 'deletedAt')) STORED,
+  CHECK (id = (data ->> 'id')::uuid AND version = (data ->> 'version')::integer)
 );
-CREATE INDEX profiles_owner ON profiles (owner_id, id);
 
-ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE profiles FORCE ROW LEVEL SECURITY;
-CREATE POLICY "profiles_select" ON profiles FOR SELECT  USING  (owner_id = (SELECT auth.uid()));
-CREATE POLICY "profiles_insert" ON profiles FOR INSERT  WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "profiles_update" ON profiles FOR UPDATE  USING  (owner_id = (SELECT auth.uid())) WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "profiles_delete" ON profiles FOR DELETE  USING  (owner_id = (SELECT auth.uid()));
+CREATE TABLE public.wallets (LIKE public.profiles INCLUDING ALL);
+CREATE TABLE public.categories (LIKE public.profiles INCLUDING ALL);
+CREATE TABLE public.budgets (LIKE public.profiles INCLUDING ALL);
+CREATE TABLE public.templates (LIKE public.profiles INCLUDING ALL);
+CREATE TABLE public.exchange_rates (LIKE public.profiles INCLUDING ALL);
+CREATE TABLE public.recurring_rules (LIKE public.profiles INCLUDING ALL);
 
--- ---------------------------------------------------------------------------
--- wallets
--- ---------------------------------------------------------------------------
-CREATE TABLE wallets (
-  id          UUID PRIMARY KEY NOT NULL,
-  owner_id    UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  version     INTEGER NOT NULL CHECK (version >= 0),
-  deleted_at  TIMESTAMPTZ,
-  data        JSONB NOT NULL
+CREATE TABLE public.recurring_rule_versions (
+  LIKE public.profiles INCLUDING ALL,
+  rule_id uuid NOT NULL GENERATED ALWAYS AS ((data ->> 'ruleId')::uuid) STORED
 );
-CREATE INDEX wallets_owner ON wallets (owner_id, id);
+CREATE INDEX ON public.recurring_rule_versions (rule_id);
 
-ALTER TABLE wallets ENABLE ROW LEVEL SECURITY;
-ALTER TABLE wallets FORCE ROW LEVEL SECURITY;
-CREATE POLICY "wallets_select" ON wallets FOR SELECT  USING  (owner_id = (SELECT auth.uid()));
-CREATE POLICY "wallets_insert" ON wallets FOR INSERT  WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "wallets_update" ON wallets FOR UPDATE  USING  (owner_id = (SELECT auth.uid())) WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "wallets_delete" ON wallets FOR DELETE  USING  (owner_id = (SELECT auth.uid()));
-
--- ---------------------------------------------------------------------------
--- categories
--- ---------------------------------------------------------------------------
-CREATE TABLE categories (
-  id          UUID PRIMARY KEY NOT NULL,
-  owner_id    UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  version     INTEGER NOT NULL CHECK (version >= 0),
-  deleted_at  TIMESTAMPTZ,
-  data        JSONB NOT NULL
+CREATE TABLE public.record_links (
+  LIKE public.profiles INCLUDING ALL,
+  source_id uuid NOT NULL GENERATED ALWAYS AS ((data ->> 'sourceId')::uuid) STORED,
+  target_id uuid NOT NULL GENERATED ALWAYS AS ((data ->> 'targetId')::uuid) STORED
 );
-CREATE INDEX categories_owner ON categories (owner_id, id);
-
-ALTER TABLE categories ENABLE ROW LEVEL SECURITY;
-ALTER TABLE categories FORCE ROW LEVEL SECURITY;
-CREATE POLICY "categories_select" ON categories FOR SELECT  USING  (owner_id = (SELECT auth.uid()));
-CREATE POLICY "categories_insert" ON categories FOR INSERT  WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "categories_update" ON categories FOR UPDATE  USING  (owner_id = (SELECT auth.uid())) WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "categories_delete" ON categories FOR DELETE  USING  (owner_id = (SELECT auth.uid()));
+CREATE INDEX ON public.record_links (source_id);
+CREATE INDEX ON public.record_links (target_id);
 
 -- ---------------------------------------------------------------------------
--- transactions  (EP-010, ADR-002)
+-- Financial tables
 -- ---------------------------------------------------------------------------
-CREATE TABLE transactions (
-  id                  UUID PRIMARY KEY NOT NULL,
-  owner_id            UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  version             INTEGER NOT NULL CHECK (version >= 0),
-  deleted_at          TIMESTAMPTZ,
-  wallet_id           UUID NOT NULL,
-  occurred_at         TIMESTAMPTZ NOT NULL,
-  occurred_local_date TEXT NOT NULL,
-  data                JSONB NOT NULL
+
+CREATE TABLE public.transactions (
+  LIKE public.profiles INCLUDING ALL,
+  wallet_id           uuid NOT NULL GENERATED ALWAYS AS ((data ->> 'walletId')::uuid) STORED,
+  occurred_at         timestamptz NOT NULL GENERATED ALWAYS AS (public.ep_ts(data ->> 'occurredAt')) STORED,
+  occurred_local_date text NOT NULL GENERATED ALWAYS AS (data ->> 'occurredLocalDate') STORED
 );
-CREATE INDEX transactions_owner    ON transactions (owner_id, id);
-CREATE INDEX transactions_occurred ON transactions (owner_id, occurred_at);
-CREATE INDEX transactions_wallet   ON transactions (wallet_id, occurred_at);
+CREATE INDEX ON public.transactions (wallet_id, occurred_at);
 
-ALTER TABLE transactions ENABLE ROW LEVEL SECURITY;
-ALTER TABLE transactions FORCE ROW LEVEL SECURITY;
-CREATE POLICY "transactions_select" ON transactions FOR SELECT  USING  (owner_id = (SELECT auth.uid()));
-CREATE POLICY "transactions_insert" ON transactions FOR INSERT  WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "transactions_update" ON transactions FOR UPDATE  USING  (owner_id = (SELECT auth.uid())) WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "transactions_delete" ON transactions FOR DELETE  USING  (owner_id = (SELECT auth.uid()));
-
--- ---------------------------------------------------------------------------
--- transfers  (EP-010, ADR-003)
--- ---------------------------------------------------------------------------
-CREATE TABLE transfers (
-  id          UUID PRIMARY KEY NOT NULL,
-  owner_id    UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  version     INTEGER NOT NULL CHECK (version >= 0),
-  deleted_at  TIMESTAMPTZ,
-  occurred_at TIMESTAMPTZ NOT NULL,
-  data        JSONB NOT NULL
+CREATE TABLE public.transfers (
+  LIKE public.profiles INCLUDING ALL,
+  occurred_at timestamptz NOT NULL GENERATED ALWAYS AS (public.ep_ts(data ->> 'occurredAt')) STORED
 );
-CREATE INDEX transfers_owner    ON transfers (owner_id, id);
-CREATE INDEX transfers_occurred ON transfers (owner_id, occurred_at);
 
-ALTER TABLE transfers ENABLE ROW LEVEL SECURITY;
-ALTER TABLE transfers FORCE ROW LEVEL SECURITY;
-CREATE POLICY "transfers_select" ON transfers FOR SELECT  USING  (owner_id = (SELECT auth.uid()));
-CREATE POLICY "transfers_insert" ON transfers FOR INSERT  WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "transfers_update" ON transfers FOR UPDATE  USING  (owner_id = (SELECT auth.uid())) WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "transfers_delete" ON transfers FOR DELETE  USING  (owner_id = (SELECT auth.uid()));
-
--- ---------------------------------------------------------------------------
--- movements  (EP-035, ADR-019)
--- ---------------------------------------------------------------------------
-CREATE TABLE movements (
-  id          UUID PRIMARY KEY NOT NULL,
-  owner_id    UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  version     INTEGER NOT NULL CHECK (version >= 0),
-  deleted_at  TIMESTAMPTZ,
-  wallet_id   UUID NOT NULL,
-  occurred_at TIMESTAMPTZ NOT NULL,
-  data        JSONB NOT NULL
+CREATE TABLE public.movements (
+  LIKE public.profiles INCLUDING ALL,
+  wallet_id   uuid NOT NULL GENERATED ALWAYS AS ((data ->> 'walletId')::uuid) STORED,
+  occurred_at timestamptz NOT NULL GENERATED ALWAYS AS (public.ep_ts(data ->> 'occurredAt')) STORED
 );
-CREATE INDEX movements_owner    ON movements (owner_id, id);
-CREATE INDEX movements_wallet   ON movements (wallet_id, occurred_at);
-CREATE INDEX movements_occurred ON movements (owner_id, occurred_at);
+CREATE INDEX ON public.movements (wallet_id, occurred_at);
 
-ALTER TABLE movements ENABLE ROW LEVEL SECURITY;
-ALTER TABLE movements FORCE ROW LEVEL SECURITY;
-CREATE POLICY "movements_select" ON movements FOR SELECT  USING  (owner_id = (SELECT auth.uid()));
-CREATE POLICY "movements_insert" ON movements FOR INSERT  WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "movements_update" ON movements FOR UPDATE  USING  (owner_id = (SELECT auth.uid())) WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "movements_delete" ON movements FOR DELETE  USING  (owner_id = (SELECT auth.uid()));
-
--- ---------------------------------------------------------------------------
--- refunds  (EP-063, ADR-025)
--- ---------------------------------------------------------------------------
-CREATE TABLE refunds (
-  id                      UUID PRIMARY KEY NOT NULL,
-  owner_id                UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  version                 INTEGER NOT NULL CHECK (version >= 0),
-  deleted_at              TIMESTAMPTZ,
-  wallet_id               UUID NOT NULL,
-  occurred_at             TIMESTAMPTZ NOT NULL,
-  original_transaction_id UUID,
-  data                    JSONB NOT NULL
+CREATE TABLE public.refunds (
+  LIKE public.profiles INCLUDING ALL,
+  wallet_id               uuid NOT NULL GENERATED ALWAYS AS ((data ->> 'walletId')::uuid) STORED,
+  occurred_at             timestamptz NOT NULL GENERATED ALWAYS AS (public.ep_ts(data ->> 'occurredAt')) STORED,
+  original_transaction_id uuid GENERATED ALWAYS AS ((data ->> 'originalTransactionId')::uuid) STORED
 );
-CREATE INDEX refunds_owner    ON refunds (owner_id, id);
-CREATE INDEX refunds_wallet   ON refunds (wallet_id, occurred_at);
-CREATE INDEX refunds_occurred ON refunds (owner_id, occurred_at);
-CREATE INDEX refunds_original ON refunds (original_transaction_id);
+CREATE INDEX ON public.refunds (wallet_id, occurred_at);
+CREATE INDEX ON public.refunds (original_transaction_id);
 
-ALTER TABLE refunds ENABLE ROW LEVEL SECURITY;
-ALTER TABLE refunds FORCE ROW LEVEL SECURITY;
-CREATE POLICY "refunds_select" ON refunds FOR SELECT  USING  (owner_id = (SELECT auth.uid()));
-CREATE POLICY "refunds_insert" ON refunds FOR INSERT  WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "refunds_update" ON refunds FOR UPDATE  USING  (owner_id = (SELECT auth.uid())) WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "refunds_delete" ON refunds FOR DELETE  USING  (owner_id = (SELECT auth.uid()));
-
--- ---------------------------------------------------------------------------
--- record_links  (EP-036, ADR-020)
--- ---------------------------------------------------------------------------
-CREATE TABLE record_links (
-  id          UUID PRIMARY KEY NOT NULL,
-  owner_id    UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  version     INTEGER NOT NULL CHECK (version >= 0),
-  deleted_at  TIMESTAMPTZ,
-  source_id   UUID NOT NULL,
-  target_id   UUID NOT NULL,
-  data        JSONB NOT NULL
+CREATE TABLE public.recurring_occurrences (
+  LIKE public.profiles INCLUDING ALL,
+  rule_id        uuid NOT NULL GENERATED ALWAYS AS ((data ->> 'ruleId')::uuid) STORED,
+  scheduled_date text NOT NULL GENERATED ALWAYS AS (data ->> 'scheduledDate') STORED,
+  status         text NOT NULL GENERATED ALWAYS AS (data ->> 'status') STORED
 );
-CREATE INDEX record_links_owner  ON record_links (owner_id, id);
-CREATE INDEX record_links_source ON record_links (source_id);
-CREATE INDEX record_links_target ON record_links (target_id);
+CREATE INDEX ON public.recurring_occurrences (rule_id, scheduled_date);
 
-ALTER TABLE record_links ENABLE ROW LEVEL SECURITY;
-ALTER TABLE record_links FORCE ROW LEVEL SECURITY;
-CREATE POLICY "record_links_select" ON record_links FOR SELECT  USING  (owner_id = (SELECT auth.uid()));
-CREATE POLICY "record_links_insert" ON record_links FOR INSERT  WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "record_links_update" ON record_links FOR UPDATE  USING  (owner_id = (SELECT auth.uid())) WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "record_links_delete" ON record_links FOR DELETE  USING  (owner_id = (SELECT auth.uid()));
-
--- ---------------------------------------------------------------------------
--- budgets  (EP-013, ADR-006)
--- ---------------------------------------------------------------------------
-CREATE TABLE budgets (
-  id          UUID PRIMARY KEY NOT NULL,
-  owner_id    UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  version     INTEGER NOT NULL CHECK (version >= 0),
-  deleted_at  TIMESTAMPTZ,
-  data        JSONB NOT NULL
+-- Append-only: no version, no tombstone.
+CREATE TABLE public.ledger_entries (
+  id          uuid PRIMARY KEY,
+  owner_id    uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users (id) ON DELETE CASCADE,
+  server_seq  bigint NOT NULL,
+  data        jsonb NOT NULL,
+  wallet_id   uuid NOT NULL GENERATED ALWAYS AS ((data ->> 'walletId')::uuid) STORED,
+  source_id   uuid NOT NULL GENERATED ALWAYS AS ((data ->> 'sourceId')::uuid) STORED,
+  occurred_at timestamptz NOT NULL GENERATED ALWAYS AS (public.ep_ts(data ->> 'occurredAt')) STORED,
+  CHECK (id = (data ->> 'id')::uuid)
 );
-CREATE INDEX budgets_owner ON budgets (owner_id, id);
+CREATE INDEX ON public.ledger_entries (wallet_id, occurred_at);
+CREATE INDEX ON public.ledger_entries (source_id);
 
-ALTER TABLE budgets ENABLE ROW LEVEL SECURITY;
-ALTER TABLE budgets FORCE ROW LEVEL SECURITY;
-CREATE POLICY "budgets_select" ON budgets FOR SELECT  USING  (owner_id = (SELECT auth.uid()));
-CREATE POLICY "budgets_insert" ON budgets FOR INSERT  WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "budgets_update" ON budgets FOR UPDATE  USING  (owner_id = (SELECT auth.uid())) WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "budgets_delete" ON budgets FOR DELETE  USING  (owner_id = (SELECT auth.uid()));
-
--- ---------------------------------------------------------------------------
--- templates  (EP-015)
--- ---------------------------------------------------------------------------
-CREATE TABLE templates (
-  id          UUID PRIMARY KEY NOT NULL,
-  owner_id    UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  version     INTEGER NOT NULL CHECK (version >= 0),
-  deleted_at  TIMESTAMPTZ,
-  data        JSONB NOT NULL
+CREATE TABLE public.record_revisions (
+  id          uuid PRIMARY KEY,
+  owner_id    uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users (id) ON DELETE CASCADE,
+  server_seq  bigint NOT NULL,
+  data        jsonb NOT NULL,
+  record_id   uuid NOT NULL GENERATED ALWAYS AS ((data ->> 'recordId')::uuid) STORED,
+  CHECK (id = (data ->> 'id')::uuid)
 );
-CREATE INDEX templates_owner ON templates (owner_id, id);
+CREATE INDEX ON public.record_revisions (record_id);
 
-ALTER TABLE templates ENABLE ROW LEVEL SECURITY;
-ALTER TABLE templates FORCE ROW LEVEL SECURITY;
-CREATE POLICY "templates_select" ON templates FOR SELECT  USING  (owner_id = (SELECT auth.uid()));
-CREATE POLICY "templates_insert" ON templates FOR INSERT  WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "templates_update" ON templates FOR UPDATE  USING  (owner_id = (SELECT auth.uid())) WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "templates_delete" ON templates FOR DELETE  USING  (owner_id = (SELECT auth.uid()));
-
--- ---------------------------------------------------------------------------
--- recurring_rules  (EP-018, ADR-016, ADR-027)
--- ---------------------------------------------------------------------------
-CREATE TABLE recurring_rules (
-  id          UUID PRIMARY KEY NOT NULL,
-  owner_id    UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  version     INTEGER NOT NULL CHECK (version >= 0),
-  deleted_at  TIMESTAMPTZ,
-  data        JSONB NOT NULL
-);
-CREATE INDEX recurring_rules_owner ON recurring_rules (owner_id, id);
-
-ALTER TABLE recurring_rules ENABLE ROW LEVEL SECURITY;
-ALTER TABLE recurring_rules FORCE ROW LEVEL SECURITY;
-CREATE POLICY "recurring_rules_select" ON recurring_rules FOR SELECT  USING  (owner_id = (SELECT auth.uid()));
-CREATE POLICY "recurring_rules_insert" ON recurring_rules FOR INSERT  WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "recurring_rules_update" ON recurring_rules FOR UPDATE  USING  (owner_id = (SELECT auth.uid())) WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "recurring_rules_delete" ON recurring_rules FOR DELETE  USING  (owner_id = (SELECT auth.uid()));
-
--- ---------------------------------------------------------------------------
--- recurring_rule_versions  (EP-018, ADR-027)
--- ---------------------------------------------------------------------------
-CREATE TABLE recurring_rule_versions (
-  id          UUID PRIMARY KEY NOT NULL,
-  owner_id    UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  version     INTEGER NOT NULL CHECK (version >= 0),
-  deleted_at  TIMESTAMPTZ,
-  rule_id     UUID NOT NULL,
-  data        JSONB NOT NULL
-);
-CREATE INDEX recurring_rule_versions_owner ON recurring_rule_versions (owner_id, id);
-CREATE INDEX recurring_rule_versions_rule  ON recurring_rule_versions (rule_id);
-
-ALTER TABLE recurring_rule_versions ENABLE ROW LEVEL SECURITY;
-ALTER TABLE recurring_rule_versions FORCE ROW LEVEL SECURITY;
-CREATE POLICY "recurring_rule_versions_select" ON recurring_rule_versions FOR SELECT  USING  (owner_id = (SELECT auth.uid()));
-CREATE POLICY "recurring_rule_versions_insert" ON recurring_rule_versions FOR INSERT  WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "recurring_rule_versions_update" ON recurring_rule_versions FOR UPDATE  USING  (owner_id = (SELECT auth.uid())) WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "recurring_rule_versions_delete" ON recurring_rule_versions FOR DELETE  USING  (owner_id = (SELECT auth.uid()));
-
--- ---------------------------------------------------------------------------
--- recurring_occurrences  (EP-018, ADR-016, ADR-027)
--- ---------------------------------------------------------------------------
-CREATE TABLE recurring_occurrences (
-  id             UUID PRIMARY KEY NOT NULL,
-  owner_id       UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  version        INTEGER NOT NULL CHECK (version >= 0),
-  deleted_at     TIMESTAMPTZ,
-  rule_id        UUID NOT NULL,
-  scheduled_date TEXT NOT NULL,
-  status         TEXT NOT NULL,
-  data           JSONB NOT NULL
-);
-CREATE INDEX        recurring_occurrences_owner  ON recurring_occurrences (owner_id, id);
-CREATE UNIQUE INDEX recurring_occurrences_rule   ON recurring_occurrences (owner_id, rule_id, scheduled_date);
-CREATE INDEX        recurring_occurrences_status ON recurring_occurrences (owner_id, status, scheduled_date);
-
-ALTER TABLE recurring_occurrences ENABLE ROW LEVEL SECURITY;
-ALTER TABLE recurring_occurrences FORCE ROW LEVEL SECURITY;
-CREATE POLICY "recurring_occurrences_select" ON recurring_occurrences FOR SELECT  USING  (owner_id = (SELECT auth.uid()));
-CREATE POLICY "recurring_occurrences_insert" ON recurring_occurrences FOR INSERT  WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "recurring_occurrences_update" ON recurring_occurrences FOR UPDATE  USING  (owner_id = (SELECT auth.uid())) WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "recurring_occurrences_delete" ON recurring_occurrences FOR DELETE  USING  (owner_id = (SELECT auth.uid()));
-
--- ---------------------------------------------------------------------------
--- exchange_rates  (EP-030, ADR-038)
--- ---------------------------------------------------------------------------
-CREATE TABLE exchange_rates (
-  id          UUID PRIMARY KEY NOT NULL,
-  owner_id    UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  version     INTEGER NOT NULL CHECK (version >= 0),
-  deleted_at  TIMESTAMPTZ,
-  data        JSONB NOT NULL
-);
-CREATE INDEX exchange_rates_owner ON exchange_rates (owner_id, id);
-
-ALTER TABLE exchange_rates ENABLE ROW LEVEL SECURITY;
-ALTER TABLE exchange_rates FORCE ROW LEVEL SECURITY;
-CREATE POLICY "exchange_rates_select" ON exchange_rates FOR SELECT  USING  (owner_id = (SELECT auth.uid()));
-CREATE POLICY "exchange_rates_insert" ON exchange_rates FOR INSERT  WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "exchange_rates_update" ON exchange_rates FOR UPDATE  USING  (owner_id = (SELECT auth.uid())) WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "exchange_rates_delete" ON exchange_rates FOR DELETE  USING  (owner_id = (SELECT auth.uid()));
-
--- ---------------------------------------------------------------------------
--- ledger_entries  (EP-006, ADR-002)
--- Append-only: no version, no deleted_at, no UPDATE/DELETE policy.
--- Immutability triggers apply even to service-role (defense-in-depth).
--- ---------------------------------------------------------------------------
-CREATE TABLE ledger_entries (
-  seq         BIGSERIAL PRIMARY KEY,
-  id          UUID NOT NULL UNIQUE,
-  owner_id    UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  wallet_id   UUID NOT NULL,
-  source_id   UUID NOT NULL,
-  occurred_at TIMESTAMPTZ NOT NULL,
-  data        JSONB NOT NULL
-);
-CREATE INDEX ledger_entries_owner  ON ledger_entries (owner_id, seq);
-CREATE INDEX ledger_entries_wallet ON ledger_entries (wallet_id, occurred_at);
-CREATE INDEX ledger_entries_source ON ledger_entries (source_id);
-
-ALTER TABLE ledger_entries ENABLE ROW LEVEL SECURITY;
-ALTER TABLE ledger_entries FORCE ROW LEVEL SECURITY;
-CREATE POLICY "ledger_entries_select" ON ledger_entries FOR SELECT USING  (owner_id = (SELECT auth.uid()));
-CREATE POLICY "ledger_entries_insert" ON ledger_entries FOR INSERT WITH CHECK (owner_id = (SELECT auth.uid()));
--- No UPDATE or DELETE policy: absence of a permissive policy blocks those operations.
-
-CREATE TRIGGER ledger_entries_no_update
-  BEFORE UPDATE ON ledger_entries FOR EACH ROW EXECUTE FUNCTION raise_immutable();
-CREATE TRIGGER ledger_entries_no_delete
-  BEFORE DELETE ON ledger_entries FOR EACH ROW EXECUTE FUNCTION raise_immutable();
-
--- ---------------------------------------------------------------------------
--- record_revisions  (EP-036, ADR-020)
--- Append-only: no version, no deleted_at, no UPDATE/DELETE policy.
--- Immutability triggers apply even to service-role (defense-in-depth).
--- ---------------------------------------------------------------------------
-CREATE TABLE record_revisions (
-  seq       BIGSERIAL PRIMARY KEY,
-  id        UUID NOT NULL UNIQUE,
-  owner_id  UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  record_id UUID NOT NULL,
-  data      JSONB NOT NULL
-);
-CREATE INDEX record_revisions_record ON record_revisions (record_id, seq);
-
-ALTER TABLE record_revisions ENABLE ROW LEVEL SECURITY;
-ALTER TABLE record_revisions FORCE ROW LEVEL SECURITY;
-CREATE POLICY "record_revisions_select" ON record_revisions FOR SELECT USING  (owner_id = (SELECT auth.uid()));
-CREATE POLICY "record_revisions_insert" ON record_revisions FOR INSERT WITH CHECK (owner_id = (SELECT auth.uid()));
--- No UPDATE or DELETE policy.
-
-CREATE TRIGGER record_revisions_no_update
-  BEFORE UPDATE ON record_revisions FOR EACH ROW EXECUTE FUNCTION raise_immutable();
-CREATE TRIGGER record_revisions_no_delete
-  BEFORE DELETE ON record_revisions FOR EACH ROW EXECUTE FUNCTION raise_immutable();
-
--- ---------------------------------------------------------------------------
--- processed_commands  (ADR-007)
--- Composite PK (owner_id, key) prevents cross-user idempotency-key collision.
--- Append-only from the client's perspective: no UPDATE/DELETE policy.
--- ---------------------------------------------------------------------------
-CREATE TABLE processed_commands (
-  owner_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  key      TEXT NOT NULL,
-  data     JSONB NOT NULL,
+-- Idempotency keys are per owner, so two users may hold the same key.
+CREATE TABLE public.processed_commands (
+  owner_id    uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users (id) ON DELETE CASCADE,
+  key         text NOT NULL,
+  server_seq  bigint NOT NULL,
+  data        jsonb NOT NULL,
   PRIMARY KEY (owner_id, key)
 );
-CREATE INDEX processed_commands_owner ON processed_commands (owner_id);
 
-ALTER TABLE processed_commands ENABLE ROW LEVEL SECURITY;
-ALTER TABLE processed_commands FORCE ROW LEVEL SECURITY;
-CREATE POLICY "processed_commands_select" ON processed_commands FOR SELECT USING  (owner_id = (SELECT auth.uid()));
-CREATE POLICY "processed_commands_insert" ON processed_commands FOR INSERT WITH CHECK (owner_id = (SELECT auth.uid()));
--- No UPDATE or DELETE policy.
+-- ---------------------------------------------------------------------------
+-- RLS, grants and triggers for every table
+-- ---------------------------------------------------------------------------
+
+DO $$
+DECLARE
+  settings  text[] := ARRAY['profiles', 'wallets', 'categories', 'budgets', 'templates',
+                            'exchange_rates', 'recurring_rules', 'recurring_rule_versions',
+                            'record_links'];
+  financial text[] := ARRAY['transactions', 'transfers', 'movements', 'refunds',
+                            'recurring_occurrences'];
+  appendonly text[] := ARRAY['ledger_entries', 'record_revisions', 'processed_commands'];
+  t text;
+BEGIN
+  FOREACH t IN ARRAY settings || financial || appendonly LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
+    EXECUTE format('ALTER TABLE public.%I FORCE ROW LEVEL SECURITY', t);
+    EXECUTE format('REVOKE ALL ON public.%I FROM PUBLIC, anon, authenticated', t);
+    EXECUTE format('GRANT SELECT ON public.%I TO authenticated', t);
+    EXECUTE format(
+      'CREATE POLICY owner_select ON public.%I FOR SELECT TO authenticated
+         USING (owner_id = (SELECT auth.uid()))', t);
+    EXECUTE format('CREATE INDEX ON public.%I (owner_id, server_seq)', t);
+    EXECUTE format(
+      'CREATE TRIGGER a_server_seq BEFORE INSERT OR UPDATE ON public.%I
+         FOR EACH ROW EXECUTE FUNCTION public.ep_set_server_seq()', t);
+    EXECUTE format(
+      'CREATE TRIGGER b_no_delete BEFORE DELETE ON public.%I
+         FOR EACH ROW EXECUTE FUNCTION public.ep_no_delete()', t);
+  END LOOP;
+
+  -- LIKE does not copy foreign keys.
+  FOREACH t IN ARRAY (settings || financial)[2:] LOOP
+    EXECUTE format(
+      'ALTER TABLE public.%I ADD FOREIGN KEY (owner_id) REFERENCES auth.users (id) ON DELETE CASCADE', t);
+  END LOOP;
+
+  FOREACH t IN ARRAY settings LOOP
+    EXECUTE format('GRANT INSERT, UPDATE ON public.%I TO authenticated', t);
+    EXECUTE format(
+      'CREATE POLICY owner_insert ON public.%I FOR INSERT TO authenticated
+         WITH CHECK (owner_id = (SELECT auth.uid()))', t);
+    EXECUTE format(
+      'CREATE POLICY owner_update ON public.%I FOR UPDATE TO authenticated
+         USING (owner_id = (SELECT auth.uid()))
+         WITH CHECK (owner_id = (SELECT auth.uid()))', t);
+  END LOOP;
+
+  FOREACH t IN ARRAY settings || financial LOOP
+    EXECUTE format(
+      'CREATE TRIGGER c_check_version BEFORE UPDATE ON public.%I
+         FOR EACH ROW EXECUTE FUNCTION public.ep_check_version()', t);
+  END LOOP;
+
+  FOREACH t IN ARRAY appendonly LOOP
+    EXECUTE format(
+      'CREATE TRIGGER c_no_update BEFORE UPDATE ON public.%I
+         FOR EACH ROW EXECUTE FUNCTION public.ep_no_update()', t);
+  END LOOP;
+END $$;
+
+-- ---------------------------------------------------------------------------
+-- Account purge (plan section 5): the only way rows are physically deleted.
+-- ---------------------------------------------------------------------------
+
+CREATE FUNCTION public.purge_owner(target uuid) RETURNS void
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public
+  AS $$
+BEGIN
+  IF target IS NULL THEN
+    RAISE EXCEPTION 'purge_owner needs a user id';
+  END IF;
+  PERFORM set_config('app.purge_owner', target::text, true);
+  DELETE FROM auth.users WHERE id = target;
+  PERFORM set_config('app.purge_owner', '', true);
+END $$;
+
+REVOKE ALL ON FUNCTION public.purge_owner(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.purge_owner(uuid) TO service_role;
+
+REVOKE ALL ON FUNCTION public.ep_set_server_seq(), public.ep_check_version(),
+  public.ep_no_delete(), public.ep_no_update() FROM PUBLIC, anon, authenticated;

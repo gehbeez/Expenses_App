@@ -1,623 +1,342 @@
 /**
- * EP-019: Supabase RLS and tenant-isolation integration tests.
+ * EP-019: cloud schema, RLS and triggers, against the local Supabase stack only
+ * (http://127.0.0.1:54321, ADR-008). Plan: docs/architecture/ep-019-plan.md, section 8.
  *
- * Runs against the local Docker Supabase stack only — never a remote project (ADR-008).
- * Start the stack before running:
  *   pnpm supabase start && pnpm supabase db reset
+ *   pnpm --filter @expense-planner/data-access test:supabase
  *
- * Environment variables (set by CI or by `supabase status` output locally):
- *   SUPABASE_URL             — http://127.0.0.1:54321
- *   SUPABASE_ANON_KEY        — the local anon JWT
- *   SUPABASE_SERVICE_ROLE_KEY — the local service-role JWT (bypasses RLS in queries,
- *                               but NOT in triggers)
- *
- * Test plan (7 cases per the approved EP-019 plan):
- *   1. Tenant isolation — read
- *   2. Tenant isolation — write (UPDATE / DELETE)
- *   3. Spoofing prevention (INSERT with another user's owner_id)
- *   4. Unauthenticated denial (anon client)
- *   5. Ledger and revision immutability (triggers block UPDATE / DELETE even for service-role)
- *   6. Command key isolation (processed_commands composite PK)
- *   7. JSONB round-trip (data column survives storage unchanged)
+ * Rows of financial tables are seeded with the service role, standing in for the
+ * EP-021 push function. Not part of `pnpm test`.
  */
-
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-const url = process.env['SUPABASE_URL'] ?? 'http://127.0.0.1:54321';
-const anonKey = process.env['SUPABASE_ANON_KEY'] ?? '';
-const serviceKey = process.env['SUPABASE_SERVICE_ROLE_KEY'] ?? '';
-
-if (!anonKey || !serviceKey) {
-  throw new Error(
-    'SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY must be set.\n' +
-      'Run `pnpm supabase start` and copy the keys from `pnpm supabase status`.',
-  );
+const env = process.env as Record<string, string | undefined>;
+const url = env['SUPABASE_URL'] ?? '';
+const anonKey = env['SUPABASE_ANON_KEY'] ?? '';
+const serviceKey = env['SUPABASE_SERVICE_ROLE_KEY'] ?? '';
+if (!url.startsWith('http://127.0.0.1:') || !anonKey || !serviceKey) {
+  throw new Error('Run against the local stack only; see vitest.supabase.config.ts.');
 }
 
-/** Admin client that can create auth users (service-role, bypasses RLS in queries). */
-const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
+const options = { auth: { persistSession: false, autoRefreshToken: false } };
+const admin = createClient(url, serviceKey, options);
+const anon = createClient(url, anonKey, options);
 
-/** Anon client — no session. */
-const anon = createClient(url, anonKey, { auth: { persistSession: false } });
-
-let userAClient: SupabaseClient;
-let userBClient: SupabaseClient;
-let userAId: string;
-let userBId: string;
-
-/** Sign in as a fresh test user and return an authenticated client. */
-async function createTestUser(
-  email: string,
-  password: string,
-): Promise<{ client: SupabaseClient; id: string }> {
-  const { data, error } = await admin.auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
-  });
-  if (error || !data.user) throw new Error(`createUser failed: ${error?.message}`);
-  const id = data.user.id;
-  const client = createClient(url, anonKey, { auth: { persistSession: false } });
-  const { error: signInError } = await client.auth.signInWithPassword({ email, password });
-  if (signInError) throw new Error(`signIn failed: ${signInError.message}`);
-  return { client, id };
-}
-
-/** Delete a test user so each run starts clean. */
-async function deleteTestUser(id: string): Promise<void> {
-  await admin.auth.admin.deleteUser(id);
-}
-
-/** Build a minimal valid record for any mutable table (data payload only). */
-function minimalData(
-  ownerId: string,
-  extra: Record<string, unknown> = {},
-): Record<string, unknown> {
-  const now = new Date().toISOString();
-  return {
-    id: crypto.randomUUID(),
-    ownerId,
-    createdAt: now,
-    updatedAt: now,
-    schemaVersion: 1,
-    version: 0,
-    deletedAt: null,
-    deviceId: crypto.randomUUID(),
-    ...extra,
-  };
-}
-
-// ---------------------------------------------------------------------------
-// Setup / teardown
-// ---------------------------------------------------------------------------
-
-beforeAll(async () => {
-  const ts = Date.now();
-  const a = await createTestUser(`user-a-${ts}@test.local`, 'pass-a-secure-123');
-  const b = await createTestUser(`user-b-${ts}@test.local`, 'pass-b-secure-123');
-  userAClient = a.client;
-  userAId = a.id;
-  userBClient = b.client;
-  userBId = b.id;
-});
-
-afterAll(async () => {
-  await deleteTestUser(userAId);
-  await deleteTestUser(userBId);
-});
-
-// ---------------------------------------------------------------------------
-// All mutable tables that carry owner_id (used in isolation tests 1 & 2).
-// ---------------------------------------------------------------------------
-const MUTABLE_TABLES = [
+const SETTINGS = [
   'profiles',
   'wallets',
   'categories',
   'budgets',
   'templates',
-  'recurring_rules',
   'exchange_rates',
+  'recurring_rules',
+  'recurring_rule_versions',
+  'record_links',
 ] as const;
+const FINANCIAL = [
+  'transactions',
+  'transfers',
+  'movements',
+  'refunds',
+  'recurring_occurrences',
+] as const;
+const APPEND_ONLY = ['ledger_entries', 'record_revisions', 'processed_commands'] as const;
+const VERSIONED = [...SETTINGS, ...FINANCIAL];
+const ALL = [...SETTINGS, ...FINANCIAL, ...APPEND_ONLY];
+type Table = (typeof ALL)[number];
 
-// ---------------------------------------------------------------------------
-// Test case 1: Tenant isolation — read
-// ---------------------------------------------------------------------------
-describe('1. Tenant isolation — read', () => {
-  it('User B receives 0 rows from every table that User A wrote', async () => {
-    // User A inserts one row into each simple mutable table.
-    for (const table of MUTABLE_TABLES) {
-      const data = minimalData(userAId);
-      const { error } = await userAClient.from(table).insert({ ...data, owner_id: userAId, data });
-      expect(error, `insert into ${table}`).toBeNull();
-    }
+interface User {
+  id: string;
+  client: SupabaseClient;
+}
 
-    // User B queries every table and must see nothing.
-    for (const table of MUTABLE_TABLES) {
-      const { data, error } = await userBClient.from(table).select('id');
-      expect(error, `select from ${table} as user B`).toBeNull();
-      expect(data, `${table} should be empty for user B`).toHaveLength(0);
-    }
-  });
+const run = crypto.randomUUID().slice(0, 8);
 
-  it('User B sees 0 rows in transactions, transfers, movements, refunds, record_links, recurring_rule_versions, recurring_occurrences', async () => {
-    const now = new Date().toISOString();
-    const walletId = crypto.randomUUID();
-    const ruleId = crypto.randomUUID();
+async function createUser(name: string): Promise<User> {
+  const email = `${name}-${run}@example.test`;
+  const password = `pw-${crypto.randomUUID()}`;
+  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  if (created.error) throw created.error;
+  const client = createClient(url, anonKey, options);
+  const signedIn = await client.auth.signInWithPassword({ email, password });
+  if (signedIn.error) throw signedIn.error;
+  return { id: created.data.user.id, client };
+}
 
-    const rows: Array<{ table: string; row: Record<string, unknown> }> = [
-      {
-        table: 'transactions',
-        row: {
-          owner_id: userAId,
-          wallet_id: walletId,
-          occurred_at: now,
-          occurred_local_date: now.slice(0, 10),
-          data: minimalData(userAId, {
-            kind: 'expense',
-            walletId,
-            amountMinor: 100,
-            currency: 'SAR',
-            categoryId: null,
-            note: null,
-            priority: null,
-            affectsBalance: true,
-            inReports: true,
-            status: 'posted',
-            transferId: null,
-          }),
-        },
-      },
-      {
-        table: 'transfers',
-        row: {
-          owner_id: userAId,
-          occurred_at: now,
-          data: minimalData(userAId, {
-            fromWalletId: walletId,
-            toWalletId: crypto.randomUUID(),
-            fromAmountMinor: 100,
-            toAmountMinor: 100,
-            fromCurrency: 'SAR',
-            toCurrency: 'SAR',
-            rate: null,
-            status: 'posted',
-            feeTransactionId: null,
-          }),
-        },
-      },
-      {
-        table: 'movements',
-        row: {
-          owner_id: userAId,
-          wallet_id: walletId,
-          occurred_at: now,
-          data: minimalData(userAId, {
-            walletId,
-            amountMinor: 100,
-            currency: 'SAR',
-            purpose: 'DEBT_BORROW',
-            subject: null,
-            note: null,
-            status: 'posted',
-          }),
-        },
-      },
-      {
-        table: 'refunds',
-        row: {
-          owner_id: userAId,
-          wallet_id: walletId,
-          occurred_at: now,
-          original_transaction_id: null,
-          data: minimalData(userAId, {
-            walletId,
-            walletAmountMinor: 50,
-            walletCurrency: 'SAR',
-            appliedAmountMinor: 50,
-            appliedCurrency: 'SAR',
-            rate: null,
-            rateDate: null,
-            originalTransactionId: null,
-            categoryId: crypto.randomUUID(),
-            note: null,
-            status: 'posted',
-          }),
-        },
-      },
-      {
-        table: 'record_links',
-        row: {
-          owner_id: userAId,
-          source_id: crypto.randomUUID(),
-          target_id: crypto.randomUUID(),
-          data: minimalData(userAId, {
-            sourceType: 'transaction',
-            targetType: 'tag',
-            linkType: 'tag',
-            sharesBp: null,
-          }),
-        },
-      },
-      {
-        table: 'recurring_rule_versions',
-        row: {
-          owner_id: userAId,
-          rule_id: ruleId,
-          data: minimalData(userAId, {
-            ruleId,
-            effectiveFrom: now.slice(0, 10),
-            transactionKind: 'expense',
-            walletId,
-            amountMinor: 100,
-            currency: 'SAR',
-            categoryId: null,
-            note: null,
-            frequency: 'monthly',
-            interval: 1,
-            dayOfMonth: 1,
-            monthOfYear: null,
-            weekdays: null,
-            startDate: now.slice(0, 10),
-            endDate: null,
-            endAfterCount: null,
-            postingTime: '09:00',
-          }),
-        },
-      },
-      {
-        table: 'recurring_occurrences',
-        row: {
-          owner_id: userAId,
-          rule_id: ruleId,
-          scheduled_date: now.slice(0, 10),
-          status: 'pending',
-          data: minimalData(userAId, {
-            ruleId,
-            scheduledDate: now.slice(0, 10),
-            status: 'pending',
-            postedTransactionId: null,
-            postedTransferId: null,
-            skippedAt: null,
-            skipReason: null,
-          }),
-        },
-      },
-    ];
+/** A record's `data`, with the fields the promoted columns read. */
+function recordData(table: Table, extra: Record<string, unknown> = {}): Record<string, unknown> {
+  const now = '2026-11-10T09:00:00.000Z';
+  const id = crypto.randomUUID();
+  const base: Record<string, unknown> = {
+    id,
+    ownerId: crypto.randomUUID(), // the local profile id, unrelated to owner_id
+    createdAt: now,
+    schemaVersion: 1,
+    deviceId: crypto.randomUUID(),
+  };
+  if (!APPEND_ONLY.includes(table as never)) {
+    Object.assign(base, { updatedAt: now, version: 0, deletedAt: null });
+  }
+  const occurred = { occurredAt: now, occurredTz: 'Asia/Riyadh', occurredLocalDate: '2026-11-10' };
+  const byTable: Partial<Record<Table, Record<string, unknown>>> = {
+    recurring_rule_versions: { ruleId: crypto.randomUUID() },
+    record_links: { sourceId: crypto.randomUUID(), targetId: crypto.randomUUID() },
+    transactions: { ...occurred, walletId: crypto.randomUUID() },
+    transfers: { ...occurred },
+    movements: { ...occurred, walletId: crypto.randomUUID() },
+    refunds: { ...occurred, walletId: crypto.randomUUID(), originalTransactionId: null },
+    recurring_occurrences: {
+      ruleId: crypto.randomUUID(),
+      scheduledDate: '2026-11-10',
+      status: 'pending',
+    },
+    ledger_entries: { ...occurred, walletId: crypto.randomUUID(), sourceId: crypto.randomUUID() },
+    record_revisions: { recordId: crypto.randomUUID() },
+  };
+  return { ...base, ...byTable[table], ...extra };
+}
 
-    for (const { table, row } of rows) {
-      const { error } = await userAClient.from(table).insert(row);
-      expect(error, `insert into ${table}`).toBeNull();
-    }
+/** A full row for inserting; `owner` is left out when undefined. */
+function row(table: Table, owner: string | undefined, extra: Record<string, unknown> = {}) {
+  const data = recordData(table, extra);
+  const r: Record<string, unknown> = { data };
+  if (owner !== undefined) r['owner_id'] = owner;
+  if (table === 'processed_commands') r['key'] = `key-${crypto.randomUUID()}`;
+  else r['id'] = data['id'];
+  if (VERSIONED.includes(table as never)) r['version'] = data['version'];
+  return r;
+}
 
-    for (const { table } of rows) {
-      const { data, error } = await userBClient.from(table).select('id');
-      expect(error, `select from ${table} as user B`).toBeNull();
-      expect(data, `${table} should be empty for user B`).toHaveLength(0);
-    }
-  });
+const keyOf = (table: Table) => (table === 'processed_commands' ? 'key' : 'id');
+
+async function seed(table: Table, owner: string, extra: Record<string, unknown> = {}) {
+  const { data, error } = await admin
+    .from(table)
+    .insert(row(table, owner, extra))
+    .select()
+    .single<Record<string, unknown>>();
+  if (error) throw new Error(`${table}: ${error.message}`);
+  return data;
+}
+
+async function count(client: SupabaseClient, table: Table, owner: string) {
+  const { data, error } = await client.from(table).select('owner_id').eq('owner_id', owner);
+  if (error) throw new Error(`${table}: ${error.message}`);
+  return data.length;
+}
+
+let a: User;
+let b: User;
+const seeded = new Map<Table, Record<string, unknown>>();
+
+beforeAll(async () => {
+  [a, b] = await Promise.all([createUser('a'), createUser('b')]);
+  for (const table of ALL) seeded.set(table, await seed(table, a.id));
 });
 
-// ---------------------------------------------------------------------------
-// Test case 2: Tenant isolation — write (UPDATE / DELETE)
-// ---------------------------------------------------------------------------
-describe('2. Tenant isolation — write', () => {
-  it('User B UPDATE and DELETE on User A rows affects 0 rows', async () => {
-    // Insert a fresh wallet as User A.
-    const data = minimalData(userAId);
-    const walletId = data['id'] as string;
-    await userAClient.from('wallets').insert({ ...data, owner_id: userAId, data });
-
-    // User B tries UPDATE — RLS USING blocks it; count stays 0.
-    const { count: updateCount } = await userBClient
-      .from('wallets')
-      .update({ data: { ...data, version: 99 } }, { count: 'exact' })
-      .eq('id', walletId);
-    expect(updateCount ?? 0).toBe(0);
-
-    // User B tries DELETE — also blocked.
-    const { count: deleteCount } = await userBClient
-      .from('wallets')
-      .delete({ count: 'exact' })
-      .eq('id', walletId);
-    expect(deleteCount ?? 0).toBe(0);
-
-    // Confirm User A's row is untouched.
-    const { data: rows } = await userAClient.from('wallets').select('id').eq('id', walletId);
-    expect(rows).toHaveLength(1);
-  });
+afterAll(async () => {
+  for (const user of [a, b]) if (user) await admin.rpc('purge_owner', { target: user.id });
 });
 
-// ---------------------------------------------------------------------------
-// Test case 3: Spoofing prevention
-// ---------------------------------------------------------------------------
-describe('3. Spoofing prevention', () => {
-  it('User B cannot INSERT a row carrying User A owner_id', async () => {
-    const data = minimalData(userAId);
-    const { error } = await userBClient
-      .from('wallets')
-      .insert({ ...data, owner_id: userAId, data });
-    // RLS WITH CHECK must reject this.
-    expect(error).not.toBeNull();
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Test case 4: Unauthenticated denial
-// ---------------------------------------------------------------------------
-describe('4. Unauthenticated denial', () => {
-  it('Anon client selects 0 rows from every table', async () => {
-    for (const table of [
-      ...MUTABLE_TABLES,
-      'transactions',
-      'ledger_entries',
-      'record_revisions',
-      'processed_commands',
-    ] as const) {
-      const { data, error } = await anon.from(table).select('*');
-      expect(error, `anon select ${table}`).toBeNull();
-      expect(data, `anon should see 0 rows in ${table}`).toHaveLength(0);
+describe('EP-019 cloud schema', () => {
+  it('1. a user reads only their own rows', async () => {
+    for (const table of ALL) {
+      const { data, error } = await b.client.from(table).select('*');
+      expect(error, table).toBeNull();
+      expect(data, table).toEqual([]);
+      expect(await count(a.client, table, a.id), table).toBe(1);
     }
   });
 
-  it('Anon client cannot INSERT a wallet', async () => {
-    const data = minimalData('00000000-0000-0000-0000-000000000000');
-    const { error } = await anon
-      .from('wallets')
-      .insert({ ...data, owner_id: data['ownerId'], data });
-    expect(error).not.toBeNull();
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Test case 5: Ledger and revision immutability
-// ---------------------------------------------------------------------------
-describe('5. Ledger and revision immutability', () => {
-  it('User A cannot UPDATE their own ledger_entries row — trigger blocks it', async () => {
-    const now = new Date().toISOString();
-    const walletId = crypto.randomUUID();
-    const entryId = crypto.randomUUID();
-
-    // Insert via service-role (bypasses RLS so we can seed directly).
-    const { error: insertErr } = await admin.from('ledger_entries').insert({
-      id: entryId,
-      owner_id: userAId,
-      wallet_id: walletId,
-      source_id: crypto.randomUUID(),
-      occurred_at: now,
-      data: {
-        type: 'POSTING',
-        deltaMinor: -500,
-        affectsBalance: true,
-        inReports: true,
-        schemaVersion: 1,
-      },
-    });
-    expect(insertErr, 'admin insert ledger_entry').toBeNull();
-
-    // User A tries UPDATE — trigger must throw.
-    const { error: updateErr } = await userAClient
-      .from('ledger_entries')
-      .update({ data: { patched: true } })
-      .eq('id', entryId);
-    expect(updateErr).not.toBeNull();
-
-    // User A tries DELETE — trigger must throw.
-    const { error: deleteErr } = await userAClient
-      .from('ledger_entries')
-      .delete()
-      .eq('id', entryId);
-    expect(deleteErr).not.toBeNull();
-  });
-
-  it('Service-role UPDATE on ledger_entries is also blocked by trigger', async () => {
-    // Pick any existing ledger_entry (the one seeded above).
-    const { data: rows } = await admin.from('ledger_entries').select('id').limit(1);
-    if (!rows || rows.length === 0) return; // No row to test.
-    const { error } = await admin
-      .from('ledger_entries')
-      .update({ data: { tampered: true } })
-      .eq('id', rows[0].id);
-    expect(error).not.toBeNull();
-    expect(error!.message).toMatch(/immutable/i);
-  });
-
-  it('User A cannot UPDATE their own record_revisions row — trigger blocks it', async () => {
-    const now = new Date().toISOString();
-    const revId = crypto.randomUUID();
-
-    const { error: insertErr } = await admin.from('record_revisions').insert({
-      id: revId,
-      owner_id: userAId,
-      record_id: crypto.randomUUID(),
-      data: { field: 'categoryId', before: 'a', after: 'b', changedAt: now },
-    });
-    expect(insertErr, 'admin insert record_revision').toBeNull();
-
-    const { error: updateErr } = await userAClient
-      .from('record_revisions')
-      .update({ data: { patched: true } })
-      .eq('id', revId);
-    expect(updateErr).not.toBeNull();
-
-    const { error: deleteErr } = await userAClient
-      .from('record_revisions')
-      .delete()
-      .eq('id', revId);
-    expect(deleteErr).not.toBeNull();
-  });
-
-  it('Service-role UPDATE on record_revisions is also blocked by trigger', async () => {
-    const { data: rows } = await admin.from('record_revisions').select('id').limit(1);
-    if (!rows || rows.length === 0) return;
-    const { error } = await admin
-      .from('record_revisions')
-      .update({ data: { tampered: true } })
-      .eq('id', rows[0].id);
-    expect(error).not.toBeNull();
-    expect(error!.message).toMatch(/immutable/i);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Test case 6: Command key isolation (processed_commands composite PK)
-// ---------------------------------------------------------------------------
-describe('6. Command key isolation', () => {
-  it("User A and User B can hold the same key string; neither sees the other's row", async () => {
-    const sharedKey = `idem-key-${Date.now()}`;
-    const dataA = { outcome: 'ok', fingerprint: 'fp-a' };
-    const dataB = { outcome: 'ok', fingerprint: 'fp-b' };
-
-    const { error: errA } = await userAClient
-      .from('processed_commands')
-      .insert({ owner_id: userAId, key: sharedKey, data: dataA });
-    expect(errA, 'user A insert processed_command').toBeNull();
-
-    const { error: errB } = await userBClient
-      .from('processed_commands')
-      .insert({ owner_id: userBId, key: sharedKey, data: dataB });
-    expect(errB, 'user B insert processed_command').toBeNull();
-
-    // User A sees only their row.
-    const { data: rowsA } = await userAClient
-      .from('processed_commands')
-      .select('key')
-      .eq('key', sharedKey);
-    expect(rowsA).toHaveLength(1);
-
-    // User B sees only their row.
-    const { data: rowsB } = await userBClient
-      .from('processed_commands')
-      .select('key')
-      .eq('key', sharedKey);
-    expect(rowsB).toHaveLength(1);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Test case 7: JSONB round-trip
-// ---------------------------------------------------------------------------
-describe('7. JSONB round-trip', () => {
-  it('data column is returned byte-for-byte identical for each record type', async () => {
-    const now = new Date().toISOString();
-    const walletId = crypto.randomUUID();
-    const ruleId = crypto.randomUUID();
-
-    const cases: Array<{
-      table: string;
-      row: Record<string, unknown>;
-      dataPayload: Record<string, unknown>;
-    }> = [
-      {
-        table: 'wallets',
-        dataPayload: minimalData(userAId, {
-          name: 'Cash',
-          currency: 'SAR',
-          type: 'cash',
-          icon: null,
-          sortOrder: 0,
-          includeInAvailableCash: false,
-          isRestricted: false,
-        }),
-        get row() {
-          return { owner_id: userAId, data: this.dataPayload };
-        },
-      },
-      {
-        table: 'exchange_rates',
-        dataPayload: minimalData(userAId, {
-          currency: 'USD',
-          quoteCurrency: 'SAR',
-          rate: '3.750000',
-          setOn: now.slice(0, 10),
-          source: 'manual',
-        }),
-        get row() {
-          return { owner_id: userAId, data: this.dataPayload };
-        },
-      },
-      {
-        table: 'recurring_rules',
-        dataPayload: minimalData(userAId, {
-          title: 'Rent',
-          postingMode: 'confirm',
-          status: 'active',
-          timeZone: 'Asia/Riyadh',
-          pausedAt: null,
-          resumedAt: null,
-          sourceTemplateId: null,
-          autoSwitchedAt: null,
-        }),
-        get row() {
-          return { owner_id: userAId, data: this.dataPayload };
-        },
-      },
-      {
-        table: 'movements',
-        dataPayload: minimalData(userAId, {
-          walletId,
-          amountMinor: 10000,
-          currency: 'SAR',
-          purpose: 'ASSET_BUY',
-          subject: null,
-          note: 'Car down payment',
-          status: 'posted',
-        }),
-        get row() {
-          return {
-            owner_id: userAId,
-            wallet_id: walletId,
-            occurred_at: now,
-            data: this.dataPayload,
-          };
-        },
-      },
-      {
-        table: 'refunds',
-        dataPayload: minimalData(userAId, {
-          walletId,
-          walletAmountMinor: 500,
-          walletCurrency: 'SAR',
-          appliedAmountMinor: 500,
-          appliedCurrency: 'SAR',
-          rate: null,
-          rateDate: null,
-          originalTransactionId: null,
-          categoryId: crypto.randomUUID(),
-          note: null,
-          status: 'posted',
-        }),
-        get row() {
-          return {
-            owner_id: userAId,
-            wallet_id: walletId,
-            occurred_at: now,
-            original_transaction_id: null,
-            data: this.dataPayload,
-          };
-        },
-      },
-    ];
-
-    for (const { table, row, dataPayload } of cases) {
-      const id = dataPayload['id'] as string;
-      const { error: insertErr } = await userAClient
+  it("2. a user cannot update another user's settings rows", async () => {
+    for (const table of SETTINGS) {
+      const target = seeded.get(table)!;
+      const { data, error } = await b.client
         .from(table)
-        .insert({ ...row, data: dataPayload });
-      expect(insertErr, `insert into ${table}`).toBeNull();
+        .update({ version: 1, data: { ...(target['data'] as object), version: 1 } })
+        .eq('id', target['id'])
+        .select();
+      expect(error, table).toBeNull();
+      expect(data, table).toEqual([]);
+    }
+    const { data } = await admin
+      .from('wallets')
+      .select('version')
+      .eq('id', seeded.get('wallets')!['id'])
+      .single();
+    expect(data?.version).toBe(0);
+  });
 
-      const { data: fetched, error: fetchErr } = await userAClient
+  it('3. owner_id cannot be spoofed and defaults to the signed-in user', async () => {
+    for (const table of SETTINGS) {
+      const spoofed = await b.client.from(table).insert(row(table, a.id));
+      expect(spoofed.error, table).not.toBeNull();
+      const own = await b.client
         .from(table)
-        .select('data')
-        .eq('id', id)
+        .insert(row(table, undefined))
+        .select('owner_id')
         .single();
-      expect(fetchErr, `fetch from ${table}`).toBeNull();
-      // JSON round-trip: deep equality, key order not guaranteed by Postgres JSONB.
-      expect(fetched!.data, `${table} data round-trip`).toEqual(dataPayload);
+      expect(own.error, table).toBeNull();
+      expect(own.data?.owner_id, table).toBe(b.id);
+    }
+  });
+
+  it('4. financial tables are read-only for clients', async () => {
+    for (const table of [...FINANCIAL, ...APPEND_ONLY]) {
+      const inserted = await a.client.from(table).insert(row(table, a.id));
+      expect(inserted.error, table).not.toBeNull();
+      const target = seeded.get(table)!;
+      const updated = await a.client
+        .from(table)
+        .update({ data: target['data'] })
+        .eq(keyOf(table), target[keyOf(table)])
+        .select();
+      expect(
+        updated.error ?? (updated.data?.length === 0 ? null : 'changed'),
+        table,
+      ).not.toBeNull();
+    }
+  });
+
+  it('5. append-only tables reject update and delete for every role', async () => {
+    for (const table of APPEND_ONLY) {
+      const target = seeded.get(table)!;
+      const key = keyOf(table);
+      const updated = await admin.from(table).update({ data: target['data'] }).eq(key, target[key]);
+      expect(updated.error?.message, table).toMatch(/immutable/);
+      const deleted = await admin.from(table).delete().eq(key, target[key]);
+      expect(deleted.error?.message, table).toMatch(/tombstoned, not deleted/);
+      const own = await a.client.from(table).delete().eq(key, target[key]);
+      expect(own.error, table).not.toBeNull();
+    }
+  });
+
+  it('6. no row is physically deleted; a tombstone update works', async () => {
+    for (const table of VERSIONED) {
+      const target = seeded.get(table)!;
+      const own = await a.client.from(table).delete().eq('id', target['id']);
+      expect(own.error, table).not.toBeNull();
+      const service = await admin.from(table).delete().eq('id', target['id']);
+      expect(service.error?.message, table).toMatch(/tombstoned, not deleted/);
+      expect(await count(admin, table, a.id), table).toBeGreaterThan(0);
+    }
+    const wallet = await seed('wallets', a.id);
+    const deletedAt = '2026-11-10T10:00:00.000Z';
+    const tomb = await a.client
+      .from('wallets')
+      .update({ version: 1, data: { ...(wallet['data'] as object), version: 1, deletedAt } })
+      .eq('id', wallet['id'])
+      .select('deleted_at')
+      .single();
+    expect(tomb.error).toBeNull();
+    expect(new Date(tomb.data!.deleted_at as string).toISOString()).toBe(deletedAt);
+  });
+
+  it('7. an update must raise the version by exactly one', async () => {
+    const wallet = await seed('wallets', a.id);
+    const data = wallet['data'] as Record<string, unknown>;
+    const update = (version: number) =>
+      a.client
+        .from('wallets')
+        .update({ version, data: { ...data, version } })
+        .eq('id', wallet['id']);
+    expect((await update(0)).error?.message).toMatch(/VERSION_CONFLICT/);
+    expect((await update(2)).error?.message).toMatch(/VERSION_CONFLICT/);
+    expect((await update(1)).error).toBeNull();
+    const newId = crypto.randomUUID();
+    const moved = await admin
+      .from('wallets')
+      .update({ id: newId, version: 2, data: { ...data, id: newId, version: 2 } })
+      .eq('id', wallet['id']);
+    expect(moved.error?.message).toMatch(/IMMUTABLE_KEY/);
+    const reowned = await admin
+      .from('wallets')
+      .update({ owner_id: b.id, version: 2, data: { ...data, version: 2 } })
+      .eq('id', wallet['id']);
+    expect(reowned.error?.message).toMatch(/IMMUTABLE_KEY/);
+  });
+
+  it('8. server_seq is set by the server and rises on every change', async () => {
+    const inserted = await a.client
+      .from('categories')
+      .insert({ ...row('categories', undefined), server_seq: -5 })
+      .select()
+      .single<Record<string, unknown>>();
+    expect(inserted.error).toBeNull();
+    const first = inserted.data!.server_seq as number;
+    expect(first).toBeGreaterThan(0);
+    const data = inserted.data!.data as Record<string, unknown>;
+    const updated = await a.client
+      .from('categories')
+      .update({ version: 1, data: { ...data, version: 1 }, server_seq: 0 })
+      .eq('id', inserted.data!.id)
+      .select('server_seq')
+      .single();
+    expect(updated.error).toBeNull();
+    expect(updated.data!.server_seq as number).toBeGreaterThan(first);
+  });
+
+  it('9. purge_owner removes one user and all their rows, and nothing else', async () => {
+    const c = await createUser('c');
+    for (const table of ALL) await seed(table, c.id);
+
+    const byUser = await a.client.rpc('purge_owner', { target: c.id });
+    expect(byUser.error).not.toBeNull();
+    const direct = await admin.auth.admin.deleteUser(c.id);
+    expect(direct.error).not.toBeNull();
+
+    const purged = await admin.rpc('purge_owner', { target: c.id });
+    expect(purged.error).toBeNull();
+    for (const table of ALL) {
+      expect(await count(admin, table, c.id), table).toBe(0);
+      expect(await count(admin, table, a.id), table).toBeGreaterThan(0);
+    }
+    const gone = await admin.auth.admin.getUserById(c.id);
+    expect(gone.data.user).toBeNull();
+  });
+
+  it('10. anonymous requests read nothing and write nothing', async () => {
+    for (const table of ALL) {
+      const read = await anon.from(table).select('*');
+      expect(read.data ?? [], table).toEqual([]);
+      const write = await anon.from(table).insert(row(table, a.id));
+      expect(write.error, table).not.toBeNull();
+    }
+  });
+
+  it('11. idempotency keys are per owner', async () => {
+    const key = `k1-${run}`;
+    for (const user of [a, b]) {
+      const { error } = await admin
+        .from('processed_commands')
+        .insert({ ...row('processed_commands', user.id), key });
+      expect(error).toBeNull();
+    }
+    for (const user of [a, b]) {
+      const { data } = await user.client
+        .from('processed_commands')
+        .select('owner_id')
+        .eq('key', key);
+      expect(data).toEqual([{ owner_id: user.id }]);
+    }
+  });
+
+  it('12. records round-trip as JSONB, unknown fields included', async () => {
+    const tables: Table[] = [
+      'transactions',
+      'transfers',
+      'movements',
+      'refunds',
+      'recurring_rules',
+      'exchange_rates',
+    ];
+    for (const table of tables) {
+      const written = row(table, a.id, { fieldFromNewerApp: { nested: [1, 'two', null] } });
+      expect((await admin.from(table).insert(written)).error, table).toBeNull();
+      const read = await a.client.from(table).select('data').eq('id', written['id']).single();
+      expect(read.error, table).toBeNull();
+      expect(read.data!.data, table).toEqual(written['data']);
     }
   });
 });

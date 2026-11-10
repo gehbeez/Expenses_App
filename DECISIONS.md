@@ -422,6 +422,13 @@ Choices made within the Batch 5 approval; the owner reviews them with the PR.
 - S01 offers "Restore from a backup" on its first step, with no checkbox, as there is nothing to replace. S16 asks for the checkbox first (D6).
 - Android saves the file to the app's cache and opens the share sheet, as the CSV export does.
 
+## EP-019 and EP-020 plan (product owner, 2026-11-10)
+The plan in docs/architecture/ep-019-plan.md (EP-019 revision 2 and EP-020, E1 to E6) is approved: one plan, two PRs in turn, local Supabase stack only.
+- EP-019: financial tables are read-only for clients; writes come through the EP-021 push function (ADR-007). No physical deletes; a version trigger returns VERSION_CONFLICT; `server_seq` on every table; account deletion only through `purge_owner`.
+- New dev dependencies approved: `supabase` CLI 3.0.0 and `@supabase/supabase-js` 2.119.0, pinned; the first `supabase start` may pull the Supabase Docker images.
+- EP-020: email one-time code sign-in (E1); link cases A to D, with no merge of two different profiles in R1 (E2); sign-out keeps local data (E3); delete cloud data removes only the cloud rows and account (E4); session kept out of backups and exports (E5); no Supabase request before sign-in (E6). `@supabase/supabase-js` 2.119.0 approved as a runtime dependency of the apps and data-access.
+- AT-04 in full moves to EP-021's done-when; EP-020 passes AT-10 and the opt-in part of AT-04.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

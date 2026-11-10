@@ -14,5 +14,8 @@ apps/mobile/android
 apps/mobile/ios
 next-env.d.ts
 
+# Supabase config and migrations are not TypeScript/JSON — no parser available.
+supabase/
+
 # Generated from the catalog Markdown.
 docs/product/*.html

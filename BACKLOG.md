@@ -59,12 +59,12 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Cloud
 
-- [ ] **EP-019** (P0, R1) Supabase schema, migrations and RLS policies, including movements and record links; includes refunds, recurring rules, rule versions and occurrences (ADR-025, ADR-027). Dependencies: EP-007,EP-003,EP-003a,EP-034,EP-035,EP-036,EP-037,EP-018,EP-063. **Done when:** Tenant isolation and migration tests pass.
-- [ ] **EP-020** (P0, R1) S17 opt-in authentication and local-to-cloud linking. Dependencies: EP-019,EP-005. **Done when:** AT-04 and AT-10 pass without forced sign-in.
+- [x] **EP-019** (P0, R1) Supabase schema, migrations and RLS policies, including movements and record links; includes refunds, recurring rules, rule versions and occurrences (ADR-025, ADR-027). Dependencies: EP-007,EP-003,EP-003a,EP-034,EP-035,EP-036,EP-037,EP-018,EP-063. **Done when:** Tenant isolation and migration tests pass. **Status:** Done (PR #47 merged 2026-11-10; local Supabase stack only, no cloud project).
+- [ ] **EP-020** (P0, R1) S17 opt-in authentication and local-to-cloud linking. Dependencies: EP-019,EP-005. **Done when:** AT-10 and the opt-in part of AT-04 pass without forced sign-in (AT-04 in full moved to EP-021, DECISIONS.md 2026-11-10).
 
 ## Sync
 
-- [ ] **EP-021** (P0, R1) Build durable sync queue, cursors and idempotent push/pull, including the ADR-018 holding table and minimum-format check, and sync classes for financial, category, metadata and link records (ADR-020); includes refunds, recurring rules and occurrences (ADR-025, ADR-027). Dependencies: EP-019,EP-020,EP-049. **Done when:** Offline retries converge with no duplicate ledger postings; an older client keeps correct balances and loses nothing when it receives newer data, and its reports say when they are incomplete.
+- [ ] **EP-021** (P0, R1) Build durable sync queue, cursors and idempotent push/pull, including the ADR-018 holding table and minimum-format check, and sync classes for financial, category, metadata and link records (ADR-020); includes refunds, recurring rules and occurrences (ADR-025, ADR-027). Dependencies: EP-019,EP-020,EP-049. **Done when:** AT-04 passes; offline retries converge with no duplicate ledger postings; an older client keeps correct balances and loses nothing when it receives newer data, and its reports say when they are incomplete.
 - [ ] **EP-022** (P0, R1) Implement financial and category conflict review and resolution (ADR-007, ADR-020). Dependencies: EP-021,EP-003. **Done when:** AT-03 detects conflicts without silent financial overwrite; a conflicting category change asks the user and leaves balances unchanged; dashboards treat conflicted records as those rules say.
 
 ## Admin

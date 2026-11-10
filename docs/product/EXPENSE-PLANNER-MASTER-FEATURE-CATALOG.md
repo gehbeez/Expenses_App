@@ -34,7 +34,7 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Total features documented | 184 |
 | Implemented, merged into `main` | 66 |
 | Partially implemented | 26 |
-| of which built only on a local branch | 1 |
+| of which built only on a local branch | 0 |
 | Approved but not implemented | 65 |
 | Proposed (rules await ADR acceptance) | 21 |
 | Pending decision, not implemented | 7 |
@@ -322,7 +322,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-16.05 | 16 | Forward compatibility | Implemented | Accepted | P0 | R1 | ADR-018 | EP-034 | F-01.20 |
 | F-16.06 | 16 | Indexed lookups and performance baseline | Implemented | Accepted | P0 | R1 | ADR-024 | EP-037 | F-01.15, F-01.14, F-01.16 |
 | F-16.07 | 16 | Web PWA | Implemented | Accepted | P0 | R1 | ADR-010 | EP-031 | None |
-| F-16.08 | 16 | Supabase schema, data ownership and access controls | Partial (local branch) | Accepted | P0 | R1 | ADR-007, ADR-008, ADR-018, ADR-027 | EP-019 | F-01.15, F-01.14, F-16.06, F-04.10, F-01.16 |
+| F-16.08 | 16 | Supabase schema, data ownership and access controls | Partial (open PR #47) | Accepted | P0 | R1 | ADR-007, ADR-008, ADR-018, ADR-027 | EP-019 | F-01.15, F-01.14, F-16.06, F-04.10, F-01.16 |
 | F-16.09 | 16 | Opt-in sign-in and local-to-cloud linking | Planned | Accepted | P0 | R1 | ADR-007, ADR-008 | EP-020 | F-16.08 |
 | F-16.10 | 16 | Sync queue, cursors and idempotent push and pull | Planned | Accepted | P0 | R1 | ADR-007, ADR-018, ADR-020 | EP-021 | F-16.08, F-16.09, F-15.19 |
 | F-16.11 | 16 | Device conflict resolution | Planned | Accepted | P0 | R1 | ADR-007, ADR-020, ADR-025 | EP-022 | F-16.10 |
@@ -3510,7 +3510,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** RLS on all user tables and storage. No service-role keys in clients. Cloud region and retention need legal review first.
 - **Financial Impact:** The server re-runs the posting function and rejects mismatches.
 - **Dependencies:** F-01.15, F-01.14, F-16.06, F-04.10, F-01.16
-- **Implementation Status:** Partial (local branch)
+- **Implementation Status:** Partial (open PR #47)
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1

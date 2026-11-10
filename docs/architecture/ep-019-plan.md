@@ -1,262 +1,256 @@
-# EP-019 Implementation Plan: Supabase Schema, Migrations, and RLS Policies
+# EP-019 plan: Supabase schema, migrations and RLS
 
-**Backlog ID:** `EP-019` (P0, R1)
-**Catalog ID:** `F-16.08` — *Supabase schema, data ownership and access controls*
-**Status:** Plan corrected and resubmitted for Product Owner approval (2026-11-08).
+**Backlog ID:** EP-019 (P0, R1)
+**Catalog ID:** F-16.08, Supabase schema, data ownership and access controls
+**Status:** Revision 2, submitted for the product owner's approval (2026-11-10). Revision 1 (2026-11-08) was reviewed on 2026-11-10; the changes are listed in section 11.
 **Governing ADRs:** ADR-007, ADR-008, ADR-018, ADR-019, ADR-020, ADR-025, ADR-027, ADR-038.
 
 ---
 
-## 1. Goal and Acceptance Criteria
+## 1. Goal and done-when
 
-Initialize the `supabase/` directory and write the first PostgreSQL migration covering all cloud tables, Row-Level Security policies and financial immutability triggers.
+Create the `supabase/` directory and the first PostgreSQL migration: every cloud table, Row-Level Security, financial immutability, version checks, the sync cursor column and an account purge path. Sync logic, the push function and sign-in stay in EP-020 and EP-021.
 
 **Done when:**
 
-1. The migration applies cleanly to a fresh local PostgreSQL instance (`supabase db reset`).
-2. Tenant isolation tests pass against the local Docker Supabase stack: User B cannot read, mutate, or delete User A's data; unauthenticated requests are refused; a row `INSERT` with a spoofed `owner_id` is rejected by RLS `WITH CHECK`.
-3. Direct `UPDATE` or `DELETE` on `ledger_entries` and `record_revisions` are rejected by triggers regardless of the requesting role.
-4. `pnpm typecheck`, `pnpm lint`, `pnpm test`, `node scripts/build-catalog.mjs --check` all pass with zero regressions.
+1. The migration applies cleanly to a fresh local database (`supabase db reset`).
+2. Against the local Docker stack: user B cannot read, change or delete user A's rows; anonymous requests read nothing and write nothing; a row inserted with another user's `owner_id` is rejected.
+3. Signed-in users can read their own financial rows and cannot insert, update or delete them (writes come through the EP-021 push function).
+4. No signed-in user can physically delete any row; deletion is a tombstone (`deleted_at`).
+5. `UPDATE` and `DELETE` on `ledger_entries` and `record_revisions` fail for every role, including the service role, outside an account purge.
+6. An update that does not raise `version` by exactly one fails with `VERSION_CONFLICT` (ADR-007); `id` and `owner_id` cannot change.
+7. Every insert and update sets `server_seq` from one server sequence, and it only grows.
+8. An account purge removes all of one user's rows, including ledger rows, and leaves other users untouched.
+9. `pnpm format:check`, `pnpm typecheck`, `pnpm lint`, `pnpm test` and `node scripts/build-catalog.mjs --check` pass with no regressions.
 
-> [!IMPORTANT]
-> **No production Supabase project is created or touched in this item.** ADR-008 requires legal review of Saudi data-protection requirements, cloud region and data retention before any user data is transmitted to Supabase servers. All verification runs against the local Docker stack only.
-
----
-
-## 2. Affected Modules and Files
-
-| Module | File | Change |
-|---|---|---|
-| `supabase` | `supabase/config.toml` (new) | Local Supabase CLI configuration: local API port 54321, DB port 54322, Auth, Studio. |
-| `supabase` | `supabase/migrations/20261109000000_initial_schema.sql` (new) | Full PostgreSQL DDL: 16 cloud tables, indexes, RLS policies and immutability triggers (see §3–4). |
-| `packages/data-access` | `test/supabase-rls.test.ts` (new) | Integration test suite: tenant isolation, `WITH CHECK` spoofing, anon denial and ledger immutability. Runs against `http://127.0.0.1:54321`. |
-| `packages/data-access` | `package.json` | Add `test:supabase` script: `vitest run --config vitest.supabase.config.ts`. |
-| `packages/data-access` | `vitest.supabase.config.ts` (new) | Vitest config pointing at the local Supabase API (`SUPABASE_URL=http://127.0.0.1:54321`). |
-| Root | `package.json` | Add `supabase` CLI and `@supabase/supabase-js` to root `devDependencies` (see §6). |
-| Docs | `docs/architecture/ep-019-plan.md` (new) | This plan, committed to the repository. |
-| Docs | `BACKLOG.md`, `CHANGELOG.md`, catalog | Status updated to Done on merge. |
+**No cloud Supabase project is created or touched.** ADR-008 requires legal review (Saudi data protection, region, retention) before any user data reaches Supabase servers. Everything runs on the local Docker stack.
 
 ---
 
-## 3. Cloud Schema Design
+## 2. Affected files
 
-The cloud schema uses the same document-plus-indexed-columns pattern as SQLite and IndexedDB: `data JSONB NOT NULL` holds the full validated record; promoted columns support indexed queries and RLS lookups.
+| File | Change |
+|---|---|
+| `supabase/config.toml` (new) | Local CLI configuration: API port 54321, database port 54322, Auth, Studio. |
+| `supabase/migrations/20261109000000_initial_schema.sql` (new) | Tables, indexes, RLS, triggers and the purge function (sections 3 to 5). |
+| `packages/data-access/test/supabase-rls.test.ts` (new) | Integration tests against `http://127.0.0.1:54321` (section 8). |
+| `packages/data-access/vitest.supabase.config.ts` (new) | Vitest config for those tests; not part of `pnpm test`. |
+| `packages/data-access/package.json` | `test:supabase` script. |
+| `package.json`, `pnpm-lock.yaml` | Two pinned dev dependencies (section 7). |
+| `.prettierignore` | Ignore `supabase/` (SQL and TOML have no Prettier parser here). |
+| `BACKLOG.md`, `CHANGELOG.md`, catalog | Status at merge. |
 
-### 3a. Standard table base
+---
 
-All tables unless noted share:
+## 3. Schema
+
+Records are stored as on the devices: the full validated record in `data JSONB NOT NULL`, plus promoted columns for indexes and RLS. JSONB keeps unknown fields (ADR-018).
+
+### 3a. Columns on every table
 
 ```sql
-id          UUID PRIMARY KEY NOT NULL,
-owner_id    UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-version     INTEGER NOT NULL CHECK (version >= 0),
-deleted_at  TIMESTAMPTZ,
+id          UUID PRIMARY KEY,
+owner_id    UUID NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,
+version     INTEGER NOT NULL CHECK (version >= 0),   -- not on ledger_entries, record_revisions
+deleted_at  TIMESTAMPTZ,                             -- not on ledger_entries, record_revisions
+server_seq  BIGINT NOT NULL,                         -- set by trigger, section 4d
 data        JSONB NOT NULL
 ```
 
-### 3b. All 16 tables included in this migration
+- Local records carry no owner field (one database per profile), so the server sets `owner_id` from `auth.uid()`. The insert check still rejects any other value.
+- Every table gets an index on `(owner_id, server_seq)` for pulls.
+- `ON DELETE CASCADE` stays, so deleting the user removes their rows, but only through the purge path (section 5).
 
-| Table | Extra promoted columns | ADR / EP |
-|---|---|---|
-| `profiles` | — | EP-008 |
-| `wallets` | — | EP-007, EP-009 |
-| `categories` | — | EP-007, EP-015, ADR-017 |
-| `transactions` | `wallet_id UUID NOT NULL`, `occurred_at TIMESTAMPTZ NOT NULL`, `occurred_local_date TEXT NOT NULL` | EP-010, ADR-002 |
-| `transfers` | `occurred_at TIMESTAMPTZ NOT NULL` | EP-010, ADR-003 |
-| `movements` | `wallet_id UUID NOT NULL`, `occurred_at TIMESTAMPTZ NOT NULL` | EP-035, ADR-019 |
-| `refunds` | `wallet_id UUID NOT NULL`, `occurred_at TIMESTAMPTZ NOT NULL`, `original_transaction_id UUID` | EP-063, ADR-025 |
-| `record_links` | `source_id UUID NOT NULL`, `target_id UUID NOT NULL` | EP-036, ADR-020 |
-| `budgets` | — | EP-013, ADR-006 |
-| `templates` | — | EP-015 |
-| `recurring_rules` | — | EP-018, ADR-016, ADR-027 |
-| `recurring_rule_versions` | `rule_id UUID NOT NULL` | EP-018, ADR-027 |
-| `recurring_occurrences` | `rule_id UUID NOT NULL`, `scheduled_date TEXT NOT NULL`, `status TEXT NOT NULL` | EP-018, ADR-027 |
-| `exchange_rates` | — | EP-030, ADR-038 |
-| `ledger_entries` | `seq BIGSERIAL` (append-order sort), `source_id UUID NOT NULL`, `occurred_at TIMESTAMPTZ NOT NULL` — **no** `version` or `deleted_at` | EP-006, ADR-002 |
-| `record_revisions` | `record_id UUID NOT NULL` — **no** `version` or `deleted_at` | EP-036, ADR-020 |
+### 3b. Tables
 
-### 3c. `processed_commands` — composite primary key
+| Table | Extra promoted columns | Class | Source |
+|---|---|---|---|
+| `profiles` | none | settings | EP-008 |
+| `wallets` | none | settings | EP-007, EP-009 |
+| `categories` | none | settings | EP-007, EP-015, ADR-017 |
+| `budgets` | none | settings | EP-013, ADR-006 |
+| `templates` | none | settings | EP-015 |
+| `exchange_rates` | none | settings | EP-030, ADR-038 |
+| `recurring_rules` | none | settings | EP-018, ADR-016, ADR-027 |
+| `recurring_rule_versions` | `rule_id` | settings | EP-018, ADR-027 |
+| `record_links` | `source_id`, `target_id` | settings | EP-036, ADR-020 |
+| `transactions` | `wallet_id`, `occurred_at`, `occurred_local_date` | financial | EP-010, ADR-002 |
+| `transfers` | `occurred_at` | financial | EP-010, ADR-003 |
+| `movements` | `wallet_id`, `occurred_at` | financial | EP-035, ADR-019 |
+| `refunds` | `wallet_id`, `occurred_at`, `original_transaction_id` | financial | EP-063, ADR-025 |
+| `recurring_occurrences` | `rule_id`, `scheduled_date`, `status` | financial | EP-018, ADR-027 |
+| `ledger_entries` | `wallet_id`, `source_id`, `occurred_at` | financial, append-only | EP-006, ADR-002 |
+| `record_revisions` | `record_id` | financial, append-only | EP-036, ADR-020 |
+| `processed_commands` | key `(owner_id, key)` | financial, append-only | EP-006 |
 
-The local SQLite schema uses `key TEXT PRIMARY KEY` because one database = one owner. In the cloud a plain string key across all users would cause cross-user collision. The cloud table uses a **composite primary key**:
+"Settings" here means records that are not ledger postings; "financial" means records that post or decide postings. Occurrences are financial because they record what was posted (ADR-027).
 
-```sql
-CREATE TABLE processed_commands (
-  owner_id  UUID    NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  key       TEXT    NOT NULL,
-  data      JSONB   NOT NULL,
-  PRIMARY KEY (owner_id, key)
-);
-```
+`processed_commands` has the composite primary key `(owner_id, key)`, so two users can hold the same key string. It has no `id`, `version` or `deleted_at`.
 
-RLS ensures a user can only insert or read their own command records. No UPDATE or DELETE policy (idempotency store is append-only from the client's perspective).
-
-### 3d. `ledger_entries` schema
-
-```sql
-CREATE TABLE ledger_entries (
-  seq         BIGSERIAL PRIMARY KEY,
-  id          UUID NOT NULL UNIQUE,
-  owner_id    UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  wallet_id   UUID NOT NULL,
-  source_id   UUID NOT NULL,
-  occurred_at TIMESTAMPTZ NOT NULL,
-  data        JSONB NOT NULL
-);
-CREATE INDEX ledger_entries_owner  ON ledger_entries (owner_id, seq);
-CREATE INDEX ledger_entries_wallet ON ledger_entries (wallet_id, occurred_at);
-CREATE INDEX ledger_entries_source ON ledger_entries (source_id);
-```
-
-### 3e. `record_revisions` schema
-
-```sql
-CREATE TABLE record_revisions (
-  seq       BIGSERIAL PRIMARY KEY,
-  id        UUID NOT NULL UNIQUE,
-  owner_id  UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  record_id UUID NOT NULL,
-  data      JSONB NOT NULL
-);
-CREATE INDEX record_revisions_record ON record_revisions (record_id, seq);
-```
-
-### 3f. Tables deliberately excluded from this migration
+### 3c. Left out
 
 | Table | Reason |
 |---|---|
-| `meta` | Holds device-local settings (export reminder count, checklist-dismissed flag, last export date). `SettingsRepository` explicitly notes *"Not synced yet — EP-021 decides."* EP-021 will determine which settings keys sync and in what form. No cloud `meta` table in EP-019. |
-| `wallet_day_totals` | A derived performance-cache table (ADR-037). Rebuilt from the ledger on first read. Excluded from encrypted backup (EP-028) for the same reason. Each client maintains its own and it is never synced. |
+| `meta` | Device-local settings (export reminder count, checklist dismissed, last export). EP-021 decides which settings sync. |
+| `wallet_day_totals` | Derived cache (ADR-037), rebuilt from the ledger on each device; never synced. |
+
+### 3d. IDs
+
+Record IDs are UUIDs (v7, or derived from an occurrence id per ADR-027) and are primary keys across all users. One case can collide: the same backup restored under two accounts. The second account's insert would fail on the primary key. This is rare and not a leak, since RLS hides the other row. EP-020 (local-to-cloud linking) decides how to handle it; no composite key is added now.
 
 ---
 
-## 4. Row-Level Security and Immutability
+## 4. Access rules
 
-### 4a. RLS policy pattern for standard mutable tables
-
-Applied to all tables except `ledger_entries`, `record_revisions` and `processed_commands`:
+### 4a. RLS on every table
 
 ```sql
-ALTER TABLE <table> ENABLE ROW LEVEL SECURITY;
-ALTER TABLE <table> FORCE ROW LEVEL SECURITY;
-
-CREATE POLICY "owner select" ON <table> FOR SELECT
-  USING (owner_id = (SELECT auth.uid()));
-CREATE POLICY "owner insert" ON <table> FOR INSERT
-  WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "owner update" ON <table> FOR UPDATE
-  USING  (owner_id = (SELECT auth.uid()))
-  WITH CHECK (owner_id = (SELECT auth.uid()));
-CREATE POLICY "owner delete" ON <table> FOR DELETE
+ALTER TABLE <t> ENABLE ROW LEVEL SECURITY;
+ALTER TABLE <t> FORCE ROW LEVEL SECURITY;
+CREATE POLICY owner_select ON <t> FOR SELECT TO authenticated
   USING (owner_id = (SELECT auth.uid()));
 ```
 
-### 4b. `ledger_entries` and `record_revisions` — SELECT and INSERT only
+Anonymous users get no policy and read nothing.
 
-No UPDATE or DELETE RLS policy is created. The absence of a permissive policy means those operations return 0 rows or are rejected.
-
-### 4c. `processed_commands` — SELECT and INSERT only
-
-No UPDATE or DELETE policy. The idempotency store is written once per key per owner.
-
-### 4d. Immutability triggers — defense-in-depth (apply even to service-role)
+### 4b. Settings tables: insert and update, no delete
 
 ```sql
-CREATE OR REPLACE FUNCTION raise_immutable()
-RETURNS TRIGGER LANGUAGE plpgsql AS $$
+CREATE POLICY owner_insert ON <t> FOR INSERT TO authenticated
+  WITH CHECK (owner_id = (SELECT auth.uid()));
+CREATE POLICY owner_update ON <t> FOR UPDATE TO authenticated
+  USING (owner_id = (SELECT auth.uid()))
+  WITH CHECK (owner_id = (SELECT auth.uid()));
+```
+
+There is no delete policy on any table. A deletion is an update that sets `deleted_at` (tombstones, ADR-007).
+
+### 4c. Financial tables: read only for clients
+
+Financial tables get only `owner_select`. Clients cannot insert, update or delete them. ADR-007 says the server re-runs the posting function and rejects mismatches, so writes must come through the EP-021 push function, which runs as a privileged role, validates the aggregate and serializes pushes per owner. Direct table writes would bypass that check.
+
+EP-021 may later decide that some settings tables also go only through the push function; that would be a later migration removing policies, never adding.
+
+### 4d. Triggers
+
+All functions are `SECURITY INVOKER` unless noted, with `search_path` fixed.
+
+1. **Append-only** (`ledger_entries`, `record_revisions`, `processed_commands`): `BEFORE UPDATE OR DELETE` raises `rows in <table> are immutable`, for every role, unless the purge marker for that row's owner is set (section 5).
+2. **No physical delete** (all other tables): `BEFORE DELETE` raises `rows in <table> are tombstoned, not deleted`, with the same purge exception. This also covers the service role.
+3. **Version check** (tables with `version`): `BEFORE UPDATE` raises `VERSION_CONFLICT` (SQLSTATE `P0409`) unless `NEW.version = OLD.version + 1`, and raises `IMMUTABLE_KEY` if `id` or `owner_id` changes.
+4. **Server sequence** (all tables): `BEFORE INSERT OR UPDATE` sets `NEW.server_seq = nextval('sync_seq')`, ignoring any client value. One sequence serves all tables, so a pull is `server_seq > cursor` per owner across tables.
+
+A sequence value can commit out of order when two transactions for one owner overlap, and a pull could then skip a row. ADR-007 serializes pushes per owner; the EP-021 push function takes a per-owner advisory lock so this cannot happen. EP-019 records this as an EP-021 obligation.
+
+---
+
+## 5. Account purge
+
+Deleting a user cascades to every table, and the triggers above would stop it. So deletion goes through one function:
+
+```sql
+CREATE FUNCTION purge_owner(target UUID) RETURNS void
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
-  RAISE EXCEPTION 'rows in % are immutable', TG_TABLE_NAME;
-END;
-$$;
-
-CREATE TRIGGER ledger_entries_no_update
-  BEFORE UPDATE ON ledger_entries FOR EACH ROW EXECUTE FUNCTION raise_immutable();
-CREATE TRIGGER ledger_entries_no_delete
-  BEFORE DELETE ON ledger_entries FOR EACH ROW EXECUTE FUNCTION raise_immutable();
-
-CREATE TRIGGER record_revisions_no_update
-  BEFORE UPDATE ON record_revisions FOR EACH ROW EXECUTE FUNCTION raise_immutable();
-CREATE TRIGGER record_revisions_no_delete
-  BEFORE DELETE ON record_revisions FOR EACH ROW EXECUTE FUNCTION raise_immutable();
+  PERFORM set_config('app.purge_owner', target::text, true);  -- this transaction only
+  DELETE FROM auth.users WHERE id = target;                     -- cascades
+END $$;
+REVOKE ALL ON FUNCTION purge_owner(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION purge_owner(UUID) TO service_role;
 ```
+
+The triggers allow a delete only when `current_setting('app.purge_owner', true) = OLD.owner_id::text`. Deleting a user any other way (for example from Studio) fails while they still have rows. Who may purge, when, and how retention applies is ADR-008's legal review; EP-019 only makes it possible and tested.
 
 ---
 
-## 5. Risks and Controls
+## 6. Risks and controls
 
 | Risk | Control |
 |---|---|
-| Data leakage between users | RLS `USING` clause on every table; test cases 1 and 2 verify read and write isolation. |
-| `owner_id` spoofing on INSERT | `WITH CHECK (owner_id = (SELECT auth.uid()))` on every insert policy; test case 3 verifies rejection. |
-| Financial ledger tampering | No UPDATE/DELETE RLS policy on `ledger_entries` and `record_revisions` **plus** PostgreSQL immutability triggers on both; test case 5 covers both tables and also exercises the trigger via service-role. |
-| Cross-user idempotency key collision | `processed_commands` uses `(owner_id, key)` composite PK; test case 6 verifies two users may hold the same key string without collision or cross-visibility. |
-| Accidental cloud access | All tests point exclusively to `http://127.0.0.1:54321`. No remote Supabase URL appears anywhere in this PR. |
-| **Production deployment** | **BLOCKED — ADR-008.** Legal review of Saudi data-protection requirements, cloud region and retention timelines is required before any production Supabase project is created or any user data is transmitted to Supabase servers. This PR creates the schema and verifies it locally only. Deploying to production requires explicit product-owner approval after legal review is complete. |
-| Drift from client data contracts | Test case 7 inserts a serialized sample record for each table type and reads it back; the JSONB must be byte-for-byte identical. |
-| `meta` or `wallet_day_totals` added by mistake | Explicitly not in the migration (§3f); code review confirms their absence. |
+| One user reads or writes another's rows | RLS on every table; tests 1 to 3. |
+| Spoofed `owner_id` | Insert check plus `DEFAULT auth.uid()`; test 3. |
+| Ledger or revision tampering | No client write on financial tables, plus append-only triggers for every role; tests 4 and 5. |
+| Hard delete of a record | No delete policy, plus a trigger for every role; test 6. |
+| Silent overwrite after a concurrent edit | Version trigger; test 7. |
+| Pull misses a change | Trigger-set `server_seq`; test 8; per-owner serialization is an EP-021 obligation (section 4d). |
+| Account deletion impossible or partial | `purge_owner`; test 9. |
+| Accidental cloud access | Tests use `http://127.0.0.1:54321` only; no remote URL in the PR. |
+| Drift from client contracts | JSONB round trip; test 10. |
+| Production deployment | Blocked by ADR-008 until legal review and the owner's approval. |
 
 ---
 
-## 6. Dependencies Requiring Approval
+## 7. Dependencies and network use needing approval
 
-Per `AGENTS.md` ("Ask before: installing a new dependency not in the stack above"):
+| Package | Version (pinned) | Where | Purpose |
+|---|---|---|---|
+| `supabase` (CLI) | `3.0.0` | root `devDependencies` | `supabase start`, `db reset`, `status`. Its install downloads the CLI binary from GitHub. |
+| `@supabase/supabase-js` | `2.119.0` | root `devDependencies` | Test-only client in `supabase-rls.test.ts`. Not imported by any app or package source; the boundary lint rules stay as they are. |
 
-| Package | Location | Purpose |
+Both are dev-only and in no client bundle. The draft used `^` ranges; this plan pins them.
+
+**Network use:** the first `supabase start` pulls the Supabase Docker images (Postgres, GoTrue, PostgREST and others) from their public registry. Nothing else leaves the machine. Docker is installed here.
+
+---
+
+## 8. Tests
+
+`pnpm --filter @expense-planner/data-access test:supabase`, against the local stack. Keys come from `supabase status`. Rows for financial tables are seeded with the service-role client, standing in for the EP-021 push function.
+
+| # | Case | Checks |
 |---|---|---|
-| `supabase` CLI | Root `devDependencies` | Runs `supabase start` and `supabase db reset` to manage the local Docker stack and apply migrations. |
-| `@supabase/supabase-js` | Root `devDependencies` | Test-only client used in `supabase-rls.test.ts` to connect to the local instance as different users. Never imported in `domain`, `contracts`, `application` or `ui` packages — the existing boundary lint rules enforce this. |
-
-Both packages are dev-only and enter no client bundle.
-
----
-
-## 7. Test Plan
-
-**File:** `packages/data-access/test/supabase-rls.test.ts`
-**Script:** `pnpm --filter @expense-planner/data-access test:supabase`
-**Config:** `vitest.supabase.config.ts` — `SUPABASE_URL=http://127.0.0.1:54321`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` from `supabase status`.
-
-| # | Test case | What is verified |
-|---|---|---|
-| 1 | **Tenant isolation — read** | User A creates one record in every table. User B queries every table: 0 rows returned. |
-| 2 | **Tenant isolation — write** | User B attempts `UPDATE` and `DELETE` on User A's rows in all mutable tables: 0 rows affected / rejected. |
-| 3 | **Spoofing prevention** | User B `INSERT`s a row with User A's `owner_id` explicitly. RLS `WITH CHECK` rejects it. |
-| 4 | **Unauthenticated denial** | Anon client `SELECT`s all tables (0 rows) and `INSERT`s one row (rejected). |
-| 5 | **Ledger and revision immutability** | User A `UPDATE`s and `DELETE`s their own `ledger_entries` rows: trigger raises exception. Same test for `record_revisions`. Service-role client attempts the same: trigger still raises exception. |
-| 6 | **Command key isolation** | User A and B each insert a `processed_commands` row with the same `key` string: both succeed; neither can select the other's row. |
-| 7 | **JSONB round-trip** | Sample records (transaction, transfer, movement, refund, recurring rule, exchange rate) are inserted and read back: JSON is byte-for-byte identical. |
+| 1 | Read isolation | A has a row in every table; B reads every table and gets 0 rows; A gets exactly A's rows. |
+| 2 | Write isolation | B updates A's settings rows: 0 rows changed. |
+| 3 | Spoofing and default owner | B inserts a settings row with A's `owner_id`: rejected. B inserts with no `owner_id`: stored as B. |
+| 4 | Financial tables read-only | A inserts and updates its own financial rows: rejected, on every financial table. |
+| 5 | Append-only | Update and delete on `ledger_entries`, `record_revisions` and `processed_commands` fail for A and for the service role. |
+| 6 | No physical delete | A deletes its own settings row: nothing deleted. The service role deletes any row: fails. A tombstone update works. |
+| 7 | Version check | Update with the same version, or version + 2: `VERSION_CONFLICT`. Version + 1: works. Changing `id` or `owner_id`: fails. |
+| 8 | Server sequence | Insert then update a row: `server_seq` rises each time; a client-sent value is ignored. |
+| 9 | Purge | `purge_owner(A)` as service role removes every A row, including ledger rows, and the user; B's rows stay. `authenticated` cannot call it. Deleting a user with rows directly fails. |
+| 10 | Anonymous | Reads every table: 0 rows; inserts: rejected. |
+| 11 | Command keys | A and B each hold `processed_commands` key "k1"; each sees only their own. |
+| 12 | JSONB round trip | A transaction, transfer, movement, refund, recurring rule and exchange rate, each with an unknown extra field, read back deep-equal to what was written (JSONB reorders keys, so not byte for byte). |
 
 ---
 
-## 8. Exact Verification Commands
+## 9. Commands
 
 ```bash
-# 1. Install (adds supabase CLI and @supabase/supabase-js to devDependencies)
 pnpm install
-
-# 2. Start the local Supabase Docker stack and apply the migration
-pnpm supabase start
+pnpm supabase start          # pulls Docker images the first time
 pnpm supabase db reset
-
-# 3. Standard workspace checks — must remain green, no regressions
 pnpm format:check
 pnpm typecheck
 pnpm lint
 pnpm test
-
-# 4. Supabase tenant isolation and RLS integration tests
 pnpm --filter @expense-planner/data-access test:supabase
-
-# 5. Living catalog integrity check
 node scripts/build-catalog.mjs --check
+pnpm supabase stop
 ```
+
+`test:supabase` is not in CI in this item: CI has no Supabase stack. Adding it to CI is an EP-021 decision.
 
 ---
 
-## 9. What is NOT in this item
+## 10. Not in this item
 
-- No application code (`packages/application`, `packages/sync`) — sync logic is EP-021.
-- No authentication screen — EP-020 (S17).
-- No Supabase Edge Functions — none needed at this stage.
-- No Supabase Storage buckets — attachments are R2 (EP-017).
-- No production Supabase project — blocked by ADR-008.
-- `meta` and `wallet_day_totals` are intentionally absent (§3f).
+- Push and pull, the push function, the holding table and the minimum-format check: EP-021.
+- Sign-in, linking and ID collisions on linking: EP-020.
+- Conflict review: EP-022.
+- Storage buckets (attachments are R2, EP-017), Edge Functions, and any cloud project.
+
+---
+
+## 11. Changes from revision 1 (review of 2026-11-10)
+
+1. Account purge added; without it the triggers made user deletion fail.
+2. No delete policy on any table, and a trigger blocks physical deletes (ADR-007: never hard-deleted).
+3. Version trigger added (ADR-007: `VERSION_CONFLICT`, no silent overwrite).
+4. `server_seq` on every table, set by trigger, for the per-owner pull cursor (ADR-007); the separate `seq` on ledger and revision tables is dropped.
+5. Financial tables are read-only for clients; writes come through the EP-021 push function (ADR-007 server validation). Product owner's choice, 2026-11-10.
+6. `processed_commands` is append-only for every role, like the ledger.
+7. JSONB round trip compares parsed values, with an unknown field included.
+8. Dependency versions pinned; Docker image pulls listed as network use.
+9. `owner_id` defaults to `auth.uid()`.
+10. Cross-account ID collision recorded for EP-020.

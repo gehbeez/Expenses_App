@@ -17,6 +17,7 @@
     "test": "vitest run",
     "build:browser": "tsc -p tsconfig.browser.json",
     "test:browsers": "pnpm build:browser && playwright test",
+    "test:supabase": "vitest run --config vitest.supabase.config.ts",
     "bench:browsers": "pnpm build:browser && playwright test --config playwright.bench.config.ts"
   },
   "dependencies": {

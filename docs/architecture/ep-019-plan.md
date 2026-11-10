@@ -1,4 +1,4 @@
-# EP-019 plan: Supabase schema, migrations and RLS
+# EP-019 and EP-020 plan: Supabase schema, RLS, and opt-in sign-in
 
 **Backlog ID:** EP-019 (P0, R1)
 **Catalog ID:** F-16.08, Supabase schema, data ownership and access controls
@@ -254,3 +254,58 @@ pnpm supabase stop
 8. Dependency versions pinned; Docker image pulls listed as network use.
 9. `owner_id` defaults to `auth.uid()`.
 10. Cross-account ID collision recorded for EP-020.
+
+---
+
+# Part 2: EP-020, opt-in sign-in and linking (S17)
+
+**Backlog ID:** EP-020 (P0, R1). **Catalog:** F-16.09. **ADRs:** ADR-007, ADR-008.
+Planned with EP-019 at the owner's request (2026-11-10) to save one review. It ships as its own PR after EP-019 merges (one PR per sync item, 2026-11-07). Local Supabase stack only.
+
+## 12. Scope
+
+S17 (More → Settings → Cloud and sync) on web and Android: sign in, link this device's data to the account, sign out, delete cloud data. S01 gets the optional "Sign in" link (blueprint S01). Enable, pause, retry, sync state and last synced need sync and come with EP-021.
+
+## 13. Decisions (recommendations)
+
+- **E1 Sign-in method:** email and a 6-digit one-time code (Supabase email OTP). Sign-up and sign-in are one flow and verify the email (blueprint S17: "Sign in/up, email verification"). No password, so no reset screen. Google, Apple and passkeys later (they need developer accounts). Production email delivery is decided with ADR-008's review; locally, codes go to the stack's mail catcher.
+- **E2 Linking on sign-in:** the app reads the account's cloud profile (a read, no upload).
+  - A. No cloud profile: after "Link this device" is confirmed, the app inserts this device's profile row. That row (name, language, time zone) is the only upload in EP-020.
+  - B. Cloud profile has this device's profile id (same data, e.g. a restored backup): link; EP-021 de-duplicates by entity id (ADR-007).
+  - C. Different profile id, this device has no records: adopt the account's profile as a new empty local database, as a restore of another profile does (EP-028); its data arrives with EP-021.
+  - D. Different profile id, this device has records: the user chooses "Keep this device local" (sign out, nothing linked) or "Replace this device's data with the account's" (checkbox and "Export first", as Reset data, then C). No merge of two different profiles in R1; a merge item is proposed for R2.
+  - A profile already linked to another account (insert refused) shows "This data is linked to another account" and stays local.
+- **E3 Sign out:** ends the session only. Local data and the link record stay; signing in to the same account again is case B.
+- **E4 Delete cloud data:** S17 action with a checkbox and a separate Delete, calling a new `delete_my_cloud_data()` database function (the caller's own rows and account, via the purge in section 5). Local data stays; the device becomes local-only.
+- **E5 Session storage:** in the profile's database (encrypted SQLite on Android, IndexedDB on web), never in backups or CSV exports. Reset data and restore remove it.
+- **E6 No network before sign-in (AT-10):** the Supabase client is created only when the user opens sign-in. Without an account the app makes no request to Supabase.
+
+## 14. Files
+
+| Where | Change |
+|---|---|
+| `packages/contracts` | `CloudLink` schema (user id, profile id, linked at) and account commands. |
+| `packages/application` | `account.ts` use cases behind a `CloudAccountPort`: request code, verify, decide link case (A to D), link, adopt, sign out, delete cloud data. |
+| `packages/data-access` | Supabase adapter for the port (the only non-app package importing `@supabase/supabase-js`); session store in both local adapters, left out of backup and export. |
+| `supabase/migrations` | `delete_my_cloud_data()` (second migration). |
+| `apps/web`, `apps/mobile` | S17 screens, S01 link, English and Arabic strings. Config: Supabase URL and anon key from env (`NEXT_PUBLIC_…`, `EXPO_PUBLIC_…`); Android emulator uses `10.0.2.2`. |
+
+## 15. Dependencies needing approval
+
+- `@supabase/supabase-js` 2.119.0 as a runtime dependency of `apps/web`, `apps/mobile` and `packages/data-access`.
+- Possibly `react-native-url-polyfill` on Android, only if Hermes lacks what supabase-js needs; I ask before adding it.
+
+## 16. Tests
+
+- Application: each link case A to D, the other-account refusal, sign-out keeps data, delete keeps local data, retries are idempotent.
+- Supabase (local stack): OTP sign-in through the mail catcher; case A inserts exactly one profile row; `delete_my_cloud_data()` removes only the caller's rows.
+- AT-10: web Playwright records every request with no account and finds none to Supabase; a unit test shows the client is never created before sign-in.
+- Web E2E and one Maestro flow: S17 sign in, link, sign out, delete, in English and Arabic.
+
+## 17. Done when (proposed change)
+
+EP-020's backlog line says "AT-04 and AT-10 pass". AT-04 needs data on a second device, which is sync (EP-021). Proposed: EP-020 passes AT-10 and the opt-in part of AT-04 (nothing uploads before linking); AT-04 in full moves to EP-021's done-when. Owner approval needed.
+
+## 18. Risks
+
+Wrong link case loses data (D needs a checkbox and Export first; no automatic replace); tokens leaking into backups (test); network before opt-in (AT-10 test); production email and region (blocked by ADR-008).

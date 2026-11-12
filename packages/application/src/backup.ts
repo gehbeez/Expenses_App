@@ -342,7 +342,7 @@ export async function openBackup(
   };
 }
 
-const ALL_ENTITIES = [
+export const ALL_ENTITIES = [
   'profile',
   'settings',
   'wallets',

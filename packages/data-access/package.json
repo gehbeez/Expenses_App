@@ -9,6 +9,7 @@
     "./sqlite": "./src/sqlite/index.ts",
     "./sqlite/expo": "./src/sqlite/expoDriver.ts",
     "./indexeddb": "./src/indexeddb/index.ts",
+    "./supabase": "./src/supabase/index.ts",
     "./testing": "./src/testing/index.ts"
   },
   "scripts": {
@@ -23,6 +24,7 @@
   "dependencies": {
     "@expense-planner/contracts": "workspace:*",
     "@expense-planner/domain": "workspace:*",
+    "@supabase/supabase-js": "2.119.0",
     "dexie": "4.4.6"
   },
   "peerDependencies": {

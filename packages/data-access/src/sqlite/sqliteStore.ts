@@ -29,6 +29,7 @@ import {
   type TableName,
   type TableRecords,
   TABLE_NAMES,
+  snapshotMeta,
   writeSnapshot,
 } from '../store.ts';
 import { migrate, type SqlDriver, type SqlMigration, type SqlValue } from './driver.ts';
@@ -401,7 +402,7 @@ class SqliteStore implements LocalStore {
         entries: await parseRows(this.db, 'SELECT data FROM ledger_entries ORDER BY seq'),
         revisions: await parseRows(this.db, 'SELECT data FROM record_revisions ORDER BY seq'),
         commands: await parseRows(this.db, 'SELECT data FROM processed_commands ORDER BY key'),
-        meta: Object.fromEntries(meta.map((m) => [m.key, m.value])),
+        meta: snapshotMeta(meta),
       };
     });
   }

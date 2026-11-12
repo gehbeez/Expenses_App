@@ -21,7 +21,7 @@ const env = process.env as Record<string, string | undefined>;
 
 export default defineConfig({
   test: {
-    include: ['test/supabase-rls.test.ts'],
+    include: ['test/supabase-rls.test.ts', 'test/supabase-account.test.ts'],
     fileParallelism: false,
     testTimeout: 60_000,
     hookTimeout: 60_000,

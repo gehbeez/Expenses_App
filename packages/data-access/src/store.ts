@@ -354,6 +354,21 @@ export async function readAll<N extends TableName>(
   return all;
 }
 
+/**
+ * Meta keys that belong to this device only: the cloud link and sign-in session (EP-020, E5).
+ * Snapshots leave them out, so no backup holds them, and a restore never writes them.
+ */
+export const DEVICE_ONLY_META_PREFIX = 'cloud.';
+
+/** Meta rows a snapshot may carry, sorted by key (both adapters). */
+export function snapshotMeta(
+  rows: readonly { key: string; value: string }[],
+): Record<string, string> {
+  return Object.fromEntries(
+    rows.filter((m) => !m.key.startsWith(DEVICE_ONLY_META_PREFIX)).map((m) => [m.key, m.value]),
+  );
+}
+
 /** Meta key that every save bumps (ledgerStore.ts); duplicated here to avoid an import cycle. */
 const LEDGER_REVISION_KEY = 'ledger.revision';
 
@@ -373,7 +388,9 @@ export async function writeSnapshot(
   await tx.appendEntries(snapshot.entries);
   await tx.appendRevisions(snapshot.revisions);
   for (const command of snapshot.commands) await tx.putCommand(command);
-  for (const [key, value] of Object.entries(snapshot.meta)) await tx.setMeta(key, value);
+  for (const [key, value] of Object.entries(snapshot.meta)) {
+    if (!key.startsWith(DEVICE_ONLY_META_PREFIX)) await tx.setMeta(key, value);
+  }
   const revision = Math.max(
     Number(previousRevision ?? '0') || 0,
     Number(snapshot.meta[LEDGER_REVISION_KEY] ?? '0') || 0,

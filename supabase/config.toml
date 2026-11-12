@@ -247,6 +247,16 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# EP-020 (E1): sign-in and sign-up emails carry the 6-digit code, not a link. A new account
+# gets the confirmation email, an existing one the magic link email.
+[auth.email.template.magic_link]
+subject = "Your Expense Planner code"
+content_path = "./supabase/templates/sign-in-code.html"
+
+[auth.email.template.confirmation]
+subject = "Your Expense Planner code"
+content_path = "./supabase/templates/sign-in-code.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

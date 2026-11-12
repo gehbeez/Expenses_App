@@ -1,6 +1,7 @@
 import type {
   Budget,
   Category,
+  CloudLink,
   CategoryKind,
   CurrencyCode,
   DecimalRate,
@@ -393,6 +394,50 @@ export interface BackupSnapshot {
   meta: Record<string, string>;
 }
 
+/**
+ * Cloud link and sign-in session of one profile database (EP-020, E3, E5). Never in backups
+ * or exports; Reset data and a restore remove it.
+ */
+export interface CloudStatePort {
+  link(): Promise<CloudLink | null>;
+  setLink(link: CloudLink | null): Promise<void>;
+  /** The auth client's stored items. */
+  sessionItems(): Promise<Record<string, string>>;
+  /** Sets one item; null removes it. */
+  setSessionItem(key: string, value: string | null): Promise<void>;
+}
+
+export interface CloudUser {
+  id: Uuid;
+  email: string;
+}
+
+/** A row of the account's cloud `profiles` table: the stored profile record (EP-019). */
+export interface CloudProfileRow {
+  id: Uuid;
+  data: Record<string, unknown>;
+}
+
+/**
+ * The cloud account (EP-020), implemented over Supabase in data-access. Failures throw a
+ * contracts `CloudFailure`. Nothing here runs until the user starts signing in (E6).
+ */
+export interface CloudAccountPort {
+  /** Emails a one-time code; creates the account on first use (E1). */
+  requestCode(email: string): Promise<void>;
+  verifyCode(email: string, code: string): Promise<CloudUser>;
+  /** The user of the stored session, or null when signed out. */
+  currentUser(): Promise<CloudUser | null>;
+  /** The account's cloud profiles that are not tombstoned. */
+  profiles(): Promise<CloudProfileRow[]>;
+  /** Uploads this device's profile row; 'taken' when its id belongs to another account. */
+  insertProfile(profile: Profile): Promise<'inserted' | 'taken'>;
+  /** Ends the session on this device; works offline (E3). */
+  signOut(): Promise<void>;
+  /** Deletes the caller's cloud rows and account (E4). */
+  deleteCloudData(): Promise<void>;
+}
+
 /** Repositories of one open profile database. */
 export interface ProfileSession {
   readonly profileId: Uuid;
@@ -408,6 +453,7 @@ export interface ProfileSession {
   readonly rates: ExchangeRateRepositoryPort;
   readonly settings: SettingsRepositoryPort;
   readonly budgets: BudgetRepositoryPort;
+  readonly cloud: CloudStatePort;
   /** Reads every stored row, for a backup (EP-028). */
   snapshot(): Promise<BackupSnapshot>;
   /** Replaces everything with a backup's rows in one transaction; nothing changes on failure. */

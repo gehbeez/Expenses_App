@@ -46,6 +46,7 @@ import {
 } from './parts.ts';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
+import { AwaitingDataNotice } from '../sync/CloudScreen.tsx';
 
 const TYPES: readonly EntryType[] = ['expense', 'income', 'transfer'];
 const PRIORITIES: readonly Priority[] = ['essential', 'normal', 'discretionary'];
@@ -155,6 +156,7 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
               : 'screen.S04',
         )}
       </h1>
+      <AwaitingDataNotice />
       {editor.occurrence ? (
         <div className="card notice" role="note" data-testid="from-occurrence">
           <p>{t('rec.confirmFrom', { title: editor.occurrence.ruleTitle })}</p>

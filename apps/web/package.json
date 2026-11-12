@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node scripts/build-sw.mjs",
+    "build": "next build && node scripts/build-sw.mjs && node scripts/check-secrets.mjs",
+    "build:local-cloud": "node scripts/local-cloud-env.mjs next build && node scripts/build-sw.mjs && node scripts/check-secrets.mjs",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
     "test:e2e": "playwright test"

@@ -14,6 +14,7 @@ import { useApp, type PersistenceResult } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { RestoreForm } from '../settings/BackupCard.tsx';
+import { OnboardingSignIn } from '../sync/CloudScreen.tsx';
 
 type Step = 'language' | 'profile' | 'privacy' | 'wallet';
 const STEPS: readonly Step[] = ['language', 'profile', 'privacy', 'wallet'];
@@ -125,6 +126,8 @@ export function Onboarding() {
               <RestoreForm replacing={false} onDone={finishRestore} />
             </section>
           )}
+          {/* EP-020: optional sign-in; local use never needs it (AT-10). */}
+          <OnboardingSignIn onDone={finishRestore} />
         </section>
       )}
 

@@ -22,6 +22,7 @@ import { ScreenError } from './ScreenError.tsx';
 import { IncompleteNotice } from './IncompleteNotice.tsx';
 import { LAST_CORE_WIDGET, renderWidget, type WidgetContext } from '../dashboard/widgets.tsx';
 import { ExportReminder } from '../settings/DataCard.tsx';
+import { AwaitingDataNotice } from '../sync/CloudScreen.tsx';
 
 /**
  * S02 home dashboard (EP-012). While there is no data it shows the "Getting started"
@@ -48,6 +49,7 @@ export function HomeScreen() {
       </h1>
       {name && <p className="greeting">{t('home.greeting', { name })}</p>}
       <IncompleteNotice count={view.data?.unreadable} />
+      <AwaitingDataNotice />
       <RecurringNotice />
       <ExportReminder />
       {view.isPending ? (

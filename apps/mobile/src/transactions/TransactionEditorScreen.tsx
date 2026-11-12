@@ -50,6 +50,7 @@ import { ErrorText } from '../wallets/parts.tsx';
 import { TX_MESSAGES, detailRoute, refundRoute, txProblemOf, type TxProblem } from './parts.ts';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { AlertText } from '../components/AlertText.tsx';
+import { AwaitingDataNotice } from '../sync/CloudScreen.tsx';
 
 const TYPES: readonly EntryType[] = ['expense', 'income', 'transfer'];
 const PRIORITIES: readonly Priority[] = ['essential', 'normal', 'discretionary'];
@@ -185,6 +186,7 @@ function EditorForm({
       testID="screen-S04"
       avoidKeyboard
     >
+      <AwaitingDataNotice />
       {editor.occurrence ? (
         <View testID="from-occurrence">
           <Card>

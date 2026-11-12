@@ -26,6 +26,8 @@ export function Field({
   | 'autoComplete'
   | 'multiline'
   | 'secureTextEntry'
+  | 'autoCapitalize'
+  | 'maxLength'
 > & {
     ltr?: boolean;
   }) {

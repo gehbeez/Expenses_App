@@ -1,0 +1,96 @@
+# EP-020 S17 on Android against the local Supabase stack (10.0.2.2 from the emulator), built
+# with apps/mobile/.env.local from .env.example. Online: sign in with an emailed code, link
+# this device (case A), sign out (data stays), sign in again (already linked), delete cloud
+# data. Also checks the S01 Sign in button. Local stack only, never a cloud project.
+appId: dev.expenseplanner.app
+---
+- setAirplaneMode: disabled
+- clearState
+- launchApp
+- assertVisible:
+    id: 's01-sign-in'
+- tapOn: 'Continue'
+- scrollUntilVisible:
+    element:
+      text: 'Continue'
+- tapOn: 'Continue'
+- scrollUntilVisible:
+    element:
+      text: 'Continue offline'
+- tapOn: 'Continue offline'
+- tapOn:
+    id: 'wallet-opening'
+- inputText: '25'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Create wallet'
+- tapOn: 'Create wallet'
+- assertVisible: 'Getting started'
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S17'
+- assertVisible:
+    id: 'screen-S17'
+- runScript:
+    file: scripts/newEmail.js
+- runFlow:
+    file: subflows/cloud-sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+- extendedWaitUntil:
+    visible:
+      id: 'cloud-link'
+    timeout: 15000
+- assertVisible: 'This uploads only your profile: name, language, currency and time zone. No wallets or transactions are uploaded until sync is available.'
+- takeScreenshot: docs/ep-020/android-s17-link
+- tapOn:
+    id: 'cloud-link'
+- extendedWaitUntil:
+    visible:
+      id: 'cloud-linked'
+    timeout: 15000
+- takeScreenshot: docs/ep-020/android-s17-linked
+# Sign out keeps the data and the link.
+- scrollUntilVisible:
+    element:
+      id: 'cloud-sign-out'
+- tapOn:
+    id: 'cloud-sign-out'
+- extendedWaitUntil:
+    visible:
+      id: 'cloud-email'
+    timeout: 10000
+- assertVisible: 'This device is linked to ${output.email}. Sign in again to use the account.'
+# Signing in again: already linked, nothing uploaded.
+- runFlow:
+    file: subflows/cloud-sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+- extendedWaitUntil:
+    visible:
+      id: 'cloud-linked'
+    timeout: 15000
+# Delete cloud data: a checkbox, then a separate Delete; local data stays.
+- scrollUntilVisible:
+    element:
+      id: 'cloud-delete'
+- tapOn:
+    id: 'cloud-delete'
+- scrollUntilVisible:
+    element:
+      id: 'delete-understand'
+- tapOn:
+    id: 'delete-understand'
+- scrollUntilVisible:
+    element:
+      id: 'delete-confirm'
+- tapOn:
+    id: 'delete-confirm'
+- extendedWaitUntil:
+    visible:
+      id: 'cloud-email'
+    timeout: 15000
+- assertVisible: 'Sign in to link this device to a cloud account. Your data stays on this device; sync comes in a later update.'
+- tapOn: 'Wallets'
+- assertVisible: 'Cash'

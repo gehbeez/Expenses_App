@@ -36,6 +36,7 @@ import { Screen } from '../components/Screen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { AlertText } from '../components/AlertText.tsx';
+import { AwaitingDataNotice } from '../sync/CloudScreen.tsx';
 
 const PROBLEM_MESSAGES: Record<CategoryProblem, MessageKey> = {
   name: 'cat.error.name',
@@ -270,6 +271,7 @@ export function CategoriesScreen() {
   return (
     // A new key when the form opens or closes starts the screen at the top.
     <Screen key={editing ? 'editing' : 'list'} title={t('screen.S11')} testID="screen-S11">
+      <AwaitingDataNotice />
       {editing === null && (
         <View style={styles.actions}>
           {(['expense', 'income'] as const).map((k) => (

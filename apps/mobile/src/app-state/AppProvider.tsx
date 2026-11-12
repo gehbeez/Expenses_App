@@ -52,6 +52,8 @@ export interface AppContextValue {
   resetApp: () => Promise<void>;
   /** Restores a backup (EP-028), replacing everything on this device, and opens it. */
   restoreApp: (backup: OpenedBackup) => Promise<void>;
+  /** Opens a profile adopted from the cloud account (EP-020, cases C and D). */
+  adoptedApp: (adopted: OpenProfile) => Promise<void>;
 }
 
 /** A manual choice overrides the device for every useColorScheme (ADR-012, EP-024). */
@@ -244,6 +246,14 @@ export function AppProvider({
         const { deviceId } = await deps.registry.load();
         setLanguageState(restored.profile.locale);
         setApp({ status: 'ready', deviceId: deviceId ?? '', active: restored });
+      },
+      async adoptedApp(adopted) {
+        queryClient.clear();
+        // The registry already names the adopted profile: a direction change restarts into it.
+        if (ensureDirection(adopted.profile.locale, host)) return;
+        const { deviceId } = await deps.registry.load();
+        setLanguageState(adopted.profile.locale);
+        setApp({ status: 'ready', deviceId: deviceId ?? '', active: adopted });
       },
     }),
     [app, active, deps, theme, queryClient, host],

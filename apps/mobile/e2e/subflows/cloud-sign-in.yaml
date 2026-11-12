@@ -1,0 +1,23 @@
+# EP-020: on S17, signs in with ${EMAIL} and the code from the local stack's mail catcher.
+appId: dev.expenseplanner.app
+---
+- tapOn:
+    id: 'cloud-email'
+- inputText: ${EMAIL}
+- pressKey: Enter
+- tapOn:
+    id: 'cloud-send-code'
+- extendedWaitUntil:
+    visible:
+      id: 'cloud-code'
+    timeout: 15000
+- runScript:
+    file: ../scripts/codeFor.js
+    env:
+      EMAIL: ${EMAIL}
+- tapOn:
+    id: 'cloud-code'
+- inputText: ${output.code}
+- pressKey: Enter
+- tapOn:
+    id: 'cloud-verify'

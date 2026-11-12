@@ -133,6 +133,7 @@ describe('Home (S02)', () => {
       profileChanged: jest.fn(),
       resetApp: jest.fn(),
       restoreApp: jest.fn(),
+      adoptedApp: jest.fn(),
     };
     await renderIn(
       'en',
@@ -182,6 +183,7 @@ describe('Home (S02)', () => {
       profileChanged: jest.fn(),
       resetApp: jest.fn(),
       restoreApp: jest.fn(),
+      adoptedApp: jest.fn(),
     };
     await renderIn(
       'ar',

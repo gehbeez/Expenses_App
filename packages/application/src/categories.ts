@@ -20,7 +20,9 @@ export type CategoryProblem =
   | 'inUse'
   | 'conflict'
   | 'notFound'
-  | 'upgradeRequired';
+  | 'upgradeRequired'
+  /** The account's categories have not arrived from sync yet (EP-020, adopted profile). */
+  | 'syncPending';
 
 export class CategoryError extends Error {
   constructor(
@@ -158,6 +160,11 @@ export async function createCategory(
   { session }: OpenProfile,
   form: CategoryForm,
 ): Promise<Category> {
+  // An adopted profile waits for the account's categories (EP-021): a category made now
+  // would duplicate one of them.
+  if ((await session.cloud.link())?.awaitingData === true) {
+    throw new CategoryError('syncPending', 'categories wait for sync');
+  }
   check(form, await session.categories.list({ includeArchived: true }), null);
   const created = await guarded(
     () =>

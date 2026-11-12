@@ -139,11 +139,12 @@ export class SupabaseCloudAccount {
   }
 
   /**
-   * Uploads this device's profile row, the only upload in EP-020 (case A). A retry finds its
-   * own row and reports it inserted; an id held by another account is not visible (RLS), so
-   * the conflict means 'taken'.
+   * Uploads this device's profile row, the only upload in EP-020 (case A). The server keeps
+   * one active profile per account (unique index), so of two devices linking at once only the
+   * first commit wins; the other gets 'accountHasProfile'. A retry finds its own row and
+   * reports it inserted. An id held by another account is invisible (RLS): 'taken'.
    */
-  insertProfile(profile: Profile): Promise<'inserted' | 'taken'> {
+  insertProfile(profile: Profile): Promise<'inserted' | 'taken' | 'accountHasProfile'> {
     return request(async () => {
       const { error } = await this.client
         .from('profiles')
@@ -151,7 +152,8 @@ export class SupabaseCloudAccount {
       if (!error) return 'inserted';
       if (error.code !== '23505') throw failure(error);
       const own = await this.profiles();
-      return own.some((row) => row.id === profile.id) ? 'inserted' : 'taken';
+      if (own.some((row) => row.id === profile.id)) return 'inserted';
+      return own.length > 0 ? 'accountHasProfile' : 'taken';
     });
   }
 

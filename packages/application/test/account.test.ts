@@ -4,6 +4,12 @@ import { describe, expect, it } from 'vitest';
 import { CloudFailure, type Profile } from '@expense-planner/contracts';
 import {
   AccountError,
+  awaitingCloudData,
+  cloudConfigured,
+  createCategory,
+  exportCsv,
+  openCloudAccount,
+  verifyBackupForReplace,
   CloudSessionStorage,
   adoptAccountProfile,
   cloudStatus,
@@ -29,6 +35,8 @@ import { onboardedProfile, uuid } from './sqliteDeps.ts';
 const ALICE: CloudUser = { id: uuid(0xa11ce), email: 'alice@example.com' };
 const BOB: CloudUser = { id: uuid(0xb0b), email: 'bob@example.com' };
 const SESSION_KEY = 'sb-auth-token';
+const PASS = 'correct horse 10';
+const CRYPTO = { randomBytes: (k: number) => new Uint8Array(k).fill(5), iterations: 10_000 };
 
 /** The cloud side: profile rows keyed by id, each with its owner (EP-019 `profiles`). */
 class FakeServer {
@@ -67,10 +75,14 @@ class FakeCloud implements CloudAccountPort {
         .map(([id, row]) => ({ id, data: row.data })),
     );
   }
-  insertProfile(profile: Profile): Promise<'inserted' | 'taken'> {
+  insertProfile(profile: Profile): Promise<'inserted' | 'taken' | 'accountHasProfile'> {
     this.calls.push('insertProfile');
     const existing = this.server.rows.get(profile.id);
     if (existing) return Promise.resolve(existing.owner === this.user.id ? 'inserted' : 'taken');
+    // One active profile per account (unique index, 2026-11-12).
+    if ([...this.server.rows.values()].some((row) => row.owner === this.user.id)) {
+      return Promise.resolve('accountHasProfile');
+    }
     this.server.inserts += 1;
     this.server.rows.set(profile.id, { owner: this.user.id, data: { ...profile } });
     return Promise.resolve('inserted');
@@ -218,7 +230,7 @@ describe('linking (E2)', () => {
     if (decision.kind !== 'adopt') throw new Error('unreachable');
     const oldId = d.active.profile.id;
     const adopted = await adoptAccountProfile(d.deps, d.active, user, decision.profile, d.storage, {
-      replace: false,
+      proof: null,
     });
     expect(adopted.profile.id).toBe(other.active.profile.id);
     expect((await d.deps.registry.load()).activeProfileId).toBe(adopted.profile.id);
@@ -241,8 +253,8 @@ describe('linking (E2)', () => {
     expect(decision.kind).toBe('conflict');
     if (decision.kind !== 'conflict') throw new Error('unreachable');
     await expect(
-      adoptAccountProfile(d.deps, d.active, user, decision.profile, d.storage, { replace: false }),
-    ).rejects.toMatchObject({ problem: 'needsConfirmation' });
+      adoptAccountProfile(d.deps, d.active, user, decision.profile, d.storage, { proof: null }),
+    ).rejects.toMatchObject({ problem: 'needsBackup' });
     expect((await d.deps.registry.load()).activeProfileId).toBe(d.active.profile.id);
     expect((await walletOverview(d.active)).active).toHaveLength(1);
     // "Keep this device local" is a sign-out: nothing linked, data unchanged.
@@ -259,11 +271,102 @@ describe('linking (E2)', () => {
     const user = await signedIn(d);
     const decision = await decideLink(d.cloud, d.active, user);
     if (decision.kind !== 'conflict') throw new Error('expected a conflict');
+    // Only a verified backup of the current data unlocks the replacement.
+    const { text } = await createBackup(d.deps, d.active, PASS, CRYPTO);
+    const proof = await verifyBackupForReplace(d.active, text, PASS);
+    await expect(verifyBackupForReplace(d.active, text, 'wrong passphrase')).rejects.toMatchObject({
+      problem: 'backupMismatch',
+    });
     const adopted = await adoptAccountProfile(d.deps, d.active, user, decision.profile, d.storage, {
-      replace: true,
+      proof,
     });
     expect(adopted.profile.id).toBe(other.active.profile.id);
     expect((await walletOverview(adopted)).active).toHaveLength(0);
+    expect(await adopted.session.cloud.link()).toMatchObject({ awaitingData: true });
+  });
+
+  it('D: a backup made before a later change does not unlock the replacement', async () => {
+    const server = new FakeServer();
+    const other = await device(0x500000, server);
+    await linkThisDevice(other.deps, other.cloud, other.active, await signedIn(other));
+    const d = await device(1, server);
+    await addWallet(d);
+    const user = await signedIn(d);
+    const decision = await decideLink(d.cloud, d.active, user);
+    if (decision.kind !== 'conflict') throw new Error('expected a conflict');
+    const { text } = await createBackup(d.deps, d.active, PASS, CRYPTO);
+    const proof = await verifyBackupForReplace(d.active, text, PASS);
+    await addWallet(d);
+    await expect(
+      adoptAccountProfile(d.deps, d.active, user, decision.profile, d.storage, { proof }),
+    ).rejects.toMatchObject({ problem: 'backupMismatch' });
+    await expect(verifyBackupForReplace(d.active, text, PASS)).rejects.toMatchObject({
+      problem: 'backupMismatch',
+    });
+    // Another profile's backup is not this device's either.
+    const other2 = await createBackup(other.deps, other.active, PASS, CRYPTO);
+    await expect(verifyBackupForReplace(d.active, other2.text, PASS)).rejects.toMatchObject({
+      problem: 'backupMismatch',
+    });
+    expect((await d.deps.registry.load()).activeProfileId).toBe(d.active.profile.id);
+    expect((await walletOverview(d.active)).active).toHaveLength(2);
+  });
+
+  it('two devices linking at once: the second is told to decide again, never overwritten', async () => {
+    const server = new FakeServer();
+    const first = await device(0x500000, server);
+    const second = await device(1, server);
+    const [u1, u2] = [await signedIn(first), await signedIn(second)];
+    // Both read an empty account, then both try to upload.
+    expect(await decideLink(first.cloud, first.active, u1)).toEqual({ kind: 'newCloud' });
+    expect(await decideLink(second.cloud, second.active, u2)).toEqual({ kind: 'newCloud' });
+    await linkThisDevice(first.deps, first.cloud, first.active, u1);
+    second.cloud.profiles = () => Promise.resolve([]);
+    await expect(
+      linkThisDevice(second.deps, second.cloud, second.active, u2),
+    ).rejects.toMatchObject({ problem: 'accountChanged' });
+    expect(server.rows.size).toBe(1);
+    expect(server.rows.has(first.active.profile.id)).toBe(true);
+    expect(await second.active.session.cloud.link()).toBeNull();
+  });
+
+  it('an account with two active profiles is reported, never resolved automatically', async () => {
+    const server = new FakeServer();
+    const d = await device(1, server);
+    for (const n of [0x901, 0x902]) {
+      server.rows.set(uuid(n), { owner: ALICE.id, data: { ...d.active.profile, id: uuid(n) } });
+    }
+    const user = await signedIn(d);
+    await expect(decideLink(d.cloud, d.active, user)).rejects.toMatchObject({
+      problem: 'accountConflict',
+    });
+  });
+
+  it('while the account data is awaited, category creation waits; other features work', async () => {
+    const server = new FakeServer();
+    const other = await device(0x500000, server);
+    await linkThisDevice(other.deps, other.cloud, other.active, await signedIn(other));
+    const d = await device(1, server);
+    const user = await signedIn(d);
+    const decision = await decideLink(d.cloud, d.active, user);
+    if (decision.kind !== 'adopt') throw new Error('expected adopt');
+    const adopted = await adoptAccountProfile(d.deps, d.active, user, decision.profile, d.storage, {
+      proof: null,
+    });
+    expect(await awaitingCloudData(adopted.session)).toBe(true);
+    await expect(
+      createCategory(d.deps, adopted, {
+        kind: 'expense',
+        name: 'Food',
+        parentId: null,
+        icon: null,
+        color: null,
+      }),
+    ).rejects.toMatchObject({ problem: 'syncPending' });
+    expect(await adopted.session.categories.list()).toEqual([]);
+    // A wallet needs no category and still works offline.
+    await addWallet({ deps: d.deps, active: adopted });
+    expect((await walletOverview(adopted)).active).toHaveLength(1);
   });
 
   it('from S01: an empty account says so; an account with a profile is adopted', async () => {
@@ -279,7 +382,7 @@ describe('linking (E2)', () => {
     expect(storage.hasItems).toBe(true);
     const fresh = await onboardedProfile('SAR', 'Asia/Riyadh', 0x300000);
     const adopted = await adoptAccountProfile(fresh.deps, null, user, decision.profile, storage, {
-      replace: false,
+      proof: null,
     });
     expect(adopted.profile.id).toBe(d.active.profile.id);
     expect(Object.keys(await adopted.session.cloud.sessionItems())).toEqual([SESSION_KEY]);
@@ -337,6 +440,37 @@ describe('sign out and delete (E3, E4)', () => {
       problem: 'network',
     });
     expect(await d.active.session.cloud.link()).toBeNull();
+  });
+});
+
+describe('no cloud before sign-in (E6, AT-10)', () => {
+  it('startup, onboarding, backup and CSV export never create the cloud client', async () => {
+    let created = 0;
+    const d = await device();
+    d.deps.cloud = () => {
+      created += 1;
+      return Promise.resolve(null);
+    };
+    await addWallet(d);
+    await createBackup(d.deps, d.active, PASS, CRYPTO);
+    await exportCsv(d.deps, d.active);
+    await cloudStatus(d.active);
+    expect(cloudConfigured(d.deps)).toBe(true);
+    expect(created).toBe(0);
+    await expect(openCloudAccount(d.deps, d.active)).rejects.toMatchObject({
+      problem: 'notConfigured',
+    });
+    expect(created).toBe(1);
+  });
+
+  it('a CSV export holds neither the session nor the link', async () => {
+    const d = await device();
+    await addWallet(d);
+    await linkThisDevice(d.deps, d.cloud, d.active, await signedIn(d));
+    const csv = JSON.stringify(await exportCsv(d.deps, d.active));
+    expect(csv).not.toContain(SESSION_KEY);
+    expect(csv).not.toContain(ALICE.email);
+    expect(csv).not.toContain(ALICE.id);
   });
 });
 

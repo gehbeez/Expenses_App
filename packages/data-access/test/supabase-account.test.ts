@@ -151,6 +151,63 @@ describe('Supabase cloud account (EP-020)', () => {
     expect((await admin.auth.admin.getUserById(keep.user.id)).data.user?.id).toBe(keep.user.id);
   });
 
+  it('two devices linking one account at once: exactly one profile is kept', async () => {
+    const one = await signedIn('race');
+    // A second device of the same account: same session, its own adapter.
+    const twoStore = new MemoryStore();
+    for (const [k, v] of one.store.items) twoStore.items.set(k, v);
+    const two = new SupabaseCloudAccount({ url, anonKey, storage: twoStore });
+    const [a, b] = [profile(crypto.randomUUID()), profile(crypto.randomUUID())];
+    const results = await Promise.all([one.account.insertProfile(a), two.insertProfile(b)]);
+    expect([...results].sort()).toEqual(['accountHasProfile', 'inserted']);
+    expect((await one.account.profiles()).length).toBe(1);
+    // A retry of the loser changes nothing; the winner's row is untouched.
+    const loser = results[0] === 'inserted' ? b : a;
+    expect(await one.account.insertProfile(loser)).toBe('accountHasProfile');
+    expect((await one.account.profiles()).length).toBe(1);
+  });
+
+  it("server-side ownership: no update of another account's profile, no purge of another account", async () => {
+    const owner = await signedIn('own');
+    const intruder = await signedIn('intr');
+    const p = profile(crypto.randomUUID());
+    await owner.account.insertProfile(p);
+    const raw = createClient(url, anonKey, {
+      auth: { storage: intruder.store, storageKey: SESSION_STORAGE_KEY, autoRefreshToken: false },
+    });
+    const update = await raw
+      .from('profiles')
+      .update({ version: 1, data: { ...p, version: 1, name: 'taken over' } })
+      .eq('id', p.id)
+      .select();
+    expect(update.data ?? []).toEqual([]);
+    const spoof = await raw
+      .from('profiles')
+      .insert({ id: crypto.randomUUID(), owner_id: owner.user.id, version: 0, data: {} });
+    expect(spoof.error).not.toBeNull();
+    const purge = await raw.rpc('purge_owner', { target: owner.user.id });
+    expect(purge.error).not.toBeNull();
+    const rows = (await admin.from('profiles').select('data').eq('id', p.id)).data ?? [];
+    expect((rows[0] as { data: Profile }).data.name).toBeNull();
+    expect((await admin.auth.admin.getUserById(owner.user.id)).data.user?.id).toBe(owner.user.id);
+  });
+
+  it('a tombstoned profile frees the account for a new active one', async () => {
+    const { account, store } = await signedIn('tomb');
+    const old = profile(crypto.randomUUID());
+    await account.insertProfile(old);
+    const raw = createClient(url, anonKey, {
+      auth: { storage: store, storageKey: SESSION_STORAGE_KEY, autoRefreshToken: false },
+    });
+    const deletedAt = new Date().toISOString();
+    const tomb = await raw
+      .from('profiles')
+      .update({ version: 1, data: { ...old, version: 1, deletedAt } })
+      .eq('id', old.id);
+    expect(tomb.error).toBeNull();
+    expect(await account.insertProfile(profile(crypto.randomUUID()))).toBe('inserted');
+  });
+
   it('without a session, delete_my_cloud_data is refused', async () => {
     const account = new SupabaseCloudAccount({ url, anonKey, storage: new MemoryStore() });
     await expect(account.deleteCloudData()).rejects.toBeInstanceOf(CloudFailure);

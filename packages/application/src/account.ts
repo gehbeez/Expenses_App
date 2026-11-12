@@ -10,7 +10,9 @@ import {
   type Profile,
   type Uuid,
 } from '@expense-planner/contracts';
-import { ALL_ENTITIES } from './backup.ts';
+import { utf8ToBytes } from '@noble/ciphers/utils.js';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { ALL_ENTITIES, BackupError, openBackup, type Pbkdf2 } from './backup.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import type {
   BackupSnapshot,
@@ -29,10 +31,18 @@ export type AccountProblem =
   | 'notSignedIn'
   /** This device's profile belongs to another account (E2). */
   | 'otherAccount'
-  /** Replacing this device's data needs the user's confirmation (case D). */
-  | 'needsConfirmation'
+  /** Replacing this device's data needs a verified backup of it first (case D). */
+  | 'needsBackup'
+  /** The backup does not hold this device's current data; make a new one. */
+  | 'backupMismatch'
   /** The account's profile is from a newer app version (ADR-018). */
   | 'upgradeRequired'
+  /** Another device linked first; decide again (case C or D). */
+  | 'accountChanged'
+  /** The account holds more than one active profile; nothing is chosen automatically. */
+  | 'accountConflict'
+  /** This build has no cloud configuration. */
+  | 'notConfigured'
   | 'unknown';
 
 /** A sign-in or linking problem; `problem` tells the screen which message to show. */
@@ -194,22 +204,22 @@ export async function hasLocalRecords(session: ProfileSession): Promise<boolean>
   return false;
 }
 
-/** The account's profile to adopt: the earliest created, when two devices raced (case A). */
+/**
+ * The account's one active profile. The server accepts only the first one committed per
+ * account, so more than one is never chosen between: it is reported for the user to resolve.
+ */
 function accountProfile(rows: CloudProfileRow[]): Profile {
-  const profiles = rows.map((row) => {
-    const parsed = ProfileSchema.safeParse(row.data);
-    if (parsed.success) return parsed.data;
-    const version = (row.data as { schemaVersion?: unknown }).schemaVersion;
-    const known = KNOWN_SCHEMA_VERSIONS.profile;
-    throw new AccountError(
-      typeof version === 'number' && version > known ? 'upgradeRequired' : 'unknown',
-      `cloud profile ${row.id} is not readable`,
-    );
-  });
-  profiles.sort((a, b) =>
-    a.createdAt === b.createdAt ? (a.id < b.id ? -1 : 1) : a.createdAt < b.createdAt ? -1 : 1,
+  if (rows.length !== 1) throw new AccountError('accountConflict');
+  const row = rows[0] as CloudProfileRow;
+  const parsed = ProfileSchema.safeParse(row.data);
+  if (parsed.success) return parsed.data;
+  const version = (row.data as { schemaVersion?: unknown }).schemaVersion;
+  throw new AccountError(
+    typeof version === 'number' && version > KNOWN_SCHEMA_VERSIONS.profile
+      ? 'upgradeRequired'
+      : 'unknown',
+    `cloud profile ${row.id} is not readable`,
   );
-  return profiles[0] as Profile;
 }
 
 export async function decideLink(
@@ -230,7 +240,7 @@ export async function decideLink(
       : { kind: 'adopt', profile: accountProfile(rows) };
   }
   if (rows.length === 0) return { kind: 'newCloud' };
-  if (rows.some((row) => row.id === active.profile.id)) return { kind: 'sameProfile' };
+  if (rows.length === 1 && rows[0]?.id === active.profile.id) return { kind: 'sameProfile' };
   const profile = accountProfile(rows);
   return (await hasLocalRecords(active.session))
     ? { kind: 'conflict', profile }
@@ -257,6 +267,7 @@ export async function linkThisDevice(
       const profile = (await active.session.profiles.get()) ?? active.profile;
       const result = await cloudCall(() => account.insertProfile(profile));
       if (result === 'taken') throw new AccountError('otherAccount');
+      if (result === 'accountHasProfile') throw new AccountError('accountChanged');
       break;
     }
     case 'sameProfile':
@@ -271,10 +282,52 @@ export async function linkThisDevice(
     email: user.email,
     profileId: active.profile.id,
     linkedAt: deps.clock.now(),
+    awaitingData: false,
   };
   await active.session.cloud.setLink(link);
   deps.events.emit(['settings']);
   return link;
+}
+
+/** A digest of the profile's records and ledger; meta (export dates, settings keys) is left out. */
+function dataDigest(snapshot: BackupSnapshot): string {
+  const bytes = sha256(
+    utf8ToBytes(
+      JSON.stringify([snapshot.records, snapshot.entries, snapshot.revisions, snapshot.commands]),
+    ),
+  );
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Evidence that a backup holding exactly this device's current data was made and reopened. */
+export interface ReplaceProof {
+  digest: string;
+  backupCreatedAt: string;
+}
+
+/**
+ * Case D: reopens the backup just made (decrypts it with the passphrase) and checks that it
+ * holds exactly this device's current data. Only this proof unlocks the replacement; a
+ * checkbox alone does not.
+ */
+export async function verifyBackupForReplace(
+  active: OpenProfile,
+  text: string,
+  passphrase: string,
+  pbkdf2?: Pbkdf2,
+): Promise<ReplaceProof> {
+  let opened;
+  try {
+    opened = await openBackup(text, passphrase, pbkdf2);
+  } catch (error) {
+    if (error instanceof BackupError) throw new AccountError('backupMismatch', error.problem);
+    throw error;
+  }
+  const current = dataDigest(await active.session.snapshot());
+  if (opened.profileId !== active.session.profileId || dataDigest(opened.snapshot) !== current) {
+    throw new AccountError('backupMismatch');
+  }
+  return { digest: current, backupCreatedAt: opened.createdAt };
 }
 
 function emptySnapshot(profile: Profile): BackupSnapshot {
@@ -287,8 +340,8 @@ function emptySnapshot(profile: Profile): BackupSnapshot {
 /**
  * Adopts the account's profile on this device (cases C and D): a new local database holding
  * only the profile row, as a restore of another profile does (EP-028). The rest of the data
- * arrives with sync (EP-021). In case D the screen asks for a checkbox and offers Export first;
- * without `replace` this refuses when the device has records. The old database is erased only
+ * arrives with sync (EP-021). In case D it needs a `ReplaceProof` from
+ * `verifyBackupForReplace`, matching the data as it is now. The old database is erased only
  * after the new one is written and linked.
  */
 export async function adoptAccountProfile(
@@ -297,10 +350,15 @@ export async function adoptAccountProfile(
   user: CloudUser,
   profile: Profile,
   storage: CloudSessionStorage,
-  options: { replace: boolean },
+  options: { proof: ReplaceProof | null },
 ): Promise<OpenProfile> {
-  if (active && !options.replace && (await hasLocalRecords(active.session))) {
-    throw new AccountError('needsConfirmation');
+  if (active && (await hasLocalRecords(active.session))) {
+    // Case D: only a verified backup of the current data allows the replacement. Data that
+    // changed after the backup needs a new one.
+    if (options.proof === null) throw new AccountError('needsBackup');
+    if (dataDigest(await active.session.snapshot()) !== options.proof.digest) {
+      throw new AccountError('backupMismatch');
+    }
   }
   const registry = await deps.registry.load();
   let deviceId = registry.deviceId;
@@ -320,6 +378,7 @@ export async function adoptAccountProfile(
       email: user.email,
       profileId: target,
       linkedAt: deps.clock.now(),
+      awaitingData: true,
     });
     await storage.attach(session.cloud);
   } catch (error) {
@@ -366,4 +425,31 @@ export async function deleteCloudData(
   if (active) await active.session.cloud.setLink(null);
   await cloudCall(() => account.signOut());
   deps.events.emit(['settings']);
+}
+
+/**
+ * True while an adopted profile waits for its data from sync (EP-021). Screens show a notice
+ * and category creation waits, so no duplicate of a cloud category is made.
+ */
+export async function awaitingCloudData(session: ProfileSession): Promise<boolean> {
+  return (await session.cloud.link())?.awaitingData === true;
+}
+
+/**
+ * Creates the cloud adapter with the session kept in this profile's database, or in memory
+ * before a profile exists (S01). The first call that may reach the network (E6).
+ */
+export async function openCloudAccount(
+  deps: AppDeps,
+  active: OpenProfile | null,
+): Promise<{ account: CloudAccountPort; storage: CloudSessionStorage }> {
+  const storage = await CloudSessionStorage.load(active?.session.cloud ?? null);
+  const account = deps.cloud ? await deps.cloud(storage) : null;
+  if (account === null) throw new AccountError('notConfigured');
+  return { account, storage };
+}
+
+/** True when this build can sign in; reads configuration only, makes no request. */
+export function cloudConfigured(deps: AppDeps): boolean {
+  return deps.cloud !== undefined;
 }

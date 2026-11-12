@@ -745,7 +745,7 @@ export const en = {
   'settings.install.done': 'The app is installed on this device.',
   'settings.privacy': 'Privacy',
   'settings.privacy.body':
-    'Your data stays on this device. The app sends nothing and tracks nothing. Optional cloud sync comes in a later update, and synced data will not be end-to-end encrypted.',
+    'Your data stays on this device. The app sends nothing and tracks nothing. Cloud sign-in is optional; nothing is sent until you link this device. Synced data will not be end-to-end encrypted.',
   'settings.data': 'Data on this device',
   'settings.reset': 'Erase all data',
   'settings.reset.hint':
@@ -876,6 +876,75 @@ export const en = {
   'reminder.action': 'Export now',
   'reminder.later': 'Not now',
   'settings.reset.exportFirst': 'Export first',
+  // EP-020 S17 cloud sign-in and linking.
+  'cloud.notConfigured': "Cloud sign-in isn't available in this version of the app.",
+  'cloud.intro':
+    'Sign in to link this device to a cloud account. Your data stays on this device; sync comes in a later update.',
+  'cloud.email': 'Email',
+  'cloud.sendCode': 'Send code',
+  'cloud.codeSent': 'We sent a 6-digit code to {email}.',
+  'cloud.code': 'Code',
+  'cloud.verify': 'Sign in',
+  'cloud.resend': 'Send a new code',
+  'cloud.changeEmail': 'Use another email',
+  'cloud.signIn': 'Sign in',
+  'cloud.signedInAs': 'Signed in as {email}',
+  'cloud.linkedAs': 'Linked to {email}',
+  'cloud.linkedAt': 'Linked on {date}',
+  'cloud.syncLater': 'Sync comes in a later update. Nothing is sent to the cloud until then.',
+  'cloud.signedOutLinked': 'This device is linked to {email}. Sign in again to use the account.',
+  'cloud.newCloud.title': 'Link this device',
+  'cloud.newCloud.body':
+    'This uploads only your profile: name, language, currency and time zone. No wallets or transactions are uploaded until sync is available.',
+  'cloud.newCloud.action': 'Link this device',
+  'cloud.sameProfile.body': "This account already holds this device's data. Link to use it.",
+  'cloud.sameProfile.action': 'Link',
+  'cloud.adopt.title': "Use this account's data",
+  'cloud.adopt.body':
+    "This device has no records yet. It will use the account's profile; its data arrives when sync is available.",
+  'cloud.adopt.action': "Use this account's data",
+  'cloud.conflict.title': 'This account holds other data',
+  'cloud.conflict.body':
+    "This device and the account hold different data. In this version they can't be merged.",
+  'cloud.conflict.keep': 'Keep this device local',
+  'cloud.conflict.replace': "Replace this device's data",
+  'cloud.replace.backupFirst':
+    'First make a backup of this device. It is checked before anything is replaced.',
+  'cloud.replace.passphrase': 'Backup passphrase',
+  'cloud.replace.makeBackup': 'Make and check backup',
+  'cloud.replace.verified':
+    "Backup checked: it holds all of this device's data ({date}). Keep the file safe.",
+  'cloud.replace.understand': "I understand this device's data will be erased and replaced",
+  'cloud.replace.confirm': 'Replace',
+  'cloud.signOut': 'Sign out',
+  'cloud.signOut.body': 'Signing out keeps all data on this device.',
+  'cloud.delete': 'Delete cloud data',
+  'cloud.delete.body':
+    'Deletes your account and everything stored in the cloud. Data on this device stays.',
+  'cloud.delete.understand': 'I understand my cloud account will be deleted',
+  'cloud.delete.confirm': 'Delete',
+  'cloud.cancel': 'Cancel',
+  'cloud.s01.emptyAccount':
+    'No data in this account yet. Set up this device, then link it in Settings → Cloud and sync.',
+  'cloud.awaitingData': "This account's data hasn't arrived yet. It comes when sync is available.",
+  'cloud.problem.email': 'Enter a valid email address.',
+  'cloud.problem.code': 'That code is wrong or has expired.',
+  'cloud.problem.network': "Can't reach the server. Check your connection and try again.",
+  'cloud.problem.rateLimited': 'Too many attempts. Wait a few minutes and try again.',
+  'cloud.problem.notSignedIn': 'Your session has ended. Sign in again.',
+  'cloud.problem.otherAccount':
+    'This data is linked to another account. It stays on this device only.',
+  'cloud.problem.needsBackup': 'Make and check a backup first.',
+  'cloud.problem.backupMismatch':
+    "The backup doesn't hold this device's current data. Make a new one.",
+  'cloud.problem.upgradeRequired':
+    'This account was used with a newer version of the app. Update the app first.',
+  'cloud.problem.accountChanged': 'Another device linked to this account first. Choose again.',
+  'cloud.problem.accountConflict': 'This account holds more than one profile. Nothing was changed.',
+  'cloud.problem.notConfigured': "Cloud sign-in isn't available in this version of the app.",
+  'cloud.problem.unknown': 'Something went wrong. Nothing was changed.',
+  'cat.error.syncPending':
+    "Categories arrive with this account's data. You can add your own after that.",
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -47,6 +47,7 @@ const PROBLEM_MESSAGES: Record<CategoryProblem, MessageKey> = {
   conflict: 'cat.error.conflict',
   notFound: 'cat.error.notFound',
   upgradeRequired: 'error.upgradeRequired',
+  syncPending: 'cat.error.syncPending',
 };
 
 type Problem = CategoryProblem | 'generic';

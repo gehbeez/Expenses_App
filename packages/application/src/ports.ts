@@ -430,13 +430,27 @@ export interface CloudAccountPort {
   currentUser(): Promise<CloudUser | null>;
   /** The account's cloud profiles that are not tombstoned. */
   profiles(): Promise<CloudProfileRow[]>;
-  /** Uploads this device's profile row; 'taken' when its id belongs to another account. */
-  insertProfile(profile: Profile): Promise<'inserted' | 'taken'>;
+  /**
+   * Uploads this device's profile row. 'taken': its id belongs to another account.
+   * 'accountHasProfile': the account already holds another active profile; the server keeps
+   * only the first one committed (one active profile per account).
+   */
+  insertProfile(profile: Profile): Promise<'inserted' | 'taken' | 'accountHasProfile'>;
   /** Ends the session on this device; works offline (E3). */
   signOut(): Promise<void>;
   /** Deletes the caller's cloud rows and account (E4). */
   deleteCloudData(): Promise<void>;
 }
+
+/**
+ * Creates the cloud account adapter on first use (E6). Null when this build has no cloud
+ * configuration. Nothing calls it before the user starts signing in.
+ */
+export type CloudAccountFactory = (storage: {
+  getItem(key: string): Promise<string | null>;
+  setItem(key: string, value: string): Promise<void>;
+  removeItem(key: string): Promise<void>;
+}) => Promise<CloudAccountPort | null>;
 
 /** Repositories of one open profile database. */
 export interface ProfileSession {

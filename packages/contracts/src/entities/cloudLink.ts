@@ -27,6 +27,11 @@ export const CloudLinkSchema = z.strictObject({
   email: CloudEmailSchema,
   profileId: UuidSchema,
   linkedAt: UtcTimestampSchema,
+  /**
+   * True after adopting the account's profile (case C or D) until sync brings its data
+   * (EP-021). Category creation waits meanwhile, so no duplicate of a cloud category is made.
+   */
+  awaitingData: z.boolean(),
 });
 
 export type CloudLink = z.infer<typeof CloudLinkSchema>;

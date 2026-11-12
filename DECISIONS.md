@@ -429,6 +429,25 @@ The plan in docs/architecture/ep-019-plan.md (EP-019 revision 2 and EP-020, E1 t
 - EP-020: email one-time code sign-in (E1); link cases A to D, with no merge of two different profiles in R1 (E2); sign-out keeps local data (E3); delete cloud data removes only the cloud rows and account (E4); session kept out of backups and exports (E5); no Supabase request before sign-in (E6). `@supabase/supabase-js` 2.119.0 approved as a runtime dependency of the apps and data-access.
 - AT-04 in full moves to EP-021's done-when; EP-020 passes AT-10 and the opt-in part of AT-04.
 
+## EP-020 decisions (product owner, 2026-11-12)
+- S01 sign-in with an empty account signs out at once, with a message to set up the device and then link it in Settings, Cloud and sync.
+- An adopted profile (case C or D) may have no categories until sync (EP-021). The app says the account's data hasn't arrived yet (S02, S04, S11) and blocks category creation until then, so no duplicate of a cloud category is made. Category-dependent records can't be made meanwhile; wallets and other local use keep working.
+- Concurrent linking: the first profile committed for an account wins, enforced on the server (one active profile per account). The other device is told to choose again (case C or D); nothing is picked or overwritten silently.
+- Replacing this device's data (case D) needs a completed and verified backup: the app makes the encrypted backup, reopens it and checks that it holds exactly the current data. A checkbox alone is not enough; a change after the backup needs a new one.
+- Ownership is enforced on the server for linking, profile changes and cloud-data deletion, and tested on the local stack.
+- Sync stays off until EP-021 is built and verified. Only "Link this device" uploads, and only the profile row.
+- The More placeholder routes are removed, S17 being the last placeholder (approved 2026-11-12).
+
+Choices made within that approval; the owner reviews them with the PR.
+- The sign-in email carries the 6-digit code (`supabase/templates/sign-in-code.html`, English and Arabic), because the stack's default email had only a link. Production email and region stay with ADR-008's review.
+- The link and session are kept in the profile's database under device-only `cloud.` keys, left out of backups, CSV and restores (E5). Before a profile exists (S01) the session is in memory only.
+- The backup check compares a digest of records, ledger entries, revisions and processed commands; settings and export dates are left out, so making the backup does not invalidate it.
+- On web the backup is downloaded and on Android it opens the share sheet; the app checks the file it made, but cannot check that the user kept it.
+- Cloud configuration comes from `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `EXPO_PUBLIC_…`. Without them S17 says sign-in isn't available. The web build fails if a client file holds a service-role or secret key.
+- Android test builds against the local stack allow plain HTTP to 10.0.2.2 only (`plugins/withLocalStackCleartext.js`), applied only when the URL is the local stack's.
+- Local stack only: auth rate limits are raised so the tests can run; a cloud project sets its own.
+- Chromium's local network access checks are turned off for the cloud E2E suite only (`CLOUD_E2E=1`), as the test origin is routed and the stack is on loopback.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

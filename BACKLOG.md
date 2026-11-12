@@ -60,7 +60,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 ## Cloud
 
 - [x] **EP-019** (P0, R1) Supabase schema, migrations and RLS policies, including movements and record links; includes refunds, recurring rules, rule versions and occurrences (ADR-025, ADR-027). Dependencies: EP-007,EP-003,EP-003a,EP-034,EP-035,EP-036,EP-037,EP-018,EP-063. **Done when:** Tenant isolation and migration tests pass. **Status:** Done (PR #47 merged 2026-11-10; local Supabase stack only, no cloud project).
-- [ ] **EP-020** (P0, R1) S17 opt-in authentication and local-to-cloud linking. Dependencies: EP-019,EP-005. **Done when:** AT-10 and the opt-in part of AT-04 pass without forced sign-in (AT-04 in full moved to EP-021, DECISIONS.md 2026-11-10).
+- [ ] **EP-020** (P0, R1) S17 opt-in authentication and local-to-cloud linking. Dependencies: EP-019,EP-005. **Done when:** AT-10 and the opt-in part of AT-04 pass without forced sign-in (AT-04 in full moved to EP-021, DECISIONS.md 2026-11-10). **Status:** In review (open PR; local Supabase stack only, no cloud project; iOS not tested).
 
 ## Sync
 

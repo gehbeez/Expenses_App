@@ -1,15 +1,24 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { MORE_ITEMS, type Language } from '@expense-planner/ui';
-import { ORIGIN, expect, onboard, test, tr } from './fixtures.ts';
+import { ORIGIN, ROOT, expect, onboard, test, tr } from './fixtures.ts';
 
 // EP-020 S17 Cloud and sync, and the S01 sign-in. Build with cloud configuration first:
 //   pnpm build:local-cloud   (local Supabase stack values; never a cloud project)
 // The default suite needs no running stack. The cloud flows run with CLOUD_E2E=1 against the
-// local stack, reading codes from its mail catcher (Mailpit).
+// local stack, reading codes from its mail catcher (Mailpit). Against a plain `pnpm build`
+// (no cloud configuration) the sign-in form tests are skipped and the unconfigured state is
+// checked instead.
 
 const MAIL = 'http://127.0.0.1:54324';
 const run = Math.random().toString(36).slice(2, 8);
+const CHUNKS = join(ROOT, '_next/static/chunks');
+/** Whether out/ was built with the local stack's configuration (`pnpm build:local-cloud`). */
+const cloudBuild = readdirSync(CHUNKS, { recursive: true, encoding: 'utf8' })
+  .filter((file) => file.endsWith('.js'))
+  .some((file) => readFileSync(join(CHUNKS, file), 'utf8').includes('127.0.0.1:54321'));
 
 async function tab(page: Page, id: 'home' | 'add' | 'more') {
   await page.locator(`[data-tab="${id}"]`).click();
@@ -37,47 +46,63 @@ test.describe('no account (AT-10)', () => {
       await expect(page.locator(`[data-screen-id="${item.screen}"]`)).toBeVisible();
     }
     await openS17(page);
-    await expect(page.getByLabel('Email')).toBeVisible();
+    if (cloudBuild) await expect(page.getByLabel('Email')).toBeVisible();
+    else await expect(page.getByText(tr('en', 'cloud.notConfigured'))).toBeVisible();
     expect(foreign).toEqual([]);
   });
 
-  for (const language of ['en', 'ar'] as const) {
-    test(`S17 signed out in ${language}: email form, accessible, no sideways scroll`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width: 400, height: 800 });
-      await onboard(page, { language });
-      await openS17(page, language);
-      await expect(page.getByText(tr(language, 'cloud.intro'))).toBeVisible();
-      await expect(
-        page.getByRole('button', { name: tr(language, 'cloud.sendCode') }),
-      ).toBeVisible();
-      const results = await new AxeBuilder({ page }).include('[data-screen-id="S17"]').analyze();
-      expect(results.violations).toEqual([]);
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-        ),
-      ).toBe(true);
-    });
-  }
-
-  test('a bad email is caught before any request', async ({ page }) => {
-    const foreign: string[] = [];
-    page.on('request', (request) => {
-      if (!request.url().startsWith(ORIGIN)) foreign.push(request.url());
-    });
+  test('without cloud configuration: S17 says so and S01 offers no sign-in', async ({ page }) => {
+    test.skip(cloudBuild, 'built with cloud configuration');
+    await page.goto('/');
+    await expect(page.locator('[data-screen-id="S01"]')).toBeVisible();
+    await expect(page.getByTestId('s01-sign-in')).toHaveCount(0);
     await onboard(page);
     await openS17(page);
-    await page.getByLabel('Email').fill('not an email');
-    await page.getByRole('button', { name: 'Send code' }).click();
-    await expect(page.getByTestId('cloud-problem')).toHaveText(tr('en', 'cloud.problem.email'));
-    expect(foreign).toEqual([]);
+    await expect(page.getByText(tr('en', 'cloud.notConfigured'))).toBeVisible();
+    await expect(page.getByLabel('Email')).toHaveCount(0);
   });
 
-  test('S01 offers sign-in next to restore; local setup never needs it', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.getByTestId('s01-sign-in')).toBeVisible();
+  test.describe('with cloud configuration', () => {
+    test.skip(!cloudBuild, 'needs `pnpm build:local-cloud`');
+
+    for (const language of ['en', 'ar'] as const) {
+      test(`S17 signed out in ${language}: email form, accessible, no sideways scroll`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: 400, height: 800 });
+        await onboard(page, { language });
+        await openS17(page, language);
+        await expect(page.getByText(tr(language, 'cloud.intro'))).toBeVisible();
+        await expect(
+          page.getByRole('button', { name: tr(language, 'cloud.sendCode') }),
+        ).toBeVisible();
+        const results = await new AxeBuilder({ page }).include('[data-screen-id="S17"]').analyze();
+        expect(results.violations).toEqual([]);
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+          ),
+        ).toBe(true);
+      });
+    }
+
+    test('a bad email is caught before any request', async ({ page }) => {
+      const foreign: string[] = [];
+      page.on('request', (request) => {
+        if (!request.url().startsWith(ORIGIN)) foreign.push(request.url());
+      });
+      await onboard(page);
+      await openS17(page);
+      await page.getByLabel('Email').fill('not an email');
+      await page.getByRole('button', { name: 'Send code' }).click();
+      await expect(page.getByTestId('cloud-problem')).toHaveText(tr('en', 'cloud.problem.email'));
+      expect(foreign).toEqual([]);
+    });
+
+    test('S01 offers sign-in next to restore; local setup never needs it', async ({ page }) => {
+      await page.goto('/');
+      await expect(page.getByTestId('s01-sign-in')).toBeVisible();
+    });
   });
 });
 
@@ -121,6 +146,9 @@ async function signIn(page: Page, email: string) {
 
 test.describe('with the local stack', () => {
   test.skip(process.env['CLOUD_E2E'] !== '1', 'needs the local Supabase stack (CLOUD_E2E=1)');
+  // Playwright WebKit here cannot reach a server on the host's loopback ("WebKit encountered an
+  // internal error" on the first auth request), as with the other local-server specs.
+  test.skip(({ browserName }) => browserName === 'webkit', 'WebKit cannot reach the local stack');
   test.describe.configure({ mode: 'serial' });
 
   test('link, sign out, sign in again, then delete cloud data; local data stays', async ({

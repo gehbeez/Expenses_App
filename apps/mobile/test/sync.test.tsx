@@ -91,7 +91,14 @@ describe('S17 Cloud and sync', () => {
     await renderScreen(<CloudScreen />, contextValue(true));
     expect(await screen.findByTestId('cloud-email')).toBeTruthy();
     expect(mocked.openCloudAccount).not.toHaveBeenCalled();
-    await signIn();
+    await fireEvent.changeText(await screen.findByTestId('cloud-email'), 'a@example.com');
+    await fireEvent.press(screen.getByTestId('cloud-send-code'));
+    // The field's left-to-right mark must not take one of the code's 6 places (EP-020).
+    const code = await screen.findByTestId('cloud-code');
+    expect(code.props.maxLength).toBe(7);
+    await fireEvent.changeText(code, '\u200E123456');
+    expect(code.props.value).toBe('\u200E123456');
+    await fireEvent.press(screen.getByTestId('cloud-verify'));
     expect(await screen.findByTestId('cloud-link')).toBeTruthy();
     expect(mocked.verifySignInCode).toHaveBeenCalledWith({}, 'a@example.com', '123456');
   });

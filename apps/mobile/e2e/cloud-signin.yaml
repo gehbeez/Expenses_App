@@ -79,9 +79,9 @@ appId: dev.expenseplanner.app
     id: 'cloud-delete'
 - scrollUntilVisible:
     element:
-      id: 'delete-understand'
+      id: 'delete-understand-understood'
 - tapOn:
-    id: 'delete-understand'
+    id: 'delete-understand-understood'
 - scrollUntilVisible:
     element:
       id: 'delete-confirm'

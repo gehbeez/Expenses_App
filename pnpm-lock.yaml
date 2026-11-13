@@ -425,6 +425,9 @@ importers:
       '@expense-planner/domain':
         specifier: workspace:*
         version: link:../domain
+      '@supabase/supabase-js':
+        specifier: 2.119.0
+        version: 2.119.0
       dexie:
         specifier: 4.4.6
         version: 4.4.6

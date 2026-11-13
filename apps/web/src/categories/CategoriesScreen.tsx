@@ -29,6 +29,7 @@ import { useEffect, useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { AwaitingDataNotice } from '../sync/CloudScreen.tsx';
 
 const PROBLEM_MESSAGES: Record<CategoryProblem, MessageKey> = {
   name: 'cat.error.name',
@@ -40,6 +41,7 @@ const PROBLEM_MESSAGES: Record<CategoryProblem, MessageKey> = {
   conflict: 'cat.error.conflict',
   notFound: 'cat.error.notFound',
   upgradeRequired: 'error.upgradeRequired',
+  syncPending: 'cat.error.syncPending',
 };
 
 const problemOf = (error: unknown): CategoryProblem | 'generic' =>
@@ -129,6 +131,7 @@ export function CategoriesScreen() {
           {t('cat.addMain')}
         </button>
       </div>
+      <AwaitingDataNotice />
 
       <div className="segmented" role="radiogroup" aria-label={t('tx.type')}>
         {(['expense', 'income'] as const).map((k) => (

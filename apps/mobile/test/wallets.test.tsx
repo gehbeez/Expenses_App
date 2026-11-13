@@ -66,6 +66,7 @@ const value: AppContextValue = {
   profileChanged: jest.fn(),
   resetApp: jest.fn(),
   restoreApp: jest.fn(),
+  adoptedApp: jest.fn(),
 };
 
 let client: QueryClient;

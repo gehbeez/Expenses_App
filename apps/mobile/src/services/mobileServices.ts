@@ -20,6 +20,7 @@ import {
   ProfileRepository,
   BudgetRepository,
   SettingsRepository,
+  CloudStateRepository,
   TemplateRepository,
   ExchangeRateRepository,
   RecurringRepository,
@@ -121,6 +122,22 @@ async function databaseKey(profileId: Uuid): Promise<string> {
   return key;
 }
 
+// EP-020: the cloud project, inlined at build time (EXPO_PUBLIC_, dot access only). Without
+// both values the app has no sign-in. The emulator reaches the local stack at 10.0.2.2.
+const SUPABASE_URL = (process.env.EXPO_PUBLIC_SUPABASE_URL as string | undefined) ?? '';
+const SUPABASE_ANON_KEY = (process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY as string | undefined) ?? '';
+
+/** The cloud adapter, loaded on first sign-in only (E6): no client exists before. */
+function cloudFactory(): Pick<AppDeps, 'cloud'> {
+  if (SUPABASE_URL === '' || SUPABASE_ANON_KEY === '') return {};
+  return {
+    cloud: async (storage) => {
+      const { SupabaseCloudAccount } = await import('@expense-planner/data-access/supabase');
+      return new SupabaseCloudAccount({ url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY, storage });
+    },
+  };
+}
+
 export function createMobileServices(): AppDeps {
   const ids = uuidV7Generator((length) => getRandomBytes(length));
   const now = (): UtcTimestamp => new Date().toISOString();
@@ -145,6 +162,7 @@ export function createMobileServices(): AppDeps {
         rates: new ExchangeRateRepository(store, ctx),
         recurring: new RecurringRepository(store, ledger, ctx),
         settings: new SettingsRepository(store),
+        cloud: new CloudStateRepository(store),
         budgets: new BudgetRepository(store, ctx),
         categories: new CategoryRepository(store, ctx),
         snapshot: () => store.snapshot(),
@@ -169,5 +187,6 @@ export function createMobileServices(): AppDeps {
     clock: { now },
     events: new ChangeEvents(),
     deviceTimeZone: () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+    ...cloudFactory(),
   };
 }

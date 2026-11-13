@@ -26,11 +26,13 @@ export function Field({
   | 'autoComplete'
   | 'multiline'
   | 'secureTextEntry'
+  | 'autoCapitalize'
+  | 'maxLength'
 > & {
     ltr?: boolean;
   }) {
   const colors = useTheme();
-  const { ltr, value, onChangeText, ...rest } = input;
+  const { ltr, value, onChangeText, maxLength, ...rest } = input;
   useAnnounce(error);
   return (
     <View style={styles.field}>
@@ -42,6 +44,9 @@ export function Field({
         // shows as "87.25-" (EP-008).
         value={ltr && value !== undefined ? `${LRM}${value}` : value}
         onChangeText={(text) => onChangeText?.(ltr ? text.replaceAll(LRM, '') : text)}
+        // The mark is not the user's text: without the extra place, a 6-digit sign-in code
+        // could only take 5 digits (EP-020).
+        maxLength={ltr && maxLength !== undefined ? maxLength + 1 : maxLength}
         testID={testID}
         accessibilityLabel={label}
         accessibilityHint={hint}

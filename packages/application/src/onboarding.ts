@@ -12,7 +12,7 @@ import type { Clock, IdGenerator } from '@expense-planner/domain';
 import { parseSignedAmountInput } from './amountInput.ts';
 import type { ChangeEvents } from './events.ts';
 import { createWallet } from './wallets.ts';
-import type { AppRegistry, ProfileOpener, ProfileSession } from './ports.ts';
+import type { AppRegistry, CloudAccountFactory, ProfileOpener, ProfileSession } from './ports.ts';
 
 /** True when stored data is newer than this app, so the user must update it (ADR-018). */
 export function isUpgradeRequired(error: unknown): boolean {
@@ -32,6 +32,8 @@ export interface AppDeps {
   events: ChangeEvents;
   /** Device time zone (ADR-005); the profile keeps it as its default. */
   deviceTimeZone: () => string;
+  /** The cloud account adapter, created only when the user signs in (EP-020, E6). */
+  cloud?: CloudAccountFactory;
 }
 
 export interface OpenProfile {

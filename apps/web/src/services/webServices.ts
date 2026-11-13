@@ -19,6 +19,7 @@ import {
   ProfileRepository,
   BudgetRepository,
   SettingsRepository,
+  CloudStateRepository,
   TemplateRepository,
   ExchangeRateRepository,
   RecurringRepository,
@@ -98,6 +99,25 @@ export const PRELOAD_DIRECTION_SCRIPT = `try{var h=document.documentElement;if(l
   REGISTRY_KEYS.theme,
 )});if(m==='light'||m==='dark')h.dataset.theme=m;}catch(e){}`;
 
+// EP-020: the cloud project, inlined at build time (dot access only: Next.js replaces it).
+// Without both values the app has no sign-in.
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
+const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
+
+/**
+ * The cloud adapter, loaded on first sign-in only (E6): its module is a separate chunk, and
+ * no client exists before the user asks to sign in, so local use makes no request.
+ */
+function cloudFactory(): Pick<AppDeps, 'cloud'> {
+  if (SUPABASE_URL === '' || SUPABASE_ANON_KEY === '') return {};
+  return {
+    cloud: async (storage) => {
+      const { SupabaseCloudAccount } = await import('@expense-planner/data-access/supabase');
+      return new SupabaseCloudAccount({ url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY, storage });
+    },
+  };
+}
+
 export function createWebServices(onClosedByBrowser: () => void): AppDeps {
   const ids = uuidV7Generator(webCryptoRandom());
   const now = (): UtcTimestamp => new Date().toISOString();
@@ -118,6 +138,7 @@ export function createWebServices(onClosedByBrowser: () => void): AppDeps {
         rates: new ExchangeRateRepository(store, ctx),
         recurring: new RecurringRepository(store, ledger, ctx),
         settings: new SettingsRepository(store),
+        cloud: new CloudStateRepository(store),
         budgets: new BudgetRepository(store, ctx),
         categories: new CategoryRepository(store, ctx),
         snapshot: () => store.snapshot(),
@@ -134,5 +155,6 @@ export function createWebServices(onClosedByBrowser: () => void): AppDeps {
     clock: { now },
     events: new ChangeEvents(),
     deviceTimeZone: () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+    ...cloudFactory(),
   };
 }

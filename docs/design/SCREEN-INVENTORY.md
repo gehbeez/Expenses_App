@@ -25,7 +25,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | S14 | Contacts and people | Not built | None | None | EP-016, EP-040 |
 | S15 | Debts | Not built | None | None | EP-016, EP-038 |
 | S16 | Settings | Built (web and Android, PR #44) | `/more/settings`, `/more/settings/rates` | `more/settings`, `more/rates` | EP-024, EP-030, EP-031 |
-| S17 | Cloud and sync | Placeholder | `/more/sync` | `more/[item]` | EP-020 |
+| S17 | Cloud and sync | Built (web and Android, PR #48) | `/more/sync` | `more/sync` | EP-020 |
 | S18 | Receipts | Not built | None | None | EP-017 |
 | S19 | Search and filters | Delivered | Inside S03 | Inside S03 | EP-011 |
 | S20 | Recurring transactions | Built (web and Android, PR #41) | Shared tokens, existing form components | None | EP-018, EP-032 |
@@ -235,13 +235,13 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 
 ### S17
 
-**Cloud and sync.** Features F-16.09 to F-16.11. A placeholder today, EP-020.
-- **Purpose:** optional account and sync status.
+**Cloud and sync.** Features F-16.09 to F-16.11. Sign-in and linking built in EP-020 (PR #48); sync state comes with EP-021.
+- **Purpose:** optional account; link this device's profile to it.
 - **Target users:** users who opt in.
-- **Components, planned:** sign-in form, status list, conflict list.
-- **Data, planned:** sync state, last synced, pending count.
-- **Rules:** never uploads before opt-in. Disconnecting keeps local data.
-- **States, planned:** local only, synced, pending, conflict, error.
+- **Components:** sign-in form (email, then a 6-digit code), link panel (cases A to D), sign out, delete cloud data. S01 has the same sign-in form. Planned: status list, conflict list (EP-021, EP-022).
+- **Data:** the link (account email, linked date) and the session, on this device only, never in backups or exports. Planned: sync state, last synced, pending count.
+- **Rules:** no request before the user starts signing in (AT-10). Only "Link this device" uploads, and only the profile row. Sign out keeps local data. Replacing this device's data needs a backup that was made and checked against the current data. An adopted profile shows a notice on S02, S04 and S11 and blocks new categories until sync brings the account's data.
+- **States:** not available in this build, signed out, code sent, deciding (A, B, C, D, other account), linked, signed out but linked, error. Planned: synced, pending, conflict.
 
 ## Planned screens
 

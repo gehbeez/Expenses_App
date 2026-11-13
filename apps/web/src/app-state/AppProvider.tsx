@@ -55,6 +55,8 @@ interface AppContextValue {
   resetApp: () => Promise<void>;
   /** Restores a backup (EP-028), replacing everything on this device, and opens it. */
   restoreApp: (backup: OpenedBackup) => Promise<void>;
+  /** Opens a profile adopted from the cloud account (EP-020, cases C and D). */
+  adoptedApp: (adopted: OpenProfile) => Promise<void>;
 }
 
 /** The manual choice sits on <html> as data-theme; the device setting needs none (ADR-012). */
@@ -215,6 +217,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const { deviceId } = await deps.registry.load();
         setLanguageState(restored.profile.locale);
         setApp({ status: 'ready', deviceId: deviceId ?? '', active: restored });
+      },
+      async adoptedApp(adopted) {
+        queryClient.clear();
+        const { deviceId } = await deps.registry.load();
+        setLanguageState(adopted.profile.locale);
+        setApp({ status: 'ready', deviceId: deviceId ?? '', active: adopted });
       },
     }),
     [app, active, deps, theme, queryClient],

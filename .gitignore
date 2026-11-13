@@ -5,6 +5,7 @@ coverage/
 *.tsbuildinfo
 .env
 .env.*
+!.env.example
 .DS_Store
 test-results/
 playwright-report/
@@ -13,3 +14,4 @@ spikes/mobile-sqlite/ios/
 .expo/
 packages/data-access/browser-dist/
 bench-results/
+graphify-out/

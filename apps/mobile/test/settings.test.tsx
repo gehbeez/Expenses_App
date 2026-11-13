@@ -49,6 +49,7 @@ const value: AppContextValue = {
   profileChanged: jest.fn(),
   resetApp: jest.fn(() => Promise.resolve()),
   restoreApp: jest.fn(() => Promise.resolve()),
+  adoptedApp: jest.fn(() => Promise.resolve()),
 };
 
 function renderScreen(element: React.ReactElement, language: 'en' | 'ar' = 'en') {

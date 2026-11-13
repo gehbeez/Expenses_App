@@ -19,6 +19,7 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { AlertText } from '../components/AlertText.tsx';
 import { RestoreForm } from '../settings/BackupCard.tsx';
+import { OnboardingSignIn } from '../sync/CloudScreen.tsx';
 
 type Step = 'language' | 'profile' | 'privacy' | 'wallet';
 const STEPS: readonly Step[] = ['language', 'profile', 'privacy', 'wallet'];
@@ -126,6 +127,10 @@ export function Onboarding() {
                 <RestoreForm replacing={false} />
               </Card>
             )}
+            {/* EP-020: optional sign-in; local use never needs it (AT-10). */}
+            <View style={styles.actions}>
+              <OnboardingSignIn />
+            </View>
           </>
         )}
 

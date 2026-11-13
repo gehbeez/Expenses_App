@@ -31,6 +31,7 @@ import {
   type StoredCommand,
   type TableName,
   type TableRecords,
+  snapshotMeta,
   writeSnapshot,
 } from '../store.ts';
 
@@ -523,7 +524,7 @@ export async function openDexieStore(
           entries: (await db.ledgerEntries.orderBy('seq').toArray()).map(withoutSeq),
           revisions: (await db.recordRevisions.orderBy('seq').toArray()).map(withoutSeq),
           commands: await db.commands.toArray(),
-          meta: Object.fromEntries(meta.map((m) => [m.key, m.value])),
+          meta: snapshotMeta(meta),
         };
       }),
     replaceAll: (snapshot) =>

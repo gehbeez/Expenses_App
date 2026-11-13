@@ -14,9 +14,9 @@ import { useApp, useServices } from '../app-state/AppProvider.tsx';
 import { Button } from '../components/Button.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 
-const randomBytes = (length: number) => crypto.getRandomValues(new Uint8Array(length));
+export const randomBytes = (length: number) => crypto.getRandomValues(new Uint8Array(length));
 
-function download(fileName: string, text: string): void {
+export function download(fileName: string, text: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/octet-stream' }));
   const link = document.createElement('a');
   link.href = url;

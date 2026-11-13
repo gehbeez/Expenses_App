@@ -113,7 +113,7 @@ apply page in one local tx, then advance cursor
 | `supabase/config.toml` | `edge_runtime` on (local only). |
 | `packages/contracts` | Sync message schemas: outbox row, push batch, push result, pull page; error codes `POSTING_MISMATCH`, `ID_TAKEN`, `RETRY_LATER`, `FORMAT_TOO_OLD`. |
 | `packages/domain` | `checkBaseline(record, entries, wallets)` for D2; field-level merge for settings and metadata (D5). Pure, no I/O. |
-| `packages/sync` (exists, empty) | Push and pull engine, back-off and outbox ordering; ports only, no SDK imports. |
+| `packages/sync` (new; in the ADR-009 package set, not created until now) | Push and pull engine, back-off and outbox ordering; ports only, no SDK imports. |
 | `packages/application` | `syncNow`, sync status, link-time baseline; recording outbox rows in the commit path when linked. |
 | `packages/data-access` | Local migration (SQLite and IndexedDB): `sync_outbox`, `sync_conflicts`, `sync_holding`, cursor in device-only `cloud.` meta (kept out of backups, as in EP-020). Supabase adapter: push call and paged pull. |
 | `apps/web`, `apps/mobile` | PR B only: S17 status, triggers, Web Locks. |

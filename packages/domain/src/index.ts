@@ -15,3 +15,4 @@ export * from './wallets.ts';
 export * from './recurrence.ts';
 export * from './analytics.ts';
 export * from './fx.ts';
+export * from './sync.ts';

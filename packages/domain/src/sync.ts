@@ -1,0 +1,277 @@
+// EP-021: pure checks for sync. The server uses them on history uploaded at linking (D2), and
+// devices use the field merge on settings records (D5, ADR-007). No I/O.
+import type {
+  LedgerCommand,
+  LedgerEntry,
+  Movement,
+  Refund,
+  Transaction,
+  Transfer,
+  Uuid,
+  Wallet,
+} from '@expense-planner/contracts';
+import { activeEntries } from './ledger/balance.ts';
+import { applyLedgerCommand } from './ledger/apply.ts';
+import { fingerprint } from './ledger/fingerprint.ts';
+import { emptyLedger } from './ledger/state.ts';
+import type { IdGenerator } from './ports.ts';
+
+export type BaselineRecord =
+  | { table: 'transactions'; record: Transaction }
+  | { table: 'transfers'; record: Transfer }
+  | { table: 'movements'; record: Movement }
+  | { table: 'refunds'; record: Refund };
+
+export interface BaselineContext {
+  wallets: ReadonlyMap<Uuid, Wallet>;
+  /** Expenses that linked refunds point at. */
+  transactions: ReadonlyMap<Uuid, Transaction>;
+}
+
+/** Placeholder ids for a replay whose entry ids are not compared. */
+function placeholderIds(): IdGenerator {
+  let n = 0;
+  return {
+    newId: () => {
+      n += 1;
+      return `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
+    },
+  };
+}
+
+/** What an entry does, without its id, its creation time or the record that wrote it. */
+function effectOf(e: LedgerEntry): string {
+  return fingerprint([
+    e.walletId,
+    e.deltaMinor,
+    e.currency,
+    e.entryType,
+    e.sourceType,
+    e.affectsBalance,
+    e.inReports,
+    e.occurredAt,
+    e.occurredTz,
+    e.occurredLocalDate,
+    e.adjustmentKind ?? null,
+  ]);
+}
+
+function sameEffects(a: readonly LedgerEntry[], b: readonly LedgerEntry[]): boolean {
+  const x = a.map(effectOf).sort();
+  const y = b.map(effectOf).sort();
+  return x.length === y.length && x.every((v, i) => v === y[i]);
+}
+
+/**
+ * Every REVERSAL cancels exactly one earlier entry of the same record, with the opposite amount
+ * and the same wallet and flags. Returns a reason, or null when the chain is well formed.
+ */
+function reversalProblem(entries: readonly LedgerEntry[]): string | null {
+  const byId = new Map(entries.map((e) => [e.id, e]));
+  const reversed = new Set<Uuid>();
+  for (const e of entries) {
+    if (e.entryType !== 'REVERSAL') continue;
+    const target = e.reversesEntryId === null ? undefined : byId.get(e.reversesEntryId);
+    if (!target || target.entryType === 'REVERSAL')
+      return `reversal ${e.id} has no entry to cancel`;
+    if (reversed.has(target.id)) return `entry ${target.id} is reversed twice`;
+    reversed.add(target.id);
+    if (
+      target.walletId !== e.walletId ||
+      target.deltaMinor !== -e.deltaMinor ||
+      target.affectsBalance !== e.affectsBalance ||
+      target.inReports !== e.inReports
+    ) {
+      return `reversal ${e.id} does not mirror entry ${target.id}`;
+    }
+  }
+  return null;
+}
+
+/** The record command that would post this record's current values. */
+function commandFor(item: BaselineRecord): LedgerCommand {
+  const r = item.record;
+  const envelope = {
+    idempotencyKey: r.id,
+    actorId: r.ownerId,
+    deviceId: r.deviceId,
+    issuedAt: r.createdAt,
+  };
+  const when = {
+    occurredAt: r.occurredAt,
+    occurredTz: r.occurredTz,
+    occurredLocalDate: r.occurredLocalDate,
+  };
+  switch (item.table) {
+    case 'transactions': {
+      const t = item.record;
+      return {
+        ...envelope,
+        type: 'transaction.record',
+        payload: {
+          transactionId: t.id,
+          kind: t.kind,
+          walletId: t.walletId,
+          categoryId: t.categoryId,
+          amountMinor: t.amountMinor,
+          note: t.note,
+          priority: t.priority,
+          affectsBalance: t.affectsBalance,
+          inReports: t.inReports,
+          ...when,
+        },
+      };
+    }
+    case 'transfers': {
+      const t = item.record;
+      return {
+        ...envelope,
+        type: 'transfer.record',
+        payload: {
+          transferId: t.id,
+          sourceWalletId: t.sourceWalletId,
+          destinationWalletId: t.destinationWalletId,
+          sourceAmountMinor: t.sourceAmountMinor,
+          destinationAmountMinor: t.destinationAmountMinor,
+          rate: t.rate,
+          note: t.note,
+          // The fee is its own transaction record, checked on its own.
+          fee: null,
+          ...when,
+        },
+      };
+    }
+    case 'movements': {
+      const m = item.record;
+      return {
+        ...envelope,
+        type: 'movement.record',
+        payload: {
+          movementId: m.id,
+          walletId: m.walletId,
+          purpose: m.purpose,
+          amountMinor: m.amountMinor,
+          subject: m.subject,
+          note: m.note,
+          ...when,
+        },
+      };
+    }
+    case 'refunds': {
+      const f = item.record;
+      return {
+        ...envelope,
+        type: 'refund.record',
+        payload: {
+          refundId: f.id,
+          walletId: f.walletId,
+          amountMinor: f.amountMinor,
+          originalTransactionId: f.originalTransactionId,
+          categoryId: f.originalTransactionId === null ? f.categoryId : null,
+          appliedAmountMinor: f.appliedCurrency === f.currency ? null : f.appliedAmountMinor,
+          rate: f.rate,
+          rateDate: f.rateDate,
+          note: f.note,
+          ...when,
+        },
+      };
+    }
+  }
+}
+
+/**
+ * Checks one uploaded financial record against its uploaded entries (EP-021, D2), for history
+ * that has no stored command. The entries must all belong to the record and form a well-made
+ * chain; a voided record must have no active entry; a posted one's active entries must have
+ * exactly the effect of posting its current values with the ledger engine, into wallets that
+ * are open (a record may predate its wallet's archive). Returns a reason, or null.
+ */
+export function checkBaselineRecord(
+  item: BaselineRecord,
+  entries: readonly LedgerEntry[],
+  context: BaselineContext,
+): string | null {
+  const r = item.record;
+  for (const e of entries) {
+    if (e.sourceId !== r.id || e.ownerId !== r.ownerId) return `entry ${e.id} is not ${r.id}'s`;
+  }
+  const chain = reversalProblem(entries);
+  if (chain !== null) return chain;
+  const active = activeEntries(entries, r.id);
+  if (r.status === 'void') return active.length === 0 ? null : `void ${r.id} has active entries`;
+
+  const open = new Map(
+    [...context.wallets].map(([id, w]) => [id, { ...w, archivedAt: null, deletedAt: null }]),
+  );
+  const transactions = new Map<Uuid, Transaction>();
+  if (item.table === 'refunds' && item.record.originalTransactionId !== null) {
+    const original = context.transactions.get(item.record.originalTransactionId);
+    if (!original) return `refund ${r.id}: its expense is missing`;
+    transactions.set(original.id, original);
+  }
+  const replay = applyLedgerCommand(
+    { ...emptyLedger(open.values()), transactions },
+    commandFor(item),
+    placeholderIds(),
+  );
+  if (!replay.outcome.ok) return `${r.id} cannot be posted: ${replay.outcome.message}`;
+  const expected = replay.outcome.entries.filter((e) => e.sourceId === r.id);
+  return sameEffects(active, expected) ? null : `${r.id}: entries do not match its values`;
+}
+
+/**
+ * A wallet's own entries (OPENING, ADJUSTMENT and their reversals) uploaded at linking: they must
+ * belong to the wallet and form a well-made chain. Their amounts are the user's to choose.
+ */
+export function checkBaselineWalletEntries(
+  wallet: Wallet,
+  entries: readonly LedgerEntry[],
+): string | null {
+  for (const e of entries) {
+    if (
+      e.sourceType !== 'wallet' ||
+      e.sourceId !== wallet.id ||
+      e.walletId !== wallet.id ||
+      e.ownerId !== wallet.ownerId ||
+      !['OPENING', 'ADJUSTMENT', 'REVERSAL'].includes(e.entryType)
+    ) {
+      return `entry ${e.id} is not wallet ${wallet.id}'s`;
+    }
+  }
+  return reversalProblem(entries);
+}
+
+/** Fields a merge never compares: they change with every write. */
+const SYSTEM_FIELDS = new Set(['version', 'updatedAt', 'deviceId']);
+
+export type FieldMerge =
+  { ok: true; merged: Record<string, unknown> } | { ok: false; fields: string[] };
+
+/**
+ * Three-way field merge of a settings record (ADR-007, D5): a field one side changed takes that
+ * side's value; a field both changed to different values is a clash, and nothing is merged.
+ * `merged` keeps the server's system fields; the caller sets the new version.
+ */
+export function mergeFields(
+  base: Record<string, unknown>,
+  local: Record<string, unknown>,
+  server: Record<string, unknown>,
+): FieldMerge {
+  const merged: Record<string, unknown> = { ...server };
+  const clashes: string[] = [];
+  const fields = new Set([...Object.keys(base), ...Object.keys(local), ...Object.keys(server)]);
+  for (const field of fields) {
+    if (SYSTEM_FIELDS.has(field)) continue;
+    const b = fingerprint(base[field] ?? null);
+    const l = fingerprint(local[field] ?? null);
+    const s = fingerprint(server[field] ?? null);
+    if (l === b || l === s) continue;
+    if (s === b) {
+      if (local[field] === undefined) delete merged[field];
+      else merged[field] = local[field];
+      continue;
+    }
+    clashes.push(field);
+  }
+  return clashes.length > 0 ? { ok: false, fields: clashes.sort() } : { ok: true, merged };
+}

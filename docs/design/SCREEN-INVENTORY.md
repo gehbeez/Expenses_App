@@ -25,7 +25,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | S14 | Contacts and people | Not built | None | None | EP-016, EP-040 |
 | S15 | Debts | Not built | None | None | EP-016, EP-038 |
 | S16 | Settings | Built (web and Android, PR #44) | `/more/settings`, `/more/settings/rates` | `more/settings`, `more/rates` | EP-024, EP-030, EP-031 |
-| S17 | Cloud and sync | Built (web and Android, open PR) | `/more/sync` | `more/sync` | EP-020 |
+| S17 | Cloud and sync | Built (web and Android, PR #48) | `/more/sync` | `more/sync` | EP-020 |
 | S18 | Receipts | Not built | None | None | EP-017 |
 | S19 | Search and filters | Delivered | Inside S03 | Inside S03 | EP-011 |
 | S20 | Recurring transactions | Built (web and Android, PR #41) | Shared tokens, existing form components | None | EP-018, EP-032 |
@@ -235,7 +235,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 
 ### S17
 
-**Cloud and sync.** Features F-16.09 to F-16.11. Sign-in and linking built in EP-020 (open PR); sync state comes with EP-021.
+**Cloud and sync.** Features F-16.09 to F-16.11. Sign-in and linking built in EP-020 (PR #48); sync state comes with EP-021.
 - **Purpose:** optional account; link this device's profile to it.
 - **Target users:** users who opt in.
 - **Components:** sign-in form (email, then a 6-digit code), link panel (cases A to D), sign out, delete cloud data. S01 has the same sign-in form. Planned: status list, conflict list (EP-021, EP-022).

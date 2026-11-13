@@ -13,9 +13,9 @@
 | Source Git commit | `4994365` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
-| Implemented | 67 |
+| Implemented | 68 |
 | Partially implemented | 25 |
-| Planned | 65 |
+| Planned | 64 |
 | Proposed | 21 |
 | Open decisions | 29 |
 
@@ -32,10 +32,10 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 184 |
-| Implemented, merged into `main` | 67 |
+| Implemented, merged into `main` | 68 |
 | Partially implemented | 25 |
 | of which built only on a local branch | 0 |
-| Approved but not implemented | 65 |
+| Approved but not implemented | 64 |
 | Proposed (rules await ADR acceptance) | 21 |
 | Pending decision, not implemented | 7 |
 | of which missing requirements (no rule or backlog item) | 3 |
@@ -62,14 +62,14 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
 | 14. Product and Price Intelligence | 5 | 0 | 0 | 0 | 3 | 2 | 0 |
 | 15. Dashboards and Analytics | 19 | 6 | 5 | 1 | 7 | 0 | 0 |
-| 16. Offline, Synchronization and Security | 22 | 12 | 3 | 0 | 7 | 0 | 0 |
+| 16. Offline, Synchronization and Security | 22 | 13 | 3 | 0 | 6 | 0 | 0 |
 | 17. Settings and User Experience | 12 | 9 | 2 | 0 | 1 | 0 | 0 |
 | 18. Other Proposals | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
 | 19. Design System and User Experience | 13 | 2 | 10 | 0 | 1 | 0 | 0 |
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-10:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. `main` also includes PR #41 (Batch 1): S20 on web and Android, the Upcoming view and "Make recurring"; EP-018 and EP-032 Done. `main` also includes PR #42 (Batch 2): EP-070 to EP-072, R1 parts, Done. `main` also includes PR #43 (Batch 3, 2026-11-08): EP-049 to EP-052 Done, the dashboard foundation; EP-053 evaluated and not built. `main` also includes PR #44 (Batch 4, 2026-11-08): EP-030, EP-024 and EP-031 Done: exchange rates, S16 Settings and the web PWA. `main` also includes PR #45 (2026-11-08): EP-027 Done, CSV export and import. `main` also includes PR #46 (2026-11-08): EP-028 Done, encrypted backup and restore. `main` also includes PR #47 (2026-11-10): EP-019 Done, the first cloud schema with RLS, tested on the local Supabase stack only.
+**Where the code is, as of 2026-11-13:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. `main` also includes PR #41 (Batch 1): S20 on web and Android, the Upcoming view and "Make recurring"; EP-018 and EP-032 Done. `main` also includes PR #42 (Batch 2): EP-070 to EP-072, R1 parts, Done. `main` also includes PR #43 (Batch 3, 2026-11-08): EP-049 to EP-052 Done, the dashboard foundation; EP-053 evaluated and not built. `main` also includes PR #44 (Batch 4, 2026-11-08): EP-030, EP-024 and EP-031 Done: exchange rates, S16 Settings and the web PWA. `main` also includes PR #45 (2026-11-08): EP-027 Done, CSV export and import. `main` also includes PR #46 (2026-11-08): EP-028 Done, encrypted backup and restore. `main` also includes PR #47 (2026-11-10): EP-019 Done, the first cloud schema with RLS, tested on the local Supabase stack only. `main` also includes PR #48 (2026-11-13): EP-020 Done, opt-in sign-in and linking on S17 and S01, local stack only.
 
 ## How to Read This Catalog
 
@@ -323,7 +323,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-16.06 | 16 | Indexed lookups and performance baseline | Implemented | Accepted | P0 | R1 | ADR-024 | EP-037 | F-01.15, F-01.14, F-01.16 |
 | F-16.07 | 16 | Web PWA | Implemented | Accepted | P0 | R1 | ADR-010 | EP-031 | None |
 | F-16.08 | 16 | Supabase schema, data ownership and access controls | Implemented | Accepted | P0 | R1 | ADR-007, ADR-008, ADR-018, ADR-027 | EP-019 | F-01.15, F-01.14, F-16.06, F-04.10, F-01.16 |
-| F-16.09 | 16 | Opt-in sign-in and local-to-cloud linking | Planned | Accepted | P0 | R1 | ADR-007, ADR-008 | EP-020 | F-16.08 |
+| F-16.09 | 16 | Opt-in sign-in and local-to-cloud linking | Implemented | Accepted | P0 | R1 | ADR-007, ADR-008 | EP-020 | F-16.08 |
 | F-16.10 | 16 | Sync queue, cursors and idempotent push and pull | Planned | Accepted | P0 | R1 | ADR-007, ADR-018, ADR-020 | EP-021 | F-16.08, F-16.09, F-15.19 |
 | F-16.11 | 16 | Device conflict resolution | Planned | Accepted | P0 | R1 | ADR-007, ADR-020, ADR-025 | EP-022 | F-16.10 |
 | F-16.12 | 16 | Admin portal and audit logging | Planned | Accepted | P2 | R1 | ADR-008 | EP-023 | F-16.08 |
@@ -390,9 +390,9 @@ Releases follow the repository's approved releases. The status bars count the fe
 ### R1 — Financial and Application Foundation
 
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
-- **Done recently:** rate table, settings and web PWA (EP-030, EP-024, EP-031, Batch 4); CSV export and import (EP-027); encrypted backup and restore (EP-028); cloud schema and RLS (EP-019)
+- **Done recently:** rate table, settings and web PWA (EP-030, EP-024, EP-031, Batch 4); CSV export and import (EP-027); encrypted backup and restore (EP-028); cloud schema and RLS (EP-019); opt-in sign-in and linking (EP-020)
 - **In review:** none
-- **Next:** cloud sync (EP-020 to EP-022)
+- **Next:** cloud sync (EP-021, EP-022)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051
 - **Design system, R1 parts only:** EP-070, EP-071, EP-072
@@ -458,14 +458,14 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 184 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 67 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 68 |
 | Partially implemented | 25 |
 | In progress (local branch or open PR) | 0 |
-| Approved but not started | 65 |
+| Approved but not started | 64 |
 | Proposed | 21 |
 | Pending decision | 7 |
 | Blocked | 7 |
-| R1 completion | 67 of 97 features; 47 of 53 backlog items Done |
+| R1 completion | 68 of 97 features; 48 of 53 backlog items Done |
 | R2 completion | 0 of 84 features; 0 of 31 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
@@ -3527,17 +3527,17 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Account linking; Cloud account
 - **Business Value:** Multi-device use without forcing anyone to sign in.
 - **User Scenario:** A user signs in after months offline, and existing data is checked for duplicates.
-- **Functional Requirements:** S17: sign in, enable, pause, retry, sign out, delete cloud data. S17 is a placeholder today.
+- **Functional Requirements:** S17: sign in, enable, pause, retry, sign out, delete cloud data. EP-020 built sign-in, linking, sign out and delete cloud data on web and Android; enable, pause and retry come with sync (EP-021).
 - **Business Rules:** Never uploads before opt-in. Disconnecting does not delete the local ledger.
 - **Financial Impact:** None.
 - **Dependencies:** F-16.08
-- **Implementation Status:** Planned
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
-- **Related References:** ADRs: ADR-007, ADR-008. Backlog: EP-020. Other: S17; AT-04, AT-10
-- **Acceptance Criteria:** AT-04 and AT-10 pass without forced sign-in.
-- **Open Questions:** None
+- **Related References:** ADRs: ADR-007, ADR-008. Backlog: EP-020. Other: S17; AT-04, AT-10; `apps/web/test/sync.spec.ts`, `apps/mobile/e2e/cloud-signin.yaml`
+- **Acceptance Criteria:** AT-10 and the opt-in part of AT-04 pass without forced sign-in (AT-04 in full moved to EP-021, DECISIONS.md 2026-11-10).
+- **Open Questions:** Merged to `main` in PR #48 (2026-11-13), local Supabase stack only, no cloud project; iOS not tested. Production email and region stay with ADR-008's legal review.
 
 #### F-16.10 Sync queue, cursors and idempotent push and pull
 
@@ -4493,7 +4493,7 @@ Each screen links to its [full specification](../design/SCREEN-INVENTORY.md): pu
 | [S14](../design/SCREEN-INVENTORY.md#s14) | Contacts and people | Not built | EP-016, EP-040 |
 | [S15](../design/SCREEN-INVENTORY.md#s15) | Debts | Not built | EP-016, EP-038 |
 | [S16](../design/SCREEN-INVENTORY.md#s16) | Settings | Placeholder | EP-024 |
-| [S17](../design/SCREEN-INVENTORY.md#s17) | Cloud and sync | Placeholder | EP-020 |
+| [S17](../design/SCREEN-INVENTORY.md#s17) | Cloud and sync | Delivered | EP-020 |
 | [S18](../design/SCREEN-INVENTORY.md#s18) | Receipts | Not built | EP-017 |
 | [S19](../design/SCREEN-INVENTORY.md#s19) | Search and filters | Delivered | EP-011 |
 | [S20](../design/SCREEN-INVENTORY.md#s20) | Recurring transactions | Not built | EP-018, EP-032 |
@@ -4717,7 +4717,7 @@ Listed so they are not lost; nothing here should be built until decided: F-18.01
 
 | Gap | Type | Where it is closed |
 |---|---|---|
-| AT-03 concurrent edit, AT-04 opt-in sync | Feature not built | EP-022, EP-020 |
+| AT-03 concurrent edit, AT-04 sync between devices | Feature not built | EP-022, EP-021 |
 | AT-08 debt settlement | Feature not built | EP-016 |
 | AT-07 through the screens | Only domain level today | EP-030 |
 | INV-D14 credit card repayment | Test missing; transfers are otherwise covered | EP-049 |
@@ -4796,6 +4796,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.4 | 2026-11-13 | PR #48 | Status update: EP-020 Done. F-16.09 Implemented; S17 delivered on web and Android |
 | 1.4 | 2026-11-10 | PR #47 | Status update: EP-019 Done. F-16.08 Implemented. AT-04 in full moved from EP-020 to EP-021 |
 | 1.4 | 2026-11-08 | PR #46 | Status update: EP-028 Done. F-16.15 Implemented |
 | 1.4 | 2026-11-08 | PR #46, open | EP-028 in open PR #46: F-16.15 Partial (open PR #46). Owner approved native key derivation on Android (`react-native-quick-crypto`). Nothing new on `main` |
@@ -4834,7 +4835,7 @@ Generated from the repository each time the catalog is built.
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 16 | cloudLink.ts, recurring.ts, refund.ts |
-| Test files | 151 | apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/cloud-signin.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/sync.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/backup.spec.ts, apps/web/test/data.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/sync.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/account.test.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/settings.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/scopedCommit.test.ts, packages/data-access/test/supabase-account.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/wallets.test.ts, packages/ui/test/recurring.test.ts |
+| Test files | 151 | apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/sync.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/backup.spec.ts, apps/web/test/data.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/account.test.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/settings.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/scopedCommit.test.ts, packages/data-access/test/supabase-account.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/wallets.test.ts, packages/ui/test/recurring.test.ts |
 
 ### Backlog items to features
 
@@ -5051,7 +5052,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/category-search.yaml` | **None** |
 | `apps/mobile/e2e/category-tree-ar.yaml` | **None** |
 | `apps/mobile/e2e/category-tree.yaml` | **None** |
-| `apps/mobile/e2e/cloud-signin.yaml` | **None** |
+| `apps/mobile/e2e/cloud-signin.yaml` | F-16.09 |
 | `apps/mobile/e2e/dashboard.yaml` | F-15.01, F-15.17 |
 | `apps/mobile/e2e/export-import.yaml` | **None** |
 | `apps/mobile/e2e/history.yaml` | F-01.12 |
@@ -5114,7 +5115,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/settings.spec.ts` | **None** |
 | `apps/web/test/shell.spec.ts` | F-17.08, F-17.11, F-19.02 |
 | `apps/web/test/statistics.spec.ts` | F-15.02 |
-| `apps/web/test/sync.spec.ts` | **None** |
+| `apps/web/test/sync.spec.ts` | F-16.09 |
 | `apps/web/test/templates.spec.ts` | F-03.02, F-03.03, F-17.10 |
 | `apps/web/test/transactions.spec.ts` | F-01.10, F-01.13 |
 | `apps/web/test/ux-states.spec.ts` | **None** |

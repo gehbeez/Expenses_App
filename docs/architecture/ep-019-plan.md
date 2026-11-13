@@ -2,7 +2,7 @@
 
 **Backlog ID:** EP-019 (P0, R1)
 **Catalog ID:** F-16.08, Supabase schema, data ownership and access controls
-**Status:** Revision 2, approved 2026-11-10. EP-019 merged in PR #47 (2026-11-10); EP-020 next. Revision 1 (2026-11-08) was reviewed on 2026-11-10; the changes are listed in section 11.
+**Status:** Revision 2, approved 2026-11-10. EP-019 merged in PR #47 (2026-11-10); EP-020 merged in PR #48 (2026-11-13). Revision 1 (2026-11-08) was reviewed on 2026-11-10; the changes are listed in section 11.
 **Governing ADRs:** ADR-007, ADR-008, ADR-018, ADR-019, ADR-020, ADR-025, ADR-027, ADR-038.
 
 ---

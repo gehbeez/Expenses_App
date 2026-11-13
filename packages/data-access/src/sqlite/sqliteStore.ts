@@ -1,5 +1,4 @@
 import {
-  LedgerEntrySchema,
   type LedgerEntry,
   type RecordLink,
   type RecordRevision,
@@ -26,6 +25,10 @@ import {
   type StoreTx,
   type StoreSnapshot,
   type StoredCommand,
+  type AppendOptions,
+  entrySchemaFor,
+  type SyncItem,
+  type SyncItemKind,
   type TableName,
   type TableRecords,
   TABLE_NAMES,
@@ -212,9 +215,10 @@ class SqliteTx implements StoreTx {
     );
   }
 
-  async appendEntries(entries: readonly LedgerEntry[]): Promise<void> {
+  async appendEntries(entries: readonly LedgerEntry[], options?: AppendOptions): Promise<void> {
+    const schema = entrySchemaFor(options);
     for (const entry of entries) {
-      const parsed = LedgerEntrySchema.safeParse(entry);
+      const parsed = schema.safeParse(entry);
       if (!parsed.success) {
         throw new StoreError('VALIDATION_ERROR', `invalid ledger entry ${entry.id}`);
       }
@@ -348,6 +352,38 @@ class SqliteTx implements StoreTx {
   async setMeta(key: string, value: string): Promise<void> {
     await this.db.run('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', [key, value]);
   }
+
+  async listSyncItems(kind: SyncItemKind, limit?: number): Promise<SyncItem[]> {
+    const rows = await this.db.all<{ key: string; data: string }>(
+      `SELECT key, data FROM sync_items WHERE kind = ? ORDER BY key${limit === undefined ? '' : ' LIMIT ?'}`,
+      limit === undefined ? [kind] : [kind, limit],
+    );
+    return rows.map((r) => ({ kind, key: r.key, data: JSON.parse(r.data) as unknown }));
+  }
+
+  async getSyncItem(kind: SyncItemKind, key: string): Promise<SyncItem | null> {
+    const [row] = await this.db.all<{ data: string }>(
+      'SELECT data FROM sync_items WHERE kind = ? AND key = ?',
+      [kind, key],
+    );
+    return row ? { kind, key, data: JSON.parse(row.data) as unknown } : null;
+  }
+
+  async putSyncItem(kind: SyncItemKind, key: string, data: unknown): Promise<void> {
+    if (data === null) {
+      await this.db.run('DELETE FROM sync_items WHERE kind = ? AND key = ?', [kind, key]);
+      return;
+    }
+    await this.db.run('INSERT OR REPLACE INTO sync_items (kind, key, data) VALUES (?, ?, ?)', [
+      kind,
+      key,
+      JSON.stringify(data),
+    ]);
+  }
+
+  async clearSyncItems(kind: SyncItemKind): Promise<void> {
+    await this.db.run('DELETE FROM sync_items WHERE kind = ?', [kind]);
+  }
 }
 
 /** The append-only triggers, dropped and re-created inside a restore's transaction only. */
@@ -416,7 +452,7 @@ DROP TRIGGER ledger_entries_no_update; DROP TRIGGER ledger_entries_no_delete;
 DROP TRIGGER record_revisions_no_update; DROP TRIGGER record_revisions_no_delete;
 ${TABLE_NAMES.map((t) => `DELETE FROM ${t};`).join('\n')}
 DELETE FROM ledger_entries; DELETE FROM record_revisions; DELETE FROM wallet_day_totals;
-DELETE FROM processed_commands; DELETE FROM meta;
+DELETE FROM processed_commands; DELETE FROM meta; DELETE FROM sync_items;
 ${IMMUTABLE_TRIGGERS}`);
       await writeSnapshot(tx, snapshot, previous);
     });

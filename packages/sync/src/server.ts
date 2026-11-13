@@ -1,0 +1,448 @@
+// EP-021: the server's check of a push (D2, ADR-007), run by the `sync-push` Edge Function in
+// Deno, and by tests in Node. It reads the account's data through `CloudReader` and returns the
+// rows to write; it writes nothing itself. Imports only files that run in Deno unchanged.
+import {
+  LedgerEntrySchema,
+  RecordRevisionSchema,
+  cloudTableOf,
+  isFinancialTable,
+  type ChangeResult,
+  type ChangeSet,
+  type LedgerEntry,
+  type PushRequest,
+  type RecordRevision,
+  type Refund,
+  type SyncRejection,
+  type SyncTable,
+  type Transaction,
+  type Uuid,
+  type Wallet,
+} from '@expense-planner/contracts';
+import {
+  applyLedgerCommand,
+  checkBaselineRecord,
+  checkBaselineWalletEntries,
+  fingerprint,
+  type BaselineRecord,
+  type IdGenerator,
+  type WalletDayTotal,
+} from '@expense-planner/domain';
+import { loadScopedState } from '@expense-planner/data-access/scope';
+import { TABLE_SCHEMAS, type Page, type StoreTx } from '@expense-planner/data-access/store';
+
+type Row = Record<string, unknown> & { id: Uuid; version: number };
+
+/** Read access to one account's cloud rows (the function implements it over PostgREST). */
+export interface CloudReader {
+  /** The account's record, or null. */
+  get(table: SyncTable, id: Uuid): Promise<Row | null>;
+  wallets(): Promise<Wallet[]>;
+  entriesOf(sourceId: Uuid): Promise<LedgerEntry[]>;
+  refundsOf(originalTransactionId: Uuid): Promise<Refund[]>;
+  /** Transactions with exactly this `occurredAt` (a transfer's fee, ADR-003). */
+  transactionsAt(occurredAt: string): Promise<Transaction[]>;
+  /** Balance per wallet: the sum of its balance-affecting entries. */
+  balances(): Promise<Map<Uuid, number>>;
+  /** The stored fingerprint of a processed key, or null. */
+  processed(key: string): Promise<string | null>;
+  /** For ids that exist in a cloud table under any account: whether they are this account's. */
+  owners(cloudTable: string, ids: readonly Uuid[]): Promise<Map<Uuid, 'own' | 'other'>>;
+}
+
+/** Rows `apply_push` writes in one transaction. Tables are cloud table names. */
+export interface PushWrites {
+  records: { table: string; id: Uuid; version: number; baseVersion: number | null; data: Row }[];
+  entries: LedgerEntry[];
+  revisions: RecordRevision[];
+  processed: { key: string; data: Record<string, unknown> }[];
+}
+
+export interface PushCheck {
+  results: ChangeResult[];
+  writes: PushWrites;
+}
+
+class Rejection extends Error {
+  constructor(
+    readonly code: SyncRejection,
+    message: string,
+    readonly ledgerCode?: string,
+  ) {
+    super(message);
+  }
+}
+
+/** Ids a replay takes, in the order the device's run took them (ADR-027 for postings). */
+function replayIds(ids: readonly Uuid[]): IdGenerator {
+  let next = 0;
+  return {
+    newId: () => {
+      const id = ids[next];
+      next += 1;
+      if (id === undefined) throw new Rejection('POSTING_MISMATCH', 'the replay needed more ids');
+      return id;
+    },
+  };
+}
+
+/** Changes earlier in the same push, seen by the ones after them. */
+class Overlay {
+  readonly records = new Map<string, Row>();
+  readonly entries: LedgerEntry[] = [];
+  readonly processed = new Map<string, string>();
+}
+
+const keyOf = (table: string, id: string) => `${table}:${id}`;
+
+/**
+ * A read-only StoreTx over the account's cloud rows and the overlay, for `loadScopedState`, so
+ * the server scopes a command exactly as devices do (EP-037). Lists return a single page.
+ */
+function cloudView(reader: CloudReader, overlay: Overlay, pending: Overlay): StoreTx {
+  const layered = (table: string, id: Uuid): Row | undefined =>
+    pending.records.get(keyOf(table, id)) ?? overlay.records.get(keyOf(table, id));
+  const overlaid = <T extends { id: Uuid }>(
+    table: string,
+    rows: T[],
+    match: (r: Row) => boolean,
+  ) => {
+    const out = new Map(rows.map((r) => [r.id, r]));
+    for (const layer of [overlay.records, pending.records]) {
+      for (const [key, row] of layer) {
+        if (key.startsWith(`${table}:`) && match(row)) out.set(row.id, row as unknown as T);
+      }
+    }
+    return [...out.values()];
+  };
+  const entries = (sourceId: Uuid, rows: LedgerEntry[]) => [
+    ...rows,
+    ...overlay.entries.filter((e) => e.sourceId === sourceId),
+    ...pending.entries.filter((e) => e.sourceId === sourceId),
+  ];
+  const unsupported = (): never => {
+    throw new Error('not available on the server');
+  };
+  const single = <T>(items: T[]): Page<T> => ({ items, next: null });
+  return {
+    get: async (table, id) => (layered(table, id) ?? (await reader.get(table, id))) as never,
+    list: async (table) => {
+      if (table !== 'wallets') return unsupported();
+      return single(overlaid('wallets', await reader.wallets(), () => true)) as never;
+    },
+    listByOccurred: async (table, options) => {
+      if (table !== 'transactions' || !options.fromAt) return unsupported();
+      const at = options.fromAt;
+      return single(
+        overlaid('transactions', await reader.transactionsAt(at), (r) => r['occurredAt'] === at),
+      ) as never;
+    },
+    listRefundsFor: async (lookup) => {
+      if (!('originalTransactionId' in lookup)) return unsupported();
+      const id = lookup.originalTransactionId;
+      return overlaid(
+        'refunds',
+        await reader.refundsOf(id),
+        (r) => r['originalTransactionId'] === id,
+      );
+    },
+    listEntries: async (options) => {
+      if (!options.sourceId) return unsupported();
+      return single(entries(options.sourceId, await reader.entriesOf(options.sourceId)));
+    },
+    countEntries: unsupported,
+    listWalletDayTotals: unsupported,
+    replaceWalletDayTotals: unsupported,
+    put: unsupported,
+    appendEntries: unsupported,
+    appendRevisions: unsupported,
+    listRevisions: unsupported,
+    listLinks: unsupported,
+    listOccurrences: unsupported,
+    lastOccurrence: unsupported,
+    getCommand: unsupported,
+    putCommand: unsupported,
+    getMeta: unsupported,
+    setMeta: unsupported,
+    listSyncItems: unsupported,
+    getSyncItem: unsupported,
+    putSyncItem: unsupported,
+    clearSyncItems: unsupported,
+  };
+}
+
+/** Balances as one synthetic daily total per wallet, so `loadScopedState` reads them as usual. */
+async function totalsWith(reader: CloudReader, overlay: Overlay): Promise<WalletDayTotal[]> {
+  const balances = new Map(await reader.balances());
+  for (const e of overlay.entries) {
+    if (e.affectsBalance) balances.set(e.walletId, (balances.get(e.walletId) ?? 0) + e.deltaMinor);
+  }
+  return [...balances].map(([walletId, balanceDeltaMinor]) => ({
+    walletId,
+    localDate: '1970-01-01',
+    balanceDeltaMinor,
+    entryCount: 0,
+  }));
+}
+
+function changePrint(change: ChangeSet): string {
+  return change.command
+    ? fingerprint(change.command)
+    : fingerprint([change.kind, change.records, change.entries, change.revisions]);
+}
+
+function parsedOrReject<T>(
+  schema: { safeParse(v: unknown): { success: boolean; data?: unknown } },
+  value: unknown,
+  what: string,
+): T {
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) throw new Rejection('VALIDATION_ERROR', `invalid ${what}`);
+  return parsed.data as T;
+}
+
+async function checkChange(
+  change: ChangeSet,
+  profileId: Uuid,
+  reader: CloudReader,
+  overlay: Overlay,
+): Promise<PushWrites> {
+  const writes: PushWrites = { records: [], entries: [], revisions: [], processed: [] };
+  const print = changePrint(change);
+
+  // Ownership and shape: every row belongs to this device's profile and parses.
+  for (const { table, record } of change.records) {
+    const owner = table === 'profile' ? record.id : record['ownerId'];
+    if (owner !== profileId)
+      throw new Rejection('VALIDATION_ERROR', `${table} ${record.id} is not this profile's`);
+    parsedOrReject(TABLE_SCHEMAS[table], record, `${table} ${record.id}`);
+  }
+  const entries = change.entries.map((e) =>
+    parsedOrReject<LedgerEntry>(LedgerEntrySchema, e, `entry ${e.id}`),
+  );
+  const revisions = change.revisions.map((r) =>
+    parsedOrReject<RecordRevision>(RecordRevisionSchema, r, `revision ${r.id}`),
+  );
+  for (const row of [...entries, ...revisions]) {
+    if (row.ownerId !== profileId)
+      throw new Rejection('VALIDATION_ERROR', `${row.id} is not this profile's`);
+  }
+
+  // Ids that belong to another account (the same backup on two accounts, EP-019 plan 3d).
+  const newRecords = change.records.filter((r) => r.baseVersion === null);
+  const owned = new Map<string, Map<Uuid, 'own' | 'other'>>();
+  const lookups: [string, Uuid[]][] = [
+    ...[...new Set(newRecords.map((r) => cloudTableOf(r.table)))].map((t): [string, Uuid[]] => [
+      t,
+      newRecords.filter((r) => cloudTableOf(r.table) === t).map((r) => r.record.id),
+    ]),
+    ['ledger_entries', entries.map((e) => e.id)],
+    ['record_revisions', revisions.map((r) => r.id)],
+  ];
+  for (const [table, ids] of lookups) {
+    if (ids.length === 0) continue;
+    const owners = await reader.owners(table, ids);
+    if ([...owners.values()].includes('other'))
+      throw new Rejection('ID_TAKEN', `an id in ${table} belongs to another account`);
+    owned.set(table, owners);
+  }
+  const ownExisting = (table: string, id: Uuid) => owned.get(table)?.get(id) === 'own';
+
+  // Versions (ADR-007): each change must be based on the version the server holds.
+  const skipped = new Set<string>();
+  for (const { table, baseVersion, record } of change.records) {
+    const key = keyOf(table, record.id);
+    const current = overlay.records.get(key) ?? (await reader.get(table, record.id));
+    if (baseVersion === null) {
+      if (current === null) continue;
+      if (change.kind === 'baseline' && fingerprint(current) === fingerprint(record)) {
+        skipped.add(key);
+        continue;
+      }
+      throw new Rejection('VERSION_CONFLICT', `${table} ${record.id} already exists`);
+    }
+    if (current?.version !== baseVersion) {
+      throw new Rejection(
+        'VERSION_CONFLICT',
+        `${table} ${record.id} is at version ${String(current?.version ?? 'none')}, not ${baseVersion}`,
+      );
+    }
+    if (record.version !== baseVersion + 1) {
+      throw new Rejection(
+        'VALIDATION_ERROR',
+        `${table} ${record.id} must move one version at a time`,
+      );
+    }
+  }
+
+  const pending = new Overlay();
+  for (const { table, record } of change.records) {
+    if (!isFinancialTable(table)) pending.records.set(keyOf(table, record.id), record);
+  }
+
+  if (change.command) {
+    const command = change.command;
+    const state = await loadScopedState(
+      cloudView(reader, overlay, pending),
+      profileId,
+      command,
+      () => totalsWith(reader, overlay),
+    );
+    const replay = applyLedgerCommand(state, command, replayIds(change.ids));
+    if (!replay.outcome.ok) {
+      if (replay.outcome.code === 'VERSION_CONFLICT')
+        throw new Rejection('VERSION_CONFLICT', replay.outcome.message);
+      throw new Rejection('REJECTED', replay.outcome.message, replay.outcome.code);
+    }
+    const outcome = replay.outcome;
+    const expected = new Map<string, string>();
+    const add = (table: SyncTable, rows: readonly { id: Uuid }[]) => {
+      for (const r of rows) expected.set(keyOf(table, r.id), fingerprint(r));
+    };
+    add('transactions', outcome.transactions);
+    add('transfers', outcome.transfers);
+    add('movements', outcome.movements);
+    add('refunds', outcome.refunds ?? []);
+    const sent = new Map(
+      change.records
+        .filter((r) => isFinancialTable(r.table))
+        .map((r) => [keyOf(r.table, r.record.id), fingerprint(r.record)]),
+    );
+    const same =
+      sent.size === expected.size &&
+      [...expected].every(([k, v]) => sent.get(k) === v) &&
+      fingerprint(outcome.entries) === fingerprint(entries) &&
+      fingerprint(outcome.revisions) === fingerprint(revisions);
+    if (!same)
+      throw new Rejection('POSTING_MISMATCH', `${command.type}: the server's posting differs`);
+    writes.processed.push({
+      key: command.idempotencyKey,
+      data: { fingerprint: print, outcome: { ...outcome, warnings: [] } },
+    });
+  } else if (change.kind === 'change') {
+    if (
+      change.records.some((r) => isFinancialTable(r.table)) ||
+      entries.length > 0 ||
+      revisions.length > 0
+    ) {
+      throw new Rejection('VALIDATION_ERROR', 'financial rows need a ledger command');
+    }
+    writes.processed.push({ key: change.key, data: { fingerprint: print } });
+  } else {
+    await checkBaseline(change, entries, reader, overlay, pending);
+    writes.processed.push({ key: change.key, data: { fingerprint: print } });
+    for (const p of change.processed) {
+      if ((await reader.processed(p.key)) === null && !overlay.processed.has(p.key)) {
+        writes.processed.push({
+          key: p.key,
+          data: { fingerprint: p.fingerprint, outcome: p.outcome },
+        });
+      }
+    }
+  }
+
+  for (const { table, baseVersion, record } of change.records) {
+    if (skipped.has(keyOf(table, record.id))) continue;
+    writes.records.push({
+      table: cloudTableOf(table),
+      id: record.id,
+      version: record.version,
+      baseVersion,
+      data: record,
+    });
+  }
+  writes.entries = entries.filter((e) => !ownExisting('ledger_entries', e.id));
+  writes.revisions = revisions.filter((r) => !ownExisting('record_revisions', r.id));
+  return writes;
+}
+
+/** History uploaded at linking: every financial record against its own entries (D2). */
+async function checkBaseline(
+  change: ChangeSet,
+  entries: readonly LedgerEntry[],
+  reader: CloudReader,
+  overlay: Overlay,
+  pending: Overlay,
+): Promise<void> {
+  const view = cloudView(reader, overlay, pending);
+  const wallets = new Map(
+    (await view.list('wallets', { ownerId: '' })).items.map((w) => [w.id, w]),
+  );
+  const bySource = new Map<Uuid, LedgerEntry[]>();
+  for (const e of entries) bySource.set(e.sourceId, [...(bySource.get(e.sourceId) ?? []), e]);
+  const sources = new Set<Uuid>();
+  for (const { table, record } of change.records) {
+    sources.add(record.id);
+    const own = bySource.get(record.id) ?? [];
+    let problem: string | null = null;
+    if (table === 'wallets') {
+      problem = checkBaselineWalletEntries(record as unknown as Wallet, own);
+    } else if (isFinancialTable(table)) {
+      const item = { table, record } as unknown as BaselineRecord;
+      const transactions = new Map<Uuid, Transaction>();
+      if (item.table === 'refunds' && item.record.originalTransactionId !== null) {
+        const id = item.record.originalTransactionId;
+        const original =
+          (change.records.find((r) => r.table === 'transactions' && r.record.id === id)
+            ?.record as unknown as Transaction | undefined) ?? (await view.get('transactions', id));
+        if (original) transactions.set(id, original);
+      }
+      problem = checkBaselineRecord(item, own, { wallets, transactions });
+    }
+    if (problem !== null) throw new Rejection('POSTING_MISMATCH', problem);
+  }
+  for (const e of entries) {
+    if (!sources.has(e.sourceId))
+      throw new Rejection('VALIDATION_ERROR', `entry ${e.id} came without its record`);
+  }
+}
+
+/**
+ * Checks a push in order and returns what to write. It stops at the first rejected change; the
+ * changes after it get no result and are sent again later. A change already applied with the same
+ * content is `replayed` and writes nothing (IDEMPOTENCY_REPLAY, ADR-007).
+ */
+export async function checkPush(request: PushRequest, reader: CloudReader): Promise<PushCheck> {
+  const overlay = new Overlay();
+  const results: ChangeResult[] = [];
+  const writes: PushWrites = { records: [], entries: [], revisions: [], processed: [] };
+  for (const change of request.changes) {
+    const stored = overlay.processed.get(change.key) ?? (await reader.processed(change.key));
+    if (stored !== null) {
+      if (stored === changePrint(change)) {
+        results.push({ key: change.key, status: 'replayed' });
+        continue;
+      }
+      results.push({
+        key: change.key,
+        status: 'rejected',
+        code: 'REJECTED',
+        message: 'idempotency key reused with a different change',
+        ledgerCode: 'IDEMPOTENCY_REPLAY',
+      });
+      break;
+    }
+    try {
+      const w = await checkChange(change, request.profileId, reader, overlay);
+      for (const r of w.records)
+        overlay.records.set(keyOf(r.table === 'profiles' ? 'profile' : r.table, r.id), r.data);
+      overlay.entries.push(...w.entries);
+      for (const p of w.processed) overlay.processed.set(p.key, String(p.data['fingerprint']));
+      writes.records.push(...w.records);
+      writes.entries.push(...w.entries);
+      writes.revisions.push(...w.revisions);
+      writes.processed.push(...w.processed);
+      results.push({ key: change.key, status: 'applied' });
+    } catch (error) {
+      if (!(error instanceof Rejection)) throw error;
+      results.push({
+        key: change.key,
+        status: 'rejected',
+        code: error.code,
+        message: error.message,
+        ...(error.ledgerCode ? { ledgerCode: error.ledgerCode } : {}),
+      });
+      break;
+    }
+  }
+  return { results, writes };
+}

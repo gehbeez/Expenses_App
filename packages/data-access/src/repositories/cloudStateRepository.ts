@@ -1,5 +1,7 @@
 import { CloudLinkSchema, type CloudLink } from '@expense-planner/contracts';
+import type { IdGenerator } from '@expense-planner/domain';
 import { DEVICE_ONLY_META_PREFIX, type LocalStore } from '../store.ts';
+import { clearSyncState, enqueueBaseline } from '../sync/outbox.ts';
 
 const LINK = `${DEVICE_ONLY_META_PREFIX}link`;
 const SESSION = `${DEVICE_ONLY_META_PREFIX}session`;
@@ -19,7 +21,11 @@ function parsedJson(text: string | null): unknown {
  * removes them (store.ts). No migration: meta already exists.
  */
 export class CloudStateRepository {
-  constructor(private readonly store: LocalStore) {}
+  /** `ids` names the baseline pages queued when a link is made (EP-021). */
+  constructor(
+    private readonly store: LocalStore,
+    private readonly ids?: IdGenerator,
+  ) {}
 
   async link(): Promise<CloudLink | null> {
     const raw = await this.store.transaction((tx) => tx.getMeta(LINK));
@@ -27,9 +33,25 @@ export class CloudStateRepository {
     return parsed.success ? parsed.data : null;
   }
 
+  /**
+   * Sets or removes the link (EP-020). EP-021: a new link to this device's own data (cases A
+   * and B) queues that data as the first upload, in the same transaction, so every later change
+   * follows it; an adopted profile (cases C and D) waits for its data instead. Removing the link
+   * clears the outbox, the cursor and parked rows (D7).
+   */
   setLink(link: CloudLink | null): Promise<void> {
     const text = link === null ? '' : JSON.stringify(CloudLinkSchema.parse(link));
-    return this.store.transaction((tx) => tx.setMeta(LINK, text));
+    return this.store.transaction(async (tx) => {
+      const before = CloudLinkSchema.safeParse(parsedJson(await tx.getMeta(LINK)));
+      await tx.setMeta(LINK, text);
+      if (link === null) {
+        await clearSyncState(tx);
+        return;
+      }
+      if (before.success || link.awaitingData) return;
+      if (!this.ids) throw new Error('linking needs an id generator for the first upload');
+      await enqueueBaseline(tx, link.profileId, this.ids, { skipProfile: true });
+    });
   }
 
   /** The auth client's stored items (one JSON object), for its storage adapter. */

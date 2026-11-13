@@ -110,9 +110,14 @@ export type ScopedCommit =
     };
 
 /** Hands out the ids of the first run again, so a second run of a command can be compared. */
-function recordingIds(ids: IdGenerator): { recorder: IdGenerator; replay: () => IdGenerator } {
+function recordingIds(ids: IdGenerator): {
+  recorder: IdGenerator;
+  used: readonly string[];
+  replay: () => IdGenerator;
+} {
   const used: string[] = [];
   return {
+    used,
     recorder: {
       newId: () => {
         const id = ids.newId();
@@ -167,7 +172,7 @@ export class LedgerStore {
       const scoped = await loadScopedState(tx, this.ownerId, command, readWalletDayTotals);
       const wallets = new Map(scoped.wallets);
       if (newWallet) wallets.set(newWallet.id, newWallet);
-      const { recorder, replay } = recordingIds(ids ?? this.ids);
+      const { recorder, used, replay } = recordingIds(ids ?? this.ids);
       const result = applyLedgerCommand({ ...scoped, wallets }, command, recorder);
       if (this.options.compareWithFullLedger) {
         const full = await this.loadIn(tx);
@@ -187,6 +192,7 @@ export class LedgerStore {
       const { outcome } = result;
       if (!outcome.ok) return { status: 'rejected', code: outcome.code, message: outcome.message };
       await this.persist(tx, result, command, newWallet);
+      tx.noteCommand?.(command, used);
       await tx.setMeta(LEDGER_REVISION, String((await revisionOf(tx)) + 1));
       await alongside?.(tx, outcome);
       return { status: 'committed', outcome };
@@ -288,7 +294,8 @@ export class LedgerStore {
       );
       const wallets = new Map(ledger.state.wallets);
       if (newWallet) wallets.set(newWallet.id, newWallet);
-      const result = applyLedgerCommand({ ...ledger.state, wallets, processed }, command, this.ids);
+      const { recorder, used } = recordingIds(this.ids);
+      const result = applyLedgerCommand({ ...ledger.state, wallets, processed }, command, recorder);
       const state: LedgerState = { ...result.state, processed: new Map() };
       if (result.replayed || !result.outcome.ok) {
         return {
@@ -299,6 +306,7 @@ export class LedgerStore {
       }
 
       await this.persist(tx, result, command, newWallet);
+      tx.noteCommand?.(command, used);
       const revision = ledger.revision + 1;
       await tx.setMeta(LEDGER_REVISION, String(revision));
       return { status: 'committed', result, ledger: { state, revision } } as const;

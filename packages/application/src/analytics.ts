@@ -2,6 +2,8 @@
 // §4). Each request reads each need once; S02, S08 and S10 use it and show the same figures.
 import {
   KNOWN_SCHEMA_VERSIONS,
+  UNKNOWN_ENTRY_DATES_META,
+  parseUnknownEntryDates,
   TransactionKindSchema,
   type Budget,
   type Category,
@@ -65,7 +67,7 @@ export async function loadAnalyticsData(
   if (period === null && (wanted.has('transactions') || wanted.has('refunds'))) {
     throw new Error('transactions and refunds are read for a period');
   }
-  const [wallets, dayTotals, allTransactions, allRefunds, budgets, categories, settings] =
+  const [wallets, dayTotals, allTransactions, allRefunds, budgets, categories, settings, unknown] =
     await Promise.all([
       wanted.has('wallets')
         ? session.wallets
@@ -78,6 +80,7 @@ export async function loadAnalyticsData(
       wanted.has('budgets') ? session.budgets.list({ includeArchived: true }) : [],
       wanted.has('categories') ? session.categories.list({ includeArchived: true }) : [],
       reportSettings(session),
+      period ? session.settings.get(UNKNOWN_ENTRY_DATES_META) : null,
     ]);
   const refunds = allRefunds.filter((r) => r.schemaVersion <= KNOWN_SCHEMA_VERSIONS.refunds);
   const unreadable = !period
@@ -87,7 +90,10 @@ export async function loadAnalyticsData(
         KNOWN_SCHEMA_VERSIONS.transactions,
         period,
         KNOWN_KINDS,
-      ) + unreadableRecordCount(allRefunds, KNOWN_SCHEMA_VERSIONS.refunds, period);
+      ) +
+      unreadableRecordCount(allRefunds, KNOWN_SCHEMA_VERSIONS.refunds, period) +
+      // EP-021 (D9): pulled entries of a type or source this app does not know.
+      parseUnknownEntryDates(unknown).filter((d) => d >= period.from && d <= period.to).length;
   return {
     period,
     wallets: [...wallets],

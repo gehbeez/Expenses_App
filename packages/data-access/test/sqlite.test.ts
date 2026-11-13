@@ -23,7 +23,7 @@ describe('SQLite adapter on node:sqlite', () => {
       (name, records) => writeSqliteV1Records(nodeSqliteDriver(file(name)), records),
     );
     expect(results.filter((r) => !r.ok)).toEqual([]);
-    expect(results.length).toBe(49);
+    expect(results.length).toBe(50);
     // The whole suite runs in one test, and slow CI runners passed the 5 s default.
   }, 60_000);
 
@@ -39,8 +39,8 @@ describe('SQLite adapter on node:sqlite', () => {
 
   it('migrates to the latest schema once and records it in user_version', async () => {
     const driver = nodeSqliteDriver(file('migrate'));
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 0, to: 12 });
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 12, to: 12 });
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 0, to: 13 });
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 13, to: 13 });
     await driver.close();
   });
 
@@ -183,7 +183,7 @@ describe('SQLite adapter on node:sqlite', () => {
     await driver.close();
   });
 
-  it('migration 12 adds only an empty exchange rate table, and leaves every row alone (EP-030)', async () => {
+  it('migrations 12 and 13 add only empty tables (exchange rates, EP-030; sync, EP-021), and leave every row alone', async () => {
     const driver = nodeSqliteDriver(file('from-11'));
     await migrate(
       driver,
@@ -202,13 +202,20 @@ describe('SQLite adapter on node:sqlite', () => {
     ];
     const before = await dump();
     const known = (await tables()) as { name: string }[];
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 11, to: 12 });
+    const upTo = (version: number) => SQLITE_MIGRATIONS.filter((m) => m.version <= version);
+    const added = async () =>
+      ((await tables()) as { name: string }[])
+        .map((t) => t.name)
+        .filter((name) => !known.some((k) => k.name === name));
+    expect(await migrate(driver, upTo(12))).toEqual({ from: 11, to: 12 });
     expect(await dump()).toEqual(before);
-    const added = ((await tables()) as { name: string }[])
-      .map((t) => t.name)
-      .filter((name) => !known.some((k) => k.name === name));
-    expect(added).toEqual(['exchange_rates']);
+    expect(await added()).toEqual(['exchange_rates']);
     expect(await driver.all('SELECT * FROM exchange_rates')).toEqual([]);
+    // EP-021: migration 13 adds only the empty device-only sync table.
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 12, to: 13 });
+    expect(await dump()).toEqual(before);
+    expect(await added()).toEqual(['exchange_rates', 'sync_items']);
+    expect(await driver.all('SELECT * FROM sync_items')).toEqual([]);
     await driver.close();
   });
 

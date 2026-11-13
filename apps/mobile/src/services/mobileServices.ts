@@ -29,6 +29,7 @@ import {
   RecordLinkRepository,
   TransactionRepository,
   WalletRepository,
+  recordingStore,
   uuidV7Generator,
 } from '@expense-planner/data-access';
 import { openSqliteStore } from '@expense-planner/data-access/sqlite';
@@ -147,7 +148,8 @@ export function createMobileServices(): AppDeps {
         sqliteDatabaseName(profileId),
         await databaseKey(profileId),
       );
-      const store = await openSqliteStore(driver);
+      // EP-021: on a linked profile every commit also queues its change for sync.
+      const store = recordingStore(await openSqliteStore(driver), ids);
       const ctx = { ownerId: profileId, deviceId, ids, now };
       const ledger = new LedgerStore(store, profileId, ids);
       return {
@@ -162,7 +164,7 @@ export function createMobileServices(): AppDeps {
         rates: new ExchangeRateRepository(store, ctx),
         recurring: new RecurringRepository(store, ledger, ctx),
         settings: new SettingsRepository(store),
-        cloud: new CloudStateRepository(store),
+        cloud: new CloudStateRepository(store, ids),
         budgets: new BudgetRepository(store, ctx),
         categories: new CategoryRepository(store, ctx),
         snapshot: () => store.snapshot(),

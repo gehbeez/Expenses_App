@@ -28,6 +28,7 @@ import {
   RecordLinkRepository,
   TransactionRepository,
   WalletRepository,
+  recordingStore,
   uuidV7Generator,
   webCryptoRandom,
 } from '@expense-planner/data-access';
@@ -123,7 +124,11 @@ export function createWebServices(onClosedByBrowser: () => void): AppDeps {
   const now = (): UtcTimestamp => new Date().toISOString();
   const opener: ProfileOpener = {
     async open(profileId, deviceId) {
-      const store = await openDexieStore(indexedDbName(profileId), { onClosedByBrowser });
+      // EP-021: on a linked profile every commit also queues its change for sync.
+      const store = recordingStore(
+        await openDexieStore(indexedDbName(profileId), { onClosedByBrowser }),
+        ids,
+      );
       const ctx = { ownerId: profileId, deviceId, ids, now };
       const ledger = new LedgerStore(store, profileId, ids);
       return {
@@ -138,7 +143,7 @@ export function createWebServices(onClosedByBrowser: () => void): AppDeps {
         rates: new ExchangeRateRepository(store, ctx),
         recurring: new RecurringRepository(store, ledger, ctx),
         settings: new SettingsRepository(store),
-        cloud: new CloudStateRepository(store),
+        cloud: new CloudStateRepository(store, ids),
         budgets: new BudgetRepository(store, ctx),
         categories: new CategoryRepository(store, ctx),
         snapshot: () => store.snapshot(),

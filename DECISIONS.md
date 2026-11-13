@@ -448,6 +448,29 @@ Choices made within that approval; the owner reviews them with the PR.
 - Local stack only: auth rate limits are raised so the tests can run; a cloud project sets its own.
 - Chromium's local network access checks are turned off for the cloud E2E suite only (`CLOUD_E2E=1`), as the test origin is routed and the stack is on loopback.
 
+## EP-021 plan (product owner, 2026-11-14)
+The plan in docs/architecture/ep-021-plan.md is approved with D1 to D11 as recommended: two PRs in turn, the sync core (PR A) and then the S17 status screen and triggers (PR B), with a stop after PR A. Local Supabase stack only.
+- D1: the server check runs in a Supabase Edge Function, `sync-push`, reusing `packages/domain` and `packages/contracts`. Network use approved: pulling the edge-runtime Docker image for the local stack.
+- D2: commands made after linking are replayed on the server with the device's ids; history uploaded at linking is checked record by record.
+- D3 and D4: every write, settings included, goes through `sync-push`, serialized per account under a lock; the direct settings write policies are removed.
+- D5: a conflict is set aside, never applied or dropped; review screens are EP-022.
+- D6: no device settings sync in R1. D10: nothing is purged in R1.
+- D7 to D9: baseline upload in pages of 500, built-in categories matched by seed key, `ID_TAKEN`; sync on open, foreground, after a save, every 5 minutes and Sync now; minimum data format and a local holding table.
+
+## EP-021 PR A implementation notes (2026-11-14)
+Choices made within the approved plan; the owner reviews them with the PR.
+- The outbox records each local transaction as one change: its records with their base versions, entries, revisions, and the ledger command with the ids it used. The recorder wraps the profile store, so every write path is covered without changing the repositories.
+- Linking (case A or B) queues the baseline in the same transaction as the link, so every later change follows it. Case A leaves out the profile row, which the link uploads first. A baseline page counts a record together with its entries and revisions toward the 500 rows.
+- The server stops at the first change it refuses; the device parks that change and sends the others that do not touch its records.
+- The server reads balances as a sum over the account's entries on each push; there are no stored totals on the server.
+- The field merge (D5) covers settings records. A metadata edit on a financial record (an annotate command) that meets a newer server version is parked for EP-022 instead of merged.
+- Built-in categories need no seed-key matching in R1: no flow brings two profiles' categories together (E2: no merge; an adopted profile starts with none).
+- Entries pulled with an unknown type or source are stored and count in balances; their dates are kept in `sync.unknownEntryDates`, which adds to EP-049's incomplete-report count.
+- Two EP-019 tests and one EP-020 test wrote settings rows as a client. They now write through the service role, as `apply_push` does, and a new test checks that clients cannot write settings rows.
+
+Open question for the owner:
+- Two devices can generate the same recurring occurrence (ADR-027) before either syncs. The ids match, but each command carries its own `issuedAt`, so the second device's change is kept for review instead of counting as a replay. Balances agree, because the ids and amounts are the same. The proposal is to treat it as a replay when every id and amount matches, keeping the first device's timestamps. This needs the owner's decision, in PR B or EP-022.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

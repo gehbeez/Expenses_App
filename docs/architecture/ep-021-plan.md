@@ -2,7 +2,7 @@
 
 **Backlog ID:** EP-021 (P0, R1)
 **Catalog ID:** F-16.10, Sync queue, cursors and idempotent push and pull
-**Status:** Submitted for the product owner's approval (2026-11-13). No code is written before approval.
+**Status:** Approved by the product owner on 2026-11-14 (D1 to D11 as recommended). PR A in progress.
 **Governing ADRs:** ADR-007, ADR-018, ADR-020, ADR-025, ADR-027, ADR-036, ADR-037, ADR-038; ADR-008 (local stack only).
 **Depends on:** EP-019 (PR #47), EP-020 (PR #48), EP-049 (PR #43). All merged.
 

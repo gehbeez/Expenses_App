@@ -1,0 +1,65 @@
+# Sync protocol (EP-021)
+
+Plan: [ep-021-plan.md](ep-021-plan.md), approved 2026-11-14. Schemas: `packages/contracts/src/sync.ts`. Local stack only (ADR-008).
+
+## Parts
+
+| Part | Where | Role |
+|---|---|---|
+| Recorder | `packages/data-access/src/sync/outbox.ts` | Wraps the profile store. On a linked profile, each transaction that writes records adds one outbox item in the same transaction. |
+| Engine | `packages/sync/src/engine.ts` | Push (outbox in order), then pull (rows after the cursor, one page per local transaction). |
+| Server check | `packages/sync/src/server.ts` | Replays or checks each change with the domain code, and returns the rows to write. |
+| Function | `supabase/functions/sync-push` | Signed-in caller only. Runs the check, then `apply_push()` with the service role. |
+| Migration | `supabase/migrations/20261114000000_sync.sql` | Removes direct settings writes (D3); `sync_config`, `sync_owners`, `apply_push`, `pull_changes`. |
+
+## Change set
+
+One local transaction (`kind: 'change'`) or one baseline page (`kind: 'baseline'`):
+
+- `key`: the ledger command's idempotency key, or `change:<uuid>`. The EP-020 profile upload uses `link:<profileId>`.
+- `command` and `ids`: the ledger command and the ids it took, in order, so the server can replay it (D2).
+- `records`: `{table, baseVersion, record}`. `baseVersion` null means a new record.
+- `entries`, `revisions`: as stored.
+- `processed`: baseline only. It is empty in R1, because a device does not keep command bodies made before linking.
+
+## Push
+
+`POST /functions/v1/sync-push` with `{dataFormat, profileId, changes[≤50]}`.
+
+1. The caller is checked with the auth server.
+2. Below `sync_config.min_data_format`: `formatTooOld`.
+3. Changes are checked in order against the account's data, each also seeing the changes before it:
+   - A known key with the same fingerprint is `replayed` and writes nothing (IDEMPOTENCY_REPLAY). A known key with different content is rejected.
+   - Every row belongs to `profileId` and passes its schema.
+   - An id held by another account gives `ID_TAKEN`.
+   - Versions must match: `baseVersion` equals the server's version, and the record moves exactly one version. Otherwise `VERSION_CONFLICT`.
+   - A change with a command is replayed with `loadScopedState` and `applyLedgerCommand`. It must give exactly the sent financial records, entries and revisions, or it is `POSTING_MISMATCH`. A ledger rejection is `REJECTED`, with its code.
+   - A change with no command may not write financial records, entries or revisions.
+   - A baseline page: each financial record against its own entries (`checkBaselineRecord`), and each wallet against its OPENING and ADJUSTMENT entries. Rows the account already holds unchanged are skipped (case B).
+4. The check stops at the first rejected change; the changes after it get no result.
+5. `apply_push(owner, watermark, writes)` takes the account's advisory lock, refuses (−1) if the watermark moved, then writes everything in one transaction. After 3 tries the answer is `retryLater` (D4). A second active profile, where the index `profiles_one_active_per_owner` fails, gives `ACCOUNT_HAS_PROFILE`.
+
+The device removes an item only after the server answers `applied` or `replayed`. A rejected item is parked, and later items that write any of its records wait behind it (D5). `ID_TAKEN` and `formatTooOld` pause sync.
+
+## Pull
+
+`rpc pull_changes(after, max_rows ≤ 1000)` returns `{minDataFormat, rows: [{table, seq, data}]}` in `server_seq` order, limited by RLS to the caller's rows. Each page is applied in one local transaction, together with the new cursor (`cloud.cursor`):
+
+- Records: a newer version replaces the local one when no outbox item waits for that record. When one waits, a settings record whose two sides changed different fields is merged, and the waiting item is rebased on the server version (`mergeFields`). Anything else is kept aside as a `conflict` item, and the local change stays.
+- A table this app does not know, or a record it cannot store, goes to the `holding` items. Each pull tries them again.
+- Entries are appended with `{pulled: true}`, so an unknown type or source is kept and counts in balances. Its date is added to `sync.unknownEntryDates`, which EP-049's incomplete-report count reads.
+- Processed commands with an outcome are stored, so a key used on another device replays locally.
+- An empty page ends the pull. It also clears `awaitingData` on an adopted profile (EP-020, cases C and D).
+
+## Device-only state
+
+Kept in `sync_items` (SQLite migration 13, IndexedDB version 13) and in `cloud.*` meta. None of it goes into a backup, and a restore removes it. Removing the link (Delete cloud data) clears the outbox, the cursor, and the conflict and holding items. Signing out keeps them.
+
+## Running locally
+
+```
+pnpm supabase start && pnpm supabase db reset
+pnpm --filter @expense-planner/sync test:supabase
+```
+
+The edge runtime mounts the files a function imports when the stack starts. After adding an imported file, restart the stack (`pnpm supabase stop && pnpm supabase start`).

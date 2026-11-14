@@ -2,7 +2,18 @@
 // non-app module that imports `@supabase/supabase-js`, kept on its own entry point so the apps
 // load it only when the user starts signing in (E6): without an account, no request is made.
 import { createClient } from '@supabase/supabase-js';
-import { CloudFailure, type Profile, type Uuid } from '@expense-planner/contracts';
+import {
+  CloudFailure,
+  PullPageSchema,
+  PushResponseSchema,
+  type ChangeSet,
+  type Profile,
+  type PullPage,
+  type PushRequest,
+  type PushResponse,
+  type Uuid,
+} from '@expense-planner/contracts';
+import { DATA_FORMAT } from '@expense-planner/contracts';
 
 /** Async key-value storage for the auth session, kept in the profile's database (E5). */
 export interface CloudSessionStore {
@@ -42,7 +53,13 @@ interface ErrorLike {
 function failure(error: unknown): CloudFailure {
   const e = (typeof error === 'object' && error !== null ? error : {}) as ErrorLike;
   const message = e.message ?? String(error);
-  if (e.name === 'AuthRetryableFetchError' || e.status === 0 || /fetch|network/i.test(message)) {
+  if (
+    e.name === 'AuthRetryableFetchError' ||
+    e.name === 'FunctionsFetchError' ||
+    e.name === 'FunctionsRelayError' ||
+    e.status === 0 ||
+    /fetch|network/i.test(message)
+  ) {
     return new CloudFailure('network', message);
   }
   if (
@@ -59,6 +76,15 @@ function failure(error: unknown): CloudFailure {
     return new CloudFailure('notSignedIn', message);
   }
   return new CloudFailure('unknown', message);
+}
+
+/** A function error with the HTTP status of its response, when there is one. */
+async function functionError(error: unknown): Promise<unknown> {
+  const e = error as { name?: string; message?: string; context?: { status?: number; text?: () => Promise<string> } };
+  const status = e.context?.status;
+  if (status === undefined) return error;
+  const body = (await e.context?.text?.().catch(() => '')) ?? '';
+  return { name: e.name, status, message: `${e.message ?? 'function error'} ${body}`.trim() };
 }
 
 /** Runs a request and turns any thrown error (a dropped connection) into a CloudFailure. */
@@ -139,21 +165,57 @@ export class SupabaseCloudAccount {
   }
 
   /**
-   * Uploads this device's profile row, the only upload in EP-020 (case A). The server keeps
-   * one active profile per account (unique index), so of two devices linking at once only the
-   * first commit wins; the other gets 'accountHasProfile'. A retry finds its own row and
-   * reports it inserted. An id held by another account is invisible (RLS): 'taken'.
+   * Uploads this device's profile row through the sync-push function (EP-021, D3), as the first
+   * change of a new cloud profile (case A). The server keeps one active profile per account, so of
+   * two devices linking at once only the first commit wins; the other gets 'accountHasProfile'. A
+   * retry is a replay of the same change and reports it inserted. An id held by another account
+   * is 'taken'.
    */
-  insertProfile(profile: Profile): Promise<'inserted' | 'taken' | 'accountHasProfile'> {
+  async insertProfile(profile: Profile): Promise<'inserted' | 'taken' | 'accountHasProfile'> {
+    const change: ChangeSet = {
+      key: `link:${profile.id}`,
+      kind: 'change',
+      command: null,
+      ids: [],
+      records: [{ table: 'profile', baseVersion: null, record: profile }],
+      entries: [],
+      revisions: [],
+      processed: [],
+    };
+    const response = await this.push({ dataFormat: DATA_FORMAT, profileId: profile.id, changes: [change] });
+    if (response.status !== 'ok') throw new CloudFailure('unknown', `profile upload: ${response.status}`);
+    const result = response.results.find((r) => r.key === change.key);
+    if (result?.status === 'applied' || result?.status === 'replayed') return 'inserted';
+    if (result?.code === 'ID_TAKEN') return 'taken';
+    if (result?.code === 'ACCOUNT_HAS_PROFILE') return 'accountHasProfile';
+    throw new CloudFailure('unknown', `profile upload: ${result?.message ?? 'no result'}`);
+  }
+
+  /** Sends outbox changes to the sync-push function (EP-021). */
+  push(body: PushRequest): Promise<PushResponse> {
     return request(async () => {
-      const { error } = await this.client
-        .from('profiles')
-        .insert({ id: profile.id, version: profile.version, data: profile });
-      if (!error) return 'inserted';
-      if (error.code !== '23505') throw failure(error);
-      const own = await this.profiles();
-      if (own.some((row) => row.id === profile.id)) return 'inserted';
-      return own.length > 0 ? 'accountHasProfile' : 'taken';
+      const { data, error } = (await this.client.functions.invoke('sync-push', { body })) as {
+        data: unknown;
+        error: unknown;
+      };
+      if (error) throw failure(await functionError(error));
+      const parsed = PushResponseSchema.safeParse(data);
+      if (!parsed.success) throw new CloudFailure('unknown', 'sync-push: unexpected response');
+      return parsed.data;
+    });
+  }
+
+  /** The account's rows after a cursor, in server order (EP-021, ADR-007). */
+  pull(after: number, limit: number): Promise<PullPage> {
+    return request(async () => {
+      const { data, error } = (await this.client.rpc('pull_changes', { after, max_rows: limit })) as {
+        data: unknown;
+        error: { message: string } | null;
+      };
+      if (error) throw failure(error);
+      const parsed = PullPageSchema.safeParse(data);
+      if (!parsed.success) throw new CloudFailure('unknown', 'pull_changes: unexpected response');
+      return parsed.data;
     });
   }
 

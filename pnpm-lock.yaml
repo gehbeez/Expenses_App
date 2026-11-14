@@ -470,6 +470,34 @@ importers:
         specifier: 5.0.5
         version: 5.0.5(@types/node@26.6.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@8.3.5(@types/node@26.6.5)(terser@5.51.2))
 
+  packages/sync:
+    dependencies:
+      '@expense-planner/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@expense-planner/data-access':
+        specifier: workspace:*
+        version: link:../data-access
+      '@expense-planner/domain':
+        specifier: workspace:*
+        version: link:../domain
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.5
+        version: 26.6.5
+      eslint:
+        specifier: 10.13.0
+        version: 10.13.0(supports-color@8.1.1)
+      expo-sqlite:
+        specifier: 58.0.13
+        version: 58.0.13(expo@58.0.14)(react-native@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 5.0.5
+        version: 5.0.5(@types/node@26.6.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@8.3.5(@types/node@26.6.5)(terser@5.51.2))
+
   packages/ui:
     dependencies:
       '@expense-planner/contracts':

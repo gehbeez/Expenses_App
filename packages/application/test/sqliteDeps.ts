@@ -8,6 +8,7 @@ import {
   BudgetRepository,
   SettingsRepository,
   CloudStateRepository,
+  recordingStore,
   TemplateRepository,
   ExchangeRateRepository,
   RecurringRepository,
@@ -90,7 +91,9 @@ export async function onboardedProfile(
         stores.delete(profileId);
       },
       async open(profileId, deviceId) {
-        const store = stores.get(profileId) ?? (await openSqliteStore(memoryDriver()));
+        // As in the apps (EP-021): a linked profile queues every commit for sync.
+        const store =
+          stores.get(profileId) ?? recordingStore(await openSqliteStore(memoryDriver()), ids);
         stores.set(profileId, store);
         const ctx = { ownerId: profileId, deviceId, ids, now: clock.now };
         const ledger = new LedgerStore(store, profileId, ids, { compareWithFullLedger: true });
@@ -106,7 +109,7 @@ export async function onboardedProfile(
           rates: new ExchangeRateRepository(store, ctx),
           recurring: new RecurringRepository(store, ledger, ctx),
           settings: new SettingsRepository(store),
-          cloud: new CloudStateRepository(store),
+          cloud: new CloudStateRepository(store, ids),
           budgets: new BudgetRepository(store, ctx),
           categories: new CategoryRepository(store, ctx),
           snapshot: () => store.snapshot(),

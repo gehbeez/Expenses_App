@@ -1,5 +1,7 @@
 import {
   CategorySchema,
+  LedgerEntrySchema,
+  StoredLedgerEntrySchema,
   KNOWN_SCHEMA_VERSIONS,
   MovementSchema,
   RefundSchema,
@@ -17,6 +19,7 @@ import {
   WalletSchema,
   type Category,
   type ErrorCode,
+  type LedgerCommand,
   type LedgerEntry,
   type Movement,
   type Refund,
@@ -165,6 +168,24 @@ export interface StoredCommand extends ProcessedCommand {
   key: string;
 }
 
+export interface AppendOptions {
+  /**
+   * Entries pulled from the cloud (EP-021, D9): a type or field this app does not know is kept,
+   * as in a stored entry (ADR-018), so balances still count it. Local writes stay strict.
+   */
+  pulled?: boolean;
+}
+
+/**
+ * The schema an entry is appended with. A pulled entry is typed as an entry, as stored entries
+ * already are when read (ADR-018): readers handle an unknown type.
+ */
+export function entrySchemaFor(options?: AppendOptions): {
+  safeParse(value: unknown): { success: true; data: LedgerEntry } | { success: false };
+} {
+  return (options?.pulled ? StoredLedgerEntrySchema : LedgerEntrySchema) as never;
+}
+
 /** Operations available inside one atomic transaction. */
 export interface StoreTx {
   get<N extends TableName>(table: N, id: Uuid): Promise<TableRecords[N] | null>;
@@ -190,7 +211,7 @@ export interface StoreTx {
     expectedVersion: number | null,
   ): Promise<void>;
   /** Append-only: an existing entry id is rejected. Entries are never updated or deleted. */
-  appendEntries(entries: readonly LedgerEntry[]): Promise<void>;
+  appendEntries(entries: readonly LedgerEntry[], options?: AppendOptions): Promise<void>;
   /** In append order, paged by cursor. */
   listEntries(options: EntryListOptions): Promise<Page<LedgerEntry>>;
   /** The owner's number of ledger entries. */
@@ -209,10 +230,43 @@ export interface StoreTx {
   listOccurrences(options: OccurrenceLookup): Promise<RecurringOccurrence[]>;
   /** The rule's occurrence with the latest scheduled date, or null. */
   lastOccurrence(options: { ownerId: Uuid; ruleId: Uuid }): Promise<RecurringOccurrence | null>;
+  /**
+   * Set only by the sync recorder (EP-021): the ledger command this transaction commits and the
+   * ids it took, so the server can replay it (D2). Other stores leave it out.
+   */
+  noteCommand?(command: LedgerCommand, ids: readonly Uuid[]): void;
   getCommand(key: string): Promise<StoredCommand | null>;
   putCommand(command: StoredCommand): Promise<void>;
   getMeta(key: string): Promise<string | null>;
   setMeta(key: string, value: string): Promise<void>;
+  /**
+   * Device-only sync state (EP-021): the outbox, parked conflicts and held rows, by kind, in key
+   * order. Never in a snapshot; a restore removes them.
+   */
+  listSyncItems(kind: SyncItemKind, limit?: number): Promise<SyncItem[]>;
+  getSyncItem(kind: SyncItemKind, key: string): Promise<SyncItem | null>;
+  /** Writes an item, or removes it when `data` is null. */
+  putSyncItem(kind: SyncItemKind, key: string, data: unknown): Promise<void>;
+  clearSyncItems(kind: SyncItemKind): Promise<void>;
+}
+
+/**
+ * `outbox`: changes waiting to be pushed, keyed by a zero-padded sequence. `conflict`: a server
+ * version kept aside instead of overwriting a local change (D5). `holding`: pulled rows of a
+ * table this app does not know or cannot read yet (ADR-018, D9).
+ */
+export type SyncItemKind = 'outbox' | 'conflict' | 'holding';
+
+export const SYNC_ITEM_KINDS = [
+  'outbox',
+  'conflict',
+  'holding',
+] as const satisfies readonly SyncItemKind[];
+
+export interface SyncItem {
+  kind: SyncItemKind;
+  key: string;
+  data: unknown;
 }
 
 /**

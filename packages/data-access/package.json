@@ -6,6 +6,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./store": "./src/store.ts",
+    "./scope": "./src/ledgerScope.ts",
     "./sqlite": "./src/sqlite/index.ts",
     "./sqlite/expo": "./src/sqlite/expoDriver.ts",
     "./indexeddb": "./src/indexeddb/index.ts",

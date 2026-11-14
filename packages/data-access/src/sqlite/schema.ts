@@ -260,4 +260,17 @@ CREATE TABLE IF NOT EXISTS exchange_rates (
 CREATE INDEX IF NOT EXISTS exchange_rates_owner ON exchange_rates (owner_id, id);
 `,
   },
+  {
+    // EP-021: device-only sync state (outbox, parked conflicts, held rows). A new table;
+    // existing data is untouched.
+    version: 13,
+    sql: `
+CREATE TABLE IF NOT EXISTS sync_items (
+  kind TEXT NOT NULL,
+  key TEXT NOT NULL,
+  data TEXT NOT NULL CHECK (json_valid(data)),
+  PRIMARY KEY (kind, key)
+);
+`,
+  },
 ];

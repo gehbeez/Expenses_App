@@ -1,5 +1,4 @@
 import {
-  LedgerEntrySchema,
   type LedgerEntry,
   type RecordLink,
   type RecordRevision,
@@ -29,6 +28,10 @@ import {
   type StoreTx,
   type StoreSnapshot,
   type StoredCommand,
+  type AppendOptions,
+  entrySchemaFor,
+  type SyncItem,
+  type SyncItemKind,
   type TableName,
   type TableRecords,
   snapshotMeta,
@@ -52,7 +55,7 @@ export const INDEXEDDB_SCHEMA_V1 = {
 } as const;
 
 /** Newest schema version declared in ExpenseDb below. Raise it with every new version. */
-export const INDEXEDDB_SCHEMA_VERSION = 12;
+export const INDEXEDDB_SCHEMA_VERSION = 13;
 
 /**
  * IndexedDB schema versions, tracked separately from SQLite. Records are stored as
@@ -78,6 +81,7 @@ class ExpenseDb extends Dexie {
   declare walletDayTotals: Table<DayTotalRow, [string, string, string]>;
   declare commands: Table<StoredCommand, string>;
   declare meta: Table<{ key: string; value: string }, string>;
+  declare syncItems: Table<SyncItem, [string, string]>;
 
   constructor(name: string) {
     super(name);
@@ -178,6 +182,8 @@ class ExpenseDb extends Dexie {
     });
     // EP-030: same as SQLite migration 12, a new store for manual exchange rates (ADR-038).
     this.version(12).stores({ exchange_rates: 'id, [ownerId+id]' });
+    // EP-021: same as SQLite migration 13, device-only sync state. Existing data is untouched.
+    this.version(13).stores({ syncItems: '[kind+key]' });
   }
 
   table_<N extends TableName>(name: N): Table<TableRecords[N], string> {
@@ -318,9 +324,10 @@ class DexieTx implements StoreTx {
     await this.records(table).put(recordForWrite(table, record, stored));
   }
 
-  async appendEntries(entries: readonly LedgerEntry[]): Promise<void> {
+  async appendEntries(entries: readonly LedgerEntry[], options?: AppendOptions): Promise<void> {
+    const schema = entrySchemaFor(options);
     for (const entry of entries) {
-      const parsed = LedgerEntrySchema.safeParse(entry);
+      const parsed = schema.safeParse(entry);
       if (!parsed.success) {
         throw new StoreError('VALIDATION_ERROR', `invalid ledger entry ${entry.id}`);
       }
@@ -451,6 +458,33 @@ class DexieTx implements StoreTx {
   async setMeta(key: string, value: string): Promise<void> {
     await this.meta.put({ key, value });
   }
+
+  private get syncItems(): Table<SyncItem, [string, string]> {
+    return this.trans.table('syncItems') as Table<SyncItem, [string, string]>;
+  }
+
+  async listSyncItems(kind: SyncItemKind, limit?: number): Promise<SyncItem[]> {
+    const query = this.syncItems
+      .where('[kind+key]')
+      .between([kind, Dexie.minKey], [kind, Dexie.maxKey]);
+    return limit === undefined ? query.toArray() : query.limit(limit).toArray();
+  }
+
+  async getSyncItem(kind: SyncItemKind, key: string): Promise<SyncItem | null> {
+    return (await this.syncItems.get([kind, key])) ?? null;
+  }
+
+  async putSyncItem(kind: SyncItemKind, key: string, data: unknown): Promise<void> {
+    if (data === null) await this.syncItems.delete([kind, key]);
+    else await this.syncItems.put({ kind, key, data });
+  }
+
+  async clearSyncItems(kind: SyncItemKind): Promise<void> {
+    await this.syncItems
+      .where('[kind+key]')
+      .between([kind, Dexie.minKey], [kind, Dexie.maxKey])
+      .delete();
+  }
 }
 
 export interface DexieStoreOptions {
@@ -505,6 +539,7 @@ export async function openDexieStore(
     db.recordRevisions,
     db.commands,
     db.meta,
+    db.syncItems,
   ];
   const withoutSeq = <T extends { seq?: number }>(row: T): Omit<T, 'seq'> => {
     const copy = { ...row };

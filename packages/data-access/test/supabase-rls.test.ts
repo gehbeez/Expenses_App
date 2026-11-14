@@ -149,16 +149,17 @@ describe('EP-019 cloud schema', () => {
     }
   });
 
-  it("2. a user cannot update another user's settings rows", async () => {
+  it("2. a user cannot update another user's settings rows, nor their own (EP-021, D3)", async () => {
     for (const table of SETTINGS) {
       const target = seeded.get(table)!;
-      const { data, error } = await b.client
-        .from(table)
-        .update({ version: 1, data: { ...(target['data'] as object), version: 1 } })
-        .eq('id', target['id'])
-        .select();
-      expect(error, table).toBeNull();
-      expect(data, table).toEqual([]);
+      for (const client of [b.client, a.client]) {
+        const { data, error } = await client
+          .from(table)
+          .update({ version: 1, data: { ...(target['data'] as object), version: 1 } })
+          .eq('id', target['id'])
+          .select();
+        expect(error ?? (data?.length === 0 ? null : 'changed'), table).not.toBeNull();
+      }
     }
     const { data } = await admin
       .from('wallets')
@@ -168,17 +169,13 @@ describe('EP-019 cloud schema', () => {
     expect(data?.version).toBe(0);
   });
 
-  it('3. owner_id cannot be spoofed and defaults to the signed-in user', async () => {
+  it('3. clients cannot insert settings rows; writes come through sync-push (EP-021, D3)', async () => {
     for (const table of SETTINGS) {
       const spoofed = await b.client.from(table).insert(row(table, a.id));
       expect(spoofed.error, table).not.toBeNull();
-      const own = await b.client
-        .from(table)
-        .insert(row(table, undefined))
-        .select('owner_id')
-        .single();
-      expect(own.error, table).toBeNull();
-      expect(own.data?.owner_id, table).toBe(b.id);
+      const own = await b.client.from(table).insert(row(table, undefined));
+      expect(own.error, table).not.toBeNull();
+      expect(await count(admin, table, b.id), table).toBe(0);
     }
   });
 
@@ -223,7 +220,8 @@ describe('EP-019 cloud schema', () => {
     }
     const wallet = await seed('wallets', a.id);
     const deletedAt = '2026-11-10T10:00:00.000Z';
-    const tomb = await a.client
+    // Writes come through apply_push with the service role (EP-021); the triggers still hold.
+    const tomb = await admin
       .from('wallets')
       .update({ version: 1, data: { ...(wallet['data'] as object), version: 1, deletedAt } })
       .eq('id', wallet['id'])
@@ -237,7 +235,7 @@ describe('EP-019 cloud schema', () => {
     const wallet = await seed('wallets', a.id);
     const data = wallet['data'] as Record<string, unknown>;
     const update = (version: number) =>
-      a.client
+      admin
         .from('wallets')
         .update({ version, data: { ...data, version } })
         .eq('id', wallet['id']);
@@ -258,16 +256,16 @@ describe('EP-019 cloud schema', () => {
   });
 
   it('8. server_seq is set by the server and rises on every change', async () => {
-    const inserted = await a.client
+    const inserted = await admin
       .from('categories')
-      .insert({ ...row('categories', undefined), server_seq: -5 })
+      .insert({ ...row('categories', a.id), server_seq: -5 })
       .select()
       .single<Record<string, unknown>>();
     expect(inserted.error).toBeNull();
     const first = inserted.data!.server_seq as number;
     expect(first).toBeGreaterThan(0);
     const data = inserted.data!.data as Record<string, unknown>;
-    const updated = await a.client
+    const updated = await admin
       .from('categories')
       .update({ version: 1, data: { ...data, version: 1 }, server_seq: 0 })
       .eq('id', inserted.data!.id)

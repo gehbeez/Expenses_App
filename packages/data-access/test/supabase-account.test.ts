@@ -193,14 +193,12 @@ describe('Supabase cloud account (EP-020)', () => {
   });
 
   it('a tombstoned profile frees the account for a new active one', async () => {
-    const { account, store } = await signedIn('tomb');
+    const { account } = await signedIn('tomb');
     const old = profile(crypto.randomUUID());
     await account.insertProfile(old);
-    const raw = createClient(url, anonKey, {
-      auth: { storage: store, storageKey: SESSION_STORAGE_KEY, autoRefreshToken: false },
-    });
+    // A tombstone comes through sync (EP-021); written here with the service role.
     const deletedAt = new Date().toISOString();
-    const tomb = await raw
+    const tomb = await admin
       .from('profiles')
       .update({ version: 1, data: { ...old, version: 1, deletedAt } })
       .eq('id', old.id);

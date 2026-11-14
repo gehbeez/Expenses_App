@@ -26,6 +26,7 @@ import {
 import { LedgerStore, TRANSACTIONS_SINCE_EXPORT, readWalletDayTotals } from '../ledgerStore.ts';
 import {
   CategoryRepository,
+  CloudStateRepository,
   ProfileRepository,
   BudgetRepository,
   MovementRepository,
@@ -41,6 +42,7 @@ import {
 } from '../repositories/index.ts';
 import type { RepositoryContext } from '../repositories/index.ts';
 import { StoreError, readAll, type LocalStore } from '../store.ts';
+import { CURSOR_META, recordingStore, type OutboxItem } from '../sync/outbox.ts';
 
 export interface ConformanceResult {
   name: string;
@@ -2413,6 +2415,102 @@ const CASES: [string, Case][] = [
       assert(JSON.stringify(await target.snapshot()) === before, 'nothing changed');
       await source.close();
       await target.close();
+    },
+  ],
+  [
+    'sync outbox (EP-021): records only on a linked profile, in the commit transaction, kept out of backups',
+    async (open, db) => {
+      const raw = await open(db);
+      const store = recordingStore(raw, idsFrom(0xe700));
+      const { wallets, transactions, profile } = repos(store, 0xe710);
+      const cloud = new CloudStateRepository(store, idsFrom(0xe7a0));
+      const outbox = async () =>
+        (await raw.transaction((tx) => tx.listSyncItems('outbox'))).map(
+          (i) => i.data as OutboxItem,
+        );
+      await profile.createWithDefaults({
+        name: null,
+        locale: 'en',
+        baseCurrency: 'SAR',
+        timeZone: 'Asia/Riyadh',
+      });
+      const wallet = await wallets.create(newWallet('Cash', 1000), uuid(0xe7f0));
+      assert((await outbox()).length === 0, 'an unlinked profile queued changes');
+
+      await cloud.setLink({
+        userId: uuid(0xe7f1),
+        email: 'test@example.test',
+        profileId: OWNER,
+        linkedAt: NOW,
+        awaitingData: false,
+      });
+      const baseline = await outbox();
+      assert(
+        baseline.length > 0 && baseline.every((i) => i.change.kind === 'baseline'),
+        'no baseline queued',
+      );
+      const uploaded = baseline.flatMap((i) =>
+        i.change.records.map((r) => `${r.table}:${r.record.id}`),
+      );
+      assert(uploaded.includes(`wallets:${wallet.id}`), 'the wallet is not in the baseline');
+      assert(!uploaded.includes(`profile:${OWNER}`), 'case A uploads the profile row on its own');
+
+      await transactions.record(expenseInput(0xe7f2, wallet.id, 100), uuid(0xe7f3));
+      const [change] = (await outbox()).slice(baseline.length);
+      assert(change?.change.command?.type === 'transaction.record', 'the command was not kept');
+      assert(
+        change.change.entries.length === 1 && change.change.ids.length === 1,
+        'entries or ids missing',
+      );
+      assert(
+        change.change.records.some((r) => r.table === 'transactions' && r.baseVersion === null),
+        'record missing',
+      );
+
+      // A failed commit queues nothing: the outbox item is in the same transaction.
+      const failed = await store
+        .transaction(async (tx) => {
+          await tx.put(
+            'wallets',
+            { ...wallet, name: 'Changed', version: wallet.version + 1 },
+            wallet.version,
+          );
+          throw new Error('stop');
+        })
+        .catch(() => 'rolled back');
+      assert(failed === 'rolled back', 'the transaction did not fail');
+      assert(
+        (await outbox()).length === baseline.length + 1,
+        'a rolled-back write queued a change',
+      );
+
+      const snapshot = await raw.snapshot();
+      assert(
+        !Object.keys(snapshot.meta).some((k) => k.startsWith('cloud.')),
+        'sync state is in the backup',
+      );
+
+      await raw.transaction((tx) => tx.putSyncItem('conflict', 'wallets:x', { at: 1 }));
+      await cloud.setLink(null);
+      assert((await outbox()).length === 0, 'removing the link kept the outbox');
+      const left = await raw.transaction(async (tx) => ({
+        conflicts: await tx.listSyncItems('conflict'),
+        cursor: await tx.getMeta(CURSOR_META),
+      }));
+      assert(
+        left.conflicts.length === 0 && left.cursor === '0',
+        'parked rows or the cursor were kept',
+      );
+      await wallets.update(wallet.id, { name: 'Again' }, wallet.version);
+      assert((await outbox()).length === 0, 'a profile no longer linked queued a change');
+
+      await raw.transaction((tx) => tx.putSyncItem('holding', 'future:1', { table: 'future' }));
+      await raw.replaceAll(snapshot);
+      assert(
+        (await raw.transaction((tx) => tx.listSyncItems('holding'))).length === 0,
+        'a restore kept sync rows',
+      );
+      await raw.close();
     },
   ],
 ];

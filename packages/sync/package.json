@@ -1,0 +1,29 @@
+{
+  "name": "@expense-planner/sync",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Sync engine (EP-021, ADR-007): outbox push, cursor pull, and the server's push check run by the sync-push function. Ports only, no SDK imports (ADR-009).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/server.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "test:supabase": "vitest run --config vitest.supabase.config.ts"
+  },
+  "dependencies": {
+    "@expense-planner/contracts": "workspace:*",
+    "@expense-planner/data-access": "workspace:*",
+    "@expense-planner/domain": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.5",
+    "eslint": "10.13.0",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5",
+    "expo-sqlite": "58.0.13"
+  }
+}

@@ -23,3 +23,4 @@ export * from './entities/budget.ts';
 export * from './entities/recurring.ts';
 export * from './entities/exchangeRate.ts';
 export * from './entities/cloudLink.ts';
+export * from './sync.ts';

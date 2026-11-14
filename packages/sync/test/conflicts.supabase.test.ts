@@ -500,4 +500,3 @@ describe('EP-022 conflicts against the local stack', () => {
     expect(await p.d2.refunds.get(r.id)).toMatchObject({ note: 'Till', version: 1 });
   });
 });
-

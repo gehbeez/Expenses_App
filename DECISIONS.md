@@ -499,3 +499,15 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - EP-084 (refund annotate) is added and built with EP-022, so refund note edits merge as metadata instead of raising financial conflicts. ADR-039 is proposed for it (supersedes ADR-025 in part).
 - At EP-022's merge: one catalog update, the review page republished (it lags since PR #48), and one hands-on test covering EP-021 and EP-022.
 - The EP-022 plan (docs/architecture/ep-022-plan.md) is approved with D1 to D12 as recommended: two PRs in turn, core with EP-084 (PR A) and then screens (PR B), with a stop after PR A. ADR-039 stays proposed until the owner accepts its text.
+
+## EP-022 PR A implementation notes (2026-11-14)
+Choices made within the approved plan; the owner reviews them with the PR.
+- Recurring postings derive their entry ids (ADR-027), so a refused posting and the other device's posting of the same occurrence share ids. The SQLite schema blocks any change to an entry, so the server's entry is kept beside the held-out one (`sync.replacedEntries`) and read in its place. No stored entry changes and no migration.
+- A refused new record (D8) is voided and hidden on this device only, so it counts in no balance, report or refund cap. It was never synced, so nothing posts.
+- A version conflict waits for the pull before it is set aside, so a settings record can still merge field by field as in EP-021. Any other refusal is set aside at once.
+- The outbox now keeps the stored record each change started from for every table, not only settings records. Changes queued before this update have none, so their records stay as they are when set aside.
+- `refund.annotate` adds no `record_revisions` row, as `refund.link` adds none (ADR-039).
+- Changes that need no question are merged after each sync; a merge that fails stays for review and does not fail the sync.
+- "Use my version" on a settings record writes it again as a change without a command. Financial records always go through a ledger command.
+- This supersedes, for refunds, the EP-063 PR B note that a refund's note or category edit reverses and reposts (EP-084).
+

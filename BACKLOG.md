@@ -65,7 +65,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 ## Sync
 
 - [x] **EP-021** (P0, R1) Build durable sync queue, cursors and idempotent push/pull, including the ADR-018 holding table and minimum-format check, and sync classes for financial, category, metadata and link records (ADR-020); includes refunds, recurring rules and occurrences (ADR-025, ADR-027). Dependencies: EP-019,EP-020,EP-049. **Done when:** AT-04 passes; offline retries converge with no duplicate ledger postings; an older client keeps correct balances and loses nothing when it receives newer data, and its reports say when they are incomplete. **Status:** Done (PR #49 and PR #50 merged 2026-11-14; local Supabase stack only, no cloud project; iOS not tested).
-- [ ] **EP-022** (P0, R1) Implement financial and category conflict review and resolution (ADR-007, ADR-020). Dependencies: EP-021,EP-003. **Done when:** AT-03 detects conflicts without silent financial overwrite; a conflicting category change asks the user and leaves balances unchanged; dashboards treat conflicted records as those rules say.
+- [ ] **EP-022** (P0, R1) Implement financial and category conflict review and resolution (ADR-007, ADR-020). Dependencies: EP-021,EP-003. **Done when:** AT-03 detects conflicts without silent financial overwrite; a conflicting category change asks the user and leaves balances unchanged; dashboards treat conflicted records as those rules say. **Status:** In progress (PR A, conflict core, in open PR #52 on branch `ep-022-conflicts`; screens are PR B).
 
 ## Admin
 
@@ -176,7 +176,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Added with the EP-022 plan (2026-11-14)
 
-- [ ] **EP-084** (P1, R1) Refund annotate (ADR-039, proposed): a note edit on a refund, or a category edit on an unlinked refund, posts nothing; built with EP-022, in its PR A. Dependencies: EP-063,EP-036. **Done when:** such an edit adds no ledger entries, shows Edited and syncs as a metadata change; an amount, wallet or date change still reverses and reposts; earlier reversal entries stay.
+- [ ] **EP-084** (P1, R1) Refund annotate (ADR-039, proposed): a note edit on a refund, or a category edit on an unlinked refund, posts nothing; built with EP-022, in its PR A. Dependencies: EP-063,EP-036. **Done when:** such an edit adds no ledger entries, shows Edited and syncs as a metadata change; an amount, wallet or date change still reverses and reposts; earlier reversal entries stay. **Status:** In review (open PR #52, with EP-022 PR A).
 
 ## First agent prompt
 

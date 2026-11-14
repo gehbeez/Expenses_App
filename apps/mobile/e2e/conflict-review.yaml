@@ -1,0 +1,133 @@
+# EP-022 conflict review on Android against the local Supabase stack (10.0.2.2 from the
+# emulator), built with apps/mobile/.env.local. This device renames its wallet offline while the
+# second device (scripts/secondDevice.js, service role on the host) renames it too. Run with
+#   ~/.maestro/bin/maestro test -e SERVICE_KEY=<local stack service_role key> apps/mobile/e2e/conflict-review.yaml
+# Local stack only, never a cloud project.
+appId: dev.expenseplanner.app
+---
+- setAirplaneMode: disabled
+- clearState
+- launchApp
+- tapOn: 'Continue'
+- scrollUntilVisible:
+    element:
+      text: 'Continue'
+- tapOn: 'Continue'
+- scrollUntilVisible:
+    element:
+      text: 'Continue offline'
+- tapOn: 'Continue offline'
+- tapOn:
+    id: 'wallet-opening'
+- inputText: '25'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Create wallet'
+- tapOn: 'Create wallet'
+- assertVisible: 'Getting started'
+- runFlow:
+    file: subflows/expense.yaml
+    env:
+      AMOUNT: '4'
+- tapOn: 'More'
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S17'
+- runScript:
+    file: scripts/newEmail.js
+- runFlow:
+    file: subflows/cloud-sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+- extendedWaitUntil:
+    visible:
+      id: 'cloud-link'
+    timeout: 15000
+- tapOn:
+    id: 'cloud-link'
+# Linking uploads the records and syncs at once (D7, D8).
+- extendedWaitUntil:
+    visible: 'Waiting to sync: 0'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: 'sync-status'
+- assertVisible: 'Last synced.*'
+# Offline here: rename the wallet. The second device renames it first on the server.
+- setAirplaneMode: enabled
+- tapOn: 'Wallets'
+- tapOn: 'Cash'
+- scrollUntilVisible:
+    element:
+      text: 'Edit details'
+- tapOn: 'Edit details'
+- tapOn:
+    id: 'edit-name'
+- eraseText: 10
+- inputText: 'Mine'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Save'
+- tapOn: 'Save'
+- runScript:
+    file: scripts/secondDevice.js
+    env:
+      ACTION: rename
+      NAME: 'Pocket'
+      EMAIL: ${output.email}
+      SERVICE_KEY: ${SERVICE_KEY}
+- setAirplaneMode: disabled
+- tapOn: 'More'
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S17'
+- extendedWaitUntil:
+    visible:
+      id: 'sync-now'
+    timeout: 15000
+- tapOn:
+    id: 'sync-now'
+# D1: the refused rename waits for review, and the synced name shows.
+- extendedWaitUntil:
+    visible: 'Needs review: 1.*'
+    timeout: 30000
+- tapOn: 'Home'
+- extendedWaitUntil:
+    visible:
+      id: 'conflict-banner'
+    timeout: 15000
+- takeScreenshot: docs/ep-022/android-s02-banner
+- tapOn:
+    id: 'conflict-banner-link'
+- assertVisible: 'Changes to review'
+- assertVisible: 'Synced version: Pocket'
+- assertVisible: 'This device: Mine'
+- takeScreenshot: docs/ep-022/android-review
+- tapOn:
+    id: 'conflict-use-mine'
+- extendedWaitUntil:
+    visible: 'Nothing to review.'
+    timeout: 15000
+# The choice syncs: the server holds this device's name.
+- tapOn: 'More'
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S17'
+- extendedWaitUntil:
+    visible:
+      id: 'sync-now'
+    timeout: 15000
+- tapOn:
+    id: 'sync-now'
+- extendedWaitUntil:
+    visible: 'Waiting to sync: 0'
+    timeout: 30000
+- runScript:
+    file: scripts/secondDevice.js
+    env:
+      ACTION: count
+      EMAIL: ${output.email}
+      SERVICE_KEY: ${SERVICE_KEY}
+- assertTrue: ${output.walletName == 'Mine'}

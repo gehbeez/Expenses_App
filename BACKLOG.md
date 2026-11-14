@@ -65,7 +65,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 ## Sync
 
 - [x] **EP-021** (P0, R1) Build durable sync queue, cursors and idempotent push/pull, including the ADR-018 holding table and minimum-format check, and sync classes for financial, category, metadata and link records (ADR-020); includes refunds, recurring rules and occurrences (ADR-025, ADR-027). Dependencies: EP-019,EP-020,EP-049. **Done when:** AT-04 passes; offline retries converge with no duplicate ledger postings; an older client keeps correct balances and loses nothing when it receives newer data, and its reports say when they are incomplete. **Status:** Done (PR #49 and PR #50 merged 2026-11-14; local Supabase stack only, no cloud project; iOS not tested).
-- [ ] **EP-022** (P0, R1) Implement financial and category conflict review and resolution (ADR-007, ADR-020). Dependencies: EP-021,EP-003. **Done when:** AT-03 detects conflicts without silent financial overwrite; a conflicting category change asks the user and leaves balances unchanged; dashboards treat conflicted records as those rules say. **Status:** In progress (PR A, conflict core, merged as PR #52 on 2026-11-14; screens are PR B, not started).
+- [ ] **EP-022** (P0, R1) Implement financial and category conflict review and resolution (ADR-007, ADR-020). Dependencies: EP-021,EP-003. **Done when:** AT-03 detects conflicts without silent financial overwrite; a conflicting category change asks the user and leaves balances unchanged; dashboards treat conflicted records as those rules say. **Status:** In review (PR A merged as PR #52 on 2026-11-14; PR B, screens, in open PR #53).
 
 ## Admin
 

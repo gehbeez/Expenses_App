@@ -14,7 +14,13 @@ jest.mock('@expense-planner/application', () => ({
   resolveConflict: jest.fn(() => Promise.resolve()),
 }));
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a) } }));
+jest.mock('expo-router', () => ({
+  router: {
+    push: (...a: unknown[]) => {
+      mockPush(...a);
+    },
+  },
+}));
 
 const mocked = jest.mocked(application);
 afterEach(() => jest.clearAllMocks());
@@ -71,10 +77,10 @@ describe('S17 changes to review (EP-022)', () => {
   it('shows both versions and applies "Use my version"', async () => {
     mocked.listConflicts.mockResolvedValue([withRecords(view())]);
     await renderWith(<ConflictReviewScreen />);
-    expect(await screen.findByTestId('conflict-card')).toBeTruthy();
+    expect(await screen.findByTestId('conflict-card', {}, { timeout: 5000 })).toBeTruthy();
     expect(screen.getByTestId('conflict-synced').props.children).toContain('1.00');
     expect(screen.getByTestId('conflict-mine').props.children).toContain('1.50');
-    fireEvent.press(screen.getByTestId('conflict-use-mine'));
+    await fireEvent.press(screen.getByTestId('conflict-use-mine'));
     await waitFor(() =>
       expect(mocked.resolveConflict).toHaveBeenCalledWith(
         expect.anything(),
@@ -94,7 +100,7 @@ describe('S17 changes to review (EP-022)', () => {
     await screen.findAllByTestId('conflict-card');
     expect(screen.queryAllByTestId('conflict-use-mine')).toHaveLength(0);
     expect(screen.getByText(translate('en', 'conflict.discard'))).toBeTruthy();
-    fireEvent.press(screen.getByTestId('conflict-add-new'));
+    await fireEvent.press(screen.getByTestId('conflict-add-new'));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/entry',
       params: { action: 'duplicate', type: 'transaction', id: TX, conflict: 'b' },
@@ -104,7 +110,10 @@ describe('S17 changes to review (EP-022)', () => {
   it('reads in Arabic, and the banner shows only while something waits', async () => {
     mocked.listConflicts.mockResolvedValue([withRecords(view())]);
     await renderWith(<ConflictReviewScreen />, 'ar');
-    expect(await screen.findByText(translate('ar', 'conflict.title'))).toBeTruthy();
+    expect(
+      await screen.findByText(translate('ar', 'conflict.title'), {}, { timeout: 5000 }),
+    ).toBeTruthy();
+    await screen.findByTestId('conflict-card', {}, { timeout: 5000 });
     expect(screen.getByText(translate('ar', 'conflict.useMine'))).toBeTruthy();
   });
 

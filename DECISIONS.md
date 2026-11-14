@@ -511,3 +511,11 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - "Use my version" on a settings record writes it again as a change without a command. Financial records always go through a ledger command.
 - This supersedes, for refunds, the EP-063 PR B note that a refund's note or category edit reverses and reposts (EP-084).
 
+## EP-022 PR B implementation notes (2026-11-15)
+Choices made within the approved plan; the owner reviews them with the PR.
+- The review list sits inside S17, with no screen id of its own, as S19 sits inside S03.
+- Each differing detail shows as two lines, "Synced version" and "This device", rather than a table, so it fits 320 px and mirrors in Arabic.
+- A refused new record and a defect offer Discard only; a voided synced copy offers "Add as a new transaction" for transactions and transfers, which opens S04 as a copy of this device's version and closes the conflict when saved.
+- The banner is not dismissible and links to the review list; S03 rows carry a "Needs review" mark; S05 shows the record's conflict with its choices.
+- The PR #52 report listed a full web E2E run that used a build from before PR A, because the suite serves `apps/web/out` without rebuilding. PR B reran it on a fresh build that includes PR A.
+

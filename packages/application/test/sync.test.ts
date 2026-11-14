@@ -44,6 +44,7 @@ function setup({ linked = true, session = true } = {}) {
           runs.push(Date.now());
           return next();
         },
+        conflicts: () => Promise.resolve([]),
       },
     },
   } as unknown as OpenProfile;

@@ -9,7 +9,9 @@ import type {
   IanaTimeZone,
   LedgerEntry,
   LocalDate,
+  ConflictGroup,
   PullPage,
+  SyncTable,
   PushRequest,
   PushResponse,
   Locale,
@@ -381,11 +383,7 @@ export interface RefundRepositoryPort {
   record(input: RefundInput, idempotencyKey: Uuid): Promise<Refund>;
   revise(input: RefundInput, expectedVersion: number, idempotencyKey: Uuid): Promise<Refund>;
   void(id: Uuid, expectedVersion: number, idempotencyKey: Uuid): Promise<Refund>;
-  annotate(
-    input: RefundAnnotation,
-    expectedVersion: number,
-    idempotencyKey: Uuid,
-  ): Promise<Refund>;
+  annotate(input: RefundAnnotation, expectedVersion: number, idempotencyKey: Uuid): Promise<Refund>;
   link(input: RefundLink, expectedVersion: number, idempotencyKey: Uuid): Promise<Refund>;
   voidTransferWithFeeRefunds(
     transferId: Uuid,
@@ -492,6 +490,18 @@ export type SyncRunOutcome =
 export interface SyncSessionPort {
   status(): Promise<SyncLocalStatus>;
   run(transport: SyncTransportPort): Promise<SyncRunOutcome>;
+  /** Changes set aside for review (EP-022). */
+  conflicts(): Promise<ConflictGroup[]>;
+  /** Closes one after the user's choice has been applied. */
+  dismiss(key: string): Promise<void>;
+  /** A stored record as this device shows it, or null. */
+  read(table: SyncTable, id: Uuid): Promise<Record<string, unknown> | null>;
+  /** Writes a settings record as a normal change that syncs ("Use my version", D4). */
+  writeRecord(
+    table: SyncTable,
+    record: Record<string, unknown>,
+    expectedVersion: number,
+  ): Promise<void>;
 }
 
 /** Repositories of one open profile database. */

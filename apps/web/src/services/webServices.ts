@@ -145,7 +145,7 @@ export function createWebServices(onClosedByBrowser: () => void): AppDeps {
         recurring: new RecurringRepository(store, ledger, ctx),
         settings: new SettingsRepository(store),
         cloud: new CloudStateRepository(store, ids),
-        sync: syncSession(store.unrecorded, { now }),
+        sync: syncSession(store, { now }),
         budgets: new BudgetRepository(store, ctx),
         categories: new CategoryRepository(store, ctx),
         snapshot: () => store.snapshot(),

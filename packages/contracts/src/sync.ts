@@ -3,7 +3,8 @@
 import { z } from 'zod';
 import { LedgerEntryTypeSchema, LedgerSourceTypeSchema } from './entities/ledgerEntry.ts';
 import { LedgerCommandSchema } from './ledgerCommands.ts';
-import { UuidSchema } from './primitives.ts';
+import { UuidSchema, type Uuid } from './primitives.ts';
+import type { LedgerEntry } from './entities/ledgerEntry.ts';
 
 /** Local table names with a cloud table, in the order a baseline uploads them (EP-019). */
 export const SYNC_TABLES = [
@@ -186,4 +187,69 @@ export function parseUnknownEntryDates(raw: string | null): string[] {
   } catch {
     return [];
   }
+}
+
+/**
+ * Ids of this device's own ledger entries that the server refused (EP-022, D2), as a JSON array
+ * in meta. They stay in the ledger (ADR-002) and count nowhere: balances, daily totals, history
+ * and reports skip them, so the device shows the synced version (D1). Kept with the data, so
+ * backups carry it.
+ */
+export const HELD_OUT_ENTRIES_META = 'sync.heldOutEntries';
+
+/**
+ * Server entries that stand in for a held-out entry of the same id (EP-022), as a JSON object
+ * from id to entry. Recurring postings derive their ids (ADR-027), so a refused posting and the
+ * other device's posting of the same occurrence share ids. Stored entries are never changed
+ * (ADR-002), so reads return the server's entry in place of this device's. Kept with the data.
+ */
+export const REPLACED_ENTRIES_META = 'sync.replacedEntries';
+
+/** Parses the stored list; anything unreadable counts as empty. */
+export function parseHeldOutEntries(raw: string | null): string[] {
+  return parseUnknownEntryDates(raw);
+}
+
+/**
+ * Why a change was set aside (EP-022): `conflict`, another device changed the record first
+ * (VERSION_CONFLICT); `rejected`, the ledger rules refused it on the account's data (for example
+ * an over-refund, D8); `failed`, a defect (POSTING_MISMATCH, VALIDATION_ERROR).
+ */
+export type ConflictReason = 'conflict' | 'rejected' | 'failed';
+
+/** One record of a set-aside change: what it was before, and this device's version. */
+export interface ConflictRecord {
+  table: SyncTable;
+  id: Uuid;
+  /** The synced copy the change started from; null for a record the change created. */
+  base: Record<string, unknown> | null;
+  /** This device's version, as it was when set aside. */
+  mine: Record<string, unknown>;
+}
+
+/**
+ * A refused change and the later local changes to the same records (D9), kept on this device
+ * only (D3). Its records show the synced copy and its entries are held out until the user
+ * resolves it (ADR-007).
+ */
+export interface ConflictGroup {
+  /** Outbox key of the first refused change. */
+  key: string;
+  reason: ConflictReason;
+  /** The server's code, or the ledger's code for `rejected`. */
+  code: string;
+  message: string | null;
+  records: ConflictRecord[];
+  /** Idempotency keys and commands of the changes set aside, for the audit trail. */
+  changes: { key: string; command: ChangeSet['command'] }[];
+  heldOut: Uuid[];
+  /** The held-out entries as this device posted them, for the audit trail. */
+  entries: LedgerEntry[];
+  setAsideAt: string;
+}
+
+export function conflictReasonOf(code: string): ConflictReason {
+  if (code === 'VERSION_CONFLICT') return 'conflict';
+  if (code === 'POSTING_MISMATCH' || code === 'VALIDATION_ERROR') return 'failed';
+  return 'rejected';
 }

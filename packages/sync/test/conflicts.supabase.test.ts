@@ -1,0 +1,503 @@
+/**
+ * EP-022: conflict review and resolution against the local Supabase stack only (ADR-008), with
+ * two in-memory devices per test. Plan section 6, cases 2 to 13 (case 1 is in
+ * sync.supabase.test.ts).
+ *
+ *   pnpm supabase start && pnpm supabase db reset
+ *   pnpm --filter @expense-planner/sync test:supabase
+ */
+import { afterAll, describe, expect, it } from 'vitest';
+import {
+  autoResolveConflicts,
+  listConflicts,
+  resolveConflict,
+  type AppDeps,
+  type OpenProfile,
+} from '@expense-planner/application';
+import {
+  type LedgerEntry,
+  type Profile,
+  type Transaction,
+  type TransactionInput,
+  type Uuid,
+} from '@expense-planner/contracts';
+import {
+  CategoryRepository,
+  CloudStateRepository,
+  LedgerStore,
+  MovementRepository,
+  ProfileRepository,
+  RefundRepository,
+  TransactionRepository,
+  WalletRepository,
+  recordingStore,
+  uuidV7Generator,
+  webCryptoRandom,
+} from '@expense-planner/data-access';
+import { openSqliteStore } from '@expense-planner/data-access/sqlite';
+import { SupabaseCloudAccount } from '@expense-planner/data-access/supabase';
+import { balanceFromDayTotals, walletBalance } from '@expense-planner/domain';
+import { nodeSqliteDriver } from '../../data-access/test/nodeSqliteDriver.ts';
+import { PostgrestService } from '../src/postgrestReader.ts';
+import { SyncEngine, syncSession } from '../src/index.ts';
+
+const env = process.env as Record<string, string | undefined>;
+const url = env['SUPABASE_URL'] ?? '';
+const anonKey = env['SUPABASE_ANON_KEY'] ?? '';
+const serviceKey = env['SUPABASE_SERVICE_ROLE_KEY'] ?? '';
+const mailUrl = env['SUPABASE_MAIL_URL'] ?? 'http://127.0.0.1:54324';
+if (!url.startsWith('http://127.0.0.1:') || !anonKey || !serviceKey) {
+  throw new Error('Run against the local stack only; see vitest.supabase.config.ts.');
+}
+const service = new PostgrestService({ url, serviceKey });
+const run = crypto.randomUUID().slice(0, 8);
+const ids = uuidV7Generator(webCryptoRandom());
+const clock = { now: () => new Date().toISOString() };
+const TZ = 'Asia/Riyadh';
+const users: Uuid[] = [];
+
+class MemoryStore {
+  items = new Map<string, string>();
+  getItem(key: string) {
+    return Promise.resolve(this.items.get(key) ?? null);
+  }
+  setItem(key: string, value: string) {
+    this.items.set(key, value);
+    return Promise.resolve();
+  }
+  removeItem(key: string) {
+    this.items.delete(key);
+    return Promise.resolve();
+  }
+}
+
+async function codeFor(email: string): Promise<string> {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const search = (await (
+      await fetch(`${mailUrl}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)
+    ).json()) as { messages: { ID: string }[] };
+    const latest = search.messages[0];
+    if (latest) {
+      const message = (await (await fetch(`${mailUrl}/api/v1/message/${latest.ID}`)).json()) as {
+        Text: string;
+      };
+      const code = /\b(\d{6})\b/.exec(message.Text)?.[1];
+      if (code) return code;
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`no code for ${email}`);
+}
+
+async function signedIn(name: string) {
+  const email = `${name}-${run}@example.test`;
+  const account = new SupabaseCloudAccount({ url, anonKey, storage: new MemoryStore() });
+  await account.requestCode(email);
+  const user = await account.verifyCode(email, await codeFor(email));
+  users.push(user.id);
+  return { account, user, email };
+}
+
+type Account = Awaited<ReturnType<typeof signedIn>>;
+
+async function device(profileId: Uuid, cloud: Account) {
+  const raw = await openSqliteStore(nodeSqliteDriver(':memory:'));
+  const store = recordingStore(raw, ids);
+  const deviceId = ids.newId();
+  const ctx = { ownerId: profileId, deviceId, ids, now: clock.now };
+  const ledger = new LedgerStore(store, profileId, ids, { compareWithFullLedger: true });
+  const transactions = new TransactionRepository(store, ledger, ctx);
+  const refunds = new RefundRepository(store, ledger, ctx);
+  const movements = new MovementRepository(store, ledger, ctx);
+  const sync = syncSession(store, clock);
+  const open = {
+    session: { profileId, transactions, refunds, movements, sync },
+  } as unknown as OpenProfile;
+  const deps = { ids, clock, events: { emit: () => undefined } } as unknown as AppDeps;
+  return {
+    profileId,
+    raw,
+    store,
+    open,
+    deps,
+    profiles: new ProfileRepository(store, ctx),
+    wallets: new WalletRepository(store, ledger, ctx),
+    categories: new CategoryRepository(store, ctx),
+    transactions,
+    refunds,
+    cloud: new CloudStateRepository(store, ids),
+    engine: new SyncEngine(store.unrecorded, cloud.account, clock),
+    outbox: () => raw.transaction((tx) => tx.listSyncItems('outbox')),
+  };
+}
+
+type Device = Awaited<ReturnType<typeof device>>;
+
+const when = (day: number) => {
+  const date = `2026-11-${String(day).padStart(2, '0')}`;
+  return { occurredAt: `${date}T09:00:00.000Z`, occurredTz: TZ, occurredLocalDate: date };
+};
+
+async function serverEntries(owner: Uuid): Promise<LedgerEntry[]> {
+  return (
+    await service.select<{ data: LedgerEntry }>(
+      'ledger_entries',
+      `select=data&owner_id=eq.${owner}&order=server_seq`,
+    )
+  ).map((r) => r.data);
+}
+
+const sortedIds = (entries: readonly { id: string }[]) => entries.map((e) => e.id).sort();
+
+const counted = (d: Device) =>
+  d.store.transaction(
+    async (tx) => (await tx.listEntries({ ownerId: d.profileId, limit: 100_000 })).items,
+  );
+
+const balance = async (d: Device, walletId: Uuid) =>
+  balanceFromDayTotals(await d.wallets.dayTotals(), walletId);
+
+/**
+ * Two linked devices with a 1,000.00 wallet and a 100.00 expense, both synced. Each test then
+ * changes the expense on both devices before either syncs again.
+ */
+async function pair(name: string) {
+  const cloud = await signedIn(name);
+  const d1 = await device(ids.newId(), cloud);
+  await d1.profiles.createWithDefaults({
+    name: null,
+    locale: 'en',
+    baseCurrency: 'SAR',
+    timeZone: TZ,
+  });
+  const w = await d1.wallets.create({
+    name: 'Cash',
+    currency: 'SAR',
+    type: 'cash',
+    icon: null,
+    openingMinor: 100_000,
+    ...when(1),
+  });
+  const [food, other] = await d1.categories.list({ kind: 'expense' });
+  const t = await d1.transactions.record(
+    {
+      transactionId: ids.newId(),
+      kind: 'expense',
+      walletId: w.id,
+      categoryId: food!.id,
+      amountMinor: 10_000,
+      note: null,
+      priority: null,
+      affectsBalance: true,
+      inReports: true,
+      ...when(2),
+    },
+    ids.newId(),
+  );
+  const profile = (await d1.profiles.get())!;
+  expect(await cloud.account.insertProfile(profile)).toBe('inserted');
+  await d1.cloud.setLink({
+    userId: cloud.user.id,
+    email: cloud.email,
+    profileId: d1.profileId,
+    linkedAt: clock.now(),
+    awaitingData: false,
+  });
+  expect((await d1.engine.sync()).status).toBe('synced');
+  const d2 = await device(d1.profileId, cloud);
+  const [row] = await cloud.account.profiles();
+  await d2.raw.transaction((tx) => tx.put('profile', row!.data as unknown as Profile, null));
+  await d2.cloud.setLink({
+    userId: cloud.user.id,
+    email: cloud.email,
+    profileId: d1.profileId,
+    linkedAt: clock.now(),
+    awaitingData: true,
+  });
+  expect((await d2.engine.sync()).status).toBe('synced');
+  const input = (changes: Partial<TransactionInput> = {}): TransactionInput => ({
+    transactionId: t.id,
+    kind: 'expense',
+    walletId: w.id,
+    categoryId: t.categoryId,
+    amountMinor: t.amountMinor,
+    note: t.note,
+    priority: t.priority,
+    affectsBalance: true,
+    inReports: true,
+    occurredAt: t.occurredAt,
+    occurredTz: t.occurredTz,
+    occurredLocalDate: t.occurredLocalDate,
+    ...changes,
+  });
+  /** Device 1 syncs first; device 2 then finds its change refused. */
+  const syncBoth = async () => {
+    expect((await d1.engine.sync()).status).toBe('synced');
+    expect((await d2.engine.sync()).status).toBe('synced');
+  };
+  /** Both devices and the server agree on entries and balances. */
+  const converged = async () => {
+    await d1.engine.sync();
+    await d2.engine.sync();
+    await d1.engine.sync();
+    const server = await serverEntries(cloud.user.id);
+    for (const d of [d1, d2]) {
+      expect(await d.outbox()).toEqual([]);
+      expect(sortedIds(await counted(d))).toEqual(sortedIds(server));
+      expect(await balance(d, w.id)).toBe(walletBalance(server, w.id));
+    }
+    return walletBalance(server, w.id);
+  };
+  return { cloud, d1, d2, w, t, food: food!.id, other: other!.id, input, syncBoth, converged };
+}
+
+const tx = (d: Device, id: Uuid) => d.transactions.get(id) as Promise<Transaction>;
+
+afterAll(async () => {
+  for (const id of users) await service.rpc('purge_owner', { target: id });
+});
+
+describe('EP-022 conflicts against the local stack', () => {
+  it('2. keep the synced version: nothing more is sent, balances stay', async () => {
+    const p = await pair('keep');
+    await p.d1.transactions.revise(p.input({ amountMinor: 9_000 }), 0, ids.newId());
+    await p.d2.transactions.revise(p.input({ amountMinor: 8_000 }), 0, ids.newId());
+    await p.syncBoth();
+    const [view] = await listConflicts(p.d2.open);
+    expect(view).toMatchObject({ kind: 'ledger', reason: 'conflict', canUseMine: true });
+    expect(view!.primary.fields.map((f) => f.field)).toEqual(['amountMinor']);
+    await resolveConflict(p.d2.deps, p.d2.open, view!.key, 'keepSynced');
+    expect(await listConflicts(p.d2.open)).toEqual([]);
+    expect(await p.converged()).toBe(91_000);
+    expect((await tx(p.d2, p.t.id)).amountMinor).toBe(9_000);
+  });
+
+  it('3. use my version: one revise syncs and both devices end with it', async () => {
+    const p = await pair('mine');
+    await p.d1.transactions.revise(p.input({ amountMinor: 9_000 }), 0, ids.newId());
+    await p.d2.transactions.revise(p.input({ amountMinor: 8_000 }), 0, ids.newId());
+    await p.syncBoth();
+    const [view] = await listConflicts(p.d2.open);
+    await resolveConflict(p.d2.deps, p.d2.open, view!.key, 'useMine');
+    expect(await p.converged()).toBe(92_000);
+    for (const d of [p.d1, p.d2]) expect((await tx(d, p.t.id)).amountMinor).toBe(8_000);
+    // The audit trail: device 2's refused entries stay, held out, and the server has 1 OPENING,
+    // the original, and two reversal-and-replacement pairs.
+    expect((await serverEntries(p.cloud.user.id)).length).toBe(6);
+    const all = await p.d2.raw.transaction(
+      async (t) => (await t.listEntries({ ownerId: p.d2.profileId, limit: 1000 })).items,
+    );
+    expect(all.length).toBe(8);
+  });
+
+  it('4. an edit against a void, and a void against an edit (D4)', async () => {
+    const p = await pair('void');
+    await p.d1.transactions.void(p.t.id, 0, ids.newId());
+    await p.d2.transactions.revise(p.input({ amountMinor: 8_000 }), 0, ids.newId());
+    await p.syncBoth();
+    const [view] = await listConflicts(p.d2.open);
+    expect(view).toMatchObject({ syncedVoided: true, canUseMine: false });
+    await expect(resolveConflict(p.d2.deps, p.d2.open, view!.key, 'useMine')).rejects.toThrow();
+    await resolveConflict(p.d2.deps, p.d2.open, view!.key, 'keepSynced');
+    expect(await p.converged()).toBe(100_000);
+
+    const q = await pair('void2');
+    await q.d1.transactions.revise(q.input({ amountMinor: 9_000 }), 0, ids.newId());
+    await q.d2.transactions.void(q.t.id, 0, ids.newId());
+    await q.syncBoth();
+    const [mine] = await listConflicts(q.d2.open);
+    expect(mine).toMatchObject({ canUseMine: true, syncedVoided: false });
+    await resolveConflict(q.d2.deps, q.d2.open, mine!.key, 'useMine');
+    expect(await q.converged()).toBe(100_000);
+    expect((await tx(q.d1, q.t.id)).status).toBe('void');
+  });
+
+  it('5. the same result on both sides closes without asking (D5)', async () => {
+    const p = await pair('same');
+    await p.d1.transactions.void(p.t.id, 0, ids.newId());
+    await p.d2.transactions.void(p.t.id, 0, ids.newId());
+    await p.syncBoth();
+    expect(await autoResolveConflicts(p.d2.deps, p.d2.open)).toBe(1);
+    expect(await listConflicts(p.d2.open)).toEqual([]);
+    expect(await p.converged()).toBe(100_000);
+  });
+
+  it('6. a note and a priority merge; the same note field waits for review (D6)', async () => {
+    const p = await pair('meta');
+    await p.d1.transactions.annotate(
+      { transactionId: p.t.id, categoryId: p.food, note: 'Lunch', priority: null },
+      0,
+      ids.newId(),
+    );
+    await p.d2.transactions.annotate(
+      { transactionId: p.t.id, categoryId: p.food, note: null, priority: 'essential' },
+      0,
+      ids.newId(),
+    );
+    await p.syncBoth();
+    const before = (await serverEntries(p.cloud.user.id)).length;
+    expect(await autoResolveConflicts(p.d2.deps, p.d2.open)).toBe(1);
+    expect(await p.converged()).toBe(90_000);
+    for (const d of [p.d1, p.d2]) {
+      expect(await tx(d, p.t.id)).toMatchObject({ note: 'Lunch', priority: 'essential' });
+    }
+    expect((await serverEntries(p.cloud.user.id)).length).toBe(before);
+
+    const v = (await tx(p.d1, p.t.id)).version;
+    await p.d1.transactions.annotate(
+      { transactionId: p.t.id, categoryId: p.food, note: 'One', priority: 'essential' },
+      v,
+      ids.newId(),
+    );
+    await p.d2.transactions.annotate(
+      { transactionId: p.t.id, categoryId: p.food, note: 'Two', priority: 'essential' },
+      v,
+      ids.newId(),
+    );
+    await p.syncBoth();
+    expect(await autoResolveConflicts(p.d2.deps, p.d2.open)).toBe(0);
+    const [view] = await listConflicts(p.d2.open);
+    expect(view).toMatchObject({ kind: 'metadata' });
+    expect((await tx(p.d2, p.t.id)).note).toBe('One');
+  });
+
+  it('7. a category clash waits for review; the synced category counts (D7)', async () => {
+    const p = await pair('category');
+    const third = (await p.d1.categories.list({ kind: 'expense' }))[2]!.id;
+    await p.d1.transactions.annotate(
+      { transactionId: p.t.id, categoryId: p.other, note: null, priority: null },
+      0,
+      ids.newId(),
+    );
+    await p.d2.transactions.annotate(
+      { transactionId: p.t.id, categoryId: third, note: null, priority: null },
+      0,
+      ids.newId(),
+    );
+    await p.syncBoth();
+    expect(await autoResolveConflicts(p.d2.deps, p.d2.open)).toBe(0);
+    const [view] = await listConflicts(p.d2.open);
+    expect(view).toMatchObject({ kind: 'category' });
+    expect((await tx(p.d2, p.t.id)).categoryId).toBe(p.other);
+    expect(await balance(p.d2, p.w.id)).toBe(90_000);
+    await resolveConflict(p.d2.deps, p.d2.open, view!.key, 'useMine');
+    expect(await p.converged()).toBe(90_000);
+    expect((await tx(p.d1, p.t.id)).categoryId).toBe(third);
+  });
+
+  it('8. a resolution that meets a third change is set aside again', async () => {
+    const p = await pair('third');
+    await p.d1.transactions.revise(p.input({ amountMinor: 9_000 }), 0, ids.newId());
+    await p.d2.transactions.revise(p.input({ amountMinor: 8_000 }), 0, ids.newId());
+    await p.syncBoth();
+    const [view] = await listConflicts(p.d2.open);
+    await resolveConflict(p.d2.deps, p.d2.open, view!.key, 'useMine');
+    await p.d1.transactions.revise(p.input({ amountMinor: 7_000 }), 1, ids.newId());
+    await p.syncBoth();
+    const [again] = await listConflicts(p.d2.open);
+    expect(again).toMatchObject({ kind: 'ledger' });
+    expect((await tx(p.d2, p.t.id)).amountMinor).toBe(7_000);
+    await resolveConflict(p.d2.deps, p.d2.open, again!.key, 'keepSynced');
+    expect(await p.converged()).toBe(93_000);
+  });
+
+  it('9. two refunds over the expense: the second counts nowhere and can be discarded (D8)', async () => {
+    const p = await pair('refund');
+    const refund = (d: Device) =>
+      d.refunds.record(
+        {
+          refundId: ids.newId(),
+          walletId: p.w.id,
+          amountMinor: 6_000,
+          originalTransactionId: p.t.id,
+          categoryId: null,
+          appliedAmountMinor: null,
+          rate: null,
+          rateDate: null,
+          note: null,
+          ...when(3),
+        },
+        ids.newId(),
+      );
+    await refund(p.d1);
+    const second = await refund(p.d2);
+    await p.syncBoth();
+    const [view] = await listConflicts(p.d2.open);
+    expect(view).toMatchObject({ reason: 'rejected', kind: 'created', canUseMine: false });
+    expect(await p.d2.refunds.get(second.id)).toMatchObject({ status: 'void' });
+    expect(await balance(p.d2, p.w.id)).toBe(96_000);
+    await resolveConflict(p.d2.deps, p.d2.open, view!.key, 'keepSynced');
+    expect(await p.converged()).toBe(96_000);
+  });
+
+  it('10. later edits to a conflicted record are resolved with it (D9)', async () => {
+    const p = await pair('fold');
+    await p.d1.transactions.revise(p.input({ amountMinor: 9_000 }), 0, ids.newId());
+    await p.d2.transactions.revise(p.input({ amountMinor: 8_000 }), 0, ids.newId());
+    await p.d2.transactions.revise(p.input({ amountMinor: 7_000 }), 1, ids.newId());
+    await p.syncBoth();
+    const views = await listConflicts(p.d2.open);
+    expect(views).toHaveLength(1);
+    expect(views[0]!.primary.mine).toMatchObject({ amountMinor: 7_000 });
+    await resolveConflict(p.d2.deps, p.d2.open, views[0]!.key, 'useMine');
+    expect(await p.converged()).toBe(93_000);
+  });
+
+  it('11. held-out entries stay held out after a backup and restore', async () => {
+    const p = await pair('backup');
+    await p.d1.transactions.revise(p.input({ amountMinor: 9_000 }), 0, ids.newId());
+    await p.d2.transactions.revise(p.input({ amountMinor: 8_000 }), 0, ids.newId());
+    await p.syncBoth();
+    const snapshot = await p.d2.store.snapshot();
+    const restored = recordingStore(await openSqliteStore(nodeSqliteDriver(':memory:')), ids);
+    await restored.replaceAll(snapshot);
+    const ctx = { ownerId: p.d2.profileId, deviceId: ids.newId(), ids, now: clock.now };
+    const wallets = new WalletRepository(
+      restored,
+      new LedgerStore(restored, p.d2.profileId, ids),
+      ctx,
+    );
+    expect(balanceFromDayTotals(await wallets.dayTotals(), p.w.id)).toBe(91_000);
+  });
+
+  it('12. a resolution sent twice posts once', async () => {
+    const p = await pair('twice');
+    await p.d1.transactions.revise(p.input({ amountMinor: 9_000 }), 0, ids.newId());
+    await p.d2.transactions.revise(p.input({ amountMinor: 8_000 }), 0, ids.newId());
+    await p.syncBoth();
+    const [view] = await listConflicts(p.d2.open);
+    await Promise.all([
+      resolveConflict(p.d2.deps, p.d2.open, view!.key, 'useMine'),
+      resolveConflict(p.d2.deps, p.d2.open, view!.key, 'useMine').catch(() => undefined),
+    ]);
+    await resolveConflict(p.d2.deps, p.d2.open, view!.key, 'useMine');
+    expect(await p.converged()).toBe(92_000);
+    expect((await serverEntries(p.cloud.user.id)).length).toBe(6);
+  });
+
+  it('13. EP-084: a refund note edit syncs as an annotate and posts nothing', async () => {
+    const p = await pair('annotate');
+    const r = await p.d1.refunds.record(
+      {
+        refundId: ids.newId(),
+        walletId: p.w.id,
+        amountMinor: 1_000,
+        originalTransactionId: p.t.id,
+        categoryId: null,
+        appliedAmountMinor: null,
+        rate: null,
+        rateDate: null,
+        note: null,
+        ...when(3),
+      },
+      ids.newId(),
+    );
+    await p.converged();
+    const before = (await serverEntries(p.cloud.user.id)).length;
+    await p.d1.refunds.annotate({ refundId: r.id, categoryId: null, note: 'Till' }, 0, ids.newId());
+    expect(await p.converged()).toBe(91_000);
+    expect((await serverEntries(p.cloud.user.id)).length).toBe(before);
+    expect(await p.d2.refunds.get(r.id)).toMatchObject({ note: 'Till', version: 1 });
+  });
+});
+

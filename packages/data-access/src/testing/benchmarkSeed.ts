@@ -225,6 +225,10 @@ export function benchmarkSession(
       status: () =>
         Promise.resolve({ paused: null, lastSyncedAt: null, waiting: 0, needsReview: 0 }),
       run: () => Promise.resolve({ status: 'notLinked' as const }),
+      conflicts: () => Promise.resolve([]),
+      dismiss: () => Promise.resolve(),
+      read: () => Promise.resolve(null),
+      writeRecord: () => Promise.resolve(),
     },
     budgets: new BudgetRepository(store, ctx),
     categories: new CategoryRepository(store, ctx),

@@ -138,7 +138,14 @@ export function fakeDeps(initial: Partial<RegistryState> = {}) {
         },
         settings: { get: unused, set: unused, exportStatus: unused, markExported: unused },
         cloud: { link: unused, setLink: unused, sessionItems: unused, setSessionItem: unused },
-        sync: { status: unused, run: unused },
+        sync: {
+          status: unused,
+          run: unused,
+          conflicts: () => Promise.resolve([]),
+          dismiss: unused,
+          read: unused,
+          writeRecord: unused,
+        },
         budgets: {
           list: unused,
           get: unused,

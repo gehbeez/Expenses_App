@@ -6,10 +6,13 @@ import {
   CloudLinkSchema,
   DATA_FORMAT,
   UNKNOWN_ENTRY_DATES_META,
+  conflictReasonOf,
   isFinancialTable,
   isKnownEntry,
   parseUnknownEntryDates,
   localTableOf,
+  type ConflictGroup,
+  type ConflictRecord,
   type LedgerEntry,
   type PullRow,
   type PushRequest,
@@ -26,8 +29,13 @@ import {
   SYNC_STATE_META,
   StoreError,
   bumpLedgerRevision,
+  holdOutEntries,
+  readHeldOut,
+  rebuildWalletDayTotals,
   recordKey,
+  replaceHeldOutEntry,
   type LocalStore,
+  type RecordingStore,
   type OutboxItem,
   type StoreTx,
   type SyncItem,
@@ -152,6 +160,23 @@ export class SyncEngine {
     });
   }
 
+  /** Changes set aside for review, oldest first (EP-022). */
+  async conflicts(): Promise<ConflictGroup[]> {
+    return this.store.transaction(async (tx) =>
+      (await tx.listSyncItems('conflict')).map((i) => i.data).filter(isGroup),
+    );
+  }
+
+  /**
+   * Closes a set-aside change once the user has chosen (EP-022, D4). Its entries stay held out
+   * and its records keep what the choice wrote.
+   */
+  async dismiss(key: string): Promise<void> {
+    await this.store.transaction(async (tx) => {
+      await tx.putSyncItem('conflict', key, null);
+    });
+  }
+
   /** Push, then pull. Network failures throw (the caller backs off, D8). */
   async sync(): Promise<SyncOutcome> {
     const link = await this.store.transaction(readLink);
@@ -160,8 +185,14 @@ export class SyncEngine {
     this.pulled = 0;
     const pushed = await this.push(link.profileId);
     if (pushed !== null) return { status: 'paused', reason: pushed };
+    // A refusal with no newer server copy to wait for is set aside now (D8). A version conflict
+    // waits for the pull, where a settings record may still merge (D5).
+    await this.store.transaction((tx) =>
+      setAsideParked(tx, this.clock, (item) => item.code !== 'VERSION_CONFLICT'),
+    );
     const pulled = await this.pull(link.profileId);
     if (pulled !== null) return { status: 'paused', reason: pulled };
+    await this.store.transaction((tx) => setAsideParked(tx, this.clock, () => true));
     await this.store.transaction((tx) =>
       writeState(tx, { paused: null, lastSyncedAt: this.clock.now() }),
     );
@@ -206,7 +237,8 @@ export class SyncEngine {
           const parked: OutboxItem = {
             ...outboxOf(item),
             status: 'parked',
-            code: result.ledgerCode ?? result.code,
+            code: result.code,
+            ...(result.ledgerCode === undefined ? {} : { ledgerCode: result.ledgerCode }),
             message: result.message,
           };
           await tx.putSyncItem('outbox', item.key, parked);
@@ -235,7 +267,7 @@ export class SyncEngine {
         });
         return null;
       }
-      await this.store.transaction((tx) => applyPage(tx, profileId, page.rows));
+      await this.store.transaction((tx) => applyPage(tx, profileId, page.rows, this.clock));
       this.pulled += page.rows.length;
     }
   }
@@ -283,7 +315,12 @@ async function putPulled(
 }
 
 /** One pulled page, in one local transaction with its cursor (ADR-007). */
-async function applyPage(tx: StoreTx, ownerId: Uuid, rows: readonly PullRow[]): Promise<void> {
+async function applyPage(
+  tx: StoreTx,
+  ownerId: Uuid,
+  rows: readonly PullRow[],
+  clock: Clock,
+): Promise<void> {
   const outbox = await tx.listSyncItems('outbox');
   const waiting = new Map<string, SyncItem[]>();
   for (const item of outbox) {
@@ -306,6 +343,7 @@ async function applyPage(tx: StoreTx, ownerId: Uuid, rows: readonly PullRow[]): 
   };
 
   let cursor = 0;
+  let rebuild = false;
   for (const row of rows) {
     cursor = Math.max(cursor, row.seq);
     const data = row.data;
@@ -313,6 +351,13 @@ async function applyPage(tx: StoreTx, ownerId: Uuid, rows: readonly PullRow[]): 
       case 'ledger_entries': {
         const entry = data as unknown as LedgerEntry;
         if (await hasEntry(entry)) break;
+        if ((await readHeldOut(tx)).has(entry.id)) {
+          // EP-022: this device's refused entry of the same derived id gives way to the server's.
+          await replaceHeldOutEntry(tx, entry);
+          rebuild = true;
+          knownEntries.get(entry.sourceId)?.add(entry.id);
+          break;
+        }
         await tx.appendEntries([entry], { pulled: true });
         knownEntries.get(entry.sourceId)?.add(entry.id);
         if (!isKnownEntry(entry)) {
@@ -344,17 +389,17 @@ async function applyPage(tx: StoreTx, ownerId: Uuid, rows: readonly PullRow[]): 
           await hold(tx, row);
           break;
         }
-        await applyRecord(
-          tx,
-          table,
-          data,
-          row,
-          waiting.get(recordKey(table, String(data['id']))) ?? [],
-        );
+        // An earlier row of this page may have set some of them aside.
+        const still: SyncItem[] = [];
+        for (const item of waiting.get(recordKey(table, String(data['id']))) ?? []) {
+          if ((await tx.getSyncItem('outbox', item.key)) !== null) still.push(item);
+        }
+        await applyRecord(tx, table, data, row, still, clock);
       }
     }
   }
   await tx.setMeta(CURSOR_META, String(cursor));
+  if (rebuild) await rebuildWalletDayTotals(tx, ownerId);
   await bumpLedgerRevision(tx);
 }
 
@@ -378,6 +423,7 @@ async function applyRecord(
   server: Record<string, unknown>,
   row: PullRow,
   waiting: readonly SyncItem[],
+  clock: Clock,
 ): Promise<void> {
   const id = String(server['id']);
   const key = recordKey(table, id);
@@ -387,6 +433,11 @@ async function applyRecord(
   }
   const local = (await tx.get(table, id)) as Record<string, unknown> | null;
   if (local !== null && fingerprint(local) === fingerprint(server)) return;
+  // No newer than the copy the waiting change started from: this device's own change, echoed.
+  const sent = outboxOf(waiting[0]!).change.records.find(
+    (r) => r.table === table && r.record.id === id,
+  );
+  if (sent && sent.baseVersion !== null && Number(server['version']) <= sent.baseVersion) return;
   const [only] = waiting;
   const item = only && waiting.length === 1 ? outboxOf(only) : null;
   const base = item?.bases[key];
@@ -415,26 +466,164 @@ async function applyRecord(
         bases: { ...item.bases, [key]: server },
       };
       delete rebased.code;
+      delete rebased.ledgerCode;
       delete rebased.message;
       await tx.putSyncItem('outbox', only.key, rebased);
       await tx.putSyncItem('conflict', key, null);
       return;
     }
   }
-  await tx.putSyncItem('conflict', key, { table, server, seq: row.seq });
+  // EP-022, D1 and D2: the synced copy counts; this device's change is set aside for review.
+  await setAside(tx, waiting[0]!.key, 'VERSION_CONFLICT', null, clock);
+  if (!(await putPulled(tx, table, server))) await hold(tx, row);
+}
+
+function isGroup(data: unknown): data is ConflictGroup {
+  return (
+    typeof data === 'object' && data !== null && Array.isArray((data as ConflictGroup).records)
+  );
+}
+
+/** The item and every later outbox item that writes one of the same records, in order (D9). */
+export function chainOf(outbox: readonly SyncItem[], startKey: string): SyncItem[] {
+  const start = outbox.findIndex((i) => i.key === startKey);
+  if (start < 0) return [];
+  const touched = new Set<string>(outboxOf(outbox[start]!).touches);
+  const chain = [outbox[start]!];
+  for (const item of outbox.slice(start + 1)) {
+    const touches = outboxOf(item).touches;
+    if (!touches.some((k) => touched.has(k))) continue;
+    for (const k of touches) touched.add(k);
+    chain.push(item);
+  }
+  return chain;
+}
+
+/**
+ * Sets a refused change aside (EP-022), with the later changes to its records (D9): each record
+ * goes back to the synced copy it started from, a record the change created is voided and hidden
+ * on this device only, and the changes' entries are held out (D2). The change leaves the outbox,
+ * so later edits start from the synced copy, and waits in a conflict group for the user (D4).
+ */
+export async function setAside(
+  tx: StoreTx,
+  startKey: string,
+  code: string,
+  message: string | null,
+  clock: Clock,
+): Promise<void> {
+  const chain = chainOf(await tx.listSyncItems('outbox'), startKey);
+  if (chain.length === 0) return;
+  const records = new Map<string, ConflictRecord & { known: boolean }>();
+  for (const item of chain) {
+    const data = outboxOf(item);
+    for (const r of data.change.records) {
+      const key = recordKey(r.table, r.record.id);
+      if (records.has(key)) continue;
+      const base = r.baseVersion === null ? null : (data.bases[key] ?? undefined);
+      records.set(key, {
+        table: r.table,
+        id: r.record.id,
+        base: base ?? null,
+        mine: r.record,
+        known: base !== undefined,
+      });
+    }
+  }
+  const now = clock.now();
+  for (const record of records.values()) {
+    const local = (await tx.get(record.table, record.id)) as Record<string, unknown> | null;
+    if (local === null) continue;
+    record.mine = local;
+    // Queued before EP-022: no synced copy was kept, so the record stays as it is.
+    if (!record.known) continue;
+    const restored =
+      record.base !== null
+        ? record.base
+        : isFinancialTable(record.table)
+          ? { ...local, status: 'void', deletedAt: now }
+          : { ...local, deletedAt: now };
+    await tx.put(record.table, restored as never, Number(local['version']));
+  }
+  const entries = chain.flatMap((i) => outboxOf(i).change.entries) as LedgerEntry[];
+  const heldOut = entries.map((e) => e.id);
+  await holdOutEntries(tx, heldOut);
+  const [first] = entries;
+  if (first) await rebuildWalletDayTotals(tx, first.ownerId);
+  for (const item of chain) await tx.putSyncItem('outbox', item.key, null);
+  const group: ConflictGroup = {
+    key: startKey,
+    reason: conflictReasonOf(code),
+    code,
+    message,
+    records: [...records.values()].map((r) => ({
+      table: r.table,
+      id: r.id,
+      base: r.base,
+      mine: r.mine,
+    })),
+    changes: chain.map((i) => ({
+      key: outboxOf(i).change.key,
+      command: outboxOf(i).change.command,
+    })),
+    heldOut,
+    entries,
+    setAsideAt: now,
+  };
+  await tx.putSyncItem('conflict', startKey, group);
+  await bumpLedgerRevision(tx);
+}
+
+/** Sets aside the parked changes that `which` picks, oldest first. */
+async function setAsideParked(
+  tx: StoreTx,
+  clock: Clock,
+  which: (item: OutboxItem) => boolean,
+): Promise<void> {
+  for (;;) {
+    const parked = (await tx.listSyncItems('outbox')).find(
+      (i) => outboxOf(i).status === 'parked' && which(outboxOf(i)),
+    );
+    if (!parked) return;
+    const data = outboxOf(parked);
+    await setAside(tx, parked.key, data.code ?? 'VALIDATION_ERROR', data.message ?? null, clock);
+  }
 }
 
 /**
  * The `sync` port of a profile session (application `SyncSessionPort`): the local status, and a
  * sync over a transport, which is the signed-in cloud account.
  */
-export function syncSession(store: LocalStore, clock: Clock, options: SyncEngineOptions = {}) {
+export function syncSession(
+  recording: RecordingStore,
+  clock: Clock,
+  options: SyncEngineOptions = {},
+) {
+  const store = recording.unrecorded;
   const idle: SyncTransport = {
     push: () => Promise.reject(new Error('sync: no transport')),
     pull: () => Promise.reject(new Error('sync: no transport')),
   };
+  const local = () => new SyncEngine(store, idle, clock, options);
   return {
-    status: () => new SyncEngine(store, idle, clock, options).status(),
+    status: () => local().status(),
     run: (transport: SyncTransport) => new SyncEngine(store, transport, clock, options).sync(),
+    conflicts: () => local().conflicts(),
+    read: (table: SyncTable, id: Uuid) =>
+      store.transaction(async (tx) => (await tx.get(table, id)) as Record<string, unknown> | null),
+    dismiss: (key: string) => local().dismiss(key),
+    /**
+     * Writes this device's version of a settings record over the synced copy, as a normal change
+     * that syncs (EP-022, D4 "Use my version"). Financial records go through ledger commands.
+     */
+    writeRecord: (table: SyncTable, record: Record<string, unknown>, expectedVersion: number) =>
+      recording.transaction(async (tx) => {
+        if (isFinancialTable(table)) throw new Error(`sync: ${table} changes need a command`);
+        await tx.put(
+          table,
+          { ...record, version: expectedVersion + 1, updatedAt: clock.now() } as never,
+          expectedVersion,
+        );
+      }),
   };
 }

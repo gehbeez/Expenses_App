@@ -20,10 +20,11 @@
     "@expense-planner/domain": "workspace:*"
   },
   "devDependencies": {
+    "@expense-planner/application": "workspace:*",
     "@types/node": "26.6.5",
     "eslint": "10.13.0",
+    "expo-sqlite": "58.0.13",
     "typescript": "6.0.3",
-    "vitest": "5.0.5",
-    "expo-sqlite": "58.0.13"
+    "vitest": "5.0.5"
   }
 }

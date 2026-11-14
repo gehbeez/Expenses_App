@@ -5,6 +5,7 @@
 import { CloudFailure } from '@expense-planner/contracts';
 import { cloudStatus, openCloudAccount, type CloudSessionStorage } from './account.ts';
 import { ALL_ENTITIES } from './backup.ts';
+import { autoResolveConflicts } from './conflicts.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import type { CloudAccountPort, SyncLocalStatus, SyncPause } from './ports.ts';
 
@@ -208,10 +209,22 @@ export class SyncController {
     let next = SYNC_INTERVAL_MS;
     let problem: SyncProblem | null = null;
     let pulled = 0;
+    const reviewBefore = this.view.status?.needsReview ?? 0;
     try {
       const work = async () => {
         const outcome = await this.active.session.sync.run(account);
         if (outcome.status === 'synced') pulled = outcome.pulled;
+        // EP-022, D5 and D6: what needs no question is merged now; its change syncs next.
+        // A merge that fails leaves the change for review; sync itself has succeeded.
+        if (outcome.status === 'synced') {
+          this.emitting = true;
+          const merged = await autoResolveConflicts(this.deps, this.active)
+            .catch(() => 0)
+            .finally(() => {
+              this.emitting = false;
+            });
+          if (merged > 0) this.trigger('commit');
+        }
       };
       const name = `expense-planner.sync.${this.active.session.profileId}`;
       if (this.env.exclusive) await this.env.exclusive(name, work);
@@ -229,7 +242,9 @@ export class SyncController {
         next = this.env.backoff(this.failures);
       }
     }
-    if (pulled > 0) {
+    await this.refresh({ running: false, problem });
+    // A change set aside without a pull (D8) changes what screens show too.
+    if (pulled > 0 || (this.view.status?.needsReview ?? 0) !== reviewBefore) {
       this.emitting = true;
       try {
         this.deps.events.emit(ALL_ENTITIES);
@@ -237,7 +252,6 @@ export class SyncController {
         this.emitting = false;
       }
     }
-    await this.refresh({ running: false, problem });
     if (!this.stopped && next !== Infinity) this.schedule(next, true);
   }
 

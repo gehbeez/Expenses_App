@@ -163,7 +163,7 @@ async function device(profileId: Uuid, cloud: Account, options: DeviceOptions = 
     categories: new CategoryRepository(store, ctx),
     recurring: new RecurringRepository(store, ledger, ctx),
     cloud: new CloudStateRepository(store, ids),
-    engine: new SyncEngine(raw, transport, clock, options),
+    engine: new SyncEngine(store.unrecorded, transport, clock, options),
     outbox: () => raw.transaction((tx) => tx.listSyncItems('outbox')),
     entries: () =>
       raw.transaction(
@@ -397,13 +397,32 @@ describe('EP-021 sync against the local stack', () => {
       const stale = (await d2.transactions.get(target!.id))!;
       await d2.transactions.revise(input(222), stale.version, ids.newId());
       expect(await d2.engine.sync()).toMatchObject({ status: 'synced' });
-      const [parked] = (await d2.outbox()).map((i) => i.data as OutboxItem);
-      expect(parked).toMatchObject({ status: 'parked', code: 'VERSION_CONFLICT' });
-      expect((await d2.transactions.get(target!.id))!.amountMinor).toBe(222);
+      // EP-022, D1 and D2: device 2 shows the synced version, and its own change waits aside.
+      expect(await d2.outbox()).toEqual([]);
       expect(sortedIds(await serverEntries(cloud.user.id))).toEqual(sortedIds(serverBefore));
-      const conflicts = await d2.raw.transaction((tx) => tx.listSyncItems('conflict'));
-      expect(conflicts.map((c) => c.key)).toEqual([`transactions:${target!.id}`]);
-      expect((await d2.engine.status()).needsReview).toBe(2);
+      expect((await d2.transactions.get(target!.id))!).toMatchObject({ amountMinor: 111 });
+      const [group] = await d2.engine.conflicts();
+      expect(group).toMatchObject({ reason: 'conflict', code: 'VERSION_CONFLICT' });
+      expect(group!.records.find((r) => r.id === target!.id)!.mine).toMatchObject({
+        amountMinor: 222,
+      });
+      expect(group!.heldOut).toHaveLength(2);
+      expect((await d2.engine.status()).needsReview).toBe(1);
+    });
+
+    it('EP-022 1. no double reversal: balances equal the server ledger on both devices', async () => {
+      const server = await serverEntries(cloud.user.id);
+      const expected = walletBalance(server, walletId);
+      for (const d of [d1, d2]) {
+        expect(balanceFromDayTotals(await d.wallets.dayTotals(), walletId)).toBe(expected);
+        expect(await totalsBalance(d, walletId)).toBe(expected);
+      }
+      // Device 2 still holds its own two entries, held out of every read.
+      const counted = await d2.store.transaction(
+        async (tx) => (await tx.listEntries({ ownerId: d2.profileId, limit: 100_000 })).items,
+      );
+      expect(sortedIds(counted)).toEqual(sortedIds(server));
+      expect((await d2.entries()).length).toBe(server.length + 2);
     });
   });
 
@@ -421,10 +440,16 @@ describe('EP-021 sync against the local stack', () => {
       data.change.entries = data.change.entries.map((e) => ({ ...e, deltaMinor: -1 }));
       await tx.putSyncItem('outbox', item!.key, data);
     });
+    const balance = balanceFromDayTotals(await d.wallets.dayTotals(), w.id);
     await d.engine.sync();
-    const [parked] = (await d.outbox()).map((i) => i.data as OutboxItem);
-    expect(parked).toMatchObject({ status: 'parked', code: 'POSTING_MISMATCH' });
     expect(sortedIds(await serverEntries(cloud.user.id))).toEqual(sortedIds(before));
+    // EP-022, D8: set aside as a defect; the new record counts nowhere on this device.
+    expect(await d.outbox()).toEqual([]);
+    const [group] = await d.engine.conflicts();
+    expect(group).toMatchObject({ reason: 'failed', code: 'POSTING_MISMATCH' });
+    expect(balanceFromDayTotals(await d.wallets.dayTotals(), w.id)).toBe(balance + 900);
+    const [record] = group!.records;
+    expect(await d.transactions.get(record!.id)).toMatchObject({ status: 'void' });
   });
 
   it('8. two devices pushing at once are both applied, and each then pulls every row', async () => {
@@ -472,8 +497,11 @@ describe('EP-021 sync against the local stack', () => {
     await d2.wallets.update(w.id, { name: 'Two' }, 2);
     await d1.engine.sync();
     await d2.engine.sync();
-    expect((await d2.wallets.get(w.id))!.name).toBe('Two');
-    expect((await d2.engine.status()).needsReview).toBe(2);
+    // EP-022, D1: the synced name shows; device 2's own waits aside.
+    expect((await d2.wallets.get(w.id))!.name).toBe('One');
+    expect((await d2.engine.status()).needsReview).toBe(1);
+    const [group] = await d2.engine.conflicts();
+    expect(group!.records[0]!.mine).toMatchObject({ name: 'Two' });
   });
 
   it('11. an older app keeps rows of an unknown table and counts unknown entry types', async () => {
@@ -676,9 +704,20 @@ describe('EP-021 sync against the local stack', () => {
     await d1.engine.sync();
     await d2.engine.sync();
     expect((await d2.engine.status()).needsReview).toBeGreaterThan(0);
-    expect(
-      await d1.transactions.get(postingIdsOf(occurrenceOf('2026-12-01').id).transactionId),
-    ).toMatchObject({ amountMinor: 3000 });
+    const december = postingIdsOf(occurrenceOf('2026-12-01').id).transactionId;
+    expect(await d1.transactions.get(december)).toMatchObject({ amountMinor: 3000 });
+    // EP-022: device 2 shows the synced posting; its own, of the same derived ids, is held out
+    // and the server's entries are read in their place.
+    expect(await d2.transactions.get(december)).toMatchObject({ amountMinor: 3000 });
+    const after = await serverEntries(cloud.user.id);
+    const counted = await d2.store.transaction(
+      async (tx) => (await tx.listEntries({ ownerId: d2.profileId, limit: 100_000 })).items,
+    );
+    expect(sortedIds(counted)).toEqual(sortedIds(after));
+    expect(walletBalance(counted, w.id)).toBe(94_000);
+    expect(balanceFromDayTotals(await d2.wallets.dayTotals(), w.id)).toBe(94_000);
+    const history = await d2.wallets.entries(w.id);
+    expect(walletBalance(history, w.id)).toBe(94_000);
   });
 
   it("14. one account's push cannot touch another account's rows", async () => {

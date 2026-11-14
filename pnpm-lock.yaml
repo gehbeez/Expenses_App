@@ -488,6 +488,9 @@ importers:
         specifier: workspace:*
         version: link:../domain
     devDependencies:
+      '@expense-planner/application':
+        specifier: workspace:*
+        version: link:../application
       '@types/node':
         specifier: 26.6.5
         version: 26.6.5

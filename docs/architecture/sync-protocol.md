@@ -29,7 +29,8 @@ One local transaction (`kind: 'change'`) or one baseline page (`kind: 'baseline'
 1. The caller is checked with the auth server.
 2. Below `sync_config.min_data_format`: `formatTooOld`.
 3. Changes are checked in order against the account's data, each also seeing the changes before it:
-   - A known key with the same fingerprint is `replayed` and writes nothing (IDEMPOTENCY_REPLAY). A known key with different content is rejected.
+   - A known key with the same fingerprint is `replayed` and writes nothing (IDEMPOTENCY_REPLAY). A known key with different content is rejected, unless the change is already held (below).
+   - Already held: every row the change writes is on the server, the same apart from `createdAt`, `updatedAt` and `deviceId`, comparing each record at the latest version this push brings it to. It is `replayed` too, instead of a key mismatch or `VERSION_CONFLICT`: the same recurring occurrence made on two devices (ADR-027).
    - Every row belongs to `profileId` and passes its schema.
    - An id held by another account gives `ID_TAKEN`.
    - Versions must match: `baseVersion` equals the server's version, and the record moves exactly one version. Otherwise `VERSION_CONFLICT`.
@@ -45,7 +46,7 @@ The device removes an item only after the server answers `applied` or `replayed`
 
 `rpc pull_changes(after, max_rows ≤ 1000)` returns `{minDataFormat, rows: [{table, seq, data}]}` in `server_seq` order, limited by RLS to the caller's rows. Each page is applied in one local transaction, together with the new cursor (`cloud.cursor`):
 
-- Records: a newer version replaces the local one when no outbox item waits for that record. When one waits, a settings record whose two sides changed different fields is merged, and the waiting item is rebased on the server version (`mergeFields`). Anything else is kept aside as a `conflict` item, and the local change stays.
+- Records: a newer version replaces the local one when no outbox item waits for that record, and so does a different copy at the same version (an already-held change, so the device takes the first device's row). When one waits, a settings record whose two sides changed different fields is merged, and the waiting item is rebased on the server version (`mergeFields`). Anything else is kept aside as a `conflict` item, and the local change stays.
 - A table this app does not know, or a record it cannot store, goes to the `holding` items. Each pull tries them again.
 - Entries are appended with `{pulled: true}`, so an unknown type or source is kept and counts in balances. Its date is added to `sync.unknownEntryDates`, which EP-049's incomplete-report count reads.
 - Processed commands with an outcome are stored, so a key used on another device replays locally.

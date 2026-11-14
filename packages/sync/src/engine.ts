@@ -244,15 +244,23 @@ async function releaseHeld(tx: StoreTx): Promise<void> {
   }
 }
 
-/** Writes a pulled record over an older local one. False when this app cannot store it. */
+/**
+ * Writes a pulled record over an older local one, or over one at the same version that differs:
+ * with no local change waiting, the server's copy wins, as when the same recurring occurrence
+ * was made on two devices and the server kept the first one's. False when this app cannot
+ * store it.
+ */
 async function putPulled(
   tx: StoreTx,
   table: SyncTable,
   data: Record<string, unknown>,
 ): Promise<boolean> {
   const id = String(data['id']);
-  const local = (await tx.get(table, id)) as { version: number } | null;
-  if (local !== null && local.version >= Number(data['version'])) return true;
+  const local = (await tx.get(table, id)) as ({ version: number } & Record<string, unknown>) | null;
+  const version = Number(data['version']);
+  if (local !== null && local.version > version) return true;
+  if (local !== null && local.version === version && fingerprint(local) === fingerprint(data))
+    return true;
   try {
     await tx.put(table, data as never, local?.version ?? null);
     return true;

@@ -190,6 +190,62 @@ function changePrint(change: ChangeSet): string {
     : fingerprint([change.kind, change.records, change.entries, change.revisions]);
 }
 
+/** Fields that differ between two devices making the same change: when and where it was made. */
+const DEVICE_FIELDS = ['createdAt', 'updatedAt', 'deviceId'] as const;
+
+function withoutDeviceFields(row: Record<string, unknown>): Record<string, unknown> {
+  const rest = { ...row };
+  for (const field of DEVICE_FIELDS) delete rest[field];
+  return rest;
+}
+
+/**
+ * True when the account already holds everything this change writes, the same in every field
+ * but when and on which device it was made: two devices generated the same recurring occurrence
+ * (ADR-027 gives it the same ids) before either synced. The change is then a replay, and the
+ * server keeps the first device's rows (DECISIONS.md, 2026-11-14). A record is compared at the
+ * latest version this push brings it to, so a change that a later one in the push supersedes
+ * (an occurrence made pending, then posted) counts too. Revisions are never matched.
+ */
+async function alreadyHeld(
+  change: ChangeSet,
+  later: readonly ChangeSet[],
+  reader: CloudReader,
+  overlay: Overlay,
+) {
+  if (change.kind !== 'change' || change.revisions.length > 0) return false;
+  if (change.records.length === 0 && change.entries.length === 0) return false;
+  for (const { table, record: own } of change.records) {
+    let record = own;
+    for (const next of later) {
+      const newer = next.records.find((r) => r.table === table && r.record.id === own.id);
+      if (newer && newer.record.version > record.version) record = newer.record;
+    }
+    const current =
+      overlay.records.get(keyOf(table, record.id)) ?? (await reader.get(table, record.id));
+    if (
+      !current ||
+      fingerprint(withoutDeviceFields(current)) !== fingerprint(withoutDeviceFields(record))
+    )
+      return false;
+  }
+  const held = new Map<Uuid, Map<Uuid, string>>();
+  for (const entry of change.entries) {
+    const sourceId = String(entry['sourceId']);
+    let prints = held.get(sourceId);
+    if (!prints) {
+      const rows = [
+        ...(await reader.entriesOf(sourceId)),
+        ...overlay.entries.filter((e) => e.sourceId === sourceId),
+      ];
+      prints = new Map(rows.map((e) => [e.id, fingerprint(withoutDeviceFields(e))]));
+      held.set(sourceId, prints);
+    }
+    if (prints.get(entry.id) !== fingerprint(withoutDeviceFields(entry))) return false;
+  }
+  return true;
+}
+
 function parsedOrReject<T>(
   schema: { safeParse(v: unknown): { success: boolean; data?: unknown } },
   value: unknown,
@@ -399,16 +455,18 @@ async function checkBaseline(
 /**
  * Checks a push in order and returns what to write. It stops at the first rejected change; the
  * changes after it get no result and are sent again later. A change already applied with the same
- * content is `replayed` and writes nothing (IDEMPOTENCY_REPLAY, ADR-007).
+ * content is `replayed` and writes nothing (IDEMPOTENCY_REPLAY, ADR-007), and so is a change
+ * whose rows the account already holds, made the same on another device (`alreadyHeld`).
  */
 export async function checkPush(request: PushRequest, reader: CloudReader): Promise<PushCheck> {
   const overlay = new Overlay();
   const results: ChangeResult[] = [];
   const writes: PushWrites = { records: [], entries: [], revisions: [], processed: [] };
-  for (const change of request.changes) {
+  for (const [index, change] of request.changes.entries()) {
+    const later = request.changes.slice(index + 1);
     const stored = overlay.processed.get(change.key) ?? (await reader.processed(change.key));
     if (stored !== null) {
-      if (stored === changePrint(change)) {
+      if (stored === changePrint(change) || (await alreadyHeld(change, later, reader, overlay))) {
         results.push({ key: change.key, status: 'replayed' });
         continue;
       }
@@ -434,6 +492,13 @@ export async function checkPush(request: PushRequest, reader: CloudReader): Prom
       results.push({ key: change.key, status: 'applied' });
     } catch (error) {
       if (!(error instanceof Rejection)) throw error;
+      if (
+        error.code === 'VERSION_CONFLICT' &&
+        (await alreadyHeld(change, later, reader, overlay))
+      ) {
+        results.push({ key: change.key, status: 'replayed' });
+        continue;
+      }
       results.push({
         key: change.key,
         status: 'rejected',

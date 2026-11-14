@@ -3558,7 +3558,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-007, ADR-018, ADR-020. Backlog: EP-021. Other: OFFLINE-CHAOS-1 (sync part)
 - **Acceptance Criteria:** Retries converge with no duplicates. An older client keeps correct balances.
-- **Open Questions:** The same recurring occurrence generated on two devices before either syncs is kept for review, not treated as a replay (DECISIONS.md, 2026-11-14).
+- **Open Questions:** None. The same recurring occurrence generated on two devices before either syncs is a replay, and the server keeps the first device's rows (DECISIONS.md, 2026-11-14).
 
 #### F-16.11 Device conflict resolution
 

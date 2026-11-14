@@ -1,6 +1,7 @@
 /**
  * EP-021: sync against the local Supabase stack only (http://127.0.0.1:54321, ADR-008), with
- * two or more in-memory devices per test. Plan section 6, cases 1 to 14.
+ * two or more in-memory devices per test. Plan section 6, cases 1 to 14, and case 15
+ * (DECISIONS.md, 2026-11-14).
  *
  *   pnpm supabase start && pnpm supabase db reset
  *   pnpm --filter @expense-planner/sync test:supabase
@@ -21,6 +22,7 @@ import {
   CategoryRepository,
   LedgerStore,
   ProfileRepository,
+  RecurringRepository,
   TransactionRepository,
   WalletRepository,
   recordingStore,
@@ -30,7 +32,12 @@ import {
 } from '@expense-planner/data-access';
 import { openSqliteStore } from '@expense-planner/data-access/sqlite';
 import { SupabaseCloudAccount } from '@expense-planner/data-access/supabase';
-import { balanceFromDayTotals, walletBalance } from '@expense-planner/domain';
+import {
+  balanceFromDayTotals,
+  occurrenceIdOf,
+  postingIdsOf,
+  walletBalance,
+} from '@expense-planner/domain';
 import { nodeSqliteDriver } from '../../data-access/test/nodeSqliteDriver.ts';
 import { PostgrestService } from '../src/postgrestReader.ts';
 import { SyncEngine, type SyncTransport } from '../src/index.ts';
@@ -154,6 +161,7 @@ async function device(profileId: Uuid, cloud: Account, options: DeviceOptions = 
     wallets: new WalletRepository(store, ledger, ctx),
     transactions: new TransactionRepository(store, ledger, ctx),
     categories: new CategoryRepository(store, ctx),
+    recurring: new RecurringRepository(store, ledger, ctx),
     cloud: new CloudStateRepository(store, ids),
     engine: new SyncEngine(raw, transport, clock, options),
     outbox: () => raw.transaction((tx) => tx.listSyncItems('outbox')),
@@ -570,6 +578,107 @@ describe('EP-021 sync against the local stack', () => {
       await set(1);
     }
     expect(await da.engine.sync()).toEqual({ status: 'synced' });
+  });
+
+  it('15. the same recurring occurrence made on two devices is a replay, not a conflict', async () => {
+    const cloud = await signedIn('recurring');
+    const d1 = await newProfileDevice(cloud);
+    const w = await wallet(d1);
+    const category = await expenseCategory(d1);
+    const { rule, version } = await d1.recurring.createRule(
+      { title: 'Rent', postingMode: 'confirm', timeZone: TZ, sourceTemplateId: null },
+      {
+        effectiveFrom: '2026-11-01',
+        defaults: {
+          type: 'expense',
+          amountMinor: 3000,
+          walletId: w.id,
+          destinationWalletId: null,
+          destinationAmountMinor: null,
+          categoryId: category,
+          priority: null,
+          note: null,
+          excludeFromBalance: false,
+          feeMinor: null,
+        },
+        schedule: {
+          frequency: 'monthly',
+          interval: 1,
+          weekdays: [],
+          dayOfMonth: 1,
+          month: null,
+          anchorDate: '2026-11-01',
+          localTime: '09:00',
+          end: { kind: 'none' },
+        },
+      },
+    );
+    await linkNew(d1, cloud);
+    expect((await d1.engine.sync()).status).toBe('synced');
+    const d2 = await adopt(cloud, d1.profileId);
+    expect((await d2.engine.sync()).status).toBe('synced');
+
+    const occurrenceOf = (date: string) => ({
+      id: occurrenceIdOf(rule.id, date),
+      ruleId: rule.id,
+      scheduledDate: date,
+      versionId: version.id,
+    });
+    const post = (d: Device, date: string, amountMinor: number) =>
+      d.recurring.post(occurrenceOf(date), {
+        type: 'transaction.record',
+        payload: {
+          transactionId: postingIdsOf(occurrenceOf(date).id).transactionId,
+          kind: 'expense',
+          walletId: w.id,
+          categoryId: category,
+          amountMinor,
+          note: null,
+          priority: null,
+          affectsBalance: true,
+          inReports: true,
+          occurredAt: `${date}T06:00:00.000Z`,
+          occurredTz: TZ,
+          occurredLocalDate: date,
+        },
+      });
+
+    // Both devices offline: the same pending occurrence, then the same posting.
+    for (const d of [d1, d2]) {
+      await d.recurring.addOccurrence({
+        ...occurrenceOf('2026-11-01'),
+        status: 'pending',
+        blockedReason: null,
+      });
+    }
+    await post(d1, '2026-11-01', 3000);
+    await post(d2, '2026-11-01', 3000);
+    for (const d of [d1, d2, d1, d2]) expect((await d.engine.sync()).status).toBe('synced');
+
+    const server = await serverEntries(cloud.user.id);
+    const [stored] = await service.select<{ data: Record<string, unknown> }>(
+      'transactions',
+      `select=data&owner_id=eq.${cloud.user.id}&id=eq.${postingIdsOf(occurrenceOf('2026-11-01').id).transactionId}`,
+    );
+    for (const d of [d1, d2]) {
+      expect(await d.outbox()).toEqual([]);
+      expect((await d.engine.status()).needsReview).toBe(0);
+      expect(sortedIds(await d.entries())).toEqual(sortedIds(server));
+      expect(walletBalance(await d.entries(), w.id)).toBe(97_000);
+      expect(await totalsBalance(d, w.id)).toBe(97_000);
+      // The first device's rows are kept, timestamps included.
+      expect(await d.transactions.get(String(stored!.data['id']))).toEqual(stored!.data);
+    }
+
+    // A different amount for the same occurrence is not a replay: it is kept for review.
+    await post(d1, '2026-12-01', 3000);
+    await post(d2, '2026-12-01', 3500);
+    await d1.engine.sync();
+    await d2.engine.sync();
+    expect((await d2.engine.status()).needsReview).toBeGreaterThan(0);
+    expect(
+      await d1.transactions.get(postingIdsOf(occurrenceOf('2026-12-01').id).transactionId),
+    ).toMatchObject({ amountMinor: 3000 });
   });
 
   it("14. one account's push cannot touch another account's rows", async () => {

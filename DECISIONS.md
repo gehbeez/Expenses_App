@@ -468,8 +468,14 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - Entries pulled with an unknown type or source are stored and count in balances; their dates are kept in `sync.unknownEntryDates`, which adds to EP-049's incomplete-report count.
 - Two EP-019 tests and one EP-020 test wrote settings rows as a client. They now write through the service role, as `apply_push` does, and a new test checks that clients cannot write settings rows.
 
-Open question for the owner:
-- Two devices can generate the same recurring occurrence (ADR-027) before either syncs. The ids match, but each command carries its own `issuedAt`, so the second device's change is kept for review instead of counting as a replay. Balances agree, because the ids and amounts are the same. The proposal is to treat it as a replay when every id and amount matches, keeping the first device's timestamps. This needs the owner's decision, in PR B or EP-022.
+
+## EP-021 recurring occurrences on two devices (product owner, 2026-11-14)
+- Two devices can generate the same recurring occurrence (ADR-027) before either syncs. When every row the second device sends is already on the server, the same in every field except when and on which device it was made (`createdAt`, `updatedAt`, `deviceId`), the change is a replay: nothing is written and the server keeps the first device's rows. Any other difference, such as the amount, is still kept for review (EP-022). Built in PR A.
+
+Choices made within that approval; the owner reviews them with the PR.
+- The rule is not limited to recurring rows: any change whose rows the account already holds in that sense is a replay. In practice only derived ids (ADR-027) can match.
+- A row is compared at the latest version the same push brings it to, so an occurrence made pending and then posted on the second device matches the first device's posted row. A change more than one push behind its successor is still kept for review.
+- On pull, a record at the same version that differs from the server's is replaced when no local change waits for it, so the second device takes the first device's rows. Ledger entries are never rewritten on a device, so its own copies of those entries keep their creation time and device id; ids, amounts and balances match.
 
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.

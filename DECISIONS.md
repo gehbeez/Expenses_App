@@ -498,4 +498,4 @@ Choices made within the approved plan; the owner reviews them with the PR.
 ## EP-022 scope (product owner, 2026-11-14)
 - EP-084 (refund annotate) is added and built with EP-022, so refund note edits merge as metadata instead of raising financial conflicts. ADR-039 is proposed for it (supersedes ADR-025 in part).
 - At EP-022's merge: one catalog update, the review page republished (it lags since PR #48), and one hands-on test covering EP-021 and EP-022.
-- The EP-022 plan (docs/architecture/ep-022-plan.md, D1 to D12) awaits approval.
+- The EP-022 plan (docs/architecture/ep-022-plan.md) is approved with D1 to D12 as recommended: two PRs in turn, core with EP-084 (PR A) and then screens (PR B), with a stop after PR A. ADR-039 stays proposed until the owner accepts its text.

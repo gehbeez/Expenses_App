@@ -4,6 +4,8 @@ import type {
   Transaction,
   TransactionAnnotation,
   TransactionInput,
+  Refund,
+  RefundInput,
   Transfer,
   TransferAnnotation,
   TransferInput,
@@ -65,6 +67,34 @@ export const TRANSFER_FIELD_CLASSES: Record<keyof Transfer, FieldClass> = {
   note: 'metadata',
 };
 
+/** ADR-039: refunds follow ADR-020's classes. The link changes only through `refund.link`. */
+export const REFUND_FIELD_CLASSES: Record<keyof Refund, FieldClass> = {
+  id: 'system',
+  ownerId: 'system',
+  createdAt: 'system',
+  updatedAt: 'system',
+  schemaVersion: 'system',
+  version: 'system',
+  deletedAt: 'system',
+  deviceId: 'system',
+  status: 'system',
+  originalTransactionId: 'system',
+  currency: 'system',
+  appliedCurrency: 'system',
+  affectsBalance: 'system',
+  inReports: 'system',
+  walletId: 'ledger',
+  amountMinor: 'ledger',
+  appliedAmountMinor: 'ledger',
+  rate: 'ledger',
+  rateDate: 'ledger',
+  occurredAt: 'ledger',
+  occurredTz: 'ledger',
+  occurredLocalDate: 'ledger',
+  categoryId: 'category',
+  note: 'metadata',
+};
+
 function classOf(
   classes: Readonly<Record<string, FieldClass>>,
   before: object,
@@ -97,6 +127,18 @@ export function transferChangeClass(
       ? fee === input.fee
       : fee.amountMinor === input.fee.amountMinor && fee.categoryId === input.fee.categoryId;
   return sameFee ? classOf(TRANSFER_FIELD_CLASSES, before, input) : 'ledger';
+}
+
+/**
+ * The same for a refund. A form for a same-currency refund sends no applied amount (null): the
+ * ledger takes the wallet amount, so null there is not a change.
+ */
+export function refundChangeClass(before: Refund, input: RefundInput): ChangeClass {
+  const now =
+    input.appliedAmountMinor === null
+      ? { ...input, appliedAmountMinor: before.appliedAmountMinor }
+      : input;
+  return classOf(REFUND_FIELD_CLASSES, before, now);
 }
 
 /** The earlier values of the category and metadata fields an edit changes (OD-40). */

@@ -615,3 +615,58 @@ describe('reports and budgets (ADR-025)', () => {
     expect(income).toEqual([]);
   });
 });
+
+describe('refund.annotate (ADR-039, EP-084)', () => {
+  const OTHER = uuid(0xc2);
+  const annotate = (extra = {}, version = 0) =>
+    command(
+      'refund.annotate',
+      { refundId: uuid(0x20), categoryId: null, note: null, ...extra },
+      { expectedVersion: version },
+    );
+
+  it('a note edit posts nothing and raises the version', () => {
+    const s = apply(start(), record(input(0x20, 10000)));
+    const { state, outcome } = ok(s, annotate({ note: 'Returned at the till' }), ids);
+    expect(outcome.entries).toEqual([]);
+    expect(state.entries).toHaveLength(s.entries.length);
+    expect(balance(state)).toBe(balance(s));
+    expect(outcome.revisions ?? []).toEqual([]);
+    expect(refund(state, 0x20)).toMatchObject({ note: 'Returned at the till', version: 1 });
+  });
+
+  it("changes an unlinked refund's category without posting", () => {
+    const s = apply(start(), record(unlinked(0x20, 10000)));
+    const { state, outcome } = ok(s, annotate({ categoryId: OTHER }), ids);
+    expect(outcome.entries).toEqual([]);
+    expect(refund(state, 0x20)).toMatchObject({ categoryId: OTHER, version: 1 });
+  });
+
+  it('a linked refund takes no category, and an unlinked one keeps one', () => {
+    const linked = apply(start(), record(input(0x20, 100)));
+    expect(problem(linked, annotate({ categoryId: OTHER }))).toBe('refund:categoryRules');
+    const free = apply(start(), record(unlinked(0x20, 100)));
+    expect(problem(free, annotate({ categoryId: null }))).toBe('refund:categoryRules');
+  });
+
+  it('no change commits nothing, the version is checked, and a void refund is refused', () => {
+    const s = apply(start(), record(input(0x20, 100, { note: 'a' })));
+    const same = ok(s, annotate({ note: 'a' }), ids);
+    expect(refund(same.state, 0x20).version).toBe(0);
+    expect(problem(s, annotate({ note: 'b' }, 3))).toContain('expected version');
+    const voided = apply(
+      s,
+      command('refund.void', { refundId: uuid(0x20) }, { expectedVersion: 0 }),
+    );
+    expect(problem(voided, annotate({ note: 'b' }, 1))).toContain('void');
+  });
+
+  it('a retry with the same key replays and posts nothing more', () => {
+    const s = apply(start(), record(input(0x20, 100)));
+    const c = annotate({ note: 'once' });
+    const first = ok(s, c, ids).state;
+    const again = ok(first, c, ids);
+    expect(again.state.entries).toHaveLength(first.entries.length);
+    expect(refund(again.state, 0x20).version).toBe(1);
+  });
+});

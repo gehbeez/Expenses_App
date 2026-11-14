@@ -18,6 +18,7 @@ import type {
   MovementInput,
   Refund,
   RefundInput,
+  RefundAnnotation,
   RefundLink,
   Profile,
   RecordLink,
@@ -380,6 +381,11 @@ export interface RefundRepositoryPort {
   record(input: RefundInput, idempotencyKey: Uuid): Promise<Refund>;
   revise(input: RefundInput, expectedVersion: number, idempotencyKey: Uuid): Promise<Refund>;
   void(id: Uuid, expectedVersion: number, idempotencyKey: Uuid): Promise<Refund>;
+  annotate(
+    input: RefundAnnotation,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Refund>;
   link(input: RefundLink, expectedVersion: number, idempotencyKey: Uuid): Promise<Refund>;
   voidTransferWithFeeRefunds(
     transferId: Uuid,

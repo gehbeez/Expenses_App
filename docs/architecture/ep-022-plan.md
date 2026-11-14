@@ -1,7 +1,7 @@
 # EP-022 plan: conflict review and resolution, with EP-084 (refund annotate)
 
 **Backlog IDs:** EP-022 (P0, R1), EP-084 (P1, R1, added 2026-11-14)
-**Status:** Proposed, awaiting the owner's approval of D1 to D12. No code yet.
+**Status:** Approved by the product owner on 2026-11-14 (D1 to D12 as recommended). PR A in progress.
 **Governing ADRs:** ADR-007, ADR-020, ADR-025, ADR-027, ADR-037; ADR-039 (proposed with this plan); ADR-008 (local stack only).
 **Depends on:** EP-021 (PRs #49 and #50, merged 2026-11-14).
 

@@ -8,6 +8,7 @@ import type {
   AdjustmentKind,
   AnnotateTransactionCommand,
   AnnotateTransferCommand,
+  AnnotateRefundCommand,
   LinkRefundCommand,
   EarlierValues,
   CorrectOpeningCommand,
@@ -840,6 +841,31 @@ function voidRefund(p: Posting, state: LedgerState, c: VoidRefundCommand): void 
   p.draft.refunds.push(p.voided(existing));
 }
 
+/**
+ * ADR-039: updates a refund's note, or an unlinked refund's category, and its version; posts
+ * nothing. No change does nothing. Adds no `record_revisions` row, as `refund.link` adds none:
+ * that table covers transactions and transfers (OD-40).
+ */
+function annotateRefund(p: Posting, state: LedgerState, c: AnnotateRefundCommand): void {
+  const existing = existingRefund(state, c.payload.refundId);
+  p.checkVersion(existing.version);
+  if (existing.originalTransactionId !== null && c.payload.categoryId !== null) {
+    throw refundError('categoryRules');
+  }
+  if (existing.originalTransactionId === null && c.payload.categoryId === null) {
+    throw refundError('categoryRules');
+  }
+  if (existing.categoryId === c.payload.categoryId && existing.note === c.payload.note) return;
+  p.draft.refunds.push({
+    ...existing,
+    categoryId: c.payload.categoryId,
+    note: c.payload.note,
+    version: existing.version + 1,
+    updatedAt: c.issuedAt,
+    deviceId: c.deviceId,
+  });
+}
+
 /** ADR-025: attaches an unlinked refund to its expense. Posts nothing; the refund keeps its month. */
 function linkRefund(p: Posting, state: LedgerState, c: LinkRefundCommand): void {
   const existing = existingRefund(state, c.payload.refundId);
@@ -916,6 +942,8 @@ function run(p: Posting, state: LedgerState, command: LedgerCommand): void {
       return reviseRefund(p, state, command);
     case 'refund.void':
       return voidRefund(p, state, command);
+    case 'refund.annotate':
+      return annotateRefund(p, state, command);
     case 'refund.link':
       return linkRefund(p, state, command);
     case 'transfer.voidWithFeeRefunds':

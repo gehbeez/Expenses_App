@@ -325,7 +325,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-16.08 | 16 | Supabase schema, data ownership and access controls | Implemented | Accepted | P0 | R1 | ADR-007, ADR-008, ADR-018, ADR-027 | EP-019 | F-01.15, F-01.14, F-16.06, F-04.10, F-01.16 |
 | F-16.09 | 16 | Opt-in sign-in and local-to-cloud linking | Implemented | Accepted | P0 | R1 | ADR-007, ADR-008 | EP-020 | F-16.08 |
 | F-16.10 | 16 | Sync queue, cursors and idempotent push and pull | Implemented | Accepted | P0 | R1 | ADR-007, ADR-018, ADR-020 | EP-021 | F-16.08, F-16.09, F-15.19 |
-| F-16.11 | 16 | Device conflict resolution | Partial (open PR #52) | Accepted | P0 | R1 | ADR-007, ADR-020, ADR-025, ADR-039 | EP-022, EP-084 | F-16.10 |
+| F-16.11 | 16 | Device conflict resolution | Partial | Accepted | P0 | R1 | ADR-007, ADR-020, ADR-025, ADR-039 | EP-022, EP-084 | F-16.10 |
 | F-16.12 | 16 | Admin portal and audit logging | Planned | Accepted | P2 | R1 | ADR-008 | EP-023 | F-16.08 |
 | F-16.13 | 16 | CSV export and import | Implemented | Accepted | P0 | R1 | ADR-018 | EP-027, EP-024 | F-01.15, F-01.14, F-01.16 |
 | F-16.14 | 16 | Excel export | Planned | Accepted | P2 | R2 | None | EP-066 | F-16.13 |
@@ -460,12 +460,12 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Total documented features | 184 |
 | Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 69 |
 | Partially implemented | 26 |
-| In progress (local branch or open PR) | 1 |
+| In progress (local branch or open PR) | 0 |
 | Approved but not started | 62 |
 | Proposed | 21 |
 | Pending decision | 7 |
 | Blocked | 7 |
-| R1 completion | 69 of 97 features; 49 of 54 backlog items Done |
+| R1 completion | 69 of 97 features; 50 of 54 backlog items Done |
 | R2 completion | 0 of 84 features; 0 of 31 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
@@ -3573,13 +3573,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A conflicted financial revision is excluded from balances until resolved. A category conflict leaves balances unchanged. Metadata auto-merges unless both changed one field. An over-refund goes to review.
 - **Financial Impact:** As stated, always visible.
 - **Dependencies:** F-16.10
-- **Implementation Status:** Partial (open PR #52)
+- **Implementation Status:** Partial
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: ADR-007, ADR-020, ADR-025, ADR-039. Backlog: EP-022, EP-084. Other: AT-03; `packages/contracts/src/errors.ts`; `packages/application/src/conflicts.ts`
 - **Acceptance Criteria:** AT-03 detects conflicts with no silent financial overwrite.
-- **Open Questions:** PR A (open PR #52, branch `ep-022-conflicts`): refused changes are set aside, their entries held out, merges and resolution as use cases, and refund annotate (EP-084, ADR-039 proposed). The review screens, banners and S03 and S05 marks are PR B, not started.
+- **Open Questions:** PR A (PR #52, on `main` since 2026-11-14): refused changes are set aside, their entries held out, merges and resolution as use cases, and refund annotate (EP-084, ADR-039 proposed). The review screens, banners and S03 and S05 marks are PR B, not started.
 
 #### F-16.12 Admin portal and audit logging
 

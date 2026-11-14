@@ -110,6 +110,12 @@ export async function onboardedProfile(
           recurring: new RecurringRepository(store, ledger, ctx),
           settings: new SettingsRepository(store),
           cloud: new CloudStateRepository(store, ids),
+          // The engine is tested in packages/sync; the controller with its own fake.
+          sync: {
+            status: () =>
+              Promise.resolve({ paused: null, lastSyncedAt: null, waiting: 0, needsReview: 0 }),
+            run: () => Promise.resolve({ status: 'notLinked' as const }),
+          },
           budgets: new BudgetRepository(store, ctx),
           categories: new CategoryRepository(store, ctx),
           snapshot: () => store.snapshot(),

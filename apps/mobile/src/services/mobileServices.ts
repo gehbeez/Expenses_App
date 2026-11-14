@@ -32,6 +32,7 @@ import {
   recordingStore,
   uuidV7Generator,
 } from '@expense-planner/data-access';
+import { syncSession } from '@expense-planner/sync';
 import { openSqliteStore } from '@expense-planner/data-access/sqlite';
 import { openExpoSqliteDriver, sqliteDatabaseName } from '@expense-planner/data-access/sqlite/expo';
 import { getRandomBytes } from 'expo-crypto';
@@ -165,6 +166,7 @@ export function createMobileServices(): AppDeps {
         recurring: new RecurringRepository(store, ledger, ctx),
         settings: new SettingsRepository(store),
         cloud: new CloudStateRepository(store, ids),
+        sync: syncSession(store.unrecorded, { now }),
         budgets: new BudgetRepository(store, ctx),
         categories: new CategoryRepository(store, ctx),
         snapshot: () => store.snapshot(),

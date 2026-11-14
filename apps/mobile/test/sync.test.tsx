@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { AppContext, type AppContextValue } from '../src/app-state/AppProvider.tsx';
 import { CloudScreen, OnboardingSignIn } from '../src/sync/CloudScreen.tsx';
+import { SyncContext } from '../src/sync/SyncProvider.tsx';
 import { renderIn } from './helpers.tsx';
 
 // EP-020 S17 and the S01 sign-in, screens only: the use cases are tested in
@@ -55,10 +56,18 @@ function renderScreen(
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity } },
   });
+  // A controller that is never started: these tests cover the screens, not sync runs.
+  const sync = new application.SyncController(
+    { ...(value.deps as object), events: new application.ChangeEvents() } as never,
+    ('active' in value.app && value.app.active ? value.app.active : { session: {} }) as never,
+    { setTimer: () => 0, clearTimer: () => undefined, now: () => 0, backoff: () => 0 },
+  );
   return renderIn(
     language,
     <QueryClientProvider client={client}>
-      <AppContext value={value}>{element}</AppContext>
+      <AppContext value={value}>
+        <SyncContext value={sync}>{element}</SyncContext>
+      </AppContext>
     </QueryClientProvider>,
   );
 }

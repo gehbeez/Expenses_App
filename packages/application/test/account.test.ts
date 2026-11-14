@@ -1,7 +1,12 @@
 // EP-020: opt-in sign-in and linking (E1 to E5), against real SQLite repositories and a fake
 // cloud that behaves like the EP-019 schema: one profile row per id, visible to its owner only.
 import { describe, expect, it } from 'vitest';
-import { CloudFailure, type Profile } from '@expense-planner/contracts';
+import {
+  CloudFailure,
+  type Profile,
+  type PullPage,
+  type PushResponse,
+} from '@expense-planner/contracts';
 import {
   AccountError,
   awaitingCloudData,
@@ -90,6 +95,12 @@ class FakeCloud implements CloudAccountPort {
   async signOut() {
     this.calls.push('signOut');
     await this.storage.removeItem(SESSION_KEY);
+  }
+  push(): Promise<PushResponse> {
+    return Promise.reject(new CloudFailure('network'));
+  }
+  pull(): Promise<PullPage> {
+    return Promise.reject(new CloudFailure('network'));
   }
   deleteCloudData() {
     this.calls.push('deleteCloudData');

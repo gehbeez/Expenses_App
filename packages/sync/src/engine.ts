@@ -1,6 +1,7 @@
 // EP-021: the device side of sync (plan section 2). Push sends outbox items in order; pull
 // applies the account's rows after the cursor, one page per local transaction, and moves the
-// cursor in that same transaction (ADR-007). Runs outside React (ADR-015); D8 triggers are PR B.
+// cursor in that same transaction (ADR-007). Runs outside React (ADR-015); the D8 triggers are
+// in the application's SyncController.
 import {
   CloudLinkSchema,
   DATA_FORMAT,
@@ -54,7 +55,10 @@ export interface SyncStatus extends SyncState {
 }
 
 export type SyncOutcome =
-  { status: 'synced' } | { status: 'paused'; reason: PauseReason } | { status: 'notLinked' };
+  /** `pulled`: rows applied from the server, so screens know to refresh. */
+  | { status: 'synced'; pulled: number }
+  | { status: 'paused'; reason: PauseReason }
+  | { status: 'notLinked' };
 
 /** The server asked to try later (D4). */
 export class SyncRetryLater extends Error {
@@ -121,6 +125,7 @@ export class SyncEngine {
   private readonly pushBatch: number;
   private readonly pullPage: number;
   private readonly dataFormat: number;
+  private pulled = 0;
 
   constructor(
     /** The profile's store without recording, so pulled rows add no outbox items. */
@@ -152,6 +157,7 @@ export class SyncEngine {
     const link = await this.store.transaction(readLink);
     if (link === null) return { status: 'notLinked' };
     // A pause is checked again on every sync: an app update or the server lifts it.
+    this.pulled = 0;
     const pushed = await this.push(link.profileId);
     if (pushed !== null) return { status: 'paused', reason: pushed };
     const pulled = await this.pull(link.profileId);
@@ -159,7 +165,7 @@ export class SyncEngine {
     await this.store.transaction((tx) =>
       writeState(tx, { paused: null, lastSyncedAt: this.clock.now() }),
     );
-    return { status: 'synced' };
+    return { status: 'synced', pulled: this.pulled };
   }
 
   private async pause(reason: PauseReason): Promise<PauseReason> {
@@ -230,6 +236,7 @@ export class SyncEngine {
         return null;
       }
       await this.store.transaction((tx) => applyPage(tx, profileId, page.rows));
+      this.pulled += page.rows.length;
     }
   }
 }
@@ -415,4 +422,19 @@ async function applyRecord(
     }
   }
   await tx.putSyncItem('conflict', key, { table, server, seq: row.seq });
+}
+
+/**
+ * The `sync` port of a profile session (application `SyncSessionPort`): the local status, and a
+ * sync over a transport, which is the signed-in cloud account.
+ */
+export function syncSession(store: LocalStore, clock: Clock, options: SyncEngineOptions = {}) {
+  const idle: SyncTransport = {
+    push: () => Promise.reject(new Error('sync: no transport')),
+    pull: () => Promise.reject(new Error('sync: no transport')),
+  };
+  return {
+    status: () => new SyncEngine(store, idle, clock, options).status(),
+    run: (transport: SyncTransport) => new SyncEngine(store, transport, clock, options).sync(),
+  };
 }

@@ -1,0 +1,107 @@
+# EP-021 sync on Android against the local Supabase stack (10.0.2.2 from the emulator), built
+# with apps/mobile/.env.local from .env.example. A second device is played by
+# scripts/secondDevice.js through the service role on the host. Run with
+#   ~/.maestro/bin/maestro test -e SERVICE_KEY=<local stack service_role key> apps/mobile/e2e/cloud-sync.yaml
+# Local stack only, never a cloud project.
+appId: dev.expenseplanner.app
+---
+- setAirplaneMode: disabled
+- clearState
+- launchApp
+- tapOn: 'Continue'
+- scrollUntilVisible:
+    element:
+      text: 'Continue'
+- tapOn: 'Continue'
+- scrollUntilVisible:
+    element:
+      text: 'Continue offline'
+- tapOn: 'Continue offline'
+- tapOn:
+    id: 'wallet-opening'
+- inputText: '25'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Create wallet'
+- tapOn: 'Create wallet'
+- assertVisible: 'Getting started'
+- runFlow:
+    file: subflows/expense.yaml
+    env:
+      AMOUNT: '4'
+- tapOn: 'More'
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S17'
+- runScript:
+    file: scripts/newEmail.js
+- runFlow:
+    file: subflows/cloud-sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+- extendedWaitUntil:
+    visible:
+      id: 'cloud-link'
+    timeout: 15000
+- tapOn:
+    id: 'cloud-link'
+# Linking uploads the records and syncs at once (D7, D8).
+- extendedWaitUntil:
+    visible: 'Waiting to sync: 0'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: 'sync-status'
+- assertVisible: 'Last synced.*'
+- takeScreenshot: docs/ep-021/android-s17-synced
+- runScript:
+    file: scripts/secondDevice.js
+    env:
+      ACTION: count
+      EMAIL: ${output.email}
+      SERVICE_KEY: ${SERVICE_KEY}
+# OPENING and the expense, once each.
+- assertTrue: ${output.entries == '2'}
+# The second device renames the wallet; Sync now brings it here.
+- runScript:
+    file: scripts/secondDevice.js
+    env:
+      ACTION: rename
+      NAME: 'Pocket'
+      EMAIL: ${output.email}
+      SERVICE_KEY: ${SERVICE_KEY}
+- scrollUntilVisible:
+    element:
+      id: 'sync-now'
+- tapOn:
+    id: 'sync-now'
+- extendedWaitUntil:
+    visible: 'Waiting to sync: 0'
+    timeout: 20000
+- tapOn: 'Wallets'
+- extendedWaitUntil:
+    visible: 'Pocket'
+    timeout: 15000
+- assertVisible: '.*21\.00.*'
+# A second sync sends nothing: the server still holds two entries. The More tab keeps its stack.
+- tapOn: 'More'
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S17'
+- extendedWaitUntil:
+    visible:
+      id: 'sync-now'
+    timeout: 15000
+- tapOn:
+    id: 'sync-now'
+- extendedWaitUntil:
+    visible: 'Waiting to sync: 0'
+    timeout: 20000
+- runScript:
+    file: scripts/secondDevice.js
+    env:
+      ACTION: count
+      EMAIL: ${output.email}
+      SERVICE_KEY: ${SERVICE_KEY}
+- assertTrue: ${output.entries == '2'}

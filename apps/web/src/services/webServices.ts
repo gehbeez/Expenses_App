@@ -32,6 +32,7 @@ import {
   uuidV7Generator,
   webCryptoRandom,
 } from '@expense-planner/data-access';
+import { syncSession } from '@expense-planner/sync';
 import {
   deleteDexieStore,
   indexedDbName,
@@ -144,6 +145,7 @@ export function createWebServices(onClosedByBrowser: () => void): AppDeps {
         recurring: new RecurringRepository(store, ledger, ctx),
         settings: new SettingsRepository(store),
         cloud: new CloudStateRepository(store, ids),
+        sync: syncSession(store.unrecorded, { now }),
         budgets: new BudgetRepository(store, ctx),
         categories: new CategoryRepository(store, ctx),
         snapshot: () => store.snapshot(),

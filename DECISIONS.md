@@ -477,6 +477,18 @@ Choices made within that approval; the owner reviews them with the PR.
 - A row is compared at the latest version the same push brings it to, so an occurrence made pending and then posted on the second device matches the first device's posted row. A change more than one push behind its successor is still kept for review.
 - On pull, a record at the same version that differs from the server's is replaced when no local change waits for it, so the second device takes the first device's rows. Ledger entries are never rewritten on a device, so its own copies of those entries keep their creation time and device id; ids, amounts and balances match.
 
+## EP-021 PR B implementation notes (2026-11-14)
+Choices made within the approved plan; the owner reviews them with the PR.
+- When sync runs is decided by one `SyncController` in `packages/application`, shared by web and Android; the apps give it timers, foreground events and, on web, a Web Lock (`navigator.locks`, `ifAvailable`), so a tab that finds another tab syncing skips that run.
+- A burst of saves gives one sync 2 s after the last save. While failures back off (5 s, 30 s, 2 min, 5 min), saves, opening the app and returning to it do not cut the wait short; Sync now does.
+- A run that pulls rows refreshes every screen. A run that pulls nothing changes no screen.
+- When the server says the session has ended, sync stops until the next sign-in, and S17 says to sign in again.
+- S17 and sync share one auth client per profile: S17 hands its signed-in client to sync, and a stored session is opened once.
+- Linking syncs at once, so the baseline goes up right after Link this device.
+- S17 shows the sync card only while linked and signed in: last sync, waiting count, needs-review count (with a note that review comes in a later update), a pause or network message, and Sync now. Nothing else on S17 changed.
+- The S17 texts that said sync comes later now describe sync. The Link this device text says the records are uploaded.
+- The Android test plays the second device from the host with the service role, writing through `apply_push` as the function does (a wallet rename), and counts the server's entries.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

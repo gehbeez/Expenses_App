@@ -27,6 +27,7 @@ import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import { Screen } from '../components/Screen.tsx';
+import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { ScreenError } from '../components/ScreenError.tsx';
@@ -58,6 +59,7 @@ export function BudgetScreen() {
   const muted = { color: colors.textMuted };
   return (
     <Screen title={t('screen.S08')} testID="screen-S08">
+      <ConflictBanner />
       <IncompleteNotice count={view.data?.unreadable} />
       <View style={styles.actions}>
         <Button

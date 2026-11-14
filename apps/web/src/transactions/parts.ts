@@ -81,7 +81,11 @@ export function editorHref(request: EditorRequest): string {
     const query = params.toString();
     return query ? `/add/?${query}` : '/add/';
   }
-  return `/add/?${request.action}=${request.ref.type}:${request.ref.id}`;
+  const base = `/add/?${request.action}=${request.ref.type}:${request.ref.id}`;
+  // EP-022, D4: a copy of this device's version of a conflicted record.
+  return request.action === 'duplicate' && request.conflictKey
+    ? `${base}&conflict=${encodeURIComponent(request.conflictKey)}`
+    : base;
 }
 
 /** Reads the S04 request from the address. */
@@ -91,7 +95,10 @@ export function requestFromParams(params: URLSearchParams): EditorRequest {
     if (value) {
       const [type, id] = value.split(':');
       if ((type === 'transaction' || type === 'transfer') && id) {
-        return { action, ref: { type, id } };
+        const conflictKey = params.get('conflict');
+        return action === 'duplicate' && conflictKey
+          ? { action, ref: { type, id }, conflictKey }
+          : { action, ref: { type, id } };
       }
     }
   }

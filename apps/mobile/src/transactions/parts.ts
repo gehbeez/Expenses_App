@@ -101,15 +101,29 @@ export function editorRoute(request: EditorRequest) {
   }
   return {
     pathname: '/entry' as const,
-    params: { action: request.action, type: request.ref.type, id: request.ref.id },
+    params: {
+      action: request.action,
+      type: request.ref.type,
+      id: request.ref.id,
+      // EP-022, D4: a copy of this device's version of a conflicted record.
+      ...(request.action === 'duplicate' && request.conflictKey
+        ? { conflict: request.conflictKey }
+        : {}),
+    },
   };
 }
 
 /** Reads an S04 request from route parameters. */
 export function requestFromParams(params: Record<string, string | undefined>): EditorRequest {
-  const { action, type, id, wallet } = params;
+  const { action, type, id, wallet, conflict } = params;
   if ((action === 'edit' || action === 'duplicate') && id) {
-    return { action, ref: { type: type === 'transfer' ? 'transfer' : 'transaction', id } };
+    const ref = {
+      type: type === 'transfer' ? ('transfer' as const) : ('transaction' as const),
+      id,
+    };
+    return action === 'duplicate' && conflict
+      ? { action, ref, conflictKey: conflict }
+      : { action, ref };
   }
   if (action === 'template' && id) return { action: 'create', templateId: id };
   if (action === 'occurrence' && id) return { action: 'create', occurrenceId: id };

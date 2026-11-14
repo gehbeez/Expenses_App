@@ -25,6 +25,7 @@ import {
 } from '@expense-planner/application';
 import { formatDateTime } from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp, useServices } from '../app-state/AppProvider.tsx';
 import { Button } from '../components/Button.tsx';
@@ -32,6 +33,7 @@ import { ScreenError } from '../components/ScreenError.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { webPbkdf2 } from '../services/pbkdf2.ts';
 import { download, randomBytes } from '../settings/BackupCard.tsx';
+import { REVIEW_PATH } from './ConflictReview.tsx';
 import { useSyncController, useSyncView } from './SyncProvider.tsx';
 
 const problemOf = (error: unknown): AccountProblem =>
@@ -268,7 +270,10 @@ function SyncCard() {
       <p data-testid="sync-waiting">{t('sync.waiting', { count: String(status?.waiting ?? 0) })}</p>
       {(status?.needsReview ?? 0) > 0 && (
         <p className="field-error" data-testid="sync-review">
-          {t('sync.review', { count: String(status?.needsReview ?? 0) })}
+          {t('sync.review', { count: String(status?.needsReview ?? 0) })}{' '}
+          <Link href={REVIEW_PATH} data-testid="sync-review-link">
+            {t('sync.review.link')}
+          </Link>
         </p>
       )}
       <div className="actions">

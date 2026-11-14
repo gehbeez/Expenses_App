@@ -20,6 +20,7 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { RecurringNotice } from '../recurring/CatchUp.tsx';
 import { ScreenError } from './ScreenError.tsx';
 import { IncompleteNotice } from './IncompleteNotice.tsx';
+import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import { LAST_CORE_WIDGET, renderWidget, type WidgetContext } from '../dashboard/widgets.tsx';
 import { ExportReminder } from '../settings/DataCard.tsx';
 import { AwaitingDataNotice } from '../sync/CloudScreen.tsx';
@@ -48,6 +49,7 @@ export function HomeScreen() {
         {t('screen.S02')}
       </h1>
       {name && <p className="greeting">{t('home.greeting', { name })}</p>}
+      <ConflictBanner />
       <IncompleteNotice count={view.data?.unreadable} />
       <AwaitingDataNotice />
       <RecurringNotice />

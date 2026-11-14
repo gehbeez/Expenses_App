@@ -41,6 +41,7 @@ import {
   type PairRate,
   type RateQuote,
 } from '@expense-planner/domain';
+import { conflictCopySource } from './conflicts.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import type { TransferWithFeePort } from './ports.ts';
 import {
@@ -200,6 +201,8 @@ export interface TransactionEditor {
    * the ids derived from the occurrence (ADR-027); its type cannot change. `replaced` lists values
    * that point at an archived or deleted wallet or category, left empty to be chosen (D3).
    */
+  /** EP-022: the conflict this copy closes once saved. */
+  conflictKey: string | null;
   occurrence: {
     id: Uuid;
     ruleTitle: string;
@@ -213,7 +216,12 @@ export type TemplateReplacement = 'wallet' | 'destinationWallet' | 'category';
 
 export type EditorRequest =
   | { action: 'create'; walletId?: Uuid; type?: EntryType; templateId?: Uuid; occurrenceId?: Uuid }
-  | { action: 'edit' | 'duplicate'; ref: EntryRef };
+  | { action: 'edit'; ref: EntryRef }
+  /**
+   * `conflictKey`: a copy of this device's version of a record whose synced copy was voided on
+   * another device (EP-022, D4 "Add as a new transaction"). Saving it closes that conflict.
+   */
+  | { action: 'duplicate'; ref: EntryRef; conflictKey?: string };
 
 /** Category name in a language: the custom name, or the built-in label (EP-007). */
 export function categoryName(category: Category, locale: Locale): string {
@@ -383,8 +391,10 @@ export async function openTransactionEditor(
   const now = deps.clock.now();
   const nowLocal = localDateTimeOf(now, profile.timeZone);
   let loaded: Loaded | null = null;
+  const conflictKey = request.action === 'duplicate' ? (request.conflictKey ?? null) : null;
   if (request.action !== 'create') {
-    loaded = await loadRecord(open, request.ref);
+    const source = conflictKey === null ? open : await conflictCopySource(open, conflictKey);
+    loaded = await loadRecord(source, request.ref);
     if (request.action === 'edit' && loaded.voided) {
       throw new TransactionError('voided', `${loaded.ref.type} ${loaded.ref.id} is void`);
     }
@@ -547,6 +557,7 @@ export async function openTransactionEditor(
     // An occurrence keeps its scheduled time unless the user changes it.
     prefilledLocalDateTime: editing || fromOccurrence ? null : nowLocal,
     template: fromTemplate,
+    conflictKey,
     occurrence: fromOccurrence,
     form,
   };
@@ -897,6 +908,11 @@ export async function saveTransaction(
     return true;
   });
   if (committed) deps.events.emit(['transactions', 'ledger']);
+  if (editor.conflictKey !== null && !editing) {
+    // EP-022, D4: the user's version now lives on as a new record.
+    await session.sync.dismiss(editor.conflictKey);
+    deps.events.emit(['ledger']);
+  }
   if (editor.template && !editing && !alreadySaved) {
     // S12 "recent use". The transaction is already saved; a failure here must not undo it.
     await session.templates.markUsed(editor.template.id).then(

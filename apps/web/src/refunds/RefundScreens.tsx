@@ -27,6 +27,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { RecordConflicts } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { detailHref, editorHref, refundEditHref, refundMessageOf } from '../transactions/parts.ts';
 import { AmountField } from '../wallets/parts.tsx';
@@ -476,6 +477,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
           </span>
         )}
       </p>
+      <RecordConflicts id={refund.id} />
       <div className="card">
         <p className="balance" data-testid="detail-amount">
           <AmountText money={{ currency: refund.currency, amountMinor: refund.amountMinor }} />

@@ -41,6 +41,7 @@ import { ChoiceList } from '../components/ChoiceList.tsx';
 import { DateTimeField } from '../components/DateTimeField.tsx';
 import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
+import { RecordConflicts } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { detailRoute, refundEditRoute, refundMessageOf } from '../transactions/parts.ts';
@@ -394,6 +395,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
           </Text>
         )}
       </View>
+      <RecordConflicts id={refund.id} />
       <Card>
         <View testID="detail-amount">
           <AmountText money={{ currency: refund.currency, amountMinor: refund.amountMinor }} />

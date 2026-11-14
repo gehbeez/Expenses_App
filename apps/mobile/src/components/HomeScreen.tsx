@@ -32,6 +32,7 @@ import { Fragment, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useActiveProfile, useServices } from '../app-state/AppProvider.tsx';
 import { RecurringNotice } from '../recurring/CatchUp.tsx';
+import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { RefundLines } from '../refunds/RefundLines.tsx';
 import { useTheme } from '../theme/useTheme.ts';
@@ -64,6 +65,7 @@ export function HomeScreen() {
   const name = profile.data?.name;
   return (
     <Screen title={t('screen.S02')} testID="screen-S02">
+      <ConflictBanner />
       <IncompleteNotice count={view.data?.unreadable} />
       <AwaitingDataNotice />
       {name && (

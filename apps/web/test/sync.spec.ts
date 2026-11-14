@@ -278,6 +278,99 @@ test.describe('with the local stack', () => {
     await second.close();
   });
 
+  test('EP-022: a refused edit waits for review with the synced figures, then "Use my version" syncs', async ({
+    browser,
+  }, info) => {
+    test.setTimeout(150_000);
+    const email = `conflict-${info.project.name}-${run}@example.test`;
+    const first = await browser.newPage();
+    await routeApp(first);
+    await onboard(first, { opening: '5' });
+    await addExpense(first, '2', 'Lunch');
+    await openS17(first);
+    await signIn(first, email);
+    await first.getByRole('button', { name: 'Link this device' }).click();
+    await expectSynced(first);
+
+    // A new device adopts the account from S01 (case C) and receives the expense.
+    const secondContext = await browser.newContext();
+    const second = await secondContext.newPage();
+    await routeApp(second);
+    await second.goto('/');
+    await second.getByTestId('s01-sign-in').click();
+    await signIn(second, email);
+    await expect(second.locator('[data-screen-id="S02"]')).toBeVisible({ timeout: 20_000 });
+    await expect(second.getByTestId('cloud-awaiting-data')).toHaveCount(0, { timeout: 20_000 });
+
+    const editAmount = async (page: Page, amount: string) => {
+      await page.goto('/more/transactions/');
+      await page.getByTestId('history-row').first().getByRole('link').click();
+      await page.getByRole('link', { name: 'Edit' }).click();
+      await page.getByLabel('Amount').fill(amount);
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
+    };
+    // Both devices change the same expense; the first syncs first.
+    await second.context().route(STACK, (route) => route.abort('internetdisconnected'));
+    await editAmount(second, '1.50');
+    await editAmount(first, '1');
+    await openS17(first);
+    await first.getByTestId('sync-now').click();
+    await expectSynced(first);
+
+    await second.context().unroute(STACK);
+    await openS17(second);
+    await second.getByTestId('sync-now').click();
+    await expect(second.getByTestId('sync-review')).toBeVisible({ timeout: 20_000 });
+    // D1: the second device shows the synced amount, and says so on S02 and S03 (D10).
+    await second.locator('[data-tab="wallets"]').click();
+    await expect(second.locator('.wallet-row').first()).toContainText('4.00');
+    await tab(second, 'home');
+    await expect(second.getByTestId('conflict-banner')).toBeVisible();
+    await second.goto('/more/transactions/');
+    await expect(second.getByTestId('conflict-banner')).toBeVisible();
+    await expect(second.getByTestId('conflict-mark')).toHaveCount(1);
+
+    await openS17(second);
+    await second.getByTestId('sync-review-link').click();
+    const card = second.getByTestId('conflict-card');
+    await expect(card).toHaveAttribute('data-kind', 'ledger');
+    const amount = card.locator('[data-field="amountMinor"]');
+    await expect(amount.getByTestId('conflict-synced')).toContainText('1.00');
+    await expect(amount.getByTestId('conflict-mine')).toContainText('1.50');
+    expect((await new AxeBuilder({ page: second }).analyze()).violations).toEqual([]);
+
+    // The same review in Arabic: mirrored, accessible, no sideways scroll at 400 px.
+    await second.setViewportSize({ width: 400, height: 800 });
+    await tab(second, 'more');
+    await second.getByRole('link', { name: tr('en', 'screen.S16') }).click();
+    await second.getByRole('radio', { name: tr('ar', 'language.ar') }).click();
+    await expect(second.locator('html')).toHaveAttribute('dir', 'rtl');
+    await second.goto('/more/sync/review/');
+    await expect(second.getByTestId('conflict-card')).toContainText(tr('ar', 'conflict.useMine'));
+    expect((await new AxeBuilder({ page: second }).analyze()).violations).toEqual([]);
+    expect(
+      await second.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+    await second.getByTestId('conflict-use-mine').click();
+    await expect(second.getByTestId('conflict-empty')).toBeVisible();
+
+    // The resolution syncs: both devices end at 5 - 1.50.
+    await openS17(second, 'ar');
+    await second.getByTestId('sync-now').click();
+    await expectSynced(second, 'ar');
+    await first.getByTestId('sync-now').click();
+    await expectSynced(first);
+    for (const page of [first, second]) {
+      await page.locator('[data-tab="wallets"]').click();
+      await expect(page.locator('.wallet-row').first()).toContainText('3.50');
+    }
+    await first.close();
+    await secondContext.close();
+  });
+
   test('S17 sync status in Arabic: accessible, no sideways scroll', async ({ page }, info) => {
     const email = `ar-${info.project.name}-${run}@example.test`;
     await page.setViewportSize({ width: 400, height: 800 });

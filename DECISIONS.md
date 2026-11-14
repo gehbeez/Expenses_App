@@ -494,3 +494,8 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)
 - Whether gains and losses on assets and holdings ever count as income or expense (ADR-023: shown only; decide when planning EP-042 and EP-043).
 - AI provider, on-device or server processing, and paid-service approval, before EP-046 and EP-047.
+
+## EP-022 scope (product owner, 2026-11-14)
+- EP-084 (refund annotate) is added and built with EP-022, so refund note edits merge as metadata instead of raising financial conflicts. ADR-039 is proposed for it (supersedes ADR-025 in part).
+- At EP-022's merge: one catalog update, the review page republished (it lags since PR #48), and one hands-on test covering EP-021 and EP-022.
+- The EP-022 plan (docs/architecture/ep-022-plan.md, D1 to D12) awaits approval.

@@ -1,6 +1,6 @@
 # Expense Planner - implementation backlog (v1.1, 2026-10-25)
 
-Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-027 and ADR-035 to ADR-038 are accepted and ADR-028 to ADR-034 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
+Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-027 and ADR-035 to ADR-038 are accepted and ADR-028 to ADR-034 and ADR-039 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
 
 
 ## Foundation
@@ -173,6 +173,10 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 ## Added by the S11 review (2026-11-06)
 
 - [x] **EP-083** (P1, R1) S11 compact tree on web and Android: expandable rows, indented subcategories, a three-dot menu on each row, no card borders; a UI change only, with no dependency, schema or ledger change. Dependencies: EP-080,EP-081. **Done when:** Groups start closed and search opens matches; every existing action stays available by its existing rules; targets are at least 44 dp; English and Arabic layouts mirror correctly; category data and reports are unchanged. **Status:** Done (PR #32 merged 2026-11-06; iOS not tested).
+
+## Added with the EP-022 plan (2026-11-14)
+
+- [ ] **EP-084** (P1, R1) Refund annotate (ADR-039, proposed): a note edit on a refund, or a category edit on an unlinked refund, posts nothing; built with EP-022, in its PR A. Dependencies: EP-063,EP-036. **Done when:** such an edit adds no ledger entries, shows Edited and syncs as a metadata change; an amount, wallet or date change still reverses and reposts; earlier reversal entries stay.
 
 ## First agent prompt
 

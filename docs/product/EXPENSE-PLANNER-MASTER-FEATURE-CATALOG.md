@@ -10,7 +10,7 @@
 |---|---|
 | Catalog version | 1.4 |
 | Last updated | 2026-11-08 |
-| Source Git commit | `0b6bdf3` on `main` |
+| Source Git commit | `52b4f56` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
 | Implemented | 69 |
@@ -465,7 +465,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Proposed | 21 |
 | Pending decision | 7 |
 | Blocked | 7 |
-| R1 completion | 69 of 97 features; 49 of 53 backlog items Done |
+| R1 completion | 69 of 97 features; 49 of 54 backlog items Done |
 | R2 completion | 0 of 84 features; 0 of 31 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
@@ -4832,8 +4832,8 @@ Generated from the repository each time the catalog is built.
 
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
-| Backlog items | 84 | EP-079, EP-080, EP-081, EP-082, EP-083 |
-| ADRs | 38 | ADR-036, ADR-037 |
+| Backlog items | 85 | EP-079, EP-080, EP-081, EP-082, EP-083, EP-084 |
+| ADRs | 39 | ADR-036, ADR-037, ADR-039 |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 16 | cloudLink.ts, recurring.ts, refund.ts |
@@ -4927,6 +4927,7 @@ Generated from the repository each time the catalog is built.
 | EP-081 | **None** |
 | EP-082 | **None** |
 | EP-083 | **None** |
+| EP-084 | **None** |
 
 ### ADRs to features
 
@@ -4970,6 +4971,7 @@ Generated from the repository each time the catalog is built.
 | ADR-036 | **None** |
 | ADR-037 | **None** |
 | ADR-038 | F-01.11 |
+| ADR-039 | **None** |
 
 ### Screens to features
 

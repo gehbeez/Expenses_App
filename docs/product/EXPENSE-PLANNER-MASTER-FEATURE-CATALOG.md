@@ -13,8 +13,8 @@
 | Source Git commit | `0b6bdf3` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
-| Implemented | 68 |
-| Partially implemented | 26 |
+| Implemented | 69 |
+| Partially implemented | 25 |
 | Planned | 63 |
 | Proposed | 21 |
 | Open decisions | 29 |
@@ -32,8 +32,8 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 184 |
-| Implemented, merged into `main` | 68 |
-| Partially implemented | 26 |
+| Implemented, merged into `main` | 69 |
+| Partially implemented | 25 |
 | of which built only on a local branch | 0 |
 | Approved but not implemented | 63 |
 | Proposed (rules await ADR acceptance) | 21 |
@@ -62,7 +62,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
 | 14. Product and Price Intelligence | 5 | 0 | 0 | 0 | 3 | 2 | 0 |
 | 15. Dashboards and Analytics | 19 | 6 | 5 | 1 | 7 | 0 | 0 |
-| 16. Offline, Synchronization and Security | 22 | 13 | 4 | 0 | 5 | 0 | 0 |
+| 16. Offline, Synchronization and Security | 22 | 14 | 3 | 0 | 5 | 0 | 0 |
 | 17. Settings and User Experience | 12 | 9 | 2 | 0 | 1 | 0 | 0 |
 | 18. Other Proposals | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
 | 19. Design System and User Experience | 13 | 2 | 10 | 0 | 1 | 0 | 0 |
@@ -324,7 +324,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-16.07 | 16 | Web PWA | Implemented | Accepted | P0 | R1 | ADR-010 | EP-031 | None |
 | F-16.08 | 16 | Supabase schema, data ownership and access controls | Implemented | Accepted | P0 | R1 | ADR-007, ADR-008, ADR-018, ADR-027 | EP-019 | F-01.15, F-01.14, F-16.06, F-04.10, F-01.16 |
 | F-16.09 | 16 | Opt-in sign-in and local-to-cloud linking | Implemented | Accepted | P0 | R1 | ADR-007, ADR-008 | EP-020 | F-16.08 |
-| F-16.10 | 16 | Sync queue, cursors and idempotent push and pull | Partial | Accepted | P0 | R1 | ADR-007, ADR-018, ADR-020 | EP-021 | F-16.08, F-16.09, F-15.19 |
+| F-16.10 | 16 | Sync queue, cursors and idempotent push and pull | Implemented | Accepted | P0 | R1 | ADR-007, ADR-018, ADR-020 | EP-021 | F-16.08, F-16.09, F-15.19 |
 | F-16.11 | 16 | Device conflict resolution | Planned | Accepted | P0 | R1 | ADR-007, ADR-020, ADR-025 | EP-022 | F-16.10 |
 | F-16.12 | 16 | Admin portal and audit logging | Planned | Accepted | P2 | R1 | ADR-008 | EP-023 | F-16.08 |
 | F-16.13 | 16 | CSV export and import | Implemented | Accepted | P0 | R1 | ADR-018 | EP-027, EP-024 | F-01.15, F-01.14, F-01.16 |
@@ -390,9 +390,9 @@ Releases follow the repository's approved releases. The status bars count the fe
 ### R1 — Financial and Application Foundation
 
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
-- **Done recently:** rate table, settings and web PWA (EP-030, EP-024, EP-031, Batch 4); CSV export and import (EP-027); encrypted backup and restore (EP-028); cloud schema and RLS (EP-019); opt-in sign-in and linking (EP-020)
+- **Done recently:** rate table, settings and web PWA (EP-030, EP-024, EP-031, Batch 4); CSV export and import (EP-027); encrypted backup and restore (EP-028); cloud schema and RLS (EP-019); opt-in sign-in and linking (EP-020); cloud sync (EP-021)
 - **In review:** none
-- **Next:** cloud sync (EP-021, EP-022)
+- **Next:** conflict review (EP-022)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051
 - **Design system, R1 parts only:** EP-070, EP-071, EP-072
@@ -458,14 +458,14 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 184 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 68 |
-| Partially implemented | 26 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 69 |
+| Partially implemented | 25 |
 | In progress (local branch or open PR) | 0 |
 | Approved but not started | 63 |
 | Proposed | 21 |
 | Pending decision | 7 |
 | Blocked | 7 |
-| R1 completion | 68 of 97 features; 48 of 53 backlog items Done |
+| R1 completion | 69 of 97 features; 49 of 53 backlog items Done |
 | R2 completion | 0 of 84 features; 0 of 31 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
@@ -3548,17 +3548,17 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Supabase synchronization; Synchronization
 - **Business Value:** Devices converge with no duplicate money.
 - **User Scenario:** A push dies midway. On retry the server answers IDEMPOTENCY_REPLAY and posts nothing.
-- **Functional Requirements:** Durable queue, cursors and retries in `packages/sync`. Holding table and minimum-format check. PR A (sync core: outbox, `sync-push` function, push and pull, 15 tests against the local stack) is merged to `main` as PR #49 (2026-11-14). PR B (S17 sync status on web and Android, triggers on open, foreground, after saves, every 5 minutes and Sync now, one syncing tab on web) is on branch `ep-021-sync-b`, not merged. Protocol: docs/architecture/sync-protocol.md.
+- **Functional Requirements:** Durable queue, cursors and retries in `packages/sync`. Holding table and minimum-format check. PR A (sync core: outbox, `sync-push` function, push and pull, 15 tests against the local stack) is merged to `main` as PR #49 (2026-11-14). PR B (S17 sync status on web and Android, triggers on open, foreground, after saves, every 5 minutes and Sync now, one syncing tab on web) is merged to `main` as PR #50 (2026-11-14). Protocol: docs/architecture/sync-protocol.md.
 - **Business Rules:** Retention of at least 90 days; longer-offline devices do a full resync. Sync classes for financial, category, metadata and link records.
 - **Financial Impact:** No duplicate ledger postings.
 - **Dependencies:** F-16.08, F-16.09, F-15.19
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: ADR-007, ADR-018, ADR-020. Backlog: EP-021. Other: OFFLINE-CHAOS-1 (sync part)
 - **Acceptance Criteria:** Retries converge with no duplicates. An older client keeps correct balances.
-- **Open Questions:** None. The same recurring occurrence generated on two devices before either syncs is a replay, and the server keeps the first device's rows (DECISIONS.md, 2026-11-14).
+- **Open Questions:** None. Merged to `main` in PR #49 and PR #50 (2026-11-14), local Supabase stack only; iOS and WebKit against the stack not tested. The same recurring occurrence generated on two devices before either syncs is a replay, and the server keeps the first device's rows (DECISIONS.md, 2026-11-14).
 
 #### F-16.11 Device conflict resolution
 
@@ -4717,7 +4717,7 @@ Listed so they are not lost; nothing here should be built until decided: F-18.01
 
 | Gap | Type | Where it is closed |
 |---|---|---|
-| AT-03 concurrent edit, AT-04 sync between devices | Feature not built | EP-022, EP-021 |
+| AT-03 concurrent edit | Feature not built | EP-022 |
 | AT-08 debt settlement | Feature not built | EP-016 |
 | AT-07 through the screens | Only domain level today | EP-030 |
 | INV-D14 credit card repayment | Test missing; transfers are otherwise covered | EP-049 |
@@ -4796,6 +4796,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.4 | 2026-11-14 | PR #50 | Status update: EP-021 Done (PR B, sync triggers and S17 sync status). F-16.10 Implemented; AT-04 passes on web (Chromium, Firefox) and Android against the local stack |
 | 1.4 | 2026-11-14 | PR #49 | Status update: EP-021 PR A (sync core) merged; EP-021 stays In progress. F-16.10 Partial; the same recurring occurrence from two devices is a replay (owner, 2026-11-14) |
 | 1.4 | 2026-11-13 | PR #48 | Status update: EP-020 Done. F-16.09 Implemented; S17 delivered on web and Android |
 | 1.4 | 2026-11-10 | PR #47 | Status update: EP-019 Done. F-16.08 Implemented. AT-04 in full moved from EP-020 to EP-021 |

@@ -25,6 +25,7 @@ import type { Profile } from '@expense-planner/contracts';
 import { SPACE, TYPE, formatDateTime } from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRandomBytes } from 'expo-crypto';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useApp, useServices } from '../app-state/AppProvider.tsx';
@@ -39,6 +40,7 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { saveAndShare } from '../services/files.ts';
 import { nativePbkdf2 } from '../services/pbkdf2.ts';
 import { useTheme } from '../theme/useTheme.ts';
+import { REVIEW_ROUTE } from './ConflictReview.tsx';
 import { useSyncController, useSyncView } from './SyncProvider.tsx';
 
 const problemOf = (error: unknown): AccountProblem =>
@@ -257,6 +259,14 @@ function SyncCard() {
         <Body>{t('sync.waiting', { count: String(status?.waiting ?? 0) })}</Body>
         {review > 0 && <AlertText>{t('sync.review', { count: String(review) })}</AlertText>}
       </View>
+      {review > 0 && (
+        <Button
+          kind="secondary"
+          label={t('sync.review.link')}
+          onPress={() => router.push(REVIEW_ROUTE)}
+          testID="sync-review-link"
+        />
+      )}
       <Button
         kind="primary"
         label={view.running ? t('sync.running') : t('sync.now')}

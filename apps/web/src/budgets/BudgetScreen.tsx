@@ -21,6 +21,7 @@ import { historyHref } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { IncompleteNotice } from '../components/IncompleteNotice.tsx';
+import { ConflictBanner } from '../sync/ConflictReview.tsx';
 
 export const budgetEditorHref = (id?: string) => (id ? `/budget/edit/?id=${id}` : '/budget/edit/');
 
@@ -61,6 +62,7 @@ export function BudgetScreen() {
           {t('bud.add')}
         </Link>
       </div>
+      <ConflictBanner />
       <IncompleteNotice count={view.data?.unreadable} />
       <div className="month-nav">
         <button

@@ -436,3 +436,67 @@ describe('S04 rules', () => {
     expect(transactionFormError(edit, { ...edit.form, walletId: ids['A']! })).toBeNull();
   });
 });
+
+describe('EP-022 "Add as a new transaction" (D4)', () => {
+  it("starts from this device's version, posts a new record, and closes the conflict", async () => {
+    const { deps, active, ids, groceries } = await setup();
+    const { ref } = await save(
+      deps,
+      active,
+      { action: 'create' },
+      {
+        type: 'expense',
+        amount: '10',
+        walletId: ids['Cash']!,
+        categoryId: groceries,
+      },
+    );
+    const synced = (await active.session.transactions.get(ref.id))!;
+    const dismissed: string[] = [];
+    const group = {
+      key: 'g1',
+      reason: 'conflict' as const,
+      code: 'VERSION_CONFLICT',
+      message: null,
+      records: [
+        {
+          table: 'transactions' as const,
+          id: synced.id,
+          base: synced as unknown as Record<string, unknown>,
+          mine: { ...synced, amountMinor: 1_500, note: 'Mine', version: 1 } as never,
+        },
+      ],
+      changes: [],
+      heldOut: [],
+      entries: [],
+      setAsideAt: synced.createdAt,
+    };
+    const open: OpenProfile = {
+      ...active,
+      session: {
+        ...active.session,
+        sync: {
+          ...active.session.sync,
+          conflicts: () => Promise.resolve([group]),
+          dismiss: (k: string) => {
+            dismissed.push(k);
+            return Promise.resolve();
+          },
+        },
+      },
+    };
+    const editor = await openTransactionEditor(deps, open, {
+      action: 'duplicate',
+      ref,
+      conflictKey: 'g1',
+    });
+    expect(editor).toMatchObject({ mode: 'create', conflictKey: 'g1' });
+    expect(editor.form).toMatchObject({ amount: '15.00', note: 'Mine' });
+    const copy = await saveTransaction(deps, open, editor, editor.form, key());
+    expect(copy.id).not.toBe(ref.id);
+    expect((await active.session.transactions.get(copy.id))!.amountMinor).toBe(1_500);
+    expect((await active.session.transactions.get(ref.id))!.amountMinor).toBe(1_000);
+    expect(dismissed).toEqual(['g1']);
+    expect(await balanceOf(active, ids['Cash']!)).toBe(20_000 - 1_000 - 1_500);
+  });
+});

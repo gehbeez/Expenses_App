@@ -17,6 +17,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { ConflictBanner, useConflictedIds } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { detailHref, editorHref } from '../transactions/parts.ts';
 import { FilterSheet } from './FilterSheet.tsx';
@@ -75,6 +76,7 @@ export function HistoryScreen() {
           {t('txlist.add')}
         </Link>
       </div>
+      <ConflictBanner />
 
       <form
         role="search"
@@ -252,6 +254,7 @@ function Row({ row }: { row: HistoryRow }) {
         ? record.refund
         : record.transaction;
   const voided = at.status === 'void';
+  const conflicted = useConflictedIds().has(row.ref.id);
   const title =
     record.type === 'transfer'
       ? t('tx.type.transfer')
@@ -271,6 +274,7 @@ function Row({ row }: { row: HistoryRow }) {
       data-testid="history-row"
       data-type={record.type}
       data-voided={voided || undefined}
+      data-conflict={conflicted || undefined}
     >
       <Link className="history-label" href={detailHref(row.ref)}>
         {title}
@@ -303,6 +307,14 @@ function Row({ row }: { row: HistoryRow }) {
           <>
             {' '}
             <span className="badge badge-voided">{t('tx.voided')}</span>
+          </>
+        )}
+        {conflicted && (
+          <>
+            {' '}
+            <span className="badge history-mark" data-testid="conflict-mark">
+              {t('conflict.mark')}
+            </span>
           </>
         )}
       </span>

@@ -20,6 +20,7 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { RefundLines } from '../refunds/RefundLines.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { IncompleteNotice } from '../components/IncompleteNotice.tsx';
+import { ConflictBanner } from '../sync/ConflictReview.tsx';
 
 const RANGES = ['thisMonth', 'last3Months', 'thisYear', 'custom'] as const;
 const UNITS: readonly TrendUnit[] = ['day', 'week', 'month'];
@@ -144,6 +145,7 @@ export function StatisticsScreen() {
       <h1 id="screen-title" className="screen-title">
         {t('screen.S10')}
       </h1>
+      <ConflictBanner />
       <IncompleteNotice count={view.data?.unreadable} />
       <div className="field-row">
         <div className="field">

@@ -22,6 +22,7 @@ import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { detailHref, editorHref } from '../transactions/parts.ts';
+import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import {
   AmountField,
@@ -127,6 +128,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
         {t(`walletType.${wallet.type}`)} · <bdi dir="ltr">{wallet.currency}</bdi>
       </p>
       {archived && <p className="hint">{t('wallet.archivedNote')}</p>}
+      <ConflictBanner />
 
       <div className="card">
         <p className="label" data-testid="balance-label">

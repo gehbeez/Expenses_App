@@ -19,6 +19,7 @@ import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import { Field } from '../components/Field.tsx';
+import { ConflictBanner, useConflictedIds } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { detailRoute, editorRoute } from '../transactions/parts.ts';
@@ -97,6 +98,7 @@ export function HistoryScreen() {
       <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
         {t('screen.S03')}
       </Text>
+      <ConflictBanner />
       <Field
         label={t('txlist.search')}
         hint={t('txlist.search.hint')}
@@ -266,6 +268,7 @@ function Row({ row, onPress }: { row: HistoryRow; onPress: () => void }) {
         ? record.refund
         : record.transaction;
   const voided = at.status === 'void';
+  const conflicted = useConflictedIds().has(row.ref.id);
   const title =
     record.type === 'transfer'
       ? t('tx.type.transfer')
@@ -320,6 +323,14 @@ function Row({ row, onPress }: { row: HistoryRow; onPress: () => void }) {
             style={[styles.badge, { color: colors.expense, borderColor: colors.expense }]}
           >
             {t('tx.voided')}
+          </Text>
+        )}
+        {conflicted && (
+          <Text
+            testID="conflict-mark"
+            style={[styles.badge, { color: colors.text, borderColor: colors.warning }]}
+          >
+            {t('conflict.mark')}
           </Text>
         )}
       </View>

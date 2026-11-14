@@ -24,6 +24,7 @@ import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { ruleEditorRoute } from '../recurring/parts.ts';
+import { RecordConflicts } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { ErrorText } from '../wallets/parts.tsx';
@@ -120,6 +121,9 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
           </Text>
         )}
       </View>
+      <RecordConflicts
+        id={detail.type === 'transfer' ? detail.transfer.id : detail.transaction.id}
+      />
       <Card>
         <View testID="detail-amount">
           {detail.type === 'transfer' ? (

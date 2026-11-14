@@ -1164,3 +1164,25 @@ button.category-main {
 .reminder {
   border-color: var(--color-primary);
 }
+
+/* EP-022: a conflict's two versions, one detail per row; stacks at any width and in RTL. */
+.conflict-rows {
+  margin: var(--space-sm) 0;
+}
+.conflict-row {
+  padding-block: var(--space-xs);
+  border-block-end: 1px solid var(--color-border);
+}
+.conflict-row dt {
+  font-weight: 600;
+}
+.conflict-row dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.history-mark {
+  color: var(--color-text);
+  font-size: var(--type-caption-size);
+  border-inline-start: 3px solid var(--color-warning);
+  padding-inline-start: var(--space-xs);
+}

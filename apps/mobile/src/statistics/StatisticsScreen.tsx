@@ -28,6 +28,7 @@ import { CheckList } from '../components/CheckList.tsx';
 import { ChoiceList } from '../components/ChoiceList.tsx';
 import { DateField } from '../components/DateField.tsx';
 import { Screen } from '../components/Screen.tsx';
+import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { RefundLines } from '../refunds/RefundLines.tsx';
 import { useTheme } from '../theme/useTheme.ts';
@@ -141,6 +142,7 @@ export function StatisticsScreen() {
 
   return (
     <Screen title={t('screen.S10')} testID="screen-S10">
+      <ConflictBanner />
       <IncompleteNotice count={view.data?.unreadable} />
       <ChoiceList
         label={t('home.period')}

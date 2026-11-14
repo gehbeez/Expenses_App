@@ -15,6 +15,7 @@ import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { ruleEditorHref } from '../recurring/parts.ts';
+import { RecordConflicts } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { RefundDetailScreen } from '../refunds/RefundScreens.tsx';
 import {
@@ -96,6 +97,7 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         {detail.edited && <span className="badge">{t('tx.edited')}</span>}
         {detail.voided && <span className="badge badge-voided">{t('tx.voided')}</span>}
       </p>
+      <RecordConflicts id={record.id} />
 
       <div className="card">
         <p className="balance" data-testid="detail-amount">

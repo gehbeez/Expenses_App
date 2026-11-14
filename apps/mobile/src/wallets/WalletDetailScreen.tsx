@@ -24,6 +24,7 @@ import { Card } from '../components/Card.tsx';
 import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { detailRoute, editorRoute } from '../transactions/parts.ts';
+import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { ErrorText, TypeChoice, problemOf, useProblemText, type Problem } from './parts.tsx';
@@ -138,6 +139,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
         {t(`walletType.${wallet.type}`)} · {wallet.currency}
       </Text>
       {archived && <Text style={[styles.body, muted]}>{t('wallet.archivedNote')}</Text>}
+      <ConflictBanner />
 
       <Card>
         <Text style={[styles.label, { color: colors.text }]} testID="balance-label">

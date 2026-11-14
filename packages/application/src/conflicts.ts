@@ -198,6 +198,40 @@ export async function conflictedRecordIds(open: OpenProfile): Promise<Set<Uuid>>
 
 const newKey = (deps: AppDeps) => deps.ids.newId();
 
+/**
+ * The profile as S04 reads it for "Add as a new transaction" (D4): this device's version of the
+ * conflict's records in place of the synced ones, so a duplicate starts from what the user
+ * entered. Nothing is written.
+ */
+export async function conflictCopySource(open: OpenProfile, key: string): Promise<OpenProfile> {
+  const group = (await open.session.sync.conflicts()).filter(isGroup).find((g) => g.key === key);
+  if (!group) throw new ConflictError('notFound', `conflict ${key} not found`);
+  const mine = new Map<Uuid, Record<string, unknown>>(
+    group.records.map((r) => [r.id, { ...r.mine, status: 'posted', deletedAt: null }]),
+  );
+  const { transactions } = open.session;
+  const get = async (id: Uuid) =>
+    (mine.get(id) as unknown as Transaction | undefined) ?? transactions.get(id);
+  return {
+    ...open,
+    session: {
+      ...open.session,
+      transactions: {
+        ...transactions,
+        get,
+        getTransfer: async (id: Uuid) => {
+          const transfer = mine.get(id) as unknown as Transfer | undefined;
+          if (!transfer) return transactions.getTransfer(id);
+          const fee = [...mine.values()].find((r) => r['transferId'] === id) as
+            Transaction | undefined;
+          const synced = await transactions.getTransfer(id);
+          return { transfer, fee: fee ?? synced?.fee ?? null };
+        },
+      },
+    },
+  };
+}
+
 /** Applies this device's version of a financial record on top of the synced copy (D4). */
 async function applyMine(deps: AppDeps, open: OpenProfile, view: ConflictView): Promise<void> {
   const { session } = open;

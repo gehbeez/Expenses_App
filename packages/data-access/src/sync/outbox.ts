@@ -9,7 +9,7 @@ import type {
   SyncRecord,
   Uuid,
 } from '@expense-planner/contracts';
-import { SYNC_TABLES, isFinancialTable } from '@expense-planner/contracts';
+import { SYNC_TABLES } from '@expense-planner/contracts';
 import type { IdGenerator } from '@expense-planner/domain';
 import {
   DEVICE_ONLY_META_PREFIX,
@@ -20,6 +20,7 @@ import {
   type StoreTx,
   type TableName,
 } from '../store.ts';
+import { heldOutStore } from './heldOut.ts';
 
 export const LINK_META = `${DEVICE_ONLY_META_PREFIX}link`;
 export const OUTBOX_SEQ_META = `${DEVICE_ONLY_META_PREFIX}outboxSeq`;
@@ -35,11 +36,18 @@ export interface OutboxItem {
   change: ChangeSet;
   /** `parked`: the server refused it; it waits for review (EP-022) or a merge (D5). */
   status: 'pending' | 'parked';
+  /** The server's code (`SYNC_REJECTIONS`). */
   code?: string;
+  /** For `REJECTED`: the ledger's own code. */
+  ledgerCode?: string;
   message?: string;
   /** `table:id` of every record the change writes; later changes to them wait behind it. */
   touches: string[];
-  /** Settings records only: the stored record the change was based on, for the field merge. */
+  /**
+   * The stored record each written record was based on (null for a new one): for the field merge
+   * of settings records (D5), and to show the synced copy again when a change is set aside
+   * (EP-022, D2). Items queued before EP-022 hold settings records only.
+   */
   bases: Record<string, Record<string, unknown> | null>;
 }
 
@@ -104,9 +112,7 @@ class Recorder {
               baseVersion: earlier ? earlier.baseVersion : expectedVersion,
               record: stored,
             });
-            if (!earlier && !isFinancialTable(table)) {
-              recorder.bases[key] = before;
-            }
+            if (!earlier) recorder.bases[key] = before;
           };
         }
         if (prop === 'appendEntries') {
@@ -161,7 +167,9 @@ export interface RecordingStore extends LocalStore {
   readonly unrecorded: LocalStore;
 }
 
-export function recordingStore(store: LocalStore, ids: IdGenerator): RecordingStore {
+export function recordingStore(base: LocalStore, ids: IdGenerator): RecordingStore {
+  // EP-022, D2: every read below skips held-out entries, recorded or not.
+  const store = heldOutStore(base);
   return {
     kind: store.kind,
     unrecorded: store,

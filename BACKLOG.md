@@ -1,6 +1,6 @@
 # Expense Planner - implementation backlog (v1.1, 2026-10-25)
 
-Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-027 and ADR-035 to ADR-038 are accepted and ADR-028 to ADR-034 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
+Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-027 and ADR-035 to ADR-038 are accepted and ADR-028 to ADR-034 and ADR-039 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
 
 
 ## Foundation
@@ -65,7 +65,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 ## Sync
 
 - [x] **EP-021** (P0, R1) Build durable sync queue, cursors and idempotent push/pull, including the ADR-018 holding table and minimum-format check, and sync classes for financial, category, metadata and link records (ADR-020); includes refunds, recurring rules and occurrences (ADR-025, ADR-027). Dependencies: EP-019,EP-020,EP-049. **Done when:** AT-04 passes; offline retries converge with no duplicate ledger postings; an older client keeps correct balances and loses nothing when it receives newer data, and its reports say when they are incomplete. **Status:** Done (PR #49 and PR #50 merged 2026-11-14; local Supabase stack only, no cloud project; iOS not tested).
-- [ ] **EP-022** (P0, R1) Implement financial and category conflict review and resolution (ADR-007, ADR-020). Dependencies: EP-021,EP-003. **Done when:** AT-03 detects conflicts without silent financial overwrite; a conflicting category change asks the user and leaves balances unchanged; dashboards treat conflicted records as those rules say.
+- [ ] **EP-022** (P0, R1) Implement financial and category conflict review and resolution (ADR-007, ADR-020). Dependencies: EP-021,EP-003. **Done when:** AT-03 detects conflicts without silent financial overwrite; a conflicting category change asks the user and leaves balances unchanged; dashboards treat conflicted records as those rules say. **Status:** In progress (PR A, conflict core, merged as PR #52 on 2026-11-14; screens are PR B, not started).
 
 ## Admin
 
@@ -173,6 +173,10 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 ## Added by the S11 review (2026-11-06)
 
 - [x] **EP-083** (P1, R1) S11 compact tree on web and Android: expandable rows, indented subcategories, a three-dot menu on each row, no card borders; a UI change only, with no dependency, schema or ledger change. Dependencies: EP-080,EP-081. **Done when:** Groups start closed and search opens matches; every existing action stays available by its existing rules; targets are at least 44 dp; English and Arabic layouts mirror correctly; category data and reports are unchanged. **Status:** Done (PR #32 merged 2026-11-06; iOS not tested).
+
+## Added with the EP-022 plan (2026-11-14)
+
+- [x] **EP-084** (P1, R1) Refund annotate (ADR-039, proposed): a note edit on a refund, or a category edit on an unlinked refund, posts nothing; built with EP-022, in its PR A. Dependencies: EP-063,EP-036. **Done when:** such an edit adds no ledger entries, shows Edited and syncs as a metadata change; an amount, wallet or date change still reverses and reposts; earlier reversal entries stay. **Status:** Done (PR #52 merged 2026-11-14, with EP-022 PR A; ADR-039 proposed; iOS not tested).
 
 ## First agent prompt
 

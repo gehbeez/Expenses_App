@@ -7,6 +7,7 @@ import {
   type IanaTimeZone,
   type LocalDate,
   type Refund,
+  type RefundAnnotation,
   type RefundInput,
   type RefundLink,
   type Transaction,
@@ -21,6 +22,7 @@ import {
   isCategoryArchived,
   localDateOf,
   localDateTimeOf,
+  refundChangeClass,
   refundLines,
   refundsOutstanding,
   type Period,
@@ -108,6 +110,19 @@ export async function voidRefund(
   const voided = await session.refunds.void(refund.id, refund.version, idempotencyKey);
   deps.events.emit(CHANGED);
   return voided;
+}
+
+/** ADR-039: a note, or an unlinked refund's category. Posts nothing; reports may regroup. */
+export async function annotateRefund(
+  deps: AppDeps,
+  { session }: OpenProfile,
+  input: RefundAnnotation,
+  expectedVersion: number,
+  idempotencyKey: Uuid,
+): Promise<Refund> {
+  const refund = await session.refunds.annotate(input, expectedVersion, idempotencyKey);
+  deps.events.emit(CHANGED);
+  return refund;
 }
 
 /** Posts nothing, but reports regroup the refund under the original's category. */
@@ -478,16 +493,17 @@ export async function saveRefund(
   const input = buildRefund(editor, form, deps.clock.now());
   const current = editor.editing?.refund;
   if (!current) return recordRefund(deps, open, input, idempotencyKey);
-  const unchanged =
-    current.walletId === input.walletId &&
-    current.amountMinor === input.amountMinor &&
-    current.categoryId === input.categoryId &&
-    current.note === input.note &&
-    current.occurredAt === input.occurredAt &&
-    (input.appliedAmountMinor === null ||
-      current.appliedAmountMinor === input.appliedAmountMinor) &&
-    current.rate === input.rate;
-  if (unchanged) return current;
+  const change = refundChangeClass(current, input);
+  if (change === 'none') return current;
+  if (change === 'metadata') {
+    return annotateRefund(
+      deps,
+      open,
+      { refundId: input.refundId, categoryId: input.categoryId, note: input.note },
+      current.version,
+      idempotencyKey,
+    );
+  }
   return reviseRefund(deps, open, input, current.version, idempotencyKey);
 }
 

@@ -135,6 +135,9 @@ async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Prom
       addOriginal(refund?.originalTransactionId ?? null);
       return scope;
     }
+    case 'refund.annotate':
+      scope.refunds.push(command.payload.refundId);
+      return scope;
     case 'refund.link':
       scope.refunds.push(command.payload.refundId);
       addOriginal(command.payload.originalTransactionId);

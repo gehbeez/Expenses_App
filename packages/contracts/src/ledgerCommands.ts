@@ -190,6 +190,16 @@ export const VoidRefundCommandSchema = commandSchema(
   z.strictObject({ refundId: UuidSchema }),
 ).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
 
+/**
+ * Changes a refund's note, and an unlinked refund's category (ADR-039). Updates the record and its
+ * version, and never posts a ledger entry. A linked refund's category is null: it reads it from
+ * the original (ADR-025).
+ */
+export const AnnotateRefundCommandSchema = commandSchema(
+  'refund.annotate',
+  z.strictObject({ refundId: UuidSchema, categoryId: UuidSchema.nullable(), note: NoteSchema }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
 /** Attaches an unlinked refund to its expense. Never posts a ledger entry (ADR-025). */
 export const LinkRefundCommandSchema = commandSchema(
   'refund.link',
@@ -226,6 +236,7 @@ export const LedgerCommandSchema = z.discriminatedUnion('type', [
   RecordRefundCommandSchema,
   ReviseRefundCommandSchema,
   VoidRefundCommandSchema,
+  AnnotateRefundCommandSchema,
   LinkRefundCommandSchema,
   VoidTransferWithFeeRefundsCommandSchema,
 ]);
@@ -247,6 +258,7 @@ export type VoidMovementCommand = z.infer<typeof VoidMovementCommandSchema>;
 export type RecordRefundCommand = z.infer<typeof RecordRefundCommandSchema>;
 export type ReviseRefundCommand = z.infer<typeof ReviseRefundCommandSchema>;
 export type VoidRefundCommand = z.infer<typeof VoidRefundCommandSchema>;
+export type AnnotateRefundCommand = z.infer<typeof AnnotateRefundCommandSchema>;
 export type LinkRefundCommand = z.infer<typeof LinkRefundCommandSchema>;
 export type VoidTransferWithFeeRefundsCommand = z.infer<
   typeof VoidTransferWithFeeRefundsCommandSchema
@@ -257,5 +269,6 @@ export type TransferInput = RecordTransferCommand['payload'];
 export type MovementInput = RecordMovementCommand['payload'];
 export type RefundInput = RecordRefundCommand['payload'];
 export type RefundLink = LinkRefundCommand['payload'];
+export type RefundAnnotation = AnnotateRefundCommand['payload'];
 export type TransactionAnnotation = AnnotateTransactionCommand['payload'];
 export type TransferAnnotation = AnnotateTransferCommand['payload'];

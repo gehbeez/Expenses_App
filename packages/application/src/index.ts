@@ -23,3 +23,4 @@ export * from './dataImport.ts';
 export * from './backup.ts';
 export * from './account.ts';
 export * from './sync.ts';
+export * from './conflicts.ts';

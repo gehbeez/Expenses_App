@@ -53,12 +53,25 @@ The device removes an item only after the server answers `applied` or `replayed`
 - Processed commands with an outcome are stored, so a key used on another device replays locally.
 - An empty page ends the pull. It also clears `awaitingData` on an adopted profile (EP-020, cases C and D).
 
+## Conflicts (EP-022)
+
+Plan: [ep-022-plan.md](ep-022-plan.md). Engine: `setAside` in `packages/sync/src/engine.ts`; filter: `packages/data-access/src/sync/heldOut.ts`; use cases: `packages/application/src/conflicts.ts`.
+
+- **Setting aside.** A refused change, with every later outbox item that writes one of its records (D9), leaves the outbox and becomes one conflict group (`ConflictGroup`, kept in `sync_items` as `conflict`, this device only, D3). A refusal other than `VERSION_CONFLICT` is set aside right after the push. A version conflict waits for the pull, where a settings record may still merge (D5 of EP-021); whatever is still parked after the pull is set aside then. A pulled server copy no newer than the version a waiting change started from is this device's own change coming back, and is skipped.
+- **The synced copy counts (D1).** Each record goes back to the copy it started from (`bases`, now kept for every table). A record the change created is voided and hidden on this device only (D8). The pulled server copy then applies as usual.
+- **Held-out entries (D2).** The group's entries stay stored (ADR-002) and are listed in `sync.heldOutEntries`. The store wrapper under every reader leaves them out of entry lists and counts, so balances, daily totals (rebuilt when the list changes), wallet history, reports, uploads and pulls skip them. The list is ordinary meta, so backups carry it.
+- **Derived ids.** A recurring posting's entries have ids derived from its occurrence (ADR-027), so the other device's posting of the same occurrence can share an id with a held-out entry. The server's entry is then kept in `sync.replacedEntries` and read in place of the stored one; the stored row never changes.
+- **Codes.** `VERSION_CONFLICT` is a `conflict`; `REJECTED` (with the ledger's code beside it) is `rejected`; `POSTING_MISMATCH` and `VALIDATION_ERROR` are `failed`.
+- **After each sync.** `autoResolveConflicts` closes groups whose two sides agree in every ledger field and changed different metadata fields, or the same ones to the same values (D5, D6). This device's metadata changes are applied on top of the synced copy as an annotate, or as a settings write. A failure leaves the group for review.
+- **Resolving (D4).** `resolveConflict(key, 'keepSynced' | 'useMine')`. Use my version posts this device's values on the synced copy with a new idempotency key: a void, a revise or an annotate, by what differs, or a settings write. It is not offered for a refused new record, a voided synced copy, or a changed refund link. Resolving again finds nothing left to change and only closes the group.
+
 ## When sync runs (D8)
 
 `SyncController` (`packages/application/src/sync.ts`), one per open profile, started by the app's `SyncProvider` (web and Android):
 
 - On app open and return to the foreground; 2 s after the last of a burst of saves; every 5 minutes; on Sync now (S17); right after linking.
 - Only while linked and signed in. Without both, nothing runs and no cloud client is made (E6).
+- After a run that synced, the groups that need no question are merged (EP-022, D5 and D6), and their changes sync next.
 - One run at a time. On web, one tab at a time (Web Lock `expense-planner.sync.<profileId>`); a tab that finds it taken skips the run.
 - Failures back off 5 s, 30 s, 2 min, then 5 min (`backoffDelay`). Saves and foreground do not shorten a back-off; Sync now does. Offline, changes wait and S17 shows the waiting count.
 - An ended session stops sync until the next sign-in.

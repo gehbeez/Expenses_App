@@ -302,6 +302,42 @@ describe('refund screens (EP-063 PR B)', () => {
     expect(await ledgerRows(active, wallet.id)).toBe(rows + 2);
   });
 
+  it('EP-084: a note edit annotates and posts nothing; a mixed edit still reposts', async () => {
+    const { deps, active, wallet, refund, balance } = await setup();
+    const first = await refund(10000);
+    const editor = await openRefundEditor(deps, active, { action: 'edit', id: first.id });
+    const rows = await ledgerRows(active, wallet.id);
+    const money = await balance();
+    const noted = await saveRefund(deps, active, editor, { ...editor.form, note: 'Till' }, key());
+    expect(noted).toMatchObject({ note: 'Till', version: first.version + 1 });
+    expect(await ledgerRows(active, wallet.id)).toBe(rows);
+    expect(await balance()).toBe(money);
+    const again = await openRefundEditor(deps, active, { action: 'edit', id: first.id });
+    const form = { ...again.form, note: 'Till, part', amount: '50' };
+    await saveRefund(deps, active, again, form, key());
+    expect(await ledgerRows(active, wallet.id)).toBe(rows + 2);
+  });
+
+  it("EP-084: an unlinked refund's category edit posts nothing", async () => {
+    const { deps, active, wallet, seeded } = await setup();
+    const dining = await seeded('dining');
+    const other = await seeded('groceries');
+    const create = await openRefundEditor(deps, active, { action: 'create' });
+    const form = { ...create.form, walletId: wallet.id, amount: '20', categoryId: dining.id };
+    const saved = await saveRefund(deps, active, create, form, key());
+    const rows = await ledgerRows(active, wallet.id);
+    const editor = await openRefundEditor(deps, active, { action: 'edit', id: saved.id });
+    const moved = await saveRefund(
+      deps,
+      active,
+      editor,
+      { ...editor.form, categoryId: other.id },
+      key(),
+    );
+    expect(moved).toMatchObject({ categoryId: other.id, version: saved.version + 1 });
+    expect(await ledgerRows(active, wallet.id)).toBe(rows);
+  });
+
   it('across currencies: a rate gives the applied amount, and entered amounts win', async () => {
     const { deps, active, jacket } = await setup();
     const usd = await createWallet(

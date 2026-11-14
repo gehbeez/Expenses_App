@@ -62,6 +62,11 @@ export async function readWalletDayTotals(tx: StoreTx, ownerId: Uuid): Promise<W
   return rebuilt;
 }
 
+/** Rebuilds the owner's daily totals from the ledger (ADR-037), after held-out entries change. */
+export async function rebuildWalletDayTotals(tx: StoreTx, ownerId: Uuid): Promise<void> {
+  await tx.replaceWalletDayTotals(ownerId, walletDayTotalsOf(await readEntries(tx, ownerId)));
+}
+
 async function revisionOf(tx: StoreTx): Promise<number> {
   return Number((await tx.getMeta(LEDGER_REVISION)) ?? '0');
 }

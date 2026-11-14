@@ -2,6 +2,7 @@ import type {
   LedgerCommand,
   Refund,
   RefundInput,
+  RefundAnnotation,
   RefundLink,
   Uuid,
 } from '@expense-planner/contracts';
@@ -70,6 +71,17 @@ export class RefundRepository {
       expectedVersion,
     );
     return this.required(id);
+  }
+
+  /** Changes the note, or an unlinked refund's category (ADR-039). Posts nothing. */
+  async annotate(
+    input: RefundAnnotation,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Refund> {
+    await this.checkCategory(input.categoryId);
+    await this.commit({ type: 'refund.annotate', payload: input }, idempotencyKey, expectedVersion);
+    return this.required(input.refundId);
   }
 
   /** Attaches an unlinked refund to an expense. Posts nothing. */

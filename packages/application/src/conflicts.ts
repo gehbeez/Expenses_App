@@ -1,0 +1,454 @@
+// EP-022: review and resolution of changes the server refused (ADR-007, ADR-020). The sync
+// engine sets a refused change aside: its records show the synced copy and its entries are held
+// out (D1, D2). Here the device classifies each one, merges the cases that need no question
+// (D5, D6), and applies the user's choice (D4, D8) through the normal commands, so a resolution
+// syncs like any other change and keeps both originals in the audit trail.
+import {
+  isFinancialTable,
+  type ConflictGroup,
+  type ConflictReason,
+  type ConflictRecord,
+  type Movement,
+  type Refund,
+  type SyncTable,
+  type Transaction,
+  type Transfer,
+  type Uuid,
+} from '@expense-planner/contracts';
+import {
+  REFUND_FIELD_CLASSES,
+  TRANSACTION_FIELD_CLASSES,
+  TRANSFER_FIELD_CLASSES,
+  fingerprint,
+  type FieldClass,
+} from '@expense-planner/domain';
+import { ALL_ENTITIES } from './backup.ts';
+import type { AppDeps, OpenProfile } from './onboarding.ts';
+
+export type ConflictProblem =
+  /** The synced copy is voided, so this device's version can only be added as a new record. */
+  | 'syncedVoided'
+  /** The change cannot be applied again as it is (a refund's link, or a refused new record). */
+  | 'notAvailable'
+  | 'notFound';
+
+export class ConflictError extends Error {
+  constructor(
+    readonly problem: ConflictProblem,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'ConflictError';
+  }
+}
+
+/** What differs between the synced copy and this device's version (ADR-020 field classes). */
+export type ConflictKind =
+  /** Amounts, wallets, dates, flags or a void: balances use the synced copy until resolved. */
+  | 'ledger'
+  /** The category: reports use the synced one; balances are unaffected (ADR-020). */
+  | 'category'
+  /** Note or priority, changed on both sides (D6). */
+  | 'metadata'
+  /** A wallet, category, budget or other settings record (ADR-007). */
+  | 'settings'
+  /** A new record the server refused (D8): it counts nowhere. */
+  | 'created';
+
+export interface ConflictField {
+  field: string;
+  fieldClass: FieldClass;
+  synced: unknown;
+  mine: unknown;
+}
+
+export interface ConflictRecordView {
+  table: SyncTable;
+  id: Uuid;
+  /** The copy this device now shows; null when it was never synced. */
+  synced: Record<string, unknown> | null;
+  mine: Record<string, unknown>;
+  fields: ConflictField[];
+}
+
+export interface ConflictView {
+  key: string;
+  reason: ConflictReason;
+  code: string;
+  kind: ConflictKind;
+  /** The record the change is about: the first one it wrote. */
+  primary: ConflictRecordView;
+  records: ConflictRecordView[];
+  /** "Use my version" is offered (D4); otherwise only "Keep" or "Discard". */
+  canUseMine: boolean;
+  /** The synced copy is voided: S04 can add this device's version as a new record (D4). */
+  syncedVoided: boolean;
+  setAsideAt: string;
+}
+
+export type ConflictChoice = 'keepSynced' | 'useMine';
+
+const SYSTEM = new Set([
+  'id',
+  'ownerId',
+  'createdAt',
+  'updatedAt',
+  'schemaVersion',
+  'version',
+  'deviceId',
+]);
+
+const MOVEMENT_METADATA = new Set(['note']);
+
+function classOf(table: SyncTable, field: string): FieldClass {
+  if (field === 'status') return 'ledger';
+  const classes: Record<string, FieldClass> | null =
+    table === 'transactions'
+      ? TRANSACTION_FIELD_CLASSES
+      : table === 'transfers'
+        ? TRANSFER_FIELD_CLASSES
+        : table === 'refunds'
+          ? REFUND_FIELD_CLASSES
+          : null;
+  if (classes) return classes[field] ?? 'ledger';
+  if (table === 'movements') return MOVEMENT_METADATA.has(field) ? 'metadata' : 'ledger';
+  return 'metadata';
+}
+
+/** Fields whose values differ, by class. A field new to one side counts as different. */
+export function differences(
+  table: SyncTable,
+  a: Record<string, unknown> | null,
+  b: Record<string, unknown>,
+): ConflictField[] {
+  const out: ConflictField[] = [];
+  const fields = new Set([...Object.keys(a ?? {}), ...Object.keys(b)]);
+  for (const field of fields) {
+    if (SYSTEM.has(field)) continue;
+    const was = a?.[field] ?? null;
+    const now = b[field] ?? null;
+    if (fingerprint({ v: was }) === fingerprint({ v: now })) continue;
+    // Fields the engine sets (status, link, currency, flags) still change what the record does.
+    const known = classOf(table, field);
+    const fieldClass = known === 'system' ? 'ledger' : known;
+    out.push({ field, fieldClass, synced: was, mine: now });
+  }
+  return out;
+}
+
+const isGroup = (g: unknown): g is ConflictGroup =>
+  typeof g === 'object' && g !== null && Array.isArray((g as ConflictGroup).records);
+
+async function viewOf(open: OpenProfile, group: ConflictGroup): Promise<ConflictView> {
+  const records: ConflictRecordView[] = [];
+  for (const r of group.records) {
+    const current = await open.session.sync.read(r.table, r.id);
+    // A refused new record is voided and hidden on this device: it was never synced.
+    const synced = r.base === null ? null : current;
+    records.push({
+      table: r.table,
+      id: r.id,
+      synced,
+      mine: r.mine,
+      fields: differences(r.table, synced, r.mine),
+    });
+  }
+  const primary = records[0]!;
+  const financial = isFinancialTable(primary.table);
+  const all = records.flatMap((r) => r.fields);
+  const kind: ConflictKind =
+    primary.synced === null
+      ? 'created'
+      : !financial
+        ? 'settings'
+        : all.some((f) => f.fieldClass === 'ledger')
+          ? 'ledger'
+          : all.some((f) => f.fieldClass === 'category')
+            ? 'category'
+            : 'metadata';
+  const syncedVoided = financial && primary.synced?.['status'] === 'void';
+  const linkChanged =
+    primary.table === 'refunds' && primary.fields.some((f) => f.field === 'originalTransactionId');
+  return {
+    key: group.key,
+    reason: group.reason,
+    code: group.code,
+    kind,
+    primary,
+    records,
+    canUseMine: kind !== 'created' && !syncedVoided && !linkChanged,
+    syncedVoided,
+    setAsideAt: group.setAsideAt,
+  };
+}
+
+/** Changes waiting for review on this device, oldest first (D3). */
+export async function listConflicts(open: OpenProfile): Promise<ConflictView[]> {
+  const groups = (await open.session.sync.conflicts()).filter(isGroup);
+  const views: ConflictView[] = [];
+  for (const group of groups) views.push(await viewOf(open, group));
+  return views;
+}
+
+/** The record ids that need review, for the S03 mark and the S05 comparison (D10). */
+export async function conflictedRecordIds(open: OpenProfile): Promise<Set<Uuid>> {
+  const groups = (await open.session.sync.conflicts()).filter(isGroup);
+  return new Set(groups.flatMap((g) => g.records.map((r) => r.id)));
+}
+
+const newKey = (deps: AppDeps) => deps.ids.newId();
+
+/** Applies this device's version of a financial record on top of the synced copy (D4). */
+async function applyMine(deps: AppDeps, open: OpenProfile, view: ConflictView): Promise<void> {
+  const { session } = open;
+  const { primary } = view;
+  const synced = primary.synced!;
+  const mine = primary.mine;
+  const version = Number(synced['version']);
+  const ledger = primary.fields.some((f) => f.fieldClass === 'ledger');
+  const changed = view.records.some((r) => r.fields.length > 0);
+  if (!changed) return;
+  const minedVoid = mine['status'] === 'void';
+  switch (primary.table) {
+    case 'transactions': {
+      const t = mine as unknown as Transaction;
+      if (minedVoid) {
+        await session.transactions.void(t.id, version, newKey(deps));
+      } else if (ledger) {
+        await session.transactions.revise(
+          {
+            transactionId: t.id,
+            kind: t.kind,
+            walletId: t.walletId,
+            categoryId: t.categoryId,
+            amountMinor: t.amountMinor,
+            note: t.note,
+            priority: t.priority,
+            affectsBalance: t.affectsBalance,
+            inReports: t.inReports,
+            occurredAt: t.occurredAt,
+            occurredTz: t.occurredTz,
+            occurredLocalDate: t.occurredLocalDate,
+          },
+          version,
+          newKey(deps),
+        );
+      } else {
+        await session.transactions.annotate(
+          { transactionId: t.id, categoryId: t.categoryId, note: t.note, priority: t.priority },
+          version,
+          newKey(deps),
+        );
+      }
+      return;
+    }
+    case 'transfers': {
+      const t = mine as unknown as Transfer;
+      const feeChanged = view.records.some(
+        (r) => r.table === 'transactions' && r.fields.length > 0,
+      );
+      if (minedVoid) {
+        await session.transactions.voidTransfer(t.id, version, newKey(deps));
+      } else if (ledger || feeChanged) {
+        const mineFee = view.records.find(
+          (r) => r.table === 'transactions' && r.mine['transferId'] === t.id,
+        )?.mine as unknown as Transaction | undefined;
+        const syncedFee = (await session.transactions.getTransfer(t.id))?.fee ?? null;
+        const fee = mineFee ?? syncedFee;
+        await session.transactions.reviseTransfer(
+          {
+            transferId: t.id,
+            sourceWalletId: t.sourceWalletId,
+            destinationWalletId: t.destinationWalletId,
+            sourceAmountMinor: t.sourceAmountMinor,
+            destinationAmountMinor: t.destinationAmountMinor,
+            rate: t.rate,
+            note: t.note,
+            fee:
+              fee && fee.status === 'posted' && fee.categoryId !== null
+                ? {
+                    transactionId: fee.id,
+                    amountMinor: fee.amountMinor,
+                    categoryId: fee.categoryId,
+                  }
+                : null,
+            occurredAt: t.occurredAt,
+            occurredTz: t.occurredTz,
+            occurredLocalDate: t.occurredLocalDate,
+          },
+          version,
+          newKey(deps),
+        );
+      } else {
+        await session.transactions.annotateTransfer(
+          { transferId: t.id, note: t.note },
+          version,
+          newKey(deps),
+        );
+      }
+      return;
+    }
+    case 'movements': {
+      const m = mine as unknown as Movement;
+      if (minedVoid) {
+        await session.movements.void(m.id, version, newKey(deps));
+        return;
+      }
+      await session.movements.revise(
+        {
+          movementId: m.id,
+          walletId: m.walletId,
+          purpose: m.purpose,
+          amountMinor: m.amountMinor,
+          subject: m.subject,
+          note: m.note,
+          occurredAt: m.occurredAt,
+          occurredTz: m.occurredTz,
+          occurredLocalDate: m.occurredLocalDate,
+        },
+        version,
+        newKey(deps),
+      );
+      return;
+    }
+    case 'refunds': {
+      const r = mine as unknown as Refund;
+      if (minedVoid) {
+        await session.refunds.void(r.id, version, newKey(deps));
+      } else if (ledger) {
+        await session.refunds.revise(
+          {
+            refundId: r.id,
+            walletId: r.walletId,
+            amountMinor: r.amountMinor,
+            originalTransactionId: r.originalTransactionId,
+            categoryId: r.categoryId,
+            appliedAmountMinor: r.appliedCurrency === r.currency ? null : r.appliedAmountMinor,
+            rate: r.rate,
+            rateDate: r.rateDate,
+            note: r.note,
+            occurredAt: r.occurredAt,
+            occurredTz: r.occurredTz,
+            occurredLocalDate: r.occurredLocalDate,
+          },
+          version,
+          newKey(deps),
+        );
+      } else {
+        await session.refunds.annotate(
+          { refundId: r.id, categoryId: r.categoryId, note: r.note },
+          version,
+          newKey(deps),
+        );
+      }
+      return;
+    }
+    default:
+      throw new ConflictError('notAvailable', `${primary.table} needs a settings write`);
+  }
+}
+
+async function writeSettings(open: OpenProfile, view: ConflictView, merged?: ConflictRecord[]) {
+  for (const r of merged ?? view.records.map((v) => ({ ...v, base: null }))) {
+    const current = await open.session.sync.read(r.table, r.id);
+    if (current === null) continue;
+    if (differences(r.table, current, r.mine).length === 0) continue;
+    await open.session.sync.writeRecord(r.table, r.mine, Number(current['version']));
+  }
+}
+
+/**
+ * Applies the user's choice and closes the conflict (D4). "Keep the synced version" posts
+ * nothing; "Use my version" posts this device's values on top of the synced copy with a new key.
+ * Resolving again after a crash finds nothing left to change and only closes it.
+ */
+export async function resolveConflict(
+  deps: AppDeps,
+  open: OpenProfile,
+  key: string,
+  choice: ConflictChoice,
+): Promise<void> {
+  const view = (await listConflicts(open)).find((v) => v.key === key);
+  if (!view) return;
+  if (choice === 'useMine') {
+    if (view.kind === 'created') throw new ConflictError('notAvailable', 'never synced');
+    if (view.syncedVoided) throw new ConflictError('syncedVoided', 'the synced copy is voided');
+    if (!view.canUseMine) throw new ConflictError('notAvailable', 'cannot apply again');
+    if (isFinancialTable(view.primary.table)) await applyMine(deps, open, view);
+    else await writeSettings(open, view);
+  }
+  await open.session.sync.dismiss(key);
+  deps.events.emit(ALL_ENTITIES);
+}
+
+/** Fields one side changed from the base. */
+function changedFrom(
+  table: SyncTable,
+  base: Record<string, unknown> | null,
+  side: Record<string, unknown>,
+): Set<string> {
+  return new Set(differences(table, base, side).map((f) => f.field));
+}
+
+/**
+ * Closes the conflicts that need no question (D5, D6): both sides agree in every ledger field,
+ * and they changed different metadata fields (or the same ones to the same values). This
+ * device's metadata changes are applied on top of the synced copy. A category changed on both
+ * sides to different values, or the same metadata field, stays for review (D6, D7). Returns how
+ * many it closed.
+ */
+export async function autoResolveConflicts(deps: AppDeps, open: OpenProfile): Promise<number> {
+  let closed = 0;
+  for (const view of await listConflicts(open)) {
+    if (view.reason !== 'conflict' || view.kind === 'created' || view.kind === 'ledger') continue;
+    const groups = (await open.session.sync.conflicts()).filter(isGroup);
+    const group = groups.find((g) => g.key === view.key);
+    if (!group) continue;
+    let clash = false;
+    const merged: ConflictRecord[] = [];
+    for (const record of group.records) {
+      const v = view.records.find((r) => r.id === record.id)!;
+      if (v.synced === null) {
+        clash = true;
+        break;
+      }
+      const mine = changedFrom(record.table, record.base, record.mine);
+      const theirs = changedFrom(record.table, record.base, v.synced);
+      const both = [...mine].filter((f) => theirs.has(f));
+      const sameValues = both.every(
+        (f) =>
+          fingerprint({ v: record.mine[f] ?? null }) === fingerprint({ v: v.synced![f] ?? null }),
+      );
+      if (!sameValues) {
+        clash = true;
+        break;
+      }
+      const result: Record<string, unknown> = { ...v.synced };
+      for (const f of mine) result[f] = record.mine[f] ?? null;
+      merged.push({ ...record, mine: result });
+    }
+    if (clash) continue;
+    if (isFinancialTable(view.primary.table)) {
+      const primary = merged[0]!;
+      const synced = view.primary.synced!;
+      await applyMine(deps, open, {
+        ...view,
+        primary: {
+          ...view.primary,
+          mine: primary.mine,
+          fields: differences(primary.table, synced, primary.mine),
+        },
+        records: view.records.map((r) => {
+          const m = merged.find((x) => x.id === r.id)!;
+          return { ...r, mine: m.mine, fields: differences(r.table, r.synced, m.mine) };
+        }),
+      });
+    } else {
+      await writeSettings(open, view, merged);
+    }
+    await open.session.sync.dismiss(view.key);
+    closed += 1;
+  }
+  if (closed > 0) deps.events.emit(ALL_ENTITIES);
+  return closed;
+}

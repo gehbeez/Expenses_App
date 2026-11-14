@@ -879,7 +879,7 @@ export const en = {
   // EP-020 S17 cloud sign-in and linking.
   'cloud.notConfigured': "Cloud sign-in isn't available in this version of the app.",
   'cloud.intro':
-    'Sign in to link this device to a cloud account. Your data stays on this device; sync comes in a later update.',
+    'Sign in to sync this device with a cloud account. Your data also stays on this device.',
   'cloud.email': 'Email',
   'cloud.sendCode': 'Send code',
   'cloud.codeSent': 'We sent a 6-digit code to {email}.',
@@ -891,17 +891,16 @@ export const en = {
   'cloud.signedInAs': 'Signed in as {email}',
   'cloud.linkedAs': 'Linked to {email}',
   'cloud.linkedAt': 'Linked on {date}',
-  'cloud.syncLater': 'Sync comes in a later update. Nothing is sent to the cloud until then.',
   'cloud.signedOutLinked': 'This device is linked to {email}. Sign in again to use the account.',
   'cloud.newCloud.title': 'Link this device',
   'cloud.newCloud.body':
-    'This uploads only your profile: name, language, currency and time zone. No wallets or transactions are uploaded until sync is available.',
+    'This uploads your profile, then your wallets, transactions and other records, so your other devices can sync them.',
   'cloud.newCloud.action': 'Link this device',
   'cloud.sameProfile.body': "This account already holds this device's data. Link to use it.",
   'cloud.sameProfile.action': 'Link',
   'cloud.adopt.title': "Use this account's data",
   'cloud.adopt.body':
-    "This device has no records yet. It will use the account's profile; its data arrives when sync is available.",
+    "This device has no records yet. It will use the account's profile; the account's data arrives with the first sync.",
   'cloud.adopt.action': "Use this account's data",
   'cloud.conflict.title': 'This account holds other data',
   'cloud.conflict.body':
@@ -926,7 +925,24 @@ export const en = {
   'cloud.cancel': 'Cancel',
   'cloud.s01.emptyAccount':
     'No data in this account yet. Set up this device, then link it in Settings → Cloud and sync.',
-  'cloud.awaitingData': "This account's data hasn't arrived yet. It comes when sync is available.",
+  'cloud.awaitingData': "This account's data hasn't arrived yet. It arrives with the next sync.",
+  // EP-021 S17 sync status.
+  'sync.title': 'Sync',
+  'sync.running': 'Syncing…',
+  'sync.last': 'Last synced {date}',
+  'sync.never': 'Not synced yet',
+  'sync.waiting': 'Waiting to sync: {count}',
+  'sync.review':
+    'Needs review: {count}. These changes stay on this device and are not synced until they are reviewed, which comes in a later update.',
+  'sync.now': 'Sync now',
+  'sync.paused.formatTooOld':
+    'Sync is paused: update the app to keep syncing. Your data stays on this device.',
+  'sync.paused.idTaken':
+    'Sync is paused: some of this data already belongs to another cloud account. Your data stays on this device.',
+  'sync.problem.network':
+    "Can't reach the server. Changes wait on this device and sync when you're back online.",
+  'sync.problem.notSignedIn': 'Your session has ended. Sign in again to keep syncing.',
+  'sync.problem.unknown': 'Sync did not finish. It tries again shortly.',
   'cloud.problem.email': 'Enter a valid email address.',
   'cloud.problem.code': 'That code is wrong or has expired.',
   'cloud.problem.network': "Can't reach the server. Check your connection and try again.",

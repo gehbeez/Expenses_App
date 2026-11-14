@@ -25,7 +25,7 @@ import type { Profile } from '@expense-planner/contracts';
 import { SPACE, TYPE, formatDateTime } from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRandomBytes } from 'expo-crypto';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useApp, useServices } from '../app-state/AppProvider.tsx';
 import { AlertText } from '../components/AlertText.tsx';
@@ -39,6 +39,7 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { saveAndShare } from '../services/files.ts';
 import { nativePbkdf2 } from '../services/pbkdf2.ts';
 import { useTheme } from '../theme/useTheme.ts';
+import { useSyncController, useSyncView } from './SyncProvider.tsx';
 
 const problemOf = (error: unknown): AccountProblem =>
   error instanceof AccountError ? error.problem : 'unknown';
@@ -178,7 +179,16 @@ export function CloudScreen() {
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const queryClient = useQueryClient();
-  const [signedIn, setSignedIn] = useState<SignedIn | null>(null);
+  const sync = useSyncController();
+  const [signedIn, setSignedInState] = useState<SignedIn | null>(null);
+  // Sync uses the screen's signed-in client, so the profile has one auth client.
+  const setSignedIn = useCallback(
+    (value: SignedIn) => {
+      sync.useAccount(value);
+      setSignedInState(value);
+    },
+    [sync],
+  );
   const status = useQuery({ queryKey: ['cloud', 'status'], queryFn: () => cloudStatus(active) });
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['cloud'] });
 
@@ -196,7 +206,8 @@ export function CloudScreen() {
         <SignedInPanel
           signedIn={signedIn}
           onSignedOut={() => {
-            setSignedIn(null);
+            sync.forgetAccount();
+            setSignedInState(null);
             refresh();
           }}
           onChanged={refresh}
@@ -217,6 +228,46 @@ export function CloudScreen() {
   );
 }
 
+/** S17 sync status (EP-021): last sync, waiting and review counts, pauses, Sync now. */
+function SyncCard() {
+  const { active } = useServices();
+  const { t, language } = useLanguage();
+  const sync = useSyncController();
+  const view = useSyncView();
+  const status = view.status;
+  const notice = view.running
+    ? t('sync.running')
+    : view.paused
+      ? t(`sync.paused.${view.paused}`)
+      : view.problem
+        ? t(`sync.problem.${view.problem}`)
+        : null;
+  const review = status?.needsReview ?? 0;
+  return (
+    <Card title={t('sync.title')}>
+      <View testID="sync-status">
+        {notice !== null && <Body>{notice}</Body>}
+        <Body>
+          {status?.lastSyncedAt
+            ? t('sync.last', {
+                date: formatDateTime(status.lastSyncedAt, active.profile.timeZone, language),
+              })
+            : t('sync.never')}
+        </Body>
+        <Body>{t('sync.waiting', { count: String(status?.waiting ?? 0) })}</Body>
+        {review > 0 && <AlertText>{t('sync.review', { count: String(review) })}</AlertText>}
+      </View>
+      <Button
+        kind="primary"
+        label={view.running ? t('sync.running') : t('sync.now')}
+        disabled={view.running}
+        onPress={() => sync.trigger('now')}
+        testID="sync-now"
+      />
+    </Card>
+  );
+}
+
 function ResumeSession({
   onResumed,
   onEnded,
@@ -224,12 +275,15 @@ function ResumeSession({
   onResumed: (signedIn: SignedIn) => void;
   onEnded: () => void;
 }) {
-  const { deps, active } = useServices();
   const { t } = useLanguage();
+  const sync = useSyncController();
   const resumed = useQuery({
     queryKey: ['cloud', 'resume'],
     queryFn: async () => {
-      const { account, storage } = await openCloudAccount(deps, active);
+      // The client sync already uses, if it made one.
+      const opened = await sync.signedInAccount();
+      if (!opened) return null;
+      const { account, storage } = opened;
       const user = await account.currentUser();
       if (user) return { account, storage, user };
       await account.signOut();
@@ -256,6 +310,7 @@ function SignedInPanel({
 }) {
   const { deps, active } = useServices();
   const { t } = useLanguage();
+  const sync = useSyncController();
   const decision = useQuery({
     queryKey: ['cloud', 'decision', signedIn.user.id],
     queryFn: () => decideLink(signedIn.account, active, signedIn.user),
@@ -267,7 +322,6 @@ function SignedInPanel({
     <>
       <Card>
         <Body>{t('cloud.signedInAs', { email: signedIn.user.email })}</Body>
-        <Body muted>{t('cloud.syncLater')}</Body>
       </Card>
       {decision.isPending && <Body muted>{t('common.loading')}</Body>}
       {decision.isError && (
@@ -284,6 +338,7 @@ function SignedInPanel({
           onLinked={() => {
             onChanged();
             void decision.refetch();
+            sync.trigger('now');
           }}
           onDecideAgain={() => void decision.refetch()}
           onSignOut={signOut}
@@ -291,6 +346,7 @@ function SignedInPanel({
       )}
       {decision.data?.kind === 'linked' && (
         <>
+          <SyncCard />
           <Card>
             <Body muted>{t('cloud.signOut.body')}</Body>
             <Button label={t('cloud.signOut')} onPress={signOut} testID="cloud-sign-out" />

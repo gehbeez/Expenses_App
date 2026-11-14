@@ -196,6 +196,9 @@ importers:
       '@expense-planner/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@expense-planner/sync':
+        specifier: workspace:*
+        version: link:../../packages/sync
       '@expense-planner/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -308,6 +311,9 @@ importers:
       '@expense-planner/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@expense-planner/sync':
+        specifier: workspace:*
+        version: link:../../packages/sync
       '@expense-planner/ui':
         specifier: workspace:*
         version: link:../../packages/ui

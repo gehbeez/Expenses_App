@@ -17,6 +17,7 @@ const config: NextConfig = {
     '@expense-planner/domain',
     '@expense-planner/application',
     '@expense-planner/data-access',
+    '@expense-planner/sync',
   ],
 };
 

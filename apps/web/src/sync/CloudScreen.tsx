@@ -25,13 +25,14 @@ import {
 } from '@expense-planner/application';
 import { formatDateTime } from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp, useServices } from '../app-state/AppProvider.tsx';
 import { Button } from '../components/Button.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { webPbkdf2 } from '../services/pbkdf2.ts';
 import { download, randomBytes } from '../settings/BackupCard.tsx';
+import { useSyncController, useSyncView } from './SyncProvider.tsx';
 
 const problemOf = (error: unknown): AccountProblem =>
   error instanceof AccountError ? error.problem : 'unknown';
@@ -181,7 +182,16 @@ export function CloudScreen() {
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const queryClient = useQueryClient();
-  const [signedIn, setSignedIn] = useState<SignedIn | null>(null);
+  const sync = useSyncController();
+  const [signedIn, setSignedInState] = useState<SignedIn | null>(null);
+  // Sync uses the screen's signed-in client, so the profile has one auth client.
+  const setSignedIn = useCallback(
+    (value: SignedIn) => {
+      sync.useAccount(value);
+      setSignedInState(value);
+    },
+    [sync],
+  );
   // Local only: the link and whether a session is stored; no request (E6).
   const status = useQuery({ queryKey: ['cloud', 'status'], queryFn: () => cloudStatus(active) });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['cloud'] });
@@ -203,7 +213,8 @@ export function CloudScreen() {
         <SignedInPanel
           signedIn={signedIn}
           onSignedOut={() => {
-            setSignedIn(null);
+            sync.forgetAccount();
+            setSignedInState(null);
             void refresh();
           }}
           onChanged={() => void refresh()}
@@ -225,6 +236,55 @@ export function CloudScreen() {
   );
 }
 
+/** S17 sync status (EP-021): last sync, waiting and review counts, pauses, Sync now. */
+function SyncCard() {
+  const { active } = useServices();
+  const { t, language } = useLanguage();
+  const sync = useSyncController();
+  const view = useSyncView();
+  const status = view.status;
+  const notice = view.running
+    ? t('sync.running')
+    : view.paused
+      ? t(`sync.paused.${view.paused}`)
+      : view.problem
+        ? t(`sync.problem.${view.problem}`)
+        : null;
+  return (
+    <div className="card" data-testid="sync-status">
+      <h2 className="card-title">{t('sync.title')}</h2>
+      {notice && (
+        <p role="status" data-testid="sync-notice">
+          {notice}
+        </p>
+      )}
+      <p data-testid="sync-last">
+        {status?.lastSyncedAt
+          ? t('sync.last', {
+              date: formatDateTime(status.lastSyncedAt, active.profile.timeZone, language),
+            })
+          : t('sync.never')}
+      </p>
+      <p data-testid="sync-waiting">{t('sync.waiting', { count: String(status?.waiting ?? 0) })}</p>
+      {(status?.needsReview ?? 0) > 0 && (
+        <p className="field-error" data-testid="sync-review">
+          {t('sync.review', { count: String(status?.needsReview ?? 0) })}
+        </p>
+      )}
+      <div className="actions">
+        <Button
+          kind="primary"
+          busy={view.running}
+          onClick={() => sync.trigger('now')}
+          data-testid="sync-now"
+        >
+          {t('sync.now')}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 /** A session is stored: the adapter is created to read it (the user signed in before). */
 function ResumeSession({
   onResumed,
@@ -233,12 +293,15 @@ function ResumeSession({
   onResumed: (signedIn: SignedIn) => void;
   onEnded: () => void;
 }) {
-  const { deps, active } = useServices();
   const { t } = useLanguage();
+  const sync = useSyncController();
   const resumed = useQuery({
     queryKey: ['cloud', 'resume'],
     queryFn: async () => {
-      const { account, storage } = await openCloudAccount(deps, active);
+      // The client sync already uses, if it made one.
+      const opened = await sync.signedInAccount();
+      if (!opened) return null;
+      const { account, storage } = opened;
       const user = await account.currentUser();
       if (user) return { account, storage, user };
       // A stored session that no longer works: clear it, so the screen offers sign-in.
@@ -268,6 +331,7 @@ function SignedInPanel({
 }) {
   const { deps, active } = useServices();
   const { t } = useLanguage();
+  const sync = useSyncController();
   const decision = useQuery({
     queryKey: ['cloud', 'decision', signedIn.user.id],
     queryFn: () => decideLink(signedIn.account, active, signedIn.user),
@@ -279,7 +343,6 @@ function SignedInPanel({
     <>
       <div className="card" data-testid="cloud-account">
         <p>{t('cloud.signedInAs', { email: signedIn.user.email })}</p>
-        <p className="hint">{t('cloud.syncLater')}</p>
       </div>
       {decision.isPending && <p role="status">{t('common.loading')}</p>}
       {decision.isError && (
@@ -298,6 +361,7 @@ function SignedInPanel({
           onLinked={() => {
             onChanged();
             void decision.refetch();
+            sync.trigger('now');
           }}
           onDecideAgain={() => void decision.refetch()}
           onSignOut={() => void signOut()}
@@ -305,6 +369,7 @@ function SignedInPanel({
       )}
       {decision.data?.kind === 'linked' && (
         <>
+          <SyncCard />
           <div className="card">
             <p className="hint">{t('cloud.signOut.body')}</p>
             <div className="actions">

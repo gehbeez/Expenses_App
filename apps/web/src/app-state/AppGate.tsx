@@ -2,6 +2,7 @@
 
 import { AppShell } from '../components/AppShell.tsx';
 import { CatchUpProvider } from '../recurring/CatchUp.tsx';
+import { SyncProvider } from '../sync/SyncProvider.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { Onboarding } from '../onboarding/Onboarding.tsx';
 import { useApp } from './AppProvider.tsx';
@@ -50,7 +51,9 @@ export function AppGate({ children }: { children: React.ReactNode }) {
     case 'ready':
       return (
         <CatchUpProvider>
-          <AppShell>{children}</AppShell>
+          <SyncProvider>
+            <AppShell>{children}</AppShell>
+          </SyncProvider>
         </CatchUpProvider>
       );
   }

@@ -9,6 +9,9 @@ import type {
   IanaTimeZone,
   LedgerEntry,
   LocalDate,
+  PullPage,
+  PushRequest,
+  PushResponse,
   Locale,
   ThemeChoice,
   Movement,
@@ -440,6 +443,9 @@ export interface CloudAccountPort {
   signOut(): Promise<void>;
   /** Deletes the caller's cloud rows and account (E4). */
   deleteCloudData(): Promise<void>;
+  /** EP-021: the `sync-push` function and `pull_changes`. */
+  push(request: PushRequest): Promise<PushResponse>;
+  pull(after: number, limit: number): Promise<PullPage>;
 }
 
 /**
@@ -451,6 +457,36 @@ export type CloudAccountFactory = (storage: {
   setItem(key: string, value: string): Promise<void>;
   removeItem(key: string): Promise<void>;
 }) => Promise<CloudAccountPort | null>;
+
+/** The server as sync reaches it: the signed-in cloud account (EP-021). */
+export interface SyncTransportPort {
+  push(request: PushRequest): Promise<PushResponse>;
+  pull(after: number, limit: number): Promise<PullPage>;
+}
+
+/** Why sync stopped until something changes (ADR-018, EP-019 plan 3d). */
+export type SyncPause = 'formatTooOld' | 'idTaken';
+
+/** Sync state of one profile, read locally with no request (S17). */
+export interface SyncLocalStatus {
+  paused: SyncPause | null;
+  lastSyncedAt: string | null;
+  /** Changes waiting to be sent. */
+  waiting: number;
+  /** Changes the server refused and server versions kept aside, for review (EP-022). */
+  needsReview: number;
+}
+
+export type SyncRunOutcome =
+  | { status: 'synced'; pulled: number }
+  | { status: 'paused'; reason: SyncPause }
+  | { status: 'notLinked' };
+
+/** Push then pull for one profile (packages/sync). Network failures throw. */
+export interface SyncSessionPort {
+  status(): Promise<SyncLocalStatus>;
+  run(transport: SyncTransportPort): Promise<SyncRunOutcome>;
+}
 
 /** Repositories of one open profile database. */
 export interface ProfileSession {
@@ -468,6 +504,7 @@ export interface ProfileSession {
   readonly settings: SettingsRepositoryPort;
   readonly budgets: BudgetRepositoryPort;
   readonly cloud: CloudStatePort;
+  readonly sync: SyncSessionPort;
   /** Reads every stored row, for a backup (EP-028). */
   snapshot(): Promise<BackupSnapshot>;
   /** Replaces everything with a backup's rows in one transaction; nothing changes on failure. */

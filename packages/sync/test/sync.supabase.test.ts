@@ -324,7 +324,7 @@ describe('EP-021 sync against the local stack', () => {
       d1.transport.failAfterPush = 1;
       await expect(d1.engine.sync()).rejects.toBeInstanceOf(CloudFailure);
       const afterKill = await serverEntries(cloud.user.id);
-      expect(await d1.engine.sync()).toEqual({ status: 'synced' });
+      expect(await d1.engine.sync()).toMatchObject({ status: 'synced' });
       expect(sortedIds(await serverEntries(cloud.user.id))).toEqual(sortedIds(afterKill));
     });
 
@@ -339,14 +339,14 @@ describe('EP-021 sync against the local stack', () => {
 
     it('6. a second sync sends nothing', async () => {
       const before = d1.transport.pushes;
-      expect(await d1.engine.sync()).toEqual({ status: 'synced' });
+      expect(await d1.engine.sync()).toMatchObject({ status: 'synced' });
       expect(d1.transport.pushes).toBe(before);
     });
 
     it('2. AT-04: a second device pulls the same records, entries and balances', async () => {
       d2 = await adopt(cloud, d1.profileId);
       expect(await d2.cloud.link()).toMatchObject({ awaitingData: true });
-      expect(await d2.engine.sync()).toEqual({ status: 'synced' });
+      expect(await d2.engine.sync()).toMatchObject({ status: 'synced' });
       expect(await d2.cloud.link()).toMatchObject({ awaitingData: false });
       expect(sortedIds(await d2.entries())).toEqual(sortedIds(await d1.entries()));
       const balance = walletBalance(await d1.entries(), walletId);
@@ -364,8 +364,8 @@ describe('EP-021 sync against the local stack', () => {
       await expense(d2, walletId, await expenseCategory(d2), 700, 9);
       d2.transport.failBeforePush = 1;
       await expect(d2.engine.sync()).rejects.toBeInstanceOf(CloudFailure);
-      expect(await d2.engine.sync()).toEqual({ status: 'synced' });
-      expect(await d1.engine.sync()).toEqual({ status: 'synced' });
+      expect(await d2.engine.sync()).toMatchObject({ status: 'synced' });
+      expect(await d1.engine.sync()).toMatchObject({ status: 'synced' });
       const server = await serverEntries(cloud.user.id);
       expect(sortedIds(server)).toEqual(sortedIds(await d1.entries()));
       expect(sortedIds(server)).toEqual(sortedIds(await d2.entries()));
@@ -391,12 +391,12 @@ describe('EP-021 sync against the local stack', () => {
         occurredLocalDate: target!.occurredLocalDate,
       });
       await d1.transactions.revise(input(111), target!.version, ids.newId());
-      expect(await d1.engine.sync()).toEqual({ status: 'synced' });
+      expect(await d1.engine.sync()).toMatchObject({ status: 'synced' });
       const serverBefore = await serverEntries(cloud.user.id);
       // Device 2 has not pulled the edit and changes the same record.
       const stale = (await d2.transactions.get(target!.id))!;
       await d2.transactions.revise(input(222), stale.version, ids.newId());
-      expect(await d2.engine.sync()).toEqual({ status: 'synced' });
+      expect(await d2.engine.sync()).toMatchObject({ status: 'synced' });
       const [parked] = (await d2.outbox()).map((i) => i.data as OutboxItem);
       expect(parked).toMatchObject({ status: 'parked', code: 'VERSION_CONFLICT' });
       expect((await d2.transactions.get(target!.id))!.amountMinor).toBe(222);
@@ -500,7 +500,7 @@ describe('EP-021 sync against the local stack', () => {
       },
       { table: 'ledger_entries', seq: 0, data: future },
     ];
-    expect(await d2.engine.sync()).toEqual({ status: 'synced' });
+    expect(await d2.engine.sync()).toMatchObject({ status: 'synced' });
     const held = await d2.raw.transaction((tx) => tx.listSyncItems('holding'));
     expect(held.map((h) => (h.data as { table: string }).table)).toEqual(['future_things']);
     expect(await totalsBalance(d2, w.id)).toBe(700);
@@ -528,7 +528,7 @@ describe('EP-021 sync against the local stack', () => {
     };
     await expect(d.engine.sync()).rejects.toBeInstanceOf(CloudFailure);
     expect((await d.outbox()).length).toBe(pages - 2);
-    expect(await d.engine.sync()).toEqual({ status: 'synced' });
+    expect(await d.engine.sync()).toMatchObject({ status: 'synced' });
     const server = await serverEntries(cloud.user.id);
     expect(sortedIds(server)).toEqual(sortedIds(await d.entries()));
     expect(new Set(sortedIds(server)).size).toBe(2_001);
@@ -577,7 +577,7 @@ describe('EP-021 sync against the local stack', () => {
     } finally {
       await set(1);
     }
-    expect(await da.engine.sync()).toEqual({ status: 'synced' });
+    expect(await da.engine.sync()).toMatchObject({ status: 'synced' });
   });
 
   it('15. the same recurring occurrence made on two devices is a replay, not a conflict', async () => {

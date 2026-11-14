@@ -17,6 +17,7 @@
     "@expense-planner/contracts": "workspace:*",
     "@expense-planner/data-access": "workspace:*",
     "@expense-planner/domain": "workspace:*",
+    "@expense-planner/sync": "workspace:*",
     "@expense-planner/ui": "workspace:*",
     "@tanstack/react-query": "5.105.2",
     "next": "16.4.3",

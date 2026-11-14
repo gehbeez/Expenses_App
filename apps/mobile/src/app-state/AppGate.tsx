@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { Onboarding } from '../onboarding/Onboarding.tsx';
 import { CatchUpProvider } from '../recurring/CatchUp.tsx';
+import { SyncProvider } from '../sync/SyncProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { useApp } from './AppProvider.tsx';
 import { AlertText } from '../components/AlertText.tsx';
@@ -34,7 +35,11 @@ export function AppGate({ children }: { children: React.ReactNode }) {
     case 'onboarding':
       return <Onboarding />;
     case 'ready':
-      return <CatchUpProvider>{children}</CatchUpProvider>;
+      return (
+        <CatchUpProvider>
+          <SyncProvider>{children}</SyncProvider>
+        </CatchUpProvider>
+      );
   }
 }
 

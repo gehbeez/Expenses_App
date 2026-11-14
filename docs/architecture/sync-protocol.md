@@ -8,6 +8,7 @@ Plan: [ep-021-plan.md](ep-021-plan.md), approved 2026-11-14. Schemas: `packages/
 |---|---|---|
 | Recorder | `packages/data-access/src/sync/outbox.ts` | Wraps the profile store. On a linked profile, each transaction that writes records adds one outbox item in the same transaction. |
 | Engine | `packages/sync/src/engine.ts` | Push (outbox in order), then pull (rows after the cursor, one page per local transaction). |
+| Triggers | `packages/application/src/sync.ts` | When sync runs (D8), shared by web and Android. |
 | Server check | `packages/sync/src/server.ts` | Replays or checks each change with the domain code, and returns the rows to write. |
 | Function | `supabase/functions/sync-push` | Signed-in caller only. Runs the check, then `apply_push()` with the service role. |
 | Migration | `supabase/migrations/20261114000000_sync.sql` | Removes direct settings writes (D3); `sync_config`, `sync_owners`, `apply_push`, `pull_changes`. |
@@ -51,6 +52,17 @@ The device removes an item only after the server answers `applied` or `replayed`
 - Entries are appended with `{pulled: true}`, so an unknown type or source is kept and counts in balances. Its date is added to `sync.unknownEntryDates`, which EP-049's incomplete-report count reads.
 - Processed commands with an outcome are stored, so a key used on another device replays locally.
 - An empty page ends the pull. It also clears `awaitingData` on an adopted profile (EP-020, cases C and D).
+
+## When sync runs (D8)
+
+`SyncController` (`packages/application/src/sync.ts`), one per open profile, started by the app's `SyncProvider` (web and Android):
+
+- On app open and return to the foreground; 2 s after the last of a burst of saves; every 5 minutes; on Sync now (S17); right after linking.
+- Only while linked and signed in. Without both, nothing runs and no cloud client is made (E6).
+- One run at a time. On web, one tab at a time (Web Lock `expense-planner.sync.<profileId>`); a tab that finds it taken skips the run.
+- Failures back off 5 s, 30 s, 2 min, then 5 min (`backoffDelay`). Saves and foreground do not shorten a back-off; Sync now does. Offline, changes wait and S17 shows the waiting count.
+- An ended session stops sync until the next sign-in.
+- A run that pulled rows emits a change event for every entity, so every screen refreshes.
 
 ## Device-only state
 

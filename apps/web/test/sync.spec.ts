@@ -134,15 +134,39 @@ async function clearMail(email: string) {
   });
 }
 
-async function signIn(page: Page, email: string) {
+async function signIn(page: Page, email: string, language: Language = 'en') {
   await clearMail(email);
   // The stack sends one code per address per second (max_frequency).
   await page.waitForTimeout(1100);
-  await page.getByLabel('Email').fill(email);
-  await page.getByRole('button', { name: 'Send code' }).click();
-  await page.getByLabel('Code').fill(await codeFor(email));
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByLabel(tr(language, 'cloud.email')).fill(email);
+  await page.getByRole('button', { name: tr(language, 'cloud.sendCode') }).click();
+  await page.getByLabel(tr(language, 'cloud.code')).fill(await codeFor(email));
+  await page.getByRole('button', { name: tr(language, 'cloud.verify'), exact: true }).click();
 }
+
+const waitingText = (language: Language, count: number) =>
+  tr(language, 'sync.waiting').replace('{count}', String(count));
+
+/** S17's sync card once a sync has finished with nothing left to send. */
+async function expectSynced(page: Page, language: Language = 'en') {
+  const card = page.getByTestId('sync-status');
+  await expect(card.getByTestId('sync-waiting')).toHaveText(waitingText(language, 0), {
+    timeout: 20_000,
+  });
+  await expect(card.getByTestId('sync-last')).not.toHaveText(tr(language, 'sync.never'));
+  await expect(card.getByTestId('sync-notice')).toHaveCount(0);
+}
+
+async function addExpense(page: Page, amount: string, note: string) {
+  await tab(page, 'add');
+  await page.getByLabel('Amount').fill(amount);
+  await page.getByLabel('Category', { exact: true }).selectOption({ label: 'Groceries' });
+  await page.getByLabel('Note (optional)').fill(note);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
+}
+
+const STACK = 'http://127.0.0.1:54321/**';
 
 test.describe('with the local stack', () => {
   test.skip(process.env['CLOUD_E2E'] !== '1', 'needs the local Supabase stack (CLOUD_E2E=1)');
@@ -188,17 +212,21 @@ test.describe('with the local stack', () => {
     await expect(page.getByLabel('Email')).toBeVisible();
   });
 
-  test('a second device with records: replacing needs a checked backup, then data is awaited', async ({
+  test('AT-04: a second device replaces its data and receives the account records, then changes made offline arrive', async ({
     browser,
   }, info) => {
+    test.setTimeout(120_000);
     const email = `two-${info.project.name}-${run}@example.test`;
     const first = await browser.newPage();
     await routeApp(first);
     await onboard(first, { opening: '5' });
+    await addExpense(first, '2', 'Lunch');
     await openS17(first);
     await signIn(first, email);
     await first.getByRole('button', { name: 'Link this device' }).click();
     await expect(first.getByTestId('cloud-linked')).toBeVisible();
+    // Linking uploads the existing records (D7) and syncs at once.
+    await expectSynced(first);
 
     // D: a device with records must make a backup that is checked before replacing.
     const second = await browser.newPage();
@@ -218,14 +246,55 @@ test.describe('with the local stack', () => {
     await expect(conflict.getByRole('button', { name: 'Replace', exact: true })).toBeDisabled();
     await conflict.getByRole('checkbox').check();
     await conflict.getByRole('button', { name: 'Replace', exact: true }).click();
-    // Adopted: S02 says the account's data has not arrived; categories wait for it.
+    // The first sync brings the account's data: the waiting notice goes and the records appear.
     await tab(second, 'home');
-    await expect(second.getByTestId('cloud-awaiting-data')).toBeVisible();
-    await tab(second, 'more');
-    await second.getByRole('link', { name: 'Categories' }).click();
-    await expect(second.getByTestId('cloud-awaiting-data')).toBeVisible();
+    await expect(second.locator('[data-screen-id="S02"]')).toBeVisible();
+    await expect(second.getByTestId('cloud-awaiting-data')).toHaveCount(0, { timeout: 20_000 });
+    await second.locator('[data-tab="wallets"]').click();
+    await expect(second.locator('.wallet-row')).toHaveCount(1);
+    await expect(second.locator('.wallet-row').first()).toContainText('3.00');
+    await openS17(second);
+    await expectSynced(second);
+
+    // Offline on the first device: the change waits, nothing fails, and it goes once back online.
+    await first.context().route(STACK, (route) => route.abort('internetdisconnected'));
+    await addExpense(first, '1', 'Coffee');
+    await openS17(first);
+    await expect(first.getByTestId('sync-waiting')).toHaveText(waitingText('en', 1), {
+      timeout: 10_000,
+    });
+    await expect(first.getByTestId('sync-notice')).toHaveText(tr('en', 'sync.problem.network'));
+    await first.context().unroute(STACK);
+    await first.getByTestId('sync-now').click();
+    await expectSynced(first);
+
+    await second.getByTestId('sync-now').click();
+    await expectSynced(second);
+    await second.locator('[data-tab="wallets"]').click();
+    await expect(second.locator('.wallet-row').first()).toContainText('2.00');
+    await first.locator('[data-tab="wallets"]').click();
+    await expect(first.locator('.wallet-row').first()).toContainText('2.00');
     await first.close();
     await second.close();
+  });
+
+  test('S17 sync status in Arabic: accessible, no sideways scroll', async ({ page }, info) => {
+    const email = `ar-${info.project.name}-${run}@example.test`;
+    await page.setViewportSize({ width: 400, height: 800 });
+    await onboard(page, { language: 'ar', opening: '5' });
+    await openS17(page, 'ar');
+    await signIn(page, email, 'ar');
+    await page.getByRole('button', { name: tr('ar', 'cloud.newCloud.action') }).click();
+    await expect(page.getByTestId('cloud-linked')).toBeVisible();
+    await expectSynced(page, 'ar');
+    await expect(page.getByTestId('sync-now')).toHaveText(tr('ar', 'sync.now'));
+    const results = await new AxeBuilder({ page }).include('[data-screen-id="S17"]').analyze();
+    expect(results.violations).toEqual([]);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
   });
 });
 

@@ -42,7 +42,7 @@ appId: dev.expenseplanner.app
     visible:
       id: 'cloud-link'
     timeout: 15000
-- assertVisible: 'This uploads only your profile: name, language, currency and time zone. No wallets or transactions are uploaded until sync is available.'
+- assertVisible: 'This uploads your profile, then your wallets, transactions and other records, so your other devices can sync them.'
 - takeScreenshot: docs/ep-020/android-s17-link
 - tapOn:
     id: 'cloud-link'
@@ -91,6 +91,6 @@ appId: dev.expenseplanner.app
     visible:
       id: 'cloud-email'
     timeout: 15000
-- assertVisible: 'Sign in to link this device to a cloud account. Your data stays on this device; sync comes in a later update.'
+- assertVisible: 'Sign in to sync this device with a cloud account. Your data also stays on this device.'
 - tapOn: 'Wallets'
 - assertVisible: 'Cash'

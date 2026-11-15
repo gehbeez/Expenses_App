@@ -12,6 +12,7 @@ import {
   type PushRequest,
   type RecordRevision,
   type Refund,
+  type DebtSettlement,
   type SyncRejection,
   type SyncTable,
   type Transaction,
@@ -39,6 +40,8 @@ export interface CloudReader {
   wallets(): Promise<Wallet[]>;
   entriesOf(sourceId: Uuid): Promise<LedgerEntry[]>;
   refundsOf(originalTransactionId: Uuid): Promise<Refund[]>;
+  /** A debt's payments, voided ones included (EP-016). */
+  settlementsOf(debtId: Uuid): Promise<DebtSettlement[]>;
   /** Transactions with exactly this `occurredAt` (a transfer's fee, ADR-003). */
   transactionsAt(occurredAt: string): Promise<Transaction[]>;
   /** Balance per wallet: the sum of its balance-affecting entries. */
@@ -145,6 +148,12 @@ function cloudView(reader: CloudReader, overlay: Overlay, pending: Overlay): Sto
         (r) => r['originalTransactionId'] === id,
       );
     },
+    listSettlementsFor: async ({ debtId }) =>
+      overlaid(
+        'debt_settlements',
+        await reader.settlementsOf(debtId),
+        (r) => r['debtId'] === debtId,
+      ),
     listEntries: async (options) => {
       if (!options.sourceId) return unsupported();
       return single(entries(options.sourceId, await reader.entriesOf(options.sourceId)));
@@ -358,6 +367,8 @@ async function checkChange(
     add('transfers', outcome.transfers);
     add('movements', outcome.movements);
     add('refunds', outcome.refunds ?? []);
+    add('debts', outcome.debts ?? []);
+    add('debt_settlements', outcome.debtSettlements ?? []);
     const sent = new Map(
       change.records
         .filter((r) => isFinancialTable(r.table))
@@ -432,6 +443,9 @@ async function checkBaseline(
     let problem: string | null = null;
     if (table === 'wallets') {
       problem = checkBaselineWalletEntries(record as unknown as Wallet, own);
+    } else if (table === 'debts' || table === 'debt_settlements') {
+      // A debt and its payments post through their movements and interest, checked on their own.
+      problem = own.length === 0 ? null : `${record.id}: a debt record has no entries of its own`;
     } else if (isFinancialTable(table)) {
       const item = { table, record } as unknown as BaselineRecord;
       const transactions = new Map<Uuid, Transaction>();

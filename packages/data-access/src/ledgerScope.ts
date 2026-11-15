@@ -1,5 +1,7 @@
 // EP-037: what one ledger command reads, so a save does not load the whole ledger.
 import type {
+  Debt,
+  DebtSettlement,
   LedgerCommand,
   LedgerEntry,
   Movement,
@@ -21,6 +23,10 @@ interface Scope {
   refundsOf: Uuid[];
   /** Records whose entries the command may reverse or read. */
   entriesOf: Uuid[];
+  /** Debts the command reads, with all their payments (EP-016). */
+  debts: Uuid[];
+  /** Payments the command reads by id. */
+  settlements: Uuid[];
 }
 
 const emptyScope = (): Scope => ({
@@ -30,6 +36,8 @@ const emptyScope = (): Scope => ({
   refunds: [],
   refundsOf: [],
   entriesOf: [],
+  debts: [],
+  settlements: [],
 });
 
 /** The posted fee of a transfer: it always carries the transfer's date (ADR-003). */
@@ -61,7 +69,10 @@ async function feeOfTransfer(
  */
 async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Promise<Scope> {
   const scope = emptyScope();
-  const ownedGet = async <N extends 'transfers' | 'refunds'>(table: N, id: Uuid) => {
+  const ownedGet = async <N extends 'transfers' | 'refunds' | 'debts' | 'debt_settlements'>(
+    table: N,
+    id: Uuid,
+  ) => {
     const record = await tx.get(table, id);
     return record && record.ownerId === ownerId ? record : null;
   };
@@ -142,6 +153,54 @@ async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Prom
       scope.refunds.push(command.payload.refundId);
       addOriginal(command.payload.originalTransactionId);
       return scope;
+    case 'debt.open':
+      scope.debts.push(command.payload.debtId);
+      if (command.payload.cash) scope.movements.push(command.payload.cash.movementId);
+      return scope;
+    case 'debt.annotate':
+    case 'debt.writeOff':
+    case 'debt.reopen':
+      scope.debts.push(command.payload.debtId);
+      return scope;
+    case 'debt.revise':
+    case 'debt.void': {
+      scope.debts.push(command.payload.debtId);
+      if ('cash' in command.payload && command.payload.cash) {
+        scope.movements.push(command.payload.cash.movementId);
+      }
+      const debt = await ownedGet('debts', command.payload.debtId);
+      if (debt?.movementId) {
+        scope.movements.push(debt.movementId);
+        scope.entriesOf.push(debt.movementId);
+      }
+      return scope;
+    }
+    case 'debt.settle': {
+      const { payload } = command;
+      scope.debts.push(payload.debtId);
+      scope.settlements.push(payload.settlementId);
+      scope.movements.push(payload.movementId);
+      if (payload.interest) scope.transactions.push(payload.interest.transactionId);
+      if (payload.excess) {
+        scope.debts.push(payload.excess.debtId);
+        scope.movements.push(payload.excess.movementId);
+      }
+      return scope;
+    }
+    case 'debt.voidSettlement': {
+      scope.settlements.push(command.payload.settlementId);
+      const settlement = await ownedGet('debt_settlements', command.payload.settlementId);
+      if (settlement) {
+        scope.debts.push(settlement.debtId);
+        scope.movements.push(settlement.movementId);
+        scope.entriesOf.push(settlement.movementId);
+        if (settlement.interestTransactionId !== null) {
+          scope.transactions.push(settlement.interestTransactionId);
+          scope.entriesOf.push(settlement.interestTransactionId);
+        }
+      }
+      return scope;
+    }
   }
 }
 
@@ -190,8 +249,17 @@ export async function loadScopedState(
       after = page.next;
     } while (after !== null);
   }
+  const debts = await load<Debt>(scope.debts, (id) => tx.get('debts', id));
+  const debtSettlements = await load<DebtSettlement>(scope.settlements, (id) =>
+    tx.get('debt_settlements', id),
+  );
+  for (const debtId of debts.keys()) {
+    for (const s of await tx.listSettlementsFor({ ownerId, debtId })) debtSettlements.set(s.id, s);
+  }
   return {
     ...emptyLedger(wallets),
+    debts,
+    debtSettlements,
     transactions: await load<Transaction>(scope.transactions, (id) => tx.get('transactions', id)),
     transfers: await load<Transfer>(scope.transfers, (id) => tx.get('transfers', id)),
     movements: await load<Movement>(scope.movements, (id) => tx.get('movements', id)),

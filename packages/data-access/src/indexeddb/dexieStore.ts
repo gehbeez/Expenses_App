@@ -24,6 +24,7 @@ import {
   type Page,
   type OccurrenceLookup,
   type RefundLookup,
+  type SettlementLookup,
   type RevisionListOptions,
   type StoreTx,
   type StoreSnapshot,
@@ -55,7 +56,7 @@ export const INDEXEDDB_SCHEMA_V1 = {
 } as const;
 
 /** Newest schema version declared in ExpenseDb below. Raise it with every new version. */
-export const INDEXEDDB_SCHEMA_VERSION = 13;
+export const INDEXEDDB_SCHEMA_VERSION = 14;
 
 /**
  * IndexedDB schema versions, tracked separately from SQLite. Records are stored as
@@ -76,6 +77,9 @@ class ExpenseDb extends Dexie {
   declare recurring_rule_versions: Table<TableRecords['recurring_rule_versions'], string>;
   declare recurring_occurrences: Table<TableRecords['recurring_occurrences'], string>;
   declare exchange_rates: Table<TableRecords['exchange_rates'], string>;
+  declare people: Table<TableRecords['people'], string>;
+  declare debts: Table<TableRecords['debts'], string>;
+  declare debt_settlements: Table<TableRecords['debt_settlements'], string>;
   declare recordRevisions: Table<RevisionRow, number>;
   declare ledgerEntries: Table<EntryRow, number>;
   declare walletDayTotals: Table<DayTotalRow, [string, string, string]>;
@@ -184,6 +188,12 @@ class ExpenseDb extends Dexie {
     this.version(12).stores({ exchange_rates: 'id, [ownerId+id]' });
     // EP-021: same as SQLite migration 13, device-only sync state. Existing data is untouched.
     this.version(13).stores({ syncItems: '[kind+key]' });
+    // EP-016: same as SQLite migration 14, stores for people, debts and debt payments.
+    this.version(14).stores({
+      people: 'id, [ownerId+id]',
+      debts: 'id, [ownerId+id]',
+      debt_settlements: 'id, [ownerId+id], debtId',
+    });
   }
 
   table_<N extends TableName>(name: N): Table<TableRecords[N], string> {
@@ -311,6 +321,19 @@ class DexieTx implements StoreTx {
             .where('[walletId+occurredAt]')
             .between([o.walletId, Dexie.minKey], [o.walletId, Dexie.maxKey], true, true);
     const rows = await found.filter((r) => r.ownerId === o.ownerId).toArray();
+    return rows.sort((a, b) => (a.id < b.id ? -1 : 1));
+  }
+
+  async listSettlementsFor(o: SettlementLookup): Promise<TableRecords['debt_settlements'][]> {
+    const table = this.trans.table('debt_settlements') as Table<
+      TableRecords['debt_settlements'],
+      string
+    >;
+    const rows = await table
+      .where('debtId')
+      .equals(o.debtId)
+      .filter((s) => s.ownerId === o.ownerId)
+      .toArray();
     return rows.sort((a, b) => (a.id < b.id ? -1 : 1));
   }
 

@@ -273,4 +273,39 @@ CREATE TABLE IF NOT EXISTS sync_items (
 );
 `,
   },
+  {
+    // EP-016: people, debts and debt payments (ADR-004, ADR-028). New tables; existing data is
+    // untouched.
+    version: 14,
+    sql: `
+CREATE TABLE IF NOT EXISTS people (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS people_owner ON people (owner_id, id);
+
+CREATE TABLE IF NOT EXISTS debts (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS debts_owner ON debts (owner_id, id);
+
+CREATE TABLE IF NOT EXISTS debt_settlements (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  debt_id TEXT NOT NULL,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS debt_settlements_owner ON debt_settlements (owner_id, id);
+CREATE INDEX IF NOT EXISTS debt_settlements_debt ON debt_settlements (debt_id);
+`,
+  },
 ];

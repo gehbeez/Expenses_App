@@ -27,6 +27,8 @@ import { LedgerStore, TRANSACTIONS_SINCE_EXPORT, readWalletDayTotals } from '../
 import {
   CategoryRepository,
   CloudStateRepository,
+  DebtRepository,
+  PersonRepository,
   ProfileRepository,
   BudgetRepository,
   MovementRepository,
@@ -176,6 +178,8 @@ function repos(store: LocalStore, start: number) {
     rates: new ExchangeRateRepository(store, ctx),
     recurring: new RecurringRepository(store, ledger, ctx),
     budgets: new BudgetRepository(store, ctx),
+    people: new PersonRepository(store, ctx),
+    debts: new DebtRepository(store, ledger, ctx),
   };
 }
 
@@ -2511,6 +2515,97 @@ const CASES: [string, Case][] = [
         'a restore kept sync rows',
       );
       await raw.close();
+    },
+  ],
+  [
+    'people: create, retry, update, archive and restore (EP-016)',
+    async (open, db) => {
+      const store = await open(db);
+      const { people } = repos(store, 0x710000);
+      const input = {
+        name: 'Khalid',
+        phone: '+966 50 000 0000',
+        note: null,
+        groupKey: 'friends' as const,
+        customGroup: null,
+      };
+      const created = await people.create(uuid(0x7101), input);
+      const again = await people.create(uuid(0x7101), { ...input, name: 'Other' });
+      assert(again.name === 'Khalid' && again.version === 0, 'a retried create changed the person');
+      const same = await people.update(created.id, input, 0);
+      assert(same.version === 0, 'a save with no change wrote a version');
+      const renamed = await people.update(created.id, { ...input, name: 'Khalid A.' }, 0);
+      assert(renamed.version === 1, 'an update did not raise the version');
+      await rejectsWith(() => people.update(created.id, input, 0), 'VERSION_CONFLICT');
+      const archived = await people.archive(created.id, 1);
+      assert(archived.archivedAt !== null, 'archive did not set archivedAt');
+      const restored = await people.restore(created.id, 2);
+      assert(restored.archivedAt === null, 'restore did not clear archivedAt');
+      const listed = await people.list();
+      assert(listed.length === 1 && listed[0]?.name === 'Khalid A.', 'list is wrong');
+      await rejectsWith(
+        () => people.create(uuid(0x7102), { ...input, groupKey: 'family', customGroup: 'Work' }),
+        'VALIDATION_ERROR',
+      );
+      await store.close();
+    },
+  ],
+  [
+    'debts: AT-08, overpayment, payment void and write-off persist (EP-016)',
+    async (open, db) => {
+      const store = await open(db);
+      const r = repos(store, 0x720000);
+      const cash = await r.wallets.create(newWallet('Cash', 100000));
+      const debtId = uuid(0x7201);
+      await r.debts.open(
+        {
+          debtId,
+          direction: 'receivable',
+          personId: null,
+          counterpartyName: 'Khalid',
+          principalMinor: 50000,
+          currency: 'SAR',
+          cash: null,
+          dueDate: null,
+          note: null,
+          ...WHEN,
+        },
+        uuid(0x7202),
+      );
+      const balance = async () => walletBalance(await r.wallets.entries(cash.id), cash.id);
+      assert((await balance()) === 100000, 'opening a debt without cash moved money');
+      const payment = (n: number, principalMinor: number) => ({
+        settlementId: uuid(n),
+        debtId,
+        walletId: cash.id,
+        movementId: uuid(n + 1),
+        principalMinor,
+        interest: null,
+        excess: null,
+        note: null,
+        ...WHEN,
+      });
+      const first = await r.debts.settle(payment(0x7210, 20000), uuid(0x7212));
+      await r.debts.settle(payment(0x7210, 20000), uuid(0x7212));
+      assert((await r.debts.settlementsOf(debtId)).length === 1, 'a retried payment posted twice');
+      assert((await balance()) === 120000, 'AT-08: the wallet did not rise by 200');
+      await rejectsWith(
+        () => r.debts.settle(payment(0x7220, 30001), uuid(0x7222)),
+        'VALIDATION_ERROR',
+      );
+      await r.debts.voidSettlement(first.id, 0, uuid(0x7230));
+      assert((await balance()) === 100000, 'voiding the payment left its movement');
+      const debt = await r.debts.get(debtId);
+      assert(debt !== null, 'debt is missing');
+      const written = await r.debts.writeOff(debtId, WHEN, debt.version, uuid(0x7240));
+      assert(written.writeOff?.amountMinor === 50000, 'write-off amount is wrong');
+      assert((await balance()) === 100000, 'a write-off moved money');
+      const settlements = await r.debts.listSettlements();
+      assert(
+        settlements.length === 1 && settlements[0]?.status === 'void',
+        'the voided payment is not kept',
+      );
+      await store.close();
     },
   ],
 ];

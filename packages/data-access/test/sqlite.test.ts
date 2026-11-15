@@ -23,7 +23,7 @@ describe('SQLite adapter on node:sqlite', () => {
       (name, records) => writeSqliteV1Records(nodeSqliteDriver(file(name)), records),
     );
     expect(results.filter((r) => !r.ok)).toEqual([]);
-    expect(results.length).toBe(50);
+    expect(results.length).toBe(52);
     // The whole suite runs in one test, and slow CI runners passed the 5 s default.
   }, 60_000);
 
@@ -39,8 +39,8 @@ describe('SQLite adapter on node:sqlite', () => {
 
   it('migrates to the latest schema once and records it in user_version', async () => {
     const driver = nodeSqliteDriver(file('migrate'));
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 0, to: 13 });
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 13, to: 13 });
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 0, to: 14 });
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 14, to: 14 });
     await driver.close();
   });
 
@@ -50,12 +50,12 @@ describe('SQLite adapter on node:sqlite', () => {
     await store.transaction((tx) => tx.setMeta('kept', 'yes'));
     await store.close();
 
-    const next = { version: 13, sql: 'ALTER TABLE wallets ADD COLUMN color TEXT;' };
-    const broken = { version: 14, sql: 'CREATE TABLE extra (x); SELECT no_such_function();' };
+    const next = { version: 15, sql: 'ALTER TABLE wallets ADD COLUMN color TEXT;' };
+    const broken = { version: 16, sql: 'CREATE TABLE extra (x); SELECT no_such_function();' };
     const driver = nodeSqliteDriver(path);
     await expect(migrate(driver, [...SQLITE_MIGRATIONS, next, broken])).rejects.toThrow();
     const [row] = await driver.all<{ user_version: number }>('PRAGMA user_version');
-    expect(row?.user_version).toBe(13);
+    expect(row?.user_version).toBe(15);
     expect(await driver.all("SELECT name FROM sqlite_master WHERE name = 'extra'")).toEqual([]);
     expect(await driver.all("SELECT value FROM meta WHERE key = 'kept'")).toEqual([
       { value: 'yes' },
@@ -83,6 +83,29 @@ describe('SQLite adapter on node:sqlite', () => {
     expect(await dump()).toEqual(before);
     expect(await driver.all('SELECT * FROM record_links')).toEqual([]);
     expect(await driver.all('SELECT * FROM record_revisions')).toEqual([]);
+    await driver.close();
+  });
+
+  it('migration 14 adds only the empty people and debt tables (EP-016)', async () => {
+    const driver = nodeSqliteDriver(file('from-13'));
+    await migrate(
+      driver,
+      SQLITE_MIGRATIONS.filter((m) => m.version <= 13),
+    );
+    await driver.run(
+      "INSERT INTO ledger_entries (id, owner_id, wallet_id, source_id, occurred_at, data) VALUES ('e1', 'o', 'w', 's', '2026-01-01T00:00:00.000Z', '{}')",
+    );
+    const dump = () => driver.all('SELECT * FROM ledger_entries');
+    const tables = () => driver.all("SELECT name FROM sqlite_master WHERE type = 'table'");
+    const before = await dump();
+    const known = (await tables()) as { name: string }[];
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 13, to: 14 });
+    expect(await dump()).toEqual(before);
+    const added = ((await tables()) as { name: string }[])
+      .map((t) => t.name)
+      .filter((name) => !known.some((k) => k.name === name));
+    expect(added.sort()).toEqual(['debt_settlements', 'debts', 'people']);
+    for (const table of added) expect(await driver.all(`SELECT * FROM ${table}`)).toEqual([]);
     await driver.close();
   });
 
@@ -212,7 +235,7 @@ describe('SQLite adapter on node:sqlite', () => {
     expect(await added()).toEqual(['exchange_rates']);
     expect(await driver.all('SELECT * FROM exchange_rates')).toEqual([]);
     // EP-021: migration 13 adds only the empty device-only sync table.
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 12, to: 13 });
+    expect(await migrate(driver, upTo(13))).toEqual({ from: 12, to: 13 });
     expect(await dump()).toEqual(before);
     expect(await added()).toEqual(['exchange_rates', 'sync_items']);
     expect(await driver.all('SELECT * FROM sync_items')).toEqual([]);

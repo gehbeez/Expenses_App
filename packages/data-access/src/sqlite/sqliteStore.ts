@@ -12,6 +12,7 @@ import {
   parseOccurredCursor,
   type OccurrenceLookup,
   type RefundLookup,
+  type SettlementLookup,
   recordForWrite,
   validatedRevision,
   type DatedTableName,
@@ -84,6 +85,9 @@ const EXTRA_COLUMNS: { [N in TableName]: (r: TableRecords[N]) => Record<string, 
     status: r.status,
   }),
   exchange_rates: () => ({}),
+  people: () => ({}),
+  debts: () => ({}),
+  debt_settlements: (r) => ({ debt_id: r.debtId }),
 };
 
 function page<T>(rows: T[], limit: number, cursorOf: (row: T) => string): Page<T> {
@@ -187,6 +191,14 @@ class SqliteTx implements StoreTx {
       [value, o.ownerId],
     );
     return rows.map((r) => JSON.parse(r.data) as TableRecords['refunds']);
+  }
+
+  async listSettlementsFor(o: SettlementLookup): Promise<TableRecords['debt_settlements'][]> {
+    const rows = await this.db.all<{ data: string }>(
+      'SELECT data FROM debt_settlements WHERE debt_id = ? AND owner_id = ? ORDER BY id',
+      [o.debtId, o.ownerId],
+    );
+    return rows.map((r) => JSON.parse(r.data) as TableRecords['debt_settlements']);
   }
 
   async put<N extends TableName>(

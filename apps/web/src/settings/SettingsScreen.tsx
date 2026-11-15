@@ -24,6 +24,7 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { installState, promptInstall, subscribePwa } from '../pwa/pwa.ts';
 import { BackupCard, RestoreCard } from './BackupCard.tsx';
 import { DataCard, useExportCsv } from './DataCard.tsx';
+import { SecurityCard } from './SecurityCard.tsx';
 
 const THEMES: readonly ThemeChoice[] = ['system', 'light', 'dark'];
 
@@ -233,6 +234,8 @@ export function SettingsScreen() {
           <RestoreCard />
 
           <InstallCard />
+
+          <SecurityCard />
 
           <div className="card">
             <h2 className="card-title">{t('settings.privacy')}</h2>

@@ -1,0 +1,98 @@
+# EP-029 in airplane mode: turn on the app lock on S16 (D11), lock on return and on start,
+# a wrong PIN, unlock where it was, and a forgotten PIN leading to Reset data (D14).
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '777'
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S16'
+- scrollUntilVisible:
+    element:
+      text: 'App lock'
+- scrollUntilVisible:
+    element:
+      text: '.*preview in recent apps is hidden.*'
+# Scroll past the choices first, so "Immediately" is not under the bottom bar when tapped.
+- scrollUntilVisible:
+    element:
+      id: 'security-new-pin'
+- tapOn: 'Immediately'
+- assertVisible:
+    id: 'lock-after-0'
+    checked: true
+- tapOn:
+    id: 'security-new-pin'
+- inputText: '2468'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'security-confirm-pin'
+- tapOn:
+    id: 'security-confirm-pin'
+- inputText: '2469'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'security-turn-on'
+- tapOn:
+    id: 'security-turn-on'
+- scrollUntilVisible:
+    element:
+      text: "The two PINs don't match."
+- scrollUntilVisible:
+    element:
+      id: 'security-confirm-pin'
+- tapOn:
+    id: 'security-confirm-pin'
+- eraseText: 8
+- inputText: '2468'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'security-turn-on'
+- tapOn:
+    id: 'security-turn-on'
+- scrollUntilVisible:
+    element:
+      text: 'The lock is on.'
+- takeScreenshot: docs/ep-029/android-s16-lock-on
+# Return from the home screen: "Immediately" locks.
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- assertVisible: 'Expense Planner is locked'
+- assertNotVisible: 'App lock'
+- takeScreenshot: docs/ep-029/android-locked
+- tapOn:
+    id: 'lock-pin'
+- inputText: '1111'
+- tapOn:
+    id: 'lock-unlock'
+- assertVisible: 'Wrong PIN. Tries left before a wait: 4'
+- tapOn:
+    id: 'lock-pin'
+- inputText: '2468'
+- tapOn:
+    id: 'lock-unlock'
+# Back on S16, where it was.
+- assertVisible: 'The lock is on.'
+# A fresh start shows the lock before anything else.
+- stopApp
+- launchApp
+- assertVisible: 'Expense Planner is locked'
+- assertNotVisible: 'Getting started'
+- tapOn:
+    id: 'lock-forgot'
+- assertVisible: 'There is no way to unlock without the PIN.*'
+- tapOn: "I understand this can't be undone"
+- tapOn:
+    id: 'forgot-erase'
+# Reset data: back at S01, which offers a restore; the lock is gone.
+- assertVisible: 'Choose your language'
+- assertVisible: 'Restore from a backup'
+- stopApp
+- launchApp
+- assertVisible: 'Choose your language'

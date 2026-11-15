@@ -1,6 +1,7 @@
 import { SPACE, TYPE } from '@expense-planner/ui';
 import { StyleSheet, View } from 'react-native';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { LockGate } from '../lock/AppLock.tsx';
 import { Onboarding } from '../onboarding/Onboarding.tsx';
 import { CatchUpProvider } from '../recurring/CatchUp.tsx';
 import { SyncProvider } from '../sync/SyncProvider.tsx';
@@ -37,7 +38,10 @@ export function AppGate({ children }: { children: React.ReactNode }) {
     case 'ready':
       return (
         <CatchUpProvider>
-          <SyncProvider>{children}</SyncProvider>
+          <SyncProvider>
+            {/* EP-029: sync keeps running while the lock covers the app. */}
+            <LockGate>{children}</LockGate>
+          </SyncProvider>
         </CatchUpProvider>
       );
   }

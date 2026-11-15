@@ -10,6 +10,7 @@ import {
 import {
   LocaleSchema,
   ThemeChoiceSchema,
+  AppLockSchema,
   UuidSchema,
   type UtcTimestamp,
 } from '@expense-planner/contracts';
@@ -48,6 +49,7 @@ export const REGISTRY_KEYS = {
   pendingProfileId: 'ep.pendingProfileId',
   language: 'ep.language',
   theme: 'ep.theme',
+  appLock: 'ep.appLock',
 } as const satisfies Record<keyof RegistryState, string>;
 
 function read(key: string): string | null {
@@ -75,6 +77,21 @@ const parsed = <T>(
   return result.success ? (result.data as T) : null;
 };
 
+/** Registry values are strings, except the app lock (EP-029), kept as JSON. */
+function encode(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  return typeof value === 'string' ? value : JSON.stringify(value);
+}
+
+function json(text: string | null): unknown {
+  if (text === null) return null;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
+  }
+}
+
 export const webRegistry: AppRegistry = {
   load() {
     return Promise.resolve({
@@ -83,11 +100,12 @@ export const webRegistry: AppRegistry = {
       pendingProfileId: parsed(UuidSchema, read(REGISTRY_KEYS.pendingProfileId)),
       language: parsed(LocaleSchema, read(REGISTRY_KEYS.language)),
       theme: parsed(ThemeChoiceSchema, read(REGISTRY_KEYS.theme)),
+      appLock: parsed(AppLockSchema, json(read(REGISTRY_KEYS.appLock))),
     });
   },
   update(patch) {
-    for (const [key, value] of Object.entries(patch) as [keyof RegistryState, string | null][]) {
-      write(REGISTRY_KEYS[key], value);
+    for (const [key, value] of Object.entries(patch) as [keyof RegistryState, unknown][]) {
+      write(REGISTRY_KEYS[key], encode(value));
     }
     return Promise.resolve();
   },

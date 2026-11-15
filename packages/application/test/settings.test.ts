@@ -194,6 +194,7 @@ describe('theme and reset', () => {
       pendingProfileId: null,
       language: null,
       theme: null,
+      appLock: null,
     });
     const start = await startApp(deps);
     expect(start.active).toBeNull();

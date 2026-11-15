@@ -1,0 +1,776 @@
+// Debt use cases (ADR-004, ADR-019, ADR-021, EP-016): S15 list and detail, the debt form and
+// the payment form. Every write is one ledger command; amounts and outstanding are minor units.
+import {
+  FEES_CATEGORY_KEY,
+  NoteSchema,
+  type CurrencyCode,
+  type Debt,
+  type DebtDirection,
+  type DebtSettlement,
+  type IanaTimeZone,
+  type LocalDate,
+  type Person,
+  type Uuid,
+  type Wallet,
+} from '@expense-planner/contracts';
+import {
+  checkedSubtract,
+  debtStatus,
+  debtTotals,
+  instantOf,
+  localDateOf,
+  localDateTimeOf,
+  outstandingOf,
+  uuidV5,
+  type DebtStatus,
+  type DebtTotal,
+} from '@expense-planner/domain';
+import type { AppDeps, OpenProfile } from './onboarding.ts';
+import {
+  amountText,
+  categoryOptionsInTreeOrder,
+  parsePositiveAmount,
+  type CategoryOption,
+} from './transactions.ts';
+
+const CHANGED = ['debts', 'ledger', 'wallets', 'transactions', 'budgets', 'people'] as const;
+
+/** Why the ledger rejected a debt command; the screens show a message for each. */
+export type DebtProblem =
+  | 'counterparty'
+  | 'currency'
+  | 'movementProtected'
+  | 'interestProtected'
+  | 'writtenOff'
+  | 'belowSettled'
+  | 'cashChanged'
+  | 'hasSettlements'
+  | 'overpayment'
+  | 'nothingOwed'
+  | 'notWrittenOff';
+
+const PROBLEMS: ReadonlySet<string> = new Set<DebtProblem>([
+  'counterparty',
+  'currency',
+  'movementProtected',
+  'interestProtected',
+  'writtenOff',
+  'belowSettled',
+  'cashChanged',
+  'hasSettlements',
+  'overpayment',
+  'nothingOwed',
+  'notWrittenOff',
+]);
+
+/** The problem behind a rejected command, or null for any other failure. */
+export function debtProblemOf(error: unknown): DebtProblem | null {
+  const message = error instanceof Error ? error.message : '';
+  const name = message.startsWith('debt:') ? message.slice('debt:'.length) : '';
+  return PROBLEMS.has(name) ? (name as DebtProblem) : null;
+}
+
+/** Why a debt form or action did not go through. */
+export type DebtIssue =
+  | DebtProblem
+  | 'amount'
+  | 'wallet'
+  | 'date'
+  | 'dueDate'
+  | 'note'
+  | 'interest'
+  | 'interestCategory'
+  | 'conflict'
+  | 'notFound'
+  | 'voided'
+  | 'upgradeRequired'
+  | 'generic';
+
+export class DebtError extends Error {
+  constructor(
+    readonly issue: DebtIssue,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'DebtError';
+  }
+}
+
+/** What a screen shows for an error from any debt use case. */
+export function debtIssueOf(error: unknown): DebtIssue {
+  if (error instanceof DebtError) return error.issue;
+  const problem = debtProblemOf(error);
+  if (problem) return problem;
+  const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : null;
+  if (code === 'UPGRADE_REQUIRED') return 'upgradeRequired';
+  if (code === 'VERSION_CONFLICT') return 'conflict';
+  if (code === 'NOT_FOUND') return 'notFound';
+  return 'generic';
+}
+
+export interface DebtSummary {
+  debt: Debt;
+  /** The person's name, or the typed name. */
+  counterparty: string;
+  outstandingMinor: number;
+  settledMinor: number;
+  status: DebtStatus;
+}
+
+/** Debts with their counterparty, outstanding amount and derived status. */
+export function debtSummariesOf(
+  debts: readonly Debt[],
+  settlements: readonly DebtSettlement[],
+  people: readonly Person[],
+  today: LocalDate,
+): DebtSummary[] {
+  const names = new Map(people.map((p) => [p.id, p.name]));
+  const byDebt = new Map<Uuid, DebtSettlement[]>();
+  for (const s of settlements) byDebt.set(s.debtId, [...(byDebt.get(s.debtId) ?? []), s]);
+  return debts
+    .filter((d) => d.deletedAt === null)
+    .map((debt) => {
+      const own = byDebt.get(debt.id) ?? [];
+      const outstandingMinor = outstandingOf(debt, own);
+      return {
+        debt,
+        counterparty:
+          debt.personId === null ? (debt.counterpartyName ?? '') : (names.get(debt.personId) ?? ''),
+        outstandingMinor,
+        settledMinor: own
+          .filter((s) => s.status === 'posted')
+          .reduce((sum, s) => sum + s.principalMinor, 0),
+        status: debtStatus(debt, own, today),
+      };
+    })
+    .sort(
+      (a, b) =>
+        b.debt.occurredAt.localeCompare(a.debt.occurredAt) || b.debt.id.localeCompare(a.debt.id),
+    );
+}
+
+/** Open: still owed (open, partial, overdue). Closed: settled or written off. */
+export type DebtListFilter = 'open' | 'closed';
+
+export const OPEN_STATUSES: ReadonlySet<DebtStatus> = new Set(['open', 'partial', 'overdue']);
+
+export interface DebtsView {
+  /** Outstanding per currency and direction, open debts only; never converted. */
+  totals: DebtTotal[];
+  debts: DebtSummary[];
+  /** False until the first debt exists: S15 shows its empty state. */
+  any: boolean;
+}
+
+export async function debtsView(
+  { session, profile }: OpenProfile,
+  now: string,
+): Promise<DebtsView> {
+  const today = localDateOf(now, profile.timeZone);
+  const [debts, settlements, people] = await Promise.all([
+    session.debts.list(),
+    session.debts.listSettlements(),
+    session.people.list(),
+  ]);
+  const summaries = debtSummariesOf(debts, settlements, people, today).filter(
+    (s) => s.status !== 'void',
+  );
+  return {
+    totals: debtTotals(debts, settlements),
+    debts: summaries,
+    any: summaries.length > 0,
+  };
+}
+
+/** The S15 list for one filter and direction (null: both). */
+export function filterDebts(
+  debts: readonly DebtSummary[],
+  filter: DebtListFilter,
+  direction: DebtDirection | null,
+): DebtSummary[] {
+  return debts.filter(
+    (s) =>
+      (filter === 'open' ? OPEN_STATUSES.has(s.status) : !OPEN_STATUSES.has(s.status)) &&
+      (direction === null || s.debt.direction === direction),
+  );
+}
+
+export interface SettlementRow {
+  settlement: DebtSettlement;
+  walletName: string;
+  /** What was still owed after this payment, counting active payments in date order. */
+  outstandingAfterMinor: number | null;
+}
+
+export interface DebtDetail {
+  summary: DebtSummary;
+  person: Person | null;
+  /** Payments, newest first, voided ones included and marked. */
+  settlements: SettlementRow[];
+  /** Name of the wallet the debt was opened with, if cash moved. */
+  openingWalletName: string | null;
+  canVoid: boolean;
+  canPay: boolean;
+  canWriteOff: boolean;
+  canReopen: boolean;
+}
+
+export async function debtDetail(
+  { session, profile }: OpenProfile,
+  id: Uuid,
+  now: string,
+): Promise<DebtDetail | null> {
+  const debt = await session.debts.get(id);
+  if (!debt) return null;
+  const today = localDateOf(now, profile.timeZone);
+  const [settlements, people, wallets] = await Promise.all([
+    session.debts.settlementsOf(id),
+    session.people.list(),
+    session.wallets.list({ includeArchived: true }),
+  ]);
+  const [summary] = debtSummariesOf([debt], settlements, people, today);
+  if (!summary) return null;
+  const walletNames = new Map(wallets.map((w) => [w.id, w.name]));
+  let remaining = debt.principalMinor;
+  const after = new Map<Uuid, number>();
+  const active = settlements
+    .filter((s) => s.status === 'posted')
+    .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt) || a.id.localeCompare(b.id));
+  for (const s of active) {
+    remaining = checkedSubtract(remaining, s.principalMinor);
+    after.set(s.id, remaining);
+  }
+  const rows = settlements
+    .map((settlement) => ({
+      settlement,
+      walletName: walletNames.get(settlement.walletId) ?? '',
+      outstandingAfterMinor: after.get(settlement.id) ?? null,
+    }))
+    .sort(
+      (a, b) =>
+        b.settlement.occurredAt.localeCompare(a.settlement.occurredAt) ||
+        b.settlement.id.localeCompare(a.settlement.id),
+    );
+  const posted = debt.status === 'posted';
+  return {
+    summary,
+    person: debt.personId === null ? null : (people.find((p) => p.id === debt.personId) ?? null),
+    settlements: rows,
+    openingWalletName: debt.walletId === null ? null : (walletNames.get(debt.walletId) ?? null),
+    canVoid: posted && active.length === 0,
+    canPay: posted && debt.writeOff === null && summary.outstandingMinor > 0,
+    canWriteOff: posted && debt.writeOff === null && summary.outstandingMinor > 0,
+    canReopen: posted && debt.writeOff !== null,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// The debt form (S15)
+// ---------------------------------------------------------------------------------------------
+
+export interface DebtForm {
+  direction: DebtDirection;
+  /** A person's id, or '' to type a name. */
+  personId: string;
+  counterpartyName: string;
+  amount: string;
+  currency: CurrencyCode;
+  /** The wallet the money left or arrived in, or '' when no money moved (ADR-004). */
+  walletId: string;
+  /** "YYYY-MM-DDTHH:mm" in the profile's time zone. */
+  localDateTime: string;
+  /** "YYYY-MM-DD" or ''. */
+  dueDate: string;
+  note: string;
+}
+
+export type DebtEditorRequest =
+  { action: 'create'; personId?: Uuid; direction?: DebtDirection } | { action: 'edit'; id: Uuid };
+
+export interface DebtEditor {
+  mode: 'create' | 'edit';
+  /** Chosen once per form, so a repeated save refers to the same records. */
+  debtId: Uuid;
+  movementId: Uuid;
+  editing: { debt: Debt; settledMinor: number } | null;
+  timeZone: IanaTimeZone;
+  /** Active wallets; on edit also the debt's own wallet, even if archived. */
+  wallets: Wallet[];
+  people: Person[];
+  /** Currencies to choose from: the wallets', and the base currency. */
+  currencies: CurrencyCode[];
+  initial: DebtForm;
+}
+
+export async function debtEditor(
+  deps: AppDeps,
+  open: OpenProfile,
+  request: DebtEditorRequest,
+): Promise<DebtEditor | null> {
+  const { session, profile } = open;
+  const debt = request.action === 'edit' ? await session.debts.get(request.id) : null;
+  if (request.action === 'edit' && (!debt || debt.status === 'void')) return null;
+  const [wallets, people, settlements] = await Promise.all([
+    session.wallets.list({ includeArchived: true }),
+    session.people.list(),
+    debt ? session.debts.settlementsOf(debt.id) : Promise.resolve([]),
+  ]);
+  const usable = wallets.filter(
+    (w) => w.deletedAt === null && (w.archivedAt === null || w.id === debt?.walletId),
+  );
+  const currencies = [...new Set([profile.baseCurrency, ...usable.map((w) => w.currency)])];
+  const now = localDateTimeOf(deps.clock.now(), profile.timeZone);
+  const choosable = people.filter((p) => p.archivedAt === null || p.id === debt?.personId);
+  const initial: DebtForm = debt
+    ? {
+        direction: debt.direction,
+        personId: debt.personId ?? '',
+        counterpartyName: debt.counterpartyName ?? '',
+        amount: amountText(debt.principalMinor, debt.currency),
+        currency: debt.currency,
+        walletId: debt.walletId ?? '',
+        localDateTime: localDateTimeOf(debt.occurredAt, debt.occurredTz),
+        dueDate: debt.dueDate ?? '',
+        note: debt.note ?? '',
+      }
+    : {
+        direction: request.action === 'create' ? (request.direction ?? 'receivable') : 'receivable',
+        personId:
+          request.action === 'create' && request.personId !== undefined ? request.personId : '',
+        counterpartyName: '',
+        amount: '',
+        currency: profile.baseCurrency,
+        walletId: '',
+        localDateTime: now,
+        dueDate: '',
+        note: '',
+      };
+  return {
+    mode: debt ? 'edit' : 'create',
+    debtId: debt?.id ?? deps.ids.newId(),
+    movementId: debt?.movementId ?? deps.ids.newId(),
+    editing: debt
+      ? {
+          debt,
+          settledMinor: settlements
+            .filter((s) => s.status === 'posted')
+            .reduce((sum, s) => sum + s.principalMinor, 0),
+        }
+      : null,
+    timeZone: debt?.occurredTz ?? profile.timeZone,
+    wallets: usable,
+    people: choosable,
+    currencies,
+    initial,
+  };
+}
+
+const LOCAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+interface CheckedDebtForm {
+  personId: Uuid | null;
+  counterpartyName: string | null;
+  principalMinor: number;
+  cash: { walletId: Uuid; movementId: Uuid } | null;
+  occurredAt: string;
+  occurredTz: IanaTimeZone;
+  occurredLocalDate: LocalDate;
+  dueDate: LocalDate | null;
+  note: string | null;
+}
+
+function checkedDebtForm(editor: DebtEditor, form: DebtForm): CheckedDebtForm {
+  const personId = form.personId === '' ? null : form.personId;
+  const name = form.counterpartyName.trim();
+  if (personId === null && (name.length < 1 || name.length > 80)) {
+    throw new DebtError('counterparty', 'a person or a name is needed');
+  }
+  const principalMinor = parsePositiveAmount(form.amount, form.currency);
+  if (principalMinor === null) throw new DebtError('amount', 'not a positive amount');
+  let cash: CheckedDebtForm['cash'] = null;
+  if (form.walletId !== '') {
+    const wallet = editor.wallets.find((w) => w.id === form.walletId);
+    if (!wallet) throw new DebtError('wallet', 'wallet not found');
+    if (wallet.currency !== form.currency) throw new DebtError('currency', 'currencies differ');
+    cash = { walletId: wallet.id, movementId: editor.movementId };
+  }
+  let occurredAt: string;
+  try {
+    occurredAt = instantOf(form.localDateTime, editor.timeZone);
+  } catch {
+    throw new DebtError('date', 'not a date');
+  }
+  const dueDate = form.dueDate.trim() === '' ? null : form.dueDate.trim();
+  if (dueDate !== null && !LOCAL_DATE.test(dueDate)) throw new DebtError('dueDate', 'not a date');
+  const noteText = form.note.trim();
+  const note = noteText === '' ? null : noteText;
+  if (!NoteSchema.safeParse(note).success) throw new DebtError('note', 'note is too long');
+  return {
+    personId,
+    counterpartyName: personId === null ? name : null,
+    principalMinor,
+    cash,
+    occurredAt,
+    occurredTz: editor.timeZone,
+    occurredLocalDate: localDateOf(occurredAt, editor.timeZone),
+    dueDate,
+    note,
+  };
+}
+
+/**
+ * Saves the S15 form. A new debt is one `debt.open`. On edit, a change to the amount, wallet or
+ * date is a `debt.revise` (it reverses and replaces any cash movement); a change to who, the due
+ * date or the note is a `debt.annotate`, which posts nothing. A save with no change does nothing.
+ * Each command's key comes from the save's key, so a retried save posts nothing more.
+ */
+export async function saveDebt(
+  deps: AppDeps,
+  { session }: OpenProfile,
+  editor: DebtEditor,
+  form: DebtForm,
+  idempotencyKey: Uuid,
+): Promise<Debt> {
+  const checked = checkedDebtForm(editor, form);
+  const when = {
+    occurredAt: checked.occurredAt,
+    occurredTz: checked.occurredTz,
+    occurredLocalDate: checked.occurredLocalDate,
+  };
+  try {
+    if (!editor.editing) {
+      const debt = await session.debts.open(
+        {
+          debtId: editor.debtId,
+          direction: form.direction,
+          personId: checked.personId,
+          counterpartyName: checked.counterpartyName,
+          principalMinor: checked.principalMinor,
+          currency: form.currency,
+          cash: checked.cash,
+          dueDate: checked.dueDate,
+          note: checked.note,
+          ...when,
+        },
+        idempotencyKey,
+      );
+      deps.events.emit(CHANGED);
+      return debt;
+    }
+    let debt = editor.editing.debt;
+    const sameMinute = localDateTimeOf(debt.occurredAt, debt.occurredTz) === form.localDateTime;
+    const ledgerChanged =
+      debt.principalMinor !== checked.principalMinor ||
+      debt.walletId !== (checked.cash?.walletId ?? null) ||
+      !sameMinute;
+    if (ledgerChanged) {
+      debt = await session.debts.revise(
+        {
+          debtId: debt.id,
+          principalMinor: checked.principalMinor,
+          cash: checked.cash,
+          // An untouched date keeps the stored time, to the second (as S04 does, EP-036).
+          ...(sameMinute
+            ? {
+                occurredAt: debt.occurredAt,
+                occurredTz: debt.occurredTz,
+                occurredLocalDate: debt.occurredLocalDate,
+              }
+            : when),
+        },
+        debt.version,
+        uuidV5(idempotencyKey, 'revise'),
+      );
+    }
+    if (
+      debt.personId !== checked.personId ||
+      debt.counterpartyName !== checked.counterpartyName ||
+      debt.dueDate !== checked.dueDate ||
+      debt.note !== checked.note
+    ) {
+      debt = await session.debts.annotate(
+        {
+          debtId: debt.id,
+          personId: checked.personId,
+          counterpartyName: checked.counterpartyName,
+          dueDate: checked.dueDate,
+          note: checked.note,
+        },
+        debt.version,
+        uuidV5(idempotencyKey, 'annotate'),
+      );
+    }
+    deps.events.emit(CHANGED);
+    return debt;
+  } catch (error) {
+    if (error instanceof DebtError) throw error;
+    throw new DebtError(debtIssueOf(error), String(error));
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Payments (ADR-021)
+// ---------------------------------------------------------------------------------------------
+
+export interface PaymentForm {
+  walletId: string;
+  /** The principal paid, in the debt's currency. */
+  amount: string;
+  /** Interest typed by the user, or '' (D6). */
+  interest: string;
+  interestCategoryId: string;
+  localDateTime: string;
+  note: string;
+  /** When the amount is above what is owed: record the extra as a new debt the other way. */
+  excessAsNewDebt: boolean;
+}
+
+export interface PaymentEditor {
+  debt: Debt;
+  counterparty: string;
+  outstandingMinor: number;
+  /** Chosen once per form, so a repeated save refers to the same records. */
+  settlementId: Uuid;
+  movementId: Uuid;
+  interestTransactionId: Uuid;
+  excessDebtId: Uuid;
+  excessMovementId: Uuid;
+  timeZone: IanaTimeZone;
+  /** Active wallets in the debt's currency (D7). */
+  wallets: Wallet[];
+  /** Expense categories for a payable, income categories for a receivable (D6). */
+  interestCategories: CategoryOption[];
+  initial: PaymentForm;
+}
+
+export async function paymentEditor(
+  deps: AppDeps,
+  open: OpenProfile,
+  debtId: Uuid,
+): Promise<PaymentEditor | null> {
+  const { session, profile } = open;
+  const debt = await session.debts.get(debtId);
+  if (!debt || debt.status === 'void' || debt.writeOff !== null) return null;
+  const [settlements, wallets, categories, people] = await Promise.all([
+    session.debts.settlementsOf(debt.id),
+    session.wallets.list(),
+    session.categories.list(),
+    session.people.list(),
+  ]);
+  const outstandingMinor = outstandingOf(debt, settlements);
+  if (outstandingMinor === 0) return null;
+  const usable = wallets.filter((w) => w.currency === debt.currency && w.archivedAt === null);
+  const kind = debt.direction === 'payable' ? 'expense' : 'income';
+  const interestCategories = categoryOptionsInTreeOrder(
+    categories,
+    kind,
+    profile.locale,
+    (c) => c.archivedAt === null && c.deletedAt === null,
+  );
+  const fees = interestCategories.find((o) => o.category.seedKey === FEES_CATEGORY_KEY);
+  const [summary] = debtSummariesOf([debt], settlements, people, '0000-01-01');
+  return {
+    debt,
+    counterparty: summary?.counterparty ?? '',
+    outstandingMinor,
+    settlementId: deps.ids.newId(),
+    movementId: deps.ids.newId(),
+    interestTransactionId: deps.ids.newId(),
+    excessDebtId: deps.ids.newId(),
+    excessMovementId: deps.ids.newId(),
+    timeZone: profile.timeZone,
+    wallets: usable,
+    interestCategories,
+    initial: {
+      walletId: usable.length === 1 ? (usable[0]?.id ?? '') : (debt.walletId ?? ''),
+      amount: '',
+      interest: '',
+      interestCategoryId: kind === 'expense' ? (fees?.category.id ?? '') : '',
+      localDateTime: localDateTimeOf(deps.clock.now(), profile.timeZone),
+      note: '',
+      excessAsNewDebt: false,
+    },
+  };
+}
+
+export interface PaymentPreview {
+  /** What the user typed, in minor units, or null when it is not an amount. */
+  amountMinor: number | null;
+  /** The part that goes to this debt. */
+  principalMinor: number;
+  /** The part above what is owed, or 0. */
+  excessMinor: number;
+  interestMinor: number;
+  /** Still owed after the payment. */
+  remainingMinor: number;
+  walletName: string;
+  /** Cash in (receivable) or out (payable) of the wallet, principal and interest together. */
+  walletChangeMinor: number;
+}
+
+/** What the payment would do, before it is posted (DECISIONS.md, 2026-11-03). */
+export function paymentPreview(editor: PaymentEditor, form: PaymentForm): PaymentPreview {
+  const amountMinor = parsePositiveAmount(form.amount, editor.debt.currency);
+  const interestMinor =
+    form.interest.trim() === ''
+      ? 0
+      : (parsePositiveAmount(form.interest, editor.debt.currency) ?? 0);
+  const paid = amountMinor ?? 0;
+  const principalMinor = Math.min(paid, editor.outstandingMinor);
+  const excessMinor = paid > editor.outstandingMinor ? paid - editor.outstandingMinor : 0;
+  return {
+    amountMinor,
+    principalMinor,
+    excessMinor,
+    interestMinor,
+    remainingMinor: editor.outstandingMinor - principalMinor,
+    walletName: editor.wallets.find((w) => w.id === form.walletId)?.name ?? '',
+    walletChangeMinor: paid + interestMinor,
+  };
+}
+
+/**
+ * Posts one payment as one command (ADR-021). Above what is owed it needs the user's choice to
+ * record the extra as a new opposite debt (ADR-004); otherwise it is an overpayment.
+ */
+export async function recordPayment(
+  deps: AppDeps,
+  { session }: OpenProfile,
+  editor: PaymentEditor,
+  form: PaymentForm,
+  idempotencyKey: Uuid,
+): Promise<DebtSettlement> {
+  const wallet = editor.wallets.find((w) => w.id === form.walletId);
+  if (!wallet) throw new DebtError('wallet', 'choose a wallet');
+  const preview = paymentPreview(editor, form);
+  if (preview.amountMinor === null) throw new DebtError('amount', 'not a positive amount');
+  if (preview.excessMinor > 0 && !form.excessAsNewDebt) {
+    throw new DebtError('overpayment', 'more than is owed');
+  }
+  const interestText = form.interest.trim();
+  let interest: { transactionId: Uuid; amountMinor: number; categoryId: Uuid } | null = null;
+  if (interestText !== '') {
+    const amountMinor = parsePositiveAmount(interestText, editor.debt.currency);
+    if (amountMinor === null) throw new DebtError('interest', 'not a positive amount');
+    if (!editor.interestCategories.some((o) => o.category.id === form.interestCategoryId)) {
+      throw new DebtError('interestCategory', 'choose a category for the interest');
+    }
+    interest = {
+      transactionId: editor.interestTransactionId,
+      amountMinor,
+      categoryId: form.interestCategoryId,
+    };
+  }
+  let occurredAt: string;
+  try {
+    occurredAt = instantOf(form.localDateTime, editor.timeZone);
+  } catch {
+    throw new DebtError('date', 'not a date');
+  }
+  const noteText = form.note.trim();
+  const note = noteText === '' ? null : noteText;
+  if (!NoteSchema.safeParse(note).success) throw new DebtError('note', 'note is too long');
+  try {
+    const settlement = await session.debts.settle(
+      {
+        settlementId: editor.settlementId,
+        debtId: editor.debt.id,
+        walletId: wallet.id,
+        movementId: editor.movementId,
+        principalMinor: preview.principalMinor,
+        interest,
+        excess:
+          preview.excessMinor > 0
+            ? {
+                debtId: editor.excessDebtId,
+                movementId: editor.excessMovementId,
+                amountMinor: preview.excessMinor,
+              }
+            : null,
+        note,
+        occurredAt,
+        occurredTz: editor.timeZone,
+        occurredLocalDate: localDateOf(occurredAt, editor.timeZone),
+      },
+      idempotencyKey,
+    );
+    deps.events.emit(CHANGED);
+    return settlement;
+  } catch (error) {
+    throw new DebtError(debtIssueOf(error), String(error));
+  }
+}
+
+async function run<T>(deps: AppDeps, work: () => Promise<T>): Promise<T> {
+  try {
+    const result = await work();
+    deps.events.emit(CHANGED);
+    return result;
+  } catch (error) {
+    throw new DebtError(debtIssueOf(error), String(error));
+  }
+}
+
+/** Reverses the payment's movement and interest together; the debt is owed again (ADR-021). */
+export function voidPayment(
+  deps: AppDeps,
+  { session }: OpenProfile,
+  settlement: Pick<DebtSettlement, 'id' | 'version'>,
+  idempotencyKey: Uuid,
+): Promise<DebtSettlement> {
+  return run(deps, () =>
+    session.debts.voidSettlement(settlement.id, settlement.version, idempotencyKey),
+  );
+}
+
+/** Only without active payments; reverses any opening movement. */
+export function voidDebt(
+  deps: AppDeps,
+  { session }: OpenProfile,
+  debt: Pick<Debt, 'id' | 'version'>,
+  idempotencyKey: Uuid,
+): Promise<Debt> {
+  return run(deps, () => session.debts.void(debt.id, debt.version, idempotencyKey));
+}
+
+/** Closes what is still owed, dated now, with no wallet effect (D8). */
+export function writeOffDebt(
+  deps: AppDeps,
+  { session, profile }: OpenProfile,
+  debt: Pick<Debt, 'id' | 'version'>,
+  idempotencyKey: Uuid,
+): Promise<Debt> {
+  const now = deps.clock.now();
+  return run(deps, () =>
+    session.debts.writeOff(
+      debt.id,
+      {
+        occurredAt: now,
+        occurredTz: profile.timeZone,
+        occurredLocalDate: localDateOf(now, profile.timeZone),
+      },
+      debt.version,
+      idempotencyKey,
+    ),
+  );
+}
+
+export function reopenDebt(
+  deps: AppDeps,
+  { session }: OpenProfile,
+  debt: Pick<Debt, 'id' | 'version'>,
+  idempotencyKey: Uuid,
+): Promise<Debt> {
+  return run(deps, () => session.debts.reopen(debt.id, debt.version, idempotencyKey));
+}
+
+/** The S02 Debts widget's figures (D9): open debts only, per currency and direction. */
+export async function debtTotalsOf({
+  session,
+}: Pick<OpenProfile, 'session'>): Promise<DebtTotal[]> {
+  const [debts, settlements] = await Promise.all([
+    session.debts.list(),
+    session.debts.listSettlements(),
+  ]);
+  return debtTotals(debts, settlements);
+}

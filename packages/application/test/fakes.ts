@@ -90,6 +90,11 @@ export class MemoryOpener implements ProfileOpener {
       profileId,
       movements: {} as ProfileSession['movements'],
       refunds: { list: () => Promise.resolve([]) } as unknown as ProfileSession['refunds'],
+      people: { list: () => Promise.resolve([]) } as unknown as ProfileSession['people'],
+      debts: {
+        list: () => Promise.resolve([]),
+        listSettlements: () => Promise.resolve([]),
+      } as unknown as ProfileSession['debts'],
       links: {} as ProfileSession['links'],
       cloud: {} as ProfileSession['cloud'],
       sync: {} as ProfileSession['sync'],

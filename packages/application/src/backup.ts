@@ -14,7 +14,14 @@ import type { AppDeps, OpenProfile } from './onboarding.ts';
 import type { BackupSnapshot } from './ports.ts';
 
 /** Version of the backup file itself; an app refuses a file with a higher one (ADR-018). */
-export const BACKUP_FORMAT = 1;
+export const BACKUP_FORMAT = 2;
+
+/** Format 2 (EP-016) adds these tables; a format 1 backup has none and restores them empty. */
+const TABLES_ADDED_IN_FORMAT_2: ReadonlySet<string> = new Set([
+  'people',
+  'debts',
+  'debt_settlements',
+]);
 export const BACKUP_FILE_MARKER = 'expense-planner-backup';
 /**
  * PBKDF2-SHA256 iterations for new files (OWASP guidance). Pure JS took 38 s for 200,000 on
@@ -58,7 +65,7 @@ interface BackupHeader {
 }
 
 /** What a backup holds once decrypted. Attachments are reserved for a later format (D5). */
-interface BackupPayload {
+export interface BackupPayload {
   profileId: Uuid;
   snapshot: BackupSnapshot;
   attachments: [];
@@ -184,26 +191,43 @@ export async function createBackup(
   if ([...passphrase].length < MIN_PASSPHRASE_LENGTH) throw new BackupError('passphraseTooShort');
   const snapshot = await open.session.snapshot();
   const payload: BackupPayload = { profileId: open.session.profileId, snapshot, attachments: [] };
+  const createdAt = deps.clock.now();
+  return {
+    text: await sealBackup(payload, passphrase, crypto, {
+      format: BACKUP_FORMAT,
+      tableVersions: { ...KNOWN_SCHEMA_VERSIONS },
+      createdAt,
+    }),
+    fileName: backupFileName(createdAt),
+  };
+}
+
+/**
+ * Encrypts a payload into a backup file's text, under a header with this format and these table
+ * versions. `createBackup` uses the current ones; tests use it to make files of earlier formats.
+ */
+export async function sealBackup(
+  payload: BackupPayload,
+  passphrase: string,
+  crypto: BackupCrypto,
+  version: { format: number; tableVersions: Record<string, number>; createdAt: string },
+): Promise<string> {
   const salt = crypto.randomBytes(16);
   const iv = crypto.randomBytes(12);
   const iterations = crypto.iterations ?? BACKUP_ITERATIONS;
-  const createdAt = deps.clock.now();
   const header: BackupHeader = {
     app: BACKUP_FILE_MARKER,
-    format: BACKUP_FORMAT,
+    format: version.format,
     dataFormat: DATA_FORMAT,
-    tableVersions: { ...KNOWN_SCHEMA_VERSIONS },
-    createdAt,
+    tableVersions: version.tableVersions,
+    createdAt: version.createdAt,
     kdf: { name: 'PBKDF2-SHA256', iterations, salt: toBase64(salt) },
     cipher: { name: 'AES-256-GCM', iv: toBase64(iv) },
   };
   const key = await deriveKey(passphrase, salt, iterations, crypto.pbkdf2);
   const plain = utf8ToBytes(JSON.stringify(payload));
   const sealed = gcm(key, iv, headerBytes(header)).encrypt(plain);
-  return {
-    text: JSON.stringify({ ...header, ciphertext: toBase64(sealed) }),
-    fileName: backupFileName(createdAt),
-  };
+  return JSON.stringify({ ...header, ciphertext: toBase64(sealed) });
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -276,6 +300,8 @@ function checkedPayload(value: unknown): BackupPayload & { profile: Profile } {
   const profileId = value['profileId'];
   const records = snapshot['records'];
   for (const table of Object.keys(KNOWN_SCHEMA_VERSIONS)) {
+    // A table added after the backup was made (people and debts, format 2) restores empty.
+    if (records[table] === undefined && TABLES_ADDED_IN_FORMAT_2.has(table)) records[table] = [];
     const rows = records[table];
     if (!Array.isArray(rows)) throw new BackupError('damaged');
     for (const row of rows) {
@@ -353,6 +379,8 @@ export const ALL_ENTITIES = [
   'budgets',
   'recurring',
   'rates',
+  'people',
+  'debts',
 ] as const;
 
 /**

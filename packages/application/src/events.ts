@@ -11,7 +11,9 @@ export type ChangedEntity =
   | 'templates'
   | 'budgets'
   | 'recurring'
-  | 'rates';
+  | 'rates'
+  | 'people'
+  | 'debts';
 
 export type ChangeListener = (entities: readonly ChangedEntity[]) => void;
 

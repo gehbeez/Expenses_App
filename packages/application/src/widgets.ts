@@ -31,6 +31,7 @@ export const WIDGET_IDS = [
   'balances',
   'savings',
   'budgetsMonth',
+  'debts',
 ] as const;
 export type WidgetId = (typeof WIDGET_IDS)[number];
 
@@ -67,6 +68,13 @@ export interface SavingsView extends OperatingSavings {
   netCashFlowMinor: number;
 }
 
+/** EP-016 (D9): what is owed in the S02 currency, open debts only. */
+export interface DebtsWidgetView {
+  currency: CurrencyCode;
+  owedToMeMinor: number;
+  iOweMinor: number;
+}
+
 /** View data per widget id. */
 export interface WidgetData {
   tiles: DashboardSummary;
@@ -76,6 +84,7 @@ export interface WidgetData {
   balances: WalletHoldings;
   savings: SavingsView;
   budgetsMonth: BudgetsMonthView;
+  debts: DebtsWidgetView;
 }
 
 export interface WidgetDefinition<Id extends WidgetId = WidgetId> {
@@ -224,6 +233,22 @@ export const WIDGETS: { readonly [Id in WidgetId]: WidgetDefinition<Id> } = {
       };
     },
   },
+  debts: {
+    id: 'debts',
+    titleKey: 'dash.debts',
+    dashboards: ['main'],
+    needs: ['debts'],
+    filters: ['currency'],
+    defaultOrder: 80,
+    sizes: ['compact', 'wide'],
+    compute: ({ currency, data }) => {
+      const own = data.debtTotals.filter((t) => t.currency === currency);
+      if (own.length === 0) return null;
+      const of = (direction: 'receivable' | 'payable') =>
+        own.find((t) => t.direction === direction)?.outstandingMinor ?? 0;
+      return { currency, owedToMeMinor: of('receivable'), iOweMinor: of('payable') };
+    },
+  },
 };
 
 /** Where each widget's figure drills down to (dashboard-architecture.md §7). */
@@ -231,6 +256,7 @@ export const WIDGET_SCREENS: Readonly<Partial<Record<WidgetId, `S${number}`>>> =
   balances: 'S06',
   savings: 'S03',
   budgetsMonth: 'S08',
+  debts: 'S15',
 };
 
 /** A stored widget preference (EP-053); ids this app does not know are kept, not shown. */
@@ -270,6 +296,7 @@ const NEED_ENTITIES: Readonly<Record<DataNeed, readonly ChangedEntity[]>> = {
   refunds: ['transactions', 'ledger'],
   budgets: ['budgets'],
   categories: ['categories'],
+  debts: ['debts', 'people'],
 };
 
 /**

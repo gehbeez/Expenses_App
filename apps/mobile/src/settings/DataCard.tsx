@@ -126,6 +126,11 @@ export function DataCard() {
               })}
             </Text>
           )}
+          {plan.debtMovements > 0 && (
+            <Text style={body} testID="import-debt-movements">
+              {t('import.debtMovements', { count: String(plan.debtMovements) })}
+            </Text>
+          )}
           {flagged.map((l) => (
             <View key={l.line} style={styles.line}>
               <Text style={body}>

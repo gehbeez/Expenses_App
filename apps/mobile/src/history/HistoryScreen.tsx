@@ -56,6 +56,7 @@ const CLEARED = {
   categoryIds: [],
   priorities: [],
   currencies: [],
+  personIds: [],
 } satisfies HistoryFilter;
 
 /**

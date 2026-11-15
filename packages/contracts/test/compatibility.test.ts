@@ -4,6 +4,9 @@ import { z } from 'zod';
 import {
   BudgetSchema,
   CategorySchema,
+  DebtSchema,
+  DebtSettlementSchema,
+  PersonSchema,
   DATA_FORMAT,
   KNOWN_SCHEMA_VERSIONS,
   LedgerEntrySchema,
@@ -71,6 +74,9 @@ const current: Shapes = {
     KNOWN_SCHEMA_VERSIONS.recurring_occurrences,
   ),
   exchange_rates: shapeOf(ExchangeRateSchema, KNOWN_SCHEMA_VERSIONS.exchange_rates),
+  people: shapeOf(PersonSchema, KNOWN_SCHEMA_VERSIONS.people),
+  debts: shapeOf(DebtSchema, KNOWN_SCHEMA_VERSIONS.debts),
+  debt_settlements: shapeOf(DebtSettlementSchema, KNOWN_SCHEMA_VERSIONS.debt_settlements),
   // Old entries cannot be rewritten, so a raised version applies only to new entries. Version 2
   // adds the movement types (EP-035), and version 3 the refund type and source (EP-063).
   ledgerEntries: shapeOf(LedgerEntrySchema, 3),

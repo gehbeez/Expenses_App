@@ -520,6 +520,27 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
           </div>
         )}
 
+        {!isTransfer && (editor.people?.length ?? 0) > 0 && (
+          <div className="field">
+            <label className="label" htmlFor="tx-person">
+              {t('tx.person')}
+            </label>
+            <select
+              id="tx-person"
+              className="input"
+              value={form.personId ?? ''}
+              onChange={(e) => set({ personId: e.target.value })}
+            >
+              <option value="">{t('tx.person.none')}</option>
+              {editor.people?.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
         <div className="field">
           <label className="label" htmlFor="tx-note">
             {t('tx.note')}

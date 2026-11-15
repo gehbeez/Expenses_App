@@ -29,6 +29,10 @@ export const KNOWN_SCHEMA_VERSIONS = {
   recurring_occurrences: 1,
   // EP-030: manual exchange rates (ADR-038).
   exchange_rates: 1,
+  // EP-016: people, debts and debt payments (ADR-004, ADR-028).
+  people: 1,
+  debts: 1,
+  debt_settlements: 1,
 } as const;
 
 export type SyncCompatibility = 'ok' | 'upgradeRequired';

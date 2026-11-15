@@ -1,5 +1,11 @@
 import type {
   Budget,
+  Debt,
+  DebtInput,
+  DebtPaymentInput,
+  DebtSettlement,
+  Person,
+  PersonGroupKey,
   Category,
   CloudLink,
   CategoryKind,
@@ -200,6 +206,66 @@ export interface TransactionRepositoryPort {
   ): Promise<TransferWithFeePort>;
   /** A record's category and metadata changes, oldest first (OD-40). */
   revisions(recordId: Uuid): Promise<RecordRevision[]>;
+}
+
+/** What S14 edits on a person (ADR-028). */
+export interface PersonInputPort {
+  name: string;
+  phone: string | null;
+  note: string | null;
+  groupKey: PersonGroupKey | null;
+  customGroup: string | null;
+}
+
+/** People (ADR-028, EP-016). Archived, never deleted. */
+export interface PersonRepositoryPort {
+  get(id: Uuid): Promise<Person | null>;
+  /** Archived people included, by name. */
+  list(): Promise<Person[]>;
+  create(id: Uuid, input: PersonInputPort): Promise<Person>;
+  update(id: Uuid, input: PersonInputPort, expectedVersion: number): Promise<Person>;
+  archive(id: Uuid, expectedVersion: number): Promise<Person>;
+  restore(id: Uuid, expectedVersion: number): Promise<Person>;
+}
+
+/** Debts and payments (ADR-004, ADR-021). Each write takes the user action's idempotency key. */
+export interface DebtRepositoryPort {
+  get(id: Uuid): Promise<Debt | null>;
+  list(): Promise<Debt[]>;
+  listSettlements(): Promise<DebtSettlement[]>;
+  settlementsOf(debtId: Uuid): Promise<DebtSettlement[]>;
+  getSettlement(id: Uuid): Promise<DebtSettlement | null>;
+  open(input: DebtInput, idempotencyKey: Uuid): Promise<Debt>;
+  revise(
+    input: {
+      debtId: Uuid;
+      principalMinor: number;
+      cash: { walletId: Uuid; movementId: Uuid } | null;
+    } & Occurrence,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Debt>;
+  annotate(
+    input: {
+      debtId: Uuid;
+      personId: Uuid | null;
+      counterpartyName: string | null;
+      dueDate: LocalDate | null;
+      note: string | null;
+    },
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Debt>;
+  void(id: Uuid, expectedVersion: number, idempotencyKey: Uuid): Promise<Debt>;
+  settle(input: DebtPaymentInput, idempotencyKey: Uuid): Promise<DebtSettlement>;
+  voidSettlement(id: Uuid, expectedVersion: number, idempotencyKey: Uuid): Promise<DebtSettlement>;
+  writeOff(
+    id: Uuid,
+    when: Occurrence,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Debt>;
+  reopen(id: Uuid, expectedVersion: number, idempotencyKey: Uuid): Promise<Debt>;
 }
 
 /** Links between records (ADR-020). They never touch money. */
@@ -512,6 +578,8 @@ export interface ProfileSession {
   readonly transactions: TransactionRepositoryPort;
   readonly movements: MovementRepositoryPort;
   readonly refunds: RefundRepositoryPort;
+  readonly people: PersonRepositoryPort;
+  readonly debts: DebtRepositoryPort;
   readonly links: RecordLinkRepositoryPort;
   readonly categories: CategoryRepositoryPort;
   readonly templates: TemplateRepositoryPort;

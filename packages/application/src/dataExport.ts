@@ -3,6 +3,8 @@
 // "Export a backup" step read the last export date this records.
 import type {
   Category,
+  Debt,
+  Person,
   CurrencyCode,
   LedgerEntry,
   Movement,
@@ -43,6 +45,9 @@ export const CSV_COLUMNS = [
   'applied_currency',
   'adjustment_kind',
   'purpose',
+  // EP-016 (D10): the debt a movement belongs to, and who it is with.
+  'debt_id',
+  'counterparty',
 ] as const;
 
 export type CsvColumn = (typeof CSV_COLUMNS)[number];
@@ -89,6 +94,9 @@ export interface ExportData {
   refunds: Refund[];
   movements: Movement[];
   categories: Category[];
+  /** EP-016: names the debt movements' counterparty. Absent in older callers. */
+  debts?: Debt[];
+  people?: Person[];
 }
 
 /** Everything an export writes, read once. */
@@ -109,7 +117,18 @@ export async function readExportData({ session }: OpenProfile): Promise<ExportDa
     entries.push(...(await session.wallets.entries(wallet.id)));
     movements.push(...(await session.movements.listForWallet(wallet.id)));
   }
-  return { wallets, entries, transactions, transfers, refunds, movements, categories };
+  const [debts, people] = await Promise.all([session.debts.list(), session.people.list()]);
+  return {
+    wallets,
+    entries,
+    transactions,
+    transfers,
+    refunds,
+    movements,
+    categories,
+    debts,
+    people,
+  };
 }
 
 /** The rows of an export, oldest first, then by id, each wallet's opening first. */
@@ -121,6 +140,15 @@ export function exportRows(data: ExportData, locale: 'en' | 'ar'): CsvRow[] {
     return c ? categoryOptionOf(c, byId, locale).fullName : '';
   };
   const walletName = (id: Uuid) => walletById.get(id)?.name ?? '';
+  const debtById = new Map((data.debts ?? []).map((d) => [d.id, d]));
+  const personName = new Map((data.people ?? []).map((p) => [p.id, p.name]));
+  const counterpartyOf = (debtId: Uuid) => {
+    const debt = debtById.get(debtId);
+    if (!debt) return '';
+    return debt.personId === null
+      ? (debt.counterpartyName ?? '')
+      : (personName.get(debt.personId) ?? '');
+  };
   const rows: { at: string; order: number; id: string; row: CsvRow }[] = [];
   const add = (at: string, order: number, id: string, row: CsvRow) =>
     rows.push({ at, order, id, row });
@@ -216,6 +244,9 @@ export function exportRows(data: ExportData, locale: 'en' | 'ar'): CsvRow[] {
       amount: amountText(m.amountMinor, m.currency),
       note: m.note ?? '',
       purpose: m.purpose,
+      ...(m.subject?.type === 'debt'
+        ? { debt_id: m.subject.id, counterparty: counterpartyOf(m.subject.id) }
+        : {}),
     });
   }
   rows.sort((a, b) =>

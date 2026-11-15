@@ -14,6 +14,7 @@ import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { debtHref, personHref } from '../debts/parts.ts';
 import { ruleEditorHref } from '../recurring/parts.ts';
 import { RecordConflicts } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -164,6 +165,11 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
               {!detail.transaction.affectsBalance && (
                 <Fact label={t('tx.exclude')}>{t('tx.excluded')}</Fact>
               )}
+              {detail.person && (
+                <Fact label={t('tx.person.with')}>
+                  <Link href={personHref(detail.person.id)}>{detail.person.name}</Link>
+                </Fact>
+              )}
             </>
           )}
           <Fact label={t('tx.dateTime')}>{when(record.occurredAt, record.occurredTz)}</Fact>
@@ -238,6 +244,13 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         </p>
       )}
 
+      {detail.type === 'transaction' && detail.interestOfDebtId && (
+        <p className="hint" data-testid="interest-of-debt">
+          {t('tx.interestOf')}{' '}
+          <Link href={debtHref(detail.interestOfDebtId)}>{t('debt.open')}</Link>
+        </p>
+      )}
+
       {problem === 'conflict' && (
         <div role="alert" className="card notice">
           <p>{t('tx.error.conflict')}</p>
@@ -260,21 +273,28 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
       )}
 
       <div className="actions actions-start">
-        {!detail.voided && !(detail.type === 'transaction' && detail.feeOfTransferId) && (
-          <Link
-            className="button-secondary link-button"
-            href={editorHref({ action: 'edit', ref: entry })}
-          >
-            {t('tx.edit')}
-          </Link>
-        )}
+        {!detail.voided &&
+          !(
+            detail.type === 'transaction' &&
+            (detail.feeOfTransferId || detail.interestOfDebtId)
+          ) && (
+            <Link
+              className="button-secondary link-button"
+              href={editorHref({ action: 'edit', ref: entry })}
+            >
+              {t('tx.edit')}
+            </Link>
+          )}
         <Link
           className="button-secondary link-button"
           href={editorHref({ action: 'duplicate', ref: entry })}
         >
           {t('tx.duplicate')}
         </Link>
-        {!(detail.type === 'transaction' && detail.feeOfTransferId) && (
+        {!(
+          detail.type === 'transaction' &&
+          (detail.feeOfTransferId || detail.interestOfDebtId)
+        ) && (
           <Link className="button-secondary link-button" href={ruleEditorHref({ entry })}>
             {t('rec.make')}
           </Link>
@@ -284,18 +304,22 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
             {t('refund.add')}
           </Link>
         )}
-        {!detail.voided && !(detail.type === 'transaction' && detail.feeOfTransferId) && (
-          <button
-            type="button"
-            className="button-secondary"
-            onClick={() => {
-              setConfirming(true);
-              setKey(deps.ids.newId());
-            }}
-          >
-            {t('tx.delete')}
-          </button>
-        )}
+        {!detail.voided &&
+          !(
+            detail.type === 'transaction' &&
+            (detail.feeOfTransferId || detail.interestOfDebtId)
+          ) && (
+            <button
+              type="button"
+              className="button-secondary"
+              onClick={() => {
+                setConfirming(true);
+                setKey(deps.ids.newId());
+              }}
+            >
+              {t('tx.delete')}
+            </button>
+          )}
       </div>
 
       {confirming && (

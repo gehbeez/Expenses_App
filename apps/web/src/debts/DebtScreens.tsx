@@ -1,0 +1,956 @@
+'use client';
+
+import {
+  DebtError,
+  debtDetail,
+  debtEditor,
+  debtIssueOf,
+  debtsView,
+  filterDebts,
+  paymentEditor,
+  paymentPreview,
+  recordPayment,
+  reopenDebt,
+  saveDebt,
+  voidDebt,
+  voidPayment,
+  writeOffDebt,
+  type DebtDetail,
+  type DebtEditor,
+  type DebtForm,
+  type DebtIssue,
+  type DebtListFilter,
+  type DebtSummary,
+  type PaymentEditor,
+  type PaymentForm,
+} from '@expense-planner/application';
+import type { DebtDirection, Money } from '@expense-planner/contracts';
+import { formatAmount, formatDateTime, formatLocalDate } from '@expense-planner/ui';
+import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useState, type ReactNode } from 'react';
+import { useServices } from '../app-state/AppProvider.tsx';
+import { AmountText } from '../components/AmountText.tsx';
+import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
+import { ScreenError } from '../components/ScreenError.tsx';
+import { SegmentedControl } from '../components/SegmentedControl.tsx';
+import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
+import { useLanguage } from '../language/LanguageProvider.tsx';
+import {
+  debtEditHref,
+  debtHref,
+  debtMessageOf,
+  debtsHref,
+  paymentHref,
+  personHref,
+} from './parts.ts';
+
+const DIRECTIONS: readonly DebtDirection[] = ['receivable', 'payable'];
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="fact">
+      <dt className="hint">{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+function StatusBadge({ summary }: { summary: DebtSummary }) {
+  const { t } = useLanguage();
+  const warn = summary.status === 'overdue';
+  return (
+    <span
+      className={warn ? 'badge badge-warning' : 'badge'}
+      data-testid="debt-status"
+      data-status={summary.status}
+    >
+      {t(`debt.status.${summary.status}`)}
+    </span>
+  );
+}
+
+/** S15 debts (EP-016): what is owed each way, per currency, and the list of debts. */
+export function DebtsScreen() {
+  const { active } = useServices();
+  const { t } = useLanguage();
+  const [filter, setFilter] = useState<DebtListFilter>('open');
+  const [direction, setDirection] = useState<DebtDirection | 'all'>('all');
+  const view = useQuery({
+    queryKey: ['debts', 'list'],
+    queryFn: () => debtsView(active, new Date().toISOString()),
+  });
+
+  return (
+    <section className="screen" data-screen-id="S15" aria-labelledby="screen-title">
+      <div className="screen-header">
+        <h1 id="screen-title" className="screen-title">
+          {t('screen.S15')}
+        </h1>
+        <Link className="button-primary link-button" href={debtEditHref()}>
+          {t('debt.add')}
+        </Link>
+      </div>
+      <p className="hint">{t('debt.hint')}</p>
+      {view.isPending ? (
+        <p role="status">{t('common.loading')}</p>
+      ) : view.isError ? (
+        <ScreenError message={t('error.generic')} onRetry={() => void view.refetch()} />
+      ) : !view.data.any ? (
+        <p className="empty card" data-testid="debts-empty">
+          {t('debt.empty')}
+        </p>
+      ) : (
+        <>
+          {view.data.totals.length > 0 && (
+            <div className="card" data-testid="debt-totals">
+              <h2 className="card-title">{t('debt.totals')}</h2>
+              <dl className="facts">
+                {view.data.totals.map((total) => (
+                  <Fact
+                    key={`${total.currency}-${total.direction}`}
+                    label={t(total.direction === 'receivable' ? 'debt.owedToMe' : 'debt.iOwe')}
+                  >
+                    <span data-testid={`debt-total-${total.direction}-${total.currency}`}>
+                      <AmountText
+                        money={{ currency: total.currency, amountMinor: total.outstandingMinor }}
+                      />
+                    </span>
+                  </Fact>
+                ))}
+              </dl>
+            </div>
+          )}
+          <div className="field-row">
+            <fieldset className="field">
+              <legend className="label">{t('debt.filter')}</legend>
+              <SegmentedControl
+                label={t('debt.filter')}
+                value={filter}
+                options={[
+                  { value: 'open', label: t('debt.filter.open') },
+                  { value: 'closed', label: t('debt.filter.closed') },
+                ]}
+                onChange={setFilter}
+              />
+            </fieldset>
+            <div className="field">
+              <label className="label" htmlFor="debt-direction-filter">
+                {t('debt.direction')}
+              </label>
+              <select
+                id="debt-direction-filter"
+                className="input"
+                value={direction}
+                onChange={(e) => setDirection(e.target.value as DebtDirection | 'all')}
+              >
+                <option value="all">{t('debt.direction.all')}</option>
+                {DIRECTIONS.map((d) => (
+                  <option key={d} value={d}>
+                    {t(`debt.direction.${d}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <DebtList
+            debts={filterDebts(view.data.debts, filter, direction === 'all' ? null : direction)}
+          />
+        </>
+      )}
+    </section>
+  );
+}
+
+export function DebtList({ debts }: { debts: readonly DebtSummary[] }) {
+  const { t, language } = useLanguage();
+  if (debts.length === 0) {
+    return (
+      <p className="empty card" data-testid="debts-none">
+        {t('debt.noResults')}
+      </p>
+    );
+  }
+  return (
+    <ul className="history" data-testid="debts">
+      {debts.map((s) => (
+        <li
+          key={s.debt.id}
+          className="history-item"
+          data-testid="debt-row"
+          data-counterparty={s.counterparty}
+        >
+          <Link className="history-label" href={debtHref(s.debt.id)}>
+            {s.counterparty}
+          </Link>
+          <span className="history-delta">
+            <AmountText money={{ currency: s.debt.currency, amountMinor: s.outstandingMinor }} />
+          </span>
+          <span className="hint">
+            {t(`debt.direction.${s.debt.direction}`)} · <StatusBadge summary={s} />
+            {s.debt.dueDate && (
+              <> · {t('debt.due', { date: formatLocalDate(s.debt.dueDate, language) })}</>
+            )}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** S15 detail: what is still owed, the payments, and the debt's actions. */
+export function DebtDetailScreen() {
+  const id = useSearchParams().get('id') ?? '';
+  const { active } = useServices();
+  const { t } = useLanguage();
+  const detail = useQuery({
+    queryKey: ['debts', 'detail', id],
+    queryFn: async () => {
+      const found = await debtDetail(active, id, new Date().toISOString());
+      if (!found) throw new DebtError('notFound', `debt ${id} not found`);
+      return found;
+    },
+  });
+  if (detail.isPending) return <p role="status">{t('common.loading')}</p>;
+  if (detail.isError) {
+    return (
+      <section className="screen" data-screen-id="S15">
+        <h1 className="screen-title">{t('screen.S15')}</h1>
+        <ScreenError message={t('debt.error.notFound')} onRetry={() => void detail.refetch()} />
+      </section>
+    );
+  }
+  return <DebtDetailView detail={detail.data} />;
+}
+
+type Pending =
+  { kind: 'void' } | { kind: 'writeOff' } | { kind: 'voidPayment'; id: string; version: number };
+
+function DebtDetailView({ detail }: { detail: DebtDetail }) {
+  const { deps, active } = useServices();
+  const { t, language } = useLanguage();
+  const router = useRouter();
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [problem, setProblem] = useState<DebtIssue | null>(null);
+  const [busy, setBusy] = useState(false);
+  const { summary } = detail;
+  const { debt } = summary;
+  const money = (amountMinor: number): Money => ({ currency: debt.currency, amountMinor });
+  const run = (work: () => Promise<unknown>, after?: () => void) => {
+    setBusy(true);
+    setProblem(null);
+    work()
+      .then(() => after?.())
+      .catch((error: unknown) => setProblem(debtIssueOf(error)))
+      .finally(() => {
+        setBusy(false);
+        setPending(null);
+      });
+  };
+
+  return (
+    <section className="screen" data-screen-id="S15" aria-labelledby="screen-title">
+      <h1 id="screen-title" className="screen-title">
+        {summary.counterparty}
+      </h1>
+      <div className="card">
+        <p className="balance" data-testid="debt-outstanding">
+          <AmountText money={money(summary.outstandingMinor)} />
+        </p>
+        <p className="hint">
+          {t('debt.outstanding')} · {t(`debt.direction.${debt.direction}`)} ·{' '}
+          <StatusBadge summary={summary} />
+        </p>
+        <dl className="facts">
+          <Fact label={t('debt.principal')}>
+            <AmountText money={money(debt.principalMinor)} />
+          </Fact>
+          <Fact label={t('debt.paid')}>
+            <span data-testid="debt-paid">
+              <AmountText money={money(summary.settledMinor)} />
+            </span>
+          </Fact>
+          {debt.writeOff && (
+            <Fact label={t('debt.writtenOff')}>
+              <AmountText money={money(debt.writeOff.amountMinor)} />
+            </Fact>
+          )}
+          {detail.person && (
+            <Fact label={t('debt.person')}>
+              <Link href={personHref(detail.person.id)}>{detail.person.name}</Link>
+            </Fact>
+          )}
+          <Fact label={t('debt.date')}>{formatLocalDate(debt.occurredLocalDate, language)}</Fact>
+          {debt.dueDate && (
+            <Fact label={t('debt.dueDate')}>{formatLocalDate(debt.dueDate, language)}</Fact>
+          )}
+          {debt.note && <Fact label={t('debt.note')}>{debt.note}</Fact>}
+        </dl>
+        <p className="hint">
+          {detail.openingWalletName === null
+            ? t('debt.noCash')
+            : t('debt.openedWith', { wallet: detail.openingWalletName })}
+        </p>
+      </div>
+
+      {problem !== null && (
+        <p className="field-error" role="alert">
+          {t(debtMessageOf(problem))}
+        </p>
+      )}
+
+      {debt.status === 'posted' && (
+        <div className="actions actions-start">
+          {detail.canPay && (
+            <Link className="button-primary link-button" href={paymentHref(debt.id)}>
+              {t('debt.pay')}
+            </Link>
+          )}
+          <Link className="button-secondary link-button" href={debtEditHref({ id: debt.id })}>
+            {t('debt.edit')}
+          </Link>
+          {detail.canWriteOff && (
+            <button
+              type="button"
+              className="button-secondary"
+              disabled={busy}
+              onClick={() => setPending({ kind: 'writeOff' })}
+            >
+              {t('debt.writeOff')}
+            </button>
+          )}
+          {detail.canReopen && (
+            <button
+              type="button"
+              className="button-secondary"
+              disabled={busy}
+              onClick={() => run(() => reopenDebt(deps, active, debt, deps.ids.newId()))}
+            >
+              {t('debt.reopen')}
+            </button>
+          )}
+          {detail.canVoid && (
+            <button
+              type="button"
+              className="button-secondary"
+              disabled={busy}
+              onClick={() => setPending({ kind: 'void' })}
+            >
+              {t('debt.void')}
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="card" data-testid="debt-payments">
+        <h2 className="card-title">{t('debt.payments')}</h2>
+        {detail.settlements.length === 0 ? (
+          <p className="hint">{t('debt.noPayments')}</p>
+        ) : (
+          <ul className="history">
+            {detail.settlements.map(({ settlement, walletName, outstandingAfterMinor }) => {
+              const voided = settlement.status === 'void';
+              return (
+                <li
+                  key={settlement.id}
+                  className="history-item"
+                  data-testid="payment-row"
+                  data-voided={voided || undefined}
+                >
+                  <span className="history-label">{walletName}</span>
+                  <span className="history-delta">
+                    <AmountText money={money(settlement.principalMinor)} />
+                  </span>
+                  <span className="hint">
+                    {formatDateTime(settlement.occurredAt, settlement.occurredTz, language)}
+                    {settlement.interestMinor !== null && (
+                      <>
+                        {' · '}
+                        {t('debt.payment.interest', {
+                          amount: formatAmount(money(settlement.interestMinor), language).text,
+                        })}
+                      </>
+                    )}
+                    {outstandingAfterMinor !== null && (
+                      <>
+                        {' · '}
+                        {t('debt.payment.after', {
+                          amount: formatAmount(money(outstandingAfterMinor), language).text,
+                        })}
+                      </>
+                    )}
+                    {voided && (
+                      <>
+                        {' '}
+                        <span className="badge badge-voided">{t('debt.payment.voided')}</span>
+                      </>
+                    )}
+                  </span>
+                  {!voided && debt.status === 'posted' && debt.writeOff === null && (
+                    <div className="actions actions-start">
+                      <button
+                        type="button"
+                        className="button-secondary"
+                        disabled={busy}
+                        onClick={() =>
+                          setPending({
+                            kind: 'voidPayment',
+                            id: settlement.id,
+                            version: settlement.version,
+                          })
+                        }
+                      >
+                        {t('debt.payment.void')}
+                      </button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
+      {pending?.kind === 'void' && (
+        <ConfirmDialog
+          message={t('debt.voidConfirm')}
+          confirmLabel={t('debt.void')}
+          onCancel={() => setPending(null)}
+          onConfirm={() =>
+            run(
+              () => voidDebt(deps, active, debt, deps.ids.newId()),
+              () => router.push(debtsHref),
+            )
+          }
+        />
+      )}
+      {pending?.kind === 'writeOff' && (
+        <ConfirmDialog
+          message={t('debt.writeOffConfirm', {
+            amount: formatAmount(money(summary.outstandingMinor), language).text,
+          })}
+          confirmLabel={t('debt.writeOff')}
+          onCancel={() => setPending(null)}
+          onConfirm={() => run(() => writeOffDebt(deps, active, debt, deps.ids.newId()))}
+        />
+      )}
+      {pending?.kind === 'voidPayment' && (
+        <ConfirmDialog
+          message={t('debt.payment.voidConfirm')}
+          confirmLabel={t('debt.payment.void')}
+          onCancel={() => setPending(null)}
+          onConfirm={() => run(() => voidPayment(deps, active, pending, deps.ids.newId()))}
+        />
+      )}
+    </section>
+  );
+}
+
+/** S15 debt form: /debt/edit/ creates (optionally for a person), ?id=… edits. */
+export function DebtEditorScreen() {
+  const params = useSearchParams();
+  const id = params.get('id');
+  const personId = params.get('person');
+  const direction = params.get('direction');
+  const { deps, active } = useServices();
+  const { t } = useLanguage();
+  const editor = useQuery({
+    queryKey: ['debts', 'editor', id ?? 'new', personId, direction],
+    queryFn: async () => {
+      const found = await debtEditor(
+        deps,
+        active,
+        id
+          ? { action: 'edit', id }
+          : {
+              action: 'create',
+              ...(personId ? { personId } : {}),
+              ...(direction === 'receivable' || direction === 'payable' ? { direction } : {}),
+            },
+      );
+      if (!found) throw new DebtError('notFound', `debt ${id ?? ''} not found`);
+      return found;
+    },
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+  if (editor.isPending) return <p role="status">{t('common.loading')}</p>;
+  if (editor.isError) {
+    return (
+      <section className="screen" data-screen-id="S15">
+        <h1 className="screen-title">{t('debt.edit')}</h1>
+        <ScreenError message={t('debt.error.notFound')} onRetry={() => void editor.refetch()} />
+      </section>
+    );
+  }
+  return <DebtEditorForm key={editor.data.debtId} editor={editor.data} />;
+}
+
+function DebtEditorForm({ editor }: { editor: DebtEditor }) {
+  const { deps, active } = useServices();
+  const { t } = useLanguage();
+  const router = useRouter();
+  const [form, setForm] = useState<DebtForm>(editor.initial);
+  const [typed, setTyped] = useState(editor.initial.personId === '');
+  const [problem, setProblem] = useState<DebtIssue | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [key] = useState(() => deps.ids.newId());
+  useFocusFirstInvalid(problem, busy);
+  const set = (changes: Partial<DebtForm>) => setForm((f) => ({ ...f, ...changes }));
+  const wallets = editor.wallets.filter((w) => w.currency === form.currency);
+  const editing = editor.editing !== null;
+  const error = (...issues: DebtIssue[]) =>
+    problem !== null && issues.includes(problem) ? t(debtMessageOf(problem)) : null;
+
+  return (
+    <section className="screen" data-screen-id="S15" aria-labelledby="screen-title">
+      <h1 id="screen-title" className="screen-title">
+        {editing ? t('debt.edit') : t('debt.add')}
+      </h1>
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          setBusy(true);
+          setProblem(null);
+          saveDebt(deps, active, editor, typed ? { ...form, personId: '' } : form, key)
+            .then((debt) => router.replace(debtHref(debt.id)))
+            .catch((err: unknown) => setProblem(debtIssueOf(err)))
+            .finally(() => setBusy(false));
+        }}
+      >
+        <fieldset className="field">
+          <legend className="label">{t('debt.direction')}</legend>
+          <SegmentedControl
+            label={t('debt.direction')}
+            value={form.direction}
+            options={DIRECTIONS.map((d) => ({
+              value: d,
+              label: t(`debt.direction.${d}`),
+              disabled: editing,
+            }))}
+            onChange={(direction) => set({ direction })}
+          />
+          <p className="hint">{t(`debt.direction.${form.direction}.hint`)}</p>
+        </fieldset>
+
+        {!typed && editor.people.length > 0 ? (
+          <div className="field">
+            <label className="label" htmlFor="debt-person">
+              {t('debt.person')}
+            </label>
+            <select
+              id="debt-person"
+              className="input"
+              value={form.personId}
+              aria-invalid={problem === 'counterparty' || undefined}
+              onChange={(e) => set({ personId: e.target.value })}
+            >
+              <option value="">—</option>
+              {editor.people.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+            <button type="button" className="button-secondary" onClick={() => setTyped(true)}>
+              {t('debt.person.typed')}
+            </button>
+            {error('counterparty') && (
+              <p className="field-error" role="alert">
+                {error('counterparty')}
+              </p>
+            )}
+          </div>
+        ) : (
+          <div className="field">
+            <label className="label" htmlFor="debt-name">
+              {t('debt.counterpartyName')}
+            </label>
+            <input
+              id="debt-name"
+              className="input"
+              maxLength={80}
+              value={form.counterpartyName}
+              aria-invalid={problem === 'counterparty' || undefined}
+              onChange={(e) => set({ counterpartyName: e.target.value })}
+            />
+            {editor.people.length > 0 && (
+              <button type="button" className="button-secondary" onClick={() => setTyped(false)}>
+                {t('debt.person')}
+              </button>
+            )}
+            {error('counterparty') && (
+              <p className="field-error" role="alert">
+                {error('counterparty')}
+              </p>
+            )}
+          </div>
+        )}
+
+        <div className="field-row">
+          <div className="field">
+            <label className="label" htmlFor="debt-amount">
+              {t('debt.amount')}
+            </label>
+            <input
+              id="debt-amount"
+              className="input"
+              dir="ltr"
+              inputMode="decimal"
+              value={form.amount}
+              aria-invalid={error('amount', 'belowSettled') ? true : undefined}
+              onChange={(e) => set({ amount: e.target.value })}
+            />
+            {error('amount', 'belowSettled') && (
+              <p className="field-error" role="alert">
+                {error('amount', 'belowSettled')}
+              </p>
+            )}
+          </div>
+          <div className="field">
+            <label className="label" htmlFor="debt-currency">
+              {t('debt.currency')}
+            </label>
+            <select
+              id="debt-currency"
+              className="input"
+              value={form.currency}
+              disabled={editing}
+              onChange={(e) =>
+                set({ currency: e.target.value as DebtForm['currency'], walletId: '' })
+              }
+            >
+              {editor.currencies.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="field">
+          <label className="label" htmlFor="debt-wallet">
+            {t('debt.wallet')}
+          </label>
+          <select
+            id="debt-wallet"
+            className="input"
+            value={form.walletId}
+            aria-invalid={error('wallet', 'currency') ? true : undefined}
+            aria-describedby="debt-wallet-hint"
+            onChange={(e) => set({ walletId: e.target.value })}
+          >
+            <option value="">{t('debt.wallet.none')}</option>
+            {wallets.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name}
+              </option>
+            ))}
+          </select>
+          <p className="hint" id="debt-wallet-hint">
+            {t(`debt.wallet.hint.${form.direction}`)}
+          </p>
+          {error('wallet', 'currency') && (
+            <p className="field-error" role="alert">
+              {error('wallet', 'currency')}
+            </p>
+          )}
+        </div>
+
+        <div className="field-row">
+          <div className="field">
+            <label className="label" htmlFor="debt-date">
+              {t('debt.date')}
+            </label>
+            <input
+              id="debt-date"
+              className="input"
+              type="datetime-local"
+              value={form.localDateTime}
+              aria-invalid={problem === 'date' || undefined}
+              onChange={(e) => set({ localDateTime: e.target.value })}
+            />
+          </div>
+          <div className="field">
+            <label className="label" htmlFor="debt-due">
+              {t('debt.dueDate')}
+            </label>
+            <input
+              id="debt-due"
+              className="input"
+              type="date"
+              value={form.dueDate}
+              aria-invalid={problem === 'dueDate' || undefined}
+              onChange={(e) => set({ dueDate: e.target.value })}
+            />
+          </div>
+        </div>
+
+        <div className="field">
+          <label className="label" htmlFor="debt-note">
+            {t('debt.note')}
+          </label>
+          <textarea
+            id="debt-note"
+            className="input textarea"
+            rows={2}
+            value={form.note}
+            aria-invalid={problem === 'note' || undefined}
+            onChange={(e) => set({ note: e.target.value })}
+          />
+        </div>
+
+        {problem !== null &&
+          !['counterparty', 'amount', 'belowSettled', 'wallet', 'currency'].includes(problem) && (
+            <p className="field-error" role="alert">
+              {t(debtMessageOf(problem))}
+            </p>
+          )}
+        <div className="actions">
+          <button type="submit" className="button-primary" disabled={busy}>
+            {t('debt.save')}
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+/** S15 payment: states what it will do before it is posted (DECISIONS.md, 2026-11-03). */
+export function PaymentScreen() {
+  const id = useSearchParams().get('id') ?? '';
+  const { deps, active } = useServices();
+  const { t } = useLanguage();
+  const editor = useQuery({
+    queryKey: ['debts', 'payment', id],
+    queryFn: async () => {
+      const found = await paymentEditor(deps, active, id);
+      if (!found) throw new DebtError('nothingOwed', `debt ${id} takes no payment`);
+      return found;
+    },
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+  if (editor.isPending) return <p role="status">{t('common.loading')}</p>;
+  if (editor.isError) {
+    return (
+      <section className="screen" data-screen-id="S15">
+        <h1 className="screen-title">{t('payment.title')}</h1>
+        <ScreenError message={t('debt.error.nothingOwed')} onRetry={() => void editor.refetch()} />
+      </section>
+    );
+  }
+  return <PaymentFormView editor={editor.data} />;
+}
+
+function PaymentFormView({ editor }: { editor: PaymentEditor }) {
+  const { deps, active } = useServices();
+  const { t, language } = useLanguage();
+  const router = useRouter();
+  const [form, setForm] = useState<PaymentForm>(editor.initial);
+  const [problem, setProblem] = useState<DebtIssue | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [key] = useState(() => deps.ids.newId());
+  useFocusFirstInvalid(problem, busy);
+  const set = (changes: Partial<PaymentForm>) => setForm((f) => ({ ...f, ...changes }));
+  const { debt } = editor;
+  const text = (amountMinor: number) =>
+    formatAmount({ currency: debt.currency, amountMinor }, language).text;
+  const preview = paymentPreview(editor, form);
+  const ready = preview.amountMinor !== null && preview.walletName !== '';
+  const fieldError = (...issues: DebtIssue[]) =>
+    problem !== null && issues.includes(problem) ? (
+      <p className="field-error" role="alert">
+        {t(debtMessageOf(problem))}
+      </p>
+    ) : null;
+
+  return (
+    <section className="screen" data-screen-id="S15" aria-labelledby="screen-title">
+      <h1 id="screen-title" className="screen-title">
+        {t('payment.title')}
+      </h1>
+      <p className="hint" data-testid="payment-owed">
+        {editor.counterparty} · {t('payment.owed', { amount: text(editor.outstandingMinor) })}
+      </p>
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          setBusy(true);
+          setProblem(null);
+          recordPayment(deps, active, editor, form, key)
+            .then(() => router.replace(debtHref(debt.id)))
+            .catch((err: unknown) => setProblem(debtIssueOf(err)))
+            .finally(() => setBusy(false));
+        }}
+      >
+        <div className="field">
+          <label className="label" htmlFor="payment-wallet">
+            {t('payment.wallet')}
+          </label>
+          <select
+            id="payment-wallet"
+            className="input"
+            value={form.walletId}
+            aria-invalid={problem === 'wallet' || undefined}
+            onChange={(e) => set({ walletId: e.target.value })}
+          >
+            <option value="">—</option>
+            {editor.wallets.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name}
+              </option>
+            ))}
+          </select>
+          {fieldError('wallet', 'currency')}
+        </div>
+        <div className="field">
+          <label className="label" htmlFor="payment-amount">
+            {t('payment.amount')}
+          </label>
+          <input
+            id="payment-amount"
+            className="input"
+            dir="ltr"
+            inputMode="decimal"
+            value={form.amount}
+            aria-invalid={problem === 'amount' || problem === 'overpayment' || undefined}
+            onChange={(e) => set({ amount: e.target.value })}
+          />
+          {fieldError('amount', 'overpayment')}
+        </div>
+        {preview.excessMinor > 0 && (
+          <div className="field card notice" data-testid="payment-excess">
+            <p>{t('payment.excess', { amount: text(preview.excessMinor) })}</p>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={form.excessAsNewDebt}
+                onChange={(e) => set({ excessAsNewDebt: e.target.checked })}
+              />
+              <span>
+                {t(`payment.excess.${debt.direction}`, {
+                  amount: text(preview.excessMinor),
+                  name: editor.counterparty,
+                })}
+              </span>
+            </label>
+          </div>
+        )}
+        <div className="field-row">
+          <div className="field">
+            <label className="label" htmlFor="payment-interest">
+              {t('payment.interest')}
+            </label>
+            <input
+              id="payment-interest"
+              className="input"
+              dir="ltr"
+              inputMode="decimal"
+              value={form.interest}
+              aria-invalid={problem === 'interest' || undefined}
+              aria-describedby="payment-interest-hint"
+              onChange={(e) => set({ interest: e.target.value })}
+            />
+            <p className="hint" id="payment-interest-hint">
+              {t(`payment.interestHint.${debt.direction}`)}
+            </p>
+            {fieldError('interest')}
+          </div>
+          {form.interest.trim() !== '' && (
+            <div className="field">
+              <label className="label" htmlFor="payment-interest-category">
+                {t('payment.interestCategory')}
+              </label>
+              <select
+                id="payment-interest-category"
+                className="input"
+                value={form.interestCategoryId}
+                aria-invalid={problem === 'interestCategory' || undefined}
+                onChange={(e) => set({ interestCategoryId: e.target.value })}
+              >
+                <option value="">—</option>
+                {editor.interestCategories.map((o) => (
+                  <option key={o.category.id} value={o.category.id}>
+                    {o.fullName}
+                  </option>
+                ))}
+              </select>
+              {fieldError('interestCategory')}
+            </div>
+          )}
+        </div>
+        <div className="field">
+          <label className="label" htmlFor="payment-date">
+            {t('payment.date')}
+          </label>
+          <input
+            id="payment-date"
+            className="input"
+            type="datetime-local"
+            value={form.localDateTime}
+            aria-invalid={problem === 'date' || undefined}
+            onChange={(e) => set({ localDateTime: e.target.value })}
+          />
+          {fieldError('date')}
+        </div>
+        <div className="field">
+          <label className="label" htmlFor="payment-note">
+            {t('payment.note')}
+          </label>
+          <textarea
+            id="payment-note"
+            className="input textarea"
+            rows={2}
+            value={form.note}
+            onChange={(e) => set({ note: e.target.value })}
+          />
+        </div>
+
+        {ready && (
+          <div className="card" role="status" data-testid="payment-preview">
+            <p>
+              {t(`payment.preview.${debt.direction}`, {
+                amount: text(preview.amountMinor ?? 0),
+                name: editor.counterparty,
+                wallet: preview.walletName,
+                remaining: text(preview.remainingMinor),
+              })}
+            </p>
+            {preview.interestMinor > 0 && (
+              <p>
+                {t(`payment.preview.interest.${debt.direction}`, {
+                  amount: text(preview.interestMinor),
+                })}
+              </p>
+            )}
+          </div>
+        )}
+
+        {problem !== null &&
+          ![
+            'wallet',
+            'currency',
+            'amount',
+            'overpayment',
+            'interest',
+            'interestCategory',
+            'date',
+          ].includes(problem) && (
+            <p className="field-error" role="alert">
+              {t(debtMessageOf(problem))}
+            </p>
+          )}
+        <div className="actions">
+          <button type="submit" className="button-primary" disabled={busy}>
+            {t('payment.save')}
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}

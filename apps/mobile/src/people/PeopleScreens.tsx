@@ -1,0 +1,402 @@
+import {
+  EMPTY_PERSON_FORM,
+  PersonError,
+  archivePerson,
+  filterPeople,
+  peopleView,
+  personDetail,
+  personFormOf,
+  personIssueOf,
+  restorePerson,
+  savePerson,
+  type PersonDetail,
+  type PersonForm,
+  type PersonGroupChoice,
+  type PersonIssue,
+} from '@expense-planner/application';
+import type { Person } from '@expense-planner/contracts';
+import { RADIUS, SPACE, TYPE, formatLocalDate } from '@expense-planner/ui';
+import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { useServices } from '../app-state/AppProvider.tsx';
+import { AlertText } from '../components/AlertText.tsx';
+import { AmountText } from '../components/AmountText.tsx';
+import { Button } from '../components/Button.tsx';
+import { Card } from '../components/Card.tsx';
+import { ChoiceList } from '../components/ChoiceList.tsx';
+import { Field } from '../components/Field.tsx';
+import { Screen } from '../components/Screen.tsx';
+import { ScreenError } from '../components/ScreenError.tsx';
+import { DebtList } from '../debts/DebtScreens.tsx';
+import { debtEditRoute, personEditRoute, personMessageOf, personRoute } from '../debts/parts.ts';
+import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useTheme } from '../theme/useTheme.ts';
+import { detailRoute } from '../transactions/parts.ts';
+
+const BUILT_IN_GROUPS = ['family', 'relatives', 'friends'] as const;
+
+const todayOf = (timeZone: string) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date());
+
+function groupLabel(person: Person, t: ReturnType<typeof useLanguage>['t']): string | null {
+  if (person.groupKey !== null) return t(`people.group.${person.groupKey}`);
+  return person.customGroup;
+}
+
+/** S14 people (EP-016, ADR-028) on the More stack. */
+export function PeopleScreen() {
+  const { active } = useServices();
+  const { t } = useLanguage();
+  const colors = useTheme();
+  const router = useRouter();
+  const [text, setText] = useState('');
+  const [group, setGroup] = useState('');
+  const [archived, setArchived] = useState(false);
+  const view = useQuery({
+    queryKey: ['people', 'list'],
+    queryFn: () => peopleView(active, todayOf(active.profile.timeZone)),
+  });
+  const rows = view.data
+    ? filterPeople(view.data.rows, { text, group: group === '' ? null : group, archived })
+    : [];
+  return (
+    <Screen title={t('screen.S14')} testID="screen-S14">
+      <Text style={{ color: colors.textMuted }}>{t('people.hint')}</Text>
+      <View style={styles.actions}>
+        <Button
+          label={t('people.add')}
+          onPress={() => router.push(personEditRoute())}
+          testID="person-add"
+        />
+      </View>
+      {view.isPending ? (
+        <Text style={{ color: colors.text }}>{t('common.loading')}</Text>
+      ) : view.isError ? (
+        <ScreenError message={t('error.generic')} onRetry={() => void view.refetch()} />
+      ) : view.data.rows.length === 0 ? (
+        <Text style={[styles.empty, { color: colors.text }]} testID="people-empty">
+          {t('people.empty')}
+        </Text>
+      ) : (
+        <>
+          <Field
+            label={t('people.search')}
+            value={text}
+            onChangeText={setText}
+            testID="people-search"
+          />
+          <ChoiceList
+            label={t('people.group')}
+            choices={[
+              { value: '', label: t('people.group.all') },
+              ...BUILT_IN_GROUPS.map((g) => ({ value: g, label: t(`people.group.${g}`) })),
+              ...view.data.customGroups.map((name) => ({ value: `custom:${name}`, label: name })),
+            ]}
+            value={group}
+            onChange={setGroup}
+            testID="people-group"
+          />
+          <View style={styles.switchRow}>
+            <Text style={{ color: colors.text, flex: 1 }}>{t('people.showArchived')}</Text>
+            <Switch
+              accessibilityLabel={t('people.showArchived')}
+              value={archived}
+              onValueChange={setArchived}
+            />
+          </View>
+          {rows.length === 0 ? (
+            <Text style={[styles.empty, { color: colors.text }]}>{t('people.noResults')}</Text>
+          ) : (
+            rows.map(({ person, openDebts }) => (
+              <Pressable
+                key={person.id}
+                accessibilityRole="link"
+                onPress={() => router.push(personRoute(person.id))}
+                style={[
+                  styles.row,
+                  { borderColor: colors.border, backgroundColor: colors.surface },
+                ]}
+                testID={`person-row-${person.name}`}
+              >
+                <Text style={[styles.title, { color: colors.text }]}>{person.name}</Text>
+                <Text style={[styles.caption, { color: colors.textMuted }]}>
+                  {[
+                    groupLabel(person, t),
+                    openDebts > 0 ? t('people.openDebts', { count: String(openDebts) }) : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Text>
+              </Pressable>
+            ))
+          )}
+        </>
+      )}
+    </Screen>
+  );
+}
+
+/** S14 person, above the tabs. */
+export function PersonDetailScreen({ id }: { id: string }) {
+  const { active } = useServices();
+  const { t } = useLanguage();
+  const detail = useQuery({
+    queryKey: ['people', 'detail', id],
+    queryFn: async () => {
+      const found = await personDetail(active, id, todayOf(active.profile.timeZone));
+      if (!found) throw new PersonError('notFound', `person ${id} not found`);
+      return found;
+    },
+  });
+  if (detail.isPending) return <Screen title={t('common.loading')}>{null}</Screen>;
+  if (detail.isError) {
+    return (
+      <Screen title={t('screen.S14')} testID="screen-S14-detail">
+        <ScreenError message={t('people.error.notFound')} onRetry={() => void detail.refetch()} />
+      </Screen>
+    );
+  }
+  return <PersonDetailView detail={detail.data} />;
+}
+
+function PersonDetailView({ detail }: { detail: PersonDetail }) {
+  const { deps, active } = useServices();
+  const { t, language } = useLanguage();
+  const colors = useTheme();
+  const router = useRouter();
+  const [problem, setProblem] = useState<PersonIssue | null>(null);
+  const { person } = detail;
+  const archived = person.archivedAt !== null;
+  const run = (work: () => Promise<unknown>) => {
+    setProblem(null);
+    work().catch((error: unknown) => setProblem(personIssueOf(error)));
+  };
+  const group = groupLabel(person, t);
+  return (
+    <Screen title={person.name} testID="screen-S14-detail">
+      <Card>
+        {group && <Text style={{ color: colors.text }}>{`${t('people.group')}: ${group}`}</Text>}
+        {person.phone && (
+          <Text style={{ color: colors.text }}>
+            {`${t('people.phone')}: `}
+            <Text style={{ writingDirection: 'ltr' }}>{person.phone}</Text>
+          </Text>
+        )}
+        {person.note && <Text style={{ color: colors.text }}>{person.note}</Text>}
+        {archived && <Text style={{ color: colors.textMuted }}>{t('people.archived')}</Text>}
+      </Card>
+      {problem !== null && (
+        <AlertText style={{ color: colors.expense }}>{t(personMessageOf(problem))}</AlertText>
+      )}
+      <View style={styles.actions}>
+        {!archived && (
+          <Button
+            label={t('people.addDebt')}
+            onPress={() => router.push(debtEditRoute({ personId: person.id }))}
+            testID="person-add-debt"
+          />
+        )}
+        <Button
+          kind="secondary"
+          label={t('people.edit')}
+          onPress={() => router.push(personEditRoute(person.id))}
+          testID="person-edit"
+        />
+        {archived ? (
+          <Button
+            kind="secondary"
+            label={t('people.restore')}
+            onPress={() => run(() => restorePerson(deps, active, person))}
+            testID="person-restore"
+          />
+        ) : (
+          <Button
+            kind="secondary"
+            label={t('people.archive')}
+            testID="person-archive"
+            onPress={() =>
+              Alert.alert(t('people.archiveConfirm', { name: person.name }), undefined, [
+                { text: t('common.cancel'), style: 'cancel' },
+                {
+                  text: t('people.archive'),
+                  style: 'destructive',
+                  onPress: () => run(() => archivePerson(deps, active, person)),
+                },
+              ])
+            }
+          />
+        )}
+      </View>
+      <Card title={t('people.debts')}>
+        {detail.debts.length === 0 ? (
+          <Text style={{ color: colors.textMuted }}>{t('people.noDebts')}</Text>
+        ) : (
+          <DebtList debts={detail.debts} />
+        )}
+      </Card>
+      <Card title={t('people.transactions')}>
+        {detail.transactions.length === 0 ? (
+          <Text style={{ color: colors.textMuted }}>{t('people.noTransactions')}</Text>
+        ) : (
+          detail.transactions.map((tx) => (
+            <Pressable
+              key={tx.id}
+              accessibilityRole="link"
+              onPress={() => router.push(detailRoute({ type: 'transaction', id: tx.id }))}
+              style={[styles.row, { borderColor: colors.border }]}
+            >
+              <View style={styles.inline}>
+                <Text style={[styles.title, { color: colors.text }]}>
+                  {tx.note ?? t(`tx.type.${tx.kind}`)}
+                </Text>
+                <AmountText
+                  money={{ currency: tx.currency, amountMinor: tx.amountMinor }}
+                  kind={tx.kind}
+                />
+              </View>
+              <Text style={[styles.caption, { color: colors.textMuted }]}>
+                {formatLocalDate(tx.occurredLocalDate, language)}
+              </Text>
+            </Pressable>
+          ))
+        )}
+      </Card>
+    </Screen>
+  );
+}
+
+/** S14 person form, above the tabs: no id adds, an id edits. */
+export function PersonEditorScreen({ id }: { id: string | null }) {
+  const { deps, active } = useServices();
+  const { t } = useLanguage();
+  const loaded = useQuery({
+    queryKey: ['people', 'editor', id ?? 'new'],
+    queryFn: async () => {
+      if (id === null) return { id: deps.ids.newId(), person: null };
+      const person = await active.session.people.get(id);
+      if (!person) throw new PersonError('notFound', `person ${id} not found`);
+      return { id, person };
+    },
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+  if (loaded.isPending) return <Screen title={t('common.loading')}>{null}</Screen>;
+  if (loaded.isError) {
+    return (
+      <Screen title={t('people.edit')} testID="screen-S14-edit">
+        <ScreenError message={t('people.error.notFound')} onRetry={() => void loaded.refetch()} />
+      </Screen>
+    );
+  }
+  return <PersonEditorForm {...loaded.data} />;
+}
+
+function PersonEditorForm({ id, person }: { id: string; person: Person | null }) {
+  const { deps, active } = useServices();
+  const { t } = useLanguage();
+  const colors = useTheme();
+  const router = useRouter();
+  const [form, setForm] = useState<PersonForm>(person ? personFormOf(person) : EMPTY_PERSON_FORM);
+  const [problem, setProblem] = useState<PersonIssue | null>(null);
+  const [busy, setBusy] = useState(false);
+  const set = (changes: Partial<PersonForm>) => setForm((f) => ({ ...f, ...changes }));
+  const err = (issue: PersonIssue) => (problem === issue ? t(personMessageOf(issue)) : null);
+  return (
+    <Screen
+      title={person ? t('people.edit') : t('people.add')}
+      testID="screen-S14-edit"
+      avoidKeyboard
+    >
+      <Field
+        label={t('people.name')}
+        value={form.name}
+        onChangeText={(name) => set({ name })}
+        maxLength={80}
+        error={err('name')}
+        testID="person-name"
+      />
+      <Field
+        label={t('people.phone')}
+        value={form.phone}
+        onChangeText={(phone) => set({ phone })}
+        keyboardType="phone-pad"
+        ltr
+        maxLength={30}
+        error={err('phone')}
+        testID="person-phone"
+      />
+      <ChoiceList
+        label={t('people.group')}
+        choices={[
+          { value: 'none', label: t('people.group.none') },
+          ...BUILT_IN_GROUPS.map((g) => ({ value: g, label: t(`people.group.${g}`) })),
+          { value: 'custom', label: t('people.group.custom') },
+        ]}
+        value={form.group}
+        onChange={(v) => set({ group: v as PersonGroupChoice })}
+        testID="person-group"
+      />
+      {form.group === 'custom' && (
+        <Field
+          label={t('people.customGroup')}
+          value={form.customGroup}
+          onChangeText={(customGroup) => set({ customGroup })}
+          maxLength={40}
+          error={err('customGroup')}
+          testID="person-custom-group"
+        />
+      )}
+      <Field
+        label={t('people.note')}
+        value={form.note}
+        onChangeText={(note) => set({ note })}
+        multiline
+        error={err('note')}
+        testID="person-note"
+      />
+      {problem !== null && !['name', 'phone', 'customGroup', 'note'].includes(problem) && (
+        <AlertText style={{ color: colors.expense }}>{t(personMessageOf(problem))}</AlertText>
+      )}
+      <View style={styles.actions}>
+        <Button
+          label={t('people.save')}
+          disabled={busy}
+          testID="person-save"
+          onPress={() => {
+            setBusy(true);
+            setProblem(null);
+            savePerson(deps, active, { id, version: person?.version ?? null }, form)
+              .then((saved) => router.replace(personRoute(saved.id)))
+              .catch((e: unknown) => setProblem(personIssueOf(e)))
+              .finally(() => setBusy(false));
+          }}
+        />
+        <Button kind="secondary" label={t('common.cancel')} onPress={() => router.back()} />
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    marginTop: SPACE.sm,
+    padding: SPACE.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: RADIUS.md,
+    gap: 2,
+  },
+  inline: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: SPACE.sm,
+  },
+  title: { flexShrink: 1, fontSize: TYPE.label.size, fontWeight: '600' },
+  caption: { fontSize: TYPE.caption.size, lineHeight: TYPE.caption.lineHeight },
+  empty: { marginTop: SPACE.lg, fontSize: TYPE.body.size },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.md },
+  switchRow: { flexDirection: 'row', alignItems: 'center', marginTop: SPACE.lg, gap: SPACE.md },
+});

@@ -41,6 +41,8 @@ export const HistoryFilterSchema = z
     priorities: z.array(PriorityFilterSchema).default([]),
     /** EP-052: currencies of the records, so a drill-down from a figure lists that currency. */
     currencies: z.array(CurrencyCodeSchema).default([]),
+    /** EP-016 (FR-006): incomes and expenses linked to these people (`withPerson`). */
+    personIds: z.array(UuidSchema).default([]),
   })
   .refine((f) => f.from === null || f.to === null || f.from <= f.to, {
     message: 'start date is after end date',
@@ -82,6 +84,7 @@ export function isEmptyHistoryFilter(f: HistoryFilter): boolean {
     f.walletIds.length === 0 &&
     f.categoryIds.length === 0 &&
     f.priorities.length === 0 &&
-    f.currencies.length === 0
+    f.currencies.length === 0 &&
+    f.personIds.length === 0
   );
 }

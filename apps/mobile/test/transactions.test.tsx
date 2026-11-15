@@ -333,6 +333,8 @@ describe('S05 detail', () => {
     },
     feeOfTransferId: null,
     refunds: null,
+    interestOfDebtId: null,
+    person: null,
     edited: true,
     voided: false,
     createdAt: transaction.createdAt,

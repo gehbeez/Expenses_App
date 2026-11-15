@@ -140,6 +140,16 @@ export function FilterSheet({
             testID="filter-category"
           />
         )}
+        {/* EP-016: only once a person exists. */}
+        {options.data && (options.data.people.length > 0 || draft.personIds.length > 0) && (
+          <CheckList
+            label={t('filter.people')}
+            items={options.data.people.map((p) => ({ value: p.id, label: p.name }))}
+            selected={draft.personIds}
+            onToggle={(v) => setDraft({ ...draft, personIds: toggle(draft.personIds, v) })}
+            testID="filter-person"
+          />
+        )}
         <CheckList
           label={t('filter.priorities')}
           items={PRIORITIES.map((p) => ({
@@ -171,6 +181,7 @@ export function FilterSheet({
                 categoryIds: [],
                 priorities: [],
                 currencies: [],
+                personIds: [],
               });
               setFrom('');
               setTo('');

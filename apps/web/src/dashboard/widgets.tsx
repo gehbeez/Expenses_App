@@ -50,6 +50,7 @@ const RENDERERS: Renderers = {
   balances: (data) => <Balances data={data} />,
   savings: (data, ctx) => <Savings data={data} ctx={ctx} />,
   budgetsMonth: (data) => <BudgetsMonth data={data} />,
+  debts: (data) => <Debts data={data} />,
 };
 
 export function renderWidget(widget: DashboardWidget, ctx: WidgetContext): ReactNode {
@@ -325,6 +326,31 @@ function BudgetsMonth({ data }: { data: WidgetData['budgetsMonth'] }) {
         })}
       </p>
       <Link href="/budget/">{t('dash.seeBudgets')}</Link>
+    </div>
+  );
+}
+
+/** EP-016 (D9): what is owed each way in the S02 currency, while an open debt exists. */
+function Debts({ data }: { data: WidgetData['debts'] }) {
+  const { t } = useLanguage();
+  return (
+    <div className="card" data-testid="widget-debts">
+      <h2 className="card-title">{t('dash.debts')}</h2>
+      <dl className="facts">
+        <div className="fact">
+          <dt className="hint">{t('dash.debts.owedToMe')}</dt>
+          <dd data-testid="debts-owed-to-me">
+            <AmountText money={{ currency: data.currency, amountMinor: data.owedToMeMinor }} />
+          </dd>
+        </div>
+        <div className="fact">
+          <dt className="hint">{t('dash.debts.iOwe')}</dt>
+          <dd data-testid="debts-i-owe">
+            <AmountText money={{ currency: data.currency, amountMinor: data.iOweMinor }} />
+          </dd>
+        </div>
+      </dl>
+      <Link href="/more/debts/">{t('dash.debts.link')}</Link>
     </div>
   );
 }

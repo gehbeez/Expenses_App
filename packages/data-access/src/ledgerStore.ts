@@ -227,6 +227,12 @@ export class LedgerStore {
     for (const r of refunds) {
       await tx.put('refunds', r, r.version === 0 ? null : r.version - 1);
     }
+    for (const d of outcome.debts ?? []) {
+      await tx.put('debts', d, d.version === 0 ? null : d.version - 1);
+    }
+    for (const s of outcome.debtSettlements ?? []) {
+      await tx.put('debt_settlements', s, s.version === 0 ? null : s.version - 1);
+    }
     await tx.appendEntries(outcome.entries);
     await tx.appendRevisions(outcome.revisions);
     const applied = result.state.processed.get(command.idempotencyKey);
@@ -256,6 +262,10 @@ export class LedgerStore {
     const transfers = new Map((await readAll(tx, 'transfers', this.ownerId)).map((t) => [t.id, t]));
     const movements = new Map((await readAll(tx, 'movements', this.ownerId)).map((m) => [m.id, m]));
     const refunds = new Map((await readAll(tx, 'refunds', this.ownerId)).map((r) => [r.id, r]));
+    const debts = new Map((await readAll(tx, 'debts', this.ownerId)).map((d) => [d.id, d]));
+    const debtSettlements = new Map(
+      (await readAll(tx, 'debt_settlements', this.ownerId)).map((s) => [s.id, s]),
+    );
     return {
       state: {
         ...state,
@@ -263,6 +273,8 @@ export class LedgerStore {
         transfers,
         movements,
         refunds,
+        debts,
+        debtSettlements,
         entries: await readEntries(tx, this.ownerId),
       },
       revision: await revisionOf(tx),

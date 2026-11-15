@@ -23,6 +23,7 @@ import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
+import { debtRoute } from '../debts/parts.ts';
 import { detailRoute, editorRoute } from '../transactions/parts.ts';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -335,14 +336,15 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
       <Text accessibilityRole="header" style={[styles.section, { color: colors.text }]}>
         {t('wallet.history')}
       </Text>
-      {history.map(({ entry, kind, link, runningMinor }) => (
+      {history.map(({ entry, kind, link, runningMinor, debtId }) => (
         <Pressable
           key={entry.id}
           testID={`history-${kind}`}
-          accessibilityRole={link === null ? undefined : 'link'}
-          disabled={link === null}
+          accessibilityRole={link === null && debtId === null ? undefined : 'link'}
+          disabled={link === null && debtId === null}
           onPress={() => {
             if (link) router.push(detailRoute(link));
+            else if (debtId !== null) router.push(debtRoute(debtId));
           }}
           style={[styles.item, { backgroundColor: colors.surface, borderColor: colors.border }]}
         >

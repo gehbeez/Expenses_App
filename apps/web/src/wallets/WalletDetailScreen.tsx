@@ -17,6 +17,7 @@ import {
 import { formatLocalDate } from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
+import { debtHref } from '../debts/parts.ts';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
@@ -375,9 +376,13 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
 
       <h2 className="card-title section-title">{t('wallet.history')}</h2>
       <ol className="history" data-testid="history">
-        {history.map(({ entry, kind, link, runningMinor }) => (
+        {history.map(({ entry, kind, link, runningMinor, debtId }) => (
           <li key={entry.id} className="history-item" data-kind={kind}>
-            {link === null ? (
+            {link === null && debtId !== null ? (
+              <Link className="history-label" href={debtHref(debtId)}>
+                {t(`history.${kind}`)}
+              </Link>
+            ) : link === null ? (
               <span className="history-label">{t(`history.${kind}`)}</span>
             ) : (
               <Link className="history-label" href={detailHref(link)}>

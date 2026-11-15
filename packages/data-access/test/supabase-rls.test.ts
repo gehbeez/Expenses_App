@@ -33,6 +33,7 @@ const SETTINGS = [
   'recurring_rules',
   'recurring_rule_versions',
   'record_links',
+  'people',
 ] as const;
 const FINANCIAL = [
   'transactions',
@@ -40,6 +41,8 @@ const FINANCIAL = [
   'movements',
   'refunds',
   'recurring_occurrences',
+  'debts',
+  'debt_settlements',
 ] as const;
 const APPEND_ONLY = ['ledger_entries', 'record_revisions', 'processed_commands'] as const;
 const VERSIONED = [...SETTINGS, ...FINANCIAL];
@@ -93,6 +96,8 @@ function recordData(table: Table, extra: Record<string, unknown> = {}): Record<s
     },
     ledger_entries: { ...occurred, walletId: crypto.randomUUID(), sourceId: crypto.randomUUID() },
     record_revisions: { recordId: crypto.randomUUID() },
+    debts: { ...occurred },
+    debt_settlements: { ...occurred, debtId: crypto.randomUUID() },
   };
   return { ...base, ...byTable[table], ...extra };
 }

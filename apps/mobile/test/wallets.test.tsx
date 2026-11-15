@@ -102,18 +102,21 @@ const detail = (over: Partial<application.WalletDetail> = {}): application.Walle
       kind: 'reconcile',
       link: null,
       runningMinor: 110000,
+      debtId: null,
     },
     {
       entry: entry('corr', 20000) as never,
       kind: 'openingCorrection',
       link: null,
       runningMinor: 120000,
+      debtId: null,
     },
     {
       entry: entry('opening', 100000) as never,
       kind: 'opening',
       link: null,
       runningMinor: 100000,
+      debtId: null,
     },
   ],
   ...over,
@@ -247,12 +250,19 @@ describe('S07 detail', () => {
   it('shows an entry from a newer version without a link, in both languages (FC-09)', async () => {
     const newer = detail({
       history: [
-        { entry: entry('newer', -500) as never, kind: 'other', link: null, runningMinor: 109500 },
+        {
+          entry: entry('newer', -500) as never,
+          kind: 'other',
+          link: null,
+          runningMinor: 109500,
+          debtId: null,
+        },
         {
           entry: entry('known', -500) as never,
           kind: 'posting',
           link: { type: 'transaction', id: 't1' },
           runningMinor: 110000,
+          debtId: null,
         },
       ],
     });
@@ -276,6 +286,7 @@ describe('S07 detail', () => {
       kind,
       link: null,
       runningMinor: 0,
+      debtId: null,
     });
     mocked.walletDetail.mockResolvedValue(
       detail({ history: [row('assetBuy', 'a'), row('debtBorrow', 'b'), row('holdingSell', 'c')] }),

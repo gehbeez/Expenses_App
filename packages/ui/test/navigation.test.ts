@@ -24,11 +24,7 @@ describe('navigation model (blueprint §5, §19)', () => {
       expect(MESSAGES.en[SCREENS[id].titleKey], id).toBeTruthy();
       expect(SCREENS[id].backlogItem, id).toMatch(/^EP-\d{3}$/);
     }
-    expect(SCREEN_IDS.filter((id) => SCREENS[id].release === 'Later')).toEqual([
-      'S14',
-      'S15',
-      'S18',
-    ]);
+    expect(SCREEN_IDS.filter((id) => SCREENS[id].release === 'Later')).toEqual(['S18']);
   });
 
   it('has unique paths', () => {

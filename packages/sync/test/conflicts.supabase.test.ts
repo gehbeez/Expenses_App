@@ -25,6 +25,7 @@ import {
   CategoryRepository,
   CloudStateRepository,
   LedgerStore,
+  DebtRepository,
   MovementRepository,
   ProfileRepository,
   RefundRepository,
@@ -36,7 +37,7 @@ import {
 } from '@expense-planner/data-access';
 import { openSqliteStore } from '@expense-planner/data-access/sqlite';
 import { SupabaseCloudAccount } from '@expense-planner/data-access/supabase';
-import { balanceFromDayTotals, walletBalance } from '@expense-planner/domain';
+import { balanceFromDayTotals, outstandingOf, walletBalance } from '@expense-planner/domain';
 import { nodeSqliteDriver } from '../../data-access/test/nodeSqliteDriver.ts';
 import { PostgrestService } from '../src/postgrestReader.ts';
 import { SyncEngine, syncSession } from '../src/index.ts';
@@ -109,9 +110,10 @@ async function device(profileId: Uuid, cloud: Account) {
   const transactions = new TransactionRepository(store, ledger, ctx);
   const refunds = new RefundRepository(store, ledger, ctx);
   const movements = new MovementRepository(store, ledger, ctx);
+  const debts = new DebtRepository(store, ledger, ctx);
   const sync = syncSession(store, clock);
   const open = {
-    session: { profileId, transactions, refunds, movements, sync },
+    session: { profileId, transactions, refunds, movements, debts, sync },
   } as unknown as OpenProfile;
   const deps = { ids, clock, events: { emit: () => undefined } } as unknown as AppDeps;
   return {
@@ -125,6 +127,7 @@ async function device(profileId: Uuid, cloud: Account) {
     categories: new CategoryRepository(store, ctx),
     transactions,
     refunds,
+    debts,
     cloud: new CloudStateRepository(store, ids),
     engine: new SyncEngine(store.unrecorded, cloud.account, clock),
     outbox: () => raw.transaction((tx) => tx.listSyncItems('outbox')),
@@ -498,5 +501,101 @@ describe('EP-022 conflicts against the local stack', () => {
     expect(await p.converged()).toBe(91_000);
     expect((await serverEntries(p.cloud.user.id)).length).toBe(before);
     expect(await p.d2.refunds.get(r.id)).toMatchObject({ note: 'Till', version: 1 });
+  });
+
+  it('14. EP-016: two payments over one debt: the second is refused and counts nowhere', async () => {
+    const p = await pair('debt');
+    const debtId = ids.newId();
+    await p.d1.debts.open(
+      {
+        debtId,
+        direction: 'receivable',
+        personId: null,
+        counterpartyName: 'Khalid',
+        principalMinor: 50_000,
+        currency: 'SAR',
+        cash: null,
+        dueDate: null,
+        note: null,
+        ...when(3),
+      },
+      ids.newId(),
+    );
+    await p.syncBoth();
+    expect(await p.d2.debts.get(debtId)).toMatchObject({ principalMinor: 50_000 });
+    const pay = (d: Device) =>
+      d.debts.settle(
+        {
+          settlementId: ids.newId(),
+          debtId,
+          walletId: p.w.id,
+          movementId: ids.newId(),
+          principalMinor: 30_000,
+          interest: null,
+          excess: null,
+          note: null,
+          ...when(4),
+        },
+        ids.newId(),
+      );
+    await pay(p.d1);
+    const second = await pay(p.d2);
+    await p.syncBoth();
+    const [view] = await listConflicts(p.d2.open);
+    expect(view).toMatchObject({ reason: 'rejected', kind: 'created', canUseMine: false });
+    expect(view!.primary.table).toBe('debt_settlements');
+    expect(await p.d2.debts.getSettlement(second.id)).toMatchObject({ status: 'void' });
+    const outstanding = async (d: Device) =>
+      outstandingOf((await d.debts.get(debtId))!, await d.debts.settlementsOf(debtId));
+    expect(await outstanding(p.d2)).toBe(20_000);
+    // 1,000.00 opening - 100.00 expense + 300.00 received once.
+    expect(await balance(p.d2, p.w.id)).toBe(120_000);
+    await resolveConflict(p.d2.deps, p.d2.open, view!.key, 'keepSynced');
+    expect(await p.converged()).toBe(120_000);
+    expect(await outstanding(p.d1)).toBe(20_000);
+  });
+
+  it('15. EP-016: a debt voided on one device while paid on the other waits for review', async () => {
+    const p = await pair('debtvoid');
+    const debtId = ids.newId();
+    await p.d1.debts.open(
+      {
+        debtId,
+        direction: 'payable',
+        personId: null,
+        counterpartyName: 'Bank',
+        principalMinor: 40_000,
+        currency: 'SAR',
+        cash: { walletId: p.w.id, movementId: ids.newId() },
+        dueDate: null,
+        note: null,
+        ...when(3),
+      },
+      ids.newId(),
+    );
+    await p.syncBoth();
+    await p.d1.debts.settle(
+      {
+        settlementId: ids.newId(),
+        debtId,
+        walletId: p.w.id,
+        movementId: ids.newId(),
+        principalMinor: 10_000,
+        interest: null,
+        excess: null,
+        note: null,
+        ...when(4),
+      },
+      ids.newId(),
+    );
+    await p.d2.debts.void(debtId, 0, ids.newId());
+    await p.syncBoth();
+    const [view] = await listConflicts(p.d2.open);
+    expect(view).toMatchObject({ reason: 'rejected' });
+    expect(view!.primary.table).toBe('debts');
+    expect(await p.d2.debts.get(debtId)).toMatchObject({ status: 'posted' });
+    await resolveConflict(p.d2.deps, p.d2.open, view!.key, 'keepSynced');
+    // 1,000.00 - 100.00 + 400.00 borrowed - 100.00 repaid.
+    expect(await p.converged()).toBe(120_000);
   });
 });

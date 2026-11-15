@@ -276,6 +276,7 @@ const RENDERERS: Renderers = {
   balances: BalancesWidget,
   savings: SavingsWidget,
   budgetsMonth: BudgetsMonthWidget,
+  debts: DebtsWidget,
 };
 
 function renderWidget(widget: DashboardWidget, ctx: WidgetContext): ReactNode {
@@ -575,6 +576,35 @@ function BudgetsMonthWidget({ data }: { data: WidgetData['budgetsMonth']; ctx: W
           label={t('dash.seeBudgets')}
           onPress={() => router.push('/budget')}
           testID="budgets-open"
+        />
+      </Card>
+    </View>
+  );
+}
+
+/** EP-016 (D9): what is owed each way in the S02 currency, while an open debt exists. */
+function DebtsWidget({ data }: { data: WidgetData['debts']; ctx: WidgetContext }) {
+  const { t } = useLanguage();
+  const colors = useTheme();
+  const router = useRouter();
+  return (
+    <View testID="widget-debts">
+      <Card title={t('dash.debts')}>
+        <Text style={[styles.caption, { color: colors.textMuted }]}>
+          {t('dash.debts.owedToMe')}
+        </Text>
+        <View testID="debts-owed-to-me">
+          <AmountText money={{ currency: data.currency, amountMinor: data.owedToMeMinor }} />
+        </View>
+        <Text style={[styles.caption, { color: colors.textMuted }]}>{t('dash.debts.iOwe')}</Text>
+        <View testID="debts-i-owe">
+          <AmountText money={{ currency: data.currency, amountMinor: data.iOweMinor }} />
+        </View>
+        <Button
+          kind="secondary"
+          label={t('dash.debts.link')}
+          onPress={() => router.push('/more/debts')}
+          testID="debts-open"
         />
       </Card>
     </View>

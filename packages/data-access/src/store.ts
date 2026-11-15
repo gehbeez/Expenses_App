@@ -1,5 +1,8 @@
 import {
   CategorySchema,
+  DebtSchema,
+  DebtSettlementSchema,
+  PersonSchema,
   LedgerEntrySchema,
   StoredLedgerEntrySchema,
   KNOWN_SCHEMA_VERSIONS,
@@ -18,6 +21,9 @@ import {
   TransferSchema,
   WalletSchema,
   type Category,
+  type Debt,
+  type DebtSettlement,
+  type Person,
   type ErrorCode,
   type LedgerCommand,
   type LedgerEntry,
@@ -55,6 +61,9 @@ export interface TableRecords {
   recurring_rule_versions: RecurringRuleVersion;
   recurring_occurrences: RecurringOccurrence;
   exchange_rates: ExchangeRate;
+  people: Person;
+  debts: Debt;
+  debt_settlements: DebtSettlement;
 }
 
 export type TableName = keyof TableRecords;
@@ -74,6 +83,9 @@ export const TABLE_NAMES = [
   'recurring_rule_versions',
   'recurring_occurrences',
   'exchange_rates',
+  'people',
+  'debts',
+  'debt_settlements',
 ] as const satisfies readonly TableName[];
 
 /** Every write is validated against its contract schema before it reaches storage. */
@@ -92,6 +104,9 @@ export const TABLE_SCHEMAS = {
   recurring_rule_versions: RecurringRuleVersionSchema,
   recurring_occurrences: RecurringOccurrenceSchema,
   exchange_rates: ExchangeRateSchema,
+  people: PersonSchema,
+  debts: DebtSchema,
+  debt_settlements: DebtSettlementSchema,
 } as const;
 
 export interface Page<T> {
@@ -137,6 +152,12 @@ export interface OccurredListOptions extends OccurredRange {
 
 export type RefundLookup =
   { ownerId: Uuid; originalTransactionId: Uuid } | { ownerId: Uuid; walletId: Uuid };
+
+/** Payments of one debt (EP-016). */
+export interface SettlementLookup {
+  ownerId: Uuid;
+  debtId: Uuid;
+}
 
 export interface OccurredRange {
   /** Inclusive bounds on `occurredAt` (UTC ISO strings); null or absent = open. */
@@ -201,6 +222,8 @@ export interface StoreTx {
   ): Promise<Page<TableRecords[N]>>;
   /** Refunds of one expense or one wallet by index, voided ones included, in id order. */
   listRefundsFor(options: RefundLookup): Promise<TableRecords['refunds'][]>;
+  /** Payments of one debt by index, voided ones included, in id order (EP-016). */
+  listSettlementsFor(options: SettlementLookup): Promise<TableRecords['debt_settlements'][]>;
   /**
    * Inserts or replaces a record. `expectedVersion` null means the record must not exist;
    * a number must equal the stored version, otherwise VERSION_CONFLICT.

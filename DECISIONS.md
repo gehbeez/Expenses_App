@@ -505,9 +505,42 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - The manual screen-reader passes (TalkBack, Orca with Firefox, the web app in Safari on the owner's iPhone) and the Xiaomi phone run are postponed, with no date set.
 - EP-025 stays In progress: PR A is merged (PR #55); PR B (fixes from the passes, final audit documents, phone results) waits for them. Both happen before release, so EP-026 stays blocked by EP-025.
 
+## Batch 6 plan: EP-016 and EP-029 (product owner, 2026-11-15)
+The plan in docs/architecture/batch-6-plan.md is approved with D1 to D14 as recommended: two PRs in turn, EP-016 (PR A) and then EP-029 (PR B), with a stop after each.
+- D1: ADR-028 accepted as written.
+- D2: a person's phone number syncs with the rest once the user turns on sync, within the ADR-008 legal review.
+- D3: no address-book import in this batch; new R2 item EP-087.
+- D4: one group per person: Family, Relatives, Friends or a custom name; no group table.
+- D5: a person on a transaction is a `withPerson` record link with no share, edited as metadata that posts nothing.
+- D6: interest is optional on a payment and typed by the user; paid interest is an expense in "Fees & charges" by default, received interest is income in a category the user picks.
+- D7: a payment uses a wallet in the debt's currency; no conversion.
+- D8: a write-off closes the outstanding amount with no wallet effect, never counts as income or expense, and shows only on S15; Reopen undoes it. This settles the open write-off reporting item.
+- D9: S02 gets a Debts widget, only while an open debt exists.
+- D10: CSV imports debt movements as plain movements; a backup restores debts in full.
+- D11: a PIN of 4 to 8 digits, entered twice.
+- D12 and D13: new Android dependencies approved: `expo-local-authentication` and `expo-screen-capture` (pinned to Expo SDK 58 versions).
+- D14: no recovery of a forgotten PIN other than biometrics, Reset data or a restore from a backup.
+
+## EP-016 implementation notes (Batch 6 PR A, 2026-11-15)
+Choices made within the approved plan; the owner reviews them with the PR.
+- S14 is titled People (was Contacts in the screen list), as ADR-028 makes one people entity.
+- The debt commands are ledger commands in `packages/domain`, so `sync-push` replays them against the account's payments: two devices paying the same debt cannot overpay it; the second payment is refused and set aside (EP-022).
+- A debt's direction and currency are fixed once it is saved. Its opening movement keeps its id through edits; adding cash to a debt that had none posts a new movement, removing it voids the old one.
+- A debt's movements are posted only by its own commands: `movement.record`, `revise` and `void` refuse a movement whose subject is a debt.
+- The interest of a payment is a transaction with an optional `settlementId` field (no `schemaVersion` change, ADR-018). Its amount, wallet, date and void go through the payment; its category and note can still change. S05 hides Edit, Delete and Make recurring on it, and links to the debt.
+- While a debt is written off, payments, edits to its amount and cancelling a payment are refused until Reopen; who, the due date and the note can still change.
+- Overpayment: with the extra recorded as a new debt, one command settles the debt in full and opens the opposite debt for the extra, through the same wallet.
+- Interest on a payable defaults to Fees & charges; on a receivable the user picks an income category.
+- The S02 Debts widget follows the S02 currency. S02 still shows its Getting started checklist until an expense exists (EP-012), so the widget appears only after that.
+- Backups are now format 2 and include people, debts and payments; a format 1 backup restores with those tables empty. An older app refuses a format 2 file.
+- The person of a transaction (`withPerson`) is saved right after the record, as its own write; a failure there leaves the record without the person, and nothing posts either way.
+- A phone number is kept as typed: digits, spaces and + - ( ), up to 30 characters.
+- In the S17 review, a payment or a debt is the record shown and applied; a payment changes only by being cancelled.
+- CSV export adds `debt_id` and `counterparty` to debt movement rows; the import preview counts debt movements and says they import as plain movements.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
-- Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)
+- Hijri date display. (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)
 - Whether gains and losses on assets and holdings ever count as income or expense (ADR-023: shown only; decide when planning EP-042 and EP-043).
 - AI provider, on-device or server processing, and paid-service approval, before EP-046 and EP-047.
 

@@ -32,7 +32,7 @@ results (later commits change docs only):
 | AT-05 category budget | `apps/web/test/budgets.spec.ts` | `apps/mobile/e2e/budgets-at05.yaml` | `packages/domain/test/budgets.test.ts` | Pass on all four |
 | AT-06 balance exclusion | `apps/web/test/transactions.spec.ts` | `apps/mobile/e2e/transactions-at06.yaml` | | Pass on all four |
 | AT-07 currency exchange | `apps/web/test/settings.spec.ts` | `apps/mobile/e2e/settings.yaml` | `packages/domain/test/fx.test.ts` | Pass on all four |
-| AT-08 debt partial settlement | R2 (EP-016, D2): no debt screens in R1 | R2 (EP-016, D2) | `packages/domain/test/movements.test.ts` (ledger effect only) | Domain test passes; screens R2 |
+| AT-08 debt partial settlement | `apps/web/test/debts.spec.ts` (EP-016, R2) | `apps/mobile/e2e/debts-at08.yaml` (EP-016, R2) | `packages/domain/test/debts.test.ts`, `packages/application/test/debts.test.ts`, `packages/domain/test/movements.test.ts` | Pass: Chromium, Firefox, WebKit and Android (EP-016, open PR, 2026-11-15) |
 | AT-09 language switch | `apps/web/test/settings.spec.ts`, `apps/web/test/shell.spec.ts` | `apps/mobile/e2e/settings.yaml`, `apps/mobile/e2e/onboarding-arabic.yaml` | `packages/application/test/onboarding.test.ts` | Pass on all four |
 | AT-10 cloud disabled | `apps/web/test/onboarding.spec.ts`, `apps/web/test/sync.spec.ts` | `apps/mobile/e2e/cloud-disabled-at10.yaml` with `scripts/check-at10-android.mjs` (note 2) | | Pass on all four (Android: 0 gateway requests; sign-in control: 63) |
 | OFFLINE-CHAOS-1 | `apps/web/test/transactions.spec.ts` (offline part) | `apps/mobile/e2e/transactions-chaos.yaml` (offline part) | `packages/sync/test/sync.supabase.test.ts` (sync part) | Offline part: pass on all four. Sync part: pass (local stack) |

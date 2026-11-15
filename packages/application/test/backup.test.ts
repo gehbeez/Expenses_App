@@ -12,10 +12,12 @@ import {
   pbkdf2Js,
   resetData,
   restoreBackup,
+  sealBackup,
   toBase64,
   walletOverview,
   type OpenProfile,
 } from '../src/index.ts';
+import { KNOWN_SCHEMA_VERSIONS } from '@expense-planner/contracts';
 import { onboardedProfile, uuid } from './sqliteDeps.ts';
 
 let n = 0xe000;
@@ -193,6 +195,33 @@ describe('restore', () => {
       id(),
     );
     expect((await walletOverview(restored)).active).toHaveLength(2);
+  });
+
+  it('restores a format 1 backup, made before people and debts, with those tables empty', async () => {
+    const a = await profileWithData();
+    const snapshot = await a.active.session.snapshot();
+    const records: Record<string, unknown> = { ...snapshot.records };
+    const versions: Record<string, number> = { ...KNOWN_SCHEMA_VERSIONS };
+    for (const table of ['people', 'debts', 'debt_settlements']) {
+      delete records[table];
+      delete versions[table];
+    }
+    const text = await sealBackup(
+      {
+        profileId: a.active.session.profileId,
+        snapshot: { ...snapshot, records: records as never },
+        attachments: [],
+      },
+      PASS,
+      crypto,
+      { format: 1, tableVersions: versions, createdAt: '2026-11-08T09:00:00.000Z' },
+    );
+    const b = await onboardedProfile('SAR', 'Asia/Riyadh', 0x910000);
+    await resetData(b.deps, b.active);
+    const restored = await restoreBackup(b.deps, null, await openBackup(text, PASS));
+    expect(await restored.session.people.list()).toEqual([]);
+    expect(await restored.session.debts.list()).toEqual([]);
+    expect(await balances(restored)).toEqual([['Cash', 500_00 - 12_50]]);
   });
 
   it('replaces a different profile on this device and erases it (D6)', async () => {

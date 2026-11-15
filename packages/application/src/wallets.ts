@@ -141,6 +141,8 @@ export interface HistoryItem {
   link: { type: 'transaction' | 'transfer' | 'refund'; id: Uuid } | null;
   /** Balance after this entry; entries excluded from the balance leave it unchanged. */
   runningMinor: number;
+  /** EP-016: the debt a debt movement belongs to; S07 links the row to it. */
+  debtId: Uuid | null;
 }
 
 export interface WalletDetail {
@@ -216,11 +218,22 @@ export async function walletDetail({ session }: OpenProfile, id: Uuid): Promise<
   const wallet = await session.wallets.get(id);
   if (!wallet) throw new WalletError('notFound', `wallet ${id} not found`);
   const entries = await session.wallets.entries(id);
+  const debtOf = new Map(
+    (await session.movements.listForWallet(id)).flatMap((m) =>
+      m.subject?.type === 'debt' ? [[m.id, m.subject.id] as const] : [],
+    ),
+  );
   let running = 0;
   const history = entries.map((entry): HistoryItem => {
     if (entry.affectsBalance) running = checkedAdd(running, entry.deltaMinor);
     const kind = kindOf(entry);
-    return { entry, kind, link: linkOf(entry, kind), runningMinor: running };
+    return {
+      entry,
+      kind,
+      link: linkOf(entry, kind),
+      runningMinor: running,
+      debtId: entry.sourceType === 'movement' ? (debtOf.get(entry.sourceId) ?? null) : null,
+    };
   });
   return {
     wallet,

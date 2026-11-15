@@ -66,6 +66,8 @@ export const RECORD_LINK_RELATIONSHIPS: readonly {
   ...fromFinancialRecord('tagged', 'tag'),
   ...fromFinancialRecord('forEvent', 'event'),
   ...fromFinancialRecord('attributedTo', 'person'),
+  // EP-016 (Batch 6, D5): who an income or expense was with. No share; EP-040 uses attributedTo.
+  { sourceType: 'transaction', linkType: 'withPerson', targetType: 'person' },
   ...fromFinancialRecord('forAsset', 'asset'),
   ...fromFinancialRecord('forDebt', 'debt'),
   ...fromFinancialRecord('forInstrument', 'instrument'),

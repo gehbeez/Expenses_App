@@ -153,6 +153,11 @@ export function DataCard() {
               })}
             </p>
           )}
+          {plan.debtMovements > 0 && (
+            <p data-testid="import-debt-movements">
+              {t('import.debtMovements', { count: String(plan.debtMovements) })}
+            </p>
+          )}
           <ul className="import-lines">
             {plan.lines
               .filter((l) => l.outcome.kind !== 'new')

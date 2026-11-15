@@ -53,6 +53,7 @@ describe('FC-08: wallet history with entries from a newer app', () => {
           entries: () => Promise.resolve(entries),
           inUse: () => Promise.resolve(false),
         },
+        movements: { listForWallet: () => Promise.resolve([]) },
       }),
       WALLET,
     );

@@ -505,9 +505,25 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - The manual screen-reader passes (TalkBack, Orca with Firefox, the web app in Safari on the owner's iPhone) and the Xiaomi phone run are postponed, with no date set.
 - EP-025 stays In progress: PR A is merged (PR #55); PR B (fixes from the passes, final audit documents, phone results) waits for them. Both happen before release, so EP-026 stays blocked by EP-025.
 
+## Batch 6 plan: EP-016 and EP-029 (product owner, 2026-11-15)
+The plan in docs/architecture/batch-6-plan.md is approved with D1 to D14 as recommended: two PRs in turn, EP-016 (PR A) and then EP-029 (PR B), with a stop after each.
+- D1: ADR-028 accepted as written.
+- D2: a person's phone number syncs with the rest once the user turns on sync, within the ADR-008 legal review.
+- D3: no address-book import in this batch; new R2 item EP-087.
+- D4: one group per person: Family, Relatives, Friends or a custom name; no group table.
+- D5: a person on a transaction is a `withPerson` record link with no share, edited as metadata that posts nothing.
+- D6: interest is optional on a payment and typed by the user; paid interest is an expense in "Fees & charges" by default, received interest is income in a category the user picks.
+- D7: a payment uses a wallet in the debt's currency; no conversion.
+- D8: a write-off closes the outstanding amount with no wallet effect, never counts as income or expense, and shows only on S15; Reopen undoes it. This settles the open write-off reporting item.
+- D9: S02 gets a Debts widget, only while an open debt exists.
+- D10: CSV imports debt movements as plain movements; a backup restores debts in full.
+- D11: a PIN of 4 to 8 digits, entered twice.
+- D12 and D13: new Android dependencies approved: `expo-local-authentication` and `expo-screen-capture` (pinned to Expo SDK 58 versions).
+- D14: no recovery of a forgotten PIN other than biometrics, Reset data or a restore from a backup.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
-- Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)
+- Hijri date display. (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)
 - Whether gains and losses on assets and holdings ever count as income or expense (ADR-023: shown only; decide when planning EP-042 and EP-043).
 - AI provider, on-device or server processing, and paid-service approval, before EP-046 and EP-047.
 

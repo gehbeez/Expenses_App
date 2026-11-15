@@ -10,13 +10,13 @@
 |---|---|
 | Catalog version | 1.4 |
 | Last updated | 2026-11-08 |
-| Source Git commit | `119cc25` on `main` |
+| Source Git commit | `dfd8b05` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
 | Implemented | 70 |
 | Partially implemented | 25 |
-| Planned | 62 |
-| Proposed | 21 |
+| Planned | 64 |
+| Proposed | 19 |
 | Open decisions | 29 |
 
 <!-- /generated:header -->
@@ -35,9 +35,9 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Implemented, merged into `main` | 70 |
 | Partially implemented | 25 |
 | of which built only on a local branch | 0 |
-| Approved but not implemented | 62 |
-| Proposed (rules await ADR acceptance) | 21 |
-| Pending decision, not implemented | 7 |
+| Approved but not implemented | 65 |
+| Proposed (rules await ADR acceptance) | 19 |
+| Pending decision, not implemented | 6 |
 | of which missing requirements (no rule or backlog item) | 3 |
 | R1 features | 97 |
 | R2 features | 84 |
@@ -52,7 +52,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 3. Transaction Templates | 6 | 5 | 0 | 0 | 1 | 0 | 0 |
 | 4. Recurring Transactions | 11 | 9 | 1 | 0 | 1 | 0 | 0 |
 | 5. Banking and Cards | 6 | 1 | 1 | 0 | 0 | 4 | 0 |
-| 6. Family and People | 7 | 0 | 0 | 2 | 3 | 2 | 0 |
+| 6. Family and People | 7 | 0 | 0 | 2 | 5 | 0 | 0 |
 | 7. Assets | 10 | 0 | 0 | 6 | 0 | 4 | 0 |
 | 8. Loans, Debts and Installments | 9 | 0 | 0 | 8 | 0 | 1 | 0 |
 | 9. Investments | 7 | 0 | 0 | 5 | 0 | 2 | 0 |
@@ -184,12 +184,12 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
-| F-06.01 | 6 | People profiles and contextual roles | Proposed | Proposed | P1 | R2 | ADR-028 | EP-016 | F-01.14 |
+| F-06.01 | 6 | People profiles and contextual roles | Planned | Accepted | P1 | R2 | ADR-028 | EP-016 | F-01.14 |
 | F-06.02 | 6 | Family members | Planned | Accepted | P1 | R2 | ADR-028, ADR-020 | EP-040 | F-06.01 |
-| F-06.03 | 6 | Contacts and groups | Planned | Accepted | P1 | R2 | ADR-028 | EP-016 | F-06.01 |
+| F-06.03 | 6 | Contacts and groups | Planned | Accepted | P1 | R2 | ADR-028 | EP-016, EP-087 | F-06.01 |
 | F-06.04 | 6 | Percentage allocations | Designed | Accepted | P1 | R2 | ADR-028, ADR-020 | EP-036, EP-040 | F-06.01, F-01.14 |
 | F-06.05 | 6 | Amount allocations | Designed | Accepted | P1 | R2 | ADR-028 | EP-036, EP-040 | F-06.04 |
-| F-06.06 | 6 | Family member budgets | Proposed | Proposed | P1 | R2 | ADR-028, ADR-006 | EP-040 | F-06.02, F-02.05 |
+| F-06.06 | 6 | Family member budgets | Planned | Accepted | P1 | R2 | ADR-028, ADR-006 | EP-040 | F-06.02, F-02.05 |
 | F-06.07 | 6 | Spending by person and household analytics | Planned | Accepted | P2 | R2 | ADR-024, ADR-028 | EP-040, EP-058 | F-06.04, F-15.06 |
 
 ### Matrix: 7. Assets
@@ -219,7 +219,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-08.06 | 8 | Overdue installments and debt reminders | Proposed | Proposed | P1 | R2 | ADR-030 | EP-038, EP-057 | F-08.04, F-04.11 |
 | F-08.07 | 8 | Settlement history | Designed | Accepted | P1 | R2 | ADR-004, ADR-021 | EP-016 | F-08.05 |
 | F-08.08 | 8 | Linked purchases, assets and corrections | Designed | Accepted | P1 | R2 | ADR-021 | EP-038 | F-08.02 |
-| F-08.09 | 8 | Debt write-offs | Designed | Pending Decision | P1 | R2 | ADR-004 | EP-016 | F-08.01 |
+| F-08.09 | 8 | Debt write-offs | Designed | Accepted | P1 | R2 | ADR-004 | EP-016 | F-08.01 |
 
 ### Matrix: 9. Investments
 
@@ -461,12 +461,12 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 70 |
 | Partially implemented | 25 |
 | In progress (local branch or open PR) | 0 |
-| Approved but not started | 62 |
-| Proposed | 21 |
-| Pending decision | 7 |
+| Approved but not started | 65 |
+| Proposed | 19 |
+| Pending decision | 6 |
 | Blocked | 7 |
 | R1 completion | 70 of 97 features; 51 of 55 backlog items Done |
-| R2 completion | 0 of 84 features; 0 of 31 backlog items Done |
+| R2 completion | 0 of 84 features; 0 of 32 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
 | Outstanding decisions | 29 |
@@ -1636,13 +1636,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Decided by the owner: no module keeps its own person records. `people` ships with EP-016, so no separate contacts table ever exists.
 - **Financial Impact:** None.
 - **Dependencies:** F-01.14
-- **Implementation Status:** Proposed
-- **Approval Status:** Proposed
+- **Implementation Status:** Planned
+- **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-028. Backlog: EP-016. Other: S14
 - **Acceptance Criteria:** A person appears once across modules, and removing a role keeps their records.
-- **Open Questions:** Is the phone number synced, or kept on the device?
+- **Open Questions:** None. The phone number syncs with the rest once sync is on (owner, 2026-11-15, Batch 6 D2).
 
 #### F-06.02 Family members
 
@@ -1682,9 +1682,9 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
-- **Related References:** ADRs: ADR-028. Backlog: EP-016. Other: S14, S04, S19
+- **Related References:** ADRs: ADR-028. Backlog: EP-016, EP-087. Other: S14, S04, S19
 - **Acceptance Criteria:** Denying permission does not block adding a contact.
-- **Open Questions:** None
+- **Open Questions:** Address-book import moves to EP-087 (owner, 2026-11-15, Batch 6 D3).
 
 #### F-06.04 Percentage allocations
 
@@ -1726,7 +1726,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R2
 - **Related References:** ADRs: ADR-028. Backlog: EP-036, EP-040. Other: `docs/architecture/ep-036-plan.md`
 - **Acceptance Criteria:** A mixed or unbalanced set is reported, and no ledger entries are created.
-- **Open Questions:** Accept the amount-change behaviour in ADR-028?
+- **Open Questions:** None. ADR-028 accepted on 2026-11-15, with its amount-change behaviour.
 
 #### F-06.06 Family member budgets
 
@@ -1741,13 +1741,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Proposed: member budgets never join "total budgeted". This would supersede ADR-006's category-only scope in part.
 - **Financial Impact:** None on money.
 - **Dependencies:** F-06.02, F-02.05
-- **Implementation Status:** Proposed
-- **Approval Status:** Proposed
+- **Implementation Status:** Planned
+- **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-028, ADR-006. Backlog: EP-040. Other: S09, S22
 - **Acceptance Criteria:** A member budget matches that person's attributed spending, and total budgeted does not change.
-- **Open Questions:** Accept the ADR-006 change?
+- **Open Questions:** None. ADR-028 accepted on 2026-11-15.
 
 #### F-06.07 Spending by person and household analytics
 
@@ -2166,12 +2166,12 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Financial Impact:** None on wallets.
 - **Dependencies:** F-08.01
 - **Implementation Status:** Designed
-- **Approval Status:** Pending Decision
+- **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-004. Backlog: EP-016. Other: S15
 - **Acceptance Criteria:** A write-off closes the debt and changes no balance.
-- **Open Questions:** How does the write-off flag appear in reports?
+- **Open Questions:** None. A write-off never counts as income or expense and shows only on S15 (owner, 2026-11-15, Batch 6 D8).
 
 ### Module 9: Investments
 
@@ -4599,7 +4599,7 @@ These stay open. Baseline approval does not decide them.
 
 | ID | Decision | Affects | Recommendation |
 |---|---|---|---|
-| OD-02 | Accept ADR-028 to ADR-034 | R2 modules | Accept each before its module is planned |
+| OD-02 | Accept ADR-029 to ADR-034 (ADR-028 accepted 2026-11-15) | R2 modules | Accept each before its module is planned |
 | OD-03 | Approve the EP-063 implementation plan | Refunds | Plan follows the PR |
 | OD-07 | Amount shares when a transaction changes (ADR-028) | F-06.05 | Edit succeeds, set marked for review, nothing rescales |
 | OD-08 | Is a person's phone number synced? | F-06.01 | Decide in the privacy review |
@@ -4711,7 +4711,7 @@ These stay open. Baseline approval does not decide them.
 
 ### Unapproved requirements
 
-Listed so they are not lost; nothing here should be built until decided: F-18.01, F-18.02 and F-18.03. Rules in ADR-028 to ADR-034 marked "for approval" or "proposed" are also not yet decided, and F-07.06, F-08.09, F-13.07, F-15.16, F-19.10 and F-19.12 are pending a decision.
+Listed so they are not lost; nothing here should be built until decided: F-18.01, F-18.02 and F-18.03. Rules in ADR-029 to ADR-034 marked "for approval" or "proposed" are also not yet decided (ADR-028 was accepted on 2026-11-15), and F-07.06, F-13.07, F-15.16, F-19.10 and F-19.12 are pending a decision.
 
 ### Test gaps
 
@@ -4775,7 +4775,7 @@ Direct bank connectivity, real-money transfers, AI-generated financial advice, p
 | Release against the backlog | No mismatches. Every R1 or R2 feature has a backlog item in that release; Future features have none |
 | Priority against the backlog | 7 features differed and were aligned to their backlog items. F-19.02 stays lower, as the owner deferred it |
 | Implementation status against the backlog | No feature marked Implemented lacks a Done backlog item, and no unbuilt feature has only Done items |
-| Scope accepted, rules still proposed | F-06.03, F-06.05, F-12.01, F-12.02, F-13.01, F-13.02, F-13.05, F-13.06, F-14.01, F-14.02, F-14.03 and F-17.07: scope is accepted, while their rules in ADR-028, ADR-030, ADR-033 and ADR-034 stay proposed |
+| Scope accepted, rules still proposed | F-12.01, F-12.02, F-13.01, F-13.02, F-13.05, F-13.06, F-14.01, F-14.02, F-14.03 and F-17.07: scope is accepted, while their rules in ADR-030, ADR-033 and ADR-034 stay proposed (ADR-028 accepted 2026-11-15) |
 | Financial rules against accepted ADRs | No conflict found, by reading the entries against the ADRs. This is a review by reading, not a mechanical proof. Current behaviour that later items change is described as such: refunds (F-01.19) and reversals on metadata edits (F-01.13, F-01.14) |
 | Unresolved decisions | All listed in the Open Decisions Register |
 
@@ -4796,7 +4796,8 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
-| 1.4 | 2026-11-15 | This PR | EP-025 manual passes and the real phone run postponed by the owner, no date set; EP-025 stays In progress. No status change |
+| 1.4 | 2026-11-15 | This PR | Batch 6 plan approved (EP-016, EP-029); ADR-028 accepted; write-off reporting settled (D8); EP-087 added. F-06.01 and F-06.06 Accepted, F-08.09 Accepted |
+| 1.4 | 2026-11-15 | PR #56 | EP-025 manual passes and the real phone run postponed by the owner, no date set; EP-025 stays In progress. No status change |
 | 1.4 | 2026-11-15 | PR #54 | EP-023 deferred until just before the first cloud project; EP-025 next. No status change |
 | 1.4 | 2026-11-14 | PR #50 | Status update: EP-021 Done (PR B, sync triggers and S17 sync status). F-16.10 Implemented; AT-04 passes on web (Chromium, Firefox) and Android against the local stack |
 | 1.4 | 2026-11-14 | PR #49 | Status update: EP-021 PR A (sync core) merged; EP-021 stays In progress. F-16.10 Partial; the same recurring occurrence from two devices is a replay (owner, 2026-11-14) |
@@ -4834,7 +4835,7 @@ Generated from the repository each time the catalog is built.
 
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
-| Backlog items | 86 | EP-079, EP-080, EP-081, EP-082, EP-083 |
+| Backlog items | 87 | EP-079, EP-080, EP-081, EP-082, EP-083 |
 | ADRs | 39 | ADR-036, ADR-037 |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
@@ -4878,6 +4879,7 @@ Generated from the repository each time the catalog is built.
 | EP-027 | F-16.13, F-16.17 |
 | EP-028 | F-16.15 |
 | EP-029 | F-16.19 |
+| EP-087 | F-06.03 |
 | EP-030 | F-01.10, F-01.11 |
 | EP-031 | F-15.17, F-16.07 |
 | EP-034 | F-01.20, F-16.04, F-16.05 |

@@ -1,6 +1,6 @@
 # Expense Planner - implementation backlog (v1.1, 2026-10-25)
 
-Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-027 and ADR-035 to ADR-038 are accepted and ADR-028 to ADR-034 and ADR-039 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
+Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-028 and ADR-035 to ADR-038 are accepted and ADR-029 to ADR-034 and ADR-039 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
 
 
 ## Foundation
@@ -45,7 +45,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Contacts
 
-- [ ] **EP-016** (P1, R2) S14 contacts/groups and S15 debt ledger, using capital movements (ADR-019) and interest and principal rules (ADR-021); one shared `people` entity (ADR-028); partial repayment. Dependencies: EP-010,EP-003,EP-035,EP-036. **Done when:** AT-08 partial settlement works without double counting.
+- [ ] **EP-016** (P1, R2) S14 contacts/groups and S15 debt ledger, using capital movements (ADR-019) and interest and principal rules (ADR-021); one shared `people` entity (ADR-028); partial repayment. Dependencies: EP-010,EP-003,EP-035,EP-036. **Done when:** AT-08 partial settlement works without double counting. **Status:** In progress (Batch 6 plan approved 2026-11-15, D1 to D14: docs/architecture/batch-6-plan.md; PR A on branch `ep-016-debts`).
 
 ## Attachments
 
@@ -88,7 +88,8 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 - [x] **EP-027** (P0, R1) CSV export and import with preview and duplicate handling (FR-013); the S16 export rows, the web export reminder banner and "Export first" before Reset data (moved from EP-024, D8). Dependencies: EP-010,EP-035,EP-036,EP-018,EP-063,EP-024. **Done when:** Round-trip export/import preserves ledger; duplicates previewed before commit; data export validated; export reminders for web users. **Status:** Done (PR #45 merged 2026-11-08; iOS not tested).
 - [x] **EP-028** (P0, R1) Local encrypted backup and restore (moved out of EP-026), with a versioned file format (ADR-018). Dependencies: EP-005,EP-003a,EP-034,EP-035,EP-036,EP-018,EP-063. **Done when:** Backup restores on a clean install across platforms; passphrase loss warning shown at creation; an older app refuses a newer backup. **Status:** Done (PR #46 merged 2026-11-08; iOS not tested).
-- [ ] **EP-029** (P2, R2) App lock with PIN and biometrics. Dependencies: EP-004,EP-005. **Done when:** Auto-lock works; no data visible when locked.
+- [ ] **EP-029** (P2, R2) App lock with PIN and biometrics. Dependencies: EP-004,EP-005. **Done when:** Auto-lock works; no data visible when locked. **Status:** Not started; Batch 6 PR B, after EP-016 (plan approved 2026-11-15).
+- [ ] **EP-087** (P2, R2) Import people from the phone's address book after permission (FR-011, S14; Batch 6 plan, D3); needs `expo-contacts` (dependency approval). Dependencies: EP-016. **Done when:** Denying permission never blocks adding a person manually; only the chosen contacts are imported; nothing is uploaded unless the user has turned on sync.
 
 ## Finance
 

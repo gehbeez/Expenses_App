@@ -1,0 +1,76 @@
+# EP-016 / AT-08 debt partial settlement, offline: a person, a receivable of 500 SAR with no cash
+# moved, 200 received into Cash: 300.00 still owed, Cash +200, income 0.00, and the S02 Debts
+# widget shows 300.00 owed to me. Force-close and reopen keep it.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '500'
+- runFlow:
+    file: subflows/expense.yaml
+    env:
+      AMOUNT: '10'
+- tapOn: 'More'
+- tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S14'
+- tapOn:
+    id: 'more-S14'
+- tapOn:
+    id: 'person-add'
+- tapOn:
+    id: 'person-name'
+- inputText: 'Khalid'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'person-save'
+- tapOn:
+    id: 'person-save'
+- assertVisible: 'Khalid'
+- tapOn:
+    id: 'person-add-debt'
+- tapOn:
+    id: 'debt-amount'
+- inputText: '500'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'debt-save'
+- tapOn:
+    id: 'debt-save'
+- assertVisible: '.*500\.00.*'
+- assertVisible: 'No money moved when it was recorded.'
+- tapOn:
+    id: 'debt-pay'
+- tapOn: 'Cash'
+- tapOn:
+    id: 'payment-amount'
+- inputText: '200'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'payment-preview'
+- assertVisible: '.*Remaining debt: .*300\.00.*'
+- takeScreenshot: docs/ep-016/android-at08-preview
+- tapOn:
+    id: 'payment-save'
+- assertVisible: '.*300\.00.*'
+- assertVisible: '.*Partly paid.*'
+- takeScreenshot: docs/ep-016/android-at08-detail
+- stopApp
+- launchApp
+- tapOn: 'Wallets'
+- tapOn: 'Cash'
+- assertVisible: '.*690\.00.*'
+- tapOn: 'Home'
+- scrollUntilVisible:
+    element:
+      id: 'debts-open'
+- assertVisible:
+    id: 'debts-owed-to-me'
+- assertVisible: '.*SAR.*300\.00.*'
+- takeScreenshot: docs/ep-016/android-at08-home
+- setAirplaneMode: disabled

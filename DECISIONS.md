@@ -521,6 +521,23 @@ The plan in docs/architecture/batch-6-plan.md is approved with D1 to D14 as reco
 - D12 and D13: new Android dependencies approved: `expo-local-authentication` and `expo-screen-capture` (pinned to Expo SDK 58 versions).
 - D14: no recovery of a forgotten PIN other than biometrics, Reset data or a restore from a backup.
 
+## EP-016 implementation notes (Batch 6 PR A, 2026-11-15)
+Choices made within the approved plan; the owner reviews them with the PR.
+- S14 is titled People (was Contacts in the screen list), as ADR-028 makes one people entity.
+- The debt commands are ledger commands in `packages/domain`, so `sync-push` replays them against the account's payments: two devices paying the same debt cannot overpay it; the second payment is refused and set aside (EP-022).
+- A debt's direction and currency are fixed once it is saved. Its opening movement keeps its id through edits; adding cash to a debt that had none posts a new movement, removing it voids the old one.
+- A debt's movements are posted only by its own commands: `movement.record`, `revise` and `void` refuse a movement whose subject is a debt.
+- The interest of a payment is a transaction with an optional `settlementId` field (no `schemaVersion` change, ADR-018). Its amount, wallet, date and void go through the payment; its category and note can still change. S05 hides Edit, Delete and Make recurring on it, and links to the debt.
+- While a debt is written off, payments, edits to its amount and cancelling a payment are refused until Reopen; who, the due date and the note can still change.
+- Overpayment: with the extra recorded as a new debt, one command settles the debt in full and opens the opposite debt for the extra, through the same wallet.
+- Interest on a payable defaults to Fees & charges; on a receivable the user picks an income category.
+- The S02 Debts widget follows the S02 currency. S02 still shows its Getting started checklist until an expense exists (EP-012), so the widget appears only after that.
+- Backups are now format 2 and include people, debts and payments; a format 1 backup restores with those tables empty. An older app refuses a format 2 file.
+- The person of a transaction (`withPerson`) is saved right after the record, as its own write; a failure there leaves the record without the person, and nothing posts either way.
+- A phone number is kept as typed: digits, spaces and + - ( ), up to 30 characters.
+- In the S17 review, a payment or a debt is the record shown and applied; a payment changes only by being cancelled.
+- CSV export adds `debt_id` and `counterparty` to debt movement rows; the import preview counts debt movements and says they import as plain movements.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display. (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

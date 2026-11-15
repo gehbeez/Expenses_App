@@ -22,8 +22,8 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | S12 | Templates | Delivered | `/more/templates` | `more/templates` | EP-015 |
 | S13 | Edit template | Delivered | `/template` | `template` | EP-015 |
 | None | More menu | Delivered | `/more` | `more/index` | EP-004 |
-| S14 | Contacts and people | Not built | None | None | EP-016, EP-040 |
-| S15 | Debts | Not built | None | None | EP-016, EP-038 |
+| S14 | People | Built (web and Android, open PR, EP-016) | `/more/people`, `/person`, `/person/edit` | `more/people`, `person`, `person-edit` | EP-016, EP-040 |
+| S15 | Debts | Built (web and Android, open PR, EP-016) | `/more/debts`, `/debt`, `/debt/edit`, `/debt/pay` | `more/debts`, `debt`, `debt-edit`, `debt-pay` | EP-016, EP-038 |
 | S16 | Settings | Built (web and Android, PR #44) | `/more/settings`, `/more/settings/rates` | `more/settings`, `more/rates` | EP-024, EP-030, EP-031 |
 | S17 | Cloud and sync | Built (web and Android, PR #48); changes to review (PR #53) | `/more/sync`, `/more/sync/review` | `more/sync`, `more/sync-review` | EP-020, EP-021, EP-022 |
 | S18 | Receipts | Not built | None | None | EP-017 |
@@ -249,11 +249,11 @@ Not built. For each, English and Arabic, web and mobile, and every UX state in t
 
 ### S14
 
-**Contacts and people.** Features F-06.01 to F-06.03. EP-016, EP-040, ADR-028. Create, edit and archive people, groups, optional import. Refusing permission never blocks manual entry. Entry: More, and pickers on S04.
+**People.** Features F-06.01 to F-06.03. EP-016, EP-040, ADR-028. Built in EP-016: create, edit, archive and restore people, groups, search, a person's debts and transactions. Address-book import is EP-087. Entry: More, and the person picker on S04.
 
 ### S15
 
-**Debts.** Features F-08.01, F-08.05 to F-08.09. EP-016, EP-038, ADR-004, ADR-021, ADR-030. Debts owed and receivable, settlement, history, schedules. Settlement states its wallet effect first. Entry: More.
+**Debts.** Features F-08.01, F-08.05 to F-08.09. EP-016, EP-038, ADR-004, ADR-021, ADR-030. Built in EP-016: debts owed and receivable, payments with optional interest, payment history, cancel, write-off and reopen; schedules wait for EP-038. A payment states its wallet effect first. Entry: More, S14, the S02 Debts widget and S07.
 
 ### S18
 

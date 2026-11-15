@@ -21,8 +21,8 @@ The full specification of every screen is in [docs/design/SCREEN-INVENTORY.md](.
 | S11 | Categories | EP-015 | Delivered |
 | S12 | Templates | EP-015 | Delivered |
 | S13 | Edit template | EP-015 | Delivered |
-| S14 | Contacts | EP-016 | Not started |
-| S15 | Debts | EP-016 | Not started |
+| S14 | People | EP-016 | Built (open PR) |
+| S15 | Debts | EP-016 | Built (open PR) |
 | S16 | Settings | EP-024, EP-030, EP-031 | Done (PR #44) |
 | S17 | Cloud and sync | EP-020, EP-021, EP-022 | Built (PR #48, PR #50); changes to review (PR #53) |
 | S18 | Receipts | EP-017 | Not started |

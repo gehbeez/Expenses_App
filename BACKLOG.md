@@ -45,7 +45,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Contacts
 
-- [ ] **EP-016** (P1, R2) S14 contacts/groups and S15 debt ledger, using capital movements (ADR-019) and interest and principal rules (ADR-021); one shared `people` entity (ADR-028); partial repayment. Dependencies: EP-010,EP-003,EP-035,EP-036. **Done when:** AT-08 partial settlement works without double counting. **Status:** In progress (Batch 6 plan approved 2026-11-15, D1 to D14: docs/architecture/batch-6-plan.md; PR A on branch `ep-016-debts`).
+- [ ] **EP-016** (P1, R2) S14 contacts/groups and S15 debt ledger, using capital movements (ADR-019) and interest and principal rules (ADR-021); one shared `people` entity (ADR-028); partial repayment. Dependencies: EP-010,EP-003,EP-035,EP-036. **Done when:** AT-08 partial settlement works without double counting. **Status:** In review (Batch 6 plan approved 2026-11-15, D1 to D14: docs/architecture/batch-6-plan.md; PR A on branch `ep-016-debts`, open PR; iOS not tested). AT-08 passes on web (Chromium, Firefox, WebKit) and Android.
 
 ## Attachments
 

@@ -501,6 +501,10 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - The Chromium CI job leaves out the visual baselines, which are made on the owner's machine.
 - Fonts differ between machines, so the large-text fixes use container queries in em of the list's own text: rows stack and the S03 day heading stops sticking only when the text is large for the width. Checked locally at 200%, 220% and 240%.
 
+## EP-025 manual passes postponed (product owner, 2026-11-15)
+- The manual screen-reader passes (TalkBack, Orca with Firefox, the web app in Safari on the owner's iPhone) and the Xiaomi phone run are postponed, with no date set.
+- EP-025 stays In progress: PR A is merged (PR #55); PR B (fixes from the passes, final audit documents, phone results) waits for them. Both happen before release, so EP-026 stays blocked by EP-025.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

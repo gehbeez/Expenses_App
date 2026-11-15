@@ -4,7 +4,9 @@ import {
   DebtError,
   EMPTY_PERSON_FORM,
   PersonError,
+  EMPTY_HISTORY_FILTER,
   createWallet,
+  transactionHistory,
   dashboard,
   debtDetail,
   debtEditor,
@@ -319,5 +321,56 @@ describe('people (ADR-028)', () => {
     expect(detail?.transactions.map((t) => t.id)).toEqual([ref.id]);
     await setTransactionPerson(ctx.deps, ctx.active, ref.id, null);
     expect(await personOfTransaction(ctx.active, ref.id)).toBeNull();
+  });
+});
+
+describe('S02 Debts widget (D9) and the S19 person filter', () => {
+  it('shows what is owed in the S02 currency only while an open debt exists', async () => {
+    const ctx = await setup();
+    const widgetOf = async () => {
+      const view = await dashboard(
+        ctx.deps,
+        ctx.active,
+        { kind: 'custom', period: { from: '2026-11-01', to: '2026-11-30' } },
+        'SAR',
+      );
+      return view.widgets.find((w) => w.id === 'debts')?.data ?? null;
+    };
+    expect(await widgetOf()).toBeNull();
+    const debt = await newReceivable(ctx);
+    await pay(ctx, debt.id, '200');
+    expect(await widgetOf()).toEqual({ currency: 'SAR', owedToMeMinor: 30000, iOweMinor: 0 });
+    await pay(ctx, debt.id, '300');
+    expect(await widgetOf()).toBeNull();
+  });
+
+  it('lists only the transactions linked to the chosen person', async () => {
+    const ctx = await setup();
+    const groceries = (await ctx.active.session.categories.list()).find(
+      (c) => c.seedKey === 'groceries',
+    )!;
+    const save = async (amount: string, personId: string) => {
+      const editor = await openTransactionEditor(ctx.deps, ctx.active, { action: 'create' });
+      return saveTransaction(
+        ctx.deps,
+        ctx.active,
+        editor,
+        { ...editor.form, amount, walletId: ctx.cash.id, categoryId: groceries.id, personId },
+        key(),
+      );
+    };
+    const withKhalid = await save('10', ctx.khalid.id);
+    await save('20', '');
+    const page = await transactionHistory(ctx.active, {
+      ...EMPTY_HISTORY_FILTER,
+      personIds: [ctx.khalid.id],
+    });
+    const ids = page.rows.map((r) => r.ref.id);
+    expect(ids).toEqual([withKhalid.id]);
+    const editor = await openTransactionEditor(ctx.deps, ctx.active, {
+      action: 'edit',
+      ref: withKhalid,
+    });
+    expect(editor.form.personId).toBe(ctx.khalid.id);
   });
 });

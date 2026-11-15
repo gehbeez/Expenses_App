@@ -13,6 +13,7 @@ import {
   type IanaTimeZone,
   type Locale,
   type OccurrenceBlock,
+  type Person,
   type Priority,
   type RecurringOccurrence,
   type Refund,
@@ -43,6 +44,7 @@ import {
 } from '@expense-planner/domain';
 import { conflictCopySource } from './conflicts.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
+import { personOfTransaction, setTransactionPerson } from './personLinks.ts';
 import type { TransferWithFeePort } from './ports.ts';
 import {
   RecurringError,
@@ -80,6 +82,11 @@ export interface TransactionForm {
    * the rate is worked out from the two amounts.
    */
   rate?: string | undefined;
+  /**
+   * EP-016 (D5): who an income or expense was with, a person's id or ''. Absent leaves the
+   * record's person as it is. Never posts anything (ADR-020).
+   */
+  personId?: string | undefined;
 }
 
 export type TransactionField =
@@ -203,6 +210,8 @@ export interface TransactionEditor {
    */
   /** EP-022: the conflict this copy closes once saved. */
   conflictKey: string | null;
+  /** EP-016: people to choose from, active ones plus the record's own person. */
+  people?: Person[];
   occurrence: {
     id: Uuid;
     ruleTitle: string;
@@ -411,6 +420,13 @@ export async function openTransactionEditor(
 
   const all = await session.categories.list({ includeArchived: true });
   const byId = new Map(all.map((c) => [c.id, c]));
+  // EP-016: an edited or copied transaction keeps its person; an archived one stays listed.
+  const personSource = request.action === 'create' ? null : (loaded?.ref ?? null);
+  const personId =
+    personSource?.type === 'transaction' ? await personOfTransaction(open, personSource.id) : null;
+  const people = (await session.people.list()).filter(
+    (p) => p.archivedAt === null || p.id === personId,
+  );
   // ADR-017: archived categories (or subcategories of archived mains) are not offered for new
   // use; an edited record keeps its own category and that category's main category.
   const keptId = editing ? (loaded?.categoryId ?? null) : null;
@@ -559,7 +575,8 @@ export async function openTransactionEditor(
     template: fromTemplate,
     conflictKey,
     occurrence: fromOccurrence,
-    form,
+    people,
+    form: { ...form, personId: personId ?? '' },
   };
 }
 
@@ -908,6 +925,10 @@ export async function saveTransaction(
     return true;
   });
   if (committed) deps.events.emit(['transactions', 'ledger']);
+  if (built.type === 'transaction' && form.personId !== undefined) {
+    // EP-016 (D5): a link, saved after the record; it posts nothing and a retry changes nothing.
+    await setTransactionPerson(deps, open, ref.id, form.personId === '' ? null : form.personId);
+  }
   if (editor.conflictKey !== null && !editing) {
     // EP-022, D4: the user's version now lives on as a new record.
     await session.sync.dismiss(editor.conflictKey);
@@ -1022,6 +1043,13 @@ export interface TransactionDetail extends DetailCommon {
   feeOfTransferId: Uuid | null;
   /** What has come back on an expense; null for income, which cannot be refunded. */
   refunds: RefundSummary | null;
+  /**
+   * EP-016: set when this is the interest of a debt payment (ADR-021). Amount, wallet, date and
+   * void go through the payment; the category and note can still change.
+   */
+  interestOfDebtId: Uuid | null;
+  /** EP-016 (D5): who the income or expense was with. */
+  person: Person | null;
 }
 
 export interface TransferDetail extends DetailCommon {
@@ -1059,6 +1087,11 @@ export async function refundSummary(
   };
 }
 
+async function personOf(open: OpenProfile, transactionId: Uuid): Promise<Person | null> {
+  const id = await personOfTransaction(open, transactionId);
+  return id === null ? null : await open.session.people.get(id);
+}
+
 async function walletOf(open: OpenProfile, id: Uuid): Promise<Wallet | null> {
   return (await open.session.wallets.get(id)) ?? null;
 }
@@ -1085,6 +1118,11 @@ export async function entryDetail(open: OpenProfile, ref: EntryRef): Promise<Ent
         : null,
       feeOfTransferId: t.transferId,
       refunds: t.kind === 'expense' ? await refundSummary(open, t) : null,
+      interestOfDebtId:
+        t.settlementId === undefined
+          ? null
+          : ((await session.debts.getSettlement(t.settlementId))?.debtId ?? null),
+      person: await personOf(open, t.id),
       edited: t.version > 0 && t.status === 'posted',
       voided: t.status === 'void',
       createdAt: t.createdAt,

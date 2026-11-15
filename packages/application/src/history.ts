@@ -199,7 +199,14 @@ export async function transactionHistory(
   // ADR-017: a main category in the filter includes its subcategories; labels are
   // "Main › Sub", so a search for the main category's name finds its subcategories too.
   filter = { ...filter, categoryIds: expandCategoryIds(filter.categoryIds, allCategories) };
+  const personTransactions = new Set<Uuid>();
+  for (const personId of filter.personIds) {
+    for (const link of await session.links.listByTarget(personId)) {
+      if (link.linkType === 'withPerson') personTransactions.add(link.sourceId);
+    }
+  }
   const ctx: FilterContext = {
+    personTransactions,
     exponentOf: (currency) => currencyInfo(currency).exponent,
     categoryLabel: (id) => {
       const category = categories.get(id);
@@ -344,6 +351,8 @@ export interface HistoryFilterOptions {
   /** Currencies of the wallets, base currency first (EP-052). */
   currencies: CurrencyCode[];
   categories: Record<CategoryKind, FilterOption[]>;
+  /** EP-016: people, archived ones included, by name. Empty until a person exists. */
+  people: FilterOption[];
 }
 
 /** S19 choices: wallets (archived included) and categories in list order. */
@@ -353,6 +362,7 @@ export async function historyFilterOptions({
 }: OpenProfile): Promise<HistoryFilterOptions> {
   const wallets = await session.wallets.list({ includeArchived: true });
   const categories = await session.categories.list({ includeArchived: true });
+  const people = await session.people.list();
   const of = (kind: CategoryKind) =>
     categoryOptionsInTreeOrder(categories, kind, profile.locale).map((o) => ({
       id: o.category.id,
@@ -364,6 +374,7 @@ export async function historyFilterOptions({
       a === profile.baseCurrency ? -1 : b === profile.baseCurrency ? 1 : a < b ? -1 : 1,
     ),
     categories: { expense: of('expense'), income: of('income') },
+    people: people.map((p) => ({ id: p.id, name: p.name })),
   };
 }
 
@@ -375,6 +386,7 @@ const LIST_PARAMS = {
   category: 'categoryIds',
   priority: 'priorities',
   currency: 'currencies',
+  person: 'personIds',
 } as const;
 const VALUE_PARAMS = {
   q: 'text',

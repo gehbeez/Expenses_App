@@ -167,6 +167,11 @@ export interface ImportPlan {
   /** Categories the import creates, as "Main › Sub" paths. */
   newCategories: { kind: CategoryKind; path: string }[];
   counts: { new: number; duplicate: number; skipped: number; error: number };
+  /**
+   * EP-016 (D10): new debt payments and loans in the file. They import as plain movements, so
+   * balances match, but no debt record is made; a backup restores debts in full.
+   */
+  debtMovements: number;
 }
 
 const norm = (text: string) => text.normalize('NFKC').trim().toLocaleLowerCase('en');
@@ -510,6 +515,10 @@ export async function planImport(open: OpenProfile, text: string): Promise<Impor
     newWallets: [...newWallets.values()],
     newCategories: [...newCategories.values()],
     counts,
+    debtMovements: lines.filter(
+      (l) =>
+        l.outcome.kind === 'new' && l.op?.type === 'movement' && l.op.purpose.startsWith('DEBT_'),
+    ).length,
   };
 }
 

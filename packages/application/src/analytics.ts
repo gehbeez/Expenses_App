@@ -13,10 +13,12 @@ import {
 } from '@expense-planner/contracts';
 import {
   unreadableRecordCount,
+  type DebtTotal,
   type Period,
   type RefundLine,
   type WalletDayTotal,
 } from '@expense-planner/domain';
+import { debtTotalsOf } from './debts.ts';
 import { transactionsInPeriod } from './history.ts';
 import type { OpenProfile } from './onboarding.ts';
 import { refundLinesOf, refundsInPeriod } from './refunds.ts';
@@ -24,7 +26,7 @@ import { reportSettings, type ReportSettings } from './settings.ts';
 
 /** What a report or widget reads (dashboard-architecture.md §5). */
 export type DataNeed =
-  'wallets' | 'dayTotals' | 'transactions' | 'refunds' | 'budgets' | 'categories';
+  'wallets' | 'dayTotals' | 'transactions' | 'refunds' | 'budgets' | 'categories' | 'debts';
 
 export interface AnalyticsData {
   /** Null when no dated need was asked for. */
@@ -36,6 +38,8 @@ export interface AnalyticsData {
   transactions: Transaction[];
   refunds: RefundLine[];
   budgets: Budget[];
+  /** EP-016: open debts' outstanding amounts per currency and direction. */
+  debtTotals: DebtTotal[];
   categories: Category[];
   /**
    * Records in the period that reports leave out because a newer app wrote them (ADR-018,
@@ -67,21 +71,31 @@ export async function loadAnalyticsData(
   if (period === null && (wanted.has('transactions') || wanted.has('refunds'))) {
     throw new Error('transactions and refunds are read for a period');
   }
-  const [wallets, dayTotals, allTransactions, allRefunds, budgets, categories, settings, unknown] =
-    await Promise.all([
-      wanted.has('wallets')
-        ? session.wallets
-            .list({ includeArchived: true })
-            .then((list) => list.filter((w) => w.deletedAt === null))
-        : [],
-      wanted.has('dayTotals') ? session.wallets.dayTotals() : [],
-      wanted.has('transactions') && period ? transactionsInPeriod(open, period) : [],
-      wanted.has('refunds') && period ? refundsInPeriod(session, period) : ([] as Refund[]),
-      wanted.has('budgets') ? session.budgets.list({ includeArchived: true }) : [],
-      wanted.has('categories') ? session.categories.list({ includeArchived: true }) : [],
-      reportSettings(session),
-      period ? session.settings.get(UNKNOWN_ENTRY_DATES_META) : null,
-    ]);
+  const [
+    wallets,
+    dayTotals,
+    allTransactions,
+    allRefunds,
+    budgets,
+    categories,
+    settings,
+    unknown,
+    debts,
+  ] = await Promise.all([
+    wanted.has('wallets')
+      ? session.wallets
+          .list({ includeArchived: true })
+          .then((list) => list.filter((w) => w.deletedAt === null))
+      : [],
+    wanted.has('dayTotals') ? session.wallets.dayTotals() : [],
+    wanted.has('transactions') && period ? transactionsInPeriod(open, period) : [],
+    wanted.has('refunds') && period ? refundsInPeriod(session, period) : ([] as Refund[]),
+    wanted.has('budgets') ? session.budgets.list({ includeArchived: true }) : [],
+    wanted.has('categories') ? session.categories.list({ includeArchived: true }) : [],
+    reportSettings(session),
+    period ? session.settings.get(UNKNOWN_ENTRY_DATES_META) : null,
+    wanted.has('debts') ? debtTotalsOf(open) : [],
+  ]);
   const refunds = allRefunds.filter((r) => r.schemaVersion <= KNOWN_SCHEMA_VERSIONS.refunds);
   const unreadable = !period
     ? 0
@@ -101,6 +115,7 @@ export async function loadAnalyticsData(
     transactions: allTransactions.filter(readable),
     refunds: await refundLinesOf(open, refunds),
     budgets: [...budgets],
+    debtTotals: [...debts],
     categories: [...categories],
     unreadable,
     settings,

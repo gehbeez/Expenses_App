@@ -239,45 +239,4 @@ export async function personChoices(
   return people.filter((p) => p.archivedAt === null || p.id === keep);
 }
 
-/** The person a transaction is with (D5), or null. */
-export async function personOfTransaction(
-  { session }: Pick<OpenProfile, 'session'>,
-  transactionId: Uuid,
-): Promise<Uuid | null> {
-  const links = await session.links.listBySource(transactionId);
-  return links.find((l) => l.linkType === 'withPerson')?.targetId ?? null;
-}
-
-/**
- * Sets who a transaction is with (D5): a `withPerson` link, metadata that posts nothing
- * (ADR-020). Its id comes from what it connects, so a retry changes nothing.
- */
-export async function setTransactionPerson(
-  deps: AppDeps,
-  { session }: Pick<OpenProfile, 'session'>,
-  transactionId: Uuid,
-  personId: Uuid | null,
-): Promise<void> {
-  const links = (await session.links.listBySource(transactionId)).filter(
-    (l) => l.linkType === 'withPerson',
-  );
-  let changed = false;
-  for (const link of links) {
-    if (link.targetId === personId) continue;
-    await session.links.unlink(link.id);
-    changed = true;
-  }
-  if (personId !== null && !links.some((l) => l.targetId === personId)) {
-    await session.links.link({
-      sourceType: 'transaction',
-      sourceId: transactionId,
-      linkType: 'withPerson',
-      targetType: 'person',
-      targetId: personId,
-      shareBp: null,
-      shareMinor: null,
-    });
-    changed = true;
-  }
-  if (changed) deps.events.emit(['transactions', 'people']);
-}
+export { personOfTransaction, setTransactionPerson } from './personLinks.ts';

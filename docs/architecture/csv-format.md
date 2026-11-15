@@ -34,6 +34,8 @@ Column names never change, so older files keep importing.
 | `applied_amount`, `applied_currency` | Refunds: the amount in the original's currency (ADR-025) |
 | `adjustment_kind` | `reconcile` or `openingCorrection` (EP-009) |
 | `purpose` | Movements: the ADR-019 purpose, such as `DEBT_BORROW` |
+| `debt_id` | Debt movements (EP-016): the id of their debt. Import ignores it: a debt movement imports as a plain movement, which keeps balances; a backup restores debts in full (Batch 6, D10) |
+| `counterparty` | Debt movements (EP-016): the person or name the debt is with. Import ignores it |
 
 ## Import rules
 - **Preview first.** Nothing is written until the user confirms. Each row is new, a possible duplicate, skipped or an error with its reason.

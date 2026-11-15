@@ -45,6 +45,8 @@ export interface FilterContext {
   exponentOf(currency: CurrencyCode): number;
   /** Name of a category as shown to the user, or null when unknown. */
   categoryLabel(categoryId: Uuid): string | null;
+  /** EP-016: transactions linked to the filter's people (`withPerson`), when it names any. */
+  personTransactions?: ReadonlySet<Uuid>;
 }
 
 /** ADR-002 reporting option (DECISIONS.md 2026-11-03): default include. */
@@ -172,6 +174,13 @@ export function matchesHistoryFilter(
   }
 
   const query = normalizeSearchText(filter.text);
+  // EP-016: only incomes and expenses are linked to a person.
+  if (
+    filter.personIds.length > 0 &&
+    (item.type !== 'transaction' || !(ctx.personTransactions?.has(item.transaction.id) ?? false))
+  ) {
+    return false;
+  }
   if (item.type === 'transfer') {
     const t = item.transfer;
     if (filter.categoryIds.length > 0 || filter.priorities.length > 0) return false;

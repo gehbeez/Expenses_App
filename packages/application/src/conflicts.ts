@@ -10,6 +10,7 @@ import {
   type ConflictRecord,
   type Movement,
   type Refund,
+  type Debt,
   type SyncTable,
   type Transaction,
   type Transfer,
@@ -99,6 +100,8 @@ const SYSTEM = new Set([
 ]);
 
 const MOVEMENT_METADATA = new Set(['note']);
+/** EP-016: who, when it is due and the note change nothing in the ledger (`debt.annotate`). */
+const DEBT_METADATA = new Set(['personId', 'counterpartyName', 'dueDate', 'note']);
 
 function classOf(table: SyncTable, field: string): FieldClass {
   if (field === 'status') return 'ledger';
@@ -112,6 +115,8 @@ function classOf(table: SyncTable, field: string): FieldClass {
           : null;
   if (classes) return classes[field] ?? 'ledger';
   if (table === 'movements') return MOVEMENT_METADATA.has(field) ? 'metadata' : 'ledger';
+  if (table === 'debts') return DEBT_METADATA.has(field) ? 'metadata' : 'ledger';
+  if (table === 'debt_settlements') return MOVEMENT_METADATA.has(field) ? 'metadata' : 'ledger';
   return 'metadata';
 }
 
@@ -153,7 +158,12 @@ async function viewOf(open: OpenProfile, group: ConflictGroup): Promise<Conflict
       fields: differences(r.table, synced, r.mine),
     });
   }
-  const primary = records[0]!;
+  // EP-016: a debt command's movements and interest follow from its payment or debt, so the
+  // payment, else the debt, is what the review shows and what "Use my version" applies.
+  const primary =
+    records.find((r) => r.table === 'debt_settlements') ??
+    records.find((r) => r.table === 'debts') ??
+    records[0]!;
   const financial = isFinancialTable(primary.table);
   const all = records.flatMap((r) => r.fields);
   const kind: ConflictKind =
@@ -374,6 +384,66 @@ async function applyMine(deps: AppDeps, open: OpenProfile, view: ConflictView): 
           version,
           newKey(deps),
         );
+      }
+      return;
+    }
+    case 'debt_settlements': {
+      // A payment changes only by being voided (ADR-021).
+      if (!minedVoid) throw new ConflictError('notAvailable', 'a payment changes only by a void');
+      await session.debts.voidSettlement(primary.id, version, newKey(deps));
+      return;
+    }
+    case 'debts': {
+      const d = mine as unknown as Debt;
+      const s = synced as unknown as Debt;
+      if (minedVoid) {
+        await session.debts.void(d.id, version, newKey(deps));
+        return;
+      }
+      let current = s;
+      const ledgerFields = primary.fields.filter(
+        (f) => f.fieldClass === 'ledger' && f.field !== 'writeOff',
+      );
+      if (ledgerFields.length > 0) {
+        current = await session.debts.revise(
+          {
+            debtId: d.id,
+            principalMinor: d.principalMinor,
+            cash:
+              d.walletId === null || d.movementId === null
+                ? null
+                : { walletId: d.walletId, movementId: d.movementId },
+            occurredAt: d.occurredAt,
+            occurredTz: d.occurredTz,
+            occurredLocalDate: d.occurredLocalDate,
+          },
+          current.version,
+          newKey(deps),
+        );
+      }
+      if (primary.fields.some((f) => f.fieldClass === 'metadata')) {
+        current = await session.debts.annotate(
+          {
+            debtId: d.id,
+            personId: d.personId,
+            counterpartyName: d.counterpartyName,
+            dueDate: d.dueDate,
+            note: d.note,
+          },
+          current.version,
+          newKey(deps),
+        );
+      }
+      if (d.writeOff !== null && current.writeOff === null) {
+        const { occurredAt, occurredTz, occurredLocalDate } = d.writeOff;
+        await session.debts.writeOff(
+          d.id,
+          { occurredAt, occurredTz, occurredLocalDate },
+          current.version,
+          newKey(deps),
+        );
+      } else if (d.writeOff === null && current.writeOff !== null) {
+        await session.debts.reopen(d.id, current.version, newKey(deps));
       }
       return;
     }

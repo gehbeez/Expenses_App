@@ -37,6 +37,7 @@ describe('widget registry (EP-050)', () => {
       'balances',
       'savings',
       'budgetsMonth',
+      'debts',
     ]);
     for (const [id, w] of Object.entries(WIDGETS)) expect(w.id).toBe(id);
   });
@@ -49,7 +50,7 @@ describe('widget registry (EP-050)', () => {
     ]).map((w) => w.id);
     expect(ids[0]).toBe('savings');
     expect(ids).not.toContain('trend');
-    expect(ids).toHaveLength(6);
+    expect(ids).toHaveLength(7);
   });
 
   it('reads the union of its widgets’ needs, and refreshes only on those changes', () => {
@@ -57,6 +58,7 @@ describe('widget registry (EP-050)', () => {
       'budgets',
       'categories',
       'dayTotals',
+      'debts',
       'refunds',
       'transactions',
       'wallets',
@@ -66,6 +68,8 @@ describe('widget registry (EP-050)', () => {
     expect(dashboardRefreshesOn('main', ['settings'])).toBe(true);
     expect(dashboardRefreshesOn('main', ['templates'])).toBe(false);
     expect(dashboardRefreshesOn('main', ['recurring', 'profile'])).toBe(false);
+    // EP-016: a debt change refreshes the Debts widget.
+    expect(dashboardRefreshesOn('main', ['debts'])).toBe(true);
   });
 });
 

@@ -19,7 +19,14 @@ appId: dev.expenseplanner.app
 - assertNotVisible: 'S16'
 - assertNotVisible: '.*EP-[0-9]+.*'
 - takeScreenshot: docs/ep-069/android-en-more
-- tapOn: 'العربية'
+# The language switch moved from More to S16 in Batch 4 (PR #44).
+- tapOn:
+    id: 'more-S16'
+- scrollUntilVisible:
+    element:
+      id: 'language-ar'
+- tapOn:
+    id: 'language-ar'
 - tapOn:
     text: 'Restart'
     optional: true

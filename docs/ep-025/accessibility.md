@@ -9,11 +9,11 @@ results join this document in PR B. Passing axe is not proof of accessibility.
 
 | Check | Platforms | Scope | Tool | Result |
 |---|---|---|---|---|
-| Automated rules | Chromium, Firefox, WebKit | Every screen reachable in-app (S02 to S13, S16, S17, S20, More), English and Arabic, light and dark | axe (`apps/web/test/a11y.spec.ts`), plus axe in each screen's own spec | RESULT_PENDING |
-| Keyboard only | Chromium, Firefox | Every screen, English and Arabic: Tab reaches every control once, in document order, with a visible focus, and moves on past the screen (no trap) | `apps/web/test/a11y.spec.ts` | RESULT_PENDING |
-| 200% text (WCAG 1.4.4) | Chromium, Firefox, WebKit | Every screen, English and Arabic, root text at 200% at 320, 375, 640 and 1280 px: no sideways scroll, no clipped text | `apps/web/test/a11y.spec.ts` | RESULT_PENDING |
-| Reflow at 320 px (WCAG 1.4.10) and amounts in their boxes | Chromium, Firefox, WebKit | Every screen at 10 widths from 320 to 1920 px, both languages, large and negative amounts | `apps/web/test/layout.spec.ts` (EP-069, EP-072) | RESULT_PENDING |
-| Target size (WCAG 2.5.8) | Chromium, Firefox, WebKit | Every control in main at every width | `apps/web/test/layout.spec.ts` | RESULT_PENDING |
+| Automated rules | Chromium, Firefox, WebKit | Every screen reachable in-app (S02 to S13, S16, S17, S20, More), English and Arabic, light and dark | axe (`apps/web/test/a11y.spec.ts`), plus axe in each screen's own spec | No violations, in the three full runs |
+| Keyboard only | Chromium, Firefox | Every screen, English and Arabic: Tab reaches every control once, in document order, with a visible focus, and moves on past the screen (no trap) | `apps/web/test/a11y.spec.ts` | Pass in Chromium and Firefox; WebKit skipped (it tabs through form controls only by default) |
+| 200% text (WCAG 1.4.4) | Chromium, Firefox, WebKit | Every screen, English and Arabic, root text at 200% at 320, 375, 640 and 1280 px: no sideways scroll, no clipped text | `apps/web/test/a11y.spec.ts` | Pass after fixes A-1 to A-3 |
+| Reflow at 320 px (WCAG 1.4.10) and amounts in their boxes | Chromium, Firefox, WebKit | Every screen at 10 widths from 320 to 1920 px, both languages, large and negative amounts | `apps/web/test/layout.spec.ts` (EP-069, EP-072) | Pass |
+| Target size (WCAG 2.5.8) | Chromium, Firefox, WebKit | Every control in main at every width | `apps/web/test/layout.spec.ts` | Pass |
 | Large text on Android | Android emulator, release build | Every tab and More screen at font scale 2.0, English and Arabic; Save on S04 must stay reachable | `apps/mobile/e2e/font-scale-200.yaml`, screenshots `docs/ep-025/android-fs200-*` reviewed by eye | Pass after fixes (A-4 to A-6) |
 | Screen readers | TalkBack (Android), Orca with Firefox (Linux), VoiceOver with Safari (owner's iPhone, web app) | Core paths in `manual-checklist.md`, English and Arabic | Manual, by the owner | Not yet run (after PR A) |
 

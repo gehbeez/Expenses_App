@@ -489,6 +489,17 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - The S17 texts that said sync comes later now describe sync. The Link this device text says the records are uploaded.
 - The Android test plays the second device from the host with the service role, writing through `apply_push` as the function does (a wallet rename), and counts the server's entries.
 
+## EP-025 PR A implementation notes (2026-11-15)
+Choices made within the approved plan; the owner reviews them with the PR.
+- AT-10 on Android: the emulator's `-tcpdump` capture (D4) stopped writing during the run and never showed the app's traffic, even a sign-in. The check reads the local stack's API gateway (Kong) access log for the time the flow ran instead; a sign-in right after is the positive control. Same result to prove, a different instrument.
+- The Firefox refunds flake (`refunds.spec.ts`, 1 in 30 since EP-027) was the test clicking a history row while S03 replaced its cached list with the refetched one. The test now waits for the current list. The cached list shown during a refetch is ADR-015 behaviour, not changed.
+- 200% text on web is checked at 320, 375, 640 and 1280 px, stricter than WCAG 1.4.4 (no width) and 1.4.10 (320 px at normal size). The three defects found at phone widths are fixed with CSS that changes nothing at normal sizes.
+- Android large text: at font scale 1.3 or more the four S04 type choices take two rows; S03 and S07 amounts move below their labels when both do not fit.
+- `sync-push` logs only the kind of an unexpected error, the call, its status and the database error code.
+- The `pnpm audit --prod` advisories are all in Expo's command-line and test tooling, not in the app bundle or on the server; recorded, to revisit with an Expo upgrade (needs a dependency approval).
+- The cloud E2E test for AT-03 now waits for the pulled records before cutting the second profile's network: the notice check it used also passes before the notice first shows.
+- The Chromium CI job leaves out the visual baselines, which are made on the owner's machine.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Write-off reporting flag, Hijri date display. (Refund rules are now in ADR-025.)

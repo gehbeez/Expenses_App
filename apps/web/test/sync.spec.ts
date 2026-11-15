@@ -301,6 +301,10 @@ test.describe('with the local stack', () => {
     await signIn(second, email);
     await expect(second.locator('[data-screen-id="S02"]')).toBeVisible({ timeout: 20_000 });
     await expect(second.getByTestId('cloud-awaiting-data')).toHaveCount(0, { timeout: 20_000 });
+    // The notice check also passes before the notice first shows, so wait for the records
+    // themselves before this device goes offline (EP-025: the first pull was cut off once).
+    await second.locator('[data-tab="wallets"]').click();
+    await expect(second.locator('.wallet-row').first()).toContainText('3.00', { timeout: 20_000 });
 
     const editAmount = async (page: Page, amount: string) => {
       await page.goto('/more/transactions/');

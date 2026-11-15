@@ -1,7 +1,7 @@
 # EP-025 plan: cross-platform E2E, security and accessibility suite
 
 **Backlog ID:** EP-025 (P0, R1)
-**Status:** Approved by the product owner on 2026-11-15 (D1 to D10 as recommended). PR A not started.
+**Status:** Approved by the product owner on 2026-11-15 (D1 to D10 as recommended). PR A open on branch `ep-025-quality-a`; then the owner's manual passes and the phone run, then PR B.
 **Governing ADRs:** ADR-008, ADR-010 (browser matrix), ADR-011, ADR-013, ADR-035; DECISIONS.md 2026-11-03 (OFFLINE-CHAOS-1: full scenario on all supported platforms in EP-025).
 **Depends on:** EP-012, EP-013, EP-018, EP-021, EP-024, EP-027, EP-028, EP-030 to EP-032, EP-051, EP-052, EP-063, EP-064, EP-069, EP-071 and EP-072. All merged.
 **Blueprint:** §25 acceptance scenarios AT-01 to AT-10, §24 quality gates (security, recovery, privacy).

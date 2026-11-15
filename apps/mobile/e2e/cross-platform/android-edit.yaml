@@ -19,9 +19,12 @@ appId: dev.expenseplanner.app
 - tapOn:
     id: 'tx-save'
 - assertVisible: 'Edited'
+- back
 - setAirplaneMode: disabled
-- tapOn: 'More'
-- tapOn: 'More'
+- tapOn:
+    id: 'tab-more'
+- tapOn:
+    id: 'tab-more'
 - tapOn:
     id: 'more-S17'
 - extendedWaitUntil:

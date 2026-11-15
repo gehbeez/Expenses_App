@@ -122,6 +122,7 @@ const browser = await chromium.launch({
   ],
 });
 let failed = false;
+let page = null;
 try {
   const context = await browser.newContext({
     baseURL: 'http://localhost',
@@ -136,10 +137,14 @@ try {
       body: await readFile(body),
     });
   });
-  const page = await context.newPage();
+  page = await context.newPage();
   await page.goto('/');
   await page.getByTestId('s01-sign-in').click();
   await page.getByLabel('Email').fill(EMAIL);
+  // Android's sign-in code is still in the mail catcher: clear it so the new one is read.
+  await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:${EMAIL}`)}`, {
+    method: 'DELETE',
+  });
   await page.waitForTimeout(1100); // One code per address per second on the stack.
   await page.getByRole('button', { name: 'Send code' }).click();
   await page.getByLabel('Code').fill(await codeFor(EMAIL));
@@ -211,6 +216,20 @@ try {
 } catch (error) {
   failed = true;
   console.error(error);
+  // What the web page showed when it failed.
+  if (page) {
+    const shot = join(REPO, 'apps/web/test-results/cross-platform-failure.png');
+    await page.screenshot({ path: shot, fullPage: true }).catch(() => {});
+    console.error(`web page at failure (${page.url()}), screenshot ${shot}:`);
+    console.error(
+      (
+        await page
+          .locator('body')
+          .innerText()
+          .catch(() => '')
+      ).slice(0, 1500),
+    );
+  }
 } finally {
   await browser.close();
 }

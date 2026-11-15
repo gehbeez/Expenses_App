@@ -374,6 +374,8 @@ const styles = StyleSheet.create({
   warning: { fontSize: TYPE.label.size, fontWeight: '600' },
   inline: {
     flexDirection: 'row',
+    // At large text an amount moves below its label instead of running off screen (EP-025).
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: SPACE.sm,

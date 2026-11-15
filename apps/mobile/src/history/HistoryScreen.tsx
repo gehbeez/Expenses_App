@@ -349,13 +349,15 @@ const styles = StyleSheet.create({
   title: { fontSize: TYPE.title.size, lineHeight: TYPE.title.lineHeight, fontWeight: '700' },
   body: { fontSize: TYPE.body.size, lineHeight: TYPE.body.lineHeight, marginTop: SPACE.lg },
   caption: { fontSize: TYPE.caption.size, lineHeight: TYPE.caption.lineHeight },
-  label: { fontSize: TYPE.label.size, fontWeight: '600', flexShrink: 1 },
+  label: { fontSize: TYPE.label.size, fontWeight: '600', flexShrink: 1, minWidth: '50%' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.md },
   dayHeading: { paddingTop: SPACE.lg, paddingBottom: SPACE.sm, gap: 2 },
   dayTitle: { fontSize: TYPE.label.size, fontWeight: '700' },
   totals: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.md },
   inline: {
     flexDirection: 'row',
+    // At large text the amount moves below the name instead of squeezing it (EP-025).
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: SPACE.sm,

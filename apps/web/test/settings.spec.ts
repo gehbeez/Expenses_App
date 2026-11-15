@@ -73,6 +73,58 @@ for (const language of ['en', 'ar'] as const) {
   });
 }
 
+test('AT-09: switching language twice leaves every record, amount and balance unchanged', async ({
+  page,
+}) => {
+  await onboard(page, { opening: '500' });
+  await addWallet(page, 'Bank', 'USD', '100');
+  await tab(page, 'add');
+  await page.getByLabel('Amount').fill('45.25');
+  await page.getByLabel('Wallet', { exact: true }).selectOption({ label: 'Cash (SAR)' });
+  await page.getByLabel('Category', { exact: true }).selectOption({ label: 'Groceries' });
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
+
+  // Every figure on S06 and S03, as numbers only, so the two languages can be compared
+  // (Arabic screens use Western digits, ADR-011).
+  const figures = async (language: 'en' | 'ar') => {
+    await tab(page, 'wallets');
+    await expect(page.locator('.wallet-row')).toHaveCount(2);
+    const wallets = await page.locator('.wallet-row').allInnerTexts();
+    const totals = await page.getByTestId('totals').innerText();
+    await tab(page, 'more');
+    await page.getByRole('link', { name: tr(language, 'screen.S03'), exact: true }).click();
+    // S03 may first show its cached rows from the other language; wait for the refetch.
+    await expect(page.getByTestId('history-row')).toHaveCount(1);
+    await expect(page.getByTestId('history-row')).toContainText(
+      language === 'en' ? 'Groceries' : 'البقالة',
+    );
+    const rows = await page.getByTestId('history-row').allInnerTexts();
+    const numbers = (texts: string[]) => texts.map((text) => text.match(/\d[\d.,]*/g)?.join(' '));
+    return {
+      wallets: numbers(wallets),
+      totals: numbers([totals]),
+      rows: numbers(rows),
+      text: [...wallets, totals, ...rows],
+    };
+  };
+  const before = await figures('en');
+  expect(before.wallets.join(' ')).toContain('454.75');
+  expect(before.wallets.join(' ')).toContain('100.00');
+
+  await openSettings(page);
+  await page.getByRole('radio', { name: tr('ar', 'language.ar') }).click();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  const arabic = await figures('ar');
+  expect({ ...arabic, text: [] }).toEqual({ ...before, text: [] });
+
+  await openSettings(page, 'ar');
+  await page.getByRole('radio', { name: tr('en', 'language.en') }).click();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  const after = await figures('en');
+  expect(after).toEqual(before);
+});
+
 test('the temporary language switch is gone from More', async ({ page }) => {
   await onboard(page);
   await tab(page, 'more');

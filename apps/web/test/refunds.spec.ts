@@ -184,6 +184,10 @@ test('a transfer with fee refunds asks first, then voids everything together', a
 
   await tab(page, 'more');
   await page.getByRole('link', { name: 'Transactions', exact: true }).click();
+  // S03 first shows its cached list from before the refund, then the refetch adds the refund
+  // row on top and shifts the rows. Clicking before that could land on the moving list and
+  // be lost (the EP-027 to EP-022 Firefox flake), so wait for the current list.
+  await expect(page.getByTestId('history-row')).toHaveCount(3);
   await page.locator('[data-testid="history-row"][data-type="transfer"]').getByRole('link').click();
   await expect(page).toHaveURL(transfer);
   await page.getByRole('button', { name: 'Delete', exact: true }).click();

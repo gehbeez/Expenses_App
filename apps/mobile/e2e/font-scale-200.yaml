@@ -1,0 +1,212 @@
+# EP-025 (D5): every screen at Android font scale 2.0, in English and Arabic, for review of clipped text
+# and unreachable controls. Maestro cannot change the font scale, so run:
+#   adb shell settings put system font_scale 2.0
+#   ~/.maestro/bin/maestro test apps/mobile/e2e/font-scale-200.yaml
+#   adb shell settings put system font_scale 1.0
+# Screenshots go to docs/ep-025/android-fs200-*. The Arabic pass switches language on S16 at
+# the end and repeats the tabs.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1234.56'
+- runFlow:
+    file: subflows/expense.yaml
+    env:
+      AMOUNT: '25.5'
+- setAirplaneMode: disabled
+- tapOn: 'Home'
+- takeScreenshot: docs/ep-025/android-fs200-en-S02
+- tapOn:
+    id: 'tab-budget'
+- takeScreenshot: docs/ep-025/android-fs200-en-S08
+- tapOn:
+    id: 'tab-add'
+- takeScreenshot: docs/ep-025/android-fs200-en-S04
+# Save must stay reachable at this text size.
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- takeScreenshot: docs/ep-025/android-fs200-en-S04-end
+- tapOn:
+    id: 'tab-wallets'
+- takeScreenshot: docs/ep-025/android-fs200-en-S06
+- tapOn: 'Cash'
+- takeScreenshot: docs/ep-025/android-fs200-en-S07
+- tapOn:
+    id: 'tab-more'
+- tapOn:
+    id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S10'
+- tapOn:
+    id: 'more-S10'
+- takeScreenshot: docs/ep-025/android-fs200-en-S10
+- tapOn:
+    id: 'tab-more'
+- tapOn:
+    id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S03'
+- tapOn:
+    id: 'more-S03'
+- takeScreenshot: docs/ep-025/android-fs200-en-S03
+- tapOn:
+    id: 'tab-more'
+- tapOn:
+    id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S11'
+- tapOn:
+    id: 'more-S11'
+- takeScreenshot: docs/ep-025/android-fs200-en-S11
+- tapOn:
+    id: 'tab-more'
+- tapOn:
+    id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S12'
+- tapOn:
+    id: 'more-S12'
+- takeScreenshot: docs/ep-025/android-fs200-en-S12
+- tapOn:
+    id: 'tab-more'
+- tapOn:
+    id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S20'
+- tapOn:
+    id: 'more-S20'
+- takeScreenshot: docs/ep-025/android-fs200-en-S20
+- tapOn:
+    id: 'tab-more'
+- tapOn:
+    id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
+- tapOn:
+    id: 'more-S16'
+- takeScreenshot: docs/ep-025/android-fs200-en-S16
+- tapOn:
+    id: 'tab-more'
+- tapOn:
+    id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S17'
+- tapOn:
+    id: 'more-S17'
+- takeScreenshot: docs/ep-025/android-fs200-en-S17
+- tapOn:
+    id: 'tab-more'
+- tapOn:
+    id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
+- tapOn:
+    id: 'more-S16'
+- scrollUntilVisible:
+    element:
+      id: 'language-ar'
+- tapOn:
+    id: 'language-ar'
+# Changing direction restarts the app (ADR-013).
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- tapOn:
+    id: 'tab-home'
+- takeScreenshot: docs/ep-025/android-fs200-ar-S02
+- tapOn:
+    id: 'tab-budget'
+- takeScreenshot: docs/ep-025/android-fs200-ar-S08
+- tapOn:
+    id: 'tab-add'
+- takeScreenshot: docs/ep-025/android-fs200-ar-S04
+# Save must stay reachable at this text size.
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- takeScreenshot: docs/ep-025/android-fs200-ar-S04-end
+- tapOn:
+    id: 'tab-wallets'
+- takeScreenshot: docs/ep-025/android-fs200-ar-S06
+- tapOn: 'Cash'
+- takeScreenshot: docs/ep-025/android-fs200-ar-S07
+- tapOn:
+    id: 'tab-more'
+- tapOn:
+    id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S10'
+- tapOn:
+    id: 'more-S10'
+- takeScreenshot: docs/ep-025/android-fs200-ar-S10
+- tapOn:
+    id: 'tab-more'
+- tapOn:
+    id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S03'
+- tapOn:
+    id: 'more-S03'
+- takeScreenshot: docs/ep-025/android-fs200-ar-S03
+- tapOn:
+    id: 'tab-more'
+- tapOn:
+    id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S11'
+- tapOn:
+    id: 'more-S11'
+- takeScreenshot: docs/ep-025/android-fs200-ar-S11
+- tapOn:
+    id: 'tab-more'
+- tapOn:
+    id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S12'
+- tapOn:
+    id: 'more-S12'
+- takeScreenshot: docs/ep-025/android-fs200-ar-S12
+- tapOn:
+    id: 'tab-more'
+- tapOn:
+    id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S20'
+- tapOn:
+    id: 'more-S20'
+- takeScreenshot: docs/ep-025/android-fs200-ar-S20
+- tapOn:
+    id: 'tab-more'
+- tapOn:
+    id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
+- tapOn:
+    id: 'more-S16'
+- takeScreenshot: docs/ep-025/android-fs200-ar-S16
+- tapOn:
+    id: 'tab-more'
+- tapOn:
+    id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S17'
+- tapOn:
+    id: 'more-S17'
+- takeScreenshot: docs/ep-025/android-fs200-ar-S17

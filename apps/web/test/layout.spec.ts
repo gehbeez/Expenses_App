@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, onboard, test } from './fixtures.ts';
+import { addEntry, more, ROUTES, show, tab, toArabic } from './routes.ts';
 
 // EP-069: layout guards. Axe does not catch these: on 2026-11-05 it reported nothing while
 // amounts overflowed and a selected option looked unselected. Navigation stays in-app, as
@@ -12,75 +13,6 @@ test.use({ actionTimeout: 10_000 });
 const WIDTHS = [320, 375, 400, 600, 768, 800, 1024, 1280, 1440, 1920];
 const LANGUAGES = ['en', 'ar'] as const;
 const ID_PATTERN = /\bS\d\d\b|\bEP-\d+/;
-
-interface Route {
-  name: string;
-  open(page: Page): Promise<void>;
-}
-
-/** Waits until the route's screen is on display and has finished loading. */
-async function show(page: Page, route: Route): Promise<void> {
-  // WebKit allows 100 history.pushState calls per 10 seconds, far above human speed.
-  if (page.context().browser()?.browserType().name() === 'webkit') await page.waitForTimeout(350);
-  await route.open(page);
-  const screen =
-    route.name === 'More'
-      ? page.locator('a.menu-link').first()
-      : page.locator(`[data-screen-id="${route.name}"]`);
-  await expect(screen).toBeVisible();
-  await expect(page.locator('main [role="status"]')).toHaveCount(0);
-}
-
-const tab = (page: Page, id: 'home' | 'budget' | 'add' | 'wallets' | 'more') =>
-  page.locator(`[data-tab="${id}"]`).click();
-
-async function more(page: Page, path: string): Promise<void> {
-  await tab(page, 'more');
-  await page.locator(`a.menu-link[href^="/more/${path}"]`).click();
-}
-
-const ROUTES: Route[] = [
-  { name: 'S02', open: (page) => tab(page, 'home') },
-  { name: 'S03', open: (page) => more(page, 'transactions') },
-  { name: 'S04', open: (page) => tab(page, 'add') },
-  { name: 'S06', open: (page) => tab(page, 'wallets') },
-  {
-    name: 'S07',
-    open: async (page) => {
-      await tab(page, 'wallets');
-      await page.locator('.wallet-card').first().click();
-    },
-  },
-  {
-    name: 'S05',
-    open: async (page) => {
-      await more(page, 'transactions');
-      await page.locator('.history-label').first().click();
-    },
-  },
-  { name: 'S08', open: (page) => tab(page, 'budget') },
-  {
-    name: 'S09',
-    open: async (page) => {
-      await tab(page, 'budget');
-      await page.locator('a[href^="/budget/edit"]').first().click();
-    },
-  },
-  {
-    name: 'S13',
-    open: async (page) => {
-      await more(page, 'templates');
-      await page.locator('a[href^="/template"]').first().click();
-    },
-  },
-  { name: 'S10', open: (page) => more(page, 'statistics') },
-  { name: 'S11', open: (page) => more(page, 'categories') },
-  { name: 'S12', open: (page) => more(page, 'templates') },
-  { name: 'S20', open: (page) => more(page, 'recurring') },
-  { name: 'S16', open: (page) => more(page, 'settings') },
-  { name: 'S17', open: (page) => more(page, 'sync') },
-  { name: 'More', open: (page) => tab(page, 'more') },
-];
 
 async function addWallet(
   page: Page,
@@ -99,15 +31,6 @@ async function addWallet(
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
 }
 
-async function addEntry(page: Page, amount: string, category: string, income = false) {
-  await tab(page, 'add');
-  if (income) await page.getByRole('radio', { name: 'Income' }).click();
-  await page.getByLabel('Amount').fill(amount);
-  await page.getByLabel('Category', { exact: true }).selectOption({ label: category });
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
-}
-
 /** Large amounts, positive and negative, in currencies with 2, 3 and 0 decimals. */
 async function seedLargeAmounts(page: Page): Promise<void> {
   await onboard(page, { opening: '-99999999999.99' });
@@ -116,13 +39,6 @@ async function seedLargeAmounts(page: Page): Promise<void> {
   await addWallet(page, 'Card', 'SAR', '-99999999999.99', 'credit');
   await addEntry(page, '99999999999.99', 'Salary', true);
   await addEntry(page, '99999999999.99', 'Groceries');
-}
-
-async function toArabic(page: Page): Promise<void> {
-  await tab(page, 'more');
-  await page.getByRole('link', { name: 'Settings' }).click();
-  await page.getByRole('radio', { name: 'العربية' }).click();
-  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
 }
 
 /** Amounts outside their container, and how far the page scrolls sideways. */

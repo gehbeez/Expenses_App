@@ -32,7 +32,15 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import {
+  Keyboard,
+  Pressable,
+  StyleSheet,
+  Switch,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { recurringFormOfTransaction } from '@expense-planner/application';
 import { localDateOf } from '@expense-planner/domain';
 import { useServices } from '../app-state/AppProvider.tsx';
@@ -120,6 +128,9 @@ function EditorForm({
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
   const colors = useTheme();
+  // At large text sizes the four type choices take two rows, so no label breaks mid-word
+  // (EP-025, font scale 2.0).
+  const twoRows = useWindowDimensions().fontScale >= 1.3;
   const router = useRouter();
   const [form, setForm] = useState<TransactionForm>(editor.form);
   const [categoryQuery, setCategoryQuery] = useState('');
@@ -231,7 +242,7 @@ function EditorForm({
         )
       )}
       <View
-        style={styles.segments}
+        style={[styles.segments, twoRows && styles.segmentsWrap]}
         accessibilityRole="radiogroup"
         accessibilityLabel={t('tx.type')}
       >
@@ -252,6 +263,7 @@ function EditorForm({
               onPress={() => set({ type, categoryId: '' })}
               style={[
                 styles.segment,
+                twoRows && styles.segmentHalf,
                 {
                   backgroundColor: selected ? colors.primary : colors.surfaceAlt,
                   borderColor: selected ? colors.primary : colors.border,
@@ -273,6 +285,7 @@ function EditorForm({
             onPress={() => router.push(refundRoute())}
             style={[
               styles.segment,
+              twoRows && styles.segmentHalf,
               { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
             ]}
           >
@@ -643,6 +656,8 @@ function SaveAsTemplate({ editor, form }: { editor: TransactionEditor; form: Tra
 
 const styles = StyleSheet.create({
   segments: { flexDirection: 'row', gap: SPACE.sm, marginTop: SPACE.sm },
+  segmentsWrap: { flexWrap: 'wrap' },
+  segmentHalf: { flexBasis: '45%' },
   segment: {
     flex: 1,
     minHeight: MIN_TOUCH_TARGET,

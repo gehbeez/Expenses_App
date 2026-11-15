@@ -1,4 +1,4 @@
-# EP-022 conflict review on Android against the local Supabase stack (10.0.2.2 from the
+# AT-03, EP-022 conflict review on Android against the local Supabase stack (10.0.2.2 from the
 # emulator), built with apps/mobile/.env.local. This device renames its wallet offline while the
 # second device (scripts/secondDevice.js, service role on the host) renames it too. Run with
 #   ~/.maestro/bin/maestro test -e SERVICE_KEY=<local stack service_role key> apps/mobile/e2e/conflict-review.yaml

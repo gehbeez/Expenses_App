@@ -1,4 +1,4 @@
-# EP-021 sync on Android against the local Supabase stack (10.0.2.2 from the emulator), built
+# AT-04, EP-021 sync on Android against the local Supabase stack (10.0.2.2 from the emulator), built
 # with apps/mobile/.env.local from .env.example. A second device is played by
 # scripts/secondDevice.js through the service role on the host. Run with
 #   ~/.maestro/bin/maestro test -e SERVICE_KEY=<local stack service_role key> apps/mobile/e2e/cloud-sync.yaml

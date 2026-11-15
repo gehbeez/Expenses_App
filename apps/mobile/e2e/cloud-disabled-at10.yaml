@@ -1,0 +1,50 @@
+# EP-025 / AT-10 cloud disabled, on a build with cloud configuration (apps/mobile/.env.local):
+# onboarding, an expense, history, S16 and S17 without signing in, with the network ON. Run it
+# through scripts/check-at10-android.mjs, which checks the local stack's gateway log for the
+# time the flow ran: it must hold no request (D4).
+appId: dev.expenseplanner.app
+---
+- setAirplaneMode: disabled
+- clearState
+- launchApp
+- tapOn: 'Continue'
+- scrollUntilVisible:
+    element:
+      text: 'Continue'
+- tapOn: 'Continue'
+- scrollUntilVisible:
+    element:
+      text: 'Continue offline'
+- tapOn: 'Continue offline'
+- tapOn:
+    id: 'wallet-opening'
+- inputText: '100'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Create wallet'
+- tapOn: 'Create wallet'
+- assertVisible: 'Getting started'
+- runFlow:
+    file: subflows/expense.yaml
+    env:
+      AMOUNT: '12'
+- tapOn: 'More'
+- tapOn: 'Transactions'
+- assertVisible: 'Groceries'
+- tapOn: 'More'
+- tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      text: 'Settings'
+- tapOn: 'Settings'
+- back
+- scrollUntilVisible:
+    element:
+      text: 'Cloud and sync'
+- tapOn: 'Cloud and sync'
+- assertVisible: 'Sign in'
+- takeScreenshot: docs/ep-025/android-at10-s17
+- stopApp
+- launchApp
+- assertVisible: 'Home'

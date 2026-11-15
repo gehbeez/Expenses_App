@@ -66,3 +66,23 @@ export async function handlePush(
   }
   return { status: 200, body: { status: 'retryLater' } };
 }
+
+/**
+ * What the sync-push function may log about an unexpected failure (EP-025, security review).
+ * A database error's text can quote the row it refused ("Failing row contains (...)"), with
+ * amounts and notes, so only the kind of error, the call, its status and the error code are
+ * kept. Nothing from the request or the row is logged.
+ */
+export function loggableError(error: unknown): string {
+  if (error instanceof RpcError) {
+    let code = 'unknown';
+    try {
+      const parsed = JSON.parse(error.body) as { code?: unknown };
+      if (typeof parsed.code === 'string' && /^[\w-]{1,16}$/.test(parsed.code)) code = parsed.code;
+    } catch {
+      // Not JSON: keep no part of it.
+    }
+    return `RpcError ${error.fn} ${error.status} code=${code}`;
+  }
+  return error instanceof Error ? error.name : typeof error;
+}

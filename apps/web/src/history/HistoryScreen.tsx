@@ -201,6 +201,7 @@ const CLEARED = {
   categoryIds: [],
   priorities: [],
   currencies: [],
+  personIds: [],
 } satisfies HistoryFilter;
 
 function Day({ day }: { day: HistoryDayView }) {

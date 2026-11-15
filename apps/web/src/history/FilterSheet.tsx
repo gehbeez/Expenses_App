@@ -209,6 +209,12 @@ export function FilterSheet({
             draft.categoryIds,
             (id) => setDraft({ ...draft, categoryIds: toggle(draft.categoryIds, id) }),
           )}
+        {/* EP-016: only once a person exists. */}
+        {options.data &&
+          (options.data.people.length > 0 || draft.personIds.length > 0) &&
+          checks(t('filter.people'), options.data.people, draft.personIds, (id) =>
+            setDraft({ ...draft, personIds: toggle(draft.personIds, id) }),
+          )}
         {checks(
           t('filter.priorities'),
           PRIORITIES.map((p) => ({
@@ -240,6 +246,7 @@ export function FilterSheet({
                 categoryIds: [],
                 priorities: [],
                 currencies: [],
+                personIds: [],
               });
               setFrom('');
               setTo('');

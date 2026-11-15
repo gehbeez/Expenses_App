@@ -13,7 +13,8 @@ import { debtSummariesOf, type DebtSummary } from './debts.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import type { PersonInputPort } from './ports.ts';
 
-const CHANGED = ['people'] as const;
+// Debt screens show people's names, so they refresh too.
+const CHANGED = ['people', 'debts'] as const;
 
 /** A built-in group, a custom one typed by the user, or none (D4). */
 export type PersonGroupChoice = PersonGroupKey | 'custom' | 'none';

@@ -69,7 +69,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Admin
 
-- [ ] **EP-023** (P2, R1) Build protected Next.js admin portal and audit logging. Dependencies: EP-019. **Done when:** Roles enforced server-side; no unrestricted user financial access.
+- [ ] **EP-023** (P2, R1) Build protected Next.js admin portal and audit logging. Dependencies: EP-019. **Done when:** Roles enforced server-side; no unrestricted user financial access. **Status:** Not started; deferred until just before the first cloud project (DECISIONS.md, 2026-11-15). Draft plan, not approved: docs/architecture/ep-023-plan.md.
 
 ## Settings
 

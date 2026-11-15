@@ -2,7 +2,7 @@
 
 **Backlog ID:** EP-023 (P2, R1)
 **Catalog ID:** F-16.12, Admin portal and audit logging
-**Status:** Draft, awaiting the product owner's approval of D1 to D10. No code yet.
+**Status:** Draft, not approved. Deferred by the product owner on 2026-11-15 until just before the first cloud project (DECISIONS.md); review D1 to D10 again then. No code.
 **Governing ADRs:** ADR-008 (administrators have no access to financial data; no production use before legal review), ADR-007, ADR-018, ADR-009, ADR-014.
 **Depends on:** EP-019 (PR #47). Also uses EP-020 (sign-in) and EP-021 (sync-push). All merged.
 **Blueprint:** §36 Admin Portal, §32 `audit_events`, §35 error envelope.

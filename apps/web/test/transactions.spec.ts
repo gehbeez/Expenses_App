@@ -102,6 +102,37 @@ test('AT-02: a 40 SAR transfer offline moves money without income or expense', a
   await expect(balance(page)).toHaveText(`SAR${NBSP}40.00`);
 });
 
+test('AT-06: an expense excluded from balance offline shows in history, keeps the balance and still counts in reports', async ({
+  page,
+}) => {
+  await onboard(page, { opening: '200' });
+  await tab(page, 'add');
+  await expect(page.locator('[data-screen-id="S04"]')).toBeVisible();
+  await tab(page, 'wallets');
+  await goOffline(page);
+
+  await tab(page, 'add');
+  await page.getByLabel('Amount').fill('30');
+  await page.getByLabel('Category').selectOption({ label: 'Groceries' });
+  await page.getByLabel('Exclude from balance').check();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
+  await expect(page.getByText('Excluded from balance')).toBeVisible();
+
+  // The balance is unchanged, and the entry is in the wallet history and in S03.
+  await openWallet(page, 'Cash');
+  await expect(balance(page)).toHaveText(`SAR${NBSP}200.00`);
+  await expect(page.getByTestId('history').locator('.history-item')).toHaveCount(2);
+  await tab(page, 'more');
+  await page.getByRole('link', { name: 'Transactions', exact: true }).click();
+  await expect(page.getByTestId('history-row')).toHaveCount(1);
+  await expect(page.getByTestId('history-row')).toContainText('30.00');
+
+  // Reports include it by default (DECISIONS.md, 2026-11-03).
+  await tab(page, 'home');
+  await expect(page.getByTestId('tile-expense')).toContainText('30.00');
+});
+
 test('records a fee and a transfer between currencies with its rate', async ({ page }) => {
   await onboard(page, { opening: '100' });
   await addWallet(page, 'Travel', '0', 'USD');

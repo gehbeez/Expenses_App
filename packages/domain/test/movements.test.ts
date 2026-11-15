@@ -280,6 +280,43 @@ describe('movement rules', () => {
     expect(state.movements.get(uuid(0x500))?.ownerId).toBe(OWNER);
   });
 
+  it('AT-08, R1 domain part (ADR-004, ADR-019): a partial repayment moves cash once and is never income or expense', () => {
+    // Borrow 500.00, then repay 200.00 of it. Debt screens and the remaining-debt figure are
+    // EP-016 (R2, DECISIONS.md 2026-11-15, D2); here only the ledger effect is checked.
+    let state = start();
+    state = apply(
+      state,
+      command('movement.record', payload('DEBT_BORROW', 50000, { movementId: uuid(0x601) })),
+    ).state;
+    state = apply(
+      state,
+      command(
+        'movement.record',
+        payload('DEBT_REPAYMENT_OUT', 20000, { movementId: uuid(0x602) }),
+        { key: uuid(0x6ff) },
+      ),
+    ).state;
+    expect(walletBalance(state.entries, CASH)).toBe(10000 + 50000 - 20000);
+    const movementEntries = state.entries.filter((e) => e.sourceType === 'movement');
+    expect(movementEntries.map((e) => [e.entryType, e.deltaMinor, e.inReports])).toEqual([
+      ['DEBT_BORROW', 50000, false],
+      ['DEBT_REPAYMENT_OUT', -20000, false],
+    ]);
+    expect(state.transactions.size).toBe(0);
+    // A retry of the repayment posts nothing more.
+    const retry = applyLedgerCommand(
+      state,
+      command(
+        'movement.record',
+        payload('DEBT_REPAYMENT_OUT', 20000, { movementId: uuid(0x602) }),
+        { key: uuid(0x6ff) },
+      ),
+      ids,
+    );
+    expect(retry.replayed).toBe(true);
+    expect(retry.state.entries).toEqual(state.entries);
+  });
+
   it('keeps the balance equal to the record model over generated sequences', () => {
     for (let seed = 1; seed <= 30; seed++) {
       let state = start();

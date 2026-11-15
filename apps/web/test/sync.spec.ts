@@ -278,7 +278,7 @@ test.describe('with the local stack', () => {
     await second.close();
   });
 
-  test('EP-022: a refused edit waits for review with the synced figures, then "Use my version" syncs', async ({
+  test('AT-03 (EP-022): a refused edit waits for review with the synced figures, then "Use my version" syncs', async ({
     browser,
   }, info) => {
     test.setTimeout(150_000);

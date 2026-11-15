@@ -100,6 +100,8 @@ a {
 
 .nav-item {
   flex: 1 1 0;
+  /* At 200% text on a phone the labels wrap instead of pushing More off screen (EP-025). */
+  min-inline-size: 0;
 }
 
 .nav-link {
@@ -113,6 +115,8 @@ a {
   padding: var(--space-xs);
   color: var(--color-text-muted);
   font-size: var(--type-caption-size);
+  text-align: center;
+  overflow-wrap: anywhere;
   text-decoration: none;
 }
 
@@ -305,6 +309,8 @@ a {
   background: var(--color-surface-alt);
   color: var(--color-text);
   font: inherit;
+  /* Only very large text breaks a label; at normal sizes every label fits (EP-025). */
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
@@ -1013,12 +1019,16 @@ button.category-main {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-md);
+  /* A minimum only: space-between spreads the three parts apart at normal text sizes. */
+  gap: var(--space-sm);
   margin-block-start: var(--space-lg);
 }
 
 .month-nav .section-title {
+  min-inline-size: 0;
   margin: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .budget-card > .budget-categories,

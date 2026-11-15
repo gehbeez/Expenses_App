@@ -13,8 +13,8 @@
 | Source Git commit | `dfd8b05` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
-| Implemented | 70 |
-| Partially implemented | 32 |
+| Implemented | 73 |
+| Partially implemented | 29 |
 | Planned | 57 |
 | Proposed | 19 |
 | Open decisions | 29 |
@@ -32,8 +32,8 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 184 |
-| Implemented, merged into `main` | 70 |
-| Partially implemented | 32 |
+| Implemented, merged into `main` | 73 |
+| Partially implemented | 29 |
 | of which built only on a local branch | 0 |
 | Approved but not implemented | 58 |
 | Proposed (rules await ADR acceptance) | 19 |
@@ -54,7 +54,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 5. Banking and Cards | 6 | 1 | 1 | 0 | 0 | 4 | 0 |
 | 6. Family and People | 7 | 0 | 2 | 2 | 3 | 0 | 0 |
 | 7. Assets | 10 | 0 | 0 | 6 | 0 | 4 | 0 |
-| 8. Loans, Debts and Installments | 9 | 0 | 5 | 3 | 0 | 1 | 0 |
+| 8. Loans, Debts and Installments | 9 | 3 | 2 | 3 | 0 | 1 | 0 |
 | 9. Investments | 7 | 0 | 0 | 5 | 0 | 2 | 0 |
 | 10. Events and Trips | 5 | 0 | 0 | 1 | 2 | 2 | 0 |
 | 11. Tags and Merchants | 5 | 0 | 0 | 3 | 1 | 1 | 0 |
@@ -69,7 +69,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-15:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. `main` also includes PR #41 (Batch 1): S20 on web and Android, the Upcoming view and "Make recurring"; EP-018 and EP-032 Done. `main` also includes PR #42 (Batch 2): EP-070 to EP-072, R1 parts, Done. `main` also includes PR #43 (Batch 3, 2026-11-08): EP-049 to EP-052 Done, the dashboard foundation; EP-053 evaluated and not built. `main` also includes PR #44 (Batch 4, 2026-11-08): EP-030, EP-024 and EP-031 Done: exchange rates, S16 Settings and the web PWA. `main` also includes PR #45 (2026-11-08): EP-027 Done, CSV export and import. `main` also includes PR #46 (2026-11-08): EP-028 Done, encrypted backup and restore. `main` also includes PR #47 (2026-11-10): EP-019 Done, the first cloud schema with RLS, tested on the local Supabase stack only. `main` also includes PR #48 (2026-11-13): EP-020 Done, opt-in sign-in and linking on S17 and S01, local stack only. `main` also includes PR #49 and PR #50 (2026-11-14): EP-021 Done, cloud sync. `main` also includes PR #52 and PR #53 (2026-11-15): EP-022 Done, conflict review and resolution, and EP-084 Done, refund annotate (ADR-039 proposed); local stack only. Open PR #57 (branch `ep-016-debts`): EP-016, S14 People and S15 Debts on web and Android, not merged.
+**Where the code is, as of 2026-11-15:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. `main` also includes PR #41 (Batch 1): S20 on web and Android, the Upcoming view and "Make recurring"; EP-018 and EP-032 Done. `main` also includes PR #42 (Batch 2): EP-070 to EP-072, R1 parts, Done. `main` also includes PR #43 (Batch 3, 2026-11-08): EP-049 to EP-052 Done, the dashboard foundation; EP-053 evaluated and not built. `main` also includes PR #44 (Batch 4, 2026-11-08): EP-030, EP-024 and EP-031 Done: exchange rates, S16 Settings and the web PWA. `main` also includes PR #45 (2026-11-08): EP-027 Done, CSV export and import. `main` also includes PR #46 (2026-11-08): EP-028 Done, encrypted backup and restore. `main` also includes PR #47 (2026-11-10): EP-019 Done, the first cloud schema with RLS, tested on the local Supabase stack only. `main` also includes PR #48 (2026-11-13): EP-020 Done, opt-in sign-in and linking on S17 and S01, local stack only. `main` also includes PR #49 and PR #50 (2026-11-14): EP-021 Done, cloud sync. `main` also includes PR #52 and PR #53 (2026-11-15): EP-022 Done, conflict review and resolution, and EP-084 Done, refund annotate (ADR-039 proposed); local stack only. `main` also includes PR #57 (2026-11-15): EP-016 Done, S14 People and S15 Debts on web and Android (Batch 6 PR A).
 
 ## How to Read This Catalog
 
@@ -184,9 +184,9 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
-| F-06.01 | 6 | People profiles and contextual roles | Partial (open PR #57) | Accepted | P1 | R2 | ADR-028 | EP-016 | F-01.14 |
+| F-06.01 | 6 | People profiles and contextual roles | Partial | Accepted | P1 | R2 | ADR-028 | EP-016 | F-01.14 |
 | F-06.02 | 6 | Family members | Planned | Accepted | P1 | R2 | ADR-028, ADR-020 | EP-040 | F-06.01 |
-| F-06.03 | 6 | Contacts and groups | Partial (open PR #57) | Accepted | P1 | R2 | ADR-028 | EP-016, EP-087 | F-06.01 |
+| F-06.03 | 6 | Contacts and groups | Partial | Accepted | P1 | R2 | ADR-028 | EP-016, EP-087 | F-06.01 |
 | F-06.04 | 6 | Percentage allocations | Designed | Accepted | P1 | R2 | ADR-028, ADR-020 | EP-036, EP-040 | F-06.01, F-01.14 |
 | F-06.05 | 6 | Amount allocations | Designed | Accepted | P1 | R2 | ADR-028 | EP-036, EP-040 | F-06.04 |
 | F-06.06 | 6 | Family member budgets | Planned | Accepted | P1 | R2 | ADR-028, ADR-006 | EP-040 | F-06.02, F-02.05 |
@@ -211,15 +211,15 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
-| F-08.01 | 8 | Borrowing and lending | Partial (open PR #57) | Accepted | P1 | R2 | ADR-004, ADR-019 | EP-016 | F-01.15, F-06.01 |
+| F-08.01 | 8 | Borrowing and lending | Implemented | Accepted | P1 | R2 | ADR-004, ADR-019 | EP-016 | F-01.15, F-06.01 |
 | F-08.02 | 8 | Installment purchases | Designed | Accepted | P1 | R2 | ADR-021 | EP-038 | F-08.01 |
-| F-08.03 | 8 | Principal, interest and financing charges | Partial (open PR #57) | Accepted | P1 | R2 | ADR-021 | EP-038, EP-016 | F-08.01 |
+| F-08.03 | 8 | Principal, interest and financing charges | Partial | Accepted | P1 | R2 | ADR-021 | EP-038, EP-016 | F-08.01 |
 | F-08.04 | 8 | Repayment schedules and adjustments | Designed | Accepted | P1 | R2 | ADR-021, ADR-030 | EP-038 | F-08.01 |
-| F-08.05 | 8 | Partial and early repayments | Partial (open PR #57) | Accepted | P1 | R2 | ADR-004, ADR-021, ADR-030 | EP-016, EP-038 | F-08.01 |
+| F-08.05 | 8 | Partial and early repayments | Partial | Accepted | P1 | R2 | ADR-004, ADR-021, ADR-030 | EP-016, EP-038 | F-08.01 |
 | F-08.06 | 8 | Overdue installments and debt reminders | Proposed | Proposed | P1 | R2 | ADR-030 | EP-038, EP-057 | F-08.04, F-04.11 |
-| F-08.07 | 8 | Settlement history | Partial (open PR #57) | Accepted | P1 | R2 | ADR-004, ADR-021 | EP-016 | F-08.05 |
+| F-08.07 | 8 | Settlement history | Implemented | Accepted | P1 | R2 | ADR-004, ADR-021 | EP-016 | F-08.05 |
 | F-08.08 | 8 | Linked purchases, assets and corrections | Designed | Accepted | P1 | R2 | ADR-021 | EP-038 | F-08.02 |
-| F-08.09 | 8 | Debt write-offs | Partial (open PR #57) | Accepted | P1 | R2 | ADR-004 | EP-016 | F-08.01 |
+| F-08.09 | 8 | Debt write-offs | Implemented | Accepted | P1 | R2 | ADR-004 | EP-016 | F-08.01 |
 
 ### Matrix: 9. Investments
 
@@ -390,8 +390,8 @@ Releases follow the repository's approved releases. The status bars count the fe
 ### R1 — Financial and Application Foundation
 
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
-- **Done recently:** rate table, settings and web PWA (EP-030, EP-024, EP-031, Batch 4); CSV export and import (EP-027); encrypted backup and restore (EP-028); cloud schema and RLS (EP-019); opt-in sign-in and linking (EP-020); cloud sync (EP-021); conflict review (EP-022) and refund annotate (EP-084)
-- **In review:** people and debts (EP-016, Batch 6 PR A), open PR #57
+- **Done recently:** rate table, settings and web PWA (EP-030, EP-024, EP-031, Batch 4); CSV export and import (EP-027); encrypted backup and restore (EP-028); cloud schema and RLS (EP-019); opt-in sign-in and linking (EP-020); cloud sync (EP-021); conflict review (EP-022) and refund annotate (EP-084); people and debts (EP-016)
+- **In progress:** app lock (EP-029, Batch 6 PR B)
 - **Next:** the cross-platform quality suite (EP-025): PR A merged (PR #55); its manual passes and the real phone run are postponed by the owner, with no date set, and must happen before release. The admin portal (EP-023) is deferred until just before the first cloud project (owner, 2026-11-15)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051
@@ -458,15 +458,15 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 184 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 70 |
-| Partially implemented | 32 |
-| In progress (local branch or open PR) | 7 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 73 |
+| Partially implemented | 29 |
+| In progress (local branch or open PR) | 0 |
 | Approved but not started | 58 |
 | Proposed | 19 |
 | Pending decision | 6 |
 | Blocked | 7 |
 | R1 completion | 70 of 97 features; 51 of 55 backlog items Done |
-| R2 completion | 0 of 84 features; 0 of 32 backlog items Done |
+| R2 completion | 3 of 84 features; 1 of 32 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
 | Outstanding decisions | 29 |
@@ -480,7 +480,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| #57 | EP-016: people and debts (Batch 6 PR A) | Open, awaiting review |
+| None | | |
 
 ### Critical defects
 
@@ -1636,7 +1636,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Decided by the owner: no module keeps its own person records. `people` ships with EP-016, so no separate contacts table ever exists.
 - **Financial Impact:** None.
 - **Dependencies:** F-01.14
-- **Implementation Status:** Partial (open PR #57)
+- **Implementation Status:** Partial
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
@@ -1678,13 +1678,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A refusal never blocks manual entry. The address book is never uploaded automatically. Contacts stay local unless the user opts into sync.
 - **Financial Impact:** None.
 - **Dependencies:** F-06.01
-- **Implementation Status:** Partial (open PR #57)
+- **Implementation Status:** Partial
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-028. Backlog: EP-016, EP-087. Other: S14, S04, S19
 - **Acceptance Criteria:** Denying permission does not block adding a contact.
-- **Open Questions:** Address-book import moves to EP-087 (owner, 2026-11-15, Batch 6 D3). Built in open PR #57: S14 with groups, search and archive; a person on S04 (`withPerson`) and a People filter on S19.
+- **Open Questions:** Address-book import moves to EP-087 (owner, 2026-11-15, Batch 6 D3). Built in EP-016 (PR #57, on `main`): S14 with groups, search and archive; a person on S04 (`withPerson`) and a People filter on S19.
 
 #### F-06.04 Percentage allocations
 
@@ -1997,7 +1997,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A debt is a record outside the ledger. Lending posts `DEBT_LEND` and borrowing `DEBT_BORROW`. A debt with no cash moving posts nothing.
 - **Financial Impact:** Wallet moves when cash moves. Never income or expense.
 - **Dependencies:** F-01.15, F-06.01
-- **Implementation Status:** Partial (open PR #57)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
@@ -2039,13 +2039,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Interest is in "Fees & charges" by default and can be recategorized. The user enters interest; the app calculates none.
 - **Financial Impact:** Interest: expense and budget when paid. Principal: wallet and debt only.
 - **Dependencies:** F-08.01
-- **Implementation Status:** Partial (open PR #57)
+- **Implementation Status:** Partial
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-021. Backlog: EP-038, EP-016. Other: S15, S21; INV-D15
 - **Acceptance Criteria:** Principal is never an expense and interest is never principal, including after a void.
-- **Open Questions:** Open PR #57 builds interest typed with a payment (an expense when paid, income when received, Batch 6 D6); financing charges and schedules stay in EP-038.
+- **Open Questions:** EP-016 (PR #57, on `main`) builds interest typed with a payment (an expense when paid, income when received, Batch 6 D6); financing charges and schedules stay in EP-038.
 
 #### F-08.04 Repayment schedules and adjustments
 
@@ -2081,13 +2081,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Posts `DEBT_REPAYMENT_OUT` or `IN`. Overpayment is blocked and offered as a new opposite-direction debt. Proposed: after an early payment the user chooses the schedule effect.
 - **Financial Impact:** Wallet and debt move. Never income or expense.
 - **Dependencies:** F-08.01
-- **Implementation Status:** Partial (open PR #57)
+- **Implementation Status:** Partial
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-004, ADR-021, ADR-030. Backlog: EP-016, EP-038. Other: S15; AT-08
 - **Acceptance Criteria:** AT-08: a partial settlement shows the exact outstanding amount, with no duplicate income.
-- **Open Questions:** Open PR #57 builds partial payments with the stated effect, overpayment refused or recorded as a new opposite debt; the schedule effect of an early payment stays in EP-038 (ADR-030).
+- **Open Questions:** EP-016 (PR #57, on `main`) builds partial payments with the stated effect, overpayment refused or recorded as a new opposite debt; the schedule effect of an early payment stays in EP-038 (ADR-030).
 
 #### F-08.06 Overdue installments and debt reminders
 
@@ -2123,7 +2123,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Voiding a repayment reverses its movement and interest together and raises principal again.
 - **Financial Impact:** Read only; voiding as stated.
 - **Dependencies:** F-08.05
-- **Implementation Status:** Partial (open PR #57)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
@@ -2165,7 +2165,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** No wallet effect. How the flag affects reports is an open item.
 - **Financial Impact:** None on wallets.
 - **Dependencies:** F-08.01
-- **Implementation Status:** Partial (open PR #57)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
@@ -4796,6 +4796,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.4 | 2026-11-15 | PR #57 | EP-016 merged (Batch 6 PR A): F-08.01, F-08.07 and F-08.09 Implemented; F-06.01, F-06.03, F-08.03 and F-08.05 Partial (people roles in other modules, EP-087, EP-038); AT-08 passes on web and Android |
 | 1.4 | 2026-11-15 | PR #57 | EP-016 built (Batch 6 PR A, open PR): F-06.01, F-06.03, F-08.01, F-08.03, F-08.05, F-08.07 and F-08.09 Partial (open PR #57); AT-08 passes on web and Android |
 | 1.4 | 2026-11-15 | PR #57 | Batch 6 plan approved (EP-016, EP-029); ADR-028 accepted; write-off reporting settled (D8); EP-087 added. F-06.01 and F-06.06 Accepted, F-08.09 Accepted |
 | 1.4 | 2026-11-15 | PR #56 | EP-025 manual passes and the real phone run postponed by the owner, no date set; EP-025 stays In progress. No status change |

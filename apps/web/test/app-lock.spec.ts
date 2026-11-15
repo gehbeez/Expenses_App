@@ -118,7 +118,9 @@ test('EP-029: five wrong PINs start a wait; nothing is erased', async ({ page })
   await expect(page.locator('#lock-error')).toContainText('Too many wrong tries');
   await pin.fill('2468');
   await expect(unlock).toBeDisabled();
-  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('ep.appLock')!));
+  const stored = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('ep.appLock')!) as { failures: number },
+  );
   expect(stored).toMatchObject({ failures: 5 });
   expect(await page.evaluate(() => localStorage.getItem('ep.activeProfileId'))).not.toBeNull();
 });

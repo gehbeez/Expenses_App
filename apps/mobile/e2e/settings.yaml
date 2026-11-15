@@ -147,9 +147,11 @@ appId: dev.expenseplanner.app
 - tapOn: 'More'
 - tapOn:
     id: 'more-S16'
+# S16 is longer since the App lock card (EP-029).
 - scrollUntilVisible:
     element:
       id: 'settings-reset'
+    timeout: 60000
 - tapOn:
     id: 'settings-reset'
 - scrollUntilVisible:

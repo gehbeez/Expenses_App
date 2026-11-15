@@ -538,6 +538,19 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - In the S17 review, a payment or a debt is the record shown and applied; a payment changes only by being cancelled.
 - CSV export adds `debt_id` and `counterparty` to debt movement rows; the import preview counts debt movements and says they import as plain movements.
 
+## EP-029 implementation notes (Batch 6 PR B, 2026-11-15)
+Choices made within the approved plan; the owner reviews them with the PR.
+- The wrong-PIN wait doubles from 30 s and stops at 1 hour, so a forgotten PIN never locks the owner out for days. The count and the wait are kept in the registry, so a restart does not reset them.
+- Turning the lock off and changing the PIN need the current PIN. When to lock and biometrics change without it, as the user is already inside the unlocked app.
+- The PIN hash uses the backup's work factor, 600,000 PBKDF2-SHA256 iterations, with a 16-byte salt; about 0.3 s on the Android emulator.
+- On start nothing of the app mounts until the first unlock, so no screen reads data. On return the app stays mounted but hidden, out of the accessibility tree, and opens where it was.
+- "Immediately" locks as soon as the app goes to the background (web: the tab is hidden), before the system takes its preview. The longer choices lock on return.
+- The lock screen offers "Forgot your PIN?", which explains there is no way around the PIN and leads to Reset data with the same checkbox and Erase; S01 then offers the restore. It has no "Export first", which would open the data.
+- With biometrics on, the lock screen asks for them once when it appears, and keeps a button for another try. The device's own screen lock is not offered as a fallback; the PIN is.
+- A lock record the registry cannot read counts as no lock. On web anyone with the browser's tools can remove it anyway, and on Android the registry is private to the app.
+- Each web tab locks on its own; turning the lock on in one tab applies in another after its next reload.
+- `expo-local-authentication` 58.0.3 and `expo-screen-capture` 58.0.6, pinned (D12, D13). FLAG_SECURE is set while the lock is on, also when the app is unlocked, so the Recents preview stays hidden.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display. (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

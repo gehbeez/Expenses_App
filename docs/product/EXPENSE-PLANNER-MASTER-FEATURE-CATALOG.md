@@ -10,12 +10,12 @@
 |---|---|
 | Catalog version | 1.4 |
 | Last updated | 2026-11-08 |
-| Source Git commit | `dfd8b05` on `main` |
+| Source Git commit | `ea8cc70` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
 | Implemented | 73 |
-| Partially implemented | 29 |
-| Planned | 57 |
+| Partially implemented | 30 |
+| Planned | 56 |
 | Proposed | 19 |
 | Open decisions | 29 |
 
@@ -33,9 +33,9 @@ Core finance, categories, budgets, templates, local storage and the two-language
 |---|---:|
 | Total features documented | 184 |
 | Implemented, merged into `main` | 73 |
-| Partially implemented | 29 |
+| Partially implemented | 30 |
 | of which built only on a local branch | 0 |
-| Approved but not implemented | 58 |
+| Approved but not implemented | 57 |
 | Proposed (rules await ADR acceptance) | 19 |
 | Pending decision, not implemented | 6 |
 | of which missing requirements (no rule or backlog item) | 3 |
@@ -62,7 +62,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
 | 14. Product and Price Intelligence | 5 | 0 | 0 | 0 | 3 | 2 | 0 |
 | 15. Dashboards and Analytics | 19 | 6 | 5 | 1 | 7 | 0 | 0 |
-| 16. Offline, Synchronization and Security | 22 | 15 | 3 | 0 | 4 | 0 | 0 |
+| 16. Offline, Synchronization and Security | 22 | 15 | 4 | 0 | 3 | 0 | 0 |
 | 17. Settings and User Experience | 12 | 9 | 2 | 0 | 1 | 0 | 0 |
 | 18. Other Proposals | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
 | 19. Design System and User Experience | 13 | 2 | 10 | 0 | 1 | 0 | 0 |
@@ -333,7 +333,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-16.16 | 16 | Backup to the user's own cloud drive | Planned | Accepted | P2 | R2 | None | EP-067 | F-16.15 |
 | F-16.17 | 16 | Web storage health and export reminders | Implemented | Accepted | P0 | R1 | ADR-010 | EP-005, EP-008, EP-024, EP-027 | F-16.02 |
 | F-16.18 | 16 | Privacy controls | Partial | Accepted | P0 | R1 | ADR-008 | EP-008, EP-024 | None |
-| F-16.19 | 16 | App lock | Planned | Accepted | P2 | R2 | None | EP-029 | None |
+| F-16.19 | 16 | App lock | Partial (open PR #58) | Accepted | P2 | R2 | None | EP-029 | None |
 | F-16.20 | 16 | Arabic and English | Implemented | Accepted | P0 | R1 | ADR-011, ADR-013 | EP-004 | None |
 | F-16.21 | 16 | Android, iOS and Web readiness | Partial | Accepted | P0 | R1 | ADR-010 | EP-025, EP-026, EP-086 | F-16.10, F-16.13, F-16.15, F-16.07, F-15.18 |
 | F-16.22 | 16 | Modular architecture and package boundaries | Partial | Accepted | P0 | R1 | ADR-009, ADR-014, ADR-015 | EP-001, EP-002, EP-019 | None |
@@ -391,7 +391,7 @@ Releases follow the repository's approved releases. The status bars count the fe
 
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
 - **Done recently:** rate table, settings and web PWA (EP-030, EP-024, EP-031, Batch 4); CSV export and import (EP-027); encrypted backup and restore (EP-028); cloud schema and RLS (EP-019); opt-in sign-in and linking (EP-020); cloud sync (EP-021); conflict review (EP-022) and refund annotate (EP-084); people and debts (EP-016)
-- **In progress:** app lock (EP-029, Batch 6 PR B)
+- **In progress:** app lock (EP-029, Batch 6 PR B, open PR #58)
 - **Next:** the cross-platform quality suite (EP-025): PR A merged (PR #55); its manual passes and the real phone run are postponed by the owner, with no date set, and must happen before release. The admin portal (EP-023) is deferred until just before the first cloud project (owner, 2026-11-15)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051
@@ -459,9 +459,9 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 |---|---|
 | Total documented features | 184 |
 | Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 73 |
-| Partially implemented | 29 |
-| In progress (local branch or open PR) | 0 |
-| Approved but not started | 58 |
+| Partially implemented | 30 |
+| In progress (local branch or open PR) | 1 |
+| Approved but not started | 57 |
 | Proposed | 19 |
 | Pending decision | 6 |
 | Blocked | 7 |
@@ -480,7 +480,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| None | | |
+| #58 | EP-029: app lock (Batch 6 PR B) | Open |
 
 ### Critical defects
 
@@ -3741,13 +3741,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** No data is visible when locked.
 - **Financial Impact:** None.
 - **Dependencies:** None
-- **Implementation Status:** Planned
+- **Implementation Status:** Partial (open PR #58)
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
-- **Related References:** ADRs: None. Backlog: EP-029. Other: S16
+- **Related References:** ADRs: None. Backlog: EP-029. Other: S16, docs/architecture/batch-6-plan.md (D11 to D14), `packages/application/src/appLock.ts`, `apps/web/src/lock/AppLock.tsx`, `apps/mobile/src/lock/AppLock.tsx`; tests `packages/application/test/appLock.test.ts`, `apps/web/test/app-lock.spec.ts`, `apps/mobile/test/appLock.test.tsx`, `apps/mobile/e2e/app-lock.yaml`
 - **Acceptance Criteria:** Auto-lock works, with no data visible when locked.
-- **Open Questions:** None
+- **Open Questions:** Built in PR #58, not merged. On web the lock hides the screen only; the data is not encrypted by it. iOS not tested.
 
 #### F-16.20 Arabic and English
 
@@ -4796,6 +4796,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.4 | 2026-11-15 | PR #58, open | EP-029 built (Batch 6 PR B, open PR): F-16.19 Partial (open PR #58); app lock on web (hides the screen only) and Android |
 | 1.4 | 2026-11-15 | PR #57 | EP-016 merged (Batch 6 PR A): F-08.01, F-08.07 and F-08.09 Implemented; F-06.01, F-06.03, F-08.03 and F-08.05 Partial (people roles in other modules, EP-087, EP-038); AT-08 passes on web and Android |
 | 1.4 | 2026-11-15 | PR #57 | EP-016 built (Batch 6 PR A, open PR): F-06.01, F-06.03, F-08.01, F-08.03, F-08.05, F-08.07 and F-08.09 Partial (open PR #57); AT-08 passes on web and Android |
 | 1.4 | 2026-11-15 | PR #57 | Batch 6 plan approved (EP-016, EP-029); ADR-028 accepted; write-off reporting settled (D8); EP-087 added. F-06.01 and F-06.06 Accepted, F-08.09 Accepted |
@@ -4841,8 +4842,8 @@ Generated from the repository each time the catalog is built.
 | ADRs | 39 | ADR-036, ADR-037 |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
-| Stored data models | 18 | cloudLink.ts, debt.ts, recurring.ts, refund.ts |
-| Test files | 170 | apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/cloud-sync.yaml, apps/mobile/e2e/conflict-review.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/conflicts.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/sync.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/backup.spec.ts, apps/web/test/data.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/account.test.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/settings.test.ts, packages/application/test/sync.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/heldOut.test.ts, packages/data-access/test/scopedCommit.test.ts, packages/data-access/test/supabase-account.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/sync.test.ts, packages/domain/test/wallets.test.ts, packages/sync/test/conflicts.supabase.test.ts, packages/sync/test/engine.test.ts, packages/sync/test/sync.supabase.test.ts, packages/ui/test/conflicts.test.ts, packages/ui/test/recurring.test.ts |
+| Stored data models | 19 | appLock.ts, cloudLink.ts, debt.ts, recurring.ts, refund.ts |
+| Test files | 174 | apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/cloud-sync.yaml, apps/mobile/e2e/conflict-review.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/conflicts.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/sync.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/backup.spec.ts, apps/web/test/data.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/account.test.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/settings.test.ts, packages/application/test/sync.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/heldOut.test.ts, packages/data-access/test/scopedCommit.test.ts, packages/data-access/test/supabase-account.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/sync.test.ts, packages/domain/test/wallets.test.ts, packages/sync/test/conflicts.supabase.test.ts, packages/sync/test/engine.test.ts, packages/sync/test/sync.supabase.test.ts, packages/ui/test/conflicts.test.ts, packages/ui/test/recurring.test.ts |
 
 ### Backlog items to features
 
@@ -5031,6 +5032,7 @@ Generated from the repository each time the catalog is built.
 
 | Model | Features |
 |---|---|
+| appLock.ts | **None** |
 | budget.ts | F-02.05 |
 | category.ts | F-02.01 |
 | cloudLink.ts | **None** |
@@ -5054,6 +5056,7 @@ Generated from the repository each time the catalog is built.
 
 | Test file | Features |
 |---|---|
+| `apps/mobile/e2e/app-lock.yaml` | F-16.19 |
 | `apps/mobile/e2e/backup-restore.yaml` | **None** |
 | `apps/mobile/e2e/budget-breakdown-ar.yaml` | **None** |
 | `apps/mobile/e2e/budget-breakdown.yaml` | **None** |
@@ -5100,6 +5103,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/wallets-credit.yaml` | **None** |
 | `apps/mobile/e2e/wallets.yaml` | F-01.01 |
 | `apps/mobile/test/amountText.test.tsx` | F-01.06 |
+| `apps/mobile/test/appLock.test.tsx` | F-16.19 |
 | `apps/mobile/test/benchmarkRoute.test.tsx` | **None** |
 | `apps/mobile/test/bottomBar.test.tsx` | F-17.08 |
 | `apps/mobile/test/budgets.test.tsx` | F-02.05 |
@@ -5121,6 +5125,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/test/uxStates.test.tsx` | **None** |
 | `apps/mobile/test/wallets.test.tsx` | F-01.01 |
 | `apps/web/test/a11y.spec.ts` | F-17.10 |
+| `apps/web/test/app-lock.spec.ts` | F-16.19 |
 | `apps/web/test/backup.spec.ts` | **None** |
 | `apps/web/test/budgets.spec.ts` | F-02.05 |
 | `apps/web/test/categories.spec.ts` | F-02.01, F-02.03, F-17.10 |
@@ -5144,6 +5149,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/wallets.spec.ts` | F-01.01 |
 | `packages/application/test/account.test.ts` | **None** |
 | `packages/application/test/analytics.test.ts` | F-15.11 |
+| `packages/application/test/appLock.test.ts` | F-16.19 |
 | `packages/application/test/archivedWallets.test.ts` | F-01.14 |
 | `packages/application/test/backup.test.ts` | **None** |
 | `packages/application/test/benchmark.test.ts` | **None** |

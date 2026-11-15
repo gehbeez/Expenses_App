@@ -1,6 +1,6 @@
 # Batch 6 plan: EP-016 (people and debts) and EP-029 (app lock)
 
-Date: 2026-11-15. Status: **approved by the product owner on 2026-11-15, with the recommended decisions D1 to D14.** PR A (EP-016) in progress.
+Date: 2026-11-15. Status: **approved by the product owner on 2026-11-15, with the recommended decisions D1 to D14.** PR A (EP-016) merged as PR #57. PR B (EP-029) in review.
 
 Two R2 items, one plan, two PRs in turn with a stop after each (DECISIONS.md, 2026-11-07, batching): PR A is EP-016, PR B is EP-029. EP-016 changes money and sync; EP-029 touches neither. The open items (hands-on tests, review page republish, the Expo upgrade finding S-2) run alongside and need the owner.
 

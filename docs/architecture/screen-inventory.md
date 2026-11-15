@@ -23,7 +23,7 @@ The full specification of every screen is in [docs/design/SCREEN-INVENTORY.md](.
 | S13 | Edit template | EP-015 | Delivered |
 | S14 | People | EP-016 | Built |
 | S15 | Debts | EP-016 | Built |
-| S16 | Settings | EP-024, EP-030, EP-031 | Done (PR #44) |
+| S16 | Settings | EP-024, EP-030, EP-031, EP-029 | Done (PR #44); app lock in review (PR #58) |
 | S17 | Cloud and sync | EP-020, EP-021, EP-022 | Built (PR #48, PR #50); changes to review (PR #53) |
 | S18 | Receipts | EP-017 | Not started |
 | S19 | Search and filters | EP-011 | Delivered |

@@ -28,6 +28,7 @@ jest.mock('expo-screen-capture', () => ({
 
 const auth = jest.mocked(LocalAuthentication);
 const capture = jest.mocked(ScreenCapture);
+jest.setTimeout(60_000);
 afterEach(() => jest.clearAllMocks());
 
 const crypto = { randomBytes: (n: number) => new Uint8Array(n).fill(7), iterations: 10_000 };
@@ -59,7 +60,8 @@ const unlock = async (pin: string) => {
   await fireEvent.changeText(screen.getByTestId('lock-pin'), pin);
   await fireEvent.press(screen.getByTestId('lock-unlock'));
   // The PIN field empties once the check is done.
-  await waitFor(() => expect(screen.queryByDisplayValue(pin)).toBeNull());
+  // PBKDF2 runs in JS here, slow while the other packages' tests share the machine.
+  await waitFor(() => expect(screen.queryByDisplayValue(pin)).toBeNull(), { timeout: 10_000 });
 };
 
 describe('EP-029 lock gate', () => {
@@ -69,17 +71,19 @@ describe('EP-029 lock gate', () => {
     expect(screen.queryByText('Balance 777')).toBeNull();
     expect(capture.preventScreenCaptureAsync).toHaveBeenCalled();
     await unlock('1111');
-    expect(await screen.findByText('Wrong PIN. Tries left before a wait: 4')).toBeTruthy();
+    expect(
+      await screen.findByText('Wrong PIN. Tries left before a wait: 4', {}, { timeout: 10_000 }),
+    ).toBeTruthy();
     expect(screen.queryByText('Balance 777')).toBeNull();
     await unlock('2468');
-    await waitFor(() => expect(screen.getByText('Balance 777')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Balance 777')).toBeTruthy(), { timeout: 10_000 });
   });
 
   it('waits after five wrong PINs', async () => {
     await setup();
     await screen.findByText('Expense Planner is locked');
     for (let i = 0; i < 5; i++) await unlock('1111');
-    expect(await screen.findByText(/Too many wrong tries/)).toBeTruthy();
+    expect(await screen.findByText(/Too many wrong tries/, {}, { timeout: 10_000 })).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('lock-pin'), '2468');
     expect(screen.getByTestId('lock-unlock')).toBeDisabled();
   });
@@ -90,7 +94,9 @@ describe('EP-029 lock gate', () => {
       await setup({ lockAfterSeconds: 60 });
       await screen.findByText('Expense Planner is locked');
       await unlock('2468');
-      await waitFor(() => expect(screen.getByText('Balance 777')).toBeTruthy());
+      await waitFor(() => expect(screen.getByText('Balance 777')).toBeTruthy(), {
+        timeout: 10_000,
+      });
       await act(() => appStateListener?.('background'));
       jest.setSystemTime(Date.parse('2026-11-15T10:00:30.000Z'));
       await act(() => appStateListener?.('active'));
@@ -109,7 +115,7 @@ describe('EP-029 lock gate', () => {
   it('unlocks with biometrics when they are on and enrolled (D12)', async () => {
     auth.authenticateAsync.mockResolvedValueOnce({ success: true } as never);
     await setup({ biometrics: true });
-    await waitFor(() => expect(screen.getByText('Balance 777')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Balance 777')).toBeTruthy(), { timeout: 10_000 });
     expect(auth.authenticateAsync).toHaveBeenCalledWith(
       expect.objectContaining({ disableDeviceFallback: true }),
     );

@@ -620,6 +620,7 @@ a {
 }
 
 .history {
+  container-type: inline-size;
   display: grid;
   gap: var(--space-sm);
   margin: 0;
@@ -707,6 +708,8 @@ details > summary {
 
 .fact {
   display: flex;
+  /* At large text the value moves below its term (EP-025). */
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-md);
 }
@@ -750,6 +753,7 @@ details > summary {
 }
 
 .history-day {
+  container-type: inline-size;
   margin-block-start: var(--space-lg);
 }
 
@@ -961,6 +965,7 @@ button.category-main {
 }
 
 .bars {
+  container-type: inline-size;
   display: grid;
   gap: var(--space-sm);
   margin: 0;
@@ -1195,4 +1200,23 @@ button.category-main {
   font-size: var(--type-caption-size);
   border-inline-start: 3px solid var(--color-warning);
   padding-inline-start: var(--space-xs);
+}
+
+/* Large text on a narrow screen (EP-025, 200% text at 320 px): em here is the list's own text
+   size, so this applies only when the text is large for the width; at normal sizes 16em is
+   narrower than any list. The amount moves below the label instead of running off screen, and
+   the day heading stops sticking, as it would grow tall enough to hide the rows under it. Kept at the
+   end of the file, after the rules it overrides. */
+@container (max-width: 16em) {
+  .history-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .day-heading {
+    position: static;
+  }
+
+  .bar-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

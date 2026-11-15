@@ -499,6 +499,7 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - The `pnpm audit --prod` advisories are all in Expo's command-line and test tooling, not in the app bundle or on the server; recorded, to revisit with an Expo upgrade (needs a dependency approval).
 - The cloud E2E test for AT-03 now waits for the pulled records before cutting the second profile's network: the notice check it used also passes before the notice first shows.
 - The Chromium CI job leaves out the visual baselines, which are made on the owner's machine.
+- Fonts differ between machines, so the large-text fixes use container queries in em of the list's own text: rows stack and the S03 day heading stops sticking only when the text is large for the width. Checked locally at 200%, 220% and 240%.
 
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.

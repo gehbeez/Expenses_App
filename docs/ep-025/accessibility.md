@@ -30,9 +30,12 @@ Not tested: VoiceOver on the native iOS app and real Safari on macOS (EP-086); W
 | A-4 | Android S04 | At font scale 2.0 the type choices broke mid-word ("Expens/e", "Transf/er") | 1.4.4 | Fixed: at large font scales the four choices take two rows |
 | A-5 | Android S03 | At font scale 2.0 the category name broke mid-word ("Groc/eries"), squeezed by the amount | 1.4.4 | Fixed: the amount moves below the name when both do not fit |
 | A-6 | Android S07 | At font scale 2.0 the opening balance ran off the screen edge, in both languages | 1.4.4, 1.4.10 | Fixed: the amount moves below its label |
+| A-8 | Web S03, S07 | Found by the new CI job, whose runner has wider fonts: at 200% text on a 320 px window the history rows' amounts ran off the right edge (23 px sideways scroll in CI) | 1.4.4, 1.4.10 | Fixed: when a list is narrower than 16em of its own text, the amount moves below the label (container query; no change at normal sizes) |
+| A-9 | Web S03 | Same run: the sticky day heading grew tall enough at large text to cover the first rows, so they could not be clicked | 1.4.4, 2.4.11 | Fixed: under the same condition the heading stops sticking |
+| A-10 | Web S10 | Same cause, found while reproducing A-8: the average facts and the category bars overflowed at large text | 1.4.4 | Fixed: facts wrap, bars stack under the same condition |
 | A-7 | Web S03 | After a language change, S03 shows the previous language's category names for a moment, until its data refreshes | 3.1.2 (minor) | Recorded, not fixed: it lasts one refresh. Found by the AT-09 check |
 
-Each fix has a regression check: A-1 to A-3 in `a11y.spec.ts` (200% text), A-4 to A-6 in
+Each fix has a regression check: A-1 to A-3 and A-8 to A-10 in `a11y.spec.ts` (200% text; A-8 to A-10 were also checked locally at 220% and 240% to allow for wider fonts), A-4 to A-6 in
 `font-scale-200.yaml` with its screenshots. Normal text sizes and the visual baselines are unchanged
 (`layout.spec.ts`).
 

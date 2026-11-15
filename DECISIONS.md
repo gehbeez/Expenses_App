@@ -519,3 +519,16 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - The banner is not dismissible and links to the review list; S03 rows carry a "Needs review" mark; S05 shows the record's conflict with its choices.
 - The PR #52 report listed a full web E2E run that used a build from before PR A, because the suite serves `apps/web/out` without rebuilding. PR B reran it on a fresh build that includes PR A.
 
+## EP-023 deferred (product owner, 2026-11-15)
+- EP-023 (admin portal) is deferred until just before the first cloud project, and stays in R1 at P2. Sync works without it, and while the owner alone runs the local stack, suspension, the minimum data format and health checks are done by hand on the database.
+- The draft plan (docs/architecture/ep-023-plan.md, D1 to D10) is kept, not approved; it is reviewed again when EP-023 is picked up.
+- EP-025 (cross-platform quality suite) is next.
+
+## EP-025 plan (product owner, 2026-11-15)
+The plan in docs/architecture/ep-025-plan.md is approved with D1 to D10 as recommended: two PRs in turn, with a stop after PR A for the owner's manual screen-reader passes and the phone run.
+- D1: EP-025 is done for web and Android; iOS, VoiceOver and real Safari move to a new gate, EP-086, before any iOS release. R1 may ship on Android and web first.
+- D2: AT-08 moves to EP-016's done-when; R1 covers it at the domain level only.
+- D7: `pnpm audit --prod` is approved (it sends package names and versions to the npm registry).
+- D8: a Chromium-only web E2E job is added to CI on pull requests.
+- The owner has an iPhone: EP-025's manual pass adds the web app in Safari on it, served from this machine over the home network, for real Safari and VoiceOver on web. The native iOS app waits for EP-086, on a rented or borrowed Mac (paid services only with the owner's go-ahead).
+- D9: the EP-037 benchmark and core Maestro flows run on the owner's Xiaomi; the exact model, USB debugging and agreement to replace the installed app are still needed.

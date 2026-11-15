@@ -551,9 +551,28 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - Each web tab locks on its own; turning the lock on in one tab applies in another after its next reload.
 - `expo-local-authentication` 58.0.3 and `expo-screen-capture` 58.0.6, pinned (D12, D13). FLAG_SECURE is set while the lock is on, also when the app is unlocked, so the Recents preview stays hidden.
 
+## Redesign and new features (product owner, 2026-11-15)
+The roadmap in docs/architecture/roadmap-draft-2026-11-15.md is approved with R1 to R15 as recommended. The owner rated look and feel lowest, and agreed to a redesign on the understanding that no feature is removed and no data, balance, sync or report changes.
+- R1: order: finish EP-029; the redesign (EP-088 to EP-093, EP-098, EP-099); bill photos (EP-094); reminders (EP-033) and savings goals (EP-095); then EP-067, EP-066, EP-096 and EP-097. Release readiness (EP-025 PR B, EP-023, EP-026, EP-086) runs when the owner is ready.
+- R2: the redesign is in R1, before the EP-025 manual passes and the Xiaomi run, so they are done once on the final screens.
+- R3: ADR-040 (visual redesign) will supersede in part ADR-012 (system fonts only) and ADR-035 (no redesign; screens migrate only when touched), and DECISIONS 2026-11-07 D3 (720 px column). Its text is written with the redesign plan and stays proposed until the owner accepts it. The app keeps its own design and copies no other app's colours, icons, artwork or screens.
+- R4: tabs become Home, Transactions, Add, Budgets, More; wallets move to Home and keep a full list.
+- R5: new dependencies in principle: one icon set and one font with Arabic and Latin; charts drawn as SVG by hand, no chart library. Exact packages and versions come with the plan, for approval.
+- R6: EP-017 is split: EP-094 holds bill photos; EP-017 keeps line items, quantities, unit prices and duplicate warnings.
+- R7: backups include photos (backup format 3, size shown first); CSV never does.
+- R8: photos stay on the device at first; upload to private storage is a later item within the ADR-008 legal review.
+- R9: savings goals (EP-095) only track: they never post and never count as income or expense. ADR-041 is written with the EP-095 plan.
+- R10: Hijri dates (EP-096) are display only, beside the Gregorian date, as a setting; stored dates do not change.
+- R11: Android quick add (EP-097) after the redesign.
+- R12: reading bank SMS messages is not pursued now.
+- R13: the whole app is redesigned (EP-098), not only the main screens.
+- R14: a visual quality bar: a style guide first; two or three distinct directions in mockups; every redesign PR carries before and after screenshots (English and Arabic, light and dark, phone and desktop) and merges only after the owner approves how it looks.
+- R15: motion and feedback (EP-099), off when the device asks for reduced motion.
+- The first redesign step is the style guide and mockups, with no app code.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
-- Hijri date display. (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)
+- Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)
 - Whether gains and losses on assets and holdings ever count as income or expense (ADR-023: shown only; decide when planning EP-042 and EP-043).
 - AI provider, on-device or server processing, and paid-service approval, before EP-046 and EP-047.
 

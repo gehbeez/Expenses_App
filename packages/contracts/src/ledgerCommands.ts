@@ -8,8 +8,10 @@ import {
 } from './entities/transaction.ts';
 import { MovementPurposeSchema } from './entities/ledgerEntry.ts';
 import { MovementSubjectSchema } from './entities/movement.ts';
+import { CounterpartyNameSchema, DebtDirectionSchema } from './entities/debt.ts';
 import { occurrence } from './entities/occurrence.ts';
 import {
+  CurrencyCodeSchema,
   DecimalRateSchema,
   LocalDateSchema,
   MinorAmountSchema,
@@ -218,6 +220,113 @@ export const VoidTransferWithFeeRefundsCommandSchema = commandSchema(
   z.strictObject({ transferId: UuidSchema }),
 ).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
 
+// Debts (ADR-004, ADR-019, ADR-021; Batch 6 plan). The debt record posts nothing itself; its
+// movements do. Every limit is checked against active settlements, so the server enforces it too.
+
+/** Cash that moved when a debt was made: one `DEBT_LEND` or `DEBT_BORROW` movement. */
+const DebtCashSchema = z.strictObject({ walletId: UuidSchema, movementId: UuidSchema });
+
+const counterparty = {
+  personId: UuidSchema.nullable(),
+  counterpartyName: CounterpartyNameSchema.nullable(),
+};
+
+export const OpenDebtCommandSchema = commandSchema(
+  'debt.open',
+  z.strictObject({
+    debtId: UuidSchema,
+    direction: DebtDirectionSchema,
+    ...counterparty,
+    principalMinor: PositiveMinorAmountSchema,
+    /** Must equal the cash wallet's currency, when cash moved. */
+    currency: CurrencyCodeSchema,
+    cash: DebtCashSchema.nullable(),
+    dueDate: LocalDateSchema.nullable(),
+    note: NoteSchema,
+    ...occurrence,
+  }),
+);
+
+/** Changes a debt's principal, date or cash. A cash movement is reversed and replaced (ADR-002). */
+export const ReviseDebtCommandSchema = commandSchema(
+  'debt.revise',
+  z.strictObject({
+    debtId: UuidSchema,
+    principalMinor: PositiveMinorAmountSchema,
+    cash: DebtCashSchema.nullable(),
+    ...occurrence,
+  }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+/** Changes who, the due date and the note. Never posts a ledger entry (ADR-020). */
+export const AnnotateDebtCommandSchema = commandSchema(
+  'debt.annotate',
+  z.strictObject({
+    debtId: UuidSchema,
+    ...counterparty,
+    dueDate: LocalDateSchema.nullable(),
+    note: NoteSchema,
+  }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+/** Only a debt with no active settlement; reverses its opening movement. */
+export const VoidDebtCommandSchema = commandSchema(
+  'debt.void',
+  z.strictObject({ debtId: UuidSchema }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+/** Interest entered by the user with a payment (ADR-021): an expense when paid, income when received. */
+const DebtInterestSchema = z.strictObject({
+  transactionId: UuidSchema,
+  amountMinor: PositiveMinorAmountSchema,
+  categoryId: UuidSchema,
+});
+
+/** The part of a payment above what is owed, recorded as a new debt the other way (ADR-004). */
+const DebtExcessSchema = z.strictObject({
+  debtId: UuidSchema,
+  movementId: UuidSchema,
+  amountMinor: PositiveMinorAmountSchema,
+});
+
+/**
+ * One payment toward a debt, in one command (ADR-021): a repayment movement for the principal,
+ * optional interest, and optional excess as a new opposite debt. The principal may not exceed
+ * what is still owed; with an excess it must equal it.
+ */
+export const SettleDebtCommandSchema = commandSchema(
+  'debt.settle',
+  z.strictObject({
+    settlementId: UuidSchema,
+    debtId: UuidSchema,
+    walletId: UuidSchema,
+    movementId: UuidSchema,
+    principalMinor: PositiveMinorAmountSchema,
+    interest: DebtInterestSchema.nullable(),
+    excess: DebtExcessSchema.nullable(),
+    note: NoteSchema,
+    ...occurrence,
+  }),
+);
+
+/** Reverses a payment's movement and interest together; the debt is owed again (ADR-021). */
+export const VoidSettlementCommandSchema = commandSchema(
+  'debt.voidSettlement',
+  z.strictObject({ settlementId: UuidSchema }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+/** Closes what is still owed with no wallet effect (ADR-004, Batch 6 D8). */
+export const WriteOffDebtCommandSchema = commandSchema(
+  'debt.writeOff',
+  z.strictObject({ debtId: UuidSchema, ...occurrence }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+/** Undoes a write-off. */
+export const ReopenDebtCommandSchema = commandSchema(
+  'debt.reopen',
+  z.strictObject({ debtId: UuidSchema }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
 export const LedgerCommandSchema = z.discriminatedUnion('type', [
   PostOpeningCommandSchema,
   AdjustBalanceCommandSchema,
@@ -239,6 +348,14 @@ export const LedgerCommandSchema = z.discriminatedUnion('type', [
   AnnotateRefundCommandSchema,
   LinkRefundCommandSchema,
   VoidTransferWithFeeRefundsCommandSchema,
+  OpenDebtCommandSchema,
+  ReviseDebtCommandSchema,
+  AnnotateDebtCommandSchema,
+  VoidDebtCommandSchema,
+  SettleDebtCommandSchema,
+  VoidSettlementCommandSchema,
+  WriteOffDebtCommandSchema,
+  ReopenDebtCommandSchema,
 ]);
 
 export type PostOpeningCommand = z.infer<typeof PostOpeningCommandSchema>;
@@ -263,6 +380,16 @@ export type LinkRefundCommand = z.infer<typeof LinkRefundCommandSchema>;
 export type VoidTransferWithFeeRefundsCommand = z.infer<
   typeof VoidTransferWithFeeRefundsCommandSchema
 >;
+export type OpenDebtCommand = z.infer<typeof OpenDebtCommandSchema>;
+export type ReviseDebtCommand = z.infer<typeof ReviseDebtCommandSchema>;
+export type AnnotateDebtCommand = z.infer<typeof AnnotateDebtCommandSchema>;
+export type VoidDebtCommand = z.infer<typeof VoidDebtCommandSchema>;
+export type SettleDebtCommand = z.infer<typeof SettleDebtCommandSchema>;
+export type VoidSettlementCommand = z.infer<typeof VoidSettlementCommandSchema>;
+export type WriteOffDebtCommand = z.infer<typeof WriteOffDebtCommandSchema>;
+export type ReopenDebtCommand = z.infer<typeof ReopenDebtCommandSchema>;
+export type DebtInput = OpenDebtCommand['payload'];
+export type DebtPaymentInput = SettleDebtCommand['payload'];
 export type LedgerCommand = z.infer<typeof LedgerCommandSchema>;
 export type TransactionInput = RecordTransactionCommand['payload'];
 export type TransferInput = RecordTransferCommand['payload'];

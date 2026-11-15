@@ -5,6 +5,16 @@
 // ADR-020 (category and metadata changes post nothing), ADR-025 (refunds).
 import type {
   AdjustBalanceCommand,
+  AnnotateDebtCommand,
+  Debt,
+  DebtSettlement,
+  OpenDebtCommand,
+  ReopenDebtCommand,
+  ReviseDebtCommand,
+  SettleDebtCommand,
+  VoidDebtCommand,
+  VoidSettlementCommand,
+  WriteOffDebtCommand,
   AdjustmentKind,
   AnnotateTransactionCommand,
   AnnotateTransferCommand,
@@ -44,6 +54,7 @@ import type {
   VoidTransferCommand,
   Wallet,
 } from '@expense-planner/contracts';
+import { outstandingOf } from '../debts.ts';
 import { DomainError } from '../errors.ts';
 import { checkedAdd, checkedSubtract } from '../money.ts';
 import type { IdGenerator } from '../ports.ts';
@@ -79,6 +90,8 @@ interface Draft {
   transfers: Transfer[];
   movements: Movement[];
   refunds: Refund[];
+  debts: Debt[];
+  debtSettlements: DebtSettlement[];
   revisions: RecordRevision[];
   wallets: Set<Uuid>;
 }
@@ -105,6 +118,8 @@ class Posting {
     transfers: [],
     movements: [],
     refunds: [],
+    debts: [],
+    debtSettlements: [],
     revisions: [],
     wallets: new Set(),
   };
@@ -227,7 +242,9 @@ class Posting {
     this.draft.transactions.push(transaction);
   }
 
-  voided<T extends Transaction | Transfer | Movement | Refund>(record: T): T {
+  voided<T extends Transaction | Transfer | Movement | Refund | Debt | DebtSettlement>(
+    record: T,
+  ): T {
     return {
       ...record,
       status: 'void',
@@ -628,6 +645,7 @@ function existingTransaction(state: LedgerState, id: Uuid): Transaction {
 function reviseTransaction(p: Posting, state: LedgerState, c: ReviseTransactionCommand): void {
   const existing = existingTransaction(state, c.payload.transactionId);
   p.checkVersion(existing.version);
+  if (existing.settlementId !== undefined) throw debtError('interestProtected');
   const wallet = p.activeWallet(c.payload.walletId);
   // EP-078: the same digits in another currency would be a different amount.
   if (wallet.currency !== existing.currency) {
@@ -665,6 +683,7 @@ function annotateTransaction(p: Posting, state: LedgerState, c: AnnotateTransact
 function voidTransaction(p: Posting, state: LedgerState, c: VoidTransactionCommand): void {
   const existing = existingTransaction(state, c.payload.transactionId);
   p.checkVersion(existing.version);
+  if (existing.settlementId !== undefined) throw debtError('interestProtected');
   if (activeRefundsOf(state, existing.id).length > 0) throw refundError('originalProtected');
   p.reverse(existing.id);
   p.draft.transactions.push(p.voided(existing));
@@ -773,12 +792,15 @@ function recordMovement(p: Posting, state: LedgerState, c: RecordMovementCommand
   if (state.movements.has(c.payload.movementId)) {
     throw new DomainError('VALIDATION_ERROR', `movement ${c.payload.movementId} exists`);
   }
+  // A debt's movements are posted only by its own commands, which keep the debt in step.
+  if (c.payload.subject?.type === 'debt') throw debtError('movementProtected');
   p.postMovement(c.payload, undefined);
 }
 
 function reviseMovement(p: Posting, state: LedgerState, c: ReviseMovementCommand): void {
   const existing = existingMovement(state, c.payload.movementId);
   p.checkVersion(existing.version);
+  if (existing.subject?.type === 'debt') throw debtError('movementProtected');
   // EP-078: the same digits in another currency would be a different amount.
   if (p.wallet(c.payload.walletId).currency !== existing.currency) {
     throw new DomainError('VALIDATION_ERROR', 'a movement cannot change currency');
@@ -790,6 +812,7 @@ function reviseMovement(p: Posting, state: LedgerState, c: ReviseMovementCommand
 function voidMovement(p: Posting, state: LedgerState, c: VoidMovementCommand): void {
   const existing = existingMovement(state, c.payload.movementId);
   p.checkVersion(existing.version);
+  if (existing.subject?.type === 'debt') throw debtError('movementProtected');
   p.reverse(existing.id);
   p.draft.movements.push(p.voided(existing));
 }
@@ -906,6 +929,397 @@ function linkRefund(p: Posting, state: LedgerState, c: LinkRefundCommand): void 
   });
 }
 
+// ---------------------------------------------------------------------------------------------
+// Debts (ADR-004, ADR-019, ADR-021; EP-016). A debt posts nothing itself; its movements do.
+// ---------------------------------------------------------------------------------------------
+
+/** Every rejection names its problem, so the application can show the right message. */
+function debtError(problem: string): DomainError {
+  return new DomainError('VALIDATION_ERROR', `debt:${problem}`);
+}
+
+/** Cash leaves the wallet when lending, arrives when borrowing. */
+const OPENING_PURPOSE = { receivable: 'DEBT_LEND', payable: 'DEBT_BORROW' } as const;
+/** Money comes back for a receivable, goes out for a payable. */
+const REPAYMENT_PURPOSE = {
+  receivable: 'DEBT_REPAYMENT_IN',
+  payable: 'DEBT_REPAYMENT_OUT',
+} as const;
+
+function existingDebt(state: LedgerState, id: Uuid): Debt {
+  const debt = state.debts.get(id);
+  if (!debt || debt.deletedAt !== null) throw new DomainError('NOT_FOUND', `debt ${id} not found`);
+  if (debt.status === 'void') throw new DomainError('VALIDATION_ERROR', `debt ${id} is void`);
+  return debt;
+}
+
+function activeSettlementsOf(state: LedgerState, debtId: Uuid): DebtSettlement[] {
+  return [...state.debtSettlements.values()].filter(
+    (s) => s.debtId === debtId && s.status === 'posted',
+  );
+}
+
+function checkCounterparty(c: { personId: Uuid | null; counterpartyName: string | null }): void {
+  if ((c.personId === null) === (c.counterpartyName === null)) throw debtError('counterparty');
+}
+
+function checkNewMovement(state: LedgerState, id: Uuid): void {
+  if (state.movements.has(id)) {
+    throw new DomainError('VALIDATION_ERROR', `movement ${id} exists`);
+  }
+}
+
+/** Posts a debt's movement, in the debt's currency, with the debt as its subject. */
+function postDebtMovement(
+  p: Posting,
+  debt: Pick<Debt, 'id' | 'currency'>,
+  fields: Pick<MovementInput, 'movementId' | 'walletId' | 'purpose' | 'amountMinor' | 'note'> &
+    Pick<Debt, 'occurredAt' | 'occurredTz' | 'occurredLocalDate'>,
+  previous: Movement | undefined,
+): void {
+  // EP-078 and Batch 6 D7: a debt is paid in its own currency, never converted.
+  if (p.activeWallet(fields.walletId).currency !== debt.currency) throw debtError('currency');
+  p.postMovement({ ...fields, subject: { type: 'debt', id: debt.id } }, previous);
+}
+
+function openDebt(p: Posting, state: LedgerState, c: OpenDebtCommand): void {
+  const input = c.payload;
+  if (state.debts.has(input.debtId)) {
+    throw new DomainError('VALIDATION_ERROR', `debt ${input.debtId} exists`);
+  }
+  checkCounterparty(input);
+  const debt: Debt = {
+    id: input.debtId,
+    ownerId: c.actorId,
+    createdAt: c.issuedAt,
+    updatedAt: c.issuedAt,
+    schemaVersion: SCHEMA_VERSION,
+    version: 0,
+    deletedAt: null,
+    deviceId: c.deviceId,
+    occurredAt: input.occurredAt,
+    occurredTz: input.occurredTz,
+    occurredLocalDate: input.occurredLocalDate,
+    direction: input.direction,
+    personId: input.personId,
+    counterpartyName: input.counterpartyName,
+    principalMinor: input.principalMinor,
+    currency: input.currency,
+    walletId: input.cash?.walletId ?? null,
+    movementId: input.cash?.movementId ?? null,
+    dueDate: input.dueDate,
+    note: input.note,
+    writeOff: null,
+    status: 'posted',
+  };
+  if (input.cash) {
+    if (p.activeWallet(input.cash.walletId).ownerId !== debt.ownerId) {
+      throw new DomainError('FORBIDDEN', 'the wallet belongs to another owner');
+    }
+    checkNewMovement(state, input.cash.movementId);
+    postDebtMovement(
+      p,
+      debt,
+      {
+        movementId: input.cash.movementId,
+        walletId: input.cash.walletId,
+        purpose: OPENING_PURPOSE[debt.direction],
+        amountMinor: debt.principalMinor,
+        note: null,
+        occurredAt: input.occurredAt,
+        occurredTz: input.occurredTz,
+        occurredLocalDate: input.occurredLocalDate,
+      },
+      undefined,
+    );
+  }
+  p.draft.debts.push(debt);
+}
+
+function reviseDebt(p: Posting, state: LedgerState, c: ReviseDebtCommand): void {
+  const existing = existingDebt(state, c.payload.debtId);
+  p.checkVersion(existing.version);
+  if (existing.writeOff !== null) throw debtError('writtenOff');
+  const input = c.payload;
+  const repaid = activeSettlementsOf(state, existing.id).reduce(
+    (sum, s) => checkedAdd(sum, s.principalMinor),
+    0,
+  );
+  // ADR-021: principal never falls below what was already paid.
+  if (input.principalMinor < repaid) throw debtError('belowSettled');
+  if (input.cash && existing.movementId !== null && input.cash.movementId !== existing.movementId) {
+    throw debtError('cashChanged');
+  }
+  const previous =
+    existing.movementId === null ? undefined : existingMovement(state, existing.movementId);
+  if (previous) p.reverse(previous.id);
+  if (input.cash) {
+    if (!previous) checkNewMovement(state, input.cash.movementId);
+    postDebtMovement(
+      p,
+      existing,
+      {
+        movementId: input.cash.movementId,
+        walletId: input.cash.walletId,
+        purpose: OPENING_PURPOSE[existing.direction],
+        amountMinor: input.principalMinor,
+        note: null,
+        occurredAt: input.occurredAt,
+        occurredTz: input.occurredTz,
+        occurredLocalDate: input.occurredLocalDate,
+      },
+      previous,
+    );
+  } else if (previous) {
+    p.draft.movements.push(p.voided(previous));
+  }
+  p.draft.debts.push({
+    ...existing,
+    principalMinor: input.principalMinor,
+    walletId: input.cash?.walletId ?? null,
+    movementId: input.cash?.movementId ?? null,
+    occurredAt: input.occurredAt,
+    occurredTz: input.occurredTz,
+    occurredLocalDate: input.occurredLocalDate,
+    version: existing.version + 1,
+    updatedAt: c.issuedAt,
+    deviceId: c.deviceId,
+  });
+}
+
+/** ADR-020: who, the due date and the note. Posts nothing; no change does nothing. */
+function annotateDebt(p: Posting, state: LedgerState, c: AnnotateDebtCommand): void {
+  const existing = existingDebt(state, c.payload.debtId);
+  p.checkVersion(existing.version);
+  checkCounterparty(c.payload);
+  const { personId, counterpartyName, dueDate, note } = c.payload;
+  if (
+    existing.personId === personId &&
+    existing.counterpartyName === counterpartyName &&
+    existing.dueDate === dueDate &&
+    existing.note === note
+  ) {
+    return;
+  }
+  p.draft.debts.push({
+    ...existing,
+    personId,
+    counterpartyName,
+    dueDate,
+    note,
+    version: existing.version + 1,
+    updatedAt: c.issuedAt,
+    deviceId: c.deviceId,
+  });
+}
+
+function voidDebt(p: Posting, state: LedgerState, c: VoidDebtCommand): void {
+  const existing = existingDebt(state, c.payload.debtId);
+  p.checkVersion(existing.version);
+  if (activeSettlementsOf(state, existing.id).length > 0) throw debtError('hasSettlements');
+  if (existing.movementId !== null) {
+    const movement = existingMovement(state, existing.movementId);
+    p.reverse(movement.id);
+    p.draft.movements.push(p.voided(movement));
+  }
+  p.draft.debts.push(p.voided(existing));
+}
+
+/**
+ * ADR-021: one payment, as one command: the repayment movement, the optional interest, and the
+ * optional excess as a new opposite debt (ADR-004). Overpayment without an excess is rejected.
+ */
+function settleDebt(p: Posting, state: LedgerState, c: SettleDebtCommand): void {
+  const input = c.payload;
+  if (state.debtSettlements.has(input.settlementId)) {
+    throw new DomainError('VALIDATION_ERROR', `settlement ${input.settlementId} exists`);
+  }
+  const debt = existingDebt(state, input.debtId);
+  if (debt.writeOff !== null) throw debtError('writtenOff');
+  checkNewMovement(state, input.movementId);
+  const outstanding = outstandingOf(debt, activeSettlementsOf(state, debt.id));
+  if (
+    input.excess === null
+      ? input.principalMinor > outstanding
+      : input.principalMinor !== outstanding
+  ) {
+    throw debtError('overpayment');
+  }
+  const when = {
+    occurredAt: input.occurredAt,
+    occurredTz: input.occurredTz,
+    occurredLocalDate: input.occurredLocalDate,
+  };
+  postDebtMovement(
+    p,
+    debt,
+    {
+      movementId: input.movementId,
+      walletId: input.walletId,
+      purpose: REPAYMENT_PURPOSE[debt.direction],
+      amountMinor: input.principalMinor,
+      note: null,
+      ...when,
+    },
+    undefined,
+  );
+  const wallet = p.activeWallet(input.walletId);
+  if (input.interest) {
+    if (state.transactions.has(input.interest.transactionId)) {
+      throw new DomainError(
+        'VALIDATION_ERROR',
+        `transaction ${input.interest.transactionId} exists`,
+      );
+    }
+    // ADR-021: interest paid is an expense; interest received is income (Batch 6, D6).
+    const interest = p.transactionRecord(
+      {
+        transactionId: input.interest.transactionId,
+        kind: debt.direction === 'payable' ? 'expense' : 'income',
+        walletId: wallet.id,
+        categoryId: input.interest.categoryId,
+        amountMinor: input.interest.amountMinor,
+        note: null,
+        priority: null,
+        affectsBalance: true,
+        inReports: true,
+        ...when,
+      },
+      wallet,
+      undefined,
+      null,
+    );
+    p.postTransaction({ ...interest, settlementId: input.settlementId }, wallet);
+  }
+  p.draft.debtSettlements.push({
+    id: input.settlementId,
+    ownerId: debt.ownerId,
+    createdAt: c.issuedAt,
+    updatedAt: c.issuedAt,
+    schemaVersion: SCHEMA_VERSION,
+    version: 0,
+    deletedAt: null,
+    deviceId: c.deviceId,
+    ...when,
+    debtId: debt.id,
+    walletId: wallet.id,
+    currency: debt.currency,
+    principalMinor: input.principalMinor,
+    movementId: input.movementId,
+    interestMinor: input.interest?.amountMinor ?? null,
+    interestTransactionId: input.interest?.transactionId ?? null,
+    note: input.note,
+    status: 'posted',
+  });
+  if (input.excess) {
+    const excess = input.excess;
+    if (state.debts.has(excess.debtId)) {
+      throw new DomainError('VALIDATION_ERROR', `debt ${excess.debtId} exists`);
+    }
+    checkNewMovement(state, excess.movementId);
+    const direction = debt.direction === 'receivable' ? 'payable' : 'receivable';
+    const opposite: Debt = {
+      id: excess.debtId,
+      ownerId: debt.ownerId,
+      createdAt: c.issuedAt,
+      updatedAt: c.issuedAt,
+      schemaVersion: SCHEMA_VERSION,
+      version: 0,
+      deletedAt: null,
+      deviceId: c.deviceId,
+      ...when,
+      direction,
+      personId: debt.personId,
+      counterpartyName: debt.counterpartyName,
+      principalMinor: excess.amountMinor,
+      currency: debt.currency,
+      walletId: wallet.id,
+      movementId: excess.movementId,
+      dueDate: null,
+      note: null,
+      writeOff: null,
+      status: 'posted',
+    };
+    postDebtMovement(
+      p,
+      opposite,
+      {
+        movementId: excess.movementId,
+        walletId: wallet.id,
+        purpose: OPENING_PURPOSE[direction],
+        amountMinor: excess.amountMinor,
+        note: null,
+        ...when,
+      },
+      undefined,
+    );
+    p.draft.debts.push(opposite);
+  }
+}
+
+/** ADR-021: reverses the payment's movement and interest together; the debt is owed again. */
+function voidSettlement(p: Posting, state: LedgerState, c: VoidSettlementCommand): void {
+  const existing = state.debtSettlements.get(c.payload.settlementId);
+  if (!existing) {
+    throw new DomainError('NOT_FOUND', `settlement ${c.payload.settlementId} not found`);
+  }
+  if (existing.status === 'void') {
+    throw new DomainError('VALIDATION_ERROR', `settlement ${existing.id} is void`);
+  }
+  p.checkVersion(existing.version);
+  const debt = existingDebt(state, existing.debtId);
+  if (debt.writeOff !== null) throw debtError('writtenOff');
+  const movement = existingMovement(state, existing.movementId);
+  p.reverse(movement.id);
+  p.draft.movements.push(p.voided(movement));
+  if (existing.interestTransactionId !== null) {
+    const interest = state.transactions.get(existing.interestTransactionId);
+    if (!interest) {
+      throw new DomainError('NOT_FOUND', `transaction ${existing.interestTransactionId} not found`);
+    }
+    if (interest.status === 'posted') {
+      p.reverse(interest.id);
+      p.draft.transactions.push(p.voided(interest));
+    }
+  }
+  p.draft.debtSettlements.push(p.voided(existing));
+}
+
+/** ADR-004, Batch 6 D8: closes what is still owed with no wallet effect. */
+function writeOffDebt(p: Posting, state: LedgerState, c: WriteOffDebtCommand): void {
+  const existing = existingDebt(state, c.payload.debtId);
+  p.checkVersion(existing.version);
+  if (existing.writeOff !== null) throw debtError('writtenOff');
+  const outstanding = outstandingOf(existing, activeSettlementsOf(state, existing.id));
+  if (outstanding === 0) throw debtError('nothingOwed');
+  p.draft.debts.push({
+    ...existing,
+    writeOff: {
+      amountMinor: outstanding,
+      occurredAt: c.payload.occurredAt,
+      occurredTz: c.payload.occurredTz,
+      occurredLocalDate: c.payload.occurredLocalDate,
+      recordedAt: c.issuedAt,
+    },
+    version: existing.version + 1,
+    updatedAt: c.issuedAt,
+    deviceId: c.deviceId,
+  });
+}
+
+function reopenDebt(p: Posting, state: LedgerState, c: ReopenDebtCommand): void {
+  const existing = existingDebt(state, c.payload.debtId);
+  p.checkVersion(existing.version);
+  if (existing.writeOff === null) throw debtError('notWrittenOff');
+  p.draft.debts.push({
+    ...existing,
+    writeOff: null,
+    version: existing.version + 1,
+    updatedAt: c.issuedAt,
+    deviceId: c.deviceId,
+  });
+}
+
 function run(p: Posting, state: LedgerState, command: LedgerCommand): void {
   switch (command.type) {
     case 'wallet.postOpening':
@@ -948,6 +1362,22 @@ function run(p: Posting, state: LedgerState, command: LedgerCommand): void {
       return linkRefund(p, state, command);
     case 'transfer.voidWithFeeRefunds':
       return voidTransferWithFeeRefunds(p, state, command);
+    case 'debt.open':
+      return openDebt(p, state, command);
+    case 'debt.revise':
+      return reviseDebt(p, state, command);
+    case 'debt.annotate':
+      return annotateDebt(p, state, command);
+    case 'debt.void':
+      return voidDebt(p, state, command);
+    case 'debt.settle':
+      return settleDebt(p, state, command);
+    case 'debt.voidSettlement':
+      return voidSettlement(p, state, command);
+    case 'debt.writeOff':
+      return writeOffDebt(p, state, command);
+    case 'debt.reopen':
+      return reopenDebt(p, state, command);
   }
 }
 
@@ -1009,6 +1439,8 @@ export function applyLedgerCommand(
     transfers: draft.transfers,
     movements: draft.movements,
     refunds: draft.refunds,
+    ...(draft.debts.length > 0 ? { debts: draft.debts } : {}),
+    ...(draft.debtSettlements.length > 0 ? { debtSettlements: draft.debtSettlements } : {}),
     revisions: draft.revisions,
     warnings,
   };
@@ -1020,10 +1452,24 @@ export function applyLedgerCommand(
   for (const m of draft.movements) movements.set(m.id, m);
   const refunds = new Map(state.refunds);
   for (const r of draft.refunds) refunds.set(r.id, r);
+  const debts = new Map(state.debts);
+  for (const d of draft.debts) debts.set(d.id, d);
+  const debtSettlements = new Map(state.debtSettlements);
+  for (const s of draft.debtSettlements) debtSettlements.set(s.id, s);
   const processed = new Map(state.processed);
   processed.set(command.idempotencyKey, { fingerprint: print, outcome });
   return {
-    state: { ...state, transactions, transfers, movements, refunds, entries, processed },
+    state: {
+      ...state,
+      transactions,
+      transfers,
+      movements,
+      refunds,
+      debts,
+      debtSettlements,
+      entries,
+      processed,
+    },
     outcome,
     replayed: false,
   };

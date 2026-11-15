@@ -46,6 +46,11 @@ export const TransactionSchema = z.strictObject({
   /** Set when this expense is the fee of a transfer (ADR-003). */
   transferId: UuidSchema.nullable(),
   origin: TransactionOriginSchema.optional(),
+  /**
+   * Interest paid or received with a debt payment (ADR-021, EP-016). It changes and voids only
+   * with its payment. Optional and additive (ADR-018).
+   */
+  settlementId: UuidSchema.optional(),
 });
 
 export type TransactionKind = z.infer<typeof TransactionKindSchema>;

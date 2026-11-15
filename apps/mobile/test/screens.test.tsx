@@ -55,6 +55,7 @@ function withWidgets(view: Omit<application.DashboardView, 'widgets'>): applicat
 const checklistView: application.DashboardView = {
   widgets: [],
   currencies: [],
+  personIds: [],
   unreadable: 0,
   summary: null,
   categoryNames: {},

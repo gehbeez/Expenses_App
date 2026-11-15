@@ -30,6 +30,7 @@ export const TRANSACTION_FIELD_CLASSES: Record<keyof Transaction, FieldClass> = 
   status: 'system',
   transferId: 'system',
   origin: 'system',
+  settlementId: 'system',
   kind: 'ledger',
   walletId: 'ledger',
   amountMinor: 'ledger',

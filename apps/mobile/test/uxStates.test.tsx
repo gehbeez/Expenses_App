@@ -55,6 +55,7 @@ describe('ScreenError (EP-071)', () => {
   it('reloads a screen whose data failed to load, and shows it once it loads', async () => {
     mocked.statisticsView.mockRejectedValueOnce(new Error('read failed')).mockResolvedValue({
       currencies: [],
+      personIds: [],
       unreadable: 0,
       wallets: [],
       categories: [],

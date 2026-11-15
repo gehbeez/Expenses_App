@@ -12,6 +12,7 @@ export const SYNC_TABLES = [
   'wallets',
   'categories',
   'exchange_rates',
+  'people',
   'templates',
   'budgets',
   'recurring_rules',
@@ -20,6 +21,8 @@ export const SYNC_TABLES = [
   'transfers',
   'movements',
   'refunds',
+  'debts',
+  'debt_settlements',
   'recurring_occurrences',
   'record_links',
 ] as const;
@@ -43,7 +46,14 @@ export function localTableOf(cloudTable: string): SyncTable | null {
  * Tables whose rows only a ledger command writes (ADR-007): the server replays the command, or,
  * for history uploaded at linking, checks each record against its entries (D2).
  */
-export const FINANCIAL_TABLES = ['transactions', 'transfers', 'movements', 'refunds'] as const;
+export const FINANCIAL_TABLES = [
+  'transactions',
+  'transfers',
+  'movements',
+  'refunds',
+  'debts',
+  'debt_settlements',
+] as const;
 
 export function isFinancialTable(table: SyncTable): boolean {
   return (FINANCIAL_TABLES as readonly string[]).includes(table);

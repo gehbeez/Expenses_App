@@ -1,0 +1,46 @@
+# EP-025 (D3), step 1 of scripts/e2e-cross-platform.mjs: a new Android profile with a 25 SAR
+# wallet and a 4 SAR expense, linked to ${EMAIL} on the local stack, then synced.
+appId: dev.expenseplanner.app
+---
+- setAirplaneMode: disabled
+- clearState
+- launchApp
+- tapOn: 'Continue'
+- scrollUntilVisible:
+    element:
+      text: 'Continue'
+- tapOn: 'Continue'
+- scrollUntilVisible:
+    element:
+      text: 'Continue offline'
+- tapOn: 'Continue offline'
+- tapOn:
+    id: 'wallet-opening'
+- inputText: '25'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Create wallet'
+- tapOn: 'Create wallet'
+- assertVisible: 'Getting started'
+- runFlow:
+    file: ../subflows/expense.yaml
+    env:
+      AMOUNT: '4'
+- tapOn: 'More'
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S17'
+- runFlow:
+    file: ../subflows/cloud-sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+- extendedWaitUntil:
+    visible:
+      id: 'cloud-link'
+    timeout: 15000
+- tapOn:
+    id: 'cloud-link'
+- extendedWaitUntil:
+    visible: 'Waiting to sync: 0'
+    timeout: 20000

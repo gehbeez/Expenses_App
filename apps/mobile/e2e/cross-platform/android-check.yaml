@@ -1,0 +1,29 @@
+# EP-025 (D3), step 5: after the web profile resolved the conflict with its 3.00, Android syncs
+# and shows the same figures: 25 - 3 = 22.00, one Groceries expense, nothing to review.
+appId: dev.expenseplanner.app
+---
+- tapOn: 'More'
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S17'
+- extendedWaitUntil:
+    visible:
+      id: 'sync-now'
+    timeout: 20000
+- tapOn:
+    id: 'sync-now'
+- extendedWaitUntil:
+    visible: 'Waiting to sync: 0'
+    timeout: 30000
+- assertNotVisible:
+    id: 'sync-review'
+- tapOn: 'Wallets'
+- extendedWaitUntil:
+    visible: '.*22\.00.*'
+    timeout: 15000
+- takeScreenshot: docs/ep-025/android-cross-platform-wallets
+- tapOn: 'More'
+- tapOn: 'More'
+- tapOn: 'Transactions'
+- assertVisible: '.*3\.00.*'
+- takeScreenshot: docs/ep-025/android-cross-platform-history

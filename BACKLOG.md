@@ -77,7 +77,8 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Quality
 
-- [ ] **EP-025** (P0, R1) Cross-platform E2E, security and accessibility suite; WCAG 2.2 AA audit with TalkBack, VoiceOver, keyboard and 200% text on each platform (docs/design/UI-UX-GUIDELINES.md). Dependencies: EP-012,EP-013,EP-021,EP-024,EP-027,EP-028,EP-031,EP-051,EP-052,EP-018,EP-030,EP-032,EP-063,EP-064,EP-069,EP-071,EP-072. **Done when:** AT-01 through AT-10 tested on supported platforms.
+- [ ] **EP-025** (P0, R1) Cross-platform E2E, security and accessibility suite; WCAG 2.2 AA audit with TalkBack, VoiceOver, keyboard and 200% text on each platform (docs/design/UI-UX-GUIDELINES.md). Dependencies: EP-012,EP-013,EP-021,EP-024,EP-027,EP-028,EP-031,EP-051,EP-052,EP-018,EP-030,EP-032,EP-063,EP-064,EP-069,EP-071,EP-072. **Done when:** AT-01 through AT-10 tested on supported platforms. **Status:** In progress (plan approved 2026-11-15, D1 to D10: web and Android; iOS and real Safari move to EP-086; AT-08 to EP-016, domain level only in R1). PR A on branch `ep-025-quality-a`.
+- [ ] **EP-086** (P0, R1, before any iOS release) iOS and real Safari verification (EP-025, D1): iOS build, the full Maestro suite, VoiceOver, and the web app in real Safari, on a borrowed or rented Mac (paid services only with the owner's approval). Dependencies: EP-025. **Done when:** The EP-025 acceptance matrix passes on iOS and real Safari; the VoiceOver pass is recorded in the accessibility audit. **Status:** Not started. R1 may ship on Android and web first.
 
 ## Release
 

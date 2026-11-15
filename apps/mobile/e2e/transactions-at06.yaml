@@ -1,0 +1,48 @@
+# EP-025 / AT-06 balance exclusion, offline: a 30 SAR expense marked "Exclude from balance"
+# shows in history, leaves the 200 SAR balance unchanged and still counts on Home (reports
+# include balance-excluded entries by default, DECISIONS.md 2026-11-03).
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '200'
+- tapOn: 'Add'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '30'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Groceries'
+- tapOn: 'Groceries'
+- scrollUntilVisible:
+    element:
+      id: 'tx-exclude'
+- tapOn:
+    id: 'tx-exclude'
+- assertVisible:
+    id: 'tx-exclude-hint'
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'Excluded from balance'
+- takeScreenshot: docs/ep-025/android-at06-detail
+- back
+- tapOn: 'Wallets'
+- tapOn: 'Cash'
+- assertVisible: '.*200\.00.*'
+- scrollUntilVisible:
+    element:
+      text: 'History'
+- assertVisible: 'Transaction'
+- tapOn: 'More'
+- tapOn: 'Transactions'
+- assertVisible: 'Groceries'
+- assertVisible: '.*30\.00.*'
+- tapOn: 'Home'
+- assertVisible: '.*30\.00.*'
+- takeScreenshot: docs/ep-025/android-at06-home
+- setAirplaneMode: disabled

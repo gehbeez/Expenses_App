@@ -12,12 +12,12 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). These
 | Colour is never the only signal | **Exists** for income, expense and selected options |
 | Every control has a name; state is exposed | **Exists** on delivered screens by code review |
 | Touch targets at least 48 px, never under 24 | **Exists** on delivered web and mobile controls checked by EP-069 |
-| Full keyboard use, visible focus, skip link | **Partial:** skip link and focus style exist; a full pass is outstanding |
+| Full keyboard use, visible focus, skip link | **Exists on web** (EP-025): an automated pass on every screen, English and Arabic, in Chromium and Firefox, reaches every control once in document order with a visible focus and no trap (`apps/web/test/a11y.spec.ts`). WebKit skips links on Tab by default. A manual keyboard-only pass is part of the owner's Orca pass |
 | Focus moves to the new heading on a step or route change | **Partial:** onboarding and filter sheet only |
-| Errors are announced and linked to their field | **Partial:** announced on web and mobile; `aria-invalid` on web. Focus does not move to the error |
-| Content works at 200% text size | **Target:** not tested |
+| Errors are announced and linked to their field | **Exists** on delivered forms: announced on web and Android, `aria-invalid` on web, and focus moves to the first invalid field after a failed save (EP-071) |
+| Content works at 200% text size | **Exists** (EP-025): web at 200% text from 320 to 1280 px with no sideways scroll or clipped text, every screen, both languages, three engines; Android at font scale 2.0 on every screen, both languages, reviewed from screenshots (`docs/ep-025/`). Defects found were fixed |
 | Motion respects the reduced-motion setting | **Exists:** the app has no animations or transitions, so nothing to reduce |
-| Tested with TalkBack, VoiceOver and a desktop screen reader | **Target:** never done |
+| Tested with TalkBack, VoiceOver and a desktop screen reader | **Target:** the owner's manual passes (TalkBack, Orca with Firefox, VoiceOver with Safari on iPhone for the web app) follow EP-025 PR A (`docs/ep-025/manual-checklist.md`). VoiceOver on the native iOS app is EP-086 |
 
 ## Localization
 

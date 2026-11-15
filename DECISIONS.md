@@ -530,4 +530,5 @@ The plan in docs/architecture/ep-025-plan.md is approved with D1 to D10 as recom
 - D2: AT-08 moves to EP-016's done-when; R1 covers it at the domain level only.
 - D7: `pnpm audit --prod` is approved (it sends package names and versions to the npm registry).
 - D8: a Chromium-only web E2E job is added to CI on pull requests.
+- The owner has an iPhone: EP-025's manual pass adds the web app in Safari on it, served from this machine over the home network, for real Safari and VoiceOver on web. The native iOS app waits for EP-086, on a rented or borrowed Mac (paid services only with the owner's go-ahead).
 - D9: the EP-037 benchmark and core Maestro flows run on the owner's Xiaomi; the exact model, USB debugging and agreement to replace the installed app are still needed.

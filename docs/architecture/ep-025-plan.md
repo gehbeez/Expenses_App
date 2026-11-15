@@ -65,7 +65,7 @@ Debts are EP-016, in R2. R1 has the ledger types (EP-035) but no debt screens.
 ### D5. Accessibility audit method
 **Recommend:**
 - **Automated, by me:** axe on every web screen, in both languages and both themes; a keyboard-only Playwright pass on every screen (reach every control, visible focus, no trap, logical order); 200% text: web at 200% zoom and at 320 CSS px reflow (WCAG 1.4.4, 1.4.10), Android at font scale 2.0 via `adb`, with Maestro screenshots of every screen checked for clipped text and unreachable controls.
-- **Manual, by you, with a checklist I write (about 1 to 2 hours):** TalkBack on the emulator or your phone, and Orca with Firefox on Linux, through the core paths (onboarding, add expense, transfer, history, budgets, settings) in English and Arabic.
+- **Manual, by you, with a checklist I write (about 1 to 2 hours):** TalkBack on the emulator or your phone, and Orca with Firefox on Linux, through the core paths (onboarding, add expense, transfer, history, budgets, settings) in English and Arabic. You also open the web app in Safari on your iPhone, served from this machine over your home network, for real Safari and VoiceOver on the web app (added 2026-11-15).
 
 Results go in the audit document. Passing axe is not proof of accessibility, and VoiceOver waits for EP-086.
 

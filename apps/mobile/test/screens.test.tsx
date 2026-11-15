@@ -26,6 +26,7 @@ const mockedDashboard = jest.mocked(application.dashboard);
 
 const EMPTY_DATA: application.AnalyticsData = {
   period: null,
+  debtTotals: [],
   wallets: [],
   dayTotals: [],
   transactions: [],
@@ -55,7 +56,6 @@ function withWidgets(view: Omit<application.DashboardView, 'widgets'>): applicat
 const checklistView: application.DashboardView = {
   widgets: [],
   currencies: [],
-  personIds: [],
   unreadable: 0,
   summary: null,
   categoryNames: {},

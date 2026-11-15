@@ -493,6 +493,19 @@ function EditorForm({
         />
       )}
 
+      {form.type !== 'transfer' && (editor.people?.length ?? 0) > 0 && (
+        <ChoiceList
+          label={t('tx.person')}
+          choices={[
+            { value: '', label: t('tx.person.none') },
+            ...(editor.people ?? []).map((p) => ({ value: p.id, label: p.name })),
+          ]}
+          value={form.personId ?? ''}
+          onChange={(personId) => set({ personId })}
+          testID="tx-person"
+        />
+      )}
+
       <Field
         label={t('tx.note')}
         value={form.note}

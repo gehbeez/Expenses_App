@@ -1166,4 +1166,6 @@ export const ar: Record<MessageKey, string> = {
   'conflict.field.writeOff': 'مشطوب',
   'import.debtMovements':
     'دفعات الديون والقروض: {count}. تُستورد حركات محافظ لا ديونًا. النسخة الاحتياطية تستعيد الديون كاملة.',
+  'debt.dueDate.add': 'إضافة تاريخ استحقاق',
+  'debt.dueDate.clear': 'إزالة تاريخ الاستحقاق',
 };

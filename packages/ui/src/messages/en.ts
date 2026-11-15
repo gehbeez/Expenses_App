@@ -1197,6 +1197,8 @@ export const en = {
   'conflict.field.writeOff': 'Written off',
   'import.debtMovements':
     'Debt payments and loans: {count}. They import as wallet movements, not as debts. A backup restores debts in full.',
+  'debt.dueDate.add': 'Add a due date',
+  'debt.dueDate.clear': 'Remove the due date',
 } as const;
 
 export type MessageKey = keyof typeof en;

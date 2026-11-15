@@ -23,6 +23,7 @@ import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import { Screen } from '../components/Screen.tsx';
+import { debtRoute } from '../debts/parts.ts';
 import { ruleEditorRoute } from '../recurring/parts.ts';
 import { RecordConflicts } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -71,7 +72,9 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
   const record = detail.type === 'transfer' ? detail.transfer : detail.transaction;
   const when = (instant: string) => formatDateTime(instant, record.occurredTz, language);
   const isFee = detail.type === 'transaction' && detail.feeOfTransferId !== null;
-  const changeable = !detail.voided && !isFee;
+  // EP-016: a debt payment's interest changes only through its payment (ADR-021).
+  const interestDebtId = detail.type === 'transaction' ? detail.interestOfDebtId : null;
+  const changeable = !detail.voided && !isFee && interestDebtId === null;
   // ADR-025: the user confirms that the fee's refunds are deleted with the transfer.
   const withFeeRefunds = detail.type === 'transfer' && (detail.feeRefunds?.refundedMinor ?? 0) > 0;
   const refunds = detail.type === 'transaction' ? detail.refunds : null;
@@ -182,6 +185,7 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
             {detail.transaction.priority &&
               fact(t('tx.priority'), t(`priority.${detail.transaction.priority}`))}
             {!detail.transaction.affectsBalance && fact(t('tx.exclude'), t('tx.excluded'))}
+            {detail.person && fact(t('tx.person.with'), detail.person.name)}
           </>
         )}
         {fact(t('tx.dateTime'), when(record.occurredAt))}
@@ -256,6 +260,17 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         </View>
       )}
 
+      {interestDebtId !== null && (
+        <View style={styles.actions} testID="interest-of-debt">
+          <Text style={{ color: colors.textMuted }}>{t('tx.interestOf')}</Text>
+          <Button
+            kind="secondary"
+            label={t('debt.open')}
+            onPress={() => router.push(debtRoute(interestDebtId))}
+          />
+        </View>
+      )}
+
       {problem === 'conflict' ? (
         <Card>
           <ErrorText text={t('tx.error.conflict')} />
@@ -285,7 +300,7 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
           label={t('tx.duplicate')}
           onPress={() => router.push(editorRoute({ action: 'duplicate', ref: entry }))}
         />
-        {!(detail.type === 'transaction' && detail.feeOfTransferId) && (
+        {!(detail.type === 'transaction' && detail.feeOfTransferId) && interestDebtId === null && (
           <Button
             kind="secondary"
             label={t('rec.make')}

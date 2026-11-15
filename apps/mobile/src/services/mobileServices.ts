@@ -10,6 +10,7 @@ import {
 import {
   LocaleSchema,
   ThemeChoiceSchema,
+  AppLockSchema,
   UuidSchema,
   type UtcTimestamp,
   type Uuid,
@@ -53,6 +54,7 @@ const REGISTRY_KEYS: Record<keyof RegistryState, string> = {
   pendingProfileId: 'pendingProfileId',
   language: 'language',
   theme: 'theme',
+  appLock: 'appLock',
 };
 
 let registryDb: Promise<SQLiteDatabase> | undefined;
@@ -75,6 +77,15 @@ const parsed = <T>(
   return result.success ? (result.data as T) : null;
 };
 
+function json(text: string | null): unknown {
+  if (text === null) return null;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
+  }
+}
+
 export const nativeRegistry: AppRegistry = {
   async load() {
     const db = await openRegistry();
@@ -89,12 +100,20 @@ export const nativeRegistry: AppRegistry = {
       pendingProfileId: parsed(UuidSchema, get('pendingProfileId')),
       language: parsed(LocaleSchema, get('language')),
       theme: parsed(ThemeChoiceSchema, get('theme')),
+      appLock: parsed(AppLockSchema, json(get('appLock'))),
     };
   },
   async update(patch) {
     const db = await openRegistry();
     await db.withTransactionAsync(async () => {
-      for (const [key, value] of Object.entries(patch) as [keyof RegistryState, string | null][]) {
+      for (const [key, raw] of Object.entries(patch) as [keyof RegistryState, unknown][]) {
+        // Values are strings, except the app lock (EP-029), kept as JSON.
+        const value =
+          raw === null || raw === undefined
+            ? null
+            : typeof raw === 'string'
+              ? raw
+              : JSON.stringify(raw);
         if (value === null) {
           await db.runAsync('DELETE FROM app_settings WHERE key = ?', REGISTRY_KEYS[key]);
         } else {

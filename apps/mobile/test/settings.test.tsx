@@ -3,6 +3,7 @@ import type { ExchangeRate } from '@expense-planner/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { AppContext, type AppContextValue } from '../src/app-state/AppProvider.tsx';
+import { AppLockContext } from '../src/lock/AppLock.tsx';
 import { RatesScreen } from '../src/settings/RatesScreen.tsx';
 import { SettingsScreen } from '../src/settings/SettingsScreen.tsx';
 import { WalletsScreen } from '../src/wallets/WalletsScreen.tsx';
@@ -59,7 +60,9 @@ function renderScreen(element: React.ReactElement, language: 'en' | 'ar' = 'en')
   return renderIn(
     language,
     <QueryClientProvider client={client}>
-      <AppContext value={value}>{element}</AppContext>
+      <AppContext value={value}>
+        <AppLockContext value={{ lock: null, lockChanged: jest.fn() }}>{element}</AppLockContext>
+      </AppContext>
     </QueryClientProvider>,
   );
 }

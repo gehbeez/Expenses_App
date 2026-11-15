@@ -25,6 +25,12 @@
         }
       ],
       "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Unlock Expense Planner with Face ID."
+        }
+      ],
       "./plugins/withLocalStackCleartext.js"
     ]
   }

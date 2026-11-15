@@ -28,6 +28,7 @@ import { ScreenError } from '../components/ScreenError.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { DataCard, useExportCsv } from './DataCard.tsx';
+import { SecurityCard } from './SecurityCard.tsx';
 
 const THEMES: readonly ThemeChoice[] = ['system', 'light', 'dark'];
 
@@ -163,6 +164,7 @@ export function SettingsScreen() {
               ? t('settings.lastExport.never')
               : formatDateTime(shown.lastExportAt, active.profile.timeZone, language)}
           </Text>
+          <SecurityCard />
           <Card title={t('settings.privacy')}>
             <Text style={[styles.body, { color: colors.text }]}>{t('settings.privacy.body')}</Text>
             {link(t(SCREENS.S17.titleKey), null, () => router.push('/more/sync'), 'settings-sync')}

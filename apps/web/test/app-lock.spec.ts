@@ -1,9 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, onboard, test, tr } from './fixtures.ts';
+import { expect as baseExpect, onboard, test, tr } from './fixtures.ts';
 
 // EP-029 app lock on web (Batch 6 PR B, D11, D14): the lock hides the screen on start and on
 // return, wrong PINs wait, a forgotten PIN leads to Reset data. Moves use in-app links.
+
+// Each PIN is hashed with 600,000 PBKDF2 iterations, which took more than the default 5 s on
+// the CI machine: these checks wait longer, and the tests get more time.
+const expect = baseExpect.configure({ timeout: 20_000 });
+test.describe.configure({ timeout: 120_000 });
 
 async function openSettings(page: Page, language: 'en' | 'ar' = 'en') {
   await page.locator('[data-tab="more"]').click();

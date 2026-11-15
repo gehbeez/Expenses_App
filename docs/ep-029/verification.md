@@ -13,7 +13,7 @@ All results below are from this branch, in this session.
 | `pnpm format:check` | Clean |
 | `test/app-lock.spec.ts` with `settings`, `a11y` and `layout` specs | 98 passed, 7 skipped (Chromium, Firefox, WebKit) |
 | `pnpm --filter @expense-planner/web build`, then `pnpm test:e2e` | 525 passed, 49 skipped, 2 failed (17.8 min), both in Firefox: `statistics.spec.ts:29` and `transactions.spec.ts:79` (AT-02). The run crossed midnight; the statistics failure shows a daily average halved (two days counted instead of one). Rerun after midnight: 6 of 6 pass (each test 3 times in Firefox). The cause of the AT-02 failure was not established beyond that |
-| CI on PR #58 (`verify`, `e2e-web` in Chromium) | Both pass |
+| CI on PR #58 (`verify`, `e2e-web` in Chromium) | First run: both pass. Second run (status commit): `e2e-web` failed on the two `app-lock.spec.ts:39` tests, where turning the lock on took more than the 5 s wait (PIN hashing on the CI machine). The spec now waits up to 20 s; the result of the next run is in the PR |
 | `pnpm run prebuild:android`, `pnpm run android:release` | Build successful (21 min), installed on emulator `ep-spike` |
 | Maestro `app-lock.yaml` | Passes |
 | Maestro `settings.yaml`, `onboarding-offline.yaml`, `backup-restore.yaml` | 3 of 3 pass (`settings.yaml` scrolls longer, as S16 grew) |

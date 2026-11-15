@@ -2,7 +2,7 @@
 // code devices run (packages/sync/src/server.ts), then writes it with apply_push() under the
 // account's lock. Local stack only (ADR-008). The service role key never leaves this function.
 import { PostgrestService } from '../../../packages/sync/src/postgrestReader.ts';
-import { handlePush } from '../../../packages/sync/src/pushHandler.ts';
+import { handlePush, loggableError } from '../../../packages/sync/src/pushHandler.ts';
 
 const url = Deno.env.get('SUPABASE_URL') ?? '';
 const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
@@ -42,7 +42,8 @@ Deno.serve(async (request) => {
     const reply = await handlePush(service, owner, body);
     return json(reply.status, reply.body);
   } catch (error) {
-    console.error('sync-push failed', error);
+    // Never the error itself: its text can quote the row with its amounts (EP-025).
+    console.error('sync-push failed', loggableError(error));
     return json(500, { error: 'sync-push failed' });
   }
 });

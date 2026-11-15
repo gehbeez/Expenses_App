@@ -1,4 +1,4 @@
-import { readFile, stat } from 'node:fs/promises';
+import { appendFile, readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test as base, type Page } from '@playwright/test';
@@ -47,6 +47,17 @@ export const test = base.extend({
       const { pathname } = new URL(response.url());
       if (response.ok() && pathname.includes('__PAGE__')) seen.add(pathname);
     });
+    // EP-025 security review (D7): with CONSOLE_LOG=<file>, every browser console message of
+    // the run is appended to that file, to check that no amount, note or email is logged.
+    const consoleLog = process.env['CONSOLE_LOG'];
+    if (consoleLog) {
+      page.on('console', (message) => {
+        void appendFile(consoleLog, `${JSON.stringify([message.type(), message.text()])}\n`);
+      });
+      page.on('pageerror', (error) => {
+        void appendFile(consoleLog, `${JSON.stringify(['pageerror', error.message])}\n`);
+      });
+    }
     await use(page);
   },
   context: async ({ context }, use) => {

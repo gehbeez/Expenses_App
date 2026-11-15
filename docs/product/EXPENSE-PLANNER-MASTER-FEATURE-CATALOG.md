@@ -13,8 +13,8 @@
 | Source Git commit | `ea8cc70` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
-| Implemented | 73 |
-| Partially implemented | 30 |
+| Implemented | 74 |
+| Partially implemented | 29 |
 | Planned | 56 |
 | Proposed | 19 |
 | Open decisions | 29 |
@@ -32,8 +32,8 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 184 |
-| Implemented, merged into `main` | 73 |
-| Partially implemented | 30 |
+| Implemented, merged into `main` | 74 |
+| Partially implemented | 29 |
 | of which built only on a local branch | 0 |
 | Approved but not implemented | 57 |
 | Proposed (rules await ADR acceptance) | 19 |
@@ -62,14 +62,14 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
 | 14. Product and Price Intelligence | 5 | 0 | 0 | 0 | 3 | 2 | 0 |
 | 15. Dashboards and Analytics | 19 | 6 | 5 | 1 | 7 | 0 | 0 |
-| 16. Offline, Synchronization and Security | 22 | 15 | 4 | 0 | 3 | 0 | 0 |
+| 16. Offline, Synchronization and Security | 22 | 16 | 3 | 0 | 3 | 0 | 0 |
 | 17. Settings and User Experience | 12 | 9 | 2 | 0 | 1 | 0 | 0 |
 | 18. Other Proposals | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
 | 19. Design System and User Experience | 13 | 2 | 10 | 0 | 1 | 0 | 0 |
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-15:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. `main` also includes PR #41 (Batch 1): S20 on web and Android, the Upcoming view and "Make recurring"; EP-018 and EP-032 Done. `main` also includes PR #42 (Batch 2): EP-070 to EP-072, R1 parts, Done. `main` also includes PR #43 (Batch 3, 2026-11-08): EP-049 to EP-052 Done, the dashboard foundation; EP-053 evaluated and not built. `main` also includes PR #44 (Batch 4, 2026-11-08): EP-030, EP-024 and EP-031 Done: exchange rates, S16 Settings and the web PWA. `main` also includes PR #45 (2026-11-08): EP-027 Done, CSV export and import. `main` also includes PR #46 (2026-11-08): EP-028 Done, encrypted backup and restore. `main` also includes PR #47 (2026-11-10): EP-019 Done, the first cloud schema with RLS, tested on the local Supabase stack only. `main` also includes PR #48 (2026-11-13): EP-020 Done, opt-in sign-in and linking on S17 and S01, local stack only. `main` also includes PR #49 and PR #50 (2026-11-14): EP-021 Done, cloud sync. `main` also includes PR #52 and PR #53 (2026-11-15): EP-022 Done, conflict review and resolution, and EP-084 Done, refund annotate (ADR-039 proposed); local stack only. `main` also includes PR #57 (2026-11-15): EP-016 Done, S14 People and S15 Debts on web and Android (Batch 6 PR A).
+**Where the code is, as of 2026-11-16:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. `main` also includes PR #41 (Batch 1): S20 on web and Android, the Upcoming view and "Make recurring"; EP-018 and EP-032 Done. `main` also includes PR #42 (Batch 2): EP-070 to EP-072, R1 parts, Done. `main` also includes PR #43 (Batch 3, 2026-11-08): EP-049 to EP-052 Done, the dashboard foundation; EP-053 evaluated and not built. `main` also includes PR #44 (Batch 4, 2026-11-08): EP-030, EP-024 and EP-031 Done: exchange rates, S16 Settings and the web PWA. `main` also includes PR #45 (2026-11-08): EP-027 Done, CSV export and import. `main` also includes PR #46 (2026-11-08): EP-028 Done, encrypted backup and restore. `main` also includes PR #47 (2026-11-10): EP-019 Done, the first cloud schema with RLS, tested on the local Supabase stack only. `main` also includes PR #48 (2026-11-13): EP-020 Done, opt-in sign-in and linking on S17 and S01, local stack only. `main` also includes PR #49 and PR #50 (2026-11-14): EP-021 Done, cloud sync. `main` also includes PR #52 and PR #53 (2026-11-15): EP-022 Done, conflict review and resolution, and EP-084 Done, refund annotate (ADR-039 proposed); local stack only. `main` also includes PR #57 (2026-11-15): EP-016 Done, S14 People and S15 Debts on web and Android (Batch 6 PR A). `main` also includes PR #58 (2026-11-16): EP-029 Done, app lock on web and Android (Batch 6 PR B).
 
 ## How to Read This Catalog
 
@@ -333,7 +333,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-16.16 | 16 | Backup to the user's own cloud drive | Planned | Accepted | P2 | R2 | None | EP-067 | F-16.15 |
 | F-16.17 | 16 | Web storage health and export reminders | Implemented | Accepted | P0 | R1 | ADR-010 | EP-005, EP-008, EP-024, EP-027 | F-16.02 |
 | F-16.18 | 16 | Privacy controls | Partial | Accepted | P0 | R1 | ADR-008 | EP-008, EP-024 | None |
-| F-16.19 | 16 | App lock | Partial (open PR #58) | Accepted | P2 | R2 | None | EP-029 | None |
+| F-16.19 | 16 | App lock | Implemented | Accepted | P2 | R2 | None | EP-029 | None |
 | F-16.20 | 16 | Arabic and English | Implemented | Accepted | P0 | R1 | ADR-011, ADR-013 | EP-004 | None |
 | F-16.21 | 16 | Android, iOS and Web readiness | Partial | Accepted | P0 | R1 | ADR-010 | EP-025, EP-026, EP-086 | F-16.10, F-16.13, F-16.15, F-16.07, F-15.18 |
 | F-16.22 | 16 | Modular architecture and package boundaries | Partial | Accepted | P0 | R1 | ADR-009, ADR-014, ADR-015 | EP-001, EP-002, EP-019 | None |
@@ -390,8 +390,7 @@ Releases follow the repository's approved releases. The status bars count the fe
 ### R1 — Financial and Application Foundation
 
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
-- **Done recently:** rate table, settings and web PWA (EP-030, EP-024, EP-031, Batch 4); CSV export and import (EP-027); encrypted backup and restore (EP-028); cloud schema and RLS (EP-019); opt-in sign-in and linking (EP-020); cloud sync (EP-021); conflict review (EP-022) and refund annotate (EP-084); people and debts (EP-016)
-- **In progress:** app lock (EP-029, Batch 6 PR B, open PR #58)
+- **Done recently:** rate table, settings and web PWA (EP-030, EP-024, EP-031, Batch 4); CSV export and import (EP-027); encrypted backup and restore (EP-028); cloud schema and RLS (EP-019); opt-in sign-in and linking (EP-020); cloud sync (EP-021); conflict review (EP-022) and refund annotate (EP-084); people and debts (EP-016); app lock (EP-029)
 - **Next:** the cross-platform quality suite (EP-025): PR A merged (PR #55); its manual passes and the real phone run are postponed by the owner, with no date set, and must happen before release. The admin portal (EP-023) is deferred until just before the first cloud project (owner, 2026-11-15)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051
@@ -458,15 +457,15 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 184 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 73 |
-| Partially implemented | 30 |
-| In progress (local branch or open PR) | 1 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 74 |
+| Partially implemented | 29 |
+| In progress (local branch or open PR) | 0 |
 | Approved but not started | 57 |
 | Proposed | 19 |
 | Pending decision | 6 |
 | Blocked | 7 |
 | R1 completion | 70 of 97 features; 51 of 55 backlog items Done |
-| R2 completion | 3 of 84 features; 1 of 32 backlog items Done |
+| R2 completion | 4 of 84 features; 2 of 32 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
 | Outstanding decisions | 29 |
@@ -480,7 +479,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| #58 | EP-029: app lock (Batch 6 PR B) | Open |
+| None | | |
 
 ### Critical defects
 
@@ -3741,13 +3740,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** No data is visible when locked.
 - **Financial Impact:** None.
 - **Dependencies:** None
-- **Implementation Status:** Partial (open PR #58)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
 - **Related References:** ADRs: None. Backlog: EP-029. Other: S16, docs/architecture/batch-6-plan.md (D11 to D14), `packages/application/src/appLock.ts`, `apps/web/src/lock/AppLock.tsx`, `apps/mobile/src/lock/AppLock.tsx`; tests `packages/application/test/appLock.test.ts`, `apps/web/test/app-lock.spec.ts`, `apps/mobile/test/appLock.test.tsx`, `apps/mobile/e2e/app-lock.yaml`
 - **Acceptance Criteria:** Auto-lock works, with no data visible when locked.
-- **Open Questions:** Built in PR #58, not merged. On web the lock hides the screen only; the data is not encrypted by it. iOS not tested.
+- **Open Questions:** None. On web the lock hides the screen only; the data is not encrypted by it. iOS not tested.
 
 #### F-16.20 Arabic and English
 
@@ -4796,6 +4795,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.4 | 2026-11-16 | PR #58 | EP-029 merged (Batch 6 PR B): F-16.19 Implemented |
 | 1.4 | 2026-11-15 | PR #58, open | EP-029 built (Batch 6 PR B, open PR): F-16.19 Partial (open PR #58); app lock on web (hides the screen only) and Android |
 | 1.4 | 2026-11-15 | PR #57 | EP-016 merged (Batch 6 PR A): F-08.01, F-08.07 and F-08.09 Implemented; F-06.01, F-06.03, F-08.03 and F-08.05 Partial (people roles in other modules, EP-087, EP-038); AT-08 passes on web and Android |
 | 1.4 | 2026-11-15 | PR #57 | EP-016 built (Batch 6 PR A, open PR): F-06.01, F-06.03, F-08.01, F-08.03, F-08.05, F-08.07 and F-08.09 Partial (open PR #57); AT-08 passes on web and Android |

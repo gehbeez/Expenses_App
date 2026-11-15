@@ -24,7 +24,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | None | More menu | Delivered | `/more` | `more/index` | EP-004 |
 | S14 | People | Built (web and Android, EP-016) | `/more/people`, `/person`, `/person/edit` | `more/people`, `person`, `person-edit` | EP-016, EP-040 |
 | S15 | Debts | Built (web and Android, EP-016) | `/more/debts`, `/debt`, `/debt/edit`, `/debt/pay` | `more/debts`, `debt`, `debt-edit`, `debt-pay` | EP-016, EP-038 |
-| S16 | Settings | Built (web and Android, PR #44); app lock in PR #58 | `/more/settings`, `/more/settings/rates` | `more/settings`, `more/rates` | EP-024, EP-030, EP-031 |
+| S16 | Settings | Built (web and Android, PR #44; app lock PR #58) | `/more/settings`, `/more/settings/rates` | `more/settings`, `more/rates` | EP-024, EP-030, EP-031 |
 | S17 | Cloud and sync | Built (web and Android, PR #48); changes to review (PR #53) | `/more/sync`, `/more/sync/review` | `more/sync`, `more/sync-review` | EP-020, EP-021, EP-022 |
 | S18 | Receipts | Not built | None | None | EP-017 |
 | S19 | Search and filters | Delivered | Inside S03 | Inside S03 | EP-011 |

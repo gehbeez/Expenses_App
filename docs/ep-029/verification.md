@@ -12,7 +12,8 @@ All results below are from this branch, in this session.
 | `pnpm test` | 10 of 10 tasks pass: application 316 (11 new in `appLock.test.ts`), mobile 132 (5 new in `appLock.test.tsx`), domain 348, ui 104, contracts 46, data-access 21, config 19, sync 6, spike 6 |
 | `pnpm format:check` | Clean |
 | `test/app-lock.spec.ts` with `settings`, `a11y` and `layout` specs | 98 passed, 7 skipped (Chromium, Firefox, WebKit) |
-| `pnpm --filter @expense-planner/web build`, then `pnpm test:e2e` | Stopped by the owner part way: 182 passed, 1 failed (`categories.spec.ts:305` in Chromium, a 30 s timeout on S04, not rerun). Not a complete run |
+| `pnpm --filter @expense-planner/web build`, then `pnpm test:e2e` | 525 passed, 49 skipped, 2 failed (17.8 min), both in Firefox: `statistics.spec.ts:29` and `transactions.spec.ts:79` (AT-02). The run crossed midnight; the statistics failure shows a daily average halved (two days counted instead of one). Rerun after midnight: 6 of 6 pass (each test 3 times in Firefox). The cause of the AT-02 failure was not established beyond that |
+| CI on PR #58 (`verify`, `e2e-web` in Chromium) | Both pass |
 | `pnpm run prebuild:android`, `pnpm run android:release` | Build successful (21 min), installed on emulator `ep-spike` |
 | Maestro `app-lock.yaml` | Passes |
 | Maestro `settings.yaml`, `onboarding-offline.yaml`, `backup-restore.yaml` | 3 of 3 pass (`settings.yaml` scrolls longer, as S16 grew) |

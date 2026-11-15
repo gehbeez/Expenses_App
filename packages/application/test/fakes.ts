@@ -21,6 +21,7 @@ export class MemoryRegistry implements AppRegistry {
     pendingProfileId: null,
     language: null,
     theme: null,
+    appLock: null,
   };
   writes: Partial<RegistryState>[] = [];
 

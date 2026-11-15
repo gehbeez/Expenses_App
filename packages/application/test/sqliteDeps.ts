@@ -68,6 +68,7 @@ export async function onboardedProfile(
     pendingProfileId: null,
     language: null,
     theme: null,
+    appLock: null,
   };
   const stores = new Map<string, LocalStore>();
   let next = firstId;

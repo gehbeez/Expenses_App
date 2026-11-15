@@ -4,6 +4,7 @@ import { AppShell } from '../components/AppShell.tsx';
 import { CatchUpProvider } from '../recurring/CatchUp.tsx';
 import { SyncProvider } from '../sync/SyncProvider.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { LockGate } from '../lock/AppLock.tsx';
 import { Onboarding } from '../onboarding/Onboarding.tsx';
 import { useApp } from './AppProvider.tsx';
 
@@ -52,7 +53,10 @@ export function AppGate({ children }: { children: React.ReactNode }) {
       return (
         <CatchUpProvider>
           <SyncProvider>
-            <AppShell>{children}</AppShell>
+            {/* EP-029: sync keeps running while the lock covers the app. */}
+            <LockGate>
+              <AppShell>{children}</AppShell>
+            </LockGate>
           </SyncProvider>
         </CatchUpProvider>
       );

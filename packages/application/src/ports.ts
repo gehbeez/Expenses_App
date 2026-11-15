@@ -22,6 +22,7 @@ import type {
   PushResponse,
   Locale,
   ThemeChoice,
+  AppLock,
   Movement,
   MovementInput,
   Refund,
@@ -69,6 +70,8 @@ export interface RegistryState {
   language: Locale | null;
   /** Theme choice of this device (EP-024); null follows the device. */
   theme: ThemeChoice | null;
+  /** App lock of this device (EP-029); null when off. Never in a backup, an export or sync. */
+  appLock: AppLock | null;
 }
 
 export interface AppRegistry {

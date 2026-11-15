@@ -173,5 +173,7 @@ export async function resetData(deps: AppDeps, active: OpenProfile | null): Prom
     pendingProfileId: null,
     language: null,
     theme: null,
+    // EP-029: Reset data is the way back from a forgotten PIN (D14).
+    appLock: null,
   });
 }

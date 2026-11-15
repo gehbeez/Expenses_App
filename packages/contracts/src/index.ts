@@ -5,6 +5,7 @@ export * from './meta.ts';
 export * from './commands.ts';
 export * from './errors.ts';
 export * from './entities/profile.ts';
+export * from './entities/appLock.ts';
 export * from './entities/wallet.ts';
 export * from './entities/category.ts';
 export * from './entities/defaultCategories.ts';

@@ -10,7 +10,7 @@
 |---|---|
 | Catalog version | 1.4 |
 | Last updated | 2026-11-08 |
-| Source Git commit | `0a00817` on `main` |
+| Source Git commit | `119cc25` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 184 |
 | Implemented | 70 |
@@ -392,7 +392,7 @@ Releases follow the repository's approved releases. The status bars count the fe
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
 - **Done recently:** rate table, settings and web PWA (EP-030, EP-024, EP-031, Batch 4); CSV export and import (EP-027); encrypted backup and restore (EP-028); cloud schema and RLS (EP-019); opt-in sign-in and linking (EP-020); cloud sync (EP-021); conflict review (EP-022) and refund annotate (EP-084)
 - **In review:** none
-- **Next:** the cross-platform quality suite (EP-025); the admin portal (EP-023) is deferred until just before the first cloud project (owner, 2026-11-15)
+- **Next:** the cross-platform quality suite (EP-025): PR A merged (PR #55); its manual passes and the real phone run are postponed by the owner, with no date set, and must happen before release. The admin portal (EP-023) is deferred until just before the first cloud project (owner, 2026-11-15)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051
 - **Design system, R1 parts only:** EP-070, EP-071, EP-072
@@ -4796,7 +4796,8 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
-| 1.4 | 2026-11-15 | This PR | EP-023 deferred until just before the first cloud project; EP-025 next. No status change |
+| 1.4 | 2026-11-15 | This PR | EP-025 manual passes and the real phone run postponed by the owner, no date set; EP-025 stays In progress. No status change |
+| 1.4 | 2026-11-15 | PR #54 | EP-023 deferred until just before the first cloud project; EP-025 next. No status change |
 | 1.4 | 2026-11-14 | PR #50 | Status update: EP-021 Done (PR B, sync triggers and S17 sync status). F-16.10 Implemented; AT-04 passes on web (Chromium, Firefox) and Android against the local stack |
 | 1.4 | 2026-11-14 | PR #49 | Status update: EP-021 PR A (sync core) merged; EP-021 stays In progress. F-16.10 Partial; the same recurring occurrence from two devices is a replay (owner, 2026-11-14) |
 | 1.4 | 2026-11-13 | PR #48 | Status update: EP-020 Done. F-16.09 Implemented; S17 delivered on web and Android |

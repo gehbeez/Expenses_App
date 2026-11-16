@@ -1,14 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { categoryTreeMarks, translate } from '@expense-planner/ui';
-import { expect, goOffline, onboard, test } from './fixtures.ts';
+import { expect, goOffline, onboard, tab, test } from './fixtures.ts';
 
 // EP-015 part 1: S11 categories with two levels (ADR-017) and the S04 subcategory picker.
 // Loaded online once, then used offline; moves use in-app links (WebKit storage, EP-010).
-
-async function tab(page: Page, id: 'home' | 'add' | 'wallets' | 'more') {
-  await page.locator(`[data-tab="${id}"]`).click();
-}
 
 const s11 = (page: Page) => page.locator('[data-screen-id="S11"]');
 const row = (page: Page, name: string) => page.locator(`.category-row[data-category="${name}"]`);

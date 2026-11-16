@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, onboard, test } from './fixtures.ts';
+import { expect, onboard, tab, test } from './fixtures.ts';
 
 // EP-018 PR B (S20) and EP-032 (Upcoming, Make recurring). Done-when: generation is idempotent
 // across retries; pending dates never affect balances or reports until confirmed; Upcoming totals
@@ -12,10 +12,6 @@ test.use({ timezoneId: 'Asia/Riyadh' });
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-04T10:00:00+03:00') });
 });
-
-async function tab(page: Page, id: 'home' | 'add' | 'wallets' | 'more') {
-  await page.locator(`[data-tab="${id}"]`).click();
-}
 
 async function openRecurring(page: Page) {
   await tab(page, 'more');

@@ -125,3 +125,19 @@ export async function onboard(page: Page, options: OnboardOptions = {}): Promise
   }
   await expect(page.locator('[data-screen-id="S02"]')).toBeVisible();
 }
+
+export type TabTarget = 'home' | 'transactions' | 'add' | 'budget' | 'more' | 'wallets';
+
+/**
+ * Opens a tab of the bar (R4: Home, Transactions, Add, Budgets, More). Wallets are no longer a
+ * tab: `'wallets'` opens them from the More hub, by in-app links only (WebKit drops storage on
+ * a full page load here).
+ */
+export async function tab(page: Page, id: TabTarget): Promise<void> {
+  if (id === 'wallets') {
+    await page.locator('[data-tab="more"]').click();
+    await page.locator('[data-more="S06"]').click();
+    return;
+  }
+  await page.locator(`[data-tab="${id}"]`).click();
+}

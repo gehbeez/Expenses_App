@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { MORE_ITEMS, type Language } from '@expense-planner/ui';
-import { ORIGIN, ROOT, expect, onboard, test, tr } from './fixtures.ts';
+import { expect, onboard, ORIGIN, ROOT, tab, test, tr } from './fixtures.ts';
 
 // EP-020 S17 Cloud and sync, and the S01 sign-in. Build with cloud configuration first:
 //   pnpm build:local-cloud   (local Supabase stack values; never a cloud project)
@@ -19,10 +19,6 @@ const CHUNKS = join(ROOT, '_next/static/chunks');
 const cloudBuild = readdirSync(CHUNKS, { recursive: true, encoding: 'utf8' })
   .filter((file) => file.endsWith('.js'))
   .some((file) => readFileSync(join(CHUNKS, file), 'utf8').includes('127.0.0.1:54321'));
-
-async function tab(page: Page, id: 'home' | 'add' | 'more') {
-  await page.locator(`[data-tab="${id}"]`).click();
-}
 
 async function openS17(page: Page, language: Language = 'en') {
   await tab(page, 'more');
@@ -199,7 +195,7 @@ test.describe('with the local stack', () => {
     await expect(page.getByLabel('Email')).toBeVisible();
     await expect(page.getByText(tr('en', 'cloud.intro'))).toBeVisible();
     // Local data stays: the wallet from onboarding is still there.
-    await page.locator('[data-tab="wallets"]').click();
+    await tab(page, 'wallets');
     await expect(page.locator('.wallet-row').first()).toBeVisible();
   });
 
@@ -250,7 +246,7 @@ test.describe('with the local stack', () => {
     await tab(second, 'home');
     await expect(second.locator('[data-screen-id="S02"]')).toBeVisible();
     await expect(second.getByTestId('cloud-awaiting-data')).toHaveCount(0, { timeout: 20_000 });
-    await second.locator('[data-tab="wallets"]').click();
+    await tab(second, 'wallets');
     await expect(second.locator('.wallet-row')).toHaveCount(1);
     await expect(second.locator('.wallet-row').first()).toContainText('3.00');
     await openS17(second);
@@ -270,9 +266,9 @@ test.describe('with the local stack', () => {
 
     await second.getByTestId('sync-now').click();
     await expectSynced(second);
-    await second.locator('[data-tab="wallets"]').click();
+    await tab(second, 'wallets');
     await expect(second.locator('.wallet-row').first()).toContainText('2.00');
-    await first.locator('[data-tab="wallets"]').click();
+    await tab(first, 'wallets');
     await expect(first.locator('.wallet-row').first()).toContainText('2.00');
     await first.close();
     await second.close();
@@ -303,7 +299,7 @@ test.describe('with the local stack', () => {
     await expect(second.getByTestId('cloud-awaiting-data')).toHaveCount(0, { timeout: 20_000 });
     // The notice check also passes before the notice first shows, so wait for the records
     // themselves before this device goes offline (EP-025: the first pull was cut off once).
-    await second.locator('[data-tab="wallets"]').click();
+    await tab(second, 'wallets');
     await expect(second.locator('.wallet-row').first()).toContainText('3.00', { timeout: 20_000 });
 
     const editAmount = async (page: Page, amount: string) => {
@@ -327,7 +323,7 @@ test.describe('with the local stack', () => {
     await second.getByTestId('sync-now').click();
     await expect(second.getByTestId('sync-review')).toBeVisible({ timeout: 20_000 });
     // D1: the second device shows the synced amount, and says so on S02 and S03 (D10).
-    await second.locator('[data-tab="wallets"]').click();
+    await tab(second, 'wallets');
     await expect(second.locator('.wallet-row').first()).toContainText('4.00');
     await tab(second, 'home');
     await expect(second.getByTestId('conflict-banner')).toBeVisible();
@@ -368,7 +364,7 @@ test.describe('with the local stack', () => {
     await first.getByTestId('sync-now').click();
     await expectSynced(first);
     for (const page of [first, second]) {
-      await page.locator('[data-tab="wallets"]').click();
+      await tab(page, 'wallets');
       await expect(page.locator('.wallet-row').first()).toContainText('3.50');
     }
     await first.close();

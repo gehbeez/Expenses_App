@@ -1,15 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, onboard, test, tr } from './fixtures.ts';
+import { expect, onboard, tab, test, tr } from './fixtures.ts';
 
 // Batch 3: EP-049 incomplete-report notice, EP-051 indicators and wallet classification (D1),
 // EP-052 currency facet (D5). Moves use in-app links (WebKit here drops storage on a reload).
 
 const NBSP = ' ';
-
-async function tab(page: Page, id: 'home' | 'budget' | 'add' | 'wallets' | 'more') {
-  await page.locator(`[data-tab="${id}"]`).click();
-}
 
 async function addWallet(
   page: Page,

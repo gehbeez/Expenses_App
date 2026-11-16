@@ -2,7 +2,7 @@ import { translate, type Language } from '@expense-planner/ui';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
-import { expect, onboard, test } from './fixtures.ts';
+import { expect, onboard, tab, test } from './fixtures.ts';
 
 // Screenshots for the owner's design review (EP-088, R14). Runs only on request, in Chromium,
 // against a build made with NEXT_PUBLIC_DESIGN_GALLERY=1:
@@ -16,8 +16,6 @@ const OUT = fileURLToPath(
 );
 
 test.skip(process.env['DESIGN_SCREENSHOTS'] !== '1', 'Design review screenshots on request only');
-
-const tab = (page: Page, id: string) => page.locator(`[data-tab="${id}"]`).click();
 
 async function addExpense(page: Page, language: Language, amount: string, category: string) {
   const t = (key: Parameters<typeof translate>[1]) => translate(language, key);

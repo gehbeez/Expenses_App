@@ -1,13 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, onboard, test, tr } from './fixtures.ts';
+import { expect, onboard, tab, test, tr } from './fixtures.ts';
 
 // EP-027: CSV export and import from S16, the S02 checklist step and the export reminder.
 // Moves use in-app links (WebKit here drops storage on a full page load).
-
-async function tab(page: Page, id: 'home' | 'budget' | 'add' | 'wallets' | 'more') {
-  await page.locator(`[data-tab="${id}"]`).click();
-}
 
 async function openSettings(page: Page, language: 'en' | 'ar' = 'en') {
   await tab(page, 'more');

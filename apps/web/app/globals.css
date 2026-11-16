@@ -2303,3 +2303,45 @@ button.category-main {
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
   gap: 0 var(--space-md);
 }
+
+/* Phase 2B: the desktop frame (P2-6). Dashboards and lists use up to 1,200 px with a grid;
+   forms stay at 720 px (.screen). Screens opt in as each is redesigned. */
+.screen-wide {
+  max-inline-size: 1200px;
+}
+
+.page-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-lg);
+}
+
+@media (min-width: 1024px) {
+  .page-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .span-4 {
+    grid-column: span 4;
+  }
+
+  .span-5 {
+    grid-column: span 5;
+  }
+
+  .span-6 {
+    grid-column: span 6;
+  }
+
+  .span-7 {
+    grid-column: span 7;
+  }
+
+  .span-8 {
+    grid-column: span 8;
+  }
+
+  .span-12 {
+    grid-column: 1 / -1;
+  }
+}

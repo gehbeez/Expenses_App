@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect } from './fixtures.ts';
+import { expect, tab } from './fixtures.ts';
+
+export { tab };
 
 // Every screen reachable in-app, shared by layout.spec (EP-069) and a11y.spec (EP-025).
 // Navigation stays in-app, as Playwright WebKit here loses storage on a full page load.
@@ -22,10 +24,12 @@ export async function show(page: Page, route: Route): Promise<void> {
   await expect(page.locator('main [role="status"]')).toHaveCount(0);
 }
 
-export const tab = (page: Page, id: 'home' | 'budget' | 'add' | 'wallets' | 'more') =>
-  page.locator(`[data-tab="${id}"]`).click();
-
 export async function more(page: Page, path: string): Promise<void> {
+  // Transactions is a tab now (R4); its route stays under /more.
+  if (path === 'transactions') {
+    await tab(page, 'transactions');
+    return;
+  }
   await tab(page, 'more');
   await page.locator(`a.menu-link[href^="/more/${path}"]`).click();
 }

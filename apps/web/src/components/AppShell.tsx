@@ -1,6 +1,6 @@
 'use client';
 
-import { TABS, type IconName, type TabId, type TabInfo } from '@expense-planner/ui';
+import { TABS, tabOfPath, type IconName, type TabId } from '@expense-planner/ui';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -12,16 +12,12 @@ import { Icon } from './Icon.tsx';
 /** Each tab's icon (ADR-040); the text label always shows beside it. */
 const TAB_ICONS: Record<TabId, IconName> = {
   home: 'home',
-  budget: 'budgets',
+  transactions: 'transactions',
   add: 'add',
-  wallets: 'wallets',
+  budget: 'budgets',
   more: 'more',
 };
 
-function isActive(tab: TabInfo, pathname: string): boolean {
-  const path = pathname.replace(/\/+$/, '') || '/';
-  return tab.path === '/' ? path === '/' : path === tab.path || path.startsWith(`${tab.path}/`);
-}
 
 /**
  * Bottom bar on narrow screens, sidebar at the inline start on wide screens (blueprint §18).
@@ -48,7 +44,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 href={tab.path}
                 className="nav-link"
                 data-tab={tab.id}
-                aria-current={isActive(tab, pathname) ? 'page' : undefined}
+                aria-current={tabOfPath(pathname) === tab.id ? 'page' : undefined}
                 aria-label={tab.a11yLabelKey !== tab.labelKey ? t(tab.a11yLabelKey) : undefined}
               >
                 {tab.primary ? (

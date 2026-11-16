@@ -10,7 +10,7 @@
 |---|---|
 | Catalog version | 1.5 |
 | Last updated | 2026-11-16 |
-| Source Git commit | `a20ad25` on `main` |
+| Source Git commit | `fd5c983` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
 | Implemented | 74 |
@@ -382,7 +382,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-19.11 | 19 | Navigation architecture | Partial | Accepted | P1 | R1 | ADR-024, ADR-035 | EP-004, EP-050 | F-17.08 |
 | F-19.12 | 19 | Customization | Planned | Accepted | P2 | R2 | ADR-024 | EP-053, EP-024 | F-15.16, F-19.02 |
 | F-19.13 | 19 | Design documentation and screen inventory | Partial | Accepted | P1 | R1 | ADR-035 | EP-070 | None |
-| F-19.14 | 19 | Visual redesign | Partial | Accepted | P1 | R1 | ADR-012, ADR-035, ADR-040 (proposed) | EP-088, EP-089, EP-090, EP-091, EP-092, EP-093, EP-098 | F-19.01, F-19.03 |
+| F-19.14 | 19 | Visual redesign | Partial | Accepted | P1 | R1 | ADR-012, ADR-035, ADR-040 | EP-088, EP-089, EP-090, EP-091, EP-092, EP-093, EP-098 | F-19.01, F-19.03 |
 | F-19.15 | 19 | Motion and feedback | Planned | Accepted | P1 | R1 | None | EP-099 | F-19.14 |
 
 <!-- /generated:matrix -->
@@ -4473,9 +4473,9 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
-- **Related References:** ADRs: ADR-012, ADR-035, ADR-040 (proposed). Backlog: EP-088, EP-089, EP-090, EP-091, EP-092, EP-093, EP-098. Other: docs/architecture/roadmap-draft-2026-11-15.md; docs/design/PREMIUM_FINTECH_REDESIGN.md; docs/design/PREMIUM_FINTECH_IMPLEMENTATION_PLAN.md
+- **Related References:** ADRs: ADR-012, ADR-035, ADR-040. Backlog: EP-088, EP-089, EP-090, EP-091, EP-092, EP-093, EP-098. Other: docs/architecture/roadmap-draft-2026-11-15.md; docs/design/PREMIUM_FINTECH_REDESIGN.md; docs/design/PREMIUM_FINTECH_IMPLEMENTATION_PLAN.md
 - **Acceptance Criteria:** Each item's "done when" in BACKLOG.md, and the owner's approval of each PR's screenshots.
-- **Open Questions:** The owner's Premium Fintech specification (2026-11-16) sets the direction: navy and gold, Readex Pro, Lucide. Phase 1 (EP-088 foundation) is on `main` (PR #60, 2026-11-16): tokens, font, icons and 12 shared components on web and Android; every screen takes the new palette, font and navigation, with layouts changing from Phase 2. ADR-040 is proposed, for the owner's acceptance.
+- **Open Questions:** The owner's Premium Fintech specification (2026-11-16) sets the direction: navy and gold, Readex Pro, Lucide. Phase 1 (EP-088 foundation) is on `main` (PR #60, 2026-11-16): tokens, font, icons and 12 shared components on web and Android; every screen takes the new palette, font and navigation, with layouts changing from Phase 2. ADR-040 accepted on 2026-11-16 after a check against the specification; Phase 2 plan in docs/design/PREMIUM_FINTECH_PHASE2_PLAN.md, for approval.
 
 #### F-19.15 Motion and feedback
 
@@ -4885,6 +4885,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.5 | 2026-11-16 | docs PR | ADR-040 accepted (owner, after verification against the specification); category colour rule decided; Phase 2 plan written for approval |
 | 1.5 | 2026-11-16 | PR #60 | EP-088 merged (Premium Fintech foundation, Phase 1): EP-088 and EP-073 Done; F-19.10 and F-19.14 Partial on `main` |
 | 1.5 | 2026-11-16 | PR #60, open | EP-088 Phase 1 (Premium Fintech foundation): F-19.10 and F-19.14 Partial; OD-36 settled (Lucide); ADR-040 proposed |
 | 1.5 | 2026-11-16 | PR #59 | Owner approved the redesign and new features (R1 to R15): new F-02.09 savings goals, F-17.13 Android quick add, F-19.14 visual redesign and F-19.15 motion and feedback; F-18.02 Hijri dates accepted for R2 (display only); F-19.10 icons accepted and moved to R1; bill photos split from EP-017 into EP-094 (F-12.01, F-12.02); EP-088 to EP-099 added |

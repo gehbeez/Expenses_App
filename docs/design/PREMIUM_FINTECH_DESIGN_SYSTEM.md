@@ -1,6 +1,6 @@
 # Premium Fintech design system
 
-Date: 2026-11-16. Status: Phase 1 built on branch `ep-088-foundation`; [ADR-040](../adr/ADR-040.md) proposed. Source of every value: [packages/ui/src/tokens.ts](../../packages/ui/src/tokens.ts) and [icons.ts](../../packages/ui/src/icons.ts). This document replaces the colour and type sections of [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) once ADR-040 is accepted; that document's component contracts and layout rules still hold.
+Date: 2026-11-16. Status: Phase 1 on `main` (PR #60); [ADR-040](../adr/ADR-040.md) accepted. Source of every value: [packages/ui/src/tokens.ts](../../packages/ui/src/tokens.ts) and [icons.ts](../../packages/ui/src/icons.ts). This document replaces the colour and type sections of [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) once ADR-040 is accepted; that document's component contracts and layout rules still hold.
 
 Direction: modern private banking. Navy carries trust, gold marks what matters, and the money is the largest thing on a screen.
 
@@ -43,7 +43,7 @@ Text pairs are checked by `packages/ui/test/tokens.test.ts` at 4.5:1 on backgrou
 
 ### Category tints
 
-Each category badge is its icon on a tint, chosen from the icon so the same category always looks the same. Eight tints per theme (gold, blue, violet, green, rose, teal, orange, slate), designed for each theme, with the icon at 3:1 or more on its tint. A category's stored colour (S11) is not changed.
+**Decided 2026-11-16 (ADR-040, point 5), built in Phase 2:** a category is drawn in its S11 colour everywhere, each S11 colour having a designed light and dark badge tint, icon colour and chart colour. Without a colour it uses its main category's colour, then a tint from its icon. Phase 1 has the icon tints only: eight per theme (gold, blue, violet, green, rose, teal, orange, slate), with the icon at 3:1 or more on its tint. Stored colours are never changed.
 
 ### Chart colours
 
@@ -71,7 +71,7 @@ Weights: 400 text, 500 secondary emphasis, 600 titles, buttons and amounts, 700 
 - Spacing: 4, 8, 12, 16, 24, 32 (`xs` to `xxl`).
 - Radius: `sm` 8, `md` 12 (inputs, buttons), `lg` 16 (cards), `xl` 20 (balance card), `pill`.
 - Elevation: one level, `0 4px 16px` shadow at 6% (light) or 30% (dark); Android `elevation: 1`. Cards keep a 1 px border, so they read in both themes.
-- Touch targets: 48 (Android guidance; the spec's 44 is a minimum). Compact icon buttons keep a 48 target around a smaller drawing.
+- Touch targets: 48 × 48 (owner, 2026-11-16). Controls stay visually compact: a button may be drawn 40 px high, an icon button smaller, inside a 48 target.
 
 ## Icons
 

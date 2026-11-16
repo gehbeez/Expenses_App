@@ -1,8 +1,9 @@
 // CSS custom properties generated from the ui tokens (ADR-012). The dark theme follows the
 // device setting through prefers-color-scheme, so no script is needed to pick it.
 import {
-  CATEGORY_TINTS,
+  CATEGORY_STYLE_KEYS,
   CHART_COLORS,
+  categoryColorStyle,
   COLORS,
   ELEVATION,
   MIN_TOUCH_TARGET,
@@ -30,11 +31,15 @@ function colorVars(colors: ColorTokens, cardShadowOpacity: number): string {
   );
 }
 
-/** Category badge tints and chart series, designed per theme (packages/ui icons.ts). */
+/**
+ * Category colours (ADR-040, point 5: S11 colours and icon-tint fallbacks) and chart series,
+ * designed per theme (packages/ui categoryAppearance.ts, tokens.ts).
+ */
 function paletteVars(scheme: 'light' | 'dark'): string {
-  const tints = CATEGORY_TINTS[scheme]
-    .map((t, i) => `--tint-${i}-bg:${t.bg};--tint-${i}-fg:${t.fg};`)
-    .join('');
+  const tints = CATEGORY_STYLE_KEYS.map((key) => {
+    const c = categoryColorStyle(key, scheme);
+    return `--cat-${key}-bg:${c.bg};--cat-${key}-fg:${c.fg};--cat-${key}-chart:${c.chart};`;
+  }).join('');
   const series = CHART_COLORS[scheme].map((c, i) => `--series-${i}:${c};`).join('');
   return tints + series;
 }
@@ -43,9 +48,12 @@ function paletteVars(scheme: 'light' | 'dark'): string {
 const LIGHT_VARS = colorVars(COLORS.light, ELEVATION.cardOpacity) + paletteVars('light');
 const DARK_VARS = colorVars(COLORS.dark, 0.3) + paletteVars('dark');
 
-const TINT_RULES = CATEGORY_TINTS.light
-  .map((_, i) => `.tint-${i}{background:var(--tint-${i}-bg);color:var(--tint-${i}-fg);}`)
-  .join('');
+const TINT_RULES = CATEGORY_STYLE_KEYS.map(
+  (key) =>
+    `.cat-${key}{background:var(--cat-${key}-bg);color:var(--cat-${key}-fg);}` +
+    `.donut-slice.cat-${key}{stroke:var(--cat-${key}-chart);background:none;}` +
+    `.legend-dot.cat-${key}{background:var(--cat-${key}-chart);}`,
+).join('');
 const SERIES_RULES = CHART_COLORS.light
   .map(
     (_, i) =>

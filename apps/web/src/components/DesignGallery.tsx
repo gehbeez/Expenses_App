@@ -1,7 +1,13 @@
 'use client';
 
 import type { Money } from '@expense-planner/contracts';
-import { categoryIconName, type IconName } from '@expense-planner/ui';
+import {
+  CATEGORY_COLORS,
+  categoryIconName,
+  categoryLook,
+  type IconName,
+  type TreeNode,
+} from '@expense-planner/ui';
 import { useState } from 'react';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { Button } from './Button.tsx';
@@ -21,6 +27,59 @@ import {
   TransactionListItem,
 } from './premium.tsx';
 import { SegmentedControl } from './SegmentedControl.tsx';
+import {
+  CategorySelector,
+  QuickActions,
+  WalletCard,
+  WalletSelector,
+  type WalletChoice,
+} from './selectors.tsx';
+
+/** Sample category tree for the gallery: icon and S11 colour per node (ADR-040, 5). */
+interface SampleCategory {
+  icon: string | null;
+  color: string | null;
+  parentColor: string | null;
+}
+
+function sampleTree(ar: boolean): TreeNode<SampleCategory>[] {
+  const node = (
+    id: string,
+    en: string,
+    arabic: string,
+    icon: string | null,
+    color: string | null,
+    children: TreeNode<SampleCategory>[] = [],
+  ): TreeNode<SampleCategory> => ({
+    id,
+    label: ar ? arabic : en,
+    terms: [en.toLowerCase(), arabic],
+    children: children.map((c) => ({ ...c, data: { ...c.data!, parentColor: color } })),
+    data: { icon, color, parentColor: null },
+  });
+  return [
+    node('groceries', 'Groceries', 'البقالة', 'basket', '#2E7D32', [
+      node('supermarket', 'Supermarket', 'السوبرماركت', 'basket', null),
+      node('bakery', 'Bakery', 'المخبز', 'basket', '#E65100'),
+    ]),
+    node('dining', 'Dining out', 'المطاعم', 'restaurant', '#AD1457', [
+      node('coffee', 'Coffee shops', 'المقاهي', '☕', null),
+    ]),
+    node('transport', 'Transport', 'المواصلات', 'bus', '#1565C0', [
+      node('fuel', 'Fuel', 'الوقود', 'fuel', null),
+      node('parking', 'Parking', 'المواقف', 'bus', null),
+    ]),
+    node('bills', 'Bills', 'الفواتير', 'bolt', null),
+    node('health', 'Health', 'الصحة', 'heart', '#C62828'),
+  ];
+}
+
+const lookOfSample = (n: TreeNode<SampleCategory>) =>
+  categoryLook({
+    icon: n.data?.icon ?? null,
+    color: n.data?.color ?? null,
+    parentColor: n.data?.parentColor ?? null,
+  });
 
 const sar = (amountMinor: number): Money => ({ amountMinor, currency: 'SAR' });
 
@@ -28,11 +87,26 @@ const sar = (amountMinor: number): Money => ({ amountMinor, currency: 'SAR' });
 export function DesignGallery() {
   const { t, language } = useLanguage();
   const ar = language === 'ar';
+  const cat = (en: string, arabic: string) => (ar ? arabic : en);
   const [amount, setAmount] = useState('245.60');
   const [query, setQuery] = useState('');
   const [chip, setChip] = useState(true);
   const [kind, setKind] = useState('expense');
-  const cat = (en: string, arabic: string) => (ar ? arabic : en);
+  const [category, setCategory] = useState<string | null>('fuel');
+  const [wallet, setWallet] = useState<string | null>('cash');
+  const tree = sampleTree(ar);
+  const wallets: WalletChoice[] = [
+    { id: 'cash', name: cat('Cash', 'نقد'), type: 'cash', currency: 'SAR', balance: sar(125000) },
+    {
+      id: 'bank',
+      name: cat('Main bank', 'البنك'),
+      type: 'bank',
+      currency: 'SAR',
+      balance: sar(1123050),
+    },
+    { id: 'card', name: cat('Credit card', 'بطاقة ائتمان'), type: 'credit', currency: 'SAR' },
+    { id: 'usd', name: cat('Travel', 'السفر'), type: 'cash', currency: 'USD', disabled: true },
+  ];
   const icons: IconName[] = [
     'basket',
     'restaurant',
@@ -58,16 +132,85 @@ export function DesignGallery() {
         <FinancialSummaryCard label={t('ds.netCashFlow')} money={sar(578475)} tone="neutral" />
       </PremiumBalanceCard>
 
+      <QuickActions
+        actions={[
+          { id: 'expense', icon: 'expense', label: t('ds.quick.expense'), href: '#' },
+          { id: 'income', icon: 'income', label: t('ds.quick.income'), href: '#' },
+          { id: 'transfer', icon: 'transfer', label: t('ds.quick.transfer'), href: '#' },
+          { id: 'template', icon: 'template', label: t('ds.quick.template'), href: '#' },
+        ]}
+      />
+
+      <div className="gallery-grid">
+        <WalletCard
+          name={cat('Cash', 'نقد')}
+          type="cash"
+          currency="SAR"
+          view={{ label: 'balance', amountMinor: 125000, warnNegative: false }}
+        />
+        <WalletCard
+          name={cat('Credit card', 'بطاقة ائتمان')}
+          type="credit"
+          currency="SAR"
+          view={{ label: 'amountOwed', amountMinor: 86000, warnNegative: false }}
+        />
+        <WalletCard
+          name={cat('Travel', 'السفر')}
+          type="cash"
+          currency="USD"
+          archived
+          view={{ label: 'balance', amountMinor: 4000, warnNegative: false }}
+        />
+      </div>
+
+      <Card title={cat('Category colours (S11)', 'ألوان الفئات')}>
+        <div className="gallery-row">
+          {CATEGORY_COLORS.map((c) => {
+            const look = categoryLook({ icon: 'basket', color: c.value });
+            return (
+              <CategoryIcon key={c.value} icon="basket" colorKey={look.key} label={t(c.labelKey)} />
+            );
+          })}
+        </div>
+      </Card>
+
+      <Card title={cat('Pickers', 'المنتقيات')}>
+        <div className="gallery-pickers">
+          <WalletSelector
+            id="gallery-wallet"
+            label={cat('Wallet', 'المحفظة')}
+            wallets={wallets}
+            value={wallet}
+            onChange={setWallet}
+          />
+          <CategorySelector
+            id="gallery-category"
+            label={cat('Category', 'الفئة')}
+            nodes={tree}
+            value={category}
+            onChange={setCategory}
+            lookOf={lookOfSample}
+            recentIds={['fuel', 'coffee', 'groceries']}
+          />
+        </div>
+        <div className="actions">
+          <Button size="compact">{t('common.cancel')}</Button>
+          <Button kind="primary" size="compact">
+            {t('common.save')}
+          </Button>
+        </div>
+      </Card>
+
       <Card>
         <SpendingDonutChart
           title={t('ds.chart.spending')}
           total={sar(341525)}
           slices={[
-            { key: 'g', label: cat('Groceries', 'البقالة'), money: sar(143440) },
-            { key: 't', label: cat('Transport', 'المواصلات'), money: sar(78550) },
-            { key: 'b', label: cat('Bills', 'الفواتير'), money: sar(68305) },
-            { key: 'd', label: cat('Dining', 'المطاعم'), money: sar(31000) },
-            { key: 'o', label: cat('Other', 'أخرى'), money: sar(20230) },
+            { key: 'g', label: cat('Groceries', 'البقالة'), money: sar(143440), colorKey: 'c3' },
+            { key: 't', label: cat('Transport', 'المواصلات'), money: sar(78550), colorKey: 'c5' },
+            { key: 'b', label: cat('Bills', 'الفواتير'), money: sar(68305), colorKey: 't2' },
+            { key: 'd', label: cat('Dining', 'المطاعم'), money: sar(31000), colorKey: 'c7' },
+            { key: 'o', label: cat('Other', 'أخرى'), money: sar(20230), colorKey: 't7' },
           ]}
         />
       </Card>

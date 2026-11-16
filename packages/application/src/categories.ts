@@ -281,3 +281,57 @@ export async function moveCategory(
   await guarded(() => session.categories.reorder(moving.kind, order), 'conflict');
   deps.events.emit(['categories']);
 }
+
+/**
+ * A node of the S04/S09 category picker (Phase 2, P2-3). Structurally a `TreeNode` of
+ * packages/ui, built here from the editor's options. Depth comes from `parentId`, so a deeper
+ * hierarchy would need no change; today it is two levels (ADR-017).
+ */
+export interface CategoryPickerNode {
+  id: Uuid;
+  label: string;
+  /** Normalized names in both languages for a built-in category, for search (EP-080). */
+  terms: readonly string[];
+  children: readonly CategoryPickerNode[];
+  /** Archived: listed only because the record uses it, and not selectable for another. */
+  disabled: boolean;
+  data: Category;
+}
+
+/** The picker tree of the given options, keeping their order at every level. */
+export function categoryPickerTree(
+  options: readonly CategoryOption[],
+  { selectedId = null }: { selectedId?: Uuid | null } = {},
+): CategoryPickerNode[] {
+  const ids = new Set(options.map((o) => o.category.id));
+  const build = (option: CategoryOption): CategoryPickerNode => ({
+    id: option.category.id,
+    label: option.name,
+    terms: namesIn(option.category),
+    children: options.filter((o) => o.category.parentId === option.category.id).map(build),
+    disabled: option.category.archivedAt !== null && option.category.id !== selectedId,
+    data: option.category,
+  });
+  return options
+    .filter((o) => o.category.parentId === null || !ids.has(o.category.parentId))
+    .map(build);
+}
+
+/**
+ * Recently used categories (Phase 2, P2-2): derived from existing records, nothing stored.
+ * The distinct categories of the latest `window` records, newest first, at most `limit`.
+ */
+export function recentCategoryIds(
+  records: readonly { categoryId: Uuid | null; occurredAt: string }[],
+  { limit = 6, window = 50 }: { limit?: number; window?: number } = {},
+): Uuid[] {
+  const latest = [...records]
+    .sort((a, b) => (a.occurredAt < b.occurredAt ? 1 : a.occurredAt > b.occurredAt ? -1 : 0))
+    .slice(0, window);
+  const out: Uuid[] = [];
+  for (const r of latest) {
+    if (r.categoryId !== null && !out.includes(r.categoryId)) out.push(r.categoryId);
+    if (out.length === limit) break;
+  }
+  return out;
+}

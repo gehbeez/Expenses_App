@@ -8,3 +8,5 @@ export * from './categoryStyle.ts';
 export * from './recurring.ts';
 export * from './conflicts.ts';
 export * from './icons.ts';
+export * from './categoryAppearance.ts';
+export * from './tree.ts';

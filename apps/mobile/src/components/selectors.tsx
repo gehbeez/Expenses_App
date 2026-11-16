@@ -93,7 +93,10 @@ export function Sheet({
                 <Icon name="close" size={20} color={colors.textMuted} />
               </Pressable>
             </View>
-            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheetBody}>
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.sheetBody}
+            >
               {children}
             </ScrollView>
           </View>

@@ -5,7 +5,7 @@
 // caller, which gets it from the existing application layer. Nothing here computes money,
 // except shares of a total for chart drawing, which are display-only.
 import type { Money } from '@expense-planner/contracts';
-import { categoryTintIndex, type IconName } from '@expense-planner/ui';
+import { categoryTintIndex, type CategoryStyleKey, type IconName } from '@expense-planner/ui';
 import Link from 'next/link';
 import { useId, type ReactNode } from 'react';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -14,18 +14,25 @@ import { Icon } from './Icon.tsx';
 
 type Tone = 'income' | 'expense' | 'neutral' | 'warning';
 
-/** A category badge: the category's icon on its tint (designed per theme in theme.ts). */
+/**
+ * A category badge: its icon in its colour (ADR-040, point 5). Pass `colorKey` from
+ * `categoryLook` (the S11 colour, the main category's, or the icon tint); without it the icon
+ * tint is used. Colours per theme come from theme.ts.
+ */
 export function CategoryIcon({
   icon,
+  colorKey,
   size = 'md',
   label,
 }: {
   icon: IconName;
+  colorKey?: CategoryStyleKey | undefined;
   size?: 'sm' | 'md' | 'lg';
   label?: string | undefined;
 }) {
+  const key = colorKey ?? `t${categoryTintIndex(icon)}`;
   return (
-    <span className={`category-icon category-icon-${size} tint-${categoryTintIndex(icon)}`}>
+    <span className={`category-icon category-icon-${size} cat-${key}`}>
       <Icon name={icon} size={size === 'lg' ? 24 : size === 'sm' ? 16 : 20} label={label} />
     </span>
   );
@@ -103,6 +110,7 @@ export function FinancialSummaryCard({
  */
 export function TransactionListItem({
   icon,
+  colorKey,
   title,
   meta,
   money,
@@ -114,6 +122,7 @@ export function TransactionListItem({
   status,
 }: {
   icon: IconName;
+  colorKey?: CategoryStyleKey | undefined;
   title: ReactNode;
   meta?: ReactNode;
   money: Money;
@@ -128,7 +137,11 @@ export function TransactionListItem({
   const { t } = useLanguage();
   const body = (
     <>
-      <CategoryIcon icon={transfer ? 'transfer' : icon} />
+      {transfer ? (
+        <CategoryIcon icon="transfer" colorKey="t7" />
+      ) : (
+        <CategoryIcon icon={icon} colorKey={colorKey} />
+      )}
       <span className="tx-item-text">
         <span className="tx-item-title">{title}</span>
         {(meta || recurring || status) && (
@@ -173,6 +186,7 @@ export type BudgetState = 'onTrack' | 'approaching' | 'exceeded';
 export function BudgetProgressCard({
   name,
   icon = 'budgets',
+  colorKey,
   spent,
   limit,
   remaining,
@@ -181,6 +195,7 @@ export function BudgetProgressCard({
 }: {
   name: ReactNode;
   icon?: IconName;
+  colorKey?: CategoryStyleKey | undefined;
   spent: Money;
   limit: Money;
   remaining: Money;
@@ -193,7 +208,7 @@ export function BudgetProgressCard({
   return (
     <div className={`budget-card budget-${state}`}>
       <div className="budget-card-head">
-        <CategoryIcon icon={icon} />
+        <CategoryIcon icon={icon} colorKey={colorKey} />
         <span className="budget-card-name">{name}</span>
         <span className="budget-card-percent">{t('bud.used', { percent: String(percent) })}</span>
       </div>
@@ -376,6 +391,8 @@ export interface ChartSlice {
   key: string;
   label: string;
   money: Money;
+  /** The category's colour (ADR-040, point 5); without it the chart series is used. */
+  colorKey?: CategoryStyleKey | undefined;
 }
 
 /** Whole-percent shares of a total that add up to 100 (largest remainder), for display. */
@@ -426,7 +443,7 @@ export function SpendingDonutChart({
               const el = (
                 <circle
                   key={slice.key}
-                  className={`donut-slice series-${i % 7}`}
+                  className={`donut-slice ${slice.colorKey ? `cat-${slice.colorKey}` : `series-${i % 7}`}`}
                   cx="21"
                   cy="21"
                   r={radius}
@@ -448,7 +465,10 @@ export function SpendingDonutChart({
             {slices.map((slice, i) => (
               <tr key={slice.key}>
                 <th scope="row">
-                  <span className={`legend-dot series-${i % 7}`} aria-hidden="true" />
+                  <span
+                    className={`legend-dot ${slice.colorKey ? `cat-${slice.colorKey}` : `series-${i % 7}`}`}
+                    aria-hidden="true"
+                  />
                   {slice.label}
                 </th>
                 <td>

@@ -102,3 +102,33 @@ for (const language of ['en', 'ar'] as const) {
     }
   });
 }
+
+// Phase 2 PR 2A: the gallery with the new pickers, and the category sheet open.
+const OUT_2A = fileURLToPath(
+  new URL('../../../docs/design/screenshots/premium-phase2a/', import.meta.url),
+);
+
+for (const language of ['en', 'ar'] as const) {
+  test(`design review screenshots, Phase 2A (${language})`, async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Screenshots are taken in Chromium only');
+    test.setTimeout(180_000);
+    mkdirSync(OUT_2A, { recursive: true });
+    await onboard(page, { language });
+    await page.goto('/design-system/');
+    await expect(page.locator('[data-screen-id="design-system"]')).toBeVisible();
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const size of SIZES) {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await page.evaluate(() => document.fonts.ready);
+        const name = `${language}-${scheme}-${size.name}`;
+        await page.screenshot({ path: `${OUT_2A}web-gallery-${name}.png`, fullPage: true });
+        await page.locator('#gallery-category').click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await page.screenshot({ path: `${OUT_2A}web-category-sheet-${name}.png` });
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toBeHidden();
+      }
+    }
+  });
+}

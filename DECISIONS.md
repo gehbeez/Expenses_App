@@ -603,6 +603,14 @@ The plan in docs/design/PREMIUM_FINTECH_PHASE2_PLAN.md is approved with P2-1 to 
 - P2-7: 40 px visual controls with 48 px touch targets.
 - P2-8: quick actions reuse S04 with the type preselected.
 - P2-9: Statistics stays under More, and stays easy to discover (links from Home's charts and figures, and a clear entry in More).
+## Phase 2A implementation notes (2026-11-16)
+Choices made within the approved Phase 2 plan; the owner reviews them with the PR.
+- Category colours are drawn from a designed rendering per S11 colour and theme; when a stored colour is one the app does not know, the fallback applies. Stored values are untouched.
+- The tree picker is generic (any depth); the category tree is built from `parentId`, so a deeper model would need no picker change.
+- Android: every screen's scroll view now keeps taps on controls with the keyboard open (`keyboardShouldPersistTaps="handled"`, before only on S04). React Native routes a sheet's touches through the screen behind it, so the old setting made the first tap in a picker only close the keyboard; it also makes any button work on the first tap while typing.
+- On desktop the picker's search takes focus when it opens; on phones it does not, so the keyboard does not cover the list until asked for.
+- The component gallery is built in CI (not deployed), so its Playwright tests run there; in Playwright's WebKit here they are skipped, as a full page load drops storage (known).
+- Compact buttons are an option (`size="compact"`); screens adopt them in their own PRs.
 
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.

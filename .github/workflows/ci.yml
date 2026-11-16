@@ -41,5 +41,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @expense-planner/web exec playwright install --with-deps chromium
+      # The component gallery is built in CI only, so design-components.spec.ts can test the
+      # shared components (EP-088, Phase 2). Nothing is deployed from this build.
       - run: pnpm --filter @expense-planner/web build
+        env:
+          NEXT_PUBLIC_DESIGN_GALLERY: '1'
       - run: pnpm --filter @expense-planner/web exec playwright test --project=chromium --grep-invert "Visual regression"

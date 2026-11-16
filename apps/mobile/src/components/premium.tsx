@@ -9,7 +9,9 @@ import {
   RADIUS,
   SPACE,
   TYPE,
-  categoryTint,
+  categoryColorStyle,
+  categoryTintIndex,
+  type CategoryStyleKey,
   type IconName,
 } from '@expense-planner/ui';
 import type { ReactNode } from 'react';
@@ -41,16 +43,22 @@ export function sharesOf(values: readonly number[]): number[] {
   return floors;
 }
 
+/**
+ * A category badge: its icon in its colour (ADR-040, point 5). `colorKey` comes from
+ * `categoryLook` (the S11 colour, the main category's, or the icon tint).
+ */
 export function CategoryIcon({
   icon,
+  colorKey,
   size = 40,
   label,
 }: {
   icon: IconName;
+  colorKey?: CategoryStyleKey | undefined;
   size?: number;
-  label?: string;
+  label?: string | undefined;
 }) {
-  const tint = categoryTint(icon, useScheme());
+  const tint = categoryColorStyle(colorKey ?? `t${categoryTintIndex(icon)}`, useScheme());
   return (
     <View
       style={[
@@ -142,6 +150,7 @@ export function FinancialSummaryCard({
 
 export function TransactionListItem({
   icon,
+  colorKey,
   title,
   meta,
   money,
@@ -154,6 +163,7 @@ export function TransactionListItem({
   testID,
 }: {
   icon: IconName;
+  colorKey?: CategoryStyleKey | undefined;
   title: string;
   meta?: string;
   money: Money;
@@ -169,7 +179,11 @@ export function TransactionListItem({
   const { t } = useLanguage();
   const body = (
     <>
-      <CategoryIcon icon={transfer ? 'transfer' : icon} />
+      {transfer ? (
+        <CategoryIcon icon="transfer" colorKey="t7" />
+      ) : (
+        <CategoryIcon icon={icon} colorKey={colorKey} />
+      )}
       <View style={styles.flex}>
         <Text
           style={[
@@ -227,6 +241,7 @@ export type BudgetState = 'onTrack' | 'approaching' | 'exceeded';
 export function BudgetProgressCard({
   name,
   icon = 'budgets',
+  colorKey,
   spent,
   limit,
   remaining,
@@ -235,6 +250,7 @@ export function BudgetProgressCard({
 }: {
   name: string;
   icon?: IconName;
+  colorKey?: CategoryStyleKey | undefined;
   spent: Money;
   limit: Money;
   remaining: Money;
@@ -259,7 +275,7 @@ export function BudgetProgressCard({
       ]}
     >
       <View style={styles.headRow}>
-        <CategoryIcon icon={icon} />
+        <CategoryIcon icon={icon} colorKey={colorKey} />
         <Text style={[styles.rowTitle, styles.flex, { color: colors.text }]}>{name}</Text>
         <Text style={[styles.caption, { color: colors.textMuted }]}>{used}</Text>
       </View>
@@ -455,6 +471,8 @@ export interface ChartSlice {
   key: string;
   label: string;
   money: Money;
+  /** The category's colour (ADR-040, point 5); without it the chart series is used. */
+  colorKey?: CategoryStyleKey | undefined;
 }
 
 export function SpendingDonutChart({
@@ -470,6 +488,11 @@ export function SpendingDonutChart({
   const series = CHART_COLORS[useScheme()];
   const { t } = useLanguage();
   const shares = sharesOf(slices.map((s) => s.money.amountMinor));
+  const scheme = useScheme();
+  const colorOf = (slice: ChartSlice, i: number) =>
+    slice.colorKey
+      ? categoryColorStyle(slice.colorKey, scheme).chart
+      : (series[i % series.length] ?? colors.textMuted);
   const r = 15.9155;
   let offset = 0;
   return (
@@ -494,7 +517,7 @@ export function SpendingDonutChart({
                   cy={21}
                   r={r}
                   fill="none"
-                  stroke={series[i % series.length] ?? colors.textMuted}
+                  stroke={colorOf(slice, i)}
                   strokeWidth={5}
                   strokeDasharray={`${share} ${100 - share}`}
                   strokeDashoffset={25 - offset}
@@ -512,7 +535,7 @@ export function SpendingDonutChart({
         <View style={[styles.flex, styles.gap]}>
           {slices.map((slice, i) => (
             <View key={slice.key} style={styles.legendRow}>
-              <View style={[styles.dot, { backgroundColor: series[i % series.length] }]} />
+              <View style={[styles.dot, { backgroundColor: colorOf(slice, i) }]} />
               <Text style={[styles.label, styles.flex, { color: colors.text }]}>{slice.label}</Text>
               <AmountText money={slice.money} size="label" />
               <Text style={[styles.caption, styles.share, { color: colors.textMuted }]}>

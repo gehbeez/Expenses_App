@@ -15,13 +15,15 @@ describe('Screen keyboard handling', () => {
     expect(screen.getByTestId('form').props.keyboardShouldPersistTaps).toBe('handled');
   });
 
-  it('stays as it was by default', async () => {
+  // Phase 2A: every screen keeps taps on controls, so a picker sheet opened from a list
+  // screen selects on the first tap while its search keyboard is open.
+  it('keeps taps on controls on every screen', async () => {
     await renderIn(
       'en',
       <Screen title="List" testID="list">
         <Text>Body</Text>
       </Screen>,
     );
-    expect(screen.getByTestId('list').props.keyboardShouldPersistTaps).toBe('never');
+    expect(screen.getByTestId('list').props.keyboardShouldPersistTaps).toBe('handled');
   });
 });

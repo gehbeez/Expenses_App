@@ -4,6 +4,11 @@ import { AppGate } from '../src/app-state/AppGate.tsx';
 import { AppProvider } from '../src/app-state/AppProvider.tsx';
 import { PRELOAD_DIRECTION_SCRIPT } from '../src/services/webServices.ts';
 import { THEME_CSS } from '../src/theme.ts';
+// Readex Pro, Arabic and Latin (ADR-040): bundled with the app, so it works offline (EP-031).
+import '@fontsource/readex-pro/400.css';
+import '@fontsource/readex-pro/500.css';
+import '@fontsource/readex-pro/600.css';
+import '@fontsource/readex-pro/700.css';
 import './globals.css';
 
 export const viewport: Viewport = {
@@ -22,7 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* EP-031: installable web app. */}
         <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-        <meta name="theme-color" content="#0E6A62" />
+        <meta name="theme-color" content="#0B1730" />
       </head>
       <body>
         <AppProvider>

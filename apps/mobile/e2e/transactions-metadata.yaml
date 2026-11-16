@@ -32,8 +32,8 @@ appId: dev.expenseplanner.app
 - tapOn:
     id: 'tx-note'
 - inputText: 'corner shop'
-# The note is multiline: Enter adds a line and the keyboard stays open.
-- hideKeyboard
+# The note is multiline: Enter adds a line and the keyboard stays open. Save is reachable with
+# the keyboard open (EP-075); hideKeyboard is not used, as it can send Back and leave S04.
 - scrollUntilVisible:
     element:
       id: 'tx-save'

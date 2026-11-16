@@ -104,9 +104,12 @@ export function CategoryTreeSelector<T>({
   lookOf,
   recentIds = [],
   multiple = false,
+  autoFocusSearch = false,
   normalize = (q: string) => q.trim().toLowerCase(),
 }: {
   nodes: readonly TreeNode<T>[];
+  /** Focus the search field on open: on desktop, so typing filters at once. */
+  autoFocusSearch?: boolean;
   /** Selected ids: one for a single choice, any number with `multiple`. */
   selected: readonly string[];
   onSelect: (id: string) => void;
@@ -196,6 +199,7 @@ export function CategoryTreeSelector<T>({
           aria-label={t('ds.search')}
           placeholder={t('ds.search')}
           value={query}
+          autoFocus={autoFocusSearch}
           onChange={(e) => setQuery(e.target.value)}
         />
       </div>
@@ -344,6 +348,9 @@ export function CategorySelector<T>({
           selected={value ? [value] : []}
           lookOf={lookOf}
           recentIds={recentIds ?? []}
+          // On desktop the search takes focus, so typing filters at once; on phones focus
+          // stays put, so the keyboard does not cover the list until the user asks for it.
+          autoFocusSearch={window.matchMedia('(min-width: 768px)').matches}
           {...(normalize ? { normalize } : {})}
           onSelect={(picked) => {
             onChange(picked);

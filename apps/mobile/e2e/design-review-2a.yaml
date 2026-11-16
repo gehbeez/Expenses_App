@@ -1,0 +1,80 @@
+# Phase 2A design review screenshots: the component gallery on Android in light and dark,
+# English and Arabic, with the category sheet open. Needs a build made with
+# EXPO_PUBLIC_DESIGN_GALLERY=1; run on request:
+#   ~/.maestro/bin/maestro test apps/mobile/e2e/design-review-2a.yaml
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1000'
+# English, light
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'theme-light'
+- openLink: expenseplanner://design-system
+- assertVisible:
+    id: 'design-gallery'
+- takeScreenshot: docs/design/screenshots/premium-phase2a/android-gallery-en-light
+- scrollUntilVisible:
+    element:
+      id: 'gallery-category'
+- tapOn:
+    id: 'gallery-category'
+- takeScreenshot: docs/design/screenshots/premium-phase2a/android-category-sheet-en-light
+- tapOn:
+    id: 'tree-search'
+- inputText: 'bak'
+- takeScreenshot: docs/design/screenshots/premium-phase2a/android-category-search-en-light
+- tapOn:
+    id: 'tree-bakery'
+- assertVisible: '.*Groceries › Bakery.*'
+# English, dark
+- back
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'theme-dark'
+- openLink: expenseplanner://design-system
+- takeScreenshot: docs/design/screenshots/premium-phase2a/android-gallery-en-dark
+- scrollUntilVisible:
+    element:
+      id: 'gallery-wallet'
+- tapOn:
+    id: 'gallery-wallet'
+- takeScreenshot: docs/design/screenshots/premium-phase2a/android-wallet-sheet-en-dark
+- back
+# Arabic, dark
+- back
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S16'
+- scrollUntilVisible:
+    element:
+      id: 'language-ar'
+    direction: UP
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- openLink: expenseplanner://design-system
+- takeScreenshot: docs/design/screenshots/premium-phase2a/android-gallery-ar-dark
+- scrollUntilVisible:
+    element:
+      id: 'gallery-category'
+- tapOn:
+    id: 'gallery-category'
+- takeScreenshot: docs/design/screenshots/premium-phase2a/android-category-sheet-ar-dark
+- back
+# Arabic, light
+- back
+- tapOn: 'المزيد'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'theme-light'
+- openLink: expenseplanner://design-system
+- takeScreenshot: docs/design/screenshots/premium-phase2a/android-gallery-ar-light

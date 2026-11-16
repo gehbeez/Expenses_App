@@ -17,6 +17,7 @@ import {
 } from '@expense-planner/ui';
 import { useMemo, useState, type ReactNode } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Pressable,
@@ -39,6 +40,8 @@ const TARGET = 48;
 /**
  * A modal for pickers (P2-1): a bottom sheet on phones, a centred dialog on wide screens. The
  * system back button and a tap outside close it; the keyboard never covers its search field.
+ * Taps reach a choice even while the keyboard is open (one tap selects, not two); the choice
+ * closes the keyboard itself.
  */
 export function Sheet({
   open,
@@ -93,10 +96,7 @@ export function Sheet({
                 <Icon name="close" size={20} color={colors.textMuted} />
               </Pressable>
             </View>
-            <ScrollView
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={styles.sheetBody}
-            >
+            <ScrollView keyboardShouldPersistTaps="always" contentContainerStyle={styles.sheetBody}>
               {children}
             </ScrollView>
           </View>
@@ -172,7 +172,10 @@ export function CategoryTreeSelector<T>({
               ...(multiple ? { checked: isSelected } : {}),
             }}
             disabled={disabled}
-            onPress={() => onSelect(node.id)}
+            onPress={() => {
+              Keyboard.dismiss();
+              onSelect(node.id);
+            }}
             testID={`tree-${node.id}`}
             style={[styles.treeOption, isSelected && { backgroundColor: colors.accentSoft }]}
           >
@@ -241,7 +244,10 @@ export function CategoryTreeSelector<T>({
                   key={node.id}
                   accessibilityRole="button"
                   accessibilityState={{ selected: on }}
-                  onPress={() => onSelect(node.id)}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    onSelect(node.id);
+                  }}
                   testID={`recent-${node.id}`}
                   style={[
                     styles.chip,

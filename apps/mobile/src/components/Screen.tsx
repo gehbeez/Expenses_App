@@ -26,7 +26,10 @@ export function Screen({
       <ScrollView
         contentContainerStyle={styles.content}
         testID={testID}
-        keyboardShouldPersistTaps={avoidKeyboard ? 'handled' : 'never'}
+        // 'handled' on every screen (Phase 2A): a tap on a control works the first time with
+        // the keyboard open. React Native routes a picker sheet's touches through this
+        // ScrollView too, so 'never' made the first tap in a sheet only close the keyboard.
+        keyboardShouldPersistTaps="handled"
       >
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
           {title}

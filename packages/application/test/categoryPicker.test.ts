@@ -27,7 +27,7 @@ const option = (
   parentId: string | null,
   extra: Partial<Category> = {},
 ): CategoryOption => ({
-  category: { ...base, id, name, seedKey, parentId, ...extra } as Category,
+  category: { ...base, id, name, seedKey, parentId, ...extra },
   name: name ?? 'Transport',
   mainId: parentId ?? id,
   fullName: name ?? 'Transport',

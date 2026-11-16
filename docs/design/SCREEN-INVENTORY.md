@@ -10,10 +10,10 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 |---|---|---|---|---|---|
 | S01 | Welcome and onboarding | Delivered | `/` (first run) | `entry` | EP-008 |
 | S02 | Home | Delivered | `/` | `(tabs)/index` | EP-012, EP-050, EP-051 |
-| S03 | Transactions | Delivered | `/more/transactions` | `more/transactions` | EP-011 |
+| S03 | Transactions | Delivered; a tab since Phase 2B (R4) | `/more/transactions` | `transactions` (tab), `more/transactions` | EP-011, EP-091 |
 | S04 | New or edit transaction | Delivered | `/add`, `/transaction` | `(tabs)/add`, `transaction` | EP-010, EP-015 |
 | S05 | Transaction details | Delivered | `/transaction` | `transaction` | EP-010 |
-| S06 | Wallets | Delivered | `/wallets` | `wallets/index` | EP-009 |
+| S06 | Wallets | Delivered; listed first in More since Phase 2B (R4) | `/wallets` | `wallets/index` | EP-009 |
 | S07 | Wallet details and new wallet | Delivered | `/wallets/detail`, `/wallets/new` | `wallets/[id]`, `wallets/new` | EP-009 |
 | S08 | Budgets | Delivered | `/budget` | `(tabs)/budget` | EP-013 |
 | S09 | Edit budget | Delivered | `/budget/edit` | `budget-edit` | EP-013 |

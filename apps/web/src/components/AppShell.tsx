@@ -18,7 +18,6 @@ const TAB_ICONS: Record<TabId, IconName> = {
   more: 'more',
 };
 
-
 /**
  * Bottom bar on narrow screens, sidebar at the inline start on wide screens (blueprint §18).
  * The layout switch is pure CSS (globals.css), so both layouts share one DOM order.

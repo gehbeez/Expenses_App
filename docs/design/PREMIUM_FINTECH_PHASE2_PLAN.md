@@ -32,7 +32,7 @@ New in Phase 2, only where nothing exists:
 
 ## 3. Pull requests
 
-### PR 2A: Category colours, compact controls and the selectors (foundation for the screens): built, in review
+### PR 2A: Category colours, compact controls and the selectors (foundation for the screens): merged (PR #62)
 
 Scope: `categoryAppearance`; `CategoryIcon` takes a category's colour; compact sizes; `Sheet`, `CategoryTreeSelector`, `CategorySelector`, `WalletSelector`, `WalletCard`, `QuickActions` on web and Android, shown in the gallery. No screen layout changes, except that every existing category swatch or badge now uses the one colour rule.
 

@@ -585,6 +585,13 @@ Choices made within that approval; the owner reviews them with the PR.
 - CategorySelector, CategoryTreeSelector and WalletSelector are built in Phase 2 with S04, where their data and behaviour live. PremiumButton, PremiumTextField, ConfirmationDialog, ThemeSelector and the bottom navigation are the existing components, restyled.
 - A component gallery page (web, `/design-system/`) is built only when `NEXT_PUBLIC_DESIGN_GALLERY=1`, for screenshots; a normal build leaves it out, so its sample figures never ship.
 
+## After Phase 1 (product owner, 2026-11-16)
+PR #60 (EP-088, Phase 1) merged.
+- **ADR-040 accepted.** The owner approved the Premium Fintech direction, on condition that ADR-040 matches the specification and holds no conflicting architectural or financial decision. It was checked section by section (ADR-040, "Verification"): no conflict found. Twelve points where the spec or its reference images differ are recorded and resolved there, none changing financial behaviour: AA colour variants; 48 px targets; hero labels per ADR-024 rather than the images' "Net Balance"; amounts formatted by the existing locale; R4 tabs rather than the images' bars; no currency field on S04 (ADR-001, EP-078); no rollover (ADR-006); modules not built are not faked; no date-format setting (D6); no attachments before EP-094; categories stay two levels (ADR-017); category colours as below.
+- **Touch targets:** 48 × 48 on Android (and web) stays; buttons and icons stay visually compact, drawn smaller than their target where needed.
+- **Category colour:** the colour chosen on S11 is used for the category everywhere it appears (transactions, dashboards, budgets, reports, selectors). Fallback: the main category's colour, then a tint from the icon. Stored data and financial logic unchanged. Built in Phase 2.
+- **Phase 2:** a detailed plan for the core screens, in small PRs with acceptance criteria and tests, presented for approval before any application code: docs/design/PREMIUM_FINTECH_PHASE2_PLAN.md. It must cover a compact Home, a shorter Add/Edit form, a searchable hierarchical category picker, compact wallet and category selectors, smaller visual buttons, improved Transactions, Wallets and Budgets, consistent navigation, responsive desktop, both languages and themes, and Android safe-area and keyboard handling. No PR merges without the owner's explicit approval.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

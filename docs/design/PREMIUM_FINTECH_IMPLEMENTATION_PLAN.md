@@ -1,6 +1,6 @@
 # Premium Fintech implementation plan
 
-Date: 2026-11-16. Spec: [PREMIUM_FINTECH_REDESIGN.md](PREMIUM_FINTECH_REDESIGN.md). Audit: [PREMIUM_FINTECH_UI_AUDIT.md](PREMIUM_FINTECH_UI_AUDIT.md). Decision record: [ADR-040](../adr/ADR-040.md) (proposed).
+Date: 2026-11-16. Spec: [PREMIUM_FINTECH_REDESIGN.md](PREMIUM_FINTECH_REDESIGN.md). Audit: [PREMIUM_FINTECH_UI_AUDIT.md](PREMIUM_FINTECH_UI_AUDIT.md). Decision record: [ADR-040](../adr/ADR-040.md) (accepted 2026-11-16). Phase 1 merged as PR #60; Phase 2 in detail: [PREMIUM_FINTECH_PHASE2_PLAN.md](PREMIUM_FINTECH_PHASE2_PLAN.md).
 
 The spec's five phases map onto the backlog items approved on 2026-11-15 (R1 to R15). Each phase is one or more small pull requests, and none merges without the owner's approval (R14: before and after screenshots, English and Arabic, light and dark, phone and desktop).
 
@@ -54,8 +54,6 @@ Motion and feedback (EP-099, off under reduced motion); full accessibility pass,
 
 | PR | Scope | Status |
 |---|---|---|
-| Phase 1 | EP-088 foundation | This branch |
-| Phase 2a | S02 and navigation | After Phase 1 approval |
-| Phase 2b | S04 and the selectors | |
-| Phase 2c | S03, S06 to S09 | |
+| Phase 1 | EP-088 foundation | Merged (PR #60) |
+| Phase 2 | Seven PRs, 2A to 2G | Plan for approval |
 | Phase 3, 4, 5 | As above | |

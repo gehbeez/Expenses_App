@@ -7,7 +7,7 @@ appId: dev.expenseplanner.app
     file: subflows/onboard.yaml
     env:
       OPENING: '0'
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - tapOn: 'Add wallet'
 - tapOn:
     id: 'wallet-name'
@@ -32,8 +32,7 @@ appId: dev.expenseplanner.app
 - tapOn: 'Create wallet'
 - assertVisible: 'Opening balance'
 # No rate yet: S06 names the missing currency.
-- tapOn: 'Wallets'
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - assertVisible: 'No combined estimate yet: add a rate for USD.'
 # A rate on S16.
 - tapOn: 'More'
@@ -65,7 +64,7 @@ appId: dev.expenseplanner.app
 - tapOn:
     id: 'rate-save'
 - assertVisible: '1 USD = 3.7 SAR'
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - assertVisible: '.*Estimate at your rates: .*370\.00.*'
 - assertVisible: 'USD: your rate of 3.7.*'
 - takeScreenshot: docs/batch-4/android-estimate
@@ -112,7 +111,7 @@ appId: dev.expenseplanner.app
     id: 'tx-save'
 - assertVisible: 'Rate: 1 USD = 3.75 SAR'
 - back
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - assertVisible: '.*SAR.375\.00.*'
 # AT-09: Arabic and back; every amount stays. The More tab keeps its stack, so a second tap
 # returns to the menu.
@@ -124,7 +123,7 @@ appId: dev.expenseplanner.app
     id: 'language-ar'
 - tapOn: 'Restart'
 - assertVisible: 'المزيد'
-- tapOn: 'المحافظ'
+- runFlow: subflows/open-wallets.yaml
 - assertVisible: '.*375\.00.*'
 - tapOn: 'المزيد'
 - tapOn:
@@ -141,7 +140,7 @@ appId: dev.expenseplanner.app
 - tapOn:
     id: 'language-en'
 - tapOn: 'إعادة التشغيل'
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - assertVisible: '.*SAR.375\.00.*'
 # Reset data: the checkbox first, then Erase; the app starts again at S01.
 - tapOn: 'More'

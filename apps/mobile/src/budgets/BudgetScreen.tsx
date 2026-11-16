@@ -184,7 +184,7 @@ function BudgetItem({
         accessibilityRole="link"
         onPress={() =>
           router.push({
-            pathname: '/more/transactions',
+            pathname: '/transactions',
             params: historyFilterToParams(
               drillDownFilter(period, budget.currency, {
                 types: expenseHistoryTypes(card.refundsMinor),

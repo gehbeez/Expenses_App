@@ -5,7 +5,7 @@ appId: dev.expenseplanner.app
     file: subflows/onboard.yaml
     env:
       OPENING: '100'
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - tapOn: 'Add wallet'
 - tapOn:
     id: 'wallet-name'
@@ -17,7 +17,7 @@ appId: dev.expenseplanner.app
 - tapOn: 'Create wallet'
 - assertVisible: 'Opening balance'
 # Tapping the active tab returns to the wallet list.
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - tapOn: 'Cash'
 - tapOn:
     id: 'wallet-transfer'
@@ -38,7 +38,7 @@ appId: dev.expenseplanner.app
     id: 'tx-save'
 - assertVisible: 'Audit information'
 - back
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - assertVisible: '.*60\.00.*'
 - assertVisible: '.*40\.00.*'
 - takeScreenshot: docs/ep-010/android-at02-wallets

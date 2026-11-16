@@ -30,7 +30,8 @@ appId: dev.expenseplanner.app
     env:
       AMOUNT: '12'
 - tapOn: 'More'
-- tapOn: 'Transactions'
+- tapOn:
+    id: 'tab-transactions'
 - assertVisible: 'Groceries'
 - tapOn: 'More'
 - tapOn: 'More'

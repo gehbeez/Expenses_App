@@ -1,0 +1,15 @@
+# Opens the wallet list (S06). Wallets are no longer a tab (R4, Phase 2B): they are the first
+# item of the More hub. A More stack left on a sub-screen needs a second tap to show the hub.
+appId: dev.expenseplanner.app
+---
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S06'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- tapOn:
+    id: 'more-S06'

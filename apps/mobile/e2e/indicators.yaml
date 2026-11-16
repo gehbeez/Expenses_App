@@ -7,7 +7,7 @@ appId: dev.expenseplanner.app
     file: subflows/onboard.yaml
     env:
       OPENING: '1000'
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - tapOn: 'Add wallet'
 - tapOn:
     id: 'wallet-name'

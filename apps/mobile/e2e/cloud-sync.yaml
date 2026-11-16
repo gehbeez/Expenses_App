@@ -79,7 +79,7 @@ appId: dev.expenseplanner.app
 - extendedWaitUntil:
     visible: 'Waiting to sync: 0'
     timeout: 20000
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - extendedWaitUntil:
     visible: 'Pocket'
     timeout: 15000

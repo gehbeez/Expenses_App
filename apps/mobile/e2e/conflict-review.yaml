@@ -56,7 +56,7 @@ appId: dev.expenseplanner.app
 - assertVisible: 'Last synced.*'
 # Offline here: rename the wallet. The second device renames it first on the server.
 - setAirplaneMode: enabled
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - tapOn: 'Cash'
 - scrollUntilVisible:
     element:

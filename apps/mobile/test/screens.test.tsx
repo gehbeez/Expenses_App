@@ -150,7 +150,7 @@ describe('Home (S02)', () => {
     expect(screen.getByText('Nov 1, 2026 – Nov 30, 2026')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('home-category-Food & dining'));
     expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: '/more/transactions',
+      pathname: '/transactions',
       params: {
         from: '2026-11-01',
         to: '2026-11-30',

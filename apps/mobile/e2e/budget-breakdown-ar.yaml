@@ -12,7 +12,8 @@ appId: dev.expenseplanner.app
     id: 'language-ar'
 - tapOn: 'Restart'
 - assertVisible: 'المزيد'
-- tapOn: 'الميزانية'
+- tapOn:
+    id: 'tab-budget'
 - tapOn:
     id: 'budget-add'
 - tapOn:
@@ -68,7 +69,8 @@ appId: dev.expenseplanner.app
     id: 'tx-save'
 - assertVisible: 'معلومات التدقيق'
 - back
-- tapOn: 'الميزانية'
+- tapOn:
+    id: 'tab-budget'
 - scrollUntilVisible:
     element:
       id: 'budget-breakdown-Food'

@@ -92,5 +92,5 @@ appId: dev.expenseplanner.app
       id: 'cloud-email'
     timeout: 15000
 - assertVisible: 'Sign in to sync this device with a cloud account. Your data also stays on this device.'
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - assertVisible: 'Cash'

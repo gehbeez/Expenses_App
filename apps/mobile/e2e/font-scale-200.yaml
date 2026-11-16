@@ -48,11 +48,8 @@ appId: dev.expenseplanner.app
     id: 'tab-more'
 - tapOn:
     id: 'tab-more'
-- scrollUntilVisible:
-    element:
-      id: 'more-S03'
 - tapOn:
-    id: 'more-S03'
+    id: 'tab-transactions'
 - takeScreenshot: docs/ep-025/android-fs200-en-S03
 - tapOn:
     id: 'tab-more'
@@ -154,11 +151,8 @@ appId: dev.expenseplanner.app
     id: 'tab-more'
 - tapOn:
     id: 'tab-more'
-- scrollUntilVisible:
-    element:
-      id: 'more-S03'
 - tapOn:
-    id: 'more-S03'
+    id: 'tab-transactions'
 - takeScreenshot: docs/ep-025/android-fs200-ar-S03
 - tapOn:
     id: 'tab-more'

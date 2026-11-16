@@ -18,7 +18,7 @@ appId: dev.expenseplanner.app
     element:
       text: 'Skip for now'
 - tapOn: 'Skip for now'
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - assertVisible: 'No wallets yet. Add one to start tracking your money.'
 - tapOn: 'Add wallet'
 - tapOn:
@@ -69,7 +69,7 @@ appId: dev.expenseplanner.app
 - takeScreenshot: docs/ep-009/android-wallet-detail
 - stopApp
 - launchApp
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - assertVisible: 'Cash'
 - assertVisible: '.*1,100\.00.*'
 - takeScreenshot: docs/ep-009/android-wallet-list

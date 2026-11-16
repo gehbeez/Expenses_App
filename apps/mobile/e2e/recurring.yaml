@@ -73,7 +73,7 @@ appId: dev.expenseplanner.app
 - back
 - assertNotVisible:
     id: 'rec-waiting'
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - assertVisible: '.*700\.00.*'
 # Upcoming: the next six days at 300 each are expected, never recorded.
 - tapOn: 'More'
@@ -84,6 +84,6 @@ appId: dev.expenseplanner.app
 - assertVisible: 'Expected expenses'
 - assertVisible: '.*1,800\.00.*'
 - takeScreenshot: docs/ep-018/android-upcoming
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - assertVisible: '.*700\.00.*'
 - setAirplaneMode: disabled

@@ -592,6 +592,18 @@ PR #60 (EP-088, Phase 1) merged.
 - **Category colour:** the colour chosen on S11 is used for the category everywhere it appears (transactions, dashboards, budgets, reports, selectors). Fallback: the main category's colour, then a tint from the icon. Stored data and financial logic unchanged. Built in Phase 2.
 - **Phase 2:** a detailed plan for the core screens, in small PRs with acceptance criteria and tests, presented for approval before any application code: docs/design/PREMIUM_FINTECH_PHASE2_PLAN.md. It must cover a compact Home, a shorter Add/Edit form, a searchable hierarchical category picker, compact wallet and category selectors, smaller visual buttons, improved Transactions, Wallets and Budgets, consistent navigation, responsive desktop, both languages and themes, and Android safe-area and keyboard handling. No PR merges without the owner's explicit approval.
 
+## Phase 2 plan approved (product owner, 2026-11-16)
+The plan in docs/design/PREMIUM_FINTECH_PHASE2_PLAN.md is approved with P2-1 to P2-9, starting with PR 2A; PRs stay small, each merged only with the owner's explicit approval. Clarifications:
+- P2-1: searchable bottom sheets on phones, accessible dialogs on desktop.
+- P2-2: recent categories derived from existing transaction history; no new persistence.
+- P2-3: two levels for today's category model, but the tree picker is written for any depth (nodes with children), so a deeper hierarchy later needs no rewrite. The category database structure does not change.
+- P2-4: entry uses the selected wallet's currency; multi-currency transfers, exchange rates and calculations stay as they are.
+- P2-5: Available cash may be Home's primary figure, but opening balance, closing balance, income, expenses and net cash flow stay clearly reachable and correctly labelled; holdings and liabilities are never mixed.
+- P2-6: content up to about 1,200 px on desktop, forms up to about 720 px.
+- P2-7: 40 px visual controls with 48 px touch targets.
+- P2-8: quick actions reuse S04 with the type preselected.
+- P2-9: Statistics stays under More, and stays easy to discover (links from Home's charts and figures, and a clear entry in More).
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

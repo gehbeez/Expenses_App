@@ -1,6 +1,6 @@
 # Premium Fintech Phase 2 plan: core financial screens
 
-Date: 2026-11-16. Status: **for the owner's approval; no application code is written before it.** Master specification: [PREMIUM_FINTECH_REDESIGN.md](PREMIUM_FINTECH_REDESIGN.md). Decision record: [ADR-040](../adr/ADR-040.md) (accepted). Phase 1 (EP-088) is on `main` (PR #60).
+Date: 2026-11-16. Status: **approved by the owner on 2026-11-16** with P2-1 to P2-9 and the clarifications in DECISIONS.md (same date). Master specification: [PREMIUM_FINTECH_REDESIGN.md](PREMIUM_FINTECH_REDESIGN.md). Decision record: [ADR-040](../adr/ADR-040.md) (accepted). Phase 1 (EP-088) is on `main` (PR #60).
 
 Backlog: EP-089 (Home), EP-090 (Add/Edit), EP-091 (tabs and Transactions), EP-092 (charts on Home), the R1 parts of EP-093 (budgets) and EP-098 (wallets, budget editor).
 
@@ -137,13 +137,13 @@ Acceptance criteria:
 |---|---|---|
 | P2-1 | Pickers open as a sheet (phone) or dialog (desktop), instead of long inline lists | Yes: this is what removes most of S04's scrolling |
 | P2-2 | "Recent categories" comes from the latest transactions, with no new stored data | Yes: up to 6, from the most recent 50 records of the same type |
-| P2-3 | Categories stay two levels; the spec's three-level example is not built (ADR-017) | Yes |
+| P2-3 | Categories stay two levels; the spec's three-level example is not built (ADR-017) | Approved; the tree picker supports any depth so a deeper model needs no rewrite; no database change |
 | P2-4 | S04 shows the wallet's currency and has no separate currency field (ADR-001, EP-078) | Yes |
-| P2-5 | Home's hero figure is Available cash; Net cash flow is a fact beneath it | Yes, as spec 5.1 lists them |
+| P2-5 | Home's hero figure is Available cash; Net cash flow is a fact beneath it | Approved; opening balance, closing balance, income, expenses and net cash flow stay reachable and labelled, holdings and liabilities apart |
 | P2-6 | Desktop content width up to 1,200 px with a grid; forms stay at 720 px | Yes |
 | P2-7 | Compact controls: 40 px visual height with a 48 px touch target, on both platforms | Yes |
 | P2-8 | Quick actions open S04 with the type preselected, through a `type` parameter on the existing route | Yes: additive, no route removed |
-| P2-9 | The Statistics screen (S10) keeps its place in More; no Reports tab | Yes (R4) |
+| P2-9 | The Statistics screen (S10) keeps its place in More; no Reports tab | Approved; reports stay easy to find from Home and More |
 
 ## 6. Risks
 

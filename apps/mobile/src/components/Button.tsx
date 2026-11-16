@@ -7,6 +7,7 @@ export function Button({
   label,
   onPress,
   kind = 'primary',
+  size = 'regular',
   disabled = false,
   testID,
   accessibilityLabel,
@@ -14,6 +15,8 @@ export function Button({
   label: string;
   onPress: () => void;
   kind?: 'primary' | 'secondary';
+  /** `compact`: 40 dp on screen, still a 48 dp touch target (ADR-040, point 4; P2-7). */
+  size?: 'regular' | 'compact';
   disabled?: boolean;
   testID?: string;
   /** Spoken name when the visible label is a symbol (e.g. "‹"). */
@@ -29,8 +32,10 @@ export function Button({
       disabled={disabled}
       onPress={onPress}
       testID={testID}
+      hitSlop={size === 'compact' ? { top: 4, bottom: 4 } : undefined}
       style={[
         styles.button,
+        size === 'compact' && styles.compact,
         {
           // Disabled uses the disabled token, not opacity, so it keeps 3:1 (EP-070).
           // Primary actions are gold with navy text (ADR-040, spec 3.2).
@@ -60,6 +65,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  compact: { minHeight: 40, paddingHorizontal: SPACE.lg },
   // Readex Pro SemiBold is a real font file (Text.tsx), so no faked weight clips words.
   label: { fontSize: TYPE.label.size, lineHeight: TYPE.label.lineHeight, fontWeight: '600' },
 });

@@ -15,7 +15,8 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../components/Text.tsx';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AlertText } from '../components/AlertText.tsx';
 import { Button } from '../components/Button.tsx';

@@ -1,5 +1,15 @@
-import { MIN_TOUCH_TARGET, RADIUS, SPACE, TABS, TYPE, type TabId } from '@expense-planner/ui';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  MIN_TOUCH_TARGET,
+  RADIUS,
+  SPACE,
+  TABS,
+  TYPE,
+  type IconName,
+  type TabId,
+} from '@expense-planner/ui';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Icon } from './Icon.tsx';
+import { Text } from './Text.tsx';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
@@ -8,6 +18,15 @@ import { useTheme } from '../theme/useTheme.ts';
 export const TAB_ROUTES: Record<TabId, string> = {
   home: 'index',
   budget: 'budget',
+  add: 'add',
+  wallets: 'wallets',
+  more: 'more',
+};
+
+/** Each tab's icon (ADR-040); the text label always shows beside it. */
+const TAB_ICONS: Record<TabId, IconName> = {
+  home: 'home',
+  budget: 'budgets',
   add: 'add',
   wallets: 'wallets',
   more: 'more',
@@ -44,7 +63,7 @@ export function BottomBar({
       {TABS.map((tab) => {
         const route = TAB_ROUTES[tab.id];
         const selected = route === activeRoute;
-        const color = selected ? colors.primary : colors.textMuted;
+        const color = selected ? colors.accentText : colors.textMuted;
         return (
           <Pressable
             key={tab.id}
@@ -55,9 +74,13 @@ export function BottomBar({
             onPress={() => onNavigate(route)}
             style={styles.item}
           >
-            {tab.primary && (
-              <View style={[styles.add, { backgroundColor: colors.primary }]}>
-                <Text style={[styles.addGlyph, { color: colors.onPrimary }]}>+</Text>
+            {tab.primary ? (
+              <View style={[styles.add, { backgroundColor: colors.accent }]}>
+                <Icon name="add" size={22} color={colors.onAccent} />
+              </View>
+            ) : (
+              <View style={[styles.icon, selected && { backgroundColor: colors.accentSoft }]}>
+                <Icon name={TAB_ICONS[tab.id]} size={20} color={color} />
               </View>
             )}
             <Text style={[styles.label, { color, fontWeight: selected ? '600' : '400' }]}>
@@ -81,12 +104,18 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   add: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     borderRadius: RADIUS.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  addGlyph: { fontSize: 24, lineHeight: 28 },
+  icon: {
+    width: 48,
+    height: 28,
+    borderRadius: RADIUS.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   label: { fontSize: TYPE.caption.size, lineHeight: TYPE.caption.lineHeight },
 });

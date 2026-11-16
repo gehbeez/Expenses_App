@@ -1,0 +1,712 @@
+// Premium Fintech components for Android (EP-088, ADR-040; contracts in
+// docs/design/PREMIUM_FINTECH_COMPONENTS.md). The same contracts as the web components, built
+// natively (ADR-035). Presentational only: every figure comes from the caller; chart shares
+// are display-only.
+import type { Money } from '@expense-planner/contracts';
+import {
+  CHART_COLORS,
+  ELEVATION,
+  RADIUS,
+  SPACE,
+  TYPE,
+  categoryTint,
+  type IconName,
+} from '@expense-planner/ui';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, useColorScheme, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
+import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useTheme } from '../theme/useTheme.ts';
+import { AmountText } from './AmountText.tsx';
+import { Icon } from './Icon.tsx';
+import { Text, TextInput } from './Text.tsx';
+
+function useScheme(): 'light' | 'dark' {
+  return useColorScheme() === 'dark' ? 'dark' : 'light';
+}
+
+/** Whole-percent shares of a total that add up to 100 (largest remainder), for display. */
+export function sharesOf(values: readonly number[]): number[] {
+  const total = values.reduce((sum, v) => sum + Math.max(0, v), 0);
+  if (total === 0) return values.map(() => 0);
+  const raw = values.map((v) => (Math.max(0, v) * 100) / total);
+  const floors = raw.map(Math.floor);
+  let left = 100 - floors.reduce((a, b) => a + b, 0);
+  const order = raw.map((r, i) => [r - Math.floor(r), i] as const).sort((a, b) => b[0] - a[0]);
+  for (const [, i] of order) {
+    if (left <= 0) break;
+    floors[i] = (floors[i] ?? 0) + 1;
+    left -= 1;
+  }
+  return floors;
+}
+
+export function CategoryIcon({
+  icon,
+  size = 40,
+  label,
+}: {
+  icon: IconName;
+  size?: number;
+  label?: string;
+}) {
+  const tint = categoryTint(icon, useScheme());
+  return (
+    <View
+      style={[
+        styles.badge,
+        { width: size, height: size, backgroundColor: tint.bg, borderRadius: RADIUS.pill },
+      ]}
+    >
+      <Icon name={icon} size={Math.round(size / 2)} color={tint.fg} label={label} />
+    </View>
+  );
+}
+
+export function PremiumBalanceCard({
+  label,
+  money,
+  period,
+  icon = 'wallet',
+  children,
+}: {
+  label: string;
+  money: Money;
+  period?: string;
+  icon?: IconName;
+  children?: ReactNode;
+}) {
+  const colors = useTheme();
+  return (
+    <View style={[styles.hero, { backgroundColor: colors.hero, shadowColor: colors.shadow }]}>
+      <View style={styles.heroHead}>
+        <View style={styles.flex}>
+          <Text style={[styles.heroLabel, { color: colors.onHeroMuted }]}>{label}</Text>
+          <AmountText money={money} size="hero" color={colors.onHero} />
+          {period && (
+            <Text style={[styles.heroLabel, { color: colors.onHeroMuted }]}>{period}</Text>
+          )}
+        </View>
+        <View style={[styles.heroIcon, { borderColor: colors.heroAccent }]}>
+          <Icon name={icon} size={22} color={colors.heroAccent} />
+        </View>
+      </View>
+      {children && <View style={styles.heroFacts}>{children}</View>}
+    </View>
+  );
+}
+
+export function FinancialSummaryCard({
+  label,
+  money,
+  tone = 'neutral',
+  onHero = false,
+}: {
+  label: string;
+  money: Money;
+  tone?: 'income' | 'expense' | 'neutral';
+  /** Drawn on the navy balance card. */
+  onHero?: boolean;
+}) {
+  const colors = useTheme();
+  const icon: IconName = tone === 'income' ? 'income' : tone === 'expense' ? 'expense' : 'money';
+  const iconBg =
+    tone === 'income'
+      ? colors.incomeSoft
+      : tone === 'expense'
+        ? colors.expenseSoft
+        : colors.accentSoft;
+  const iconFg =
+    tone === 'income' ? colors.income : tone === 'expense' ? colors.expense : colors.accentText;
+  return (
+    <View
+      style={[
+        styles.summary,
+        onHero
+          ? { backgroundColor: 'rgba(255,255,255,0.08)', borderColor: 'rgba(255,255,255,0.12)' }
+          : { backgroundColor: colors.surface, borderColor: colors.border },
+      ]}
+    >
+      <View style={[styles.summaryIcon, { backgroundColor: iconBg }]}>
+        <Icon name={icon} size={16} color={iconFg} />
+      </View>
+      <View style={styles.flex}>
+        <Text style={[styles.caption, { color: onHero ? colors.onHeroMuted : colors.textMuted }]}>
+          {label}
+        </Text>
+        <AmountText money={money} size="cardTitle" color={onHero ? colors.onHero : undefined} />
+      </View>
+    </View>
+  );
+}
+
+export function TransactionListItem({
+  icon,
+  title,
+  meta,
+  money,
+  kind,
+  onPress,
+  recurring = false,
+  transfer = false,
+  voided = false,
+  status,
+  testID,
+}: {
+  icon: IconName;
+  title: string;
+  meta?: string;
+  money: Money;
+  kind?: 'income' | 'expense';
+  onPress?: () => void;
+  recurring?: boolean;
+  transfer?: boolean;
+  voided?: boolean;
+  status?: string;
+  testID?: string;
+}) {
+  const colors = useTheme();
+  const { t } = useLanguage();
+  const body = (
+    <>
+      <CategoryIcon icon={transfer ? 'transfer' : icon} />
+      <View style={styles.flex}>
+        <Text
+          style={[
+            styles.rowTitle,
+            { color: voided ? colors.textMuted : colors.text },
+            voided && styles.struck,
+          ]}
+        >
+          {title}
+        </Text>
+        <View style={styles.metaRow}>
+          {status && (
+            <Text style={[styles.caption, styles.bold, { color: colors.text }]}>{status}</Text>
+          )}
+          {recurring && (
+            <View style={styles.flag}>
+              <Icon name="recurring" size={12} color={colors.textMuted} />
+              <Text style={[styles.caption, styles.bold, { color: colors.textMuted }]}>
+                {t('ds.recurring')}
+              </Text>
+            </View>
+          )}
+          {meta && <Text style={[styles.caption, { color: colors.textMuted }]}>{meta}</Text>}
+        </View>
+      </View>
+      <View style={styles.rowAmount}>
+        <AmountText
+          money={money}
+          kind={transfer ? undefined : kind}
+          size="body"
+          showKind={false}
+          color={voided ? colors.textMuted : undefined}
+        />
+      </View>
+    </>
+  );
+  return onPress ? (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={styles.row}
+      {...(testID ? { testID } : {})}
+    >
+      {body}
+    </Pressable>
+  ) : (
+    <View style={styles.row} {...(testID ? { testID } : {})}>
+      {body}
+    </View>
+  );
+}
+
+export type BudgetState = 'onTrack' | 'approaching' | 'exceeded';
+
+export function BudgetProgressCard({
+  name,
+  icon = 'budgets',
+  spent,
+  limit,
+  remaining,
+  percent,
+  state,
+}: {
+  name: string;
+  icon?: IconName;
+  spent: Money;
+  limit: Money;
+  remaining: Money;
+  percent: number;
+  state: BudgetState;
+}) {
+  const colors = useTheme();
+  const { t } = useLanguage();
+  const width = Math.max(0, Math.min(100, percent));
+  const tone =
+    state === 'exceeded'
+      ? colors.expense
+      : state === 'approaching'
+        ? colors.warning
+        : colors.income;
+  const used = t('bud.used', { percent: String(percent) });
+  return (
+    <View
+      style={[
+        styles.card,
+        { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.shadow },
+      ]}
+    >
+      <View style={styles.headRow}>
+        <CategoryIcon icon={icon} />
+        <Text style={[styles.rowTitle, styles.flex, { color: colors.text }]}>{name}</Text>
+        <Text style={[styles.caption, { color: colors.textMuted }]}>{used}</Text>
+      </View>
+      <View
+        accessibilityRole="progressbar"
+        accessibilityValue={{
+          min: 0,
+          max: 100,
+          now: width,
+          text: `${used}, ${t(`bud.status.${state}`)}`,
+        }}
+        style={[styles.track, { backgroundColor: colors.surfaceAlt }]}
+      >
+        <View style={[styles.fill, { width: `${width}%`, backgroundColor: tone }]} />
+      </View>
+      <View style={styles.facts}>
+        {(
+          [
+            ['bud.spent', spent],
+            ['bud.limit', limit],
+            ['bud.remaining', remaining],
+          ] as const
+        ).map(([key, value]) => (
+          <View key={key} style={styles.flex}>
+            <Text style={[styles.caption, { color: colors.textMuted }]}>{t(key)}</Text>
+            <AmountText money={value} size="label" />
+          </View>
+        ))}
+      </View>
+      <View style={styles.flag}>
+        <Icon name={state === 'onTrack' ? 'check' : 'alert'} size={14} color={tone} />
+        <Text style={[styles.caption, styles.bold, { color: tone }]}>
+          {t(`bud.status.${state}`)}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+export function CurrencyAmountInput({
+  label,
+  value,
+  currency,
+  onChange,
+  error,
+  testID,
+}: {
+  label: string;
+  value: string;
+  currency: string;
+  onChange: (value: string) => void;
+  error?: string;
+  testID?: string;
+}) {
+  const colors = useTheme();
+  return (
+    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Text style={[styles.label, { color: colors.textMuted }]}>{label}</Text>
+      <View style={styles.amountRow}>
+        <TextInput
+          accessibilityLabel={label}
+          value={value}
+          onChangeText={onChange}
+          keyboardType="decimal-pad"
+          style={[styles.amountField, { color: colors.text }]}
+          {...(testID ? { testID } : {})}
+        />
+        <Text style={[styles.body, { color: colors.textMuted }]}>{currency}</Text>
+      </View>
+      {error && (
+        <Text accessibilityRole="alert" style={[styles.label, { color: colors.expense }]}>
+          {error}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+export function SearchBar({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+}) {
+  const colors = useTheme();
+  const { t } = useLanguage();
+  return (
+    <View style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Icon name="search" size={18} color={colors.textMuted} />
+      <TextInput
+        accessibilityLabel={t('ds.search')}
+        placeholder={placeholder ?? t('ds.search')}
+        placeholderTextColor={colors.textMuted}
+        value={value}
+        onChangeText={onChange}
+        style={[styles.body, styles.flex, { color: colors.text }]}
+      />
+    </View>
+  );
+}
+
+export function FilterChip({
+  selected,
+  onToggle,
+  label,
+  disabled = false,
+}: {
+  selected: boolean;
+  onToggle: () => void;
+  label: string;
+  disabled?: boolean;
+}) {
+  const colors = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected, disabled }}
+      onPress={onToggle}
+      disabled={disabled}
+      style={[
+        styles.chip,
+        {
+          borderColor: disabled ? colors.disabled : selected ? colors.accent : colors.border,
+          backgroundColor: selected ? colors.accentSoft : colors.surface,
+          borderStyle: disabled ? 'dashed' : 'solid',
+        },
+      ]}
+    >
+      {selected && <Icon name="check" size={14} color={colors.text} />}
+      <Text
+        style={[
+          styles.label,
+          { color: disabled ? colors.disabled : colors.text },
+          selected && styles.bold,
+        ]}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+export function EmptyState({
+  icon = 'empty',
+  title,
+  text,
+  action,
+}: {
+  icon?: IconName;
+  title: string;
+  text?: string;
+  action?: ReactNode;
+}) {
+  const colors = useTheme();
+  return (
+    <View style={styles.empty}>
+      <View style={[styles.emptyIcon, { backgroundColor: colors.accentSoft }]}>
+        <Icon name={icon} size={28} color={colors.accentText} />
+      </View>
+      <Text accessibilityRole="header" style={[styles.section, { color: colors.text }]}>
+        {title}
+      </Text>
+      {text && (
+        <Text style={[styles.body, styles.center, { color: colors.textMuted }]}>{text}</Text>
+      )}
+      {action}
+    </View>
+  );
+}
+
+export function LoadingSkeleton({ lines = 3 }: { lines?: number }) {
+  const colors = useTheme();
+  const { t } = useLanguage();
+  return (
+    <View accessible accessibilityLabel={t('ds.loading')} style={styles.skeleton}>
+      {Array.from({ length: lines }, (_, i) => (
+        <View
+          key={i}
+          style={[
+            styles.skeletonLine,
+            { backgroundColor: colors.surfaceAlt, width: i % 3 === 0 ? '70%' : '100%' },
+          ]}
+        />
+      ))}
+    </View>
+  );
+}
+
+export interface ChartSlice {
+  key: string;
+  label: string;
+  money: Money;
+}
+
+export function SpendingDonutChart({
+  title,
+  slices,
+  total,
+}: {
+  title: string;
+  slices: readonly ChartSlice[];
+  total: Money;
+}) {
+  const colors = useTheme();
+  const series = CHART_COLORS[useScheme()];
+  const { t } = useLanguage();
+  const shares = sharesOf(slices.map((s) => s.money.amountMinor));
+  const r = 15.9155;
+  let offset = 0;
+  return (
+    <View style={styles.gap}>
+      <Text accessibilityRole="header" style={[styles.cardTitle, { color: colors.text }]}>
+        {title}
+      </Text>
+      <View style={styles.donutRow}>
+        <View
+          style={styles.donut}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <Svg width={136} height={136} viewBox="0 0 42 42">
+            <Circle cx={21} cy={21} r={r} fill="none" stroke={colors.surfaceAlt} strokeWidth={5} />
+            {slices.map((slice, i) => {
+              const share = shares[i] ?? 0;
+              const el = (
+                <Circle
+                  key={slice.key}
+                  cx={21}
+                  cy={21}
+                  r={r}
+                  fill="none"
+                  stroke={series[i % series.length] ?? colors.textMuted}
+                  strokeWidth={5}
+                  strokeDasharray={`${share} ${100 - share}`}
+                  strokeDashoffset={25 - offset}
+                />
+              );
+              offset += share;
+              return el;
+            })}
+          </Svg>
+          <View style={styles.donutCenter}>
+            <AmountText money={total} size="label" />
+            <Text style={[styles.caption, { color: colors.textMuted }]}>{t('ds.chart.total')}</Text>
+          </View>
+        </View>
+        <View style={[styles.flex, styles.gap]}>
+          {slices.map((slice, i) => (
+            <View key={slice.key} style={styles.legendRow}>
+              <View style={[styles.dot, { backgroundColor: series[i % series.length] }]} />
+              <Text style={[styles.label, styles.flex, { color: colors.text }]}>{slice.label}</Text>
+              <AmountText money={slice.money} size="label" />
+              <Text style={[styles.caption, styles.share, { color: colors.textMuted }]}>
+                {t('ds.chart.share', { percent: String(shares[i] ?? 0) })}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+export interface TrendPoint {
+  key: string;
+  label: string;
+  money: Money;
+}
+
+export function FinancialTrendChart({
+  title,
+  points,
+}: {
+  title: string;
+  points: readonly TrendPoint[];
+}) {
+  const colors = useTheme();
+  const max = Math.max(1, ...points.map((p) => Math.abs(p.money.amountMinor)));
+  return (
+    <View style={styles.gap}>
+      <Text accessibilityRole="header" style={[styles.cardTitle, { color: colors.text }]}>
+        {title}
+      </Text>
+      <View style={styles.bars}>
+        {points.map((p, i) => (
+          <View key={p.key} style={styles.barCol} accessible accessibilityLabel={p.label}>
+            <View style={styles.barSlot}>
+              <View
+                style={[
+                  styles.bar,
+                  {
+                    height: `${Math.round((Math.abs(p.money.amountMinor) / max) * 100)}%`,
+                    backgroundColor: colors.accent,
+                    opacity: i === points.length - 1 ? 1 : 0.38,
+                  },
+                ]}
+              />
+            </View>
+            <Text style={[styles.caption, { color: colors.textMuted }]}>{p.label}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1, minWidth: 0 },
+  gap: { gap: SPACE.sm },
+  center: { textAlign: 'center' },
+  bold: { fontWeight: '600' },
+  struck: { textDecorationLine: 'line-through' },
+  badge: { alignItems: 'center', justifyContent: 'center' },
+  caption: { fontSize: TYPE.caption.size, lineHeight: TYPE.caption.lineHeight },
+  label: { fontSize: TYPE.label.size, lineHeight: TYPE.label.lineHeight },
+  body: { fontSize: TYPE.body.size, lineHeight: TYPE.body.lineHeight },
+  cardTitle: {
+    fontSize: TYPE.cardTitle.size,
+    lineHeight: TYPE.cardTitle.lineHeight,
+    fontWeight: '600',
+  },
+  section: { fontSize: TYPE.section.size, lineHeight: TYPE.section.lineHeight, fontWeight: '600' },
+  hero: {
+    marginTop: SPACE.lg,
+    padding: SPACE.lg,
+    borderRadius: RADIUS.xl,
+    gap: SPACE.md,
+    elevation: 2,
+    shadowOpacity: ELEVATION.cardOpacity * 2,
+    shadowRadius: ELEVATION.cardBlur / 2,
+    shadowOffset: { width: 0, height: ELEVATION.cardOffsetY },
+  },
+  heroHead: { flexDirection: 'row', gap: SPACE.md, alignItems: 'flex-start' },
+  heroLabel: { fontSize: TYPE.label.size, lineHeight: TYPE.label.lineHeight },
+  heroIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroFacts: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
+  summary: {
+    flexGrow: 1,
+    flexBasis: 140,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.sm,
+    paddingVertical: SPACE.sm,
+    paddingHorizontal: SPACE.md,
+    borderWidth: 1,
+    borderRadius: RADIUS.lg,
+  },
+  summaryIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: RADIUS.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.md,
+    minHeight: 56,
+    paddingVertical: SPACE.sm,
+  },
+  rowTitle: { fontSize: TYPE.body.size, lineHeight: TYPE.body.lineHeight, fontWeight: '600' },
+  rowAmount: { maxWidth: '50%', alignItems: 'flex-end' },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: SPACE.sm },
+  flag: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  card: {
+    marginTop: SPACE.md,
+    padding: SPACE.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: RADIUS.lg,
+    gap: SPACE.sm,
+    elevation: 1,
+    shadowOpacity: ELEVATION.cardOpacity,
+    shadowRadius: ELEVATION.cardBlur / 2,
+    shadowOffset: { width: 0, height: ELEVATION.cardOffsetY },
+  },
+  headRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md },
+  track: { height: 8, borderRadius: RADIUS.pill, overflow: 'hidden' },
+  fill: { height: 8, borderRadius: RADIUS.pill },
+  facts: { flexDirection: 'row', gap: SPACE.md },
+  amountRow: { flexDirection: 'row', alignItems: 'baseline', gap: SPACE.sm },
+  amountField: {
+    flex: 1,
+    padding: 0,
+    fontSize: TYPE.hero.size,
+    lineHeight: TYPE.hero.lineHeight,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+    writingDirection: 'ltr',
+  },
+  search: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.sm,
+    minHeight: 48,
+    paddingHorizontal: SPACE.md,
+    borderWidth: 1,
+    borderRadius: RADIUS.md,
+  },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.xs,
+    minHeight: 40,
+    paddingHorizontal: SPACE.md,
+    borderWidth: 1,
+    borderRadius: RADIUS.pill,
+  },
+  empty: {
+    alignItems: 'center',
+    gap: SPACE.sm,
+    paddingVertical: SPACE.xxl,
+    paddingHorizontal: SPACE.lg,
+  },
+  emptyIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: RADIUS.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  skeleton: { gap: SPACE.sm },
+  skeletonLine: { height: 14, borderRadius: RADIUS.sm },
+  donutRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SPACE.lg },
+  donut: { width: 136, height: 136, alignItems: 'center', justifyContent: 'center' },
+  donutCenter: { position: 'absolute', alignItems: 'center' },
+  legendRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
+  dot: { width: 10, height: 10, borderRadius: RADIUS.pill },
+  share: { minWidth: 32, textAlign: 'right' },
+  bars: { flexDirection: 'row', alignItems: 'flex-end', gap: SPACE.sm, height: 140 },
+  barCol: { flex: 1, height: '100%', alignItems: 'center', gap: SPACE.xs },
+  barSlot: { flex: 1, width: '100%', justifyContent: 'flex-end', alignItems: 'center' },
+  bar: {
+    width: '70%',
+    maxWidth: 36,
+    minHeight: 2,
+    borderTopLeftRadius: RADIUS.sm,
+    borderTopRightRadius: RADIUS.sm,
+  },
+});

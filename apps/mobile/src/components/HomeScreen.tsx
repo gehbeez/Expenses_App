@@ -29,7 +29,8 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Fragment, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './Text.tsx';
 import { useActiveProfile, useServices } from '../app-state/AppProvider.tsx';
 import { RecurringNotice } from '../recurring/CatchUp.tsx';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';

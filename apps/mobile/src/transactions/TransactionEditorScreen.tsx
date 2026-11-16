@@ -32,15 +32,8 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import {
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  Switch,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Keyboard, Pressable, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
+import { Text } from '../components/Text.tsx';
 import { recurringFormOfTransaction } from '@expense-planner/application';
 import { localDateOf } from '@expense-planner/domain';
 import { useServices } from '../app-state/AppProvider.tsx';
@@ -265,13 +258,13 @@ function EditorForm({
                 styles.segment,
                 twoRows && styles.segmentHalf,
                 {
-                  backgroundColor: selected ? colors.primary : colors.surfaceAlt,
-                  borderColor: selected ? colors.primary : colors.border,
+                  backgroundColor: selected ? colors.accent : colors.surfaceAlt,
+                  borderColor: selected ? colors.accent : colors.border,
                   opacity: disabled ? 0.4 : 1,
                 },
               ]}
             >
-              <Text style={{ color: selected ? colors.onPrimary : colors.text }}>
+              <Text style={{ color: selected ? colors.onAccent : colors.text }}>
                 {t(`tx.type.${type}`)}
               </Text>
             </Pressable>

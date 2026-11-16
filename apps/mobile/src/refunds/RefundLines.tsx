@@ -1,6 +1,7 @@
 import type { CurrencyCode } from '@expense-planner/contracts';
 import { TYPE } from '@expense-planner/ui';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../components/Text.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';

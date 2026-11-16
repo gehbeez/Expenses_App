@@ -1,5 +1,6 @@
 import { LANGUAGES, MIN_TOUCH_TARGET, RADIUS, SPACE, TYPE } from '@expense-planner/ui';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './Text.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { Card } from './Card.tsx';
@@ -24,12 +25,12 @@ export function LanguageSwitch() {
               style={[
                 styles.segment,
                 {
-                  backgroundColor: selected ? colors.primary : colors.surfaceAlt,
-                  borderColor: selected ? colors.primary : colors.border,
+                  backgroundColor: selected ? colors.accent : colors.surfaceAlt,
+                  borderColor: selected ? colors.accent : colors.border,
                 },
               ]}
             >
-              <Text style={[styles.label, { color: selected ? colors.onPrimary : colors.text }]}>
+              <Text style={[styles.label, { color: selected ? colors.onAccent : colors.text }]}>
                 {t(`language.${option}`)}
               </Text>
             </Pressable>

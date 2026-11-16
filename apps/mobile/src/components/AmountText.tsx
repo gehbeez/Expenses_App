@@ -1,6 +1,7 @@
 import type { Money } from '@expense-planner/contracts';
 import { formatAmount, toIsolatedText, TYPE } from '@expense-planner/ui';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from './Text.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 
@@ -9,11 +10,27 @@ import { useTheme } from '../theme/useTheme.ts';
  * number LTR and the currency intact in either direction. Income and expense carry a text
  * label as well as a colour (ADR-012).
  */
-export function AmountText({ money, kind }: { money: Money; kind?: 'income' | 'expense' }) {
+export function AmountText({
+  money,
+  kind,
+  size = 'amount',
+  color,
+  showKind = true,
+}: {
+  money: Money;
+  kind?: 'income' | 'expense' | undefined;
+  /** Type token for the number (EP-088): the hero card, rows and facts use smaller sizes. */
+  size?: 'hero' | 'amount' | 'cardTitle' | 'body' | 'label';
+  /** Overrides the colour, e.g. on the navy hero card. */
+  color?: string | undefined;
+  /** When false the kind is spoken but not shown; the sign and colour show it (rows). */
+  showKind?: boolean;
+}) {
   const { language, t } = useLanguage();
   const colors = useTheme();
   const amount = formatAmount(money, language);
   const label = kind ? t(`amount.${kind}`) : undefined;
+  const type = TYPE[size];
   return (
     <View
       style={styles.row}
@@ -21,9 +38,14 @@ export function AmountText({ money, kind }: { money: Money; kind?: 'income' | 'e
       accessibilityLabel={label ? `${label}, ${amount.text}` : amount.text}
       testID="amount"
     >
-      {label && <Text style={[styles.kind, { color: colors.textMuted }]}>{label}</Text>}
+      {label && showKind && <Text style={[styles.kind, { color: colors.textMuted }]}>{label}</Text>}
       <Text
-        style={[styles.value, { color: kind ? colors[kind] : colors.text }]}
+        style={[
+          styles.value,
+          size !== 'amount' && { fontSize: type.size, lineHeight: type.lineHeight },
+          size === 'hero' && { fontWeight: '600' },
+          { color: color ?? (kind ? colors[kind] : colors.text) },
+        ]}
         testID="amount-value"
       >
         {toIsolatedText(amount)}

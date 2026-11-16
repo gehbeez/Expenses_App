@@ -26,7 +26,8 @@ import {
 } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../components/Text.tsx';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';

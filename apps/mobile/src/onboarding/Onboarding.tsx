@@ -7,7 +7,8 @@ import {
 } from '@expense-planner/application';
 import { LANGUAGES, MIN_TOUCH_TARGET, RADIUS, SPACE, TYPE } from '@expense-planner/ui';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../components/Text.tsx';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
@@ -97,12 +98,12 @@ export function Onboarding() {
                     style={[
                       styles.segment,
                       {
-                        backgroundColor: selected ? colors.primary : colors.surfaceAlt,
-                        borderColor: selected ? colors.primary : colors.border,
+                        backgroundColor: selected ? colors.accent : colors.surfaceAlt,
+                        borderColor: selected ? colors.accent : colors.border,
                       },
                     ]}
                   >
-                    <Text style={{ color: selected ? colors.onPrimary : colors.text }}>
+                    <Text style={{ color: selected ? colors.onAccent : colors.text }}>
                       {t(`language.${option}`)}
                     </Text>
                   </Pressable>

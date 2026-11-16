@@ -10,7 +10,7 @@
 |---|---|
 | Catalog version | 1.5 |
 | Last updated | 2026-11-16 |
-| Source Git commit | `fd5c983` on `main` |
+| Source Git commit | `adebe11` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
 | Implemented | 74 |
@@ -4937,7 +4937,7 @@ Generated from the repository each time the catalog is built.
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 19 | appLock.ts, cloudLink.ts, debt.ts, recurring.ts, refund.ts |
-| Test files | 177 | apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/cloud-sync.yaml, apps/mobile/e2e/conflict-review.yaml, apps/mobile/e2e/design-review.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/conflicts.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/sync.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/backup.spec.ts, apps/web/test/data.spec.ts, apps/web/test/design-review.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/account.test.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/settings.test.ts, packages/application/test/sync.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/heldOut.test.ts, packages/data-access/test/scopedCommit.test.ts, packages/data-access/test/supabase-account.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/sync.test.ts, packages/domain/test/wallets.test.ts, packages/sync/test/conflicts.supabase.test.ts, packages/sync/test/engine.test.ts, packages/sync/test/sync.supabase.test.ts, packages/ui/test/conflicts.test.ts, packages/ui/test/icons.test.ts, packages/ui/test/recurring.test.ts |
+| Test files | 184 | apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/cloud-sync.yaml, apps/mobile/e2e/conflict-review.yaml, apps/mobile/e2e/design-review-2a.yaml, apps/mobile/e2e/design-review.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/conflicts.test.tsx, apps/mobile/test/designGalleryRoute.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/selectors.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/sync.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/backup.spec.ts, apps/web/test/data.spec.ts, apps/web/test/design-components.spec.ts, apps/web/test/design-review.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/account.test.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryPicker.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/settings.test.ts, packages/application/test/sync.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/heldOut.test.ts, packages/data-access/test/scopedCommit.test.ts, packages/data-access/test/supabase-account.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/sync.test.ts, packages/domain/test/wallets.test.ts, packages/sync/test/conflicts.supabase.test.ts, packages/sync/test/engine.test.ts, packages/sync/test/sync.supabase.test.ts, packages/ui/test/categoryAppearance.test.ts, packages/ui/test/conflicts.test.ts, packages/ui/test/icons.test.ts, packages/ui/test/recurring.test.ts, packages/ui/test/tree.test.ts |
 
 ### Backlog items to features
 
@@ -5181,6 +5181,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/conflict-review.yaml` | **None** |
 | `apps/mobile/e2e/dashboard.yaml` | F-15.01, F-15.17 |
 | `apps/mobile/e2e/debts-at08.yaml` | F-08.01 |
+| `apps/mobile/e2e/design-review-2a.yaml` | **None** |
 | `apps/mobile/e2e/design-review.yaml` | **None** |
 | `apps/mobile/e2e/export-import.yaml` | **None** |
 | `apps/mobile/e2e/font-scale-200.yaml` | F-17.10 |
@@ -5217,6 +5218,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/test/budgets.test.tsx` | F-02.05 |
 | `apps/mobile/test/categories.test.tsx` | F-02.03 |
 | `apps/mobile/test/conflicts.test.tsx` | **None** |
+| `apps/mobile/test/designGalleryRoute.test.tsx` | **None** |
 | `apps/mobile/test/direction.test.tsx` | F-16.20 |
 | `apps/mobile/test/history.test.tsx` | F-01.12 |
 | `apps/mobile/test/languageSwitch.test.tsx` | F-17.03 |
@@ -5225,6 +5227,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/test/refunds.test.tsx` | **None** |
 | `apps/mobile/test/screenKeyboard.test.tsx` | **None** |
 | `apps/mobile/test/screens.test.tsx` | F-17.08 |
+| `apps/mobile/test/selectors.test.tsx` | **None** |
 | `apps/mobile/test/settings.test.tsx` | **None** |
 | `apps/mobile/test/statistics.test.tsx` | F-15.02 |
 | `apps/mobile/test/sync.test.tsx` | **None** |
@@ -5240,6 +5243,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/dashboard.spec.ts` | F-15.01, F-17.02 |
 | `apps/web/test/data.spec.ts` | **None** |
 | `apps/web/test/debts.spec.ts` | F-08.01 |
+| `apps/web/test/design-components.spec.ts` | **None** |
 | `apps/web/test/design-review.spec.ts` | **None** |
 | `apps/web/test/history.spec.ts` | F-01.12, F-17.09 |
 | `apps/web/test/indicators.spec.ts` | F-05.05, F-15.01, F-15.15, F-15.18, F-15.19 |
@@ -5264,6 +5268,7 @@ Generated from the repository each time the catalog is built.
 | `packages/application/test/benchmark.test.ts` | **None** |
 | `packages/application/test/budgets.test.ts` | F-02.05 |
 | `packages/application/test/categories.test.ts` | F-02.02, F-02.04 |
+| `packages/application/test/categoryPicker.test.ts` | **None** |
 | `packages/application/test/categoryReorganize.test.ts` | **None** |
 | `packages/application/test/compatibility.test.ts` | F-16.05 |
 | `packages/application/test/dashboard.test.ts` | F-01.21 |
@@ -5328,6 +5333,7 @@ Generated from the repository each time the catalog is built.
 | `packages/sync/test/pushHandler.test.ts` | F-16.10 |
 | `packages/sync/test/sync.supabase.test.ts` | **None** |
 | `packages/ui/test/amount.test.ts` | F-01.06, F-19.04 |
+| `packages/ui/test/categoryAppearance.test.ts` | **None** |
 | `packages/ui/test/conflicts.test.ts` | **None** |
 | `packages/ui/test/currencies.test.ts` | F-01.06 |
 | `packages/ui/test/icons.test.ts` | **None** |
@@ -5336,6 +5342,7 @@ Generated from the repository each time the catalog is built.
 | `packages/ui/test/navigation.test.ts` | F-17.08 |
 | `packages/ui/test/recurring.test.ts` | **None** |
 | `packages/ui/test/tokens.test.ts` | F-17.06, F-19.01, F-19.06 |
+| `packages/ui/test/tree.test.ts` | **None** |
 | `spikes/portable-core/browser/probes.spec.ts` | F-16.22 |
 | `spikes/portable-core/test/probes.test.ts` | F-16.22 |
 | `spikes/rtl-amounts/browser/rtl.spec.ts` | F-16.20 |

@@ -1,5 +1,6 @@
 import { MIN_TOUCH_TARGET, RADIUS, SPACE, TYPE } from '@expense-planner/ui';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+import { Text } from './Text.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 
 export function Button({
@@ -32,15 +33,16 @@ export function Button({
         styles.button,
         {
           // Disabled uses the disabled token, not opacity, so it keeps 3:1 (EP-070).
-          backgroundColor: primary && !disabled ? colors.primary : colors.surface,
-          borderColor: disabled ? colors.disabled : primary ? colors.primary : colors.border,
+          // Primary actions are gold with navy text (ADR-040, spec 3.2).
+          backgroundColor: primary && !disabled ? colors.accent : colors.surface,
+          borderColor: disabled ? colors.disabled : primary ? colors.accent : colors.border,
         },
       ]}
     >
       <Text
         style={[
           styles.label,
-          { color: disabled ? colors.disabled : primary ? colors.onPrimary : colors.text },
+          { color: disabled ? colors.disabled : primary ? colors.onAccent : colors.text },
         ]}
       >
         {label}
@@ -58,6 +60,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // Bold (700), not 600: Android fakes semi-bold and under-measures it, clipping words.
-  label: { fontSize: TYPE.label.size, lineHeight: TYPE.label.lineHeight, fontWeight: '700' },
+  // Readex Pro SemiBold is a real font file (Text.tsx), so no faked weight clips words.
+  label: { fontSize: TYPE.label.size, lineHeight: TYPE.label.lineHeight, fontWeight: '600' },
 });

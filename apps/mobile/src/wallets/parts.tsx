@@ -1,7 +1,8 @@
 import { WalletError, currencyDecimals, type WalletProblem } from '@expense-planner/application';
 import type { CurrencyCode } from '@expense-planner/contracts';
 import { MIN_TOUCH_TARGET, RADIUS, SPACE, TYPE, type MessageKey } from '@expense-planner/ui';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../components/Text.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { useAnnounce } from '../components/useAnnounce.ts';
@@ -71,12 +72,12 @@ export function TypeChoice({ value, onChange }: { value: string; onChange: (v: s
               style={[
                 styles.chip,
                 {
-                  backgroundColor: selected ? colors.primary : colors.surfaceAlt,
-                  borderColor: selected ? colors.primary : colors.border,
+                  backgroundColor: selected ? colors.accent : colors.surfaceAlt,
+                  borderColor: selected ? colors.accent : colors.border,
                 },
               ]}
             >
-              <Text style={{ color: selected ? colors.onPrimary : colors.text }}>
+              <Text style={{ color: selected ? colors.onAccent : colors.text }}>
                 {t(`walletType.${type}`)}
               </Text>
             </Pressable>

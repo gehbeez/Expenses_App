@@ -13,7 +13,8 @@ import { MIN_TOUCH_TARGET, SCREENS, SPACE, TYPE, formatDateTime } from '@expense
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Text } from '../components/Text.tsx';
 import { useApp, useServices } from '../app-state/AppProvider.tsx';
 import { AlertText } from '../components/AlertText.tsx';
 import { Button } from '../components/Button.tsx';

@@ -10,7 +10,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { AppState, StyleSheet, Text, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
+import { Text } from '../components/Text.tsx';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';

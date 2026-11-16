@@ -1,0 +1,156 @@
+'use client';
+
+import { DIRECTIONAL_ICONS, type IconName } from '@expense-planner/ui';
+import {
+  ArrowDown,
+  ArrowLeftRight,
+  ArrowUp,
+  Banknote,
+  Briefcase,
+  Bus,
+  Calendar,
+  ChartColumn,
+  ChartLine,
+  ChartPie,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Clapperboard,
+  Coffee,
+  Coins,
+  CreditCard,
+  Download,
+  Ellipsis,
+  FileText,
+  Folder,
+  Fuel,
+  Gift,
+  GraduationCap,
+  HeartPulse,
+  House,
+  Inbox,
+  Info,
+  Landmark,
+  List,
+  Lock,
+  type LucideIcon,
+  PawPrint,
+  Pencil,
+  Plane,
+  Plus,
+  Receipt,
+  RefreshCw,
+  Repeat,
+  Search,
+  Settings,
+  ShoppingBag,
+  ShoppingCart,
+  SlidersHorizontal,
+  Smartphone,
+  Store,
+  Ticket,
+  Trash2,
+  TriangleAlert,
+  Undo2,
+  Users,
+  UtensilsCrossed,
+  Wallet,
+  X,
+  Zap,
+} from 'lucide-react';
+
+/** The Lucide drawing for each icon name (packages/ui/src/icons.ts). */
+const ICONS: Record<IconName, LucideIcon> = {
+  home: House,
+  transactions: List,
+  add: Plus,
+  budgets: ChartPie,
+  wallets: Wallet,
+  more: Ellipsis,
+  reports: ChartColumn,
+  settings: Settings,
+  search: Search,
+  filter: SlidersHorizontal,
+  close: X,
+  back: ChevronLeft,
+  forward: ChevronRight,
+  chevronDown: ChevronDown,
+  check: Check,
+  calendar: Calendar,
+  edit: Pencil,
+  trash: Trash2,
+  income: ArrowUp,
+  expense: ArrowDown,
+  transfer: ArrowLeftRight,
+  refund: Undo2,
+  recurring: Repeat,
+  template: FileText,
+  sync: RefreshCw,
+  lock: Lock,
+  download: Download,
+  alert: TriangleAlert,
+  info: Info,
+  empty: Inbox,
+  cash: Banknote,
+  bank: Landmark,
+  card: CreditCard,
+  wallet: Wallet,
+  basket: ShoppingCart,
+  restaurant: UtensilsCrossed,
+  coffee: Coffee,
+  bus: Bus,
+  fuel: Fuel,
+  house: House,
+  bolt: Zap,
+  phone: Smartphone,
+  heart: HeartPulse,
+  school: GraduationCap,
+  bag: ShoppingBag,
+  ticket: Ticket,
+  plane: Plane,
+  people: Users,
+  gift: Gift,
+  receipt: Receipt,
+  dots: Ellipsis,
+  briefcase: Briefcase,
+  store: Store,
+  chart: ChartLine,
+  money: Coins,
+  paw: PawPrint,
+  film: Clapperboard,
+  folder: Folder,
+};
+
+/**
+ * One icon from the shared set (ADR-040). Decorative by default (hidden from screen readers,
+ * as a text label sits beside it); pass `label` for an icon that stands alone. Icons that
+ * point along the reading direction mirror in Arabic through CSS.
+ */
+export function Icon({
+  name,
+  size = 20,
+  label,
+  className,
+}: {
+  name: IconName;
+  size?: number;
+  label?: string | undefined;
+  className?: string | undefined;
+}) {
+  const Drawing = ICONS[name];
+  const classes = ['icon', DIRECTIONAL_ICONS.has(name) ? 'icon-mirror' : null, className]
+    .filter(Boolean)
+    .join(' ');
+  return (
+    <Drawing
+      size={size}
+      strokeWidth={1.8}
+      className={classes}
+      aria-hidden={label ? undefined : true}
+      aria-label={label}
+      role={label ? 'img' : undefined}
+      focusable="false"
+    />
+  );
+}

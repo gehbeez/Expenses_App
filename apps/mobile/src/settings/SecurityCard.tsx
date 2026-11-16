@@ -9,7 +9,8 @@ import {
 import { LOCK_AFTER_SECONDS, type LockAfterSeconds } from '@expense-planner/contracts';
 import { SPACE, TYPE } from '@expense-planner/ui';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, View } from 'react-native';
+import { Text } from '../components/Text.tsx';
 import { useApp } from '../app-state/AppProvider.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';

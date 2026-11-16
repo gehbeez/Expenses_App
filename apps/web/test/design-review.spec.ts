@@ -1,0 +1,104 @@
+import { translate, type Language } from '@expense-planner/ui';
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import type { Page } from '@playwright/test';
+import { expect, onboard, test } from './fixtures.ts';
+
+// Screenshots for the owner's design review (EP-088, R14). Runs only on request, in Chromium,
+// against a build made with NEXT_PUBLIC_DESIGN_GALLERY=1:
+//   NEXT_PUBLIC_DESIGN_GALLERY=1 pnpm build
+//   DESIGN_SCREENSHOTS=1 pnpm exec playwright test design-review --project=chromium
+// Every figure comes from records entered through the app, except on the gallery page,
+// which is labelled as sample data.
+
+const OUT = fileURLToPath(
+  new URL('../../../docs/design/screenshots/premium-phase1/', import.meta.url),
+);
+
+test.skip(process.env['DESIGN_SCREENSHOTS'] !== '1', 'Design review screenshots on request only');
+
+const tab = (page: Page, id: string) => page.locator(`[data-tab="${id}"]`).click();
+
+async function addExpense(page: Page, language: Language, amount: string, category: string) {
+  const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
+  await tab(page, 'add');
+  await expect(page.locator('[data-screen-id="S04"]')).toBeVisible();
+  await page.getByLabel(t('tx.amount')).fill(amount);
+  await page.getByLabel(t('tx.category'), { exact: true }).selectOption({ label: category });
+  await page.getByRole('button', { name: t('common.save'), exact: true }).click();
+  await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
+}
+
+const SIZES = [
+  { name: 'phone', width: 390, height: 844 },
+  { name: 'desktop', width: 1280, height: 860 },
+] as const;
+
+for (const language of ['en', 'ar'] as const) {
+  test(`design review screenshots (${language})`, async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Screenshots are taken in Chromium only');
+    test.setTimeout(180_000);
+    mkdirSync(OUT, { recursive: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await onboard(page, { language, opening: '12480.50' });
+    const groceries = language === 'en' ? 'Groceries' : 'البقالة';
+    const transport = language === 'en' ? 'Transport' : 'المواصلات';
+    await addExpense(page, language, '245.60', groceries);
+    await addExpense(page, language, '120', transport);
+
+    const shots: { name: string; open: () => Promise<void> }[] = [
+      {
+        name: 'home',
+        open: async () => {
+          await tab(page, 'home');
+          await expect(page.locator('[data-screen-id="S02"]')).toBeVisible();
+        },
+      },
+      {
+        name: 'add',
+        open: async () => {
+          await tab(page, 'add');
+          await expect(page.locator('[data-screen-id="S04"]')).toBeVisible();
+        },
+      },
+      {
+        name: 'wallets',
+        open: async () => {
+          await tab(page, 'wallets');
+          await expect(page.locator('[data-screen-id="S06"]')).toBeVisible();
+        },
+      },
+      {
+        name: 'settings',
+        open: async () => {
+          await page.goto('/more/settings/');
+          await expect(page.locator('[data-screen-id="S16"]')).toBeVisible();
+        },
+      },
+      {
+        name: 'gallery',
+        open: async () => {
+          await page.goto('/design-system/');
+          await expect(page.locator('[data-screen-id="design-system"]')).toBeVisible();
+        },
+      },
+    ];
+
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const size of SIZES) {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        for (const shot of shots) {
+          await shot.open();
+          // Wait until the screen has its data, not its loading line.
+          await expect(page.getByText(translate(language, 'common.loading'))).toHaveCount(0);
+          await page.evaluate(() => document.fonts.ready);
+          await page.screenshot({
+            path: `${OUT}web-${shot.name}-${language}-${scheme}-${size.name}.png`,
+            fullPage: shot.name === 'gallery' || shot.name === 'settings',
+          });
+        }
+      }
+    }
+  });
+}

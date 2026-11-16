@@ -1,4 +1,5 @@
-import { Text, type TextProps } from 'react-native';
+import { type TextProps } from 'react-native';
+import { Text } from './Text.tsx';
 import { useAnnounce } from './useAnnounce.ts';
 
 /**

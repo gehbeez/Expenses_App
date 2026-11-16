@@ -1240,6 +1240,22 @@ export const en = {
   'security.turnedOn': 'App lock is on.',
   'security.turnedOff': 'App lock is off.',
   'security.pinChanged': 'PIN changed.',
+  // Design system components (EP-088, ADR-040).
+  'ds.recurring': 'Recurring',
+  'ds.transfer': 'Transfer',
+  'ds.search': 'Search',
+  'ds.loading': 'Loading',
+  'ds.chart.total': 'Total',
+  'ds.chart.share': '{percent}%',
+  'ds.chart.spending': 'Spending by category',
+  'ds.chart.trend': 'Monthly trend',
+  'ds.amount': 'Amount',
+  'ds.availableCash': 'Available cash',
+  'ds.netCashFlow': 'Net cash flow',
+  'ds.income': 'Income',
+  'ds.expenses': 'Expenses',
+  'ds.gallery.title': 'Design system',
+  'ds.gallery.note': 'Sample data for review only. This page is not part of the app.',
 } as const;
 
 export type MessageKey = keyof typeof en;

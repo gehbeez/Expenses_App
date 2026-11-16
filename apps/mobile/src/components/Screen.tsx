@@ -1,5 +1,6 @@
 import { SPACE, TYPE } from '@expense-planner/ui';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet } from 'react-native';
+import { Text } from './Text.tsx';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/useTheme.ts';
 

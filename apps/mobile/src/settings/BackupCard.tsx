@@ -9,7 +9,8 @@ import {
 import { SPACE, TYPE, formatDateTime } from '@expense-planner/ui';
 import { getRandomBytes } from 'expo-crypto';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../components/Text.tsx';
 import { useApp, useServices } from '../app-state/AppProvider.tsx';
 import { AlertText } from '../components/AlertText.tsx';
 import { Button } from '../components/Button.tsx';

@@ -1,5 +1,6 @@
 import { MIN_TOUCH_TARGET, RADIUS, SPACE, TYPE } from '@expense-planner/ui';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './Text.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { AlertText } from './AlertText.tsx';
 

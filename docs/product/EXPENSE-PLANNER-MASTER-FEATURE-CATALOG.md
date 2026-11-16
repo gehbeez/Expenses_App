@@ -10,12 +10,12 @@
 |---|---|
 | Catalog version | 1.5 |
 | Last updated | 2026-11-16 |
-| Source Git commit | `e80dc9f` on `main` |
+| Source Git commit | `a20ad25` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
 | Implemented | 74 |
-| Partially implemented | 29 |
-| Planned | 61 |
+| Partially implemented | 30 |
+| Planned | 60 |
 | Proposed | 19 |
 | Open decisions | 28 |
 
@@ -33,9 +33,9 @@ Core finance, categories, budgets, templates, local storage and the two-language
 |---|---:|
 | Total features documented | 188 |
 | Implemented, merged into `main` | 74 |
-| Partially implemented | 29 |
+| Partially implemented | 30 |
 | of which built only on a local branch | 0 |
-| Approved but not implemented | 62 |
+| Approved but not implemented | 61 |
 | Proposed (rules await ADR acceptance) | 19 |
 | Pending decision, not implemented | 4 |
 | of which missing requirements (no rule or backlog item) | 2 |
@@ -65,11 +65,11 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 16. Offline, Synchronization and Security | 22 | 16 | 3 | 0 | 3 | 0 | 0 |
 | 17. Settings and User Experience | 13 | 9 | 2 | 0 | 2 | 0 | 0 |
 | 18. Other Proposals | 3 | 0 | 0 | 0 | 1 | 0 | 2 |
-| 19. Design System and User Experience | 15 | 2 | 10 | 0 | 3 | 0 | 0 |
+| 19. Design System and User Experience | 15 | 2 | 11 | 0 | 2 | 0 | 0 |
 
 <!-- /generated:summary -->
 
-**Where the code is, as of 2026-11-16:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. `main` also includes PR #41 (Batch 1): S20 on web and Android, the Upcoming view and "Make recurring"; EP-018 and EP-032 Done. `main` also includes PR #42 (Batch 2): EP-070 to EP-072, R1 parts, Done. `main` also includes PR #43 (Batch 3, 2026-11-08): EP-049 to EP-052 Done, the dashboard foundation; EP-053 evaluated and not built. `main` also includes PR #44 (Batch 4, 2026-11-08): EP-030, EP-024 and EP-031 Done: exchange rates, S16 Settings and the web PWA. `main` also includes PR #45 (2026-11-08): EP-027 Done, CSV export and import. `main` also includes PR #46 (2026-11-08): EP-028 Done, encrypted backup and restore. `main` also includes PR #47 (2026-11-10): EP-019 Done, the first cloud schema with RLS, tested on the local Supabase stack only. `main` also includes PR #48 (2026-11-13): EP-020 Done, opt-in sign-in and linking on S17 and S01, local stack only. `main` also includes PR #49 and PR #50 (2026-11-14): EP-021 Done, cloud sync. `main` also includes PR #52 and PR #53 (2026-11-15): EP-022 Done, conflict review and resolution, and EP-084 Done, refund annotate (ADR-039 proposed); local stack only. `main` also includes PR #57 (2026-11-15): EP-016 Done, S14 People and S15 Debts on web and Android (Batch 6 PR A). `main` also includes PR #58 (2026-11-16): EP-029 Done, app lock on web and Android (Batch 6 PR B).
+**Where the code is, as of 2026-11-16:** `main` includes PR #38, EP-037 Done: indexed lookups, daily wallet totals and scoped saves. `main` also includes PR #39, EP-018 PR A: recurring rules, versions and occurrences, with no screens. `main` also includes PR #41 (Batch 1): S20 on web and Android, the Upcoming view and "Make recurring"; EP-018 and EP-032 Done. `main` also includes PR #42 (Batch 2): EP-070 to EP-072, R1 parts, Done. `main` also includes PR #43 (Batch 3, 2026-11-08): EP-049 to EP-052 Done, the dashboard foundation; EP-053 evaluated and not built. `main` also includes PR #44 (Batch 4, 2026-11-08): EP-030, EP-024 and EP-031 Done: exchange rates, S16 Settings and the web PWA. `main` also includes PR #45 (2026-11-08): EP-027 Done, CSV export and import. `main` also includes PR #46 (2026-11-08): EP-028 Done, encrypted backup and restore. `main` also includes PR #47 (2026-11-10): EP-019 Done, the first cloud schema with RLS, tested on the local Supabase stack only. `main` also includes PR #48 (2026-11-13): EP-020 Done, opt-in sign-in and linking on S17 and S01, local stack only. `main` also includes PR #49 and PR #50 (2026-11-14): EP-021 Done, cloud sync. `main` also includes PR #52 and PR #53 (2026-11-15): EP-022 Done, conflict review and resolution, and EP-084 Done, refund annotate (ADR-039 proposed); local stack only. `main` also includes PR #57 (2026-11-15): EP-016 Done, S14 People and S15 Debts on web and Android (Batch 6 PR A). `main` also includes PR #58 (2026-11-16): EP-029 Done, app lock on web and Android (Batch 6 PR B). `main` also includes PR #60 (2026-11-16): EP-088 Done, the Premium Fintech foundation (navy and gold, Readex Pro, Lucide, shared components).
 
 ## How to Read This Catalog
 
@@ -382,7 +382,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-19.11 | 19 | Navigation architecture | Partial | Accepted | P1 | R1 | ADR-024, ADR-035 | EP-004, EP-050 | F-17.08 |
 | F-19.12 | 19 | Customization | Planned | Accepted | P2 | R2 | ADR-024 | EP-053, EP-024 | F-15.16, F-19.02 |
 | F-19.13 | 19 | Design documentation and screen inventory | Partial | Accepted | P1 | R1 | ADR-035 | EP-070 | None |
-| F-19.14 | 19 | Visual redesign | Planned | Accepted | P1 | R1 | ADR-012, ADR-035 (ADR-040 to come) | EP-088, EP-089, EP-090, EP-091, EP-092, EP-093, EP-098 | F-19.01, F-19.03 |
+| F-19.14 | 19 | Visual redesign | Partial | Accepted | P1 | R1 | ADR-012, ADR-035, ADR-040 (proposed) | EP-088, EP-089, EP-090, EP-091, EP-092, EP-093, EP-098 | F-19.01, F-19.03 |
 | F-19.15 | 19 | Motion and feedback | Planned | Accepted | P1 | R1 | None | EP-099 | F-19.14 |
 
 <!-- /generated:matrix -->
@@ -394,7 +394,7 @@ Releases follow the repository's approved releases. The status bars count the fe
 ### R1 — Financial and Application Foundation
 
 - **Done:** core finance, categories, budgets, statistics, templates, local storage, Arabic and English, forward compatibility
-- **Done recently:** rate table, settings and web PWA (EP-030, EP-024, EP-031, Batch 4); CSV export and import (EP-027); encrypted backup and restore (EP-028); cloud schema and RLS (EP-019); opt-in sign-in and linking (EP-020); cloud sync (EP-021); conflict review (EP-022) and refund annotate (EP-084); people and debts (EP-016); app lock (EP-029)
+- **Done recently:** rate table, settings and web PWA (EP-030, EP-024, EP-031, Batch 4); CSV export and import (EP-027); encrypted backup and restore (EP-028); cloud schema and RLS (EP-019); opt-in sign-in and linking (EP-020); cloud sync (EP-021); conflict review (EP-022) and refund annotate (EP-084); people and debts (EP-016); app lock (EP-029); Premium Fintech foundation (EP-088)
 - **Next:** the cross-platform quality suite (EP-025): PR A merged (PR #55); its manual passes and the real phone run are postponed by the owner, with no date set, and must happen before release. The admin portal (EP-023) is deferred until just before the first cloud project (owner, 2026-11-15)
 - **Recurring:** EP-018, EP-032
 - **Dashboard foundation:** EP-049, EP-050, EP-052, EP-051
@@ -465,13 +465,13 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 |---|---|
 | Total documented features | 188 |
 | Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 74 |
-| Partially implemented | 29 |
+| Partially implemented | 30 |
 | In progress (local branch or open PR) | 0 |
-| Approved but not started | 62 |
+| Approved but not started | 61 |
 | Proposed | 19 |
 | Pending decision | 4 |
 | Blocked | 7 |
-| R1 completion | 70 of 100 features; 51 of 64 backlog items Done |
+| R1 completion | 70 of 100 features; 53 of 64 backlog items Done |
 | R2 completion | 4 of 86 features; 2 of 35 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
@@ -4389,9 +4389,9 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
-- **Related References:** ADRs: ADR-035, ADR-012. Backlog: EP-073, EP-088. Other: `packages/ui/src/categoryStyle.ts`; `packages/contracts/src/entities/defaultCategories.ts`
+- **Related References:** ADRs: ADR-035, ADR-012. Backlog: EP-073, EP-088. Other: `packages/ui/src/icons.ts`; `packages/ui/src/categoryStyle.ts`; `packages/contracts/src/entities/defaultCategories.ts`; `apps/web/src/components/Icon.tsx`; `apps/mobile/src/components/Icon.tsx`
 - **Acceptance Criteria:** Icons appear on all platforms, and pass contrast and mirror correctly.
-- **Open Questions:** One icon set, in principle a new dependency (R5, 2026-11-15); the package is chosen in the EP-088 plan.
+- **Open Questions:** Lucide approved by the owner on 2026-11-16 (`lucide-react` and `lucide-react-native` 1.62.0, `react-native-svg` 15.16.0). Built in EP-088 Phase 1, on `main` (PR #60): navigation icons on web and Android, built-in categories mapped from their stored icon names, directional icons mirrored in Arabic. Category icons on screens come with Phase 2.
 
 #### F-19.11 Navigation architecture
 
@@ -4469,13 +4469,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** No feature is removed and no data, balance, sync or report changes. The app keeps its own design and copies no other app. Every redesign PR passes the look-and-feel gate: before and after screenshots in English and Arabic, light and dark, phone and desktop, approved by the owner (R14).
 - **Financial Impact:** None. Every figure equals today's for the same data.
 - **Dependencies:** F-19.01, F-19.03
-- **Implementation Status:** Planned
+- **Implementation Status:** Partial
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
-- **Related References:** ADRs: ADR-012, ADR-035 (ADR-040 to come). Backlog: EP-088, EP-089, EP-090, EP-091, EP-092, EP-093, EP-098. Other: docs/architecture/roadmap-draft-2026-11-15.md
+- **Related References:** ADRs: ADR-012, ADR-035, ADR-040 (proposed). Backlog: EP-088, EP-089, EP-090, EP-091, EP-092, EP-093, EP-098. Other: docs/architecture/roadmap-draft-2026-11-15.md; docs/design/PREMIUM_FINTECH_REDESIGN.md; docs/design/PREMIUM_FINTECH_IMPLEMENTATION_PLAN.md
 - **Acceptance Criteria:** Each item's "done when" in BACKLOG.md, and the owner's approval of each PR's screenshots.
-- **Open Questions:** ADR-040 supersedes parts of ADR-012 and ADR-035; its text comes with the EP-088 plan.
+- **Open Questions:** The owner's Premium Fintech specification (2026-11-16) sets the direction: navy and gold, Readex Pro, Lucide. Phase 1 (EP-088 foundation) is on `main` (PR #60, 2026-11-16): tokens, font, icons and 12 shared components on web and Android; every screen takes the new palette, font and navigation, with layouts changing from Phase 2. ADR-040 is proposed, for the owner's acceptance.
 
 #### F-19.15 Motion and feedback
 
@@ -4714,7 +4714,7 @@ These stay open. Baseline approval does not decide them.
 | OD-30 | Library for Excel export | F-16.14 | Choose when planning EP-066 |
 | OD-31 | How will iOS be tested? | F-16.21 | Needs a Mac; release blocker |
 | OD-33 | Supply the Technical Specification v1.1? | Reference only | Optional; see the gap report |
-| OD-36 | Icon set, and whether it needs a new dependency | F-19.10 | A new dependency in principle (R5); the package is chosen in the EP-088 plan |
+| OD-36 | Icon set, and whether it needs a new dependency | F-19.10 | Settled 2026-11-16: Lucide (`lucide-react`, `lucide-react-native`, `react-native-svg`), approved by the owner |
 | OD-37 | How to group the growing More menu | F-19.11 | Decide in the EP-050 plan |
 | OD-38 | A mobile accessibility linter (new dependency) | F-19.06 | Decide when planning EP-025 |
 
@@ -4885,6 +4885,8 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.5 | 2026-11-16 | PR #60 | EP-088 merged (Premium Fintech foundation, Phase 1): EP-088 and EP-073 Done; F-19.10 and F-19.14 Partial on `main` |
+| 1.5 | 2026-11-16 | PR #60, open | EP-088 Phase 1 (Premium Fintech foundation): F-19.10 and F-19.14 Partial; OD-36 settled (Lucide); ADR-040 proposed |
 | 1.5 | 2026-11-16 | PR #59 | Owner approved the redesign and new features (R1 to R15): new F-02.09 savings goals, F-17.13 Android quick add, F-19.14 visual redesign and F-19.15 motion and feedback; F-18.02 Hijri dates accepted for R2 (display only); F-19.10 icons accepted and moved to R1; bill photos split from EP-017 into EP-094 (F-12.01, F-12.02); EP-088 to EP-099 added |
 | 1.4 | 2026-11-16 | PR #58 | EP-029 merged (Batch 6 PR B): F-16.19 Implemented |
 | 1.4 | 2026-11-15 | PR #58, open | EP-029 built (Batch 6 PR B, open PR): F-16.19 Partial (open PR #58); app lock on web (hides the screen only) and Android |
@@ -4930,11 +4932,11 @@ Generated from the repository each time the catalog is built.
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
 | Backlog items | 99 | EP-079, EP-080, EP-081, EP-082, EP-083 |
-| ADRs | 39 | ADR-036, ADR-037 |
+| ADRs | 40 | ADR-036, ADR-037 |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 19 | appLock.ts, cloudLink.ts, debt.ts, recurring.ts, refund.ts |
-| Test files | 174 | apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/cloud-sync.yaml, apps/mobile/e2e/conflict-review.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/conflicts.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/sync.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/backup.spec.ts, apps/web/test/data.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/account.test.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/settings.test.ts, packages/application/test/sync.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/heldOut.test.ts, packages/data-access/test/scopedCommit.test.ts, packages/data-access/test/supabase-account.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/sync.test.ts, packages/domain/test/wallets.test.ts, packages/sync/test/conflicts.supabase.test.ts, packages/sync/test/engine.test.ts, packages/sync/test/sync.supabase.test.ts, packages/ui/test/conflicts.test.ts, packages/ui/test/recurring.test.ts |
+| Test files | 177 | apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/cloud-sync.yaml, apps/mobile/e2e/conflict-review.yaml, apps/mobile/e2e/design-review.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/conflicts.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/sync.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/backup.spec.ts, apps/web/test/data.spec.ts, apps/web/test/design-review.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/account.test.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/settings.test.ts, packages/application/test/sync.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/heldOut.test.ts, packages/data-access/test/scopedCommit.test.ts, packages/data-access/test/supabase-account.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/sync.test.ts, packages/domain/test/wallets.test.ts, packages/sync/test/conflicts.supabase.test.ts, packages/sync/test/engine.test.ts, packages/sync/test/sync.supabase.test.ts, packages/ui/test/conflicts.test.ts, packages/ui/test/icons.test.ts, packages/ui/test/recurring.test.ts |
 
 ### Backlog items to features
 
@@ -5083,6 +5085,7 @@ Generated from the repository each time the catalog is built.
 | ADR-037 | **None** |
 | ADR-038 | F-01.11 |
 | ADR-039 | F-16.11 |
+| ADR-040 | F-19.14 |
 
 ### Screens to features
 
@@ -5177,6 +5180,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/conflict-review.yaml` | **None** |
 | `apps/mobile/e2e/dashboard.yaml` | F-15.01, F-15.17 |
 | `apps/mobile/e2e/debts-at08.yaml` | F-08.01 |
+| `apps/mobile/e2e/design-review.yaml` | **None** |
 | `apps/mobile/e2e/export-import.yaml` | **None** |
 | `apps/mobile/e2e/font-scale-200.yaml` | F-17.10 |
 | `apps/mobile/e2e/history.yaml` | F-01.12 |
@@ -5235,6 +5239,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/dashboard.spec.ts` | F-15.01, F-17.02 |
 | `apps/web/test/data.spec.ts` | **None** |
 | `apps/web/test/debts.spec.ts` | F-08.01 |
+| `apps/web/test/design-review.spec.ts` | **None** |
 | `apps/web/test/history.spec.ts` | F-01.12, F-17.09 |
 | `apps/web/test/indicators.spec.ts` | F-05.05, F-15.01, F-15.15, F-15.18, F-15.19 |
 | `apps/web/test/layout.spec.ts` | F-19.09 |
@@ -5324,6 +5329,7 @@ Generated from the repository each time the catalog is built.
 | `packages/ui/test/amount.test.ts` | F-01.06, F-19.04 |
 | `packages/ui/test/conflicts.test.ts` | **None** |
 | `packages/ui/test/currencies.test.ts` | F-01.06 |
+| `packages/ui/test/icons.test.ts` | **None** |
 | `packages/ui/test/locale.test.ts` | F-16.20 |
 | `packages/ui/test/messages.test.ts` | F-16.20 |
 | `packages/ui/test/navigation.test.ts` | F-17.08 |

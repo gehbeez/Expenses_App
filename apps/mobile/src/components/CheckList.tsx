@@ -1,5 +1,6 @@
 import { MIN_TOUCH_TARGET, RADIUS, SPACE, TYPE } from '@expense-planner/ui';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './Text.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 
 export interface CheckItem {
@@ -51,12 +52,12 @@ export function CheckList({
                 style={[
                   styles.box2,
                   {
-                    borderColor: checked ? colors.primary : colors.border,
-                    backgroundColor: checked ? colors.primary : 'transparent',
+                    borderColor: checked ? colors.accent : colors.border,
+                    backgroundColor: checked ? colors.accent : 'transparent',
                   },
                 ]}
               >
-                {checked && <Text style={[styles.tick, { color: colors.onPrimary }]}>✓</Text>}
+                {checked && <Text style={[styles.tick, { color: colors.onAccent }]}>✓</Text>}
               </View>
               <Text style={[styles.text, { color: colors.text }]}>{item.label}</Text>
             </Pressable>

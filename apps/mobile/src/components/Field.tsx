@@ -1,5 +1,6 @@
 import { MIN_TOUCH_TARGET, RADIUS, SPACE, TYPE } from '@expense-planner/ui';
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { StyleSheet, View, type TextInputProps } from 'react-native';
+import { Text, TextInput } from './Text.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { useAnnounce } from './useAnnounce.ts';
 

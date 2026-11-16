@@ -1,5 +1,6 @@
 import { SCREENS, TYPE, type ScreenId } from '@expense-planner/ui';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Text } from './Text.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { Screen } from './Screen.tsx';

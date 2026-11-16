@@ -1,0 +1,62 @@
+# EP-088 design review screenshots (R14): Home, Add and Settings on Android in light and dark,
+# English and Arabic, with records entered through the app. Run on request:
+#   ~/.maestro/bin/maestro test apps/mobile/e2e/design-review.yaml
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '12480.50'
+- runFlow:
+    file: subflows/expense.yaml
+    env:
+      AMOUNT: '245.60'
+- runFlow:
+    file: subflows/expense.yaml
+    env:
+      AMOUNT: '120'
+# English, light
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'theme-light'
+- tapOn: 'Home'
+- takeScreenshot: docs/design/screenshots/premium-phase1/android-home-en-light
+- tapOn: 'Add'
+- takeScreenshot: docs/design/screenshots/premium-phase1/android-add-en-light
+- tapOn: 'More'
+- takeScreenshot: docs/design/screenshots/premium-phase1/android-settings-en-light
+# English, dark
+- tapOn:
+    id: 'theme-dark'
+- takeScreenshot: docs/design/screenshots/premium-phase1/android-settings-en-dark
+- tapOn: 'Home'
+- takeScreenshot: docs/design/screenshots/premium-phase1/android-home-en-dark
+- tapOn: 'Add'
+- takeScreenshot: docs/design/screenshots/premium-phase1/android-add-en-dark
+# Arabic, dark
+- tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'language-ar'
+    direction: UP
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- takeScreenshot: docs/design/screenshots/premium-phase1/android-home-ar-dark
+- tapOn: 'إضافة'
+- takeScreenshot: docs/design/screenshots/premium-phase1/android-add-ar-dark
+- tapOn: 'المزيد'
+- tapOn:
+    id: 'more-S16'
+- takeScreenshot: docs/design/screenshots/premium-phase1/android-settings-ar-dark
+# Arabic, light
+- tapOn:
+    id: 'theme-light'
+- takeScreenshot: docs/design/screenshots/premium-phase1/android-settings-ar-light
+- tapOn: 'الرئيسية'
+- takeScreenshot: docs/design/screenshots/premium-phase1/android-home-ar-light
+- tapOn: 'إضافة'
+- takeScreenshot: docs/design/screenshots/premium-phase1/android-add-ar-light

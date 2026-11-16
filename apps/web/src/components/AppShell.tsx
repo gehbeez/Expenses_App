@@ -1,12 +1,22 @@
 'use client';
 
-import { TABS, type TabInfo } from '@expense-planner/ui';
+import { TABS, type IconName, type TabId, type TabInfo } from '@expense-planner/ui';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { APP_ROUTES } from '../routes.ts';
 import { UpdateNotice } from '../pwa/UpdateNotice.tsx';
+import { Icon } from './Icon.tsx';
+
+/** Each tab's icon (ADR-040); the text label always shows beside it. */
+const TAB_ICONS: Record<TabId, IconName> = {
+  home: 'home',
+  budget: 'budgets',
+  add: 'add',
+  wallets: 'wallets',
+  more: 'more',
+};
 
 function isActive(tab: TabInfo, pathname: string): boolean {
   const path = pathname.replace(/\/+$/, '') || '/';
@@ -41,9 +51,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-current={isActive(tab, pathname) ? 'page' : undefined}
                 aria-label={tab.a11yLabelKey !== tab.labelKey ? t(tab.a11yLabelKey) : undefined}
               >
-                {tab.primary && (
+                {tab.primary ? (
                   <span className="nav-add-glyph" aria-hidden="true">
-                    +
+                    <Icon name="add" size={22} />
+                  </span>
+                ) : (
+                  <span className="nav-icon" aria-hidden="true">
+                    <Icon name={TAB_ICONS[tab.id]} size={20} />
                   </span>
                 )}
                 <span>{t(tab.labelKey)}</span>

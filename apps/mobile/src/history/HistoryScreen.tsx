@@ -12,7 +12,8 @@ import { RADIUS, SPACE, TYPE, formatDayHeading, formatTime } from '@expense-plan
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import { Pressable, SectionList, StyleSheet, View } from 'react-native';
+import { Text } from '../components/Text.tsx';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';

@@ -19,10 +19,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: PRELOAD_DIRECTION_SCRIPT }} />
         <style dangerouslySetInnerHTML={{ __html: THEME_CSS }} />
+        {/* Readex Pro, Arabic and Latin (ADR-040), copied into public/fonts/ at build time
+            (scripts/copy-fonts.mjs), so the service worker keeps it offline (EP-031). */}
+        <link rel="stylesheet" href="/fonts/readex-pro.css" />
         {/* EP-031: installable web app. */}
         <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-        <meta name="theme-color" content="#0E6A62" />
+        <meta name="theme-color" content="#0B1730" />
       </head>
       <body>
         <AppProvider>

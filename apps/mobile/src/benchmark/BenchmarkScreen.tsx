@@ -10,7 +10,8 @@ import {
 } from '@expense-planner/data-access/testing';
 import { getRandomBytes } from 'expo-crypto';
 import { useEffect, useState } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { ScrollView } from 'react-native';
+import { Text } from '../components/Text.tsx';
 
 const TEST_KEY = 'e7'.repeat(32);
 

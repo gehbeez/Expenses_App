@@ -570,6 +570,21 @@ The roadmap in docs/architecture/roadmap-draft-2026-11-15.md is approved with R1
 - R15: motion and feedback (EP-099), off when the device asks for reduced motion.
 - The first redesign step is the style guide and mockups, with no app code.
 
+## Premium Fintech redesign (product owner, 2026-11-16)
+- The owner added the Premium Fintech specification (docs/design/PREMIUM_FINTECH_REDESIGN.md) and three reference images (docs/design/references/) as the approved redesign spec. It replaces the direction C mockups of the same day: navy and restrained gold, Readex Pro, both themes, Arabic and English, phone and desktop. Phase 1 (EP-088 foundation) to be built, then reviewed before Phase 2. No PR merges without the owner's approval.
+- New dependencies approved: `@fontsource/readex-pro` 5.3.0 (web), `@expo-google-fonts/readex-pro` 0.4.1 and `expo-font` 58.0.12 (Android); Lucide for icons: `lucide-react` 1.62.0 (web), `lucide-react-native` 1.62.0 with `react-native-svg` 15.16.0 (Android). This settles OD-36 and EP-073's dependency.
+- Existing screens take the new palette, font and navigation in Phase 1; their layouts change from Phase 2.
+- ADR-040 (Premium Fintech visual redesign) is proposed with Phase 1, for the owner's acceptance.
+
+Choices made within that approval; the owner reviews them with the PR.
+- Where a spec colour fails WCAG AA as text it gets an accessible variant: light income #0E7A4C, expense #C42020, warning #9A5800, secondary text #596275, border #D0D5DD; dark expense #FF7676. Gold is never text on light surfaces: it is a fill with navy text, and a darker gold (#7D5F0E) is the readable gold for links and the active tab.
+- `primary` stays the brand colour (navy light, gold dark, as the spec's table); a new `accent` token is the gold fill for primary buttons, Add, selected navigation and selected controls.
+- Touch targets stay 48 (Android guidance), above the spec's 44 minimum.
+- Category badges are tinted by their icon, from eight tints per theme; a category's stored colour is not changed or used yet.
+- Android embeds Readex Pro at build time (expo-font plugin) and routes every `Text` and `TextInput` through one wrapper that picks the weight's font file, so nothing is faked bold.
+- CategorySelector, CategoryTreeSelector and WalletSelector are built in Phase 2 with S04, where their data and behaviour live. PremiumButton, PremiumTextField, ConfirmationDialog, ThemeSelector and the bottom navigation are the existing components, restyled.
+- A component gallery page (web, `/design-system/`) is built only when `NEXT_PUBLIC_DESIGN_GALLERY=1`, for screenshots; a normal build leaves it out, so its sample figures never ship.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

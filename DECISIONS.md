@@ -585,6 +585,15 @@ Choices made within that approval; the owner reviews them with the PR.
 - CategorySelector, CategoryTreeSelector and WalletSelector are built in Phase 2 with S04, where their data and behaviour live. PremiumButton, PremiumTextField, ConfirmationDialog, ThemeSelector and the bottom navigation are the existing components, restyled.
 - A component gallery page (web, `/design-system/`) is built only when `NEXT_PUBLIC_DESIGN_GALLERY=1`, for screenshots; a normal build leaves it out, so its sample figures never ship.
 
+## Phase 2A implementation notes (2026-11-16)
+Choices made within the approved Phase 2 plan; the owner reviews them with the PR.
+- Category colours are drawn from a designed rendering per S11 colour and theme; when a stored colour is one the app does not know, the fallback applies. Stored values are untouched.
+- The tree picker is generic (any depth); the category tree is built from `parentId`, so a deeper model would need no picker change.
+- Android: every screen's scroll view now keeps taps on controls with the keyboard open (`keyboardShouldPersistTaps="handled"`, before only on S04). React Native routes a sheet's touches through the screen behind it, so the old setting made the first tap in a picker only close the keyboard; it also makes any button work on the first tap while typing.
+- On desktop the picker's search takes focus when it opens; on phones it does not, so the keyboard does not cover the list until asked for.
+- The component gallery is built in CI (not deployed), so its Playwright tests run there; in Playwright's WebKit here they are skipped, as a full page load drops storage (known).
+- Compact buttons are an option (`size="compact"`); screens adopt them in their own PRs.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

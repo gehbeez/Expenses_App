@@ -64,7 +64,7 @@ export const SCREENS: Record<ScreenId, ScreenInfo> = Object.fromEntries(
   }),
 ) as Record<ScreenId, ScreenInfo>;
 
-export type TabId = 'home' | 'budget' | 'add' | 'wallets' | 'more';
+export type TabId = 'home' | 'transactions' | 'add' | 'budget' | 'more';
 
 export interface TabInfo {
   id: TabId;
@@ -78,7 +78,11 @@ export interface TabInfo {
   primary: boolean;
 }
 
-/** Logical order (start to end); RTL mirrors it on screen. */
+/**
+ * Logical order (start to end); RTL mirrors it on screen. R4 (owner, 2026-11-15), built in
+ * Phase 2B: Home, Transactions, Add, Budgets, More. Wallets moved to Home and the More hub;
+ * their routes are unchanged. Transactions keeps its web route under /more.
+ */
 export const TABS: readonly TabInfo[] = [
   {
     id: 'home',
@@ -89,11 +93,11 @@ export const TABS: readonly TabInfo[] = [
     primary: false,
   },
   {
-    id: 'budget',
-    path: '/budget',
-    labelKey: 'nav.budget',
-    a11yLabelKey: 'nav.budget',
-    screen: 'S08',
+    id: 'transactions',
+    path: '/more/transactions',
+    labelKey: 'nav.transactions',
+    a11yLabelKey: 'nav.transactions',
+    screen: 'S03',
     primary: false,
   },
   {
@@ -105,11 +109,11 @@ export const TABS: readonly TabInfo[] = [
     primary: true,
   },
   {
-    id: 'wallets',
-    path: '/wallets',
-    labelKey: 'nav.wallets',
-    a11yLabelKey: 'nav.wallets',
-    screen: 'S06',
+    id: 'budget',
+    path: '/budget',
+    labelKey: 'nav.budget',
+    a11yLabelKey: 'nav.budget',
+    screen: 'S08',
     primary: false,
   },
   {
@@ -122,10 +126,26 @@ export const TABS: readonly TabInfo[] = [
   },
 ];
 
+/**
+ * The tab a web path belongs to: the tab with the longest matching path, so /more/transactions
+ * is Transactions, not More. Wallets (no longer a tab, R4) belong to More, where they are listed.
+ */
+export function tabOfPath(pathname: string): TabInfo['id'] | null {
+  const path = pathname.replace(/\/+$/, '') || '/';
+  if (path === '/wallets' || path.startsWith('/wallets/')) return 'more';
+  let best: TabInfo | null = null;
+  for (const tab of TABS) {
+    const hit =
+      tab.path === '/' ? path === '/' : path === tab.path || path.startsWith(`${tab.path}/`);
+    if (hit && (!best || tab.path.length > best.path.length)) best = tab;
+  }
+  return best?.id ?? null;
+}
+
 /** Destinations listed on the More hub, each with its own route. */
 export const MORE_ITEMS: readonly { screen: ScreenId; path: string }[] = [
+  { screen: 'S06', path: '/wallets' },
   { screen: 'S10', path: '/more/statistics' },
-  { screen: 'S03', path: '/more/transactions' },
   { screen: 'S11', path: '/more/categories' },
   { screen: 'S12', path: '/more/templates' },
   { screen: 'S20', path: '/more/recurring' },

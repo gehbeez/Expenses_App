@@ -52,7 +52,7 @@ Acceptance criteria:
 
 Tests: `packages/ui` unit tests; web component tests in Playwright against the gallery (both languages, both themes, keyboard); Android Jest tests for the selectors.
 
-### PR 2B: Navigation and the desktop frame (EP-091, part): built, in review
+### PR 2B: Navigation and the desktop frame (EP-091, part): merged (PR #63)
 
 Scope: tabs become Home, Transactions, Add, Budgets, More on web and Android (R4). Wallets move to Home (cards, with "All wallets") and stay in More. Statistics stays in More. The desktop frame gets a wider content area: up to 1,200 px with a 12-column grid for dashboards and lists, 720 px for forms. Safe-area handling on the Android bar.
 

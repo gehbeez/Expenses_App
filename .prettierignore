@@ -19,3 +19,4 @@ supabase/
 
 # Generated from the catalog Markdown.
 docs/product/*.html
+apps/web/public/fonts/

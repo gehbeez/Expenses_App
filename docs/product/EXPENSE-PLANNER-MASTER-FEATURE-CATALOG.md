@@ -474,7 +474,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | R1 completion | 70 of 100 features; 53 of 64 backlog items Done |
 | R2 completion | 4 of 86 features; 2 of 35 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
-| Open PRs | 1 |
+| Open PRs | 0 |
 | Outstanding decisions | 28 |
 | Critical defects | 0 |
 
@@ -486,7 +486,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| [#64](https://github.com/gehbeez/Expenses_App/pull/64) | Phase 2C: Premium Fintech Home (EP-089, EP-092 part) | Open, awaiting owner review |
+| None | | |
 
 ### Critical defects
 
@@ -4885,6 +4885,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.5 | 2026-11-17 | PR #64 | Phase 2C merged (F-19.14, EP-089): Home redesigned (balance card, quick actions, wallet cards, donut and trend, recent transactions); no feature status change |
 | 1.5 | 2026-11-16 | PR #63 | Phase 2B merged (F-19.14): tabs Home, Transactions, Add, Budgets, More (R4); wallets first under More; desktop frame classes; no feature status change |
 | 1.5 | 2026-11-16 | PR #62 | Phase 2A merged (F-19.14): category colours from S11 everywhere, tree picker, selectors, compact controls; no feature status change |
 | 1.5 | 2026-11-16 | docs PR | ADR-040 accepted (owner, after verification against the specification); category colour rule decided; Phase 2 plan written for approval |

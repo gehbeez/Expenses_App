@@ -46,6 +46,9 @@ const layoutProblems = (page: Page) =>
   page.evaluate(() => {
     const clipped: string[] = [];
     for (const value of document.querySelectorAll('.amount-value')) {
+      // Text for screen readers only (a chart's table) sits in a 1 px clipped box; it is
+      // never seen, so it cannot run out of its card.
+      if (value.closest('.visually-hidden')) continue;
       const box = value.closest('.card, .wallet-card, .fact, .tile');
       if (!box) continue;
       const a = value.getBoundingClientRect();

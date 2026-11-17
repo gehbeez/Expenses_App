@@ -8,7 +8,8 @@ appId: dev.expenseplanner.app
     env:
       OPENING: '500'
 - tapOn: 'More'
-- tapOn: 'Transactions'
+- tapOn:
+    id: 'tab-transactions'
 - assertVisible: 'No transactions yet.'
 - takeScreenshot: docs/ep-011/android-empty
 - runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '10' } }
@@ -19,7 +20,8 @@ appId: dev.expenseplanner.app
     when:
       visible: 'Transactions'
     commands:
-      - tapOn: 'Transactions'
+      - tapOn:
+          id: 'tab-transactions'
 - assertVisible:
     id: 'screen-S03'
 - assertVisible: '.*SAR.10\.00.*'
@@ -84,7 +86,8 @@ appId: dev.expenseplanner.app
 - stopApp
 - launchApp
 - tapOn: 'More'
-- tapOn: 'Transactions'
+- tapOn:
+    id: 'tab-transactions'
 - assertVisible:
     id: 'history-voided'
 - assertVisible: '.*SAR.20\.00.*'

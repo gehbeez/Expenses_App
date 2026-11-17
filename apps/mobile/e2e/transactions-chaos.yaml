@@ -11,7 +11,7 @@ appId: dev.expenseplanner.app
 - runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '30' } }
 - runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '40' } }
 - runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '50' } }
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - tapOn: 'Cash'
 - assertVisible: '.*850\.00.*'
 # Delete the 50 expense from the history.
@@ -61,7 +61,7 @@ appId: dev.expenseplanner.app
 - assertVisible: 'Edited'
 - stopApp
 - launchApp
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - assertVisible: '.*890\.00.*'
 - tapOn: 'Cash'
 - assertVisible: '.*890\.00.*'

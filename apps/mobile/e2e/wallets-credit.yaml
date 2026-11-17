@@ -5,7 +5,7 @@ appId: dev.expenseplanner.app
     file: subflows/onboard.yaml
     env:
       OPENING: '-20'
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - assertVisible: 'Negative balance'
 - tapOn: 'Add wallet'
 - tapOn:

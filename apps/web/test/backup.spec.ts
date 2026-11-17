@@ -1,14 +1,10 @@
 import type { Page } from '@playwright/test';
-import { expect, onboard, test, tr } from './fixtures.ts';
+import { expect, onboard, tab, test, tr } from './fixtures.ts';
 
 // EP-028: encrypted backup from S16, restore over existing data on S16 and on a fresh S01.
 // Moves use in-app links (WebKit here drops storage on a full page load).
 
 const PASS = 'correct horse 10';
-
-async function tab(page: Page, id: 'home' | 'add' | 'wallets' | 'more') {
-  await page.locator(`[data-tab="${id}"]`).click();
-}
 
 async function openSettings(page: Page) {
   await tab(page, 'more');

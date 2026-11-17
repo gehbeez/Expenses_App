@@ -2,7 +2,7 @@ import { translate, type Language } from '@expense-planner/ui';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
-import { expect, onboard, test } from './fixtures.ts';
+import { expect, onboard, tab, test } from './fixtures.ts';
 
 // Screenshots for the owner's design review (EP-088, R14). Runs only on request, in Chromium,
 // against a build made with NEXT_PUBLIC_DESIGN_GALLERY=1:
@@ -16,8 +16,6 @@ const OUT = fileURLToPath(
 );
 
 test.skip(process.env['DESIGN_SCREENSHOTS'] !== '1', 'Design review screenshots on request only');
-
-const tab = (page: Page, id: string) => page.locator(`[data-tab="${id}"]`).click();
 
 async function addExpense(page: Page, language: Language, amount: string, category: string) {
   const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
@@ -128,6 +126,46 @@ for (const language of ['en', 'ar'] as const) {
         await page.screenshot({ path: `${OUT_2A}web-category-sheet-${name}.png` });
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toBeHidden();
+      }
+    }
+  });
+}
+
+// Phase 2 PR 2B: the new tabs (R4) on phone and desktop. Before: premium-phase1.
+const OUT_2B = fileURLToPath(
+  new URL('../../../docs/design/screenshots/premium-phase2b/', import.meta.url),
+);
+
+for (const language of ['en', 'ar'] as const) {
+  test(`design review screenshots, Phase 2B (${language})`, async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Screenshots are taken in Chromium only');
+    test.setTimeout(180_000);
+    mkdirSync(OUT_2B, { recursive: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await onboard(page, { language, opening: '12480.50' });
+    const groceries = language === 'en' ? 'Groceries' : 'البقالة';
+    await addExpense(page, language, '245.60', groceries);
+    const shots: { name: string; open: () => Promise<void>; screen: string }[] = [
+      { name: 'home', open: () => tab(page, 'home'), screen: 'S02' },
+      { name: 'transactions', open: () => tab(page, 'transactions'), screen: 'S03' },
+      { name: 'more', open: () => tab(page, 'more'), screen: '' },
+      { name: 'wallets', open: () => tab(page, 'wallets'), screen: 'S06' },
+    ];
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const size of SIZES) {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        for (const shot of shots) {
+          await shot.open();
+          if (shot.screen)
+            await expect(page.locator(`[data-screen-id="${shot.screen}"]`)).toBeVisible();
+          else await expect(page.locator('[data-more="S06"]')).toBeVisible();
+          await expect(page.getByText(translate(language, 'common.loading'))).toHaveCount(0);
+          await page.evaluate(() => document.fonts.ready);
+          await page.screenshot({
+            path: `${OUT_2B}web-${shot.name}-${language}-${scheme}-${size.name}.png`,
+          });
+        }
       }
     }
   });

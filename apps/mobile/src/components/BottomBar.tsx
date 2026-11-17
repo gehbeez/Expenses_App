@@ -17,18 +17,21 @@ import { useTheme } from '../theme/useTheme.ts';
 /** Expo Router route name of each tab (the Home tab is the group's index route). */
 export const TAB_ROUTES: Record<TabId, string> = {
   home: 'index',
-  budget: 'budget',
+  transactions: 'transactions',
   add: 'add',
-  wallets: 'wallets',
+  budget: 'budget',
   more: 'more',
 };
+
+/** Routes that are not tabs but belong to one in the bar: wallets are listed under More (R4). */
+const OWNER_TAB: Readonly<Record<string, string>> = { wallets: 'more' };
 
 /** Each tab's icon (ADR-040); the text label always shows beside it. */
 const TAB_ICONS: Record<TabId, IconName> = {
   home: 'home',
-  budget: 'budgets',
+  transactions: 'transactions',
   add: 'add',
-  wallets: 'wallets',
+  budget: 'budgets',
   more: 'more',
 };
 
@@ -62,7 +65,7 @@ export function BottomBar({
     >
       {TABS.map((tab) => {
         const route = TAB_ROUTES[tab.id];
-        const selected = route === activeRoute;
+        const selected = route === (OWNER_TAB[activeRoute] ?? activeRoute);
         const color = selected ? colors.accentText : colors.textMuted;
         return (
           <Pressable

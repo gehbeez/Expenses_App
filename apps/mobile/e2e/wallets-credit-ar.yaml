@@ -12,7 +12,7 @@ appId: dev.expenseplanner.app
     id: 'language-ar'
 - tapOn: 'Restart'
 - assertVisible: 'المزيد'
-- tapOn: 'المحافظ'
+- runFlow: subflows/open-wallets.yaml
 - tapOn: 'إضافة محفظة'
 - tapOn:
     id: 'wallet-name'

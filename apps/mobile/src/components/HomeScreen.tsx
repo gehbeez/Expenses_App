@@ -167,7 +167,7 @@ function Summary({
   const text = (amountMinor: number) => toIsolatedText(formatAmount(money(amountMinor), language));
   const open = (f: Partial<HistoryFilter>) =>
     router.push({
-      pathname: '/more/transactions',
+      pathname: '/transactions',
       params: historyFilterToParams(drillDownFilter(s.period, s.currency, f)),
     });
   const [from, setFrom] = useState(s.period.from);

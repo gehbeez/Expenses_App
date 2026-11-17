@@ -1,15 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, onboard, test, tr } from './fixtures.ts';
+import { expect, onboard, tab, test, tr } from './fixtures.ts';
 
 // Batch 4: EP-024 S16 settings, EP-030 rates, transfers by rate (AT-07) and the S06 estimate.
 // Moves use in-app links (WebKit here drops storage on a full page load).
 
 const NBSP = ' ';
-
-async function tab(page: Page, id: 'home' | 'budget' | 'add' | 'wallets' | 'more') {
-  await page.locator(`[data-tab="${id}"]`).click();
-}
 
 async function openSettings(page: Page, language: 'en' | 'ar' = 'en') {
   await tab(page, 'more');

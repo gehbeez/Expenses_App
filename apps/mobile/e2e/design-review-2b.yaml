@@ -1,0 +1,123 @@
+# Phase 2B design review screenshots: the R4 tab bar (Home, Transactions, Add, Budgets,
+# More), the Transactions tab, the More hub with Wallets first, and the wallet list, in
+# English and Arabic, light and dark. Run on request:
+#   ~/.maestro/bin/maestro test apps/mobile/e2e/design-review-2b.yaml
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1000'
+- runFlow:
+    file: subflows/expense.yaml
+    env:
+      AMOUNT: '45.50'
+# English, light
+- tapOn:
+    id: 'tab-more'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'theme-light'
+- tapOn:
+    id: 'tab-home'
+- takeScreenshot: docs/design/screenshots/premium-phase2b/android-home-en-light
+- tapOn:
+    id: 'tab-transactions'
+- takeScreenshot: docs/design/screenshots/premium-phase2b/android-transactions-en-light
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S06'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- takeScreenshot: docs/design/screenshots/premium-phase2b/android-more-en-light
+- tapOn:
+    id: 'more-S06'
+- takeScreenshot: docs/design/screenshots/premium-phase2b/android-wallets-en-light
+# English, dark
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S16'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'theme-dark'
+- tapOn:
+    id: 'tab-home'
+- takeScreenshot: docs/design/screenshots/premium-phase2b/android-home-en-dark
+- tapOn:
+    id: 'tab-transactions'
+- takeScreenshot: docs/design/screenshots/premium-phase2b/android-transactions-en-dark
+- runFlow: subflows/open-wallets.yaml
+- takeScreenshot: docs/design/screenshots/premium-phase2b/android-wallets-en-dark
+# Arabic, dark
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S16'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- tapOn:
+    id: 'more-S16'
+- scrollUntilVisible:
+    element:
+      id: 'language-ar'
+    direction: UP
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- tapOn:
+    id: 'tab-home'
+- takeScreenshot: docs/design/screenshots/premium-phase2b/android-home-ar-dark
+- tapOn:
+    id: 'tab-transactions'
+- takeScreenshot: docs/design/screenshots/premium-phase2b/android-transactions-ar-dark
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S06'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- takeScreenshot: docs/design/screenshots/premium-phase2b/android-more-ar-dark
+- tapOn:
+    id: 'more-S06'
+- takeScreenshot: docs/design/screenshots/premium-phase2b/android-wallets-ar-dark
+# Arabic, light
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S16'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'theme-light'
+- tapOn:
+    id: 'tab-home'
+- takeScreenshot: docs/design/screenshots/premium-phase2b/android-home-ar-light
+- tapOn:
+    id: 'tab-transactions'
+- takeScreenshot: docs/design/screenshots/premium-phase2b/android-transactions-ar-light
+- runFlow: subflows/open-wallets.yaml
+- takeScreenshot: docs/design/screenshots/premium-phase2b/android-wallets-ar-light

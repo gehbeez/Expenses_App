@@ -1,14 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { translate, type Language } from '@expense-planner/ui';
-import { expect, goOffline, onboard, test } from './fixtures.ts';
+import { expect, goOffline, onboard, tab, test } from './fixtures.ts';
 
 // EP-063 PR B (ADR-025): refund screens, offline, in both languages.
 
 const NBSP = ' ';
-const tab = (page: Page, id: 'home' | 'add' | 'wallets' | 'more') =>
-  page.locator(`[data-tab="${id}"]`).click();
-
 async function addExpense(page: Page, language: Language, amount: string, category: string) {
   const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
   await tab(page, 'add');

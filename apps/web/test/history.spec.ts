@@ -1,14 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, goOffline, onboard, test } from './fixtures.ts';
+import { expect, goOffline, onboard, tab, test } from './fixtures.ts';
 
 // EP-011: S03 history and S19 filters. Done-when: pagination, date filters and empty states.
 // Loaded online once (offline loading needs EP-031), then used with the network off. Moves
 // use in-app links (WebKit here drops storage between page loads).
-
-async function tab(page: Page, id: 'home' | 'add' | 'wallets' | 'more') {
-  await page.locator(`[data-tab="${id}"]`).click();
-}
 
 const s03 = (page: Page) => page.locator('[data-screen-id="S03"]');
 const rows = (page: Page) => page.getByTestId('history-row');

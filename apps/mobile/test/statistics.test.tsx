@@ -80,7 +80,7 @@ describe('S10 statistics (EP-014)', () => {
     expect(screen.getByTestId('avg-daily')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('ranking-expense-Food'));
     expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/more/transactions',
+      pathname: '/transactions',
       params: {
         from: '2026-11-01',
         to: '2026-11-30',

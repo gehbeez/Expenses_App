@@ -8,7 +8,7 @@ appId: dev.expenseplanner.app
     env:
       OPENING: '200'
 - runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '20' } }
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - tapOn: 'Add wallet'
 - tapOn:
     id: 'wallet-name'
@@ -74,8 +74,7 @@ appId: dev.expenseplanner.app
       text: 'Reversal'
 - assertVisible: 'Reversal'
 - takeScreenshot: docs/ep-076/android-en-move-reversal-in-archived
-- tapOn: 'Wallets'
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - tapOn: 'Bank.*'
 - assertVisible: '.*80\.00.*'
 - setAirplaneMode: disabled

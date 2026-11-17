@@ -72,7 +72,7 @@ export function StatisticsScreen() {
   const open = (f: Partial<HistoryFilter>) => {
     if (!s) return;
     router.push({
-      pathname: '/more/transactions',
+      pathname: '/transactions',
       params: historyFilterToParams({
         ...drillDownFilter(s.period, s.currency),
         walletIds: query.walletIds,

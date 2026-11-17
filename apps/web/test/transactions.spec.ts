@@ -1,17 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { translate } from '@expense-planner/ui';
-import { expect, goOffline, onboard, test } from './fixtures.ts';
+import { expect, goOffline, onboard, tab, test } from './fixtures.ts';
 
 // EP-010: S04 transaction editor and S05 detail. Done-when: AT-01 and AT-02 pass offline.
 // The page is loaded online first (offline loading needs EP-031); everything after that runs
 // with the network off. Moves use in-app links (WebKit here drops storage between loads).
 
 const NBSP = ' ';
-
-async function tab(page: Page, id: 'home' | 'add' | 'wallets' | 'more') {
-  await page.locator(`[data-tab="${id}"]`).click();
-}
 
 async function openWallet(page: Page, name: string) {
   await tab(page, 'wallets');

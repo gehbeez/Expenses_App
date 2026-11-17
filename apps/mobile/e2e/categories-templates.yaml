@@ -102,7 +102,8 @@ appId: dev.expenseplanner.app
 - back
 - tapOn: 'More'
 - tapOn: 'More'
-- tapOn: 'Transactions'
+- tapOn:
+    id: 'tab-transactions'
 - assertVisible: '.*SAR.36\.00.*'
 - takeScreenshot: docs/ep-015/android-history
 - setAirplaneMode: disabled

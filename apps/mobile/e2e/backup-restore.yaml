@@ -55,9 +55,10 @@ appId: dev.expenseplanner.app
 - tapOn:
     id: 'restore-confirm'
 - extendedWaitUntil:
-    visible: 'Wallets'
+    visible:
+      id: 'tab-more'
     timeout: 30000
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - assertVisible: 'Backup Cash'
 - assertVisible: '.*487\.50.*'
 - takeScreenshot: docs/ep-028/android-restored-wallets

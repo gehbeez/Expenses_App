@@ -31,7 +31,7 @@ appId: dev.expenseplanner.app
 - assertVisible: 'Excluded from balance'
 - takeScreenshot: docs/ep-025/android-at06-detail
 - back
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - tapOn: 'Cash'
 - assertVisible: '.*200\.00.*'
 - scrollUntilVisible:
@@ -39,7 +39,8 @@ appId: dev.expenseplanner.app
       text: 'History'
 - assertVisible: 'Transaction'
 - tapOn: 'More'
-- tapOn: 'Transactions'
+- tapOn:
+    id: 'tab-transactions'
 - assertVisible: 'Groceries'
 - assertVisible: '.*30\.00.*'
 - tapOn: 'Home'

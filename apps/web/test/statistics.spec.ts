@@ -1,15 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, goOffline, onboard, test } from './fixtures.ts';
+import { expect, goOffline, onboard, tab, test } from './fixtures.ts';
 
 // EP-014: S10 statistics. Done-when: daily/monthly summaries reconcile with transaction
 // queries (S03 with the same filters).
 
 const NBSP = ' ';
-
-async function tab(page: Page, id: 'home' | 'budget' | 'add' | 'wallets' | 'more') {
-  await page.locator(`[data-tab="${id}"]`).click();
-}
 
 async function addEntry(page: Page, amount: string, category: string, income = false) {
   await tab(page, 'add');

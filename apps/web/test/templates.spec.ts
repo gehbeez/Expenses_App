@@ -1,13 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, goOffline, onboard, test } from './fixtures.ts';
+import { expect, goOffline, onboard, tab, test } from './fixtures.ts';
 
 // EP-015 part 2: S12/S13 templates. Done-when: template prefill never posts without
 // confirmation. Loaded online once, then used offline (in-app links only, WebKit).
-
-async function tab(page: Page, id: 'home' | 'add' | 'wallets' | 'more') {
-  await page.locator(`[data-tab="${id}"]`).click();
-}
 
 async function openTemplates(page: Page, name = 'Templates') {
   await tab(page, 'more');

@@ -14,7 +14,7 @@ export function MoreHub() {
       <ul className="menu card">
         {MORE_ITEMS.map((item) => (
           <li key={item.screen}>
-            <Link href={item.path} className="menu-link">
+            <Link href={item.path} className="menu-link" data-more={item.screen}>
               <span>{t(SCREENS[item.screen].titleKey)}</span>
             </Link>
           </li>

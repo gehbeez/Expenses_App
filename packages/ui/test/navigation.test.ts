@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { MESSAGES, MORE_ITEMS, SCREEN_IDS, SCREENS, TABS } from '../src/index.ts';
+import { MESSAGES, MORE_ITEMS, SCREEN_IDS, SCREENS, TABS, tabOfPath } from '../src/index.ts';
 
 describe('navigation model (blueprint §5, §19)', () => {
-  it('has the bottom bar order Home, Budget, Add, Wallets, More with Add central', () => {
-    expect(TABS.map((t) => t.id)).toEqual(['home', 'budget', 'add', 'wallets', 'more']);
+  it('has the bottom bar order Home, Transactions, Add, Budgets, More with Add central (R4)', () => {
+    expect(TABS.map((t) => t.id)).toEqual(['home', 'transactions', 'add', 'budget', 'more']);
     expect(TABS.filter((t) => t.primary).map((t) => t.id)).toEqual(['add']);
     expect(TABS[Math.floor(TABS.length / 2)]?.id).toBe('add');
   });
@@ -11,9 +11,9 @@ describe('navigation model (blueprint §5, §19)', () => {
   it('maps tabs to their screen IDs', () => {
     expect(Object.fromEntries(TABS.map((t) => [t.id, t.screen]))).toEqual({
       home: 'S02',
-      budget: 'S08',
+      transactions: 'S03',
       add: 'S04',
-      wallets: 'S06',
+      budget: 'S08',
       more: null,
     });
   });
@@ -30,7 +30,22 @@ describe('navigation model (blueprint §5, §19)', () => {
   it('has unique paths', () => {
     const paths = [...TABS.map((t) => t.path), ...MORE_ITEMS.map((m) => m.path)];
     expect(new Set(paths).size).toBe(paths.length);
-    for (const item of MORE_ITEMS) expect(item.path.startsWith('/more/')).toBe(true);
+    // Wallets keep their own route (R4: reachable from More and Home); the rest sit under /more.
+    for (const item of MORE_ITEMS.filter((m) => m.screen !== 'S06')) {
+      expect(item.path.startsWith('/more/')).toBe(true);
+    }
+    expect(MORE_ITEMS[0]).toEqual({ screen: 'S06', path: '/wallets' });
+  });
+
+  it('finds the tab of a path: the longest match, wallets under More', () => {
+    expect(tabOfPath('/')).toBe('home');
+    expect(tabOfPath('/more/transactions/')).toBe('transactions');
+    expect(tabOfPath('/more/settings/')).toBe('more');
+    expect(tabOfPath('/more/')).toBe('more');
+    expect(tabOfPath('/wallets/detail/')).toBe('more');
+    expect(tabOfPath('/budget/edit/')).toBe('budget');
+    expect(tabOfPath('/add/')).toBe('add');
+    expect(tabOfPath('/transaction/')).toBeNull();
   });
 
   it('labels every tab in both languages', () => {

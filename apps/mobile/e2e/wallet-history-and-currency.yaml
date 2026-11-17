@@ -7,7 +7,7 @@ appId: dev.expenseplanner.app
     env:
       OPENING: '200'
 - runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '20' } }
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - tapOn: 'Add wallet'
 - tapOn:
     id: 'wallet-name'
@@ -50,8 +50,7 @@ appId: dev.expenseplanner.app
 - tapOn: 'Create wallet'
 - assertVisible: 'Opening balance'
 # Tabs keep their stack: the second tap returns to the wallet list.
-- tapOn: 'Wallets'
-- tapOn: 'Wallets'
+- runFlow: subflows/open-wallets.yaml
 - tapOn: 'Cash'
 # A move to another currency is refused.
 - tapOn: '.*-SAR.20\.00.*'

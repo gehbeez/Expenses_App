@@ -65,8 +65,8 @@ test.describe('English (default, LTR)', () => {
     expect(nav.x).toBe(0);
     expect(nav.x + nav.width).toBeLessThanOrEqual(main.x + 1);
     const home = await box(page.locator('[data-tab="home"]'));
-    const wallets = await box(page.locator('[data-tab="wallets"]'));
-    expect(wallets.y).toBeGreaterThan(home.y);
+    const budget = await box(page.locator('[data-tab="budget"]'));
+    expect(budget.y).toBeGreaterThan(home.y);
   });
 });
 
@@ -141,7 +141,7 @@ test.describe('Arabic (RTL)', () => {
     await expect(page).toHaveTitle('Expense Planner');
     await switchToArabic(page);
     await expect(page).toHaveTitle('مخطط المصروفات');
-    await openTab(page, 'wallets');
+    await openTab(page, 'budget');
     await expect(page).toHaveTitle('مخطط المصروفات');
   });
 });

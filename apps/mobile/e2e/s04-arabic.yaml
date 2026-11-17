@@ -37,7 +37,7 @@ appId: dev.expenseplanner.app
     id: 'tx-save'
 - assertVisible: 'معلومات التدقيق'
 - back
-- tapOn: 'المحافظ'
+- runFlow: subflows/open-wallets.yaml
 - tapOn: 'Cash'
 - scrollUntilVisible:
     element:

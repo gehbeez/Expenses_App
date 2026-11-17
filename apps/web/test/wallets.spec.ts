@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, onboard, test } from './fixtures.ts';
+import { expect, onboard, tab, test } from './fixtures.ts';
 
 // EP-009: S06 wallet list and S07 wallet detail. Done-when: balances reconcile to posted
 // ledger entries. Moves use in-app links (WebKit here drops storage between page loads).
@@ -8,7 +8,7 @@ import { expect, onboard, test } from './fixtures.ts';
 const NBSP = ' ';
 
 async function toWallets(page: Page) {
-  await page.locator('[data-tab="wallets"]').click();
+  await tab(page, 'wallets');
   await expect(page.locator('[data-screen-id="S06"]')).toBeVisible();
 }
 
@@ -248,7 +248,7 @@ test('reports a conflict instead of overwriting a change made in another tab', a
 
 test('shows wallets right to left in Arabic with Western digits', async ({ page }) => {
   await onboard(page, { language: 'ar' });
-  await page.locator('[data-tab="wallets"]').click();
+  await tab(page, 'wallets');
   await page.getByRole('link', { name: 'إضافة محفظة' }).click();
   await page.getByLabel('الاسم').fill('نقد');
   await page.getByLabel('الرصيد الافتتاحي').fill('-87.25');
@@ -264,7 +264,7 @@ test('shows wallets right to left in Arabic with Western digits', async ({ page 
 for (const language of ['en', 'ar'] as const) {
   test(`has no axe violations on S06 and S07 (${language})`, async ({ page }) => {
     await onboard(page, { language });
-    await page.locator('[data-tab="wallets"]').click();
+    await tab(page, 'wallets');
     const check = async (where: string) => {
       // Analyse the settled page: Next restores the title just after a screen change.
       await expect(page).toHaveTitle(/\S/);
@@ -285,7 +285,7 @@ for (const language of ['en', 'ar'] as const) {
     await page.locator('button[type="submit"]').click();
     await expect(page.getByTestId('balance')).toBeVisible();
     await check('S07 detail');
-    await page.locator('[data-tab="wallets"]').click();
+    await tab(page, 'wallets');
     await expect(page.locator('.wallet-row')).toHaveCount(1);
     await check('S06 list');
   });
@@ -352,7 +352,7 @@ for (const [language, label] of [
 ] as const) {
   test(`shows a movement with its label, balance and no link (${language})`, async ({ page }) => {
     await onboard(page, { language, opening: '1000' });
-    await page.locator('[data-tab="wallets"]').click();
+    await tab(page, 'wallets');
     const link = page.locator('.wallet-row').getByRole('link');
     const walletId = new URL(`http://x${await link.getAttribute('href')}`).searchParams.get('id');
     await page.evaluate(async (id) => {
@@ -464,7 +464,7 @@ test('credit wallets (Arabic): labels, and a hint for entering an amount owed', 
   page,
 }) => {
   await onboard(page, { language: 'ar' });
-  await page.locator('[data-tab="wallets"]').click();
+  await tab(page, 'wallets');
   await page.locator('a[href^="/wallets/new"]').first().click();
   await page.locator('#wallet-name').fill('فيزا');
   await page.getByLabel('النوع').selectOption('credit');

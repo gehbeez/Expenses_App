@@ -612,6 +612,15 @@ Choices made within the approved Phase 2 plan; the owner reviews them with the P
 - The component gallery is built in CI (not deployed), so its Playwright tests run there; in Playwright's WebKit here they are skipped, as a full page load drops storage (known).
 - Compact buttons are an option (`size="compact"`); screens adopt them in their own PRs.
 
+## Phase 2B implementation notes (2026-11-16)
+Choices made within the approved Phase 2 plan (PR 2B, R4); the owner reviews them with the PR.
+- Tabs are Home, Transactions, Add, Budgets, More on web and Android. "Budget" is now labelled "Budgets" ("الميزانيات"), as R4 and the screen title say.
+- No route changed. Transactions keeps its web route `/more/transactions`; the bar marks the tab with the longest matching path, so it is Transactions there, not More. Android gets a `transactions` tab route; the old route under More stays for existing links, and the app's drill-downs now open the tab.
+- Wallets are the first item of the More hub (route `/wallets` unchanged); while a wallet screen is open, More is marked. Home gets wallet cards in PR 2C.
+- Transactions left the More hub, as it is a tab now.
+- The desktop frame adds `.screen-wide` (up to 1,200 px) and a 12-column `.page-grid`; screens move to them as they are redesigned (2C onward). Forms keep 720 px.
+- Tests: one shared `tab()` helper for web specs (`'wallets'` opens them from More), and a Maestro subflow `open-wallets.yaml`.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

@@ -5,7 +5,8 @@ appId: dev.expenseplanner.app
     file: subflows/onboard.yaml
     env:
       OPENING: '5000'
-- tapOn: 'Budget'
+- tapOn:
+    id: 'tab-budget'
 - tapOn:
     id: 'budget-add'
 - tapOn:
@@ -61,7 +62,8 @@ appId: dev.expenseplanner.app
     id: 'tx-save'
 - assertVisible: 'Audit information'
 - back
-- tapOn: 'Budget'
+- tapOn:
+    id: 'tab-budget'
 - scrollUntilVisible:
     element:
       id: 'budget-breakdown-Food'

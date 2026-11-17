@@ -64,7 +64,8 @@ appId: dev.expenseplanner.app
 - assertVisible: 'Net expenses'
 - takeScreenshot: docs/ep-063/android-en-home
 - tapOn: 'More'
-- tapOn: 'Transactions'
+- tapOn:
+    id: 'tab-transactions'
 # S03 keeps the filter of the earlier drill-down, which was opened before any refund existed.
 - tapOn: 'Clear filters'
 - assertVisible: 'Refund · Groceries'

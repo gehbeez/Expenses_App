@@ -1,15 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { translate } from '@expense-planner/ui';
 import type { Page } from '@playwright/test';
-import { expect, goOffline, onboard, test } from './fixtures.ts';
+import { expect, goOffline, onboard, tab, test } from './fixtures.ts';
 
 // EP-013: S08/S09 budgets. Done-when: AT-05 passes; periods follow ADR-006 (calendar months).
 
 const NBSP = ' ';
-
-async function tab(page: Page, id: 'home' | 'budget' | 'add' | 'wallets' | 'more') {
-  await page.locator(`[data-tab="${id}"]`).click();
-}
 
 async function addExpense(page: Page, amount: string, category = 'Groceries') {
   await tab(page, 'add');

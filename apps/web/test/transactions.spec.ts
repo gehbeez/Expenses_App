@@ -1,7 +1,16 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { translate } from '@expense-planner/ui';
-import { expect, goOffline, onboard, tab, test } from './fixtures.ts';
+import {
+  expect,
+  goOffline,
+  onboard,
+  tab,
+  test,
+  pickCategory,
+  pickWallet,
+  moreDetails,
+} from './fixtures.ts';
 
 // EP-010: S04 transaction editor and S05 detail. Done-when: AT-01 and AT-02 pass offline.
 // The page is loaded online first (offline loading needs EP-031); everything after that runs
@@ -29,7 +38,7 @@ async function addExpense(page: Page, amount: string, category = 'Groceries') {
   await tab(page, 'add');
   await expect(page.locator('[data-screen-id="S04"]')).toBeVisible();
   await page.getByLabel('Amount').fill(amount);
-  await page.getByLabel('Category').selectOption({ label: category });
+  await pickCategory(page, category);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
 }
@@ -82,10 +91,10 @@ test('AT-02: a 40 SAR transfer offline moves money without income or expense', a
     'true',
   );
   await page.getByLabel('Amount').fill('40');
-  await page.getByLabel('From wallet').selectOption({ label: 'Bank (SAR)' });
-  await page.getByLabel('To wallet').selectOption({ label: 'Cash (SAR)' });
-  await page.getByLabel('From wallet').selectOption({ label: 'Cash (SAR)' });
-  await page.getByLabel('To wallet').selectOption({ label: 'Bank (SAR)' });
+  await pickWallet(page, 'Bank (SAR)');
+  await pickWallet(page, 'Cash (SAR)', 'tx-destination');
+  await pickWallet(page, 'Cash (SAR)');
+  await pickWallet(page, 'Bank (SAR)', 'tx-destination');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Transfer' })).toBeVisible();
 
@@ -109,7 +118,8 @@ test('AT-06: an expense excluded from balance offline shows in history, keeps th
 
   await tab(page, 'add');
   await page.getByLabel('Amount').fill('30');
-  await page.getByLabel('Category').selectOption({ label: 'Groceries' });
+  await pickCategory(page, 'Groceries');
+  await moreDetails(page);
   await page.getByLabel('Exclude from balance').check();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
@@ -135,7 +145,7 @@ test('records a fee and a transfer between currencies with its rate', async ({ p
   await openWallet(page, 'Cash');
   await page.getByRole('link', { name: 'Transfer' }).click();
   await page.getByLabel('Amount').fill('37.5');
-  await page.getByLabel('To wallet').selectOption({ label: 'Travel (USD)' });
+  await pickWallet(page, 'Travel (USD)', 'tx-destination');
   await page.getByLabel('Amount received').fill('10');
   await expect(page.getByTestId('rate')).toHaveText('Rate: 1 SAR = 0.266667 USD');
   await page.getByLabel('Fee (optional)').fill('2');
@@ -157,7 +167,7 @@ for (const language of ['en', 'ar'] as const) {
     await onboard(page, { language, opening: '200' });
     await tab(page, 'add');
     await page.getByLabel(translate(language, 'tx.amount')).fill('20');
-    await page.getByLabel(translate(language, 'tx.category')).selectOption({ index: 1 });
+    await pickCategory(page, null);
     await expect(page.locator('input[type="datetime-local"]')).toHaveCount(1);
     await page.getByLabel(translate(language, 'tx.dateTime')).fill('2026-01-15T08:00');
     await page
@@ -188,8 +198,9 @@ test('edits, duplicates with today’s date, and deletes (voids) an entry', asyn
   await onboard(page, { opening: '200' });
   await tab(page, 'add');
   await page.getByLabel('Amount').fill('20');
-  await page.getByLabel('Category').selectOption({ label: 'Groceries' });
+  await pickCategory(page, 'Groceries');
   await page.getByLabel('Transaction date').fill('2026-01-15T08:00');
+  await moreDetails(page);
   await page.getByLabel('Priority (optional)').selectOption('essential');
   await page.getByLabel('Note (optional)').fill('market');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -229,7 +240,7 @@ test('EP-036: note, category and unchanged saves add no ledger rows; an amount e
   await goOffline(page);
   await tab(page, 'add');
   await page.getByLabel('Amount').fill('20');
-  await page.getByLabel('Category').selectOption({ label: 'Groceries' });
+  await pickCategory(page, 'Groceries');
   await page.getByLabel('Note (optional)').fill('market');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
@@ -274,7 +285,7 @@ test('EP-036: note, category and unchanged saves add no ledger rows; an amount e
   // A category change: S05 shows it, S07 gains no rows, the balance stays.
   await openEntry();
   await edit();
-  await page.getByLabel('Category').selectOption({ label: 'Dining out' });
+  await pickCategory(page, 'Dining out');
   await save();
   await expect(page.locator('main')).toContainText('Dining out');
   await openWallet(page, 'Cash');
@@ -298,7 +309,7 @@ test('EP-036 in Arabic: a note edit adds no ledger rows and shows Edited', async
   await onboard(page, { language: 'ar', opening: '200' });
   await tab(page, 'add');
   await page.getByLabel('المبلغ').fill('20');
-  await page.getByLabel('الفئة').selectOption({ label: 'البقالة' });
+  await pickCategory(page, 'البقالة');
   await page.getByRole('button', { name: 'حفظ', exact: true }).click();
   await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
   const edited = translate('ar', 'tx.edited');
@@ -351,7 +362,7 @@ test('EP-076: in an archived wallet a note edit posts nothing, and a move revers
   expect(await historyRows(page)).toEqual(before);
 
   await openForEdit();
-  await page.getByLabel('Wallet').selectOption({ label: 'Bank (SAR)' });
+  await pickWallet(page, 'Bank (SAR)');
   await save();
   await expect(page.getByTestId('detail-amount')).toContainText('20.00');
   await openArchivedCash();
@@ -370,7 +381,7 @@ test('EP-077: a wallet whose only transaction moved out can be archived but not 
   await openWallet(page, 'Cash');
   await page.getByTestId('history').getByRole('link').first().click();
   await page.getByRole('link', { name: 'Edit' }).click();
-  await page.getByLabel('Wallet').selectOption({ label: 'Bank (SAR)' });
+  await pickWallet(page, 'Bank (SAR)');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Edited', { exact: true })).toBeVisible();
 
@@ -391,7 +402,7 @@ for (const language of ['en', 'ar'] as const) {
     await addLocalizedUsdWallet(page, language);
     await tab(page, 'add');
     await page.getByLabel(translate(language, 'tx.amount')).fill('20');
-    await page.getByLabel(translate(language, 'tx.category')).selectOption({ index: 1 });
+    await pickCategory(page, null);
     const saveButton = page.getByRole('button', {
       name: translate(language, 'common.save'),
       exact: true,
@@ -399,9 +410,7 @@ for (const language of ['en', 'ar'] as const) {
     await saveButton.click();
     await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
     await page.getByRole('link', { name: translate(language, 'tx.edit') }).click();
-    await page
-      .getByLabel(translate(language, 'tx.wallet'))
-      .selectOption({ label: 'Dollars (USD)' });
+    await pickWallet(page, 'Dollars (USD)');
     await saveButton.click();
     await expect(page.getByText(translate(language, 'tx.error.moveCurrency'))).toBeVisible();
     await expect(page.locator('[data-screen-id="S04"]')).toBeVisible();
@@ -420,7 +429,7 @@ test('EP-076 in Arabic: a note edit in an archived wallet saves and shows Edited
   await onboard(page, { language: 'ar', opening: '200' });
   await tab(page, 'add');
   await page.getByLabel('المبلغ').fill('20');
-  await page.getByLabel('الفئة').selectOption({ label: 'البقالة' });
+  await pickCategory(page, 'البقالة');
   await page.getByRole('button', { name: 'حفظ', exact: true }).click();
   await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
 
@@ -447,7 +456,8 @@ test('shows the exclusion hint and explains invalid input', async ({ page }) => 
   await page.getByLabel('Amount').fill('5');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('.field-error')).toHaveText('Choose a category.');
-  await page.getByLabel('Category').selectOption({ label: 'Groceries' });
+  await pickCategory(page, 'Groceries');
+  await moreDetails(page);
   await page.getByLabel('Exclude from balance').check();
   await expect(page.getByTestId('exclude-hint')).toHaveText(
     'The wallet balance does not change. This entry still counts in budgets and reports. Change this in Settings',
@@ -509,7 +519,7 @@ test('S04 and S05 in Arabic: right to left, Western digits', async ({ page }) =>
   await tab(page, 'add');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('معاملة جديدة');
   await page.getByLabel('المبلغ').fill('87.25');
-  await page.getByLabel('الفئة').selectOption({ label: 'البقالة' });
+  await pickCategory(page, 'البقالة');
   await page.getByRole('button', { name: 'حفظ', exact: true }).click();
   await expect(page.getByTestId('detail-amount')).toContainText(`87.25${NBSP}ر.س.`);
   await expect(page.locator('main')).not.toContainText(/[٠-٩]/);
@@ -533,7 +543,8 @@ for (const language of ['en', 'ar'] as const) {
     await expect(page.locator('[data-screen-id="S04"]')).toBeVisible();
     await check('S04 expense');
     await page.locator('#tx-amount').fill('5');
-    await page.locator('#tx-category').selectOption({ index: 1 });
+    await pickCategory(page, null);
+    await moreDetails(page);
     await page.locator('input[type="checkbox"]').check();
     await check('S04 with hint');
     await page.locator('button[type="submit"]').click();

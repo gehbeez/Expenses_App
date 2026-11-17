@@ -1,0 +1,16 @@
+# Phase 2D: chooses the wallet ${NAME} on S04 in the picker field ${FIELD} (tx-wallet or
+# tx-destination).
+appId: dev.expenseplanner.app
+---
+- scrollUntilVisible:
+    element:
+      id: ${FIELD}
+    direction: UP
+- tapOn:
+    id: ${FIELD}
+- tapOn:
+    text: ${NAME}
+    childOf:
+      id: 'wallet-sheet'
+- assertNotVisible:
+    id: 'wallet-sheet'

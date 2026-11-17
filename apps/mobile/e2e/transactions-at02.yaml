@@ -25,12 +25,7 @@ appId: dev.expenseplanner.app
     id: 'tx-amount'
 - inputText: '40'
 - pressKey: Enter
-- scrollUntilVisible:
-    element:
-      text: 'To wallet'
-- tapOn:
-    text: 'Bank, SAR'
-    index: 1
+- runFlow: { file: subflows/pick-wallet.yaml, env: { FIELD: 'tx-destination', NAME: 'Bank' } }
 - scrollUntilVisible:
     element:
       id: 'tx-save'

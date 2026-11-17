@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, goOffline, onboard, tab, test } from './fixtures.ts';
+import { expect, goOffline, onboard, tab, test, pickCategory } from './fixtures.ts';
 
 // EP-012: S02 dashboard. Done-when: aggregates reconcile with the ledger for the chosen range.
 
@@ -10,9 +10,7 @@ async function addEntry(page: Page, amount: string, income = false) {
   await tab(page, 'add');
   if (income) await page.getByRole('radio', { name: 'Income' }).click();
   await page.getByLabel('Amount').fill(amount);
-  await page
-    .getByLabel('Category', { exact: true })
-    .selectOption({ label: income ? 'Salary' : 'Groceries' });
+  await pickCategory(page, income ? 'Salary' : 'Groceries');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
 }

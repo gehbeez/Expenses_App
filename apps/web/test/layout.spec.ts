@@ -196,7 +196,14 @@ test('D4: links use the token colour, and controls meet the touch target', async
       for (const el of document.querySelectorAll<HTMLElement>('main a, main button')) {
         if (!el.offsetParent) continue;
         const name = el.textContent?.trim().slice(0, 30) ?? '';
-        const height = el.getBoundingClientRect().height;
+        // A compact control is drawn smaller and extends its target with an invisible
+        // ::after (ADR-040, P2-7: 40 px drawn, 48 px target); count the extension.
+        const after = getComputedStyle(el, '::after');
+        const extended =
+          after.content !== 'none' && after.position === 'absolute'
+            ? Math.max(0, -parseFloat(after.top)) + Math.max(0, -parseFloat(after.bottom))
+            : 0;
+        const height = el.getBoundingClientRect().height + extended;
         // Links inside a sentence are exempt, as WCAG 2.5.8 allows.
         const inSentence =
           el.tagName === 'A' &&

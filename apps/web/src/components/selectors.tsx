@@ -411,7 +411,8 @@ export function WalletSelector({
               <span className="picker-wallet-icon">
                 <Icon name={walletIconName(current.type)} size={18} />
               </span>
-              <span className="picker-text">{current.name}</span>
+              <span className="picker-text">{current.name}</span>{' '}
+              {/* The space keeps the visible text equal to the spoken name (axe). */}
               <bdi dir="ltr" className="picker-meta">
                 {current.currency}
               </bdi>

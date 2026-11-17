@@ -76,17 +76,8 @@ appId: dev.expenseplanner.app
     id: 'tx-amount'
 - inputText: '100'
 - pressKey: Enter
-- scrollUntilVisible:
-    element:
-      text: 'Dollars'
-- tapOn: 'Dollars'
-- scrollUntilVisible:
-    element:
-      text: 'Cash'
-      index: 1
-- tapOn:
-    text: 'Cash'
-    index: 1
+- runFlow: { file: subflows/pick-wallet.yaml, env: { FIELD: 'tx-wallet', NAME: 'Dollars' } }
+- runFlow: { file: subflows/pick-wallet.yaml, env: { FIELD: 'tx-destination', NAME: 'Cash' } }
 - scrollUntilVisible:
     element:
       id: 'tx-rate-mode-rate'

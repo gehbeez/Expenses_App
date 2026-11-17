@@ -141,3 +141,50 @@ export async function tab(page: Page, id: TabTarget): Promise<void> {
   }
   await page.locator(`[data-tab="${id}"]`).click();
 }
+
+// Phase 2D: S04 picks its wallet and category in a sheet (P2-1), not in a native select.
+const openSheet = (page: Page) => page.locator('dialog.sheet[open]');
+
+/**
+ * Chooses a category on S04 through its tree picker: searches for `name` and picks the row
+ * with exactly that name (a subcategory too). Null picks the first category offered.
+ */
+export async function pickCategory(page: Page, name: string | null): Promise<void> {
+  await page.locator('main #tx-category').click();
+  const sheet = openSheet(page);
+  await expect(sheet).toBeVisible();
+  if (name === null) {
+    await sheet.locator('.tree-option:not([disabled])').first().click();
+  } else {
+    await sheet.locator('.search-bar-input').fill(name);
+    await sheet
+      .locator(`.tree-option:has(.tree-label:text-is(${JSON.stringify(name)}))`)
+      .first()
+      .click();
+  }
+  await expect(sheet).toHaveCount(0);
+}
+
+/**
+ * Chooses a wallet on S04 (`tx-wallet`, or `tx-destination` for a transfer's "To wallet").
+ * `label` is the wallet's name, optionally with its currency as the old select showed it,
+ * e.g. "Cash (SAR)".
+ */
+export async function pickWallet(
+  page: Page,
+  label: string,
+  field: 'tx-wallet' | 'tx-destination' = 'tx-wallet',
+): Promise<void> {
+  const name = label.replace(/ \([A-Z]{3}\)$/, '');
+  await page.locator(`main #${field}`).click();
+  const sheet = openSheet(page);
+  await expect(sheet).toBeVisible();
+  await sheet.locator(`.choice-row:has(.choice-name:text-is(${JSON.stringify(name)}))`).click();
+  await expect(sheet).toHaveCount(0);
+}
+
+/** Opens S04's "More details" (priority, person, exclude from balance) if it is closed. */
+export async function moreDetails(page: Page): Promise<void> {
+  const details = page.locator('main details.more-details');
+  if ((await details.getAttribute('open')) === null) await details.locator('summary').click();
+}

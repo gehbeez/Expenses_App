@@ -1516,6 +1516,133 @@ button.category-main {
   justify-items: end;
 }
 
+/* ===== Phase 2D: Add and edit transaction (S04, EP-090) ===== */
+/* The four types in one row from 360 px; narrower, they wrap two by two. */
+.segmented-type {
+  gap: var(--space-xs);
+}
+
+/* Words never break inside: "Expense" stays whole (the 2 × 2 layout below takes over first). */
+.segmented-type .segment {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  padding-inline: var(--space-xs);
+  font-size: var(--type-label-size);
+  overflow-wrap: normal;
+}
+
+/* The amount as it will be saved, under the large field: a quiet confirmation. */
+/* An invalid amount: the card's border and the field's underline take the error colour, so
+   the state shows beyond the message (EP-069, D2). */
+.amount-input:has([aria-invalid='true']) {
+  border-color: var(--color-expense);
+}
+
+.amount-input-field[aria-invalid='true'] {
+  border-block-end: 2px solid var(--color-expense);
+}
+
+/* Recent category chips: 36 px drawn, a 48 px target (P2-7). */
+.recent-categories .filter-chip {
+  position: relative;
+}
+
+.recent-categories .filter-chip::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+
+.amount-input + .preview {
+  margin-block: var(--space-xs) var(--space-md);
+  color: var(--color-text-muted);
+  font-size: var(--type-label-size);
+}
+
+.amount-input + .preview .amount-value {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+@container (max-width: 22rem) {
+  .segmented-type {
+    flex-wrap: wrap;
+  }
+
+  .segmented-type .segment {
+    flex-basis: calc(50% - var(--space-sm));
+  }
+}
+
+form:has(.segmented-type) {
+  container-type: inline-size;
+}
+
+/* Wallet and category side by side when both fit, stacked otherwise (rem: 200% text stacks). */
+.picker-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
+  gap: 0 var(--space-md);
+}
+
+.recent-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin-block: calc(-1 * var(--space-xs)) var(--space-md);
+}
+
+.more-details {
+  margin-block: var(--space-md);
+  border-block: 1px solid var(--color-border);
+}
+
+.more-details > summary {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--touch-target);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Cancel and Save stay in view on phones, above the tab bar; from 1,024 px the bar is a
+   sidebar, so they sit at the end of the form as before. */
+.form-bar {
+  position: sticky;
+  z-index: 10;
+  /* The tab bar's measured height (AppShell); the fallback is its height at normal text. */
+  inset-block-end: var(--nav-block-size, calc(var(--touch-target) + 1.5rem));
+  margin-inline: calc(-1 * var(--space-lg));
+  padding: var(--space-sm) var(--space-lg);
+  background: var(--color-background);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.form-bar > * {
+  flex: 1 1 0;
+}
+
+@media (min-width: 1024px) {
+  .form-bar {
+    position: static;
+    margin-inline: 0;
+    padding: 0;
+    border: none;
+    background: none;
+  }
+
+  .form-bar > * {
+    flex: 0 1 auto;
+  }
+}
+
+.secondary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-block-start: var(--space-lg);
+}
+
 /* Large text on a narrow screen (EP-025, 200% text at 320 px): em here is the list's own text
    size, so this applies only when the text is large for the width; at normal sizes 16em is
    narrower than any list. The amount moves below the label instead of running off screen, and

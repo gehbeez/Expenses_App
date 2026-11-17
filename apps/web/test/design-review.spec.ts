@@ -2,7 +2,7 @@ import { translate, type Language } from '@expense-planner/ui';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
-import { expect, onboard, tab, test } from './fixtures.ts';
+import { expect, onboard, tab, test, pickCategory } from './fixtures.ts';
 
 // Screenshots for the owner's design review (EP-088, R14). Runs only on request, in Chromium,
 // against a build made with NEXT_PUBLIC_DESIGN_GALLERY=1:
@@ -22,7 +22,7 @@ async function addExpense(page: Page, language: Language, amount: string, catego
   await tab(page, 'add');
   await expect(page.locator('[data-screen-id="S04"]')).toBeVisible();
   await page.getByLabel(t('tx.amount')).fill(amount);
-  await page.getByLabel(t('tx.category'), { exact: true }).selectOption({ label: category });
+  await pickCategory(page, category);
   await page.getByRole('button', { name: t('common.save'), exact: true }).click();
   await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
 }
@@ -195,9 +195,7 @@ for (const language of ['en', 'ar'] as const) {
     await tab(page, 'add');
     await page.getByRole('radio', { name: t('tx.type.income') }).click();
     await page.getByLabel(t('tx.amount')).fill('9500');
-    await page
-      .getByLabel(t('tx.category'), { exact: true })
-      .selectOption({ label: language === 'en' ? 'Salary' : 'الراتب' });
+    await pickCategory(page, language === 'en' ? 'Salary' : 'الراتب');
     await page.getByRole('button', { name: t('common.save'), exact: true }).click();
     await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
     const spend: [string, string, string][] = [
@@ -247,6 +245,69 @@ for (const language of ['en', 'ar'] as const) {
     await ready();
     await page.screenshot({
       path: `${OUT_2C}web-home-${language}-light-phone-text200-full.png`,
+      fullPage: true,
+    });
+  });
+}
+
+// Phase 2 PR 2D: Add and edit transaction (S04, EP-090). Before: premium-phase2b/web-add-*
+// is not taken, so premium-phase1/web-add-*.
+const OUT_2D = fileURLToPath(
+  new URL('../../../docs/design/screenshots/premium-phase2d/', import.meta.url),
+);
+
+for (const language of ['en', 'ar'] as const) {
+  test(`design review screenshots, Phase 2D (${language})`, async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Screenshots are taken in Chromium only');
+    test.setTimeout(240_000);
+    mkdirSync(OUT_2D, { recursive: true });
+    const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await onboard(page, { language, opening: '12480.50' });
+    const name = (en: string, ar: string) => (language === 'en' ? en : ar);
+    await addExpense(page, language, '245.60', name('Groceries', 'البقالة'));
+    await addExpense(page, language, '120', name('Transport', 'المواصلات'));
+    const open = async () => {
+      // Home first, so S04 opens fresh rather than keeping the last pass's type.
+      await tab(page, 'home');
+      await tab(page, 'add');
+      await expect(page.locator('[data-screen-id="S04"]')).toBeVisible();
+      await expect(page.getByRole('radio', { name: t('tx.type.expense') })).toBeChecked();
+      await page.evaluate(() => document.fonts.ready);
+    };
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const size of SIZES) {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        const shot = (what: string, full = false) =>
+          page.screenshot({
+            path: `${OUT_2D}web-add-${what}-${language}-${scheme}-${size.name}.png`,
+            fullPage: full,
+          });
+        await open();
+        await shot('empty');
+        await page.getByLabel(t('tx.amount')).fill('86.25');
+        await page.getByTestId('recent-categories').getByRole('button').first().click();
+        await shot('filled');
+        await page.locator('main details.more-details summary').click();
+        await shot('details', true);
+        await page.locator('main #tx-category').click();
+        await expect(page.locator('dialog.sheet[open]')).toBeVisible();
+        await shot('category-sheet');
+        await page.keyboard.press('Escape');
+        await page.getByRole('radio', { name: t('tx.type.transfer') }).click();
+        await shot('transfer', true);
+      }
+    }
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    await open();
+    await page.getByLabel(t('tx.amount')).fill('86.25');
+    await page.screenshot({
+      path: `${OUT_2D}web-add-${language}-light-phone-text200-full.png`,
       fullPage: true,
     });
   });

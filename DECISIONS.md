@@ -639,6 +639,21 @@ Choices made within that approval; the owner reviews them with the PR.
 - On Android, the income and expense figures on the balance card put the icon beside the label and the amount on its own line, as on web: beside the icon an Arabic amount wrapped its final dot. `AmountText` gets an opt-in `fill`, used only where an amount stands alone on its line (balance card, wallet cards); making it the default hid the labels beside amounts in rows.
 - Testing (owner, 2026-11-17): the full web E2E run in three browsers and the full Maestro suite are deferred to the next round (PR 2D). This PR ran the new and affected web specs in three browsers and the Home, indicators, credit wallet and 200% text flows on Android.
 
+## Phase 2D plan (product owner, 2026-11-17)
+The PR 2D plan (S04, EP-090) is approved with D1 to D3 as recommended: recent categories as one-tap chips on the form (D1); the refund form keeps its layout in this PR, apart from the shared type row (D2); Cancel sits beside Save in the fixed bottom bar (D3). The full web E2E run and the full Maestro suite deferred from PR 2C run in this PR.
+
+## Phase 2D implementation notes (2026-11-17)
+Choices made within that approval; the owner reviews them with the PR.
+- The editor's loader adds `recentCategoryIds` per kind: the categories of the latest 50 posted transactions, newest first, at most six, leaving out voided entries, transfer fees and archived categories. Read only; nothing is stored (P2-2).
+- The category picker replaces the S04 category search and the main and subcategory lists; its search matches both languages, and a matching main category shows its subcategories, as the S04 search did (EP-080). A subcategory is chosen directly; the path line stays.
+- "More details" holds priority, person and exclude from balance. It starts closed for a new entry and open when one of them has a value (an edit, a template, an occurrence). Note stays on the form.
+- Phones: Cancel and Save stay at the bottom of the screen. On web they sit above the tab bar, whose height the shell measures (it grows with large text); from 1,024 px they end the form as before. On Android they sit outside the scrolling form, above the keyboard.
+- "Add from template" moves from the top of S04 to the secondary actions with "Make recurring"; "Save as template" stays below them.
+- The type row stays one row from 360 px; narrower, or at large text, the four choices take two rows, and a label never breaks inside a word.
+- The amount uses the large amount field, with the wallet's currency beside it; on Android it keeps the keyboard and left-to-right digits S04 had.
+- The wallet picker puts a space between the wallet's name and currency, so what it shows equals what it says (axe, label-content-name-mismatch).
+- Tests: web specs choose the category and wallet through shared helpers (`pickCategory`, `pickWallet`, `moreDetails`); Maestro flows through `subflows/pick-category.yaml` and `subflows/pick-wallet.yaml`. The S09, S11, S13 and S20 forms and the refund form keep their lists and their test steps.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

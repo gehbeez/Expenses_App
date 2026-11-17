@@ -10,7 +10,7 @@ import {
   saveTransaction,
   type EntryType,
   type TransactionEditor,
-  searchCategoryOptions,
+  categoryPickerTree,
   type TransactionForm,
 } from '@expense-planner/application';
 import {
@@ -26,12 +26,14 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { recurringFormOfTransaction } from '@expense-planner/application';
-import { localDateOf } from '@expense-planner/domain';
+import { localDateOf, normalizeSearchText } from '@expense-planner/domain';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { handOffDraft, ruleEditorHref } from '../recurring/parts.ts';
 import { AmountText } from '../components/AmountText.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
-import { formatAmount, formatLocalDate, toIsolatedText } from '@expense-planner/ui';
+import { CategoryIcon, CurrencyAmountInput } from '../components/premium.tsx';
+import { CategorySelector, WalletSelector, type WalletChoice } from '../components/selectors.tsx';
+import { categoryLook, formatAmount, formatLocalDate, toIsolatedText } from '@expense-planner/ui';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { RefundEditorScreen } from '../refunds/RefundScreens.tsx';
 import { AmountField } from '../wallets/parts.tsx';
@@ -97,7 +99,10 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
   useFocusFirstInvalid(problem, busy);
   // One key per form: a repeated save posts once (S04 acceptance).
   const [key] = useState(() => deps.ids.newId());
-  const [categoryQuery, setCategoryQuery] = useState('');
+  // "More details" opens by itself when one of its fields has a value (an edit, a template).
+  const [moreOpen, setMoreOpen] = useState(
+    () => editor.form.priority !== null || !!editor.form.personId || editor.form.excludeFromBalance,
+  );
   const set = (changes: Partial<TransactionForm>) => setForm((f) => ({ ...f, ...changes }));
 
   const wallet = editor.wallets.find((w) => w.id === form.walletId);
@@ -114,10 +119,39 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
   // ADR-017: pick a main category, then optionally one of its subcategories. The form keeps
   // one category id; changing the main category drops a subcategory of another one.
   const selected = categories.find((o) => o.category.id === form.categoryId);
-  const mainId = selected?.mainId ?? '';
-  const mains = categories.filter((o) => o.mainId === o.category.id);
-  const subs = categories.filter((o) => o.mainId === mainId && o.mainId !== o.category.id);
-  const categoryHits = searchCategoryOptions(categories, categoryQuery);
+  // Phase 2D: one tree picker (P2-1, P2-3) and the latest categories as one-tap choices (P2-2).
+  const categoryNodes = categoryPickerTree(categories, { selectedId: form.categoryId || null });
+  const byId = new Map(categories.map((o) => [o.category.id, o.category]));
+  const lookOf = (node: { id: string }) => {
+    const c = byId.get(node.id);
+    return categoryLook({
+      icon: c?.icon ?? null,
+      color: c?.color ?? null,
+      parentColor: c?.parentId ? (byId.get(c.parentId)?.color ?? null) : null,
+    });
+  };
+  const recentIds = form.type === 'transfer' ? [] : (editor.recentCategoryIds?.[form.type] ?? []);
+  const recentOptions = recentIds
+    .map((id) => categories.find((o) => o.category.id === id))
+    .filter(
+      (o): o is (typeof categories)[number] => o !== undefined && o.category.archivedAt === null,
+    );
+  const walletChoices: WalletChoice[] = editor.wallets.map((w) => ({
+    id: w.id,
+    name: w.name,
+    type: w.type,
+    currency: w.currency,
+  }));
+  const errorText = (field: TxProblem) =>
+    problem === field
+      ? t(TX_MESSAGES[field], {
+          digits: String(
+            currencyDecimals(
+              (field === 'destinationAmount' ? destination : wallet)?.currency ?? 'SAR',
+            ),
+          ),
+        })
+      : undefined;
   const error = (field: TxProblem) =>
     problem === field ? (
       <p className="field-error" role="alert" id={`error-${field}`}>
@@ -178,13 +212,7 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
             </p>
           ))}
         </div>
-      ) : (
-        editor.mode === 'create' && (
-          <p>
-            <Link href="/more/templates/">{t('tpl.addFrom')}</Link>
-          </p>
-        )
-      )}
+      ) : null}
       <form
         noValidate
         onSubmit={(event) => {
@@ -206,11 +234,8 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
         <fieldset className="field">
           <legend className="label">{t('tx.type')}</legend>
           <div
-            className={
-              editor.mode === 'create' && !editor.template && !editor.occurrence
-                ? 'segmented segmented-wrap'
-                : 'segmented'
-            }
+            // Phase 2D: one row from 360 px; below that the choices wrap (CSS).
+            className="segmented segmented-type"
             role="radiogroup"
           >
             {TYPES.map((type) => (
@@ -245,65 +270,85 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
           </div>
         </fieldset>
 
-        <AmountField
+        <CurrencyAmountInput
           id="tx-amount"
           label={t('tx.amount')}
           value={form.amount}
+          currency={wallet?.currency ?? ''}
           onChange={(amount) => set({ amount })}
-          invalid={problem === 'amount'}
+          error={errorText('amount')}
         />
         {amountPreview !== null && wallet && (
           <p className="preview" data-testid="amount-preview">
             <AmountText money={{ currency: wallet.currency, amountMinor: amountPreview }} />
           </p>
         )}
-        {error('amount')}
 
-        <div className="field">
-          <label className="label" htmlFor="tx-wallet">
-            {t(isTransfer ? 'tx.from' : 'tx.wallet')}
-          </label>
-          <select
+        <div className="picker-pair">
+          <WalletSelector
             id="tx-wallet"
-            className="input"
-            value={form.walletId}
-            aria-invalid={problem === 'wallet'}
-            onChange={(e) => set({ walletId: e.target.value })}
-          >
-            <option value="">{t('tx.chooseWallet')}</option>
-            {editor.wallets.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.name} ({w.currency})
-              </option>
-            ))}
-          </select>
-          {error('wallet')}
+            label={t(isTransfer ? 'tx.from' : 'tx.wallet')}
+            wallets={walletChoices}
+            value={form.walletId || null}
+            onChange={(walletId) => set({ walletId })}
+            error={errorText('wallet')}
+          />
+          {!isTransfer && (
+            <CategorySelector
+              id="tx-category"
+              label={t('tx.category')}
+              nodes={categoryNodes}
+              value={form.categoryId || null}
+              onChange={(categoryId) => set({ categoryId })}
+              lookOf={lookOf}
+              recentIds={recentIds}
+              normalize={normalizeSearchText}
+              error={errorText('category')}
+            />
+          )}
         </div>
+        {recentOptions.length > 0 && (
+          <div
+            className="recent-categories"
+            role="group"
+            aria-label={t('tx.recentCategories')}
+            data-testid="recent-categories"
+          >
+            {recentOptions.map((o) => {
+              const look = lookOf({ id: o.category.id });
+              return (
+                <button
+                  key={o.category.id}
+                  type="button"
+                  className="filter-chip"
+                  title={o.fullName}
+                  aria-pressed={form.categoryId === o.category.id}
+                  onClick={() => set({ categoryId: o.category.id })}
+                >
+                  <CategoryIcon icon={look.icon} colorKey={look.key} size="sm" />
+                  {o.name}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {!isTransfer && selected && selected.mainId !== selected.category.id && (
+          <p className="hint" data-testid="category-path">
+            {t('tx.category.selected', { path: selected.fullName })}
+          </p>
+        )}
 
         {isTransfer && (
           <>
-            <div className="field">
-              <label className="label" htmlFor="tx-destination">
-                {t('tx.to')}
-              </label>
-              <select
-                id="tx-destination"
-                className="input"
-                value={form.destinationWalletId}
-                aria-invalid={problem === 'destinationWallet'}
-                onChange={(e) => set({ destinationWalletId: e.target.value })}
-              >
-                <option value="">{t('tx.chooseWallet')}</option>
-                {editor.wallets
-                  .filter((w) => w.id !== form.walletId)
-                  .map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.name} ({w.currency})
-                    </option>
-                  ))}
-              </select>
-              {error('destinationWallet')}
-            </div>
+            <WalletSelector
+              id="tx-destination"
+              label={t('tx.to')}
+              compact={false}
+              wallets={walletChoices.filter((w) => w.id !== form.walletId)}
+              value={form.destinationWalletId || null}
+              onChange={(destinationWalletId) => set({ destinationWalletId })}
+              error={errorText('destinationWallet')}
+            />
             {crossCurrency && destination && wallet && (
               <>
                 <p className="label" id="rate-mode-label">
@@ -394,95 +439,6 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
           </>
         )}
 
-        {!isTransfer && (
-          <div className="field">
-            <label className="label" htmlFor="tx-category-search">
-              {t('cat.search')}
-            </label>
-            <input
-              id="tx-category-search"
-              className="input"
-              type="search"
-              value={categoryQuery}
-              onChange={(e) => setCategoryQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') e.preventDefault();
-              }}
-            />
-            {categoryQuery.trim() !== '' &&
-              (categoryHits.length === 0 ? (
-                <p className="hint">{t('cat.noResults')}</p>
-              ) : (
-                <ul className="category-hits" data-testid="category-hits">
-                  {categoryHits.map((o) => (
-                    <li key={o.category.id}>
-                      <button
-                        type="button"
-                        className="button-secondary"
-                        onClick={() => {
-                          set({ categoryId: o.category.id });
-                          setCategoryQuery('');
-                        }}
-                      >
-                        {o.fullName}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ))}
-          </div>
-        )}
-
-        {!isTransfer && (
-          <div className="field">
-            <label className="label" htmlFor="tx-category">
-              {t('tx.category')}
-            </label>
-            <select
-              id="tx-category"
-              className="input"
-              value={mainId}
-              aria-invalid={problem === 'category'}
-              onChange={(e) => set({ categoryId: e.target.value })}
-            >
-              <option value="">{t('tx.chooseCategory')}</option>
-              {mains.map((o) => (
-                <option key={o.category.id} value={o.category.id}>
-                  {o.name}
-                </option>
-              ))}
-            </select>
-            {error('category')}
-          </div>
-        )}
-
-        {!isTransfer && subs.length > 0 && (
-          <div className="field">
-            <label className="label" htmlFor="tx-subcategory">
-              {t('tx.subcategory')}
-            </label>
-            <select
-              id="tx-subcategory"
-              className="input"
-              value={form.categoryId === mainId ? '' : form.categoryId}
-              onChange={(e) => set({ categoryId: e.target.value || mainId })}
-            >
-              <option value="">{t('tx.subcategory.none')}</option>
-              {subs.map((o) => (
-                <option key={o.category.id} value={o.category.id}>
-                  {o.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        {!isTransfer && selected && selected.mainId !== selected.category.id && (
-          <p className="hint" data-testid="category-path">
-            {t('tx.category.selected', { path: selected.fullName })}
-          </p>
-        )}
-
         <div className="field">
           <label className="label" htmlFor="tx-date">
             {t('tx.dateTime')}
@@ -498,48 +454,6 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
           />
           {error('date')}
         </div>
-
-        {form.type === 'expense' && (
-          <div className="field">
-            <label className="label" htmlFor="tx-priority">
-              {t('tx.priority')}
-            </label>
-            <select
-              id="tx-priority"
-              className="input"
-              value={form.priority ?? ''}
-              onChange={(e) => set({ priority: (e.target.value || null) as Priority | null })}
-            >
-              <option value="">{t('priority.none')}</option>
-              {PRIORITIES.map((p) => (
-                <option key={p} value={p}>
-                  {t(`priority.${p}`)}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        {!isTransfer && (editor.people?.length ?? 0) > 0 && (
-          <div className="field">
-            <label className="label" htmlFor="tx-person">
-              {t('tx.person')}
-            </label>
-            <select
-              id="tx-person"
-              className="input"
-              value={form.personId ?? ''}
-              onChange={(e) => set({ personId: e.target.value })}
-            >
-              <option value="">{t('tx.person.none')}</option>
-              {editor.people?.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
 
         <div className="field">
           <label className="label" htmlFor="tx-note">
@@ -557,23 +471,73 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
         </div>
 
         {!isTransfer && (
-          <div className="field">
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={form.excludeFromBalance}
-                aria-describedby={form.excludeFromBalance ? 'exclude-hint' : undefined}
-                onChange={(e) => set({ excludeFromBalance: e.target.checked })}
-              />
-              <span>{t('tx.exclude')}</span>
-            </label>
-            {form.excludeFromBalance && (
-              <p className="hint" id="exclude-hint" data-testid="exclude-hint">
-                {t('tx.exclude.hint')}{' '}
-                <Link href="/more/settings/">{t('tx.exclude.settings')}</Link>
-              </p>
+          <details
+            className="more-details"
+            open={moreOpen}
+            onToggle={(e) => setMoreOpen(e.currentTarget.open)}
+          >
+            <summary>{t('tx.moreDetails')}</summary>
+            {form.type === 'expense' && (
+              <div className="field">
+                <label className="label" htmlFor="tx-priority">
+                  {t('tx.priority')}
+                </label>
+                <select
+                  id="tx-priority"
+                  className="input"
+                  value={form.priority ?? ''}
+                  onChange={(e) => set({ priority: (e.target.value || null) as Priority | null })}
+                >
+                  <option value="">{t('priority.none')}</option>
+                  {PRIORITIES.map((p) => (
+                    <option key={p} value={p}>
+                      {t(`priority.${p}`)}
+                    </option>
+                  ))}
+                </select>
+              </div>
             )}
-          </div>
+
+            {!isTransfer && (editor.people?.length ?? 0) > 0 && (
+              <div className="field">
+                <label className="label" htmlFor="tx-person">
+                  {t('tx.person')}
+                </label>
+                <select
+                  id="tx-person"
+                  className="input"
+                  value={form.personId ?? ''}
+                  onChange={(e) => set({ personId: e.target.value })}
+                >
+                  <option value="">{t('tx.person.none')}</option>
+                  {editor.people?.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            {!isTransfer && (
+              <div className="field">
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={form.excludeFromBalance}
+                    aria-describedby={form.excludeFromBalance ? 'exclude-hint' : undefined}
+                    onChange={(e) => set({ excludeFromBalance: e.target.checked })}
+                  />
+                  <span>{t('tx.exclude')}</span>
+                </label>
+                {form.excludeFromBalance && (
+                  <p className="hint" id="exclude-hint" data-testid="exclude-hint">
+                    {t('tx.exclude.hint')}{' '}
+                    <Link href="/more/settings/">{t('tx.exclude.settings')}</Link>
+                  </p>
+                )}
+              </div>
+            )}
+          </details>
         )}
 
         {problem !== null &&
@@ -592,7 +556,8 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
             </p>
           )}
 
-        <div className="actions">
+        {/* Phase 2D (D3): Cancel and Save stay at the bottom of the screen on phones. */}
+        <div className="actions form-bar">
           <button type="button" className="button-secondary" onClick={() => router.back()}>
             {t('common.cancel')}
           </button>
@@ -601,12 +566,16 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
           </button>
         </div>
       </form>
-      {!editor.occurrence && <SaveAsTemplate editor={editor} form={form} />}
-      {!editor.occurrence && (
-        <p>
+      <div className="secondary-actions">
+        {editor.mode === 'create' && !editor.template && !editor.occurrence && (
+          <Link className="button-secondary button-compact" href="/more/templates/">
+            {t('tpl.addFrom')}
+          </Link>
+        )}
+        {!editor.occurrence && (
           <button
             type="button"
-            className="button-secondary"
+            className="button-secondary button-compact"
             onClick={() => {
               const today = localDateOf(deps.clock.now(), active.profile.timeZone);
               handOffDraft(recurringFormOfTransaction(form, today));
@@ -615,8 +584,9 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
           >
             {t('rec.make')}
           </button>
-        </p>
-      )}
+        )}
+      </div>
+      {!editor.occurrence && <SaveAsTemplate editor={editor} form={form} />}
     </section>
   );
 }

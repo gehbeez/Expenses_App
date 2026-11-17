@@ -84,7 +84,9 @@ Acceptance criteria:
 - No chart mixes currencies; each chart's numbers equal its table.
 - On a 390 × 844 phone, the balance card, quick actions and the start of the next section are visible without scrolling.
 
-### PR 2D: Add and edit transaction (EP-090)
+### PR 2D: Add and edit transaction (EP-090): in review
+
+Approved 2026-11-17 with D1 to D3; implementation notes in DECISIONS.md (same date).
 
 Scope: one compact form.
 - Type as a compact segmented control (Expense, Income, Transfer, Refund), one row from 360 px.

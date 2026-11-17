@@ -40,19 +40,19 @@ appId: dev.expenseplanner.app
     id: 'tx-amount'
 - inputText: '18'
 - pressKey: Enter
-- scrollUntilVisible:
-    element:
-      id: 'tx-category-search'
+# Phase 2D: the search is in the category picker; a match shows under its main category.
 - tapOn:
-    id: 'tx-category-search'
+    id: 'tx-category'
+- tapOn:
+    id: 'tree-search'
 - inputText: 'toll'
 - pressKey: Enter
-- scrollUntilVisible:
-    element:
-      id: 'tx-category-hit-المواصلات › Tolls'
+- assertVisible: 'المواصلات'
 - takeScreenshot: docs/ep-080/android-ar-s04-search
 - tapOn:
-    id: 'tx-category-hit-المواصلات › Tolls'
+    text: 'Tolls'
+    below:
+      id: 'tree-search'
 - scrollUntilVisible:
     element:
       id: 'category-path'

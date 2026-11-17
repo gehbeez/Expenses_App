@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, goOffline, onboard, tab, test } from './fixtures.ts';
+import { expect, goOffline, onboard, tab, test, pickCategory } from './fixtures.ts';
 
 // EP-014: S10 statistics. Done-when: daily/monthly summaries reconcile with transaction
 // queries (S03 with the same filters).
@@ -11,7 +11,7 @@ async function addEntry(page: Page, amount: string, category: string, income = f
   await tab(page, 'add');
   if (income) await page.getByRole('radio', { name: 'Income' }).click();
   await page.getByLabel('Amount').fill(amount);
-  await page.getByLabel('Category', { exact: true }).selectOption({ label: category });
+  await pickCategory(page, category);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
 }

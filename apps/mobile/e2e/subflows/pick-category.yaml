@@ -1,0 +1,21 @@
+# Phase 2D: chooses the category ${NAME} on S04 through the tree picker's search (a
+# subcategory too). The row is the match below the search field, not the field itself.
+appId: dev.expenseplanner.app
+---
+- scrollUntilVisible:
+    element:
+      id: 'tx-category'
+    direction: UP
+- tapOn:
+    id: 'tx-category'
+- tapOn:
+    id: 'tree-search'
+- inputText: ${NAME}
+# Enter closes the keyboard, whose suggestion bar would also show the name.
+- pressKey: Enter
+- tapOn:
+    text: ${NAME}
+    below:
+      id: 'tree-search'
+- assertNotVisible:
+    id: 'category-sheet'

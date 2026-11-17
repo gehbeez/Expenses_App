@@ -48,14 +48,7 @@ appId: dev.expenseplanner.app
     id: 'tx-amount'
 - inputText: '18'
 - pressKey: Enter
-- scrollUntilVisible:
-    element:
-      text: 'Food and dining'
-- tapOn: 'Food and dining'
-- scrollUntilVisible:
-    element:
-      text: 'Coffee shops'
-- tapOn: 'Coffee shops'
+- runFlow: { file: subflows/pick-category.yaml, env: { NAME: 'Coffee shops' } }
 # Save as template first: it posts nothing.
 - scrollUntilVisible:
     element:

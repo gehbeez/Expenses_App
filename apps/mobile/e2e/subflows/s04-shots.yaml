@@ -1,0 +1,54 @@
+# Phase 2D: S04 screenshots in the current language, after choosing the theme ${THEME}.
+appId: dev.expenseplanner.app
+---
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S16'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: ${THEME}
+- tapOn:
+    id: 'tab-home'
+- tapOn:
+    id: 'tab-add'
+- assertVisible:
+    id: 'tx-amount'
+- takeScreenshot: docs/design/screenshots/premium-phase2d/android-add-empty-${LANG}-${SCHEME}
+- tapOn:
+    id: 'tx-amount'
+- inputText: '86.25'
+- pressKey: Enter
+- tapOn:
+    id: 'recent-category-.*'
+- takeScreenshot: docs/design/screenshots/premium-phase2d/android-add-filled-${LANG}-${SCHEME}
+- tapOn:
+    id: 'tx-category'
+- assertVisible:
+    id: 'tree-search'
+- takeScreenshot: docs/design/screenshots/premium-phase2d/android-add-category-sheet-${LANG}-${SCHEME}
+- tapOn:
+    id: 'tree-search'
+- pressKey: Back
+- pressKey: Back
+- scrollUntilVisible:
+    element:
+      id: 'tx-more-details'
+- tapOn:
+    id: 'tx-more-details'
+- takeScreenshot: docs/design/screenshots/premium-phase2d/android-add-details-${LANG}-${SCHEME}
+- scrollUntilVisible:
+    element:
+      id: 'tx-type-transfer'
+    direction: UP
+- tapOn:
+    id: 'tx-type-transfer'
+- takeScreenshot: docs/design/screenshots/premium-phase2d/android-add-transfer-${LANG}-${SCHEME}
+- tapOn:
+    id: 'tx-type-expense'

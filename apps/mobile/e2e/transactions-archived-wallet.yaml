@@ -59,7 +59,7 @@ appId: dev.expenseplanner.app
 # A move to the active wallet: the same amount, and a reversal in the archived one.
 - tapOn: '.*-SAR.20\.00.*'
 - tapOn: 'Edit'
-- tapOn: 'Bank.*'
+- runFlow: { file: subflows/pick-wallet.yaml, env: { FIELD: 'tx-wallet', NAME: 'Bank' } }
 - scrollUntilVisible:
     element:
       id: 'tx-save'

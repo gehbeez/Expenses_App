@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { translate } from '@expense-planner/ui';
 import type { Page } from '@playwright/test';
-import { expect, goOffline, onboard, tab, test } from './fixtures.ts';
+import { expect, goOffline, onboard, tab, test, pickCategory } from './fixtures.ts';
 
 // EP-013: S08/S09 budgets. Done-when: AT-05 passes; periods follow ADR-006 (calendar months).
 
@@ -10,7 +10,7 @@ const NBSP = ' ';
 async function addExpense(page: Page, amount: string, category = 'Groceries') {
   await tab(page, 'add');
   await page.getByLabel('Amount').fill(amount);
-  await page.getByLabel('Category', { exact: true }).selectOption({ label: category });
+  await pickCategory(page, category);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
 }
@@ -105,8 +105,7 @@ for (const language of ['en', 'ar'] as const) {
     const spend = async (amount: string, withSub: boolean) => {
       await tab(page, 'add');
       await page.locator('#tx-amount').fill(amount);
-      await page.locator('#tx-category').selectOption({ label: dining });
-      if (withSub) await page.locator('#tx-subcategory').selectOption({ label: coffee });
+      await pickCategory(page, withSub ? coffee : dining);
       await page.getByRole('button', { name: save, exact: true }).click();
       await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
     };

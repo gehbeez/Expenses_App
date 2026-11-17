@@ -42,6 +42,7 @@ import {
   type PairRate,
   type RateQuote,
 } from '@expense-planner/domain';
+import { recentCategoryIds } from './categories.ts';
 import { conflictCopySource } from './conflicts.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import { personOfTransaction, setTransactionPerson } from './personLinks.ts';
@@ -212,6 +213,12 @@ export interface TransactionEditor {
   conflictKey: string | null;
   /** EP-016: people to choose from, active ones plus the record's own person. */
   people?: Person[];
+  /**
+   * Phase 2D (P2-2): the categories of the latest posted transactions, newest first, per kind,
+   * offered as one-tap choices. Derived from records; nothing is stored. Only categories the
+   * form offers are listed.
+   */
+  recentCategoryIds?: Record<CategoryKind, Uuid[]>;
   occurrence: {
     id: Uuid;
     ruleTitle: string;
@@ -576,8 +583,32 @@ export async function openTransactionEditor(
     conflictKey,
     occurrence: fromOccurrence,
     people,
+    recentCategoryIds: await recentCategoriesOf(open, {
+      expense: options('expense'),
+      income: options('income'),
+    }),
     form: { ...form, personId: personId ?? '' },
   };
+}
+
+/** The latest posted, non-fee transactions' categories per kind, among the offered options. */
+async function recentCategoriesOf(
+  { session }: OpenProfile,
+  offered: Record<CategoryKind, CategoryOption[]>,
+): Promise<Record<CategoryKind, Uuid[]>> {
+  const page = await session.transactions.listByOccurred({ limit: 50 });
+  const posted = page.items.filter(
+    (t) => t.status === 'posted' && t.deletedAt === null && t.transferId === null,
+  );
+  const of = (kind: CategoryKind) => {
+    const usable = new Set(
+      offered[kind].filter((o) => o.category.archivedAt === null).map((o) => o.category.id),
+    );
+    return recentCategoryIds(
+      posted.filter((t) => t.kind === kind && t.categoryId !== null && usable.has(t.categoryId)),
+    );
+  };
+  return { expense: of('expense'), income: of('income') };
 }
 
 /** A positive amount in minor units of `currency`, or null if the text is not one. */

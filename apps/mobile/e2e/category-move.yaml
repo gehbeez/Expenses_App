@@ -47,10 +47,7 @@ appId: dev.expenseplanner.app
     id: 'tx-amount'
 - inputText: '25'
 - pressKey: Enter
-- scrollUntilVisible:
-    element:
-      text: 'Groceries'
-- tapOn: 'Groceries'
+- runFlow: { file: subflows/pick-category.yaml, env: { NAME: 'Groceries' } }
 - scrollUntilVisible:
     element:
       id: 'tx-save'

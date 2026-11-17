@@ -55,10 +55,7 @@ appId: dev.expenseplanner.app
 # A move to another currency is refused.
 - tapOn: '.*-SAR.20\.00.*'
 - tapOn: 'Edit'
-- scrollUntilVisible:
-    element:
-      text: 'Dollars.*'
-- tapOn: 'Dollars.*'
+- runFlow: { file: subflows/pick-wallet.yaml, env: { FIELD: 'tx-wallet', NAME: 'Dollars' } }
 - scrollUntilVisible:
     element:
       id: 'tx-save'
@@ -73,7 +70,7 @@ appId: dev.expenseplanner.app
 # A move in the same currency works, and the history now blocks a delete.
 - tapOn: '.*-SAR.20\.00.*'
 - tapOn: 'Edit'
-- tapOn: 'Bank.*'
+- runFlow: { file: subflows/pick-wallet.yaml, env: { FIELD: 'tx-wallet', NAME: 'Bank' } }
 - scrollUntilVisible:
     element:
       id: 'tx-save'

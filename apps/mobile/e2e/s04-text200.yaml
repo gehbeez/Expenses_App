@@ -1,0 +1,58 @@
+# Phase 2D (owner, 2026-11-17): S04 at Android font scale 2.0 in English and Arabic: the
+# pickers stack, labels stay whole, and Save stays in view. Maestro cannot change the font
+# scale, so run:
+#   adb shell settings put system font_scale 2.0
+#   ~/.maestro/bin/maestro test apps/mobile/e2e/s04-text200.yaml
+#   adb shell settings put system font_scale 1.0
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '500'
+- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '12' } }
+- tapOn:
+    id: 'tab-home'
+- tapOn:
+    id: 'tab-add'
+- assertVisible:
+    id: 'tx-save'
+- takeScreenshot: docs/design/screenshots/premium-phase2d/android-add-en-text200-1
+- scrollUntilVisible:
+    element:
+      id: 'tx-more-details'
+- assertVisible:
+    id: 'tx-save'
+- takeScreenshot: docs/design/screenshots/premium-phase2d/android-add-en-text200-2
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S16'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
+- tapOn:
+    id: 'more-S16'
+- scrollUntilVisible:
+    element:
+      id: 'language-ar'
+    direction: UP
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- tapOn:
+    id: 'tab-add'
+- assertVisible:
+    id: 'tx-save'
+- takeScreenshot: docs/design/screenshots/premium-phase2d/android-add-ar-text200-1
+- scrollUntilVisible:
+    element:
+      id: 'tx-more-details'
+- assertVisible:
+    id: 'tx-save'
+- takeScreenshot: docs/design/screenshots/premium-phase2d/android-add-ar-text200-2

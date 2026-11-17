@@ -38,10 +38,7 @@ appId: dev.expenseplanner.app
     id: 'tx-amount'
 - inputText: '100'
 - pressKey: Enter
-- scrollUntilVisible:
-    element:
-      text: 'المطاعم'
-- tapOn: 'المطاعم'
+- runFlow: { file: subflows/pick-category.yaml, env: { NAME: 'المطاعم' } }
 - scrollUntilVisible:
     element:
       id: 'tx-save'
@@ -54,14 +51,7 @@ appId: dev.expenseplanner.app
     id: 'tx-amount'
 - inputText: '50'
 - pressKey: Enter
-- scrollUntilVisible:
-    element:
-      text: 'المطاعم'
-- tapOn: 'المطاعم'
-- scrollUntilVisible:
-    element:
-      text: 'القهوة'
-- tapOn: 'القهوة'
+- runFlow: { file: subflows/pick-category.yaml, env: { NAME: 'القهوة' } }
 - scrollUntilVisible:
     element:
       id: 'tx-save'

@@ -359,9 +359,12 @@ export function CurrencyAmountInput({
       <View style={styles.amountRow}>
         <TextInput
           accessibilityLabel={label}
-          value={value}
-          onChangeText={onChange}
-          keyboardType="decimal-pad"
+          // Android ignores writingDirection on TextInput: a leading LRM keeps the digits
+          // left to right in Arabic, as Field's `ltr` does; it never reaches the caller.
+          value={`\u200E${value}`}
+          onChangeText={(text) => onChange(text.replaceAll('\u200E', ''))}
+          // The keyboard S04 has always used: its Enter key closes it (Maestro relies on it).
+          keyboardType="numbers-and-punctuation"
           style={[styles.amountField, { color: colors.text }]}
           {...(testID ? { testID } : {})}
         />

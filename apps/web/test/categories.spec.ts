@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { categoryTreeMarks, translate } from '@expense-planner/ui';
-import { expect, goOffline, onboard, tab, test } from './fixtures.ts';
+import { expect, goOffline, onboard, tab, test, pickCategory } from './fixtures.ts';
 
 // EP-015 part 1: S11 categories with two levels (ADR-017) and the S04 subcategory picker.
 // Loaded online once, then used offline; moves use in-app links (WebKit storage, EP-010).
@@ -228,20 +228,24 @@ for (const language of ['en', 'ar'] as const) {
 
     await tab(page, 'add');
     await page.locator('#tx-amount').fill('18');
-    // A built-in category is found by its English and Arabic names in either language.
-    await page.locator('#tx-category-search').fill(language === 'en' ? 'المواصلات' : 'transport');
-    await expect(page.getByTestId('category-hits').getByRole('button')).toHaveText([
+    // A built-in category is found by its English and Arabic names in either language; the
+    // picker's search (Phase 2D) shows a matching main category with its subcategories.
+    await page.locator('main #tx-category').click();
+    const sheet = page.locator('dialog.sheet[open]');
+    const search = sheet.locator('.search-bar-input');
+    await search.fill(language === 'en' ? 'المواصلات' : 'transport');
+    await expect(sheet.locator('.tree-label')).toHaveText([
       main,
-      `${main} › ${language === 'en' ? 'Parking' : 'مواقف السيارات'}`,
-      `${main} › ${language === 'en' ? 'Car maintenance' : 'صيانة السيارة'}`,
-      `${main} › Tolls`,
+      language === 'en' ? 'Parking' : 'مواقف السيارات',
+      language === 'en' ? 'Car maintenance' : 'صيانة السيارة',
+      'Tolls',
     ]);
-    await page.locator('#tx-category-search').fill('nothing like this');
-    await expect(page.getByTestId('category-hits')).toHaveCount(0);
-    await page.locator('#tx-category-search').fill('toll');
-    await page.getByRole('button', { name: `${main} › Tolls` }).click();
+    await search.fill('nothing like this');
+    await expect(sheet.locator('.tree-label')).toHaveCount(0);
+    await search.fill('toll');
+    await sheet.locator('.tree-option:has(.tree-label:text-is("Tolls"))').click();
+    await expect(sheet).toHaveCount(0);
     await expect(page.getByTestId('category-path')).toContainText(`${main} › Tolls`);
-    await expect(page.locator('#tx-category-search')).toHaveValue('');
     await page
       .getByRole('button', { name: translate(language, 'common.save'), exact: true })
       .click();
@@ -282,7 +286,7 @@ for (const language of ['en', 'ar'] as const) {
     // An expense names Groceries: the first save only asks, and nothing moves until confirmed.
     await tab(page, 'add');
     await page.locator('#tx-amount').fill('25');
-    await page.locator('#tx-category').selectOption({ label: groceries });
+    await pickCategory(page, groceries);
     await page
       .getByRole('button', { name: translate(language, 'common.save'), exact: true })
       .click();
@@ -298,7 +302,7 @@ for (const language of ['en', 'ar'] as const) {
   });
 }
 
-test('S04: main category then optional subcategory; history shows Main › Sub', async ({ page }) => {
+test('S04: a subcategory is picked from the tree; history shows Main › Sub', async ({ page }) => {
   await onboard(page, { opening: '1000' });
   await openCategories(page);
   await goOffline(page);
@@ -307,15 +311,14 @@ test('S04: main category then optional subcategory; history shows Main › Sub',
 
   await tab(page, 'add');
   await page.getByLabel('Amount').fill('18');
-  await expect(page.getByLabel('Subcategory (optional)')).toHaveCount(0);
-  await page.getByLabel('Category', { exact: true }).selectOption({ label: 'Food & dining' });
-  await page.getByLabel('Subcategory (optional)').selectOption({ label: 'Coffee shops' });
-  // Changing the main category drops the subcategory.
-  await page.getByLabel('Category', { exact: true }).selectOption({ label: 'Groceries' });
-  await expect(page.getByLabel('Subcategory (optional)')).toHaveCount(0);
-  await page.getByLabel('Category', { exact: true }).selectOption({ label: 'Food & dining' });
-  await page.getByLabel('Subcategory (optional)').selectOption({ label: 'Coffee shops' });
+  await pickCategory(page, 'Coffee shops');
+  await expect(page.getByTestId('category-path')).toContainText('Food & dining › Coffee shops');
+  // Another category replaces it; a main category alone shows no path.
+  await pickCategory(page, 'Groceries');
+  await expect(page.getByTestId('category-path')).toHaveCount(0);
+  await pickCategory(page, 'Coffee shops');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
   await expect(page.getByText('Food & dining › Coffee shops')).toBeVisible();
 
   await tab(page, 'more');

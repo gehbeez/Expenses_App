@@ -35,10 +35,7 @@ appId: dev.expenseplanner.app
     id: 'tx-amount'
 - inputText: '9500'
 - pressKey: Enter
-- scrollUntilVisible:
-    element:
-      text: 'Salary'
-- tapOn: 'Salary'
+- runFlow: { file: pick-category.yaml, env: { NAME: 'Salary' } }
 - scrollUntilVisible:
     element:
       id: 'tx-save'

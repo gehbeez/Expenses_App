@@ -150,6 +150,16 @@ function renderScreen(element: React.ReactElement, language: 'en' | 'ar' = 'en')
   );
 }
 
+/** Phase 2D: S04 picks a category in the tree sheet; a subcategory through the sheet's search. */
+async function pickCategory(id: string, search?: string) {
+  await fireEvent.press(screen.getByTestId('tx-category'));
+  if (search) await fireEvent.changeText(await screen.findByTestId('tree-search'), search);
+  await fireEvent.press(await screen.findByTestId(`tree-${id}`));
+}
+
+/** Opens S04's "More details" (priority, person, exclude from balance). */
+const moreDetails = () => fireEvent.press(screen.getByTestId('tx-more-details'));
+
 const create = { action: 'create' } as const;
 
 describe('S04 editor', () => {
@@ -166,15 +176,13 @@ describe('S04 editor', () => {
     expect(await screen.findByText(new RegExp(text.replace('’', "['’]")))).toBeTruthy();
   });
 
-  it('picks a main category, then an optional subcategory (ADR-017)', async () => {
+  it('picks a subcategory from the tree picker (ADR-017, Phase 2D)', async () => {
     mocked.openTransactionEditor.mockResolvedValue(editor());
     mocked.saveTransaction.mockResolvedValue({ type: 'transaction', id: 't1' });
     await renderScreen(<TransactionEditorScreen request={create} />);
     await fireEvent.changeText(await screen.findByLabelText('Amount'), '7');
-    expect(screen.queryByTestId('tx-category-c3')).toBeNull(); // not a main category
-    expect(screen.queryByTestId('tx-subcategory-c3')).toBeNull();
-    await fireEvent.press(screen.getByTestId('tx-category-c1'));
-    await fireEvent.press(screen.getByTestId('tx-subcategory-c3'));
+    await pickCategory('c3', 'Coffee');
+    expect(screen.getByTestId('category-path').props.children).toBe('Selected: Groceries › Coffee');
     await fireEvent.press(screen.getByTestId('tx-save'));
     await waitFor(() => expect(mocked.saveTransaction).toHaveBeenCalled());
     expect(mocked.saveTransaction.mock.calls[0]?.[3]).toMatchObject({ categoryId: 'c3' });
@@ -186,7 +194,8 @@ describe('S04 editor', () => {
     await renderScreen(<TransactionEditorScreen request={create} inTab />);
     await fireEvent.changeText(await screen.findByLabelText('Amount'), '50');
     expect(screen.getByLabelText(`SAR${NBSP}50.00`)).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('tx-category-c1'));
+    await pickCategory('c1');
+    await moreDetails();
     await fireEvent.press(screen.getByTestId('tx-priority-essential'));
     expect(screen.getByText('Nov 4, 2026, 9:00 AM')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('tx-save'));
@@ -203,7 +212,7 @@ describe('S04 editor', () => {
     await waitFor(() => expect(mocked.openTransactionEditor).toHaveBeenCalledTimes(2));
     expect((await screen.findByLabelText('Amount')).props.value).toBe('\u200E');
     await fireEvent.changeText(screen.getByLabelText('Amount'), '7');
-    await fireEvent.press(screen.getByTestId('tx-category-c1'));
+    await pickCategory('c1');
     await fireEvent.press(screen.getByTestId('tx-save'));
     await waitFor(() => expect(mocked.saveTransaction).toHaveBeenCalledTimes(2));
     expect(mocked.saveTransaction.mock.calls[1]?.[4]).not.toBe(first?.[4]);
@@ -228,7 +237,7 @@ describe('S04 editor', () => {
       />,
     );
     await fireEvent.changeText(await screen.findByLabelText('Amount'), '5');
-    await fireEvent.press(screen.getByTestId('tx-category-c1'));
+    await pickCategory('c1');
     await fireEvent.press(screen.getByTestId('tx-save'));
     await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
     expect(mockReplace).not.toHaveBeenCalled();
@@ -239,7 +248,7 @@ describe('S04 editor', () => {
     mocked.saveTransaction.mockResolvedValue({ type: 'transaction', id: 't1' });
     await renderScreen(<TransactionEditorScreen request={create} />);
     await fireEvent.changeText(await screen.findByLabelText('Amount'), '5');
-    await fireEvent.press(screen.getByTestId('tx-category-c1'));
+    await pickCategory('c1');
     await fireEvent.press(screen.getByTestId('tx-save'));
     await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1));
     expect(mockPush).not.toHaveBeenCalled();
@@ -249,6 +258,7 @@ describe('S04 editor', () => {
     mocked.openTransactionEditor.mockResolvedValue(editor());
     mocked.saveTransaction.mockRejectedValue(new application.TransactionError('amount', 'x'));
     await renderScreen(<TransactionEditorScreen request={create} />);
+    await fireEvent.press(await screen.findByTestId('tx-more-details'));
     await fireEvent(await screen.findByTestId('tx-exclude'), 'valueChange', true);
     expect(screen.getByTestId('tx-exclude-hint').props.children).toBe(
       'The wallet balance does not change. This entry still counts in budgets and reports.',
@@ -266,7 +276,8 @@ describe('S04 editor', () => {
     expect(screen.queryByText('Category')).toBeNull();
     expect(screen.getByText('Fee (optional)')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Amount'), '37.5');
-    await fireEvent.press(screen.getByTestId('tx-destination-w2'));
+    await fireEvent.press(screen.getByTestId('tx-destination'));
+    await fireEvent.press(await screen.findByTestId('wallet-choice-w2'));
     await fireEvent.changeText(screen.getByLabelText('Amount received'), '10');
     expect(screen.getByTestId('tx-rate').props.children).toBe('Rate: 1 SAR = 0.266667 USD');
   });
@@ -291,6 +302,29 @@ describe('S04 editor', () => {
     );
     expect(await screen.findByText('تعديل القيد')).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'تحويل', disabled: true })).toBeTruthy();
+  });
+
+  it('a recent category is one tap, and More details opens when it has a value (Phase 2D)', async () => {
+    mocked.openTransactionEditor.mockResolvedValue(
+      editor({ recentCategoryIds: { expense: ['c3', 'c1'], income: [] } }),
+    );
+    mocked.saveTransaction.mockResolvedValue({ type: 'transaction', id: 't1' });
+    await renderScreen(<TransactionEditorScreen request={create} />);
+    await fireEvent.changeText(await screen.findByLabelText('Amount'), '4');
+    expect(screen.queryByTestId('tx-priority-essential')).toBeNull();
+    await fireEvent.press(screen.getByTestId('recent-category-Coffee'));
+    await fireEvent.press(screen.getByTestId('tx-save'));
+    await waitFor(() => expect(mocked.saveTransaction).toHaveBeenCalled());
+    expect(mocked.saveTransaction.mock.calls[0]?.[3]).toMatchObject({ categoryId: 'c3' });
+  });
+
+  it('opens More details for an entry that has a priority', async () => {
+    const base = editor();
+    mocked.openTransactionEditor.mockResolvedValue(
+      editor({ form: { ...base.form, categoryId: 'c1', priority: 'essential' } }),
+    );
+    await renderScreen(<TransactionEditorScreen request={create} />);
+    expect(await screen.findByTestId('tx-priority-essential')).toBeTruthy();
   });
 
   it('sends the user to add a wallet first when there is none', async () => {

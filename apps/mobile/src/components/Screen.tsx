@@ -1,5 +1,5 @@
 import { SPACE, TYPE } from '@expense-planner/ui';
-import { KeyboardAvoidingView, ScrollView, StyleSheet } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from './Text.tsx';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/useTheme.ts';
@@ -13,11 +13,14 @@ export function Screen({
   title,
   testID,
   avoidKeyboard = false,
+  footer,
   children,
 }: {
   title: string;
   testID?: string;
   avoidKeyboard?: boolean;
+  /** Fixed below the scrolling content, above the keyboard (S04's Cancel and Save, Phase 2D). */
+  footer?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const colors = useTheme();
@@ -36,6 +39,16 @@ export function Screen({
         </Text>
         {children}
       </ScrollView>
+      {footer && (
+        <View
+          style={[
+            styles.footer,
+            { backgroundColor: colors.background, borderTopColor: colors.border },
+          ]}
+        >
+          {footer}
+        </View>
+      )}
     </SafeAreaView>
   );
   // Outermost, so its measured bottom edge is the real one (below the top inset).
@@ -50,6 +63,13 @@ export function Screen({
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
+  footer: {
+    flexDirection: 'row',
+    gap: SPACE.sm,
+    paddingHorizontal: SPACE.lg,
+    paddingVertical: SPACE.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
   content: { paddingHorizontal: SPACE.lg, paddingVertical: SPACE.lg, gap: SPACE.sm },
   title: { fontSize: TYPE.title.size, lineHeight: TYPE.title.lineHeight, fontWeight: '700' },
 });

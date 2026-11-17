@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, tab } from './fixtures.ts';
+import { expect, tab, pickCategory } from './fixtures.ts';
 
 export { tab };
 
@@ -83,7 +83,7 @@ export async function addEntry(page: Page, amount: string, category: string, inc
   await tab(page, 'add');
   if (income) await page.getByRole('radio', { name: 'Income' }).click();
   await page.getByLabel('Amount').fill(amount);
-  await page.getByLabel('Category', { exact: true }).selectOption({ label: category });
+  await pickCategory(page, category);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
 }

@@ -1,6 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, onboard, tab, test, tr } from './fixtures.ts';
+import {
+  expect,
+  onboard,
+  tab,
+  test,
+  tr,
+  pickCategory,
+  pickWallet,
+  moreDetails,
+} from './fixtures.ts';
 
 // Batch 4: EP-024 S16 settings, EP-030 rates, transfers by rate (AT-07) and the S06 estimate.
 // Moves use in-app links (WebKit here drops storage on a full page load).
@@ -76,8 +85,8 @@ test('AT-09: switching language twice leaves every record, amount and balance un
   await addWallet(page, 'Bank', 'USD', '100');
   await tab(page, 'add');
   await page.getByLabel('Amount').fill('45.25');
-  await page.getByLabel('Wallet', { exact: true }).selectOption({ label: 'Cash (SAR)' });
-  await page.getByLabel('Category', { exact: true }).selectOption({ label: 'Groceries' });
+  await pickWallet(page, 'Cash (SAR)');
+  await pickCategory(page, 'Groceries');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
 
@@ -156,8 +165,9 @@ test('report settings change S02 and S08; balances never change (EP-024)', async
   ] as const) {
     await tab(page, 'add');
     await page.getByLabel('Amount').fill(value);
-    await page.getByLabel('Category', { exact: true }).selectOption({ label: 'Groceries' });
+    await pickCategory(page, 'Groceries');
     if (exclude) {
+      await moreDetails(page);
       await page.getByRole('checkbox', { name: 'Exclude from balance' }).check();
       await expect(page.getByTestId('exclude-hint').getByRole('link')).toHaveAttribute(
         'href',
@@ -248,7 +258,7 @@ test('AT-07: 100 USD into a SAR wallet at an explicit 3.75 gives 375 SAR, saved 
   await page.locator('.wallet-row[data-wallet="Dollars"]').getByRole('link').click();
   await page.getByRole('link', { name: 'Transfer' }).click();
   await page.getByLabel('Amount').fill('100');
-  await page.getByLabel('To wallet').selectOption({ label: 'Cash (SAR)' });
+  await pickWallet(page, 'Cash (SAR)', 'tx-destination');
   await page.getByRole('radio', { name: 'Rate' }).click();
   // Filled in from the table, then typed over.
   await expect(page.getByLabel('Rate: SAR for 1 USD')).toHaveValue('3.7');

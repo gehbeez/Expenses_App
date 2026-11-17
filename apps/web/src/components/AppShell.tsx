@@ -3,7 +3,7 @@
 import { TABS, tabOfPath, type IconName, type TabId } from '@expense-planner/ui';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { APP_ROUTES } from '../routes.ts';
 import { UpdateNotice } from '../pwa/UpdateNotice.tsx';
@@ -29,12 +29,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     for (const route of APP_ROUTES) router.prefetch(route);
   }, [router]);
+  // The bottom bar's real height (it grows with large text) as --nav-block-size, so content
+  // that stays above it, such as S04's Save bar, never slides under it (Phase 2D).
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = nav.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() =>
+      root.style.setProperty('--nav-block-size', `${el.getBoundingClientRect().height}px`),
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   return (
     <div className="shell">
       <a className="skip-link" href="#main">
         {t('nav.skip')}
       </a>
-      <nav className="nav" aria-label={t('nav.main')}>
+      <nav ref={nav} className="nav" aria-label={t('nav.main')}>
         <p className="nav-brand">{t('app.name')}</p>
         <ul className="nav-list">
           {TABS.map((tab) => (

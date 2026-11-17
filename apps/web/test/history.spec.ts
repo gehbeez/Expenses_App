@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, goOffline, onboard, tab, test } from './fixtures.ts';
+import { expect, goOffline, onboard, tab, test, pickCategory } from './fixtures.ts';
 
 // EP-011: S03 history and S19 filters. Done-when: pagination, date filters and empty states.
 // Loaded online once (offline loading needs EP-031), then used with the network off. Moves
@@ -32,9 +32,7 @@ async function addEntry(
   await expect(page.locator('[data-screen-id="S04"]')).toBeVisible();
   if (options.income) await page.getByRole('radio', { name: 'Income' }).click();
   await page.getByLabel('Amount').fill(amount);
-  await page
-    .getByLabel('Category')
-    .selectOption({ label: options.category ?? (options.income ? 'Salary' : 'Groceries') });
+  await pickCategory(page, options.category ?? (options.income ? 'Salary' : 'Groceries'));
   if (options.days !== undefined) {
     await page.getByLabel('Transaction date').fill(`${dayAhead(options.days)}T12:00`);
   }

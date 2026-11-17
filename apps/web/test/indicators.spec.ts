@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, onboard, tab, test, tr } from './fixtures.ts';
+import { expect, onboard, tab, test, tr, pickCategory, pickWallet } from './fixtures.ts';
 
 // Batch 3: EP-049 incomplete-report notice, EP-051 indicators and wallet classification (D1),
 // EP-052 currency facet (D5). Moves use in-app links (WebKit here drops storage on a reload).
@@ -28,7 +28,7 @@ async function addEntry(page: Page, amount: string, category: string, income = f
   await tab(page, 'add');
   if (income) await page.getByRole('radio', { name: 'Income' }).click();
   await page.getByLabel('Amount').fill(amount);
-  await page.getByLabel('Category', { exact: true }).selectOption({ label: category });
+  await pickCategory(page, category);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
 }
@@ -103,7 +103,7 @@ for (const language of ['en', 'ar'] as const) {
     await onboard(page, { language, opening: '1000' });
     await tab(page, 'add');
     await page.locator('#tx-amount').fill('40');
-    await page.locator('#tx-category').selectOption({ index: 1 });
+    await pickCategory(page, null);
     await page.locator('form button[type="submit"]').first().click();
     await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
     await page.evaluate(async () => {
@@ -129,7 +129,7 @@ for (const language of ['en', 'ar'] as const) {
     // A save commits, so S02 reads storage again.
     await tab(page, 'add');
     await page.locator('#tx-amount').fill('1');
-    await page.locator('#tx-category').selectOption({ index: 1 });
+    await pickCategory(page, null);
     await page.locator('form button[type="submit"]').first().click();
     await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
     await tab(page, 'home');
@@ -154,9 +154,9 @@ test('S19 filters by currency, and a drill-down carries its currency (EP-052)', 
   await addWallet(page, 'Travel', 'cash', 'USD', '100');
   await addEntry(page, '30', 'Groceries');
   await tab(page, 'add');
-  await page.locator('#tx-wallet').selectOption({ label: 'Travel (USD)' });
+  await pickWallet(page, 'Travel (USD)');
   await page.getByLabel('Amount').fill('7');
-  await page.getByLabel('Category', { exact: true }).selectOption({ label: 'Groceries' });
+  await pickCategory(page, 'Groceries');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
 

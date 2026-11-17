@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, goOffline, onboard, tab, test } from './fixtures.ts';
+import { expect, goOffline, onboard, tab, test, pickCategory } from './fixtures.ts';
 
 // EP-015 part 2: S12/S13 templates. Done-when: template prefill never posts without
 // confirmation. Loaded online once, then used offline (in-app links only, WebKit).
@@ -23,7 +23,7 @@ test('S04 "Save as template", then "Use" fills S04 and posts only on Save', asyn
   await tab(page, 'add');
   await goOffline(page);
   await page.getByLabel('Amount').fill('250');
-  await page.getByLabel('Category', { exact: true }).selectOption({ label: 'Groceries' });
+  await pickCategory(page, 'Groceries');
   await page.getByLabel('Note (optional)').fill('Market');
   await page.getByRole('button', { name: 'Save as template' }).click();
   await page.getByLabel('Template title').fill('Weekly groceries');

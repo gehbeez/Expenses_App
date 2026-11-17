@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { translate, type Language } from '@expense-planner/ui';
-import { expect, goOffline, onboard, tab, test } from './fixtures.ts';
+import { expect, goOffline, onboard, tab, test, pickCategory, pickWallet } from './fixtures.ts';
 
 // EP-063 PR B (ADR-025): refund screens, offline, in both languages.
 
@@ -11,7 +11,7 @@ async function addExpense(page: Page, language: Language, amount: string, catego
   await tab(page, 'add');
   await expect(page.locator('[data-screen-id="S04"]')).toBeVisible();
   await page.getByLabel(t('tx.amount')).fill(amount);
-  await page.getByLabel(t('tx.category'), { exact: true }).selectOption({ label: category });
+  await pickCategory(page, category);
   await page.getByRole('button', { name: t('common.save'), exact: true }).click();
   await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
 }
@@ -108,6 +108,7 @@ test('an unlinked refund from S04 links later, with a warning, and posts nothing
   await page.getByLabel('Amount returned to the wallet').fill('25');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('.field-error')).toHaveText('Choose a category.');
+  // The refund form keeps its own category list in Phase 2D (D2).
   await page.getByLabel('Category', { exact: true }).selectOption({ label: 'Transport' });
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByTestId('refund-unlinked')).toBeVisible();
@@ -163,8 +164,8 @@ test('a transfer with fee refunds asks first, then voids everything together', a
   await tab(page, 'add');
   await page.getByRole('radio', { name: 'Transfer' }).click();
   await page.getByLabel('Amount').fill('100');
-  await page.getByLabel('From wallet').selectOption({ label: 'Cash (SAR)' });
-  await page.getByLabel('To wallet').selectOption({ label: 'Bank (SAR)' });
+  await pickWallet(page, 'Cash (SAR)');
+  await pickWallet(page, 'Bank (SAR)', 'tx-destination');
   await page.getByLabel('Fee (optional)').fill('5');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();

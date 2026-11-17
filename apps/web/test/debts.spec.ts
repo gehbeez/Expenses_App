@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { translate, type Language } from '@expense-planner/ui';
-import { expect, goOffline, onboard, test } from './fixtures.ts';
+import { expect, goOffline, onboard, test, pickCategory, moreDetails } from './fixtures.ts';
 import { more, tab } from './routes.ts';
 
 // EP-016 (Batch 6 PR A): S14 people and S15 debts, offline, in both languages. AT-08: a
@@ -37,9 +37,7 @@ for (const language of ['en', 'ar'] as const) {
     // S02 shows its figures once an expense exists (EP-012 checklist).
     await tab(page, 'add');
     await page.getByLabel(t('tx.amount')).fill('10');
-    await page
-      .getByLabel(t('tx.category'), { exact: true })
-      .selectOption({ label: language === 'en' ? 'Groceries' : 'البقالة' });
+    await pickCategory(page, language === 'en' ? 'Groceries' : 'البقالة');
     await page.getByRole('button', { name: t('common.save'), exact: true }).click();
     await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
     await addPerson(page, language, 'Khalid');
@@ -140,8 +138,11 @@ test('a person on S04 shows on S05 and S14, and S19 filters by person (D5)', asy
   const expense = async (amount: string, person: string | null) => {
     await tab(page, 'add');
     await page.getByLabel(t('tx.amount')).fill(amount);
-    await page.getByLabel(t('tx.category'), { exact: true }).selectOption({ label: 'Groceries' });
-    if (person) await page.getByLabel(t('tx.person')).selectOption({ label: person });
+    await pickCategory(page, 'Groceries');
+    if (person) {
+      await moreDetails(page);
+      await page.getByLabel(t('tx.person')).selectOption({ label: person });
+    }
     await page.getByRole('button', { name: t('common.save'), exact: true }).click();
     await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
   };

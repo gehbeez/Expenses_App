@@ -12,10 +12,13 @@ appId: dev.expenseplanner.app
     id: 'tx-amount'
 - inputText: '30'
 - pressKey: Enter
+- runFlow: { file: subflows/pick-category.yaml, env: { NAME: 'Groceries' } }
+# Phase 2D: "Exclude from balance" is under More details.
 - scrollUntilVisible:
     element:
-      text: 'Groceries'
-- tapOn: 'Groceries'
+      id: 'tx-more-details'
+- tapOn:
+    id: 'tx-more-details'
 - scrollUntilVisible:
     element:
       id: 'tx-exclude'

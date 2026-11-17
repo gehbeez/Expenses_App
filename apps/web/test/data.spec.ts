@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, onboard, tab, test, tr } from './fixtures.ts';
+import { expect, onboard, tab, test, tr, pickCategory } from './fixtures.ts';
 
 // EP-027: CSV export and import from S16, the S02 checklist step and the export reminder.
 // Moves use in-app links (WebKit here drops storage on a full page load).
@@ -14,7 +14,7 @@ async function openSettings(page: Page, language: 'en' | 'ar' = 'en') {
 async function addExpense(page: Page, amount: string, note: string) {
   await tab(page, 'add');
   await page.getByLabel('Amount').fill(amount);
-  await page.getByLabel('Category', { exact: true }).selectOption({ label: 'Groceries' });
+  await pickCategory(page, 'Groceries');
   await page.getByLabel('Note (optional)').fill(note);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();

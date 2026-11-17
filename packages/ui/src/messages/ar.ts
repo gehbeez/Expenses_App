@@ -174,6 +174,8 @@ export const ar: Record<MessageKey, string> = {
   'tx.received': 'المبلغ المستلم',
   'tx.received.hint': 'المحفظتان بعملتين مختلفتين: أدخل المبلغ الذي يصل.',
   'tx.rate': 'السعر: 1 {from} = {rate} {to}',
+  'tx.moreDetails': 'تفاصيل أخرى',
+  'tx.recentCategories': 'فئات مستخدمة مؤخرًا',
   'tx.category': 'الفئة',
   'tx.chooseCategory': 'اختر فئة',
   'tx.chooseWallet': 'اختر محفظة',

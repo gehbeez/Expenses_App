@@ -11,7 +11,7 @@ The full specification of every screen is in [docs/design/SCREEN-INVENTORY.md](.
 | S01 | Welcome | EP-008 | Delivered |
 | S02 | Home (Main Financial dashboard) | EP-012; EP-050, EP-051; EP-089 | Delivered; on the widget framework with Balances, Savings and Budgets this month in Batch 3 (PR #43); Premium Fintech layout (Phase 2C, PR #64) |
 | S03 | Transactions | EP-011 | Delivered |
-| S04 | New transaction | EP-010, EP-015 | Delivered |
+| S04 | New transaction | EP-010, EP-015, EP-090 | Delivered; Premium Fintech layout (Phase 2D) in review |
 | S05 | Transaction details | EP-010 | Delivered |
 | S06 | Wallets | EP-009 | Delivered |
 | S07 | Wallet | EP-009 | Delivered |

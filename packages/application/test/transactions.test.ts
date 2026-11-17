@@ -500,3 +500,41 @@ describe('EP-022 "Add as a new transaction" (D4)', () => {
     expect(await balanceOf(active, ids['Cash']!)).toBe(20_000 - 1_000 - 1_500);
   });
 });
+
+describe('recent categories on S04 (Phase 2D, P2-2)', () => {
+  it('lists the latest posted categories per kind, newest first; voided and fee entries do not count', async () => {
+    const { deps, active, ids, groceries, salary } = await setup({
+      A: ['SAR', '500'],
+      B: ['SAR', '0'],
+    });
+    const first = await openTransactionEditor(deps, active, { action: 'create' });
+    expect(first.recentCategoryIds).toEqual({ expense: [], income: [] });
+    const transport = first.categories.expense.find((o) => o.category.seedKey === 'transport')!
+      .category.id;
+    await save(deps, active, { action: 'create' }, { amount: '5', categoryId: groceries });
+    await save(deps, active, { action: 'create' }, { amount: '6', categoryId: transport });
+    const voided = await save(
+      deps,
+      active,
+      { action: 'create' },
+      { amount: '7', categoryId: groceries },
+    );
+    await voidEntry(deps, active, await entryDetail(active, voided.ref), key());
+    await save(
+      deps,
+      active,
+      { action: 'create' },
+      { type: 'income', amount: '100', categoryId: salary },
+    );
+    // A transfer's fee posts an expense in Fees & charges; it is not a recent choice.
+    await save(
+      deps,
+      active,
+      { action: 'create' },
+      { type: 'transfer', amount: '10', fee: '1', destinationWalletId: ids['B']! },
+    );
+    const editor = await openTransactionEditor(deps, active, { action: 'create' });
+    expect(editor.recentCategoryIds?.expense).toEqual([transport, groceries]);
+    expect(editor.recentCategoryIds?.income).toEqual([salary]);
+  });
+});

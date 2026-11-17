@@ -16,7 +16,7 @@ import {
   type EntryType,
   type TransactionEditor,
   type TransactionForm,
-  searchCategoryOptions,
+  categoryPickerTree,
 } from '@expense-planner/application';
 import type { Priority } from '@expense-planner/contracts';
 import {
@@ -24,6 +24,7 @@ import {
   RADIUS,
   SPACE,
   TYPE,
+  categoryLook,
   formatAmount,
   formatDateTime,
   formatLocalDate,
@@ -35,13 +36,15 @@ import { useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
 import { Text } from '../components/Text.tsx';
 import { recurringFormOfTransaction } from '@expense-planner/application';
-import { localDateOf } from '@expense-planner/domain';
+import { localDateOf, normalizeSearchText } from '@expense-planner/domain';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { handOffDraft, ruleEditorRoute } from '../recurring/parts.ts';
 import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import { ChoiceList } from '../components/ChoiceList.tsx';
+import { CategoryIcon, CurrencyAmountInput } from '../components/premium.tsx';
+import { CategorySelector, WalletSelector, type WalletChoice } from '../components/selectors.tsx';
 import { DateTimeField } from '../components/DateTimeField.tsx';
 import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
@@ -124,9 +127,14 @@ function EditorForm({
   // At large text sizes the four type choices take two rows, so no label breaks mid-word
   // (EP-025, font scale 2.0).
   const twoRows = useWindowDimensions().fontScale >= 1.3;
+  // At large text the wallet and category pickers stack (EP-025).
+  const large = twoRows;
   const router = useRouter();
   const [form, setForm] = useState<TransactionForm>(editor.form);
-  const [categoryQuery, setCategoryQuery] = useState('');
+  // "More details" opens by itself when one of its fields has a value (an edit, a template).
+  const [moreOpen, setMoreOpen] = useState(
+    () => editor.form.priority !== null || !!editor.form.personId || editor.form.excludeFromBalance,
+  );
   const [problem, setProblem] = useState<TxProblem | null>(null);
   const [busy, setBusy] = useState(false);
   // One key per form: a repeated save posts once (S04 acceptance).
@@ -145,11 +153,23 @@ function EditorForm({
   // ADR-017: a main category, then an optional subcategory; one category id in the form.
   const typeOptions = form.type === 'transfer' ? [] : editor.categories[form.type];
   const selectedOption = typeOptions.find((o) => o.category.id === form.categoryId);
-  const selectedMainId = selectedOption?.mainId ?? '';
-  const categoryHits = searchCategoryOptions(typeOptions, categoryQuery);
-  const subcategories = typeOptions.filter(
-    (o) => o.mainId === selectedMainId && o.mainId !== o.category.id,
-  );
+  // Phase 2D: one tree picker (P2-1, P2-3) and the latest categories as one-tap choices (P2-2).
+  const categoryNodes = categoryPickerTree(typeOptions, { selectedId: form.categoryId || null });
+  const byId = new Map(typeOptions.map((o) => [o.category.id, o.category]));
+  const lookOf = (node: { id: string }) => {
+    const c = byId.get(node.id);
+    return categoryLook({
+      icon: c?.icon ?? null,
+      color: c?.color ?? null,
+      parentColor: c?.parentId ? (byId.get(c.parentId)?.color ?? null) : null,
+    });
+  };
+  const recentIds = form.type === 'transfer' ? [] : (editor.recentCategoryIds?.[form.type] ?? []);
+  const recentOptions = recentIds
+    .map((id) => typeOptions.find((o) => o.category.id === id))
+    .filter(
+      (o): o is (typeof typeOptions)[number] => o !== undefined && o.category.archivedAt === null,
+    );
   const message = (field: TxProblem) =>
     problem === field
       ? t(TX_MESSAGES[field], {
@@ -160,10 +180,11 @@ function EditorForm({
           ),
         })
       : null;
-  const walletChoices = editor.wallets.map((w) => ({
-    value: w.id,
-    label: w.name,
-    detail: w.currency,
+  const walletChoices: WalletChoice[] = editor.wallets.map((w) => ({
+    id: w.id,
+    name: w.name,
+    type: w.type,
+    currency: w.currency,
   }));
   const instant = instantOfForm(editor, form);
 
@@ -189,6 +210,42 @@ function EditorForm({
       )}
       testID="screen-S04"
       avoidKeyboard
+      // Phase 2D (D3): Cancel and Save stay below the form, above the keyboard.
+      footer={
+        <>
+          <View style={styles.grow}>
+            <Button kind="secondary" label={t('common.cancel')} onPress={() => router.back()} />
+          </View>
+          <View style={styles.grow}>
+            <Button
+              label={t('common.save')}
+              disabled={busy}
+              testID="tx-save"
+              onPress={() => {
+                setBusy(true);
+                setProblem(null);
+                saveTransaction(deps, active, editor, form, key)
+                  .then((ref) => {
+                    Keyboard.dismiss();
+                    // On the Add tab S05 opens on top (Back returns) and the tab starts over. An
+                    // edit returns to the S05 it came from (it refreshes from the change event);
+                    // a duplicate is a new entry, so its S05 replaces the editor.
+                    if (inTab) {
+                      router.push(detailRoute(ref));
+                      onSaved();
+                    } else if (editor.mode === 'edit' && router.canGoBack()) {
+                      router.back();
+                    } else {
+                      router.replace(detailRoute(ref));
+                    }
+                  })
+                  .catch((e: unknown) => setProblem(txProblemOf(e)))
+                  .finally(() => setBusy(false));
+              }}
+            />
+          </View>
+        </>
+      }
     >
       <AwaitingDataNotice />
       {editor.occurrence ? (
@@ -222,18 +279,7 @@ function EditorForm({
             ))}
           </Card>
         </View>
-      ) : (
-        editor.mode === 'create' && (
-          <View style={styles.actions}>
-            <Button
-              kind="secondary"
-              label={t('tpl.addFrom')}
-              onPress={() => router.push('/more/templates')}
-              testID="tx-from-template"
-            />
-          </View>
-        )
-      )}
+      ) : null}
       <View
         style={[styles.segments, twoRows && styles.segmentsWrap]}
         accessibilityRole="radiogroup"
@@ -287,40 +333,102 @@ function EditorForm({
         )}
       </View>
 
-      <Field
-        label={t('tx.amount')}
-        value={form.amount}
-        onChangeText={(amount) => set({ amount })}
-        keyboardType="numbers-and-punctuation"
-        ltr
-        testID="tx-amount"
-        error={message('amount')}
-      />
+      <View style={styles.field}>
+        <CurrencyAmountInput
+          label={t('tx.amount')}
+          value={form.amount}
+          currency={wallet?.currency ?? ''}
+          onChange={(amount) => set({ amount })}
+          testID="tx-amount"
+          {...(message('amount') ? { error: message('amount')! } : {})}
+        />
+      </View>
       {preview !== null && wallet && (
-        <Card>
-          <AmountText money={{ currency: wallet.currency, amountMinor: preview }} />
-        </Card>
+        <View style={styles.preview} testID="amount-preview">
+          <AmountText
+            money={{ currency: wallet.currency, amountMinor: preview }}
+            size="label"
+            color={colors.textMuted}
+          />
+        </View>
       )}
 
-      <ChoiceList
-        label={t(isTransfer ? 'tx.from' : 'tx.wallet')}
-        choices={walletChoices}
-        value={form.walletId}
-        onChange={(walletId) => set({ walletId })}
-        error={message('wallet')}
-        testID="tx-wallet"
-      />
+      <View style={styles.pickers}>
+        <View style={[styles.picker, large && styles.full]}>
+          <WalletSelector
+            label={t(isTransfer ? 'tx.from' : 'tx.wallet')}
+            wallets={walletChoices}
+            value={form.walletId || null}
+            onChange={(walletId) => set({ walletId })}
+            testID="tx-wallet"
+            {...(message('wallet') ? { error: message('wallet')! } : {})}
+          />
+        </View>
+        {!isTransfer && (
+          <View style={[styles.picker, large && styles.full]}>
+            <CategorySelector
+              label={t('tx.category')}
+              nodes={categoryNodes}
+              value={form.categoryId || null}
+              onChange={(categoryId) => set({ categoryId })}
+              lookOf={lookOf}
+              recentIds={recentIds}
+              normalize={normalizeSearchText}
+              testID="tx-category"
+              {...(message('category') ? { error: message('category')! } : {})}
+            />
+          </View>
+        )}
+      </View>
+      {recentOptions.length > 0 && (
+        <View
+          style={styles.chips}
+          accessibilityLabel={t('tx.recentCategories')}
+          testID="recent-categories"
+        >
+          {recentOptions.map((o) => {
+            const look = lookOf({ id: o.category.id });
+            const on = form.categoryId === o.category.id;
+            return (
+              <Pressable
+                key={o.category.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                onPress={() => set({ categoryId: o.category.id })}
+                testID={`recent-category-${o.name}`}
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: on ? colors.accentSoft : colors.surface,
+                    borderColor: on ? colors.accent : colors.border,
+                  },
+                ]}
+              >
+                <CategoryIcon icon={look.icon} colorKey={look.key} size={24} />
+                <Text style={[styles.hint, { color: colors.text }]}>{o.name}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+      {!isTransfer && selectedOption && selectedOption.mainId !== selectedOption.category.id && (
+        <Text testID="category-path" style={{ color: colors.textMuted }}>
+          {t('tx.category.selected', { path: selectedOption.fullName })}
+        </Text>
+      )}
 
       {isTransfer && (
         <>
-          <ChoiceList
-            label={t('tx.to')}
-            choices={walletChoices.filter((c) => c.value !== form.walletId)}
-            value={form.destinationWalletId}
-            onChange={(destinationWalletId) => set({ destinationWalletId })}
-            error={message('destinationWallet')}
-            testID="tx-destination"
-          />
+          <View style={styles.field}>
+            <WalletSelector
+              label={t('tx.to')}
+              wallets={walletChoices.filter((c) => c.id !== form.walletId)}
+              value={form.destinationWalletId || null}
+              onChange={(destinationWalletId) => set({ destinationWalletId })}
+              testID="tx-destination"
+              {...(message('destinationWallet') ? { error: message('destinationWallet')! } : {})}
+            />
+          </View>
           {isCrossCurrency(editor, form) && destination && wallet && (
             <>
               <ChoiceList
@@ -405,66 +513,6 @@ function EditorForm({
         </>
       )}
 
-      {form.type !== 'transfer' && (
-        <>
-          <Field
-            label={t('cat.search')}
-            value={categoryQuery}
-            onChangeText={setCategoryQuery}
-            testID="tx-category-search"
-          />
-          {categoryQuery.trim() !== '' && categoryHits.length === 0 && (
-            <Text style={{ color: colors.textMuted }}>{t('cat.noResults')}</Text>
-          )}
-          {categoryHits.map((o) => (
-            <Button
-              key={o.category.id}
-              kind="secondary"
-              label={o.fullName}
-              testID={`tx-category-hit-${o.fullName}`}
-              onPress={() => {
-                set({ categoryId: o.category.id });
-                setCategoryQuery('');
-              }}
-            />
-          ))}
-        </>
-      )}
-
-      {form.type !== 'transfer' && (
-        <ChoiceList
-          label={t('tx.category')}
-          choices={editor.categories[form.type]
-            .filter((o) => o.mainId === o.category.id)
-            .map((o) => ({ value: o.category.id, label: o.name }))}
-          value={selectedMainId}
-          onChange={(categoryId) => set({ categoryId })}
-          error={message('category')}
-          testID="tx-category"
-        />
-      )}
-
-      {form.type !== 'transfer' && subcategories.length > 0 && (
-        <ChoiceList
-          label={t('tx.subcategory')}
-          choices={[
-            { value: selectedMainId, label: t('tx.subcategory.none') },
-            ...subcategories.map((o) => ({ value: o.category.id, label: o.name })),
-          ]}
-          value={form.categoryId}
-          onChange={(categoryId) => set({ categoryId })}
-          testID="tx-subcategory"
-        />
-      )}
-
-      {form.type !== 'transfer' &&
-        selectedOption &&
-        selectedOption.mainId !== selectedOption.category.id && (
-          <Text testID="category-path" style={{ color: colors.textMuted }}>
-            {t('tx.category.selected', { path: selectedOption.fullName })}
-          </Text>
-        )}
-
       <DateTimeField
         label={t('tx.dateTime')}
         value={form.localDateTime}
@@ -472,32 +520,6 @@ function EditorForm({
         display={instant ? formatDateTime(instant, editor.timeZone, language) : form.localDateTime}
         error={message('date')}
       />
-
-      {form.type === 'expense' && (
-        <ChoiceList
-          label={t('tx.priority')}
-          choices={[
-            { value: '', label: t('priority.none') },
-            ...PRIORITIES.map((p) => ({ value: p, label: t(`priority.${p}`) })),
-          ]}
-          value={form.priority ?? ''}
-          onChange={(p) => set({ priority: (p || null) as Priority | null })}
-          testID="tx-priority"
-        />
-      )}
-
-      {form.type !== 'transfer' && (editor.people?.length ?? 0) > 0 && (
-        <ChoiceList
-          label={t('tx.person')}
-          choices={[
-            { value: '', label: t('tx.person.none') },
-            ...(editor.people ?? []).map((p) => ({ value: p.id, label: p.name })),
-          ]}
-          value={form.personId ?? ''}
-          onChange={(personId) => set({ personId })}
-          testID="tx-person"
-        />
-      )}
 
       <Field
         label={t('tx.note')}
@@ -509,33 +531,81 @@ function EditorForm({
       />
 
       {!isTransfer && (
-        <View style={styles.field}>
-          <View style={styles.switchRow}>
-            <Text style={[styles.body, styles.grow, { color: colors.text }]}>
-              {t('tx.exclude')}
+        <View style={[styles.details, { borderColor: colors.border }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: moreOpen }}
+            onPress={() => setMoreOpen(!moreOpen)}
+            testID="tx-more-details"
+            style={styles.detailsHead}
+          >
+            <Text style={[styles.body, styles.bold, { color: colors.text }]}>
+              {`${moreOpen ? '▾' : '▸'} ${t('tx.moreDetails')}`}
             </Text>
-            <Switch
-              testID="tx-exclude"
-              accessibilityLabel={t('tx.exclude')}
-              value={form.excludeFromBalance}
-              onValueChange={(excludeFromBalance) => set({ excludeFromBalance })}
-            />
-          </View>
-          {form.excludeFromBalance && (
+          </Pressable>
+          {moreOpen && (
             <>
-              <Text style={[styles.hint, { color: colors.textMuted }]} testID="tx-exclude-hint">
-                {t('tx.exclude.hint')}
-              </Text>
-              <Pressable
-                accessibilityRole="link"
-                onPress={() => router.push('/more/settings')}
-                style={styles.inlineLink}
-                testID="tx-exclude-settings"
-              >
-                <Text style={[styles.hint, { color: colors.link }]}>
-                  {t('tx.exclude.settings')}
-                </Text>
-              </Pressable>
+              {form.type === 'expense' && (
+                <ChoiceList
+                  label={t('tx.priority')}
+                  choices={[
+                    { value: '', label: t('priority.none') },
+                    ...PRIORITIES.map((p) => ({ value: p, label: t(`priority.${p}`) })),
+                  ]}
+                  value={form.priority ?? ''}
+                  onChange={(p) => set({ priority: (p || null) as Priority | null })}
+                  testID="tx-priority"
+                />
+              )}
+
+              {form.type !== 'transfer' && (editor.people?.length ?? 0) > 0 && (
+                <ChoiceList
+                  label={t('tx.person')}
+                  choices={[
+                    { value: '', label: t('tx.person.none') },
+                    ...(editor.people ?? []).map((p) => ({ value: p.id, label: p.name })),
+                  ]}
+                  value={form.personId ?? ''}
+                  onChange={(personId) => set({ personId })}
+                  testID="tx-person"
+                />
+              )}
+
+              {!isTransfer && (
+                <View style={styles.field}>
+                  <View style={styles.switchRow}>
+                    <Text style={[styles.body, styles.grow, { color: colors.text }]}>
+                      {t('tx.exclude')}
+                    </Text>
+                    <Switch
+                      testID="tx-exclude"
+                      accessibilityLabel={t('tx.exclude')}
+                      value={form.excludeFromBalance}
+                      onValueChange={(excludeFromBalance) => set({ excludeFromBalance })}
+                    />
+                  </View>
+                  {form.excludeFromBalance && (
+                    <>
+                      <Text
+                        style={[styles.hint, { color: colors.textMuted }]}
+                        testID="tx-exclude-hint"
+                      >
+                        {t('tx.exclude.hint')}
+                      </Text>
+                      <Pressable
+                        accessibilityRole="link"
+                        onPress={() => router.push('/more/settings')}
+                        style={styles.inlineLink}
+                        testID="tx-exclude-settings"
+                      >
+                        <Text style={[styles.hint, { color: colors.link }]}>
+                          {t('tx.exclude.settings')}
+                        </Text>
+                      </Pressable>
+                    </>
+                  )}
+                </View>
+              )}
             </>
           )}
         </View>
@@ -546,39 +616,19 @@ function EditorForm({
       )}
 
       <View style={styles.actions}>
-        <Button kind="secondary" label={t('common.cancel')} onPress={() => router.back()} />
-        <Button
-          label={t('common.save')}
-          disabled={busy}
-          testID="tx-save"
-          onPress={() => {
-            setBusy(true);
-            setProblem(null);
-            saveTransaction(deps, active, editor, form, key)
-              .then((ref) => {
-                Keyboard.dismiss();
-                // On the Add tab S05 opens on top (Back returns) and the tab starts over. An
-                // edit returns to the S05 it came from (it refreshes from the change event);
-                // a duplicate is a new entry, so its S05 replaces the editor.
-                if (inTab) {
-                  router.push(detailRoute(ref));
-                  onSaved();
-                } else if (editor.mode === 'edit' && router.canGoBack()) {
-                  router.back();
-                } else {
-                  router.replace(detailRoute(ref));
-                }
-              })
-              .catch((e: unknown) => setProblem(txProblemOf(e)))
-              .finally(() => setBusy(false));
-          }}
-        />
-      </View>
-      {!editor.occurrence && <SaveAsTemplate editor={editor} form={form} />}
-      {!editor.occurrence && (
-        <View style={styles.actions}>
+        {editor.mode === 'create' && !editor.template && !editor.occurrence && (
           <Button
             kind="secondary"
+            size="compact"
+            label={t('tpl.addFrom')}
+            onPress={() => router.push('/more/templates')}
+            testID="tx-from-template"
+          />
+        )}
+        {!editor.occurrence && (
+          <Button
+            kind="secondary"
+            size="compact"
             label={t('rec.make')}
             testID="tx-make-recurring"
             onPress={() => {
@@ -587,8 +637,9 @@ function EditorForm({
               router.push(ruleEditorRoute({ draft: true }));
             }}
           />
-        </View>
-      )}
+        )}
+      </View>
+      {!editor.occurrence && <SaveAsTemplate editor={editor} form={form} />}
     </Screen>
   );
 }
@@ -690,4 +741,22 @@ const styles = StyleSheet.create({
     marginTop: SPACE.xl,
   },
   inlineLink: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
+  bold: { fontWeight: '600' },
+  full: { flexBasis: '100%' },
+  preview: { marginTop: SPACE.xs },
+  // Wallet and category side by side, stacked at large text (`large`).
+  pickers: { flexDirection: 'row', flexWrap: 'wrap', columnGap: SPACE.md },
+  picker: { flexGrow: 1, flexBasis: 150, minWidth: 0 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.xs, marginTop: SPACE.sm },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.xs,
+    minHeight: MIN_TOUCH_TARGET,
+    paddingHorizontal: SPACE.sm,
+    borderWidth: 1,
+    borderRadius: RADIUS.pill,
+  },
+  details: { marginTop: SPACE.lg, borderTopWidth: 1, borderBottomWidth: 1 },
+  detailsHead: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
 });

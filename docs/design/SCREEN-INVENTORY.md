@@ -11,7 +11,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | S01 | Welcome and onboarding | Delivered | `/` (first run) | `entry` | EP-008 |
 | S02 | Home | Delivered | `/` | `(tabs)/index` | EP-012, EP-050, EP-051, EP-089 |
 | S03 | Transactions | Delivered; a tab since Phase 2B (R4) | `/more/transactions` | `transactions` (tab), `more/transactions` | EP-011, EP-091 |
-| S04 | New or edit transaction | Delivered | `/add`, `/transaction` | `(tabs)/add`, `transaction` | EP-010, EP-015 |
+| S04 | New or edit transaction | Delivered | `/add`, `/transaction` | `(tabs)/add`, `transaction` | EP-010, EP-015, EP-090 |
 | S05 | Transaction details | Delivered | `/transaction` | `transaction` | EP-010 |
 | S06 | Wallets | Delivered; listed first in More since Phase 2B (R4) | `/wallets` | `wallets/index` | EP-009 |
 | S07 | Wallet details and new wallet | Delivered | `/wallets/detail`, `/wallets/new` | `wallets/[id]`, `wallets/new` | EP-009 |
@@ -83,13 +83,13 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 
 **New or edit transaction.** Features F-01.07 to F-01.10, F-03.02, F-03.03.
 - **Purpose:** record income, an expense or a transfer.
-- **Main actions:** save, cancel, save as template, add from template.
-- **Components:** segmented type, currency input and preview, wallet and category pickers, date and time, priority, note, exclude toggle, fee.
+- **Main actions:** save, cancel, save as template, add from template, make recurring.
+- **Components:** segmented type, large amount field and preview, wallet picker and category tree picker (sheet on phones, dialog on desktop), recent category chips, date and time, note, "More details" (priority, person, exclude toggle), fee; Cancel and Save fixed at the bottom on phones (Phase 2D).
 - **Navigation:** Add tab, S05 Edit or Duplicate, S12 Use. Save opens S05.
 - **Data:** the form, and the wallet's currency.
 - **Rules:** amount above 0 within the currency's decimals; category matches type; note up to 2,000 characters; different wallets for a transfer. A save posts by what changed: a ledger field posts a reversal and a replacement; a category, note or priority posts nothing; no change does nothing and S05 opens (ADR-020).
 - **States:** field errors, version conflict with reload, loading.
-- **Web and mobile:** web uses native selects and `datetime-local`; mobile uses full lists and the native picker.
+- **Web and mobile:** the same pickers on both; web uses `datetime-local`, mobile the native date picker.
 - **Arabic and English:** yes; amounts are typed left to right.
 
 ### S05
@@ -300,7 +300,7 @@ These are **actual screenshots of implemented screens**, not proposed designs. W
 |---|---|---|
 | S02 | Phase 2C: [phone](screenshots/premium-phase2c/web-home-en-light-phone.png), [desktop](screenshots/premium-phase2c/web-home-ar-dark-desktop.png); [Checklist](screenshots/web-s02-checklist.png), [tablet](screenshots/web-tablet-s02.png), [dark phone](screenshots/webphone-dark-s02.png) | [Dashboard](../ep-012/android-dashboard.png), [checklist](../ep-012/android-checklist.png); Phase 2C: [Home](screenshots/premium-phase2c/android-home-en-light.png), [200% Arabic](screenshots/premium-phase2c/android-home-ar-text200-1.png) |
 | S03 | [History](screenshots/web-s03-history.png) | [History](../ep-011/android-history.png), [empty](../ep-011/android-empty.png), [no results](../ep-011/android-no-results.png), [voided](../ep-011/android-voided.png) |
-| S04 | [Phone](screenshots/webphone-s04-editor.png), [Arabic](screenshots/webphone-ar-s04.png) | [From a template](../ep-015/android-from-template.png) |
+| S04 | Phase 2D: [phone](screenshots/premium-phase2d/web-add-filled-en-light-phone.png), [Arabic dark](screenshots/premium-phase2d/web-add-filled-ar-dark-phone.png); [Phone](screenshots/webphone-s04-editor.png), [Arabic](screenshots/webphone-ar-s04.png) | Phase 2D: [new expense](screenshots/premium-phase2d/android-add-filled-en-light.png), [200% Arabic](screenshots/premium-phase2d/android-add-ar-text200-1.png); [From a template](../ep-015/android-from-template.png) |
 | S05 | [Phone](screenshots/webphone-s05-detail.png) | [Detail](../ep-010/android-at01-detail.png) |
 | S06 | [Wallets](screenshots/web-s06-wallets.png), [empty](screenshots/webphone-s06-empty.png), [Arabic](screenshots/webphone-ar-s06.png) | [List](../ep-009/android-wallet-list.png) |
 | S07 | [Wallet](screenshots/web-s07-wallet.png) | [Detail](../ep-009/android-wallet-detail.png) |

@@ -175,6 +175,8 @@ export const en = {
   'tx.received': 'Amount received',
   'tx.received.hint': 'The wallets use different currencies: enter the amount that arrives.',
   'tx.rate': 'Rate: 1 {from} = {rate} {to}',
+  'tx.moreDetails': 'More details',
+  'tx.recentCategories': 'Recent categories',
   'tx.category': 'Category',
   'tx.chooseCategory': 'Choose a category',
   'tx.chooseWallet': 'Choose a wallet',

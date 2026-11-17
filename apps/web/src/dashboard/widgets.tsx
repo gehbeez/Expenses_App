@@ -1,109 +1,290 @@
 'use client';
 
 import type {
-  DashboardView,
   DashboardWidget,
+  HistoryRow,
+  WalletOverview,
   WidgetData,
   WidgetId,
 } from '@expense-planner/application';
+import { walletBalanceView } from '@expense-planner/application';
 import type { HistoryFilter, HistoryFilterType, Money } from '@expense-planner/contracts';
 import {
+  categoryIconName,
   formatAmount,
   formatBasisPoints,
+  formatDateTime,
   formatLocalDate,
+  formatShortDate,
   toIsolatedText,
+  type CategoryLook,
 } from '@expense-planner/ui';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { AmountText } from '../components/AmountText.tsx';
+import {
+  FinancialSummaryCard,
+  FinancialTrendChart,
+  PremiumBalanceCard,
+  SpendingDonutChart,
+  TransactionListItem,
+  type ChartSlice,
+} from '../components/premium.tsx';
+import { QuickActions, WalletCard } from '../components/selectors.tsx';
+import { historyRowParts } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { RefundLines } from '../refunds/RefundLines.tsx';
+import { detailHref } from '../transactions/parts.ts';
 
-// EP-050: one web renderer per widget id. A missing renderer is a compile error, so a widget
-// cannot be registered without a way to show it. Markup of today's S02 sections is unchanged.
+// EP-050: one web renderer per widget id; a missing renderer is a compile error. PR 2C (EP-089)
+// lays them out as the Premium Fintech Home: the summary and balances share the hero card, and
+// every figure still comes from the widget's data (no money is computed here).
 
 export interface WidgetContext {
   summary: WidgetData['tiles'];
   categoryNames: Record<string, string>;
+  /** Icon and colour per category id (ADR-040, point 5). */
+  looks: ReadonlyMap<string, CategoryLook>;
   link: (filter: Partial<HistoryFilter>) => string;
   text: (amountMinor: number) => string;
   money: (amountMinor: number) => Money;
   expenseTypes: HistoryFilterType[];
 }
 
-const CORE: readonly WidgetId[] = ['tiles', 'priorities', 'categories', 'trend'];
+/** The widgets on display, by id; a missing one has no data and is not shown. */
+export type WidgetMap = { [Id in WidgetId]?: WidgetData[Id] };
 
-/** The last of today's S02 sections on display; the history link follows it. */
-export function LAST_CORE_WIDGET(view: DashboardView): WidgetId | undefined {
-  return view.widgets.filter((w) => CORE.includes(w.id)).at(-1)?.id;
+export function widgetMap(widgets: readonly DashboardWidget[]): WidgetMap {
+  const map: Record<string, unknown> = {};
+  for (const w of widgets) map[w.id] = w.data;
+  return map;
 }
 
 const width = (value: number, max: number) => `${Math.round((Math.max(0, value) / max) * 100)}%`;
 
+/** A labelled figure; every figure names what it counts (ADR-024). */
+function Fact({ label, testId, children }: { label: string; testId: string; children: ReactNode }) {
+  return (
+    <div className="fact" data-testid={testId}>
+      <dt>{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+/**
+ * The hero (P2-5): available cash as of today, then the period's income, expenses and net
+ * cash flow, its opening and closing balance, and the other wallet figures, each labelled;
+ * holdings and liabilities are never mixed.
+ */
+export function HeroCard({ ctx, widgets }: { ctx: WidgetContext; widgets: WidgetMap }) {
+  const { t } = useLanguage();
+  const { summary: s, money, link, expenseTypes } = ctx;
+  const balances = widgets.balances;
+  const savings = widgets.savings;
+  return (
+    <PremiumBalanceCard
+      label={balances ? t('dash.availableCash') : t('home.closing')}
+      money={money(balances ? balances.availableCashMinor : s.closingMinor)}
+      amountTestId={balances ? 'balances-available' : undefined}
+    >
+      <Link className="hero-fact" data-testid="tile-income" href={link({ types: ['income'] })}>
+        <FinancialSummaryCard label={t('home.income')} money={money(s.incomeMinor)} tone="income" />
+      </Link>
+      <Link className="hero-fact" data-testid="tile-expense" href={link({ types: expenseTypes })}>
+        <FinancialSummaryCard
+          label={t(s.refundsMinor > 0 ? 'report.net' : 'home.expense')}
+          money={money(s.expenseMinor)}
+          tone="expense"
+        />
+        <RefundLines
+          currency={s.currency}
+          grossMinor={s.grossExpenseMinor}
+          refundsMinor={s.refundsMinor}
+        />
+      </Link>
+      <dl className="hero-lines">
+        <Fact label={t('home.opening')} testId="tile-opening">
+          <AmountText money={money(s.openingMinor)} />
+        </Fact>
+        <Fact label={t('home.closing')} testId="tile-closing">
+          <AmountText money={money(s.closingMinor)} />
+        </Fact>
+        {savings && (
+          <Fact label={t('dash.netCashFlow')} testId="savings-cashflow">
+            <AmountText money={money(savings.netCashFlowMinor)} />
+          </Fact>
+        )}
+      </dl>
+      {balances && (
+        <dl className="hero-lines" data-testid="widget-balances">
+          <Fact label={t('dash.holdings')} testId="balances-holdings">
+            <AmountText money={money(balances.holdingsMinor)} />
+          </Fact>
+          {balances.restrictedMinor !== null && (
+            <Fact label={t('dash.restricted')} testId="balances-restricted">
+              <AmountText money={money(balances.restrictedMinor)} />
+            </Fact>
+          )}
+          {balances.hasCredit && (
+            <Fact label={t('dash.creditOwed')} testId="balances-owed">
+              <AmountText money={money(balances.creditOwedMinor)} />
+            </Fact>
+          )}
+        </dl>
+      )}
+    </PremiumBalanceCard>
+  );
+}
+
+/** What the hero's figures count, in one closed disclosure so the hero stays compact. */
+export function FigureNotes({ ctx, widgets }: { ctx: WidgetContext; widgets: WidgetMap }) {
+  const { t } = useLanguage();
+  return (
+    <details className="home-notes">
+      <summary>{t('home.about')}</summary>
+      {widgets.balances && (
+        <p className="hint">{t('dash.balancesNote', { currency: ctx.summary.currency })}</p>
+      )}
+      <p className="hint">{t('home.note', { currency: ctx.summary.currency })}</p>
+    </details>
+  );
+}
+
+export function HomeQuickActions() {
+  const { t } = useLanguage();
+  return (
+    <QuickActions
+      actions={[
+        {
+          id: 'expense',
+          icon: 'expense',
+          label: t('ds.quick.expense'),
+          href: '/add/?type=expense',
+        },
+        { id: 'income', icon: 'income', label: t('ds.quick.income'), href: '/add/?type=income' },
+        {
+          id: 'transfer',
+          icon: 'transfer',
+          label: t('ds.quick.transfer'),
+          href: '/add/?type=transfer',
+        },
+        {
+          id: 'template',
+          icon: 'template',
+          label: t('ds.quick.template'),
+          href: '/more/templates/',
+        },
+      ]}
+    />
+  );
+}
+
+const HOME_WALLETS = 4;
+
+/** Up to four active wallets, each in its own currency, as S06 shows them (D1). */
+export function WalletsSection({ overview }: { overview: WalletOverview }) {
+  const { t } = useLanguage();
+  if (overview.active.length === 0) return null;
+  const listed = overview.active.length + overview.archived.length;
+  return (
+    <section
+      className="card home-section"
+      data-testid="home-wallets"
+      aria-labelledby="home-wallets"
+    >
+      <h2 id="home-wallets" className="card-title">
+        {t('screen.S06')}
+      </h2>
+      <ul className="home-wallets">
+        {overview.active.slice(0, HOME_WALLETS).map(({ wallet, balanceMinor }) => (
+          <li key={wallet.id} data-wallet={wallet.name}>
+            <WalletCard
+              name={wallet.name}
+              type={wallet.type}
+              currency={wallet.currency}
+              view={walletBalanceView(wallet.type, balanceMinor)}
+              href={`/wallets/detail/?id=${wallet.id}`}
+            />
+          </li>
+        ))}
+      </ul>
+      <Link href="/wallets/" className="section-link">
+        {t('home.allWallets', { count: String(listed) })}
+      </Link>
+    </section>
+  );
+}
+
+export const HOME_RECENT = 5;
+
+/** The newest rows of the S03 list that "See transactions" opens (D2), so they match it. */
+export function RecentSection({ rows, ctx }: { rows: readonly HistoryRow[]; ctx: WidgetContext }) {
+  const { language, t } = useLanguage();
+  if (rows.length === 0) return null;
+  return (
+    <section className="card home-section" data-testid="home-recent" aria-labelledby="home-recent">
+      <h2 id="home-recent" className="card-title">
+        {t('home.recent')}
+      </h2>
+      <ul className="home-recent">
+        {rows.slice(0, HOME_RECENT).map((row) => {
+          const p = historyRowParts(row, t);
+          const look = p.categoryId ? ctx.looks.get(p.categoryId) : undefined;
+          return (
+            <li key={row.ref.id} data-testid="recent-row" data-type={row.record.type}>
+              <TransactionListItem
+                icon={look?.icon ?? categoryIconName(null)}
+                colorKey={look?.key}
+                title={p.title}
+                meta={`${p.where} · ${formatDateTime(p.at.occurredAt, p.at.occurredTz, language)}`}
+                money={p.money}
+                {...(p.kind ? { kind: p.kind } : {})}
+                href={detailHref(row.ref)}
+                transfer={row.record.type === 'transfer'}
+                voided={p.voided}
+                {...(p.voided ? { status: t('tx.voided') } : {})}
+              />
+            </li>
+          );
+        })}
+      </ul>
+      <Link href={ctx.link({})} className="section-link">
+        {t('home.seeTransactions')}
+      </Link>
+    </section>
+  );
+}
+
 type Renderers = { [Id in WidgetId]: (data: WidgetData[Id], ctx: WidgetContext) => ReactNode };
 
+/** The sections below the hero; tiles and balances are drawn by HeroCard. */
 const RENDERERS: Renderers = {
-  tiles: (_s, ctx) => <Tiles ctx={ctx} />,
+  tiles: () => null,
+  balances: () => null,
   priorities: (data, ctx) => <Priorities data={data} ctx={ctx} />,
   categories: (data, ctx) => <Categories data={data} ctx={ctx} />,
   trend: (data, ctx) => <Trend data={data} ctx={ctx} />,
-  balances: (data) => <Balances data={data} />,
   savings: (data, ctx) => <Savings data={data} ctx={ctx} />,
   budgetsMonth: (data) => <BudgetsMonth data={data} />,
   debts: (data) => <Debts data={data} />,
 };
 
-export function renderWidget(widget: DashboardWidget, ctx: WidgetContext): ReactNode {
-  const render = RENDERERS[widget.id] as (data: unknown, ctx: WidgetContext) => ReactNode;
-  return render(widget.data, ctx);
-}
-
-function Tiles({ ctx }: { ctx: WidgetContext }) {
-  const { t } = useLanguage();
-  const { summary: s, money, link, expenseTypes } = ctx;
-  return (
-    <>
-      <div className="tiles">
-        <div className="card tile" data-testid="tile-opening">
-          <p className="label">{t('home.opening')}</p>
-          <p className="balance">
-            <AmountText money={money(s.openingMinor)} />
-          </p>
-        </div>
-        <div className="card tile" data-testid="tile-closing">
-          <p className="label">{t('home.closing')}</p>
-          <p className="balance">
-            <AmountText money={money(s.closingMinor)} />
-          </p>
-        </div>
-        <Link className="card tile" data-testid="tile-income" href={link({ types: ['income'] })}>
-          <span className="label">{t('home.income')}</span>
-          <span className="balance">
-            <AmountText money={money(s.incomeMinor)} kind="income" />
-          </span>
-        </Link>
-        <Link className="card tile" data-testid="tile-expense" href={link({ types: expenseTypes })}>
-          <span className="label">{t(s.refundsMinor > 0 ? 'report.net' : 'home.expense')}</span>
-          <span className="balance">
-            <AmountText money={money(s.expenseMinor)} kind="expense" />
-          </span>
-          <RefundLines
-            currency={s.currency}
-            grossMinor={s.grossExpenseMinor}
-            refundsMinor={s.refundsMinor}
-          />
-        </Link>
-      </div>
-      <p className="hint">{t('home.note', { currency: s.currency })}</p>
-    </>
-  );
+export function renderWidget<Id extends WidgetId>(
+  id: Id,
+  widgets: WidgetMap,
+  ctx: WidgetContext,
+): ReactNode {
+  const data = widgets[id];
+  if (data === undefined) return null;
+  return (RENDERERS[id] as (data: WidgetData[Id], ctx: WidgetContext) => ReactNode)(data, ctx);
 }
 
 function Priorities({ data, ctx }: { data: WidgetData['priorities']; ctx: WidgetContext }) {
   const { t } = useLanguage();
   const max = Math.max(1, ...data.map((p) => p.totalMinor));
   return (
-    <div className="card">
+    <div className="card home-section" data-testid="widget-priorities">
       <h2 className="card-title">{t('home.priorities')}</h2>
       <ul className="bars">
         {data.map((p) => (
@@ -131,140 +312,100 @@ function Priorities({ data, ctx }: { data: WidgetData['priorities']; ctx: Widget
   );
 }
 
+/**
+ * Spending by category (EP-092): a donut in the categories' colours, its table carrying the
+ * exact amounts, links to S03 and the subcategories. A negative category (refunds above its
+ * spending, ADR-025) shows its amount but takes no share, as on S10.
+ */
 function Categories({ data, ctx }: { data: WidgetData['categories']; ctx: WidgetContext }) {
   const { t } = useLanguage();
-  const max = Math.max(1, ...data.map((c) => c.totalMinor));
   const nameOf = (id: string) => ctx.categoryNames[id] ?? '';
   const link = (categoryId: string) =>
     ctx.link({ types: ctx.expenseTypes, categoryIds: [categoryId] });
+  const slices: ChartSlice[] = data.map((c) => ({
+    key: c.categoryId,
+    label: nameOf(c.categoryId),
+    money: ctx.money(c.totalMinor),
+    colorKey: ctx.looks.get(c.categoryId)?.key,
+    href: link(c.categoryId),
+    ...(c.subcategories.length > 0
+      ? {
+          detail: (
+            <details className="bar-details">
+              <summary>{t('cat.expand', { name: nameOf(c.categoryId) })}</summary>
+              <ul className="bars">
+                {c.directMinor !== 0 && (
+                  <li className="bar-row">
+                    <span className="bar-label">
+                      {t('home.direct', { name: nameOf(c.categoryId) })}
+                    </span>
+                    <span className="bar-value">{ctx.text(c.directMinor)}</span>
+                  </li>
+                )}
+                {c.subcategories.map((sub) => (
+                  <li key={sub.categoryId}>
+                    <Link className="bar-row" href={link(sub.categoryId)}>
+                      <span className="bar-label">{nameOf(sub.categoryId)}</span>
+                      <span className="bar-value">{ctx.text(sub.totalMinor)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ),
+        }
+      : {}),
+  }));
+  // The ring's total is what the ring draws: the categories with a share.
+  const drawn = data.reduce((sum, c) => sum + Math.max(0, c.totalMinor), 0);
   return (
-    <div className="card" data-testid="categories">
-      <h2 className="card-title">{t('home.categories')}</h2>
-      <ul className="bars">
-        {data.map((c) => (
-          <li key={c.categoryId} data-category={nameOf(c.categoryId)}>
-            <Link className="bar-row" href={link(c.categoryId)}>
-              <span className="bar-label">{nameOf(c.categoryId)}</span>
-              <span className="bar-value">{ctx.text(c.totalMinor)}</span>
-              {c.totalMinor > 0 && (
-                <span
-                  className="bar"
-                  aria-hidden
-                  style={{ inlineSize: width(c.totalMinor, max) }}
-                />
-              )}
-            </Link>
-            {c.subcategories.length > 0 && (
-              <details className="bar-details">
-                <summary>{t('cat.expand', { name: nameOf(c.categoryId) })}</summary>
-                <ul className="bars">
-                  {c.directMinor !== 0 && (
-                    <li className="bar-row">
-                      <span className="bar-label">
-                        {t('home.direct', { name: nameOf(c.categoryId) })}
-                      </span>
-                      <span className="bar-value">{ctx.text(c.directMinor)}</span>
-                    </li>
-                  )}
-                  {c.subcategories.map((sub) => (
-                    <li key={sub.categoryId}>
-                      <Link className="bar-row" href={link(sub.categoryId)}>
-                        <span className="bar-label">{nameOf(sub.categoryId)}</span>
-                        <span className="bar-value">{ctx.text(sub.totalMinor)}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-          </li>
-        ))}
-      </ul>
+    <div className="card home-section" data-testid="categories">
+      <SpendingDonutChart title={t('home.categories')} slices={slices} total={ctx.money(drawn)} />
     </div>
   );
 }
 
+/** Spending per day (or week) as bars, with today's income and expense lines as its table. */
 function Trend({ data, ctx }: { data: WidgetData['trend']; ctx: WidgetContext }) {
   const { language, t } = useLanguage();
-  const max = Math.max(1, ...ctx.summary.buckets.flatMap((b) => [b.incomeMinor, b.expenseMinor]));
+  const range = (from: string, to: string, format: typeof formatLocalDate) =>
+    from === to ? format(from, language) : `${format(from, language)} – ${format(to, language)}`;
   return (
-    <div className="card">
-      <h2 className="card-title">{t('home.trend')}</h2>
-      <ul className="bars trend">
-        {data.map((b) => (
-          <li key={b.from} className="trend-row">
-            <span className="bar-label">
-              {t('home.bucket', {
-                date:
-                  b.from === b.to
-                    ? formatLocalDate(b.from, language)
-                    : `${formatLocalDate(b.from, language)} – ${formatLocalDate(b.to, language)}`,
-                income: ctx.text(b.incomeMinor),
-                expense: ctx.text(b.expenseMinor),
-              })}
-            </span>
-            <span
-              className="bar bar-income"
-              aria-hidden
-              style={{ inlineSize: width(b.incomeMinor, max) }}
-            />
-            <span
-              className="bar bar-expense"
-              aria-hidden
-              style={{ inlineSize: width(b.expenseMinor, max) }}
-            />
-          </li>
-        ))}
-      </ul>
+    <div className="card home-section" data-testid="widget-trend">
+      <FinancialTrendChart
+        title={t('home.trend.spending')}
+        points={data.map((b) => ({
+          key: b.from,
+          label: range(b.from, b.to, formatShortDate),
+          money: ctx.money(b.expenseMinor),
+        }))}
+      />
+      <details className="bar-details">
+        <summary>{t('home.trend.figures')}</summary>
+        <ul className="bars trend">
+          {data.map((b) => (
+            <li key={b.from} className="trend-row">
+              <span className="bar-label">
+                {t('home.bucket', {
+                  date: range(b.from, b.to, formatLocalDate),
+                  income: ctx.text(b.incomeMinor),
+                  expense: ctx.text(b.expenseMinor),
+                })}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </details>
     </div>
   );
 }
 
-/** A labelled figure; every figure names what it counts (ADR-024). */
-function Fact({ label, testId, children }: { label: string; testId: string; children: ReactNode }) {
-  return (
-    <div className="fact" data-testid={testId}>
-      <dt className="hint">{label}</dt>
-      <dd>{children}</dd>
-    </div>
-  );
-}
-
-function Balances({ data }: { data: WidgetData['balances'] }) {
-  const { t } = useLanguage();
-  const money = (amountMinor: number) => ({ currency: data.currency, amountMinor });
-  return (
-    <div className="card" data-testid="widget-balances">
-      <h2 className="card-title">{t('dash.balances')}</h2>
-      <dl className="facts">
-        <Fact label={t('dash.availableCash')} testId="balances-available">
-          <AmountText money={money(data.availableCashMinor)} />
-        </Fact>
-        <Fact label={t('dash.holdings')} testId="balances-holdings">
-          <AmountText money={money(data.holdingsMinor)} />
-        </Fact>
-        {data.restrictedMinor !== null && (
-          <Fact label={t('dash.restricted')} testId="balances-restricted">
-            <AmountText money={money(data.restrictedMinor)} />
-          </Fact>
-        )}
-        {data.hasCredit && (
-          <Fact label={t('dash.creditOwed')} testId="balances-owed">
-            <AmountText money={money(data.creditOwedMinor)} />
-          </Fact>
-        )}
-      </dl>
-      <p className="hint">{t('dash.balancesNote', { currency: data.currency })}</p>
-      <Link href="/wallets/">{t('dash.seeWallets')}</Link>
-    </div>
-  );
-}
-
+/** Operating savings and its rate (ADR-024); net cash flow is on the hero. */
 function Savings({ data, ctx }: { data: WidgetData['savings']; ctx: WidgetContext }) {
   const { t } = useLanguage();
   const money = (amountMinor: number) => ({ currency: data.currency, amountMinor });
   return (
-    <div className="card" data-testid="widget-savings">
+    <div className="card home-section" data-testid="widget-savings">
       <h2 className="card-title">{t('dash.savings')}</h2>
       <dl className="facts">
         <Fact label={t('dash.operatingSavings')} testId="savings-net">
@@ -277,12 +418,11 @@ function Savings({ data, ctx }: { data: WidgetData['savings']; ctx: WidgetContex
             <bdi dir="ltr">{formatBasisPoints(data.rateBp)}</bdi>
           )}
         </Fact>
-        <Fact label={t('dash.netCashFlow')} testId="savings-cashflow">
-          <AmountText money={money(data.netCashFlowMinor)} />
-        </Fact>
       </dl>
       <p className="hint">{t('dash.savingsNote')}</p>
-      <Link href={ctx.link({})}>{t('home.seeTransactions')}</Link>
+      <Link href={ctx.link({})} className="section-link">
+        {t('home.seeTransactions')}
+      </Link>
     </div>
   );
 }
@@ -293,7 +433,7 @@ function BudgetsMonth({ data }: { data: WidgetData['budgetsMonth'] }) {
   const text = (amountMinor: number) =>
     toIsolatedText(formatAmount({ currency: data.currency, amountMinor }, language));
   return (
-    <div className="card" data-testid="widget-budgets">
+    <div className="card home-section" data-testid="widget-budgets">
       <h2 className="card-title">{t('dash.budgetsMonth')}</h2>
       <p className="hint">
         {formatLocalDate(data.month.from, language)} – {formatLocalDate(data.month.to, language)}
@@ -325,7 +465,9 @@ function BudgetsMonth({ data }: { data: WidgetData['budgetsMonth'] }) {
           exceeded: String(data.exceeded),
         })}
       </p>
-      <Link href="/budget/">{t('dash.seeBudgets')}</Link>
+      <Link href="/budget/" className="section-link">
+        {t('dash.seeBudgets')}
+      </Link>
     </div>
   );
 }
@@ -334,7 +476,7 @@ function BudgetsMonth({ data }: { data: WidgetData['budgetsMonth'] }) {
 function Debts({ data }: { data: WidgetData['debts'] }) {
   const { t } = useLanguage();
   return (
-    <div className="card" data-testid="widget-debts">
+    <div className="card home-section" data-testid="widget-debts">
       <h2 className="card-title">{t('dash.debts')}</h2>
       <dl className="facts">
         <div className="fact">
@@ -350,7 +492,9 @@ function Debts({ data }: { data: WidgetData['debts'] }) {
           </dd>
         </div>
       </dl>
-      <Link href="/more/debts/">{t('dash.debts.link')}</Link>
+      <Link href="/more/debts/" className="section-link">
+        {t('dash.debts.link')}
+      </Link>
     </div>
   );
 }

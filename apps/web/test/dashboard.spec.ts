@@ -54,9 +54,9 @@ test('switches to this week and a custom range', async ({ page }) => {
   await onboard(page, { opening: '10' });
   await addEntry(page, '2');
   await tab(page, 'home');
-  await page.getByLabel('Period').selectOption('week');
+  await page.getByRole('radio', { name: 'This week' }).click();
   await expect(page.getByTestId('tile-expense')).toContainText(`SAR${NBSP}2.00`);
-  await page.getByLabel('Period').selectOption('custom');
+  await page.getByRole('radio', { name: 'Custom range' }).click();
   await page.getByLabel('From').fill('2020-01-01');
   await page.getByLabel('To').fill('2020-01-31');
   await page.getByRole('button', { name: 'Show' }).click();

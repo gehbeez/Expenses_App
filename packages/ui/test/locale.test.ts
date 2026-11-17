@@ -7,6 +7,7 @@ import {
   formatMonth,
   formatTime,
   formatLocalDate,
+  formatShortDate,
   intlLocaleOf,
   parseLanguage,
   planLanguageChange,
@@ -95,5 +96,15 @@ describe('formatMonth (EP-013)', () => {
   it('names the month with Western digits in both languages', () => {
     expect(formatMonth('2026-11', 'en')).toBe('November 2026');
     expect(formatMonth('2026-11', 'ar')).toMatch(/2026/);
+  });
+});
+
+describe('formatShortDate (chart labels)', () => {
+  it('drops the year and keeps Western digits in Arabic', () => {
+    expect(formatShortDate('2026-11-04', 'en')).toBe('Nov 4');
+    const ar = formatShortDate('2026-11-04', 'ar');
+    expect(ar).toContain('4');
+    expect(ar).not.toContain('2026');
+    expect(ar).not.toMatch(/[\u0660-\u0669]/);
   });
 });

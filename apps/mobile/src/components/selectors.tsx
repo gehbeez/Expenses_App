@@ -537,6 +537,7 @@ export function WalletCard({
       <AmountText
         money={{ currency: currency as Money['currency'], amountMinor: view.amountMinor }}
         size="cardTitle"
+        fill
       />
       {view.warnNegative && (
         <Text style={[styles.caption, { color: colors.warning }]}>{t('wallets.negative')}</Text>
@@ -573,8 +574,10 @@ export interface QuickAction {
 /** Shortcuts into existing screens (spec 5.1, P2-8), e.g. S04 with a type preselected. */
 export function QuickActions({ actions }: { actions: readonly QuickAction[] }) {
   const colors = useTheme();
+  // At large text two per row, so no label breaks mid-word (EP-025, font scale 1.3 and up).
+  const large = useWindowDimensions().fontScale >= 1.3;
   return (
-    <View style={styles.quick}>
+    <View style={[styles.quick, large && styles.quickWrap]}>
       {actions.map((a) => (
         <Pressable
           key={a.id}
@@ -582,7 +585,7 @@ export function QuickActions({ actions }: { actions: readonly QuickAction[] }) {
           accessibilityLabel={a.label}
           onPress={a.onPress}
           testID={`quick-${a.id}`}
-          style={styles.quickItem}
+          style={[styles.quickItem, large && styles.quickHalf]}
         >
           <View style={[styles.quickIcon, { backgroundColor: colors.accentSoft }]}>
             <Icon name={a.icon} size={20} color={colors.accentText} />
@@ -694,6 +697,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
   },
   quick: { flexDirection: 'row', gap: SPACE.sm, marginTop: SPACE.lg },
+  quickWrap: { flexWrap: 'wrap', rowGap: SPACE.md },
+  quickHalf: { flex: 0, flexBasis: '45%', flexGrow: 1 },
   quickItem: {
     flex: 1,
     alignItems: 'center',

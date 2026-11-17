@@ -170,3 +170,84 @@ for (const language of ['en', 'ar'] as const) {
     }
   });
 }
+
+// Phase 2 PR 2C: Home (EP-089). Before: premium-phase2b/web-home-*. A fuller profile, entered
+// through the app: two wallets, income, expenses in four categories and a budget.
+const OUT_2C = fileURLToPath(
+  new URL('../../../docs/design/screenshots/premium-phase2c/', import.meta.url),
+);
+
+for (const language of ['en', 'ar'] as const) {
+  test(`design review screenshots, Phase 2C (${language})`, async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Screenshots are taken in Chromium only');
+    test.setTimeout(240_000);
+    mkdirSync(OUT_2C, { recursive: true });
+    const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await onboard(page, { language, opening: '12480.50' });
+    await tab(page, 'wallets');
+    await page.locator('a[href="/wallets/new/"]').click();
+    await page.locator('#wallet-name').fill(language === 'en' ? 'Al Rajhi Bank' : 'بنك الراجحي');
+    await page.locator('#wallet-type').selectOption('bank');
+    await page.locator('#wallet-opening').fill('8200');
+    await page.locator('button[type="submit"]').click();
+    await expect(page.getByTestId('balance')).toBeVisible();
+    await tab(page, 'add');
+    await page.getByRole('radio', { name: t('tx.type.income') }).click();
+    await page.getByLabel(t('tx.amount')).fill('9500');
+    await page
+      .getByLabel(t('tx.category'), { exact: true })
+      .selectOption({ label: language === 'en' ? 'Salary' : 'الراتب' });
+    await page.getByRole('button', { name: t('common.save'), exact: true }).click();
+    await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
+    const spend: [string, string, string][] = [
+      ['245.60', 'Groceries', 'البقالة'],
+      ['120', 'Transport', 'المواصلات'],
+      ['86.25', 'Dining out', 'المطاعم'],
+      ['1450', 'Housing & rent', 'السكن والإيجار'],
+    ];
+    for (const [amount, en, ar] of spend)
+      await addExpense(page, language, amount, language === 'en' ? en : ar);
+    await tab(page, 'budget');
+    await page
+      .getByRole('link', { name: t('bud.add') })
+      .first()
+      .click();
+    await page.getByLabel(t('bud.name')).fill(language === 'en' ? 'Food' : 'الطعام');
+    await page.getByLabel(t('bud.amount')).fill('600');
+    await page
+      .getByRole('checkbox', { name: language === 'en' ? 'Groceries' : 'البقالة', exact: true })
+      .check();
+    await page.getByRole('button', { name: t('common.save'), exact: true }).click();
+
+    const ready = async () => {
+      await tab(page, 'home');
+      await expect(page.locator('[data-screen-id="S02"]')).toBeVisible();
+      await expect(page.getByTestId('home-recent')).toBeVisible();
+      await expect(page.getByTestId('home-wallets')).toBeVisible();
+      await expect(page.getByText(t('common.loading'))).toHaveCount(0);
+      await page.evaluate(() => document.fonts.ready);
+    };
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const size of SIZES) {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await ready();
+        const name = `${OUT_2C}web-home-${language}-${scheme}-${size.name}`;
+        await page.screenshot({ path: `${name}.png` });
+        await page.screenshot({ path: `${name}-full.png`, fullPage: true });
+      }
+    }
+    // 200% text (the browser's text size doubles the root size), phone, light.
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    await ready();
+    await page.screenshot({
+      path: `${OUT_2C}web-home-${language}-light-phone-text200-full.png`,
+      fullPage: true,
+    });
+  });
+}

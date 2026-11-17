@@ -109,3 +109,13 @@ export function formatMonth(month: string, language: Language): string {
     timeZone: 'UTC',
   }).format(new Date(Date.UTC(y, m - 1, 1)));
 }
+
+/** A calendar date without the year, e.g. "4 Nov" / "4 نوفمبر", for chart labels (ADR-011). */
+export function formatShortDate(localDate: string, language: Language): string {
+  const [y, m, d] = localDate.split('-').map(Number) as [number, number, number];
+  return new Intl.DateTimeFormat(intlLocaleOf(language), {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(y, m - 1, d)));
+}

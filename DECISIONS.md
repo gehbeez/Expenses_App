@@ -621,6 +621,24 @@ Choices made within the approved Phase 2 plan (PR 2B, R4); the owner reviews the
 - The desktop frame adds `.screen-wide` (up to 1,200 px) and a 12-column `.page-grid`; screens move to them as they are redesigned (2C onward). Forms keep 720 px.
 - Tests: one shared `tab()` helper for web specs (`'wallets'` opens them from More), and a Maestro subflow `open-wallets.yaml`.
 
+## Phase 2C plan (product owner, 2026-11-17)
+The PR 2C plan (Home, EP-089 and the Home charts of EP-092) is approved with D1 to D3 as recommended: wallet cards in a grid that never scrolls sideways (D1); recent transactions follow the Home period and currency, so they match "See transactions" (D2); opening and closing balance sit inside the balance card (D3). The owner added: test Arabic and English at 200% text, particularly wallet cards and balance information.
+
+## Phase 2C implementation notes (2026-11-17)
+Choices made within that approval; the owner reviews them with the PR.
+- Home reads S06's `walletOverview` and S03's `transactionHistory` with the same query keys, so it shows what those screens show; no application or data change.
+- The balance card shows Available cash, with Income and Expenses as links to S03, then Opening balance, Closing balance and Net cash flow, then Total wallet holdings, Restricted and Amount owed when they exist. Savings keeps operating savings and its rate; net cash flow moved to the card.
+- The notes on what the figures count ("Balances cover your SAR wallets…", "As of today…") sit behind one closed "About these figures" line, so the card, quick actions and the next section fit a 390 × 844 phone.
+- "All wallets (n)" counts the wallets S06 lists (active and archived); the cards show up to four active wallets.
+- The donut's total is the total of what it draws (categories above zero); a category made negative by refunds shows its amount with no share, as on S10. Its rows link to S03, with subcategories under "Show subcategories".
+- The trend chart draws spending per day (or week); today's income-and-expense lines stay under "Income and expenses by date". A month by day has its bars closer, labelled at both ends.
+- Desktop: overview, quick actions, wallets and charts at the inline start; recent transactions, budgets, savings, priorities and debts beside them. Phones read the same order in one column.
+- Large text: web sizes are in rem with container queries, so at 200% the wallet grid, the balance figures and the quick actions drop to fewer columns and the main figure gets smaller; Android does the same from font scale 1.3.
+- Android drops the last Arabic word of a label sized to its text (seen before on S11); the period choices stretch their labels to the full width.
+- The period control is a segmented control (radio buttons) instead of a select; web tests choose it by role.
+- On Android, the income and expense figures on the balance card put the icon beside the label and the amount on its own line, as on web: beside the icon an Arabic amount wrapped its final dot. `AmountText` gets an opt-in `fill`, used only where an amount stands alone on its line (balance card, wallet cards); making it the default hid the labels beside amounts in rows.
+- Testing (owner, 2026-11-17): the full web E2E run in three browsers and the full Maestro suite are deferred to the next round (PR 2D). This PR ran the new and affected web specs in three browsers and the Home, indicators, credit wallet and 200% text flows on Android.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

@@ -9,7 +9,7 @@ import {
   type HistoryDayView,
   type HistoryRow,
 } from '@expense-planner/application';
-import type { HistoryFilter } from '@expense-planner/contracts';
+import type { HistoryFilter, Money } from '@expense-planner/contracts';
 import { formatDayHeading, formatTime } from '@expense-planner/ui';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -245,8 +245,8 @@ function Day({ day }: { day: HistoryDayView }) {
   );
 }
 
-function Row({ row }: { row: HistoryRow }) {
-  const { language, t } = useLanguage();
+/** What S03 shows for a row, shared with Home's recent transactions (PR 2C). */
+export function historyRowParts(row: HistoryRow, t: ReturnType<typeof useLanguage>['t']) {
   const { record } = row;
   const at =
     record.type === 'transfer'
@@ -254,8 +254,6 @@ function Row({ row }: { row: HistoryRow }) {
       : record.type === 'refund'
         ? record.refund
         : record.transaction;
-  const voided = at.status === 'void';
-  const conflicted = useConflictedIds().has(row.ref.id);
   const title =
     record.type === 'transfer'
       ? t('tx.type.transfer')
@@ -268,6 +266,27 @@ function Row({ row }: { row: HistoryRow }) {
     record.type === 'transfer'
       ? t('txlist.transferRow', { from: row.walletName, to: row.destinationName ?? '' })
       : row.walletName;
+  const money: Money =
+    record.type === 'transfer'
+      ? { currency: record.transfer.sourceCurrency, amountMinor: record.transfer.sourceAmountMinor }
+      : record.type === 'refund'
+        ? { currency: record.refund.currency, amountMinor: record.refund.amountMinor }
+        : { currency: record.transaction.currency, amountMinor: record.transaction.amountMinor };
+  const kind = record.type === 'transaction' ? record.transaction.kind : undefined;
+  const categoryId =
+    record.type === 'transfer'
+      ? null
+      : record.type === 'refund'
+        ? record.refund.categoryId
+        : record.transaction.categoryId;
+  return { at, title, where, money, kind, categoryId, voided: at.status === 'void' };
+}
+
+function Row({ row }: { row: HistoryRow }) {
+  const { language, t } = useLanguage();
+  const { record } = row;
+  const { at, title, where, money, kind, voided } = historyRowParts(row, t);
+  const conflicted = useConflictedIds().has(row.ref.id);
   const note = at.note;
   return (
     <li
@@ -281,26 +300,7 @@ function Row({ row }: { row: HistoryRow }) {
         {title}
       </Link>
       <span className={voided ? 'history-delta amount-voided' : 'history-delta'}>
-        {record.type === 'transfer' ? (
-          <AmountText
-            money={{
-              currency: record.transfer.sourceCurrency,
-              amountMinor: record.transfer.sourceAmountMinor,
-            }}
-          />
-        ) : record.type === 'refund' ? (
-          <AmountText
-            money={{ currency: record.refund.currency, amountMinor: record.refund.amountMinor }}
-          />
-        ) : (
-          <AmountText
-            money={{
-              currency: record.transaction.currency,
-              amountMinor: record.transaction.amountMinor,
-            }}
-            kind={record.transaction.kind}
-          />
-        )}
+        {kind ? <AmountText money={money} kind={kind} /> : <AmountText money={money} />}
       </span>
       <span className="hint">
         {where} · {formatTime(at.occurredAt, at.occurredTz, language)}

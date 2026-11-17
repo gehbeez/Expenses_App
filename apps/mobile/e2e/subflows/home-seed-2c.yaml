@@ -1,0 +1,50 @@
+# Phase 2C seed: Cash (12,480.50) and a bank wallet (8,200), salary 9,500 and two expenses.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: onboard.yaml
+    env:
+      OPENING: '12480.50'
+- runFlow: open-wallets.yaml
+- tapOn: 'Add wallet'
+- tapOn:
+    id: 'wallet-name'
+- inputText: 'Al Rajhi Bank'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'type-bank'
+- tapOn:
+    id: 'type-bank'
+- scrollUntilVisible:
+    element:
+      id: 'wallet-opening'
+- tapOn:
+    id: 'wallet-opening'
+- inputText: '8200'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Create wallet'
+- tapOn: 'Create wallet'
+- assertVisible: 'Opening balance'
+- tapOn: 'Add'
+- tapOn:
+    id: 'tx-type-income'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '9500'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Salary'
+- tapOn: 'Salary'
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'Audit information'
+- back
+- runFlow: { file: expense.yaml, env: { AMOUNT: '245.60' } }
+- runFlow: { file: expense.yaml, env: { AMOUNT: '120' } }

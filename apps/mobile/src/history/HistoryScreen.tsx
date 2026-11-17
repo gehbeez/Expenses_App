@@ -7,7 +7,7 @@ import {
   type HistoryDayView,
   type HistoryRow,
 } from '@expense-planner/application';
-import type { HistoryFilter } from '@expense-planner/contracts';
+import type { HistoryFilter, Money } from '@expense-planner/contracts';
 import { RADIUS, SPACE, TYPE, formatDayHeading, formatTime } from '@expense-planner/ui';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -259,9 +259,8 @@ function DayHeading({ day }: { day: HistoryDayView }) {
   );
 }
 
-function Row({ row, onPress }: { row: HistoryRow; onPress: () => void }) {
-  const { language, t } = useLanguage();
-  const colors = useTheme();
+/** What S03 shows for a row, shared with Home's recent transactions (PR 2C). */
+export function historyRowParts(row: HistoryRow, t: ReturnType<typeof useLanguage>['t']) {
   const { record } = row;
   const at =
     record.type === 'transfer'
@@ -269,8 +268,6 @@ function Row({ row, onPress }: { row: HistoryRow; onPress: () => void }) {
       : record.type === 'refund'
         ? record.refund
         : record.transaction;
-  const voided = at.status === 'void';
-  const conflicted = useConflictedIds().has(row.ref.id);
   const title =
     record.type === 'transfer'
       ? t('tx.type.transfer')
@@ -283,6 +280,27 @@ function Row({ row, onPress }: { row: HistoryRow; onPress: () => void }) {
     record.type === 'transfer'
       ? t('txlist.transferRow', { from: row.walletName, to: row.destinationName ?? '' })
       : row.walletName;
+  const money: Money =
+    record.type === 'transfer'
+      ? { currency: record.transfer.sourceCurrency, amountMinor: record.transfer.sourceAmountMinor }
+      : record.type === 'refund'
+        ? { currency: record.refund.currency, amountMinor: record.refund.amountMinor }
+        : { currency: record.transaction.currency, amountMinor: record.transaction.amountMinor };
+  const kind = record.type === 'transaction' ? record.transaction.kind : undefined;
+  const categoryId =
+    record.type === 'transfer'
+      ? null
+      : record.type === 'refund'
+        ? record.refund.categoryId
+        : record.transaction.categoryId;
+  return { at, title, where, money, kind, categoryId, voided: at.status === 'void' };
+}
+
+function Row({ row, onPress }: { row: HistoryRow; onPress: () => void }) {
+  const { language, t } = useLanguage();
+  const colors = useTheme();
+  const { at, title, where, money, kind, voided } = historyRowParts(row, t);
+  const conflicted = useConflictedIds().has(row.ref.id);
   return (
     <Pressable
       accessibilityRole="link"
@@ -293,26 +311,7 @@ function Row({ row, onPress }: { row: HistoryRow; onPress: () => void }) {
       <View style={styles.inline}>
         <Text style={[styles.label, { color: colors.text }]}>{title}</Text>
         <View style={voided ? styles.voided : undefined}>
-          {record.type === 'transfer' ? (
-            <AmountText
-              money={{
-                currency: record.transfer.sourceCurrency,
-                amountMinor: record.transfer.sourceAmountMinor,
-              }}
-            />
-          ) : record.type === 'refund' ? (
-            <AmountText
-              money={{ currency: record.refund.currency, amountMinor: record.refund.amountMinor }}
-            />
-          ) : (
-            <AmountText
-              money={{
-                currency: record.transaction.currency,
-                amountMinor: record.transaction.amountMinor,
-              }}
-              kind={record.transaction.kind}
-            />
-          )}
+          {kind ? <AmountText money={money} kind={kind} /> : <AmountText money={money} />}
         </View>
       </View>
       <View style={styles.inline}>

@@ -1,0 +1,105 @@
+# Phase 2C design review screenshots: the redesigned Home (S02) in English and Arabic, light
+# and dark, top and scrolled. Run on request:
+#   ~/.maestro/bin/maestro test apps/mobile/e2e/design-review-2c.yaml
+appId: dev.expenseplanner.app
+---
+- runFlow: subflows/home-seed-2c.yaml
+# English, light
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S16'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'theme-light'
+- tapOn:
+    id: 'tab-home'
+- assertVisible: 'Available cash'
+- takeScreenshot: docs/design/screenshots/premium-phase2c/android-home-en-light
+- scrollUntilVisible:
+    element:
+      id: 'home-wallets'
+- takeScreenshot: docs/design/screenshots/premium-phase2c/android-home-en-light-2
+- scrollUntilVisible:
+    element:
+      id: 'home-recent'
+- takeScreenshot: docs/design/screenshots/premium-phase2c/android-home-en-light-3
+# English, dark
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S16'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'theme-dark'
+- tapOn:
+    id: 'tab-home'
+- scrollUntilVisible:
+    element:
+      text: 'Available cash'
+    direction: UP
+- takeScreenshot: docs/design/screenshots/premium-phase2c/android-home-en-dark
+# Arabic, dark
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S16'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- tapOn:
+    id: 'more-S16'
+- scrollUntilVisible:
+    element:
+      id: 'language-ar'
+    direction: UP
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- tapOn:
+    id: 'tab-home'
+- takeScreenshot: docs/design/screenshots/premium-phase2c/android-home-ar-dark
+- scrollUntilVisible:
+    element:
+      id: 'home-wallets'
+- takeScreenshot: docs/design/screenshots/premium-phase2c/android-home-ar-dark-2
+# Arabic, light
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S16'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'theme-light'
+- tapOn:
+    id: 'tab-home'
+- scrollUntilVisible:
+    element:
+      text: 'النقد المتاح'
+    direction: UP
+- takeScreenshot: docs/design/screenshots/premium-phase2c/android-home-ar-light
+- scrollUntilVisible:
+    element:
+      id: 'home-recent'
+- takeScreenshot: docs/design/screenshots/premium-phase2c/android-home-ar-light-3

@@ -9,7 +9,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | Screen | Name | Status | Web route | Mobile route | Backlog |
 |---|---|---|---|---|---|
 | S01 | Welcome and onboarding | Delivered | `/` (first run) | `entry` | EP-008 |
-| S02 | Home | Delivered | `/` | `(tabs)/index` | EP-012, EP-050, EP-051 |
+| S02 | Home | Delivered | `/` | `(tabs)/index` | EP-012, EP-050, EP-051, EP-089 |
 | S03 | Transactions | Delivered; a tab since Phase 2B (R4) | `/more/transactions` | `transactions` (tab), `more/transactions` | EP-011, EP-091 |
 | S04 | New or edit transaction | Delivered | `/add`, `/transaction` | `(tabs)/add`, `transaction` | EP-010, EP-015 |
 | S05 | Transaction details | Delivered | `/transaction` | `transaction` | EP-010 |
@@ -58,13 +58,13 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 **Home.** Features F-15.01, F-17.02.
 - **Purpose:** the first answer to "how am I doing?"
 - **Main actions:** choose period and currency, open filtered transactions, hide the checklist.
-- **Components:** tiles, bars, cards, period picker, checklist.
-- **Navigation:** Home tab. Tiles and categories open S03.
-- **Data:** opening and closing balance, income, expenses, priorities, categories, trend.
+- **Components:** period segmented control, balance card, quick actions, wallet cards, donut and trend charts, transaction rows, cards, checklist (Phase 2C).
+- **Navigation:** Home tab. Income, expenses, categories, priorities and recent rows open S03 or S05; wallet cards open S07; quick actions open S04 with the type chosen, or S12.
+- **Data:** available cash, opening and closing balance, income, expenses, net cash flow, wallet holdings, wallets (as S06), recent transactions (as S03), priorities, categories, trend.
 - **Rules:** one currency and period per view. Reconciles with the ledger.
 - **States:** loading text, error text, no data message, Getting started checklist.
-- **Web and mobile:** the same content; web tiles sit in a grid, mobile stacks them.
-- **Arabic and English:** yes.
+- **Web and mobile:** the same content; web uses two columns from 1,024 px, mobile one column.
+- **Arabic and English:** yes, also at 200% text.
 
 ### S03
 
@@ -298,7 +298,7 @@ These are **actual screenshots of implemented screens**, not proposed designs. W
 
 | Screen | Web | Android |
 |---|---|---|
-| S02 | [Checklist](screenshots/web-s02-checklist.png), [tablet](screenshots/web-tablet-s02.png), [dark phone](screenshots/webphone-dark-s02.png) | [Dashboard](../ep-012/android-dashboard.png), [checklist](../ep-012/android-checklist.png) |
+| S02 | Phase 2C: [phone](screenshots/premium-phase2c/web-home-en-light-phone.png), [desktop](screenshots/premium-phase2c/web-home-ar-dark-desktop.png); [Checklist](screenshots/web-s02-checklist.png), [tablet](screenshots/web-tablet-s02.png), [dark phone](screenshots/webphone-dark-s02.png) | [Dashboard](../ep-012/android-dashboard.png), [checklist](../ep-012/android-checklist.png); Phase 2C: [Home](screenshots/premium-phase2c/android-home-en-light.png), [200% Arabic](screenshots/premium-phase2c/android-home-ar-text200-1.png) |
 | S03 | [History](screenshots/web-s03-history.png) | [History](../ep-011/android-history.png), [empty](../ep-011/android-empty.png), [no results](../ep-011/android-no-results.png), [voided](../ep-011/android-voided.png) |
 | S04 | [Phone](screenshots/webphone-s04-editor.png), [Arabic](screenshots/webphone-ar-s04.png) | [From a template](../ep-015/android-from-template.png) |
 | S05 | [Phone](screenshots/webphone-s05-detail.png) | [Detail](../ep-010/android-at01-detail.png) |

@@ -16,6 +16,8 @@ jest.mock('expo-router', () => ({
 jest.mock('@expense-planner/application', () => ({
   ...jest.requireActual<typeof application>('@expense-planner/application'),
   dashboard: jest.fn(),
+  walletOverview: jest.fn(),
+  transactionHistory: jest.fn(),
 }));
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
@@ -23,6 +25,8 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 const mockedDashboard = jest.mocked(application.dashboard);
+const mockedWallets = jest.mocked(application.walletOverview);
+const mockedHistory = jest.mocked(application.transactionHistory);
 
 const EMPTY_DATA: application.AnalyticsData = {
   period: null,
@@ -158,6 +162,120 @@ describe('Home (S02)', () => {
         category: 'c1',
         currency: 'SAR',
       },
+    });
+  });
+
+  it('shows wallet cards, recent transactions and quick actions (PR 2C)', async () => {
+    mockedDashboard.mockResolvedValue(
+      withWidgets({
+        currencies: ['SAR'],
+        unreadable: 0,
+        categoryNames: {},
+        checklist: { visible: false, steps: [] },
+        summary: {
+          currency: 'SAR',
+          period: { from: '2026-11-01', to: '2026-11-30' },
+          openingMinor: 100000,
+          closingMinor: 95000,
+          incomeMinor: 0,
+          expenseMinor: 5000,
+          grossExpenseMinor: 5000,
+          refundsMinor: 0,
+          priorities: [],
+          expenseCategories: [],
+          buckets: [],
+        },
+      }),
+    );
+    const wallet = (id: string, name: string, type: string) => ({
+      wallet: { id, name, type, currency: 'SAR' },
+      balanceMinor: type === 'credit' ? -30000 : 95000,
+    });
+    mockedWallets.mockResolvedValue({
+      active: [wallet('w1', 'Cash', 'cash'), wallet('w2', 'Card', 'credit')],
+      archived: [],
+      deleted: [],
+      totals: [],
+      estimate: null,
+    } as never);
+    mockedHistory.mockResolvedValue({
+      items: [],
+      next: null,
+      reporting: {},
+      rows: [
+        {
+          record: {
+            type: 'transaction',
+            transaction: {
+              id: 't1',
+              kind: 'expense',
+              currency: 'SAR',
+              amountMinor: 5000,
+              categoryId: null,
+              status: 'posted',
+              occurredAt: '2026-11-04T09:00:00.000Z',
+              occurredTz: 'Asia/Riyadh',
+              note: null,
+            },
+          },
+          ref: { type: 'transaction', id: 't1' },
+          walletName: 'Cash',
+          destinationName: null,
+          categoryName: 'Groceries',
+          isFee: false,
+        },
+      ],
+    } as never);
+    const value = {
+      app: {
+        status: 'ready' as const,
+        deviceId: 'd',
+        active: {
+          profile: {} as never,
+          session: {
+            profileId: 'p',
+            profiles: { get: () => Promise.resolve(null) },
+            categories: { list: () => Promise.resolve([]) },
+          } as never,
+        },
+      },
+      deps: {} as never,
+      createProfile: jest.fn(),
+      createWallet: jest.fn(),
+      finishOnboarding: jest.fn(),
+      theme: 'system' as const,
+      setTheme: jest.fn(),
+      profileChanged: jest.fn(),
+      resetApp: jest.fn(),
+      restoreApp: jest.fn(),
+      adoptedApp: jest.fn(),
+    };
+    await renderIn(
+      'en',
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } })}
+      >
+        <AppContext value={value}>
+          <HomeScreen />
+        </AppContext>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByTestId('home-wallet-Cash')).toBeTruthy();
+    expect(screen.getByText('Amount owed')).toBeTruthy();
+    expect(screen.getByText('All wallets (2)')).toBeTruthy();
+    expect(await screen.findByText('Groceries')).toBeTruthy();
+    expect(mockedHistory).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ from: '2026-11-01', to: '2026-11-30', currencies: ['SAR'] }),
+      null,
+      5,
+    );
+    await fireEvent.press(screen.getByTestId('quick-expense'));
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/add', params: { type: 'expense' } });
+    await fireEvent.press(screen.getByTestId('recent-row'));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/transaction',
+      params: { type: 'transaction', id: 't1' },
     });
   });
 

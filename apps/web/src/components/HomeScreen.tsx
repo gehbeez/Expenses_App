@@ -1,19 +1,28 @@
 'use client';
 
 import {
+  categoryOverview,
   drillDownFilter,
   expenseHistoryTypes,
   dashboard,
   dismissChecklist,
+  transactionHistory,
+  walletOverview,
   type Checklist,
   type DashboardPeriod,
   type DashboardView,
 } from '@expense-planner/application';
 import { type CurrencyCode, type HistoryFilter, type Money } from '@expense-planner/contracts';
-import { formatAmount, formatLocalDate, toIsolatedText } from '@expense-planner/ui';
+import {
+  categoryLook,
+  formatAmount,
+  formatLocalDate,
+  toIsolatedText,
+  type CategoryLook,
+} from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { Fragment, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { historyHref } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -21,7 +30,18 @@ import { RecurringNotice } from '../recurring/CatchUp.tsx';
 import { ScreenError } from './ScreenError.tsx';
 import { IncompleteNotice } from './IncompleteNotice.tsx';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';
-import { LAST_CORE_WIDGET, renderWidget, type WidgetContext } from '../dashboard/widgets.tsx';
+import {
+  FigureNotes,
+  HeroCard,
+  HOME_RECENT,
+  HomeQuickActions,
+  RecentSection,
+  WalletsSection,
+  renderWidget,
+  widgetMap,
+  type WidgetContext,
+} from '../dashboard/widgets.tsx';
+import { SegmentedControl } from './SegmentedControl.tsx';
 import { ExportReminder } from '../settings/DataCard.tsx';
 import { AwaitingDataNotice } from '../sync/CloudScreen.tsx';
 
@@ -44,7 +64,7 @@ export function HomeScreen() {
   });
   const name = active.profile.name;
   return (
-    <section className="screen" data-screen-id="S02" aria-labelledby="screen-title">
+    <section className="screen screen-wide" data-screen-id="S02" aria-labelledby="screen-title">
       <h1 id="screen-title" className="screen-title">
         {t('screen.S02')}
       </h1>
@@ -103,6 +123,27 @@ function ChecklistCard({ checklist }: { checklist: Checklist }) {
   );
 }
 
+/** Icon and colour per category id, from S11's data (ADR-040, point 5). */
+function useCategoryLooks(): ReadonlyMap<string, CategoryLook> {
+  const { active } = useServices();
+  const overview = useQuery({
+    queryKey: ['categories', 'overview'],
+    queryFn: () => categoryOverview(active),
+  });
+  return useMemo(() => {
+    const looks = new Map<string, CategoryLook>();
+    for (const groups of Object.values(overview.data ?? {})) {
+      for (const g of groups) {
+        looks.set(g.category.id, categoryLook(g.category));
+        for (const c of g.children) {
+          looks.set(c.category.id, categoryLook({ ...c.category, parentColor: g.category.color }));
+        }
+      }
+    }
+    return looks;
+  }, [overview.data]);
+}
+
 function Summary({
   view,
   period,
@@ -114,6 +155,7 @@ function Summary({
   onPeriod: (p: DashboardPeriod) => void;
   onCurrency: (c: CurrencyCode) => void;
 }) {
+  const { active } = useServices();
   const { language, t } = useLanguage();
   const s = view.summary!;
   const money = (amountMinor: number): Money => ({ currency: s.currency, amountMinor });
@@ -122,10 +164,23 @@ function Summary({
   const [from, setFrom] = useState(s.period.from);
   const [to, setTo] = useState(s.period.to);
   const [dateError, setDateError] = useState(false);
+  const looks = useCategoryLooks();
+  // The same reads as S06 and S03, so Home shows what those screens show (D1, D2).
+  const wallets = useQuery({
+    queryKey: ['wallets', 'overview'],
+    queryFn: () => walletOverview(active),
+  });
+  const recentFilter = drillDownFilter(s.period, s.currency);
+  const recent = useQuery({
+    queryKey: ['transactions', 'home-recent', recentFilter],
+    queryFn: () => transactionHistory(active, recentFilter, null, HOME_RECENT),
+  });
   const empty = s.incomeMinor === 0 && s.grossExpenseMinor === 0 && s.refundsMinor === 0;
+  const widgets = widgetMap(view.widgets);
   const ctx: WidgetContext = {
     summary: s,
     categoryNames: view.categoryNames,
+    looks,
     link,
     text,
     money,
@@ -133,28 +188,21 @@ function Summary({
   };
 
   return (
-    <>
-      <div className="field-row">
-        <div className="field">
-          <label className="label" htmlFor="home-period">
-            {t('home.period')}
-          </label>
-          <select
-            id="home-period"
-            className="input"
-            value={period.kind}
-            onChange={(e) => {
-              const kind = e.target.value as DashboardPeriod['kind'];
-              onPeriod(kind === 'custom' ? { kind, period: s.period } : { kind });
-            }}
-          >
-            <option value="week">{t('home.period.week')}</option>
-            <option value="month">{t('home.period.month')}</option>
-            <option value="custom">{t('home.period.custom')}</option>
-          </select>
-        </div>
+    <div className="page-grid home-grid">
+      <div className="span-12 home-controls">
+        <SegmentedControl
+          label={t('home.period')}
+          options={[
+            { value: 'week', label: t('home.period.week') },
+            { value: 'month', label: t('home.period.month') },
+            { value: 'custom', label: t('home.period.custom') },
+          ]}
+          value={period.kind}
+          onChange={(kind) => onPeriod(kind === 'custom' ? { kind, period: s.period } : { kind })}
+          wrap
+        />
         {view.currencies.length > 1 && (
-          <div className="field">
+          <div className="field field-compact">
             <label className="label" htmlFor="home-currency">
               {t('home.currency')}
             </label>
@@ -172,72 +220,77 @@ function Summary({
             </select>
           </div>
         )}
+        {period.kind === 'custom' && (
+          <form
+            className="field-row"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!from || !to || from > to) {
+                setDateError(true);
+                return;
+              }
+              setDateError(false);
+              onPeriod({ kind: 'custom', period: { from, to } });
+            }}
+          >
+            <div className="field">
+              <label className="label" htmlFor="home-from">
+                {t('filter.from')}
+              </label>
+              <input
+                id="home-from"
+                className="input"
+                type="date"
+                value={from}
+                onChange={(e) => setFrom(e.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label className="label" htmlFor="home-to">
+                {t('filter.to')}
+              </label>
+              <input
+                id="home-to"
+                className="input"
+                type="date"
+                value={to}
+                onChange={(e) => setTo(e.target.value)}
+              />
+            </div>
+            <div className="field">
+              <button type="submit" className="button-secondary">
+                {t('home.apply')}
+              </button>
+            </div>
+            {dateError && (
+              <p className="field-error" role="alert">
+                {t('home.error.dates')}
+              </p>
+            )}
+          </form>
+        )}
+        <p className="hint" data-testid="period">
+          {formatLocalDate(s.period.from, language)} – {formatLocalDate(s.period.to, language)}
+        </p>
       </div>
-      {period.kind === 'custom' && (
-        <form
-          className="field-row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!from || !to || from > to) {
-              setDateError(true);
-              return;
-            }
-            setDateError(false);
-            onPeriod({ kind: 'custom', period: { from, to } });
-          }}
-        >
-          <div className="field">
-            <label className="label" htmlFor="home-from">
-              {t('filter.from')}
-            </label>
-            <input
-              id="home-from"
-              className="input"
-              type="date"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-            />
-          </div>
-          <div className="field">
-            <label className="label" htmlFor="home-to">
-              {t('filter.to')}
-            </label>
-            <input
-              id="home-to"
-              className="input"
-              type="date"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-            />
-          </div>
-          <div className="field">
-            <button type="submit" className="button-secondary">
-              {t('home.apply')}
-            </button>
-          </div>
-          {dateError && (
-            <p className="field-error" role="alert">
-              {t('home.error.dates')}
-            </p>
-          )}
-        </form>
-      )}
-      <p className="hint" data-testid="period">
-        {formatLocalDate(s.period.from, language)} – {formatLocalDate(s.period.to, language)}
-      </p>
 
-      {view.widgets.map((w) => (
-        <Fragment key={w.id}>
-          {renderWidget(w, ctx)}
-          {/* Today's S02 order: no breakdown without activity, then the history link. */}
-          {w.id === 'tiles' && empty && <p className="empty card">{t('home.noData')}</p>}
-          {w.id === LAST_CORE_WIDGET(view) && !empty && (
-            <p>
-              <Link href={link({})}>{t('home.seeTransactions')}</Link>
-            </p>
-          )}
-        </Fragment>
-      ))}
-    </>
+      {/* Phones read this column first; desktop puts it at the inline start (P2-6). */}
+      <div className="span-7 home-column">
+        <HeroCard ctx={ctx} widgets={widgets} />
+        <FigureNotes ctx={ctx} widgets={widgets} />
+        <HomeQuickActions />
+        {wallets.data && <WalletsSection overview={wallets.data} />}
+        {empty && <p className="empty card">{t('home.noData')}</p>}
+        {renderWidget('categories', widgets, ctx)}
+        {renderWidget('trend', widgets, ctx)}
+      </div>
+      <div className="span-5 home-column">
+        {recent.data && <RecentSection rows={recent.data.rows} ctx={ctx} />}
+        {renderWidget('budgetsMonth', widgets, ctx)}
+        {renderWidget('savings', widgets, ctx)}
+        {renderWidget('priorities', widgets, ctx)}
+        {renderWidget('debts', widgets, ctx)}
+      </div>
+    </div>
   );
 }

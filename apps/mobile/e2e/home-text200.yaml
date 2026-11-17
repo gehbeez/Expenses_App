@@ -1,0 +1,67 @@
+# Phase 2C (owner, 2026-11-17): Home at Android font scale 2.0 in English and Arabic, with
+# the balance card and wallet cards in view, for review of clipped or broken figures. Maestro
+# cannot change the font scale, so run:
+#   adb shell settings put system font_scale 2.0
+#   ~/.maestro/bin/maestro test apps/mobile/e2e/home-text200.yaml
+#   adb shell settings put system font_scale 1.0
+appId: dev.expenseplanner.app
+---
+- runFlow: subflows/home-seed-2c.yaml
+- tapOn:
+    id: 'tab-home'
+- assertVisible: 'Available cash'
+- assertVisible:
+    id: 'balances-available'
+- takeScreenshot: docs/design/screenshots/premium-phase2c/android-home-en-text200-1
+- scrollUntilVisible:
+    element:
+      id: 'balances-holdings'
+- takeScreenshot: docs/design/screenshots/premium-phase2c/android-home-en-text200-2
+- scrollUntilVisible:
+    element:
+      id: 'home-wallet-Cash'
+- assertVisible: '.*21,614\.90.*'
+- takeScreenshot: docs/design/screenshots/premium-phase2c/android-home-en-text200-3
+- scrollUntilVisible:
+    element:
+      id: 'home-wallet-Al Rajhi Bank'
+- assertVisible: '.*8,200\.00.*'
+- takeScreenshot: docs/design/screenshots/premium-phase2c/android-home-en-text200-4
+# Arabic
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S16'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
+- tapOn:
+    id: 'more-S16'
+- scrollUntilVisible:
+    element:
+      id: 'language-ar'
+    direction: UP
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- tapOn:
+    id: 'tab-home'
+- assertVisible: 'النقد المتاح'
+- takeScreenshot: docs/design/screenshots/premium-phase2c/android-home-ar-text200-1
+- scrollUntilVisible:
+    element:
+      id: 'balances-holdings'
+- takeScreenshot: docs/design/screenshots/premium-phase2c/android-home-ar-text200-2
+- scrollUntilVisible:
+    element:
+      id: 'home-wallet-Cash'
+- takeScreenshot: docs/design/screenshots/premium-phase2c/android-home-ar-text200-3
+- scrollUntilVisible:
+    element:
+      id: 'home-wallet-Al Rajhi Bank'
+- takeScreenshot: docs/design/screenshots/premium-phase2c/android-home-ar-text200-4

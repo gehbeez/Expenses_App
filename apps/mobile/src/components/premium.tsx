@@ -15,7 +15,7 @@ import {
   type IconName,
 } from '@expense-planner/ui';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, useColorScheme, View } from 'react-native';
+import { Pressable, StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
@@ -76,12 +76,17 @@ export function PremiumBalanceCard({
   money,
   period,
   icon = 'wallet',
+  compact = false,
+  amountTestID,
   children,
 }: {
   label: string;
   money: Money;
   period?: string;
   icon?: IconName;
+  /** A smaller figure, for large text sizes (EP-025). */
+  compact?: boolean;
+  amountTestID?: string | undefined;
   children?: ReactNode;
 }) {
   const colors = useTheme();
@@ -90,7 +95,9 @@ export function PremiumBalanceCard({
       <View style={styles.heroHead}>
         <View style={styles.flex}>
           <Text style={[styles.heroLabel, { color: colors.onHeroMuted }]}>{label}</Text>
-          <AmountText money={money} size="hero" color={colors.onHero} />
+          <View {...(amountTestID ? { testID: amountTestID } : {})}>
+            <AmountText money={money} size={compact ? 'cardTitle' : 'hero'} color={colors.onHero} />
+          </View>
           {period && (
             <Text style={[styles.heroLabel, { color: colors.onHeroMuted }]}>{period}</Text>
           )}
@@ -135,14 +142,29 @@ export function FinancialSummaryCard({
           : { backgroundColor: colors.surface, borderColor: colors.border },
       ]}
     >
-      <View style={[styles.summaryIcon, { backgroundColor: iconBg }]}>
-        <Icon name={icon} size={16} color={iconFg} />
-      </View>
-      <View style={styles.flex}>
-        <Text style={[styles.caption, { color: onHero ? colors.onHeroMuted : colors.textMuted }]}>
+      {/* Icon beside the label and the amount on its own line, so the amount has the
+          card's full width (an Arabic amount wrapped beside the icon, Phase 2C). */}
+      <View style={styles.summaryHead}>
+        <View style={[styles.summaryIcon, { backgroundColor: iconBg }]}>
+          <Icon name={icon} size={14} color={iconFg} />
+        </View>
+        <Text
+          style={[
+            styles.caption,
+            styles.flex,
+            { color: onHero ? colors.onHeroMuted : colors.textMuted },
+          ]}
+        >
           {label}
         </Text>
-        <AmountText money={money} size="cardTitle" color={onHero ? colors.onHero : undefined} />
+      </View>
+      <View>
+        <AmountText
+          money={money}
+          size="cardTitle"
+          color={onHero ? colors.onHero : undefined}
+          fill
+        />
       </View>
     </View>
   );
@@ -473,6 +495,11 @@ export interface ChartSlice {
   money: Money;
   /** The category's colour (ADR-040, point 5); without it the chart series is used. */
   colorKey?: CategoryStyleKey | undefined;
+  /** Opens the figures behind the slice (a drill-down). */
+  onPress?: () => void;
+  testID?: string;
+  /** More rows under this one, such as subcategories. */
+  detail?: ReactNode;
 }
 
 export function SpendingDonutChart({
@@ -489,6 +516,7 @@ export function SpendingDonutChart({
   const { t } = useLanguage();
   const shares = sharesOf(slices.map((s) => s.money.amountMinor));
   const scheme = useScheme();
+  const large = useWindowDimensions().fontScale >= 1.3;
   const colorOf = (slice: ChartSlice, i: number) =>
     slice.colorKey
       ? categoryColorStyle(slice.colorKey, scheme).chart
@@ -527,22 +555,57 @@ export function SpendingDonutChart({
               return el;
             })}
           </Svg>
-          <View style={styles.donutCenter}>
-            <AmountText money={total} size="label" />
-            <Text style={[styles.caption, { color: colors.textMuted }]}>{t('ds.chart.total')}</Text>
-          </View>
-        </View>
-        <View style={[styles.flex, styles.gap]}>
-          {slices.map((slice, i) => (
-            <View key={slice.key} style={styles.legendRow}>
-              <View style={[styles.dot, { backgroundColor: colorOf(slice, i) }]} />
-              <Text style={[styles.label, styles.flex, { color: colors.text }]}>{slice.label}</Text>
-              <AmountText money={slice.money} size="label" />
-              <Text style={[styles.caption, styles.share, { color: colors.textMuted }]}>
-                {t('ds.chart.share', { percent: String(shares[i] ?? 0) })}
+          {!large && (
+            <View style={styles.donutCenter}>
+              <AmountText money={total} size="label" />
+              <Text style={[styles.caption, { color: colors.textMuted }]}>
+                {t('ds.chart.total')}
               </Text>
             </View>
-          ))}
+          )}
+        </View>
+        {/* At large text the total does not fit inside the ring; it gets its own line. */}
+        {large && (
+          <View style={[styles.legend, styles.gap]}>
+            <Text style={[styles.caption, { color: colors.textMuted }]}>{t('ds.chart.total')}</Text>
+            <AmountText money={total} size="label" />
+          </View>
+        )}
+        <View style={[styles.legend, styles.gap]}>
+          {slices.map((slice, i) => {
+            const row = (
+              <>
+                <View style={[styles.dot, { backgroundColor: colorOf(slice, i) }]} />
+                <Text style={[styles.label, styles.flex, { color: colors.text }]}>
+                  {slice.label}
+                </Text>
+                <AmountText money={slice.money} size="label" />
+                <Text style={[styles.caption, styles.share, { color: colors.textMuted }]}>
+                  {/* A negative amount (refunds above spending, ADR-025) has no share. */}
+                  {slice.money.amountMinor > 0
+                    ? t('ds.chart.share', { percent: String(shares[i] ?? 0) })
+                    : ''}
+                </Text>
+              </>
+            );
+            return (
+              <View key={slice.key}>
+                {slice.onPress ? (
+                  <Pressable
+                    accessibilityRole="link"
+                    onPress={slice.onPress}
+                    style={[styles.legendRow, styles.legendTarget]}
+                    {...(slice.testID ? { testID: slice.testID } : {})}
+                  >
+                    {row}
+                  </Pressable>
+                ) : (
+                  <View style={styles.legendRow}>{row}</View>
+                )}
+                {slice.detail}
+              </View>
+            );
+          })}
         </View>
       </View>
     </View>
@@ -563,13 +626,16 @@ export function FinancialTrendChart({
   points: readonly TrendPoint[];
 }) {
   const colors = useTheme();
-  const max = Math.max(1, ...points.map((p) => Math.abs(p.money.amountMinor)));
+  // A negative value (refunds above spending, ADR-025) draws no bar.
+  const max = Math.max(1, ...points.map((p) => p.money.amountMinor));
+  // Many bars (a month by day) sit closer, labelled at the first and last only.
+  const dense = points.length > 12;
   return (
     <View style={styles.gap}>
       <Text accessibilityRole="header" style={[styles.cardTitle, { color: colors.text }]}>
         {title}
       </Text>
-      <View style={styles.bars}>
+      <View style={[styles.bars, dense && styles.barsDense]}>
         {points.map((p, i) => (
           <View key={p.key} style={styles.barCol} accessible accessibilityLabel={p.label}>
             <View style={styles.barSlot}>
@@ -577,14 +643,23 @@ export function FinancialTrendChart({
                 style={[
                   styles.bar,
                   {
-                    height: `${Math.round((Math.abs(p.money.amountMinor) / max) * 100)}%`,
+                    height: `${Math.round((Math.max(0, p.money.amountMinor) / max) * 100)}%`,
                     backgroundColor: colors.accent,
                     opacity: i === points.length - 1 ? 1 : 0.38,
                   },
                 ]}
               />
             </View>
-            <Text style={[styles.caption, { color: colors.textMuted }]}>{p.label}</Text>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.caption,
+                { color: colors.textMuted },
+                dense && (i === 0 ? styles.labelStart : styles.labelEnd),
+              ]}
+            >
+              {!dense || i === 0 || i === points.length - 1 ? p.label : ''}
+            </Text>
           </View>
         ))}
       </View>
@@ -632,17 +707,16 @@ const styles = StyleSheet.create({
   summary: {
     flexGrow: 1,
     flexBasis: 140,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACE.sm,
+    gap: SPACE.xs,
     paddingVertical: SPACE.sm,
     paddingHorizontal: SPACE.md,
     borderWidth: 1,
     borderRadius: RADIUS.lg,
   },
+  summaryHead: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
   summaryIcon: {
-    width: 32,
-    height: 32,
+    width: 24,
+    height: 24,
     borderRadius: RADIUS.pill,
     alignItems: 'center',
     justifyContent: 'center',
@@ -718,8 +792,14 @@ const styles = StyleSheet.create({
   skeletonLine: { height: 14, borderRadius: RADIUS.sm },
   donutRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SPACE.lg },
   donut: { width: 136, height: 136, alignItems: 'center', justifyContent: 'center' },
+  // The legend takes the row beside the ring when there is room, else its own row below.
+  legend: { flexGrow: 1, flexBasis: 220, minWidth: 0 },
   donutCenter: { position: 'absolute', alignItems: 'center' },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
+  legendTarget: { minHeight: 48 },
+  labelStart: { alignSelf: 'flex-start', width: 80, overflow: 'visible' },
+  labelEnd: { alignSelf: 'flex-end', width: 80, overflow: 'visible' },
+  barsDense: { gap: 2 },
   dot: { width: 10, height: 10, borderRadius: RADIUS.pill },
   share: { minWidth: 32, textAlign: 'right' },
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: SPACE.sm, height: 140 },

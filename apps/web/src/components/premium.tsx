@@ -7,7 +7,7 @@
 import type { Money } from '@expense-planner/contracts';
 import { categoryTintIndex, type CategoryStyleKey, type IconName } from '@expense-planner/ui';
 import Link from 'next/link';
-import { useId, type ReactNode } from 'react';
+import { Fragment, useId, type ReactNode } from 'react';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { AmountText } from './AmountText.tsx';
 import { Icon } from './Icon.tsx';
@@ -48,12 +48,15 @@ export function PremiumBalanceCard({
   money,
   period,
   icon = 'wallet',
+  amountTestId,
   children,
 }: {
   label: ReactNode;
   money: Money;
   period?: ReactNode;
   icon?: IconName;
+  /** A test id for the main figure, so screens keep their existing selectors. */
+  amountTestId?: string | undefined;
   children?: ReactNode;
 }) {
   return (
@@ -61,7 +64,7 @@ export function PremiumBalanceCard({
       <div className="balance-card-head">
         <div className="balance-card-text">
           <p className="balance-card-label">{label}</p>
-          <p className="balance-card-amount">
+          <p className="balance-card-amount" data-testid={amountTestId}>
             <AmountText money={money} />
           </p>
           {period && <p className="balance-card-period">{period}</p>}
@@ -393,6 +396,10 @@ export interface ChartSlice {
   money: Money;
   /** The category's colour (ADR-040, point 5); without it the chart series is used. */
   colorKey?: CategoryStyleKey | undefined;
+  /** Opens the figures behind the slice (a drill-down), from the table row's label. */
+  href?: string;
+  /** More rows under this one, such as subcategories. */
+  detail?: ReactNode;
 }
 
 /** Whole-percent shares of a total that add up to 100 (largest remainder), for display. */
@@ -463,21 +470,30 @@ export function SpendingDonutChart({
         <table className="donut-table">
           <tbody>
             {slices.map((slice, i) => (
-              <tr key={slice.key}>
-                <th scope="row">
-                  <span
-                    className={`legend-dot ${slice.colorKey ? `cat-${slice.colorKey}` : `series-${i % 7}`}`}
-                    aria-hidden="true"
-                  />
-                  {slice.label}
-                </th>
-                <td>
-                  <AmountText money={slice.money} />
-                </td>
-                <td className="donut-share">
-                  {t('ds.chart.share', { percent: String(shares[i] ?? 0) })}
-                </td>
-              </tr>
+              <Fragment key={slice.key}>
+                <tr data-slice={slice.label}>
+                  <th scope="row">
+                    <span
+                      className={`legend-dot ${slice.colorKey ? `cat-${slice.colorKey}` : `series-${i % 7}`}`}
+                      aria-hidden="true"
+                    />
+                    {slice.href ? <Link href={slice.href}>{slice.label}</Link> : slice.label}
+                  </th>
+                  <td>
+                    <AmountText money={slice.money} />
+                  </td>
+                  <td className="donut-share">
+                    {/* A negative amount (refunds above spending, ADR-025) has no share. */}
+                    {slice.money.amountMinor > 0 &&
+                      t('ds.chart.share', { percent: String(shares[i] ?? 0) })}
+                  </td>
+                </tr>
+                {slice.detail && (
+                  <tr className="donut-detail">
+                    <td colSpan={3}>{slice.detail}</td>
+                  </tr>
+                )}
+              </Fragment>
             ))}
           </tbody>
         </table>
@@ -504,9 +520,12 @@ export function FinancialTrendChart({
   points: readonly TrendPoint[];
 }) {
   const titleId = useId();
-  const max = Math.max(1, ...points.map((p) => Math.abs(p.money.amountMinor)));
+  // A negative value (refunds above spending, ADR-025) draws no bar; the table still has it.
+  const max = Math.max(1, ...points.map((p) => p.money.amountMinor));
+  // Many bars (a month by day) sit closer, labelled at the first and last only.
+  const dense = points.length > 12;
   return (
-    <figure className="trend" aria-labelledby={titleId}>
+    <figure className={dense ? 'trend trend-dense' : 'trend'} aria-labelledby={titleId}>
       <figcaption id={titleId} className="card-title">
         {title}
       </figcaption>
@@ -515,24 +534,31 @@ export function FinancialTrendChart({
           <div key={p.key} className="trend-col">
             <span
               className={`trend-bar${i === points.length - 1 ? ' trend-bar-current' : ''}`}
-              style={{ blockSize: `${Math.round((Math.abs(p.money.amountMinor) / max) * 100)}%` }}
+              style={{
+                blockSize: `${Math.round((Math.max(0, p.money.amountMinor) / max) * 100)}%`,
+              }}
             />
-            <span className="trend-label">{p.label}</span>
+            <span className="trend-label">
+              {!dense || i === 0 || i === points.length - 1 ? p.label : ''}
+            </span>
           </div>
         ))}
       </div>
-      <table className="visually-hidden">
-        <tbody>
-          {points.map((p) => (
-            <tr key={p.key}>
-              <th scope="row">{p.label}</th>
-              <td>
-                <AmountText money={p.money} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* A table ignores the 1 px box, so the hidden wrapper holds it (no sideways scroll). */}
+      <div className="visually-hidden">
+        <table>
+          <tbody>
+            {points.map((p) => (
+              <tr key={p.key}>
+                <th scope="row">{p.label}</th>
+                <td>
+                  <AmountText money={p.money} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

@@ -17,7 +17,9 @@ appId: dev.expenseplanner.app
 - scrollUntilVisible:
     element:
       text: 'النقد المتاح'
-- assertVisible: 'الأرصدة'
+# Phase 2C: the balances sit in the balance card, which has no separate title.
+- assertVisible:
+    id: 'balances-available'
 - assertVisible: 'إجمالي أرصدة المحافظ'
 - scrollUntilVisible:
     element:

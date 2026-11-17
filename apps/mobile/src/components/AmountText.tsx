@@ -16,6 +16,7 @@ export function AmountText({
   size = 'amount',
   color,
   showKind = true,
+  fill = false,
 }: {
   money: Money;
   kind?: 'income' | 'expense' | undefined;
@@ -25,6 +26,13 @@ export function AmountText({
   color?: string | undefined;
   /** When false the kind is spoken but not shown; the sign and colour show it (rows). */
   showKind?: boolean;
+  /**
+   * The value takes the width of its own row. Use it only where the amount stands alone on a
+   * line: sized to its text, Android measured some Arabic amounts short and put the
+   * currency's final dot on a second line (Phase 2C). Beside other items it would take their
+   * space.
+   */
+  fill?: boolean;
 }) {
   const { language, t } = useLanguage();
   const colors = useTheme();
@@ -42,6 +50,7 @@ export function AmountText({
       <Text
         style={[
           styles.value,
+          fill && styles.fill,
           size !== 'amount' && { fontSize: type.size, lineHeight: type.lineHeight },
           size === 'hero' && { fontWeight: '600' },
           { color: color ?? (kind ? colors[kind] : colors.text) },
@@ -58,6 +67,7 @@ const styles = StyleSheet.create({
   // flexDirection 'row' follows the layout direction: start is right in Arabic.
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 },
   kind: { fontSize: TYPE.label.size, lineHeight: TYPE.label.lineHeight },
+  fill: { flexGrow: 1, flexShrink: 1 },
   value: {
     fontSize: TYPE.amount.size,
     lineHeight: TYPE.amount.lineHeight,

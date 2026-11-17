@@ -62,7 +62,9 @@ Acceptance criteria:
 - No sideways scroll from 320 to 1,920 px (existing layout guards, updated for the new frame).
 - Maestro flows that tap "Wallets" or "Budget" by label are updated and pass.
 
-### PR 2C: Home (EP-089, EP-092 part)
+### PR 2C: Home (EP-089, EP-092 part): in review
+
+Approved 2026-11-17 with D1 to D3 and 200% text checks in both languages; implementation notes in DECISIONS.md (same date).
 
 Scope, top to bottom, compact:
 1. Period selector as a compact control (today's three choices and custom range).

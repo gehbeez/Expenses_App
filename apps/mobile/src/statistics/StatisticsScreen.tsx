@@ -14,6 +14,7 @@ import {
   TYPE,
   formatAmount,
   formatLocalDate,
+  formatShortDate,
   toIsolatedText,
 } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -25,6 +26,12 @@ import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
+import { useCategoryLooks } from '../components/categoryLooks.ts';
+import {
+  FinancialTrendChart,
+  SpendingDonutChart,
+  type ChartSlice,
+} from '../components/premium.tsx';
 import { CheckList } from '../components/CheckList.tsx';
 import { ChoiceList } from '../components/ChoiceList.tsx';
 import { DateField } from '../components/DateField.tsx';
@@ -62,6 +69,7 @@ export function StatisticsScreen() {
     placeholderData: (previous) => previous,
   });
   const set = (changes: Partial<StatisticsQuery>) => setQuery((q) => ({ ...q, ...changes }));
+  const looks = useCategoryLooks();
   const s = view.data?.stats ?? null;
   const text = (amountMinor: number | null) =>
     !s
@@ -292,6 +300,44 @@ export function StatisticsScreen() {
               <Text style={muted}>{t('stats.noCoverage')}</Text>
             )}
           </Card>
+          {/* D3: charts above the ranking and trend lists, which stay as their text form. */}
+          {s.expense.some((c) => c.totalMinor > 0) && (
+            <View testID="stats-donut">
+              <Card>
+                <SpendingDonutChart
+                  title={t('home.categories')}
+                  slices={s.expense.map((c): ChartSlice => ({
+                    key: c.categoryId,
+                    label: view.data?.categoryNames[c.categoryId] ?? '',
+                    money: { currency: s.currency, amountMinor: c.totalMinor },
+                    colorKey: looks.get(c.categoryId)?.key,
+                  }))}
+                  total={{
+                    currency: s.currency,
+                    // The ring's total is what it draws: categories above zero (as Home).
+                    amountMinor: s.expense.reduce((sum, c) => sum + Math.max(0, c.totalMinor), 0),
+                  }}
+                />
+              </Card>
+            </View>
+          )}
+          {s.buckets.length > 0 && (
+            <View testID="stats-trend-chart">
+              <Card>
+                <FinancialTrendChart
+                  title={t('home.trend.spending')}
+                  points={s.buckets.map((b) => ({
+                    key: b.from,
+                    label:
+                      b.from === b.to
+                        ? formatShortDate(b.from, language)
+                        : `${formatShortDate(b.from, language)} – ${formatShortDate(b.to, language)}`,
+                    money: { currency: s.currency, amountMinor: b.expenseMinor },
+                  }))}
+                />
+              </Card>
+            </View>
+          )}
           {ranking(t('stats.expenseRanking'), s.expense, 'expense')}
           {ranking(t('stats.incomeRanking'), s.income, 'income')}
           {s.buckets.length > 0 && (

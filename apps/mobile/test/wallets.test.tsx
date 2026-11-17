@@ -134,7 +134,9 @@ describe('credit wallets (ADR-026)', () => {
       ],
       archived: [],
       deleted: [],
-      totals: [{ currency: 'SAR', totalMinor: -27000, owedMinor: 30000 }],
+      totals: [
+        { currency: 'SAR', totalMinor: -27000, owedMinor: 30000, availableCashMinor: -2000 },
+      ],
       estimate: { status: 'notNeeded' },
     });
     await renderScreen(<WalletsScreen />);
@@ -172,7 +174,7 @@ describe('S06 wallet list', () => {
       ],
       archived: [{ wallet: wallet({ id: 'w3', name: 'Old', archivedAt: 'x' }), balanceMinor: 0 }],
       deleted: [],
-      totals: [{ currency: 'SAR', totalMinor: 97450, owedMinor: null }],
+      totals: [{ currency: 'SAR', totalMinor: 97450, owedMinor: null, availableCashMinor: 50000 }],
       estimate: { status: 'notNeeded' },
     });
   });

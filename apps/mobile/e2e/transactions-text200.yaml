@@ -1,0 +1,42 @@
+# Phase 2E (owner, 2026-11-17): S03 at Android font scale 2.0 in English and Arabic: rows,
+# day totals and chips stay whole. Maestro cannot change the font scale, so run:
+#   adb shell settings put system font_scale 2.0
+#   ~/.maestro/bin/maestro test apps/mobile/e2e/transactions-text200.yaml
+#   adb shell settings put system font_scale 1.0
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '500'
+- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '12' } }
+- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '1234567.89' } }
+- tapOn:
+    id: 'tab-transactions'
+- assertVisible: '.*1,234,567\.89.*'
+- takeScreenshot: docs/design/screenshots/premium-phase2e/android-transactions-en-text200
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S16'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
+- tapOn:
+    id: 'more-S16'
+- scrollUntilVisible:
+    element:
+      id: 'language-ar'
+    direction: UP
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- tapOn:
+    id: 'tab-transactions'
+- assertVisible: '.*1,234,567\.89.*'
+- takeScreenshot: docs/design/screenshots/premium-phase2e/android-transactions-ar-text200

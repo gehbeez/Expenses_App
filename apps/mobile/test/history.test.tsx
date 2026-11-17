@@ -256,6 +256,33 @@ describe('S03 history (EP-011)', () => {
     );
   });
 
+  it('lists active filters as chips; removing one keeps the others (Phase 2E)', async () => {
+    mockParams = { type: 'income,expense', q: 'shop' };
+    mocked.transactionHistory.mockResolvedValue(page([]));
+    await renderScreen();
+    expect(await screen.findByLabelText('Remove filter: Search: shop')).toBeTruthy();
+    expect(screen.getByLabelText('Remove filter: Income')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('chip-type-income'));
+    expect(mockSetParams).toHaveBeenCalledWith(
+      expect.objectContaining({ q: 'shop', type: 'expense' }),
+    );
+  });
+
+  it('writes recurring, transfer, deleted and refund marks on rows (Phase 2E)', async () => {
+    mocked.transactionHistory.mockResolvedValue(
+      page([
+        { type: 'transfer', transfer },
+        { type: 'transaction', transaction: expense('t1', 500, { origin: 'recurring' }) },
+        { type: 'transaction', transaction: expense('t2', 700, { status: 'void' }) },
+      ]),
+    );
+    await renderScreen();
+    await screen.findByTestId('day-2026-11-04');
+    expect(screen.getByText('Recurring')).toBeTruthy();
+    expect(screen.getAllByText('Transfer').length).toBeGreaterThanOrEqual(2); // title and mark
+    expect(screen.getByTestId('history-voided')).toHaveTextContent('Deleted');
+  });
+
   it('works in Arabic', async () => {
     mocked.transactionHistory.mockResolvedValue(page([]));
     await renderScreen('ar');

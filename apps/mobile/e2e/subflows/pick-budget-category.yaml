@@ -1,0 +1,22 @@
+# Batch 1 (D2): ticks the category ${NAME} on S09 in the tree picker's sheet, through its
+# search, then Done. The row is the match below the search field, not the field itself.
+appId: dev.expenseplanner.app
+---
+- scrollUntilVisible:
+    element:
+      id: 'budget-categories'
+- tapOn:
+    id: 'budget-categories'
+- tapOn:
+    id: 'tree-search'
+- inputText: ${NAME}
+# Enter closes the keyboard, whose suggestion bar would also show the name.
+- pressKey: Enter
+- tapOn:
+    text: ${NAME}
+    below:
+      id: 'tree-search'
+- tapOn:
+    id: 'budget-categories-done'
+- assertNotVisible:
+    id: 'budget-category-sheet'

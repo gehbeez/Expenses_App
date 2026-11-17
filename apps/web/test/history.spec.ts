@@ -122,10 +122,10 @@ test('S19: date range, type and text filters; clearing restores everything', asy
   await page.getByRole('button', { name: 'Clear filters' }).first().click();
   await expect(rows(page)).toHaveCount(3);
 
-  await page.getByLabel('Search').fill('WEEKLY');
+  await page.getByRole('searchbox', { name: 'Search' }).fill('WEEKLY');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(rows(page)).toHaveCount(1);
-  await page.getByLabel('Search').fill('nothing like this');
+  await page.getByRole('searchbox', { name: 'Search' }).fill('nothing like this');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page.getByTestId('history-empty')).toContainText(
     'No transactions match these filters.',

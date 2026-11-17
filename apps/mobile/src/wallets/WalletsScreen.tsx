@@ -21,16 +21,20 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text.tsx';
 import { useServices } from '../app-state/AppProvider.tsx';
-import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
-import { Card } from '../components/Card.tsx';
+import { Icon } from '../components/Icon.tsx';
+import { BalanceLines, PremiumBalanceCard } from '../components/premium.tsx';
+import { WalletCard } from '../components/selectors.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { ErrorText, problemOf, useProblemText, type Problem } from './parts.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 
-/** S06 wallet list (EP-009): balances from the ledger, totals per currency. */
+/**
+ * S06 wallet list (EP-009; Batch 1): a summary card per currency (D1), then wallet cards
+ * grouped Active and Archived, each with Move up and Move down.
+ */
 export function WalletsScreen() {
   const { deps, active } = useServices();
   const { t } = useLanguage();
@@ -50,67 +54,47 @@ export function WalletsScreen() {
     work().catch((error: unknown) => setProblem(problemOf(error)));
   };
 
-  const list = (items: WalletSummary[]) =>
-    items.map(({ wallet, balanceMinor }, index) => {
-      const view = walletBalanceView(wallet.type, balanceMinor);
-      return (
-        <View key={wallet.id} style={styles.row}>
-          <Pressable
-            accessibilityRole="link"
-            testID={`wallet-${wallet.name}`}
+  const list = (items: WalletSummary[], archived = false) =>
+    items.map(({ wallet, balanceMinor }, index) => (
+      <View key={wallet.id} style={styles.row}>
+        <View style={styles.cardCell}>
+          <WalletCard
+            name={wallet.name}
+            type={wallet.type}
+            currency={wallet.currency}
+            view={walletBalanceView(wallet.type, balanceMinor)}
+            archived={archived}
             onPress={() => router.push(`/wallets/${wallet.id}`)}
-            style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
-          >
-            <View style={styles.cardText}>
-              <Text style={[styles.name, { color: colors.text }]}>{wallet.name}</Text>
-              <Text style={[styles.meta, { color: colors.textMuted }]}>
-                {t(`walletType.${wallet.type}`)} · {wallet.currency}
-              </Text>
-              {view.label !== 'balance' && (
-                <Text
-                  style={[styles.meta, { color: colors.textMuted }]}
-                  testID={`balance-label-${wallet.name}`}
-                >
-                  {t(view.label === 'amountOwed' ? 'wallet.amountOwed' : 'wallet.creditBalance')}
-                </Text>
-              )}
-              {view.warnNegative && (
-                <Text style={[styles.warning, { color: colors.warning }]}>
-                  {t('wallets.negative')}
-                </Text>
-              )}
-            </View>
-            <AmountText money={{ currency: wallet.currency, amountMinor: view.amountMinor }} />
-          </Pressable>
-          <View style={styles.move}>
-            {(['up', 'down'] as const).map((direction) => {
-              const disabled = direction === 'up' ? index === 0 : index === items.length - 1;
-              return (
-                <Pressable
-                  key={direction}
-                  accessibilityRole="button"
-                  accessibilityLabel={t(
-                    direction === 'up' ? 'wallets.moveUp' : 'wallets.moveDown',
-                    {
-                      name: wallet.name,
-                    },
-                  )}
-                  accessibilityState={{ disabled }}
-                  disabled={disabled}
-                  onPress={() => act(() => moveWallet(deps, active, wallet.id, direction))}
-                  style={[
-                    styles.moveButton,
-                    { borderColor: colors.border, opacity: disabled ? 0.4 : 1 },
-                  ]}
-                >
-                  <Text style={{ color: colors.text }}>{direction === 'up' ? '↑' : '↓'}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
+            testID={`wallet-${wallet.name}`}
+            labelTestID={`balance-label-${wallet.name}`}
+          />
         </View>
-      );
-    });
+        <View style={styles.move}>
+          {(['up', 'down'] as const).map((direction) => {
+            const disabled = direction === 'up' ? index === 0 : index === items.length - 1;
+            return (
+              <Pressable
+                key={direction}
+                accessibilityRole="button"
+                accessibilityLabel={t(direction === 'up' ? 'wallets.moveUp' : 'wallets.moveDown', {
+                  name: wallet.name,
+                })}
+                accessibilityState={{ disabled }}
+                disabled={disabled}
+                onPress={() => act(() => moveWallet(deps, active, wallet.id, direction))}
+                style={styles.moveButton}
+              >
+                <Icon
+                  name={direction === 'up' ? 'chevronUp' : 'chevronDown'}
+                  size={20}
+                  color={disabled ? colors.disabled : colors.text}
+                />
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+    ));
 
   const data = overview.data;
   return (
@@ -125,32 +109,56 @@ export function WalletsScreen() {
       )}
       {data && (
         <>
+          {/* D1: one summary card per currency; no currency is combined without a rate. */}
           {data.totals.length > 0 && (
-            <Card
-              title={t(
+            <Text
+              accessibilityRole="header"
+              style={[styles.sectionText, styles.heading, { color: colors.text }]}
+            >
+              {t(
                 data.totals.some((x) => x.owedMinor !== null)
                   ? 'wallets.totalsWithOwed'
                   : 'wallets.totals',
               )}
-            >
-              {data.totals.map(({ currency, totalMinor, owedMinor }) => (
-                <View key={currency}>
-                  <AmountText money={{ currency, amountMinor: totalMinor }} />
-                  {owedMinor !== null && (
-                    <View testID="total-owed">
-                      <Text style={[styles.meta, { color: colors.textMuted }]}>
-                        {t('wallet.amountOwed')}
-                      </Text>
-                      <AmountText money={{ currency, amountMinor: owedMinor }} />
-                    </View>
-                  )}
-                </View>
-              ))}
-              <Estimate estimate={data.estimate} />
-            </Card>
+            </Text>
           )}
+          {data.totals.map(({ currency, totalMinor, owedMinor, availableCashMinor }) => (
+            <PremiumBalanceCard
+              key={currency}
+              label={`${t('wallets.total')} · ${currency}`}
+              money={{ currency, amountMinor: totalMinor }}
+              compact
+            >
+              <BalanceLines
+                lines={[
+                  {
+                    label: t('dash.availableCash'),
+                    money: { currency, amountMinor: availableCashMinor },
+                  },
+                  ...(owedMinor !== null
+                    ? [
+                        {
+                          label: t('wallet.amountOwed'),
+                          money: { currency, amountMinor: owedMinor },
+                          testID: 'total-owed',
+                        },
+                      ]
+                    : []),
+                ]}
+              />
+            </PremiumBalanceCard>
+          ))}
+          {data.totals.length > 0 && <Estimate estimate={data.estimate} />}
           {data.active.length === 0 && data.archived.length === 0 && (
             <Text style={[styles.empty, { color: colors.textMuted }]}>{t('wallets.empty')}</Text>
+          )}
+          {data.active.length > 0 && (
+            <Text
+              accessibilityRole="header"
+              style={[styles.sectionText, styles.heading, { color: colors.text }]}
+            >
+              {t('wallets.active')} ({data.active.length})
+            </Text>
           )}
           {list(data.active)}
           {data.archived.length > 0 && (
@@ -165,7 +173,7 @@ export function WalletsScreen() {
               </Text>
             </Pressable>
           )}
-          {showArchived && list(data.archived)}
+          {showArchived && list(data.archived, true)}
           {data.deleted.length > 0 && (
             <Pressable
               accessibilityRole="button"
@@ -241,7 +249,9 @@ function Estimate({ estimate }: { estimate: CombinedEstimate }) {
 const styles = StyleSheet.create({
   estimate: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', marginTop: SPACE.sm },
   actions: { flexDirection: 'row', justifyContent: 'flex-end' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, marginTop: SPACE.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs, marginTop: SPACE.sm },
+  cardCell: { flex: 1, minWidth: 0 },
+  heading: { marginTop: SPACE.lg },
   // A long amount moves to its own line rather than squeezing the wallet name (EP-069).
   card: {
     flex: 1,
@@ -261,8 +271,6 @@ const styles = StyleSheet.create({
   moveButton: {
     minWidth: MIN_TOUCH_TARGET,
     minHeight: MIN_TOUCH_TARGET,
-    borderWidth: 1,
-    borderRadius: RADIUS.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },

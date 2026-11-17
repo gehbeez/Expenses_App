@@ -73,7 +73,7 @@ test('recent transactions are the first rows of the list See transactions opens 
   await expect(page.locator('[data-screen-id="S03"]')).toBeVisible();
   const rows = page.getByTestId('history-row');
   await expect(rows).toHaveCount(5);
-  expect(await rows.locator('.history-label').allInnerTexts()).toEqual(titles);
+  expect(await rows.locator('.tx-item-title').allInnerTexts()).toEqual(titles);
   expect(await rows.getByTestId('amount').allInnerTexts()).toEqual(amounts);
   // A row opens its details.
   await tab(page, 'home');

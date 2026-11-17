@@ -10,7 +10,7 @@ import {
 } from '@expense-planner/contracts';
 import type { MessageKey } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 
@@ -36,11 +36,9 @@ function toggle<T>(list: readonly T[], value: T): T[] {
 export function FilterSheet({
   filter,
   onApply,
-  onClose,
 }: {
   filter: HistoryFilter;
   onApply: (filter: HistoryFilter) => void;
-  onClose: () => void;
 }) {
   const { active } = useServices();
   const { t } = useLanguage();
@@ -54,8 +52,6 @@ export function FilterSheet({
   const [min, setMin] = useState(filter.minAmount ?? '');
   const [max, setMax] = useState(filter.maxAmount ?? '');
   const [error, setError] = useState<FilterError | null>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), []);
 
   const submit = () => {
     const result = HistoryFilterSchema.safeParse({
@@ -102,16 +98,8 @@ export function FilterSheet({
   const categoryList = (list: readonly FilterOption[] | undefined) => list ?? [];
 
   return (
-    <div
-      id="filter-sheet"
-      className="card filter-sheet"
-      role="region"
-      aria-labelledby="filter-title"
-      data-screen-id="S19"
-    >
-      <h2 id="filter-title" ref={heading} tabIndex={-1} className="card-title">
-        {t('screen.S19')}
-      </h2>
+    // Phase 2E (D1): shown inside the shared Sheet, which gives the title, Close and Escape.
+    <div id="filter-sheet" className="filter-sheet" data-screen-id="S19">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -231,10 +219,7 @@ export function FilterSheet({
             {t(ERROR_MESSAGES[error])}
           </p>
         )}
-        <div className="actions">
-          <button type="button" className="button-secondary" onClick={onClose}>
-            {t('filter.close')}
-          </button>
+        <div className="actions filter-sheet-bar">
           <button
             type="button"
             className="button-secondary"

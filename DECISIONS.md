@@ -654,6 +654,40 @@ Choices made within that approval; the owner reviews them with the PR.
 - The wallet picker puts a space between the wallet's name and currency, so what it shows equals what it says (axe, label-content-name-mismatch).
 - Tests: web specs choose the category and wallet through shared helpers (`pickCategory`, `pickWallet`, `moreDetails`); Maestro flows through `subflows/pick-category.yaml` and `subflows/pick-wallet.yaml`. The S09, S11, S13 and S20 forms and the refund form keep their lists and their test steps.
 
+## Phase 2E plan (product owner, 2026-11-17)
+The PR 2E plan (S03 Transactions, the rest of EP-091) is approved with D1 to D3 as recommended: S19 filters open in the shared sheet, a bottom sheet on phones and a dialog on desktop (D1); on desktop the rows stay one list set out in aligned columns, not a table (D2); search runs on Enter or the search icon, as today, not as you type (D3). Rows show only what the application already gives: no "Refunded" mark on a partly refunded expense.
+
+## Redesign batching (product owner, 2026-11-17)
+To shorten testing, the rest of the redesign runs in two batches, one PR each, each with a short plan approved before code:
+- Batch 1: Transactions (PR 2E, kept open), Wallets (2F), Budgets (2G) and the Statistics charts: EP-091, the rest of EP-092, the budgets part of EP-093 and the wallets part of EP-098.
+- Batch 2: Settings as a grouped list, every remaining screen and motion: the rest of EP-093, the rest of EP-098, and EP-099.
+- During a batch only the affected web specs and Android flows run; the full web E2E run in three browsers and the full Maestro suite run once at the end of each batch, with one hands-on test by the owner and one catalog update at the merge. Screenshots, 200% text checks and the owner's approval of the look stay.
+- Release readiness (EP-025 PR B, EP-023, EP-026, EP-086) stays separate.
+
+## Batch 1 plan (product owner, 2026-11-17)
+Approved with D1 to D4 as recommended: S06 shows one summary card per currency (holdings, available cash, amount owed) with the estimate below it, never combining currencies without a rate (D1); S09 chooses budget categories in the tree picker with checkboxes, the chosen ones shown as chips (D2); S10 draws a category donut and trend bars above today's ranking and trend lists, which stay as their text equivalent (D3); S07 history uses the shared transaction row and keeps "balance after" and the movement labels (D4).
+
+## Batch 1 implementation notes (2026-11-17)
+Choices made within that approval; the owner reviews them with the PR.
+- S06 shows, per currency, today's total of all wallets (credit balances signed, as before), available cash and amount owed. Available cash is a new read-only field of `walletOverview`, from the existing `walletHoldings` (EP-051), so S06 and Home show the same figure; no screen computes it.
+- S08's month summary adds "Left to spend": a new `leftMinor` on the budget totals, budgeted minus spent, worked out in `packages/domain` beside them, negative when spending is above what is budgeted (shown as "Over budget by").
+- A budget card takes the colour and icon of its first category (ADR-040, point 5).
+- S09: the tree picker's multi-select rows are checkboxes (`role="checkbox"` on web, `accessibilityRole="checkbox"` on Android). A listed archived category stays choosable, so it can be removed. Done closes the sheet.
+- S10's donut total is the sum of the categories above zero, as on Home (PR 2C); its rows equal the ranking below it.
+- New icon `chevronUp` (Lucide, already a dependency) for Move up on S06.
+- S07 history rows open S05 or the debt as before; rows with nothing to open are not links.
+- The shared Android `PremiumBalanceCard` takes a test id for its label, and a new `BalanceLines` shows small figures on the navy cards (S06, S07, S08).
+
+## Phase 2E implementation notes (2026-11-17)
+Choices made within that approval; the owner reviews them with the PR.
+- The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".
+- "Recurring" marks a transaction whose origin is a recurring rule. Marks sit in one element, so on desktop they line up under the title.
+- The S19 sheet has no Close button of its own any more: the sheet's Close (and Escape on web) does it. The Android S19 test id `filter-close` is gone; no test used it.
+- The shared Android `Sheet` takes an optional footer, kept in view below its scrolling body; S19 puts Reset and Apply there.
+- Category colours per id are read through one hook per app (`categoryLooks.ts`), now shared by Home and S03.
+- The web tab bar labels lose their side padding, so a bold "Transactions" fits a 390 px phone without breaking inside the word (seen while checking S03). At 200% text the labels still wrap inside words, as since EP-025.
+- Tests: the history spec finds the search box by its role, as the chips also carry "Search" in their names.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

@@ -1,7 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
 import { translate } from '@expense-planner/ui';
 import type { Page } from '@playwright/test';
-import { expect, goOffline, onboard, tab, test, pickCategory } from './fixtures.ts';
+import {
+  expect,
+  goOffline,
+  onboard,
+  tab,
+  test,
+  pickCategory,
+  chooseBudgetCategories,
+} from './fixtures.ts';
 
 // EP-013: S08/S09 budgets. Done-when: AT-05 passes; periods follow ADR-006 (calendar months).
 
@@ -20,7 +28,7 @@ async function createBudget(page: Page, name: string, limit: string, categories:
   await page.getByRole('link', { name: 'Create budget' }).first().click();
   await page.getByLabel('Name').fill(name);
   await page.getByLabel('Monthly limit').fill(limit);
-  for (const c of categories) await page.getByRole('checkbox', { name: c, exact: true }).check();
+  await chooseBudgetCategories(page, categories);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator(`[data-budget="${name}"]`)).toBeVisible();
 }
@@ -60,7 +68,7 @@ test('warns about overlaps, refuses a taken category, edits, archives and restor
   await page.getByRole('link', { name: 'Create budget' }).first().click();
   await page.getByLabel('Name').fill('Again');
   await page.getByLabel('Monthly limit').fill('10');
-  await page.getByRole('checkbox', { name: 'Groceries', exact: true }).check();
+  await chooseBudgetCategories(page, ['Groceries']);
   await expect(page.getByTestId('budget-overlap')).toContainText('Overlaps with Groceries');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('[data-screen-id="S09"]').getByRole('alert')).toHaveText(
@@ -96,7 +104,7 @@ for (const language of ['en', 'ar'] as const) {
       .click();
     await page.getByLabel(translate(language, 'bud.name')).fill('Food');
     await page.getByLabel(translate(language, 'bud.amount')).fill('1000');
-    await page.getByRole('checkbox', { name: dining, exact: true }).check();
+    await chooseBudgetCategories(page, [dining]);
     await page.getByRole('button', { name: save, exact: true }).click();
     const card = page.locator('[data-budget="Food"]');
     await expect(card).toBeVisible();

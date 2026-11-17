@@ -11,12 +11,15 @@ import {
   unarchiveBudget,
   type BudgetCard,
 } from '@expense-planner/application';
-import { formatAmount, formatMonth, toIsolatedText } from '@expense-planner/ui';
+import { formatAmount, formatMonth, toIsolatedText, type CategoryLook } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { Icon } from '../components/Icon.tsx';
+import { CategoryIcon } from '../components/premium.tsx';
+import { useCategoryLooks } from '../components/categoryLooks.ts';
 import { historyHref } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
@@ -35,6 +38,7 @@ export function BudgetScreen() {
   const { language, t } = useLanguage();
   const [month, setMonth] = useState(() => currentMonth(deps, active));
   const [problem, setProblem] = useState<string | null>(null);
+  const looks = useCategoryLooks();
   const view = useQuery({
     queryKey: ['dashboard', 'budgets', month],
     queryFn: () => budgetMonth(active, month),
@@ -53,7 +57,7 @@ export function BudgetScreen() {
     toIsolatedText(formatAmount({ currency, amountMinor }, language));
 
   return (
-    <section className="screen" data-screen-id="S08" aria-labelledby="screen-title">
+    <section className="screen screen-wide" data-screen-id="S08" aria-labelledby="screen-title">
       <div className="screen-header">
         <h1 id="screen-title" className="screen-title">
           {t('screen.S08')}
@@ -67,22 +71,22 @@ export function BudgetScreen() {
       <div className="month-nav">
         <button
           type="button"
-          className="button-secondary"
+          className="icon-target month-step"
           aria-label={t('bud.prevMonth')}
           onClick={() => setMonth(shiftMonth(month, -1))}
         >
-          ‹
+          <Icon name="back" size={20} />
         </button>
         <h2 className="section-title" aria-live="polite" data-testid="month">
           {formatMonth(month, language)}
         </h2>
         <button
           type="button"
-          className="button-secondary"
+          className="icon-target month-step"
           aria-label={t('bud.nextMonth')}
           onClick={() => setMonth(shiftMonth(month, 1))}
         >
-          ›
+          <Icon name="forward" size={20} />
         </button>
       </div>
       <p className="hint">{t('bud.monthly')}</p>
@@ -105,20 +109,53 @@ export function BudgetScreen() {
         </div>
       ) : (
         <>
-          {view.data.totals.map((total) => (
-            <p key={total.currency} className="hint" data-testid="budget-totals">
-              {t('bud.totals', {
-                budgeted: text(total.currency, total.budgetedMinor),
-                spent: text(total.currency, total.spentMinor),
-              })}
-            </p>
-          ))}
-          <ul className="history" data-testid="budgets">
+          <div className="budget-summaries">
+            {view.data.totals.map((total) => {
+              const money = (amountMinor: number) => ({ currency: total.currency, amountMinor });
+              return (
+                <section
+                  key={total.currency}
+                  className="balance-card budget-summary"
+                  data-testid="budget-totals"
+                  aria-label={t('bud.totals', {
+                    budgeted: text(total.currency, total.budgetedMinor),
+                    spent: text(total.currency, total.spentMinor),
+                  })}
+                >
+                  <p className="balance-card-label">
+                    {t('bud.summary', { currency: total.currency })}
+                  </p>
+                  <dl className="balance-card-lines">
+                    <div>
+                      <dt>{t('bud.budgeted')}</dt>
+                      <dd>
+                        <AmountText money={money(total.budgetedMinor)} />
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t('bud.spent')}</dt>
+                      <dd>
+                        <AmountText money={money(total.spentMinor)} />
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{total.leftMinor < 0 ? t('bud.overTotal') : t('bud.left')}</dt>
+                      <dd data-testid="budget-left">
+                        <AmountText money={money(Math.abs(total.leftMinor))} />
+                      </dd>
+                    </div>
+                  </dl>
+                </section>
+              );
+            })}
+          </div>
+          <ul className="budget-grid" data-testid="budgets">
             {view.data.cards.map((card) => (
               <BudgetItem
                 key={card.budget.id}
                 card={card}
                 period={view.data.period}
+                looks={looks}
                 onArchive={() => run(() => archiveBudget(deps, active, card.budget))}
               />
             ))}
@@ -152,10 +189,12 @@ export function BudgetScreen() {
 function BudgetItem({
   card,
   period,
+  looks,
   onArchive,
 }: {
   card: BudgetCard;
   period: { from: string; to: string };
+  looks: ReadonlyMap<string, CategoryLook>;
   onArchive: () => void;
 }) {
   const { t } = useLanguage();
@@ -163,25 +202,34 @@ function BudgetItem({
   const money = (amountMinor: number) => ({ currency: budget.currency, amountMinor });
   const percent = Math.floor(card.utilizationBp / 100);
   const over = card.remainingMinor < 0;
+  // The first category's colour (ADR-040, point 5); the status is always written out.
+  const first = budget.categoryIds[0];
+  const look = first ? looks.get(first) : undefined;
   return (
     <li
-      className="history-item budget-card"
+      className="budget-item budget-card"
       data-testid="budget-card"
       data-budget={budget.name}
       data-status={card.status}
     >
-      <Link
-        className="history-label"
-        href={historyHref(
-          drillDownFilter(period, budget.currency, {
-            types: expenseHistoryTypes(card.refundsMinor),
-            categoryIds: budget.categoryIds,
-          }),
-        )}
-      >
-        {budget.name}
-      </Link>
-      <span className={`badge budget-${card.status}`}>{t(`bud.status.${card.status}`)}</span>
+      <div className="budget-item-head">
+        <CategoryIcon icon={look?.icon ?? 'budgets'} colorKey={look?.key} />
+        <Link
+          className="budget-item-name"
+          href={historyHref(
+            drillDownFilter(period, budget.currency, {
+              types: expenseHistoryTypes(card.refundsMinor),
+              categoryIds: budget.categoryIds,
+            }),
+          )}
+        >
+          {budget.name}
+        </Link>
+        <span className={`badge budget-status budget-${card.status}`}>
+          <Icon name={card.status === 'onTrack' ? 'check' : 'alert'} size={14} />
+          {t(`bud.status.${card.status}`)}
+        </span>
+      </div>
       <span className="hint budget-categories">{card.categoryNames.join(' · ')}</span>
       <div
         className="meter"
@@ -255,10 +303,13 @@ function BudgetItem({
       )}
       {card.nested && <span className="hint budget-categories">{t('bud.nested')}</span>}
       <div className="actions actions-start budget-actions">
-        <Link className="button-secondary link-button" href={budgetEditorHref(budget.id)}>
+        <Link
+          className="button-secondary button-compact link-button"
+          href={budgetEditorHref(budget.id)}
+        >
           {t('bud.edit')}
         </Link>
-        <button type="button" className="button-secondary" onClick={onArchive}>
+        <button type="button" className="button-secondary button-compact" onClick={onArchive}>
           {t('bud.archive')}
         </button>
       </div>

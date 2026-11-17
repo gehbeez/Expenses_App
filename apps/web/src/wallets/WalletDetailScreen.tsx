@@ -14,7 +14,7 @@ import {
   walletDetail,
   type WalletDetail,
 } from '@expense-planner/application';
-import { formatLocalDate } from '@expense-planner/ui';
+import { formatLocalDate, walletIconName, type IconName } from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { debtHref } from '../debts/parts.ts';
@@ -22,6 +22,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { PremiumBalanceCard, TransactionListItem } from '../components/premium.tsx';
 import { detailHref, editorHref } from '../transactions/parts.ts';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -43,6 +44,19 @@ const BALANCE_LABELS = {
 } as const;
 
 type Panel = 'edit' | 'adjust' | 'opening' | 'delete' | null;
+
+/** An icon per history row kind (D4); the row's label says what it is. */
+function historyIcon(kind: string, deltaMinor: number): IconName {
+  if (kind === 'posting') return deltaMinor >= 0 ? 'income' : 'expense';
+  if (kind === 'opening') return 'wallet';
+  if (kind === 'reconcile' || kind === 'openingCorrection') return 'edit';
+  if (kind === 'reversal') return 'back';
+  if (kind === 'refund') return 'refund';
+  if (kind.startsWith('debt')) return 'people';
+  if (kind.startsWith('asset')) return 'house';
+  if (kind.startsWith('holding')) return 'reports';
+  return 'info';
+}
 
 /** S07 wallet detail (EP-009). Every change goes through a use case; nothing is edited in place. */
 export function WalletDetailScreen() {
@@ -121,7 +135,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
   const difference = previewDifference(amount, wallet, base);
 
   return (
-    <section className="screen" data-screen-id="S07" aria-labelledby="screen-title">
+    <section className="screen screen-wide" data-screen-id="S07" aria-labelledby="screen-title">
       <h1 id="screen-title" className="screen-title">
         {wallet.name}
       </h1>
@@ -131,25 +145,26 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
       {archived && <p className="hint">{t('wallet.archivedNote')}</p>}
       <ConflictBanner />
 
-      <div className="card">
-        <p className="label" data-testid="balance-label">
-          {t(BALANCE_LABELS[view.label])}
-        </p>
-        <p className="balance" data-testid="balance">
-          <AmountText money={money(view.amountMinor)} />
-        </p>
+      <PremiumBalanceCard
+        label={<span data-testid="balance-label">{t(BALANCE_LABELS[view.label])}</span>}
+        money={money(view.amountMinor)}
+        icon={walletIconName(wallet.type)}
+        amountTestId="balance"
+      >
+        <dl className="balance-card-lines">
+          <div>
+            <dt>{t('wallet.opening')}</dt>
+            <dd data-testid="opening">
+              <AmountText money={money(openingMinor)} />
+            </dd>
+          </div>
+        </dl>
         {view.warnNegative && (
-          <p className="badge-warning" role="note">
+          <p className="badge-warning balance-card-warning" role="note">
             {t('wallet.negativeWarning')}
           </p>
         )}
-        <p className="hint">
-          {t('wallet.opening')}:{' '}
-          <span data-testid="opening">
-            <AmountText money={money(openingMinor)} />
-          </span>
-        </p>
-      </div>
+      </PremiumBalanceCard>
 
       {problem === 'conflict' && (
         <div role="alert" className="card notice">
@@ -169,15 +184,15 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
       )}
 
       {!archived && (
-        <div className="actions actions-start">
+        <div className="actions actions-start wallet-actions">
           <Link
-            className="button-primary link-button"
+            className="button-primary button-compact link-button"
             href={editorHref({ action: 'create', walletId: wallet.id })}
           >
             {t('wallet.addTransaction')}
           </Link>
           <Link
-            className="button-secondary link-button"
+            className="button-secondary button-compact link-button"
             href={editorHref({ action: 'create', type: 'transfer', walletId: wallet.id })}
           >
             {t('wallet.transfer')}
@@ -185,10 +200,10 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
         </div>
       )}
 
-      <div className="actions actions-start">
+      <div className="actions actions-start wallet-actions">
         <button
           type="button"
-          className="button-secondary"
+          className="button-secondary button-compact"
           disabled={locked}
           onClick={() => open('edit')}
         >
@@ -198,7 +213,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
           <>
             <button
               type="button"
-              className="button-secondary"
+              className="button-secondary button-compact"
               disabled={locked}
               onClick={() => open('adjust')}
             >
@@ -206,7 +221,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
             </button>
             <button
               type="button"
-              className="button-secondary"
+              className="button-secondary button-compact"
               disabled={locked}
               onClick={() => open('opening')}
             >
@@ -216,7 +231,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
         )}
         <button
           type="button"
-          className="button-secondary"
+          className="button-secondary button-compact"
           disabled={locked}
           onClick={() =>
             run(() =>
@@ -231,7 +246,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
         {!inUse && (
           <button
             type="button"
-            className="button-secondary"
+            className="button-secondary button-compact"
             disabled={locked}
             onClick={() => open('delete')}
           >
@@ -375,29 +390,38 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
       )}
 
       <h2 className="card-title section-title">{t('wallet.history')}</h2>
-      <ol className="history" data-testid="history">
-        {history.map(({ entry, kind, link, runningMinor, debtId }) => (
-          <li key={entry.id} className="history-item" data-kind={kind}>
-            {link === null && debtId !== null ? (
-              <Link className="history-label" href={debtHref(debtId)}>
-                {t(`history.${kind}`)}
-              </Link>
-            ) : link === null ? (
-              <span className="history-label">{t(`history.${kind}`)}</span>
-            ) : (
-              <Link className="history-label" href={detailHref(link)}>
-                {link.type === 'transfer' ? t('history.transfer') : t(`history.${kind}`)}
-              </Link>
-            )}
-            <span className="hint">{formatLocalDate(entry.occurredLocalDate, language)}</span>
-            <span className="history-delta">
-              <AmountText money={money(entry.deltaMinor)} />
-            </span>
-            <span className="hint">
-              {t('wallet.balanceAfter')}: <AmountText money={money(runningMinor)} />
-            </span>
-          </li>
-        ))}
+      {/* D4: the shared row, keeping the movement labels and "balance after". */}
+      <ol className="history-list wallet-history card" data-testid="history">
+        {history.map(({ entry, kind, link, runningMinor, debtId }) => {
+          const label =
+            link !== null && link.type === 'transfer'
+              ? t('history.transfer')
+              : t(`history.${kind}`);
+          const href =
+            link === null && debtId !== null
+              ? debtHref(debtId)
+              : link === null
+                ? undefined
+                : detailHref(link);
+          return (
+            <li key={entry.id} className="wallet-history-row history-item" data-kind={kind}>
+              <TransactionListItem
+                icon={historyIcon(kind, entry.deltaMinor)}
+                title={label}
+                meta={
+                  <>
+                    <span>{formatLocalDate(entry.occurredLocalDate, language)}</span>
+                    <span>
+                      {t('wallet.balanceAfter')}: <AmountText money={money(runningMinor)} />
+                    </span>
+                  </>
+                }
+                money={money(entry.deltaMinor)}
+                {...(href ? { href } : {})}
+              />
+            </li>
+          );
+        })}
       </ol>
     </section>
   );

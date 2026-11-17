@@ -92,9 +92,9 @@ describe('walletOverview (S06)', () => {
     const overview = await walletOverview(active);
     expect(overview.totals).toEqual(
       expect.arrayContaining([
-        { currency: 'SAR', totalMinor: 73000, owedMinor: 32000 },
-        { currency: 'USD', totalMinor: -500, owedMinor: null },
-        { currency: 'EUR', totalMinor: 0, owedMinor: 0 },
+        { currency: 'SAR', totalMinor: 73000, owedMinor: 32000, availableCashMinor: 100000 },
+        { currency: 'USD', totalMinor: -500, owedMinor: null, availableCashMinor: -500 },
+        { currency: 'EUR', totalMinor: 0, owedMinor: 0, availableCashMinor: 0 },
       ]),
     );
     expect(paidOff.type).toBe('credit');
@@ -125,8 +125,9 @@ describe('walletOverview (S06)', () => {
     ]);
     expect(overview.archived.map((s) => s.wallet.name)).toEqual(['Travel']);
     expect(overview.totals).toEqual([
-      { currency: 'SAR', totalMinor: 74950, owedMinor: null },
-      { currency: 'USD', totalMinor: 4000, owedMinor: null },
+      { currency: 'SAR', totalMinor: 74950, owedMinor: null, availableCashMinor: 74950 },
+      // Archived wallets count in holdings, never in available cash (§8).
+      { currency: 'USD', totalMinor: 4000, owedMinor: null, availableCashMinor: 0 },
     ]);
     // Done-when: every balance shown equals the sum of its posted entries.
     for (const { wallet, balanceMinor } of [...overview.active, ...overview.archived]) {

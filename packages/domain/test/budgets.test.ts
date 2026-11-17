@@ -155,7 +155,7 @@ describe('budgetOverview (EP-013)', () => {
       ['B3', 300000, false],
     ]);
     expect(overview.totals).toEqual([
-      { currency: 'SAR', budgetedMinor: 400000, spentMinor: 325000 },
+      { currency: 'SAR', budgetedMinor: 400000, spentMinor: 325000, leftMinor: 75000 },
     ]);
   });
 

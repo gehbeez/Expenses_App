@@ -13,11 +13,11 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | S03 | Transactions | Delivered; a tab since Phase 2B (R4) | `/more/transactions` | `transactions` (tab), `more/transactions` | EP-011, EP-091 |
 | S04 | New or edit transaction | Delivered | `/add`, `/transaction` | `(tabs)/add`, `transaction` | EP-010, EP-015, EP-090 |
 | S05 | Transaction details | Delivered | `/transaction` | `transaction` | EP-010 |
-| S06 | Wallets | Delivered; listed first in More since Phase 2B (R4) | `/wallets` | `wallets/index` | EP-009 |
-| S07 | Wallet details and new wallet | Delivered | `/wallets/detail`, `/wallets/new` | `wallets/[id]`, `wallets/new` | EP-009 |
-| S08 | Budgets | Delivered | `/budget` | `(tabs)/budget` | EP-013 |
-| S09 | Edit budget | Delivered | `/budget/edit` | `budget-edit` | EP-013 |
-| S10 | Statistics | Delivered | `/more/statistics` | `more/statistics` | EP-014 |
+| S06 | Batch 1: [wallets](screenshots/premium-batch1/web-wallets-en-light-phone.png), [Arabic dark](screenshots/premium-batch1/web-wallets-ar-dark-phone.png); Wallets | Batch 1: [wallets](screenshots/premium-batch1/android-wallets-en-light.png); Delivered; listed first in More since Phase 2B (R4) | `/wallets` | `wallets/index` | EP-009 |
+| S07 | Batch 1: [detail](screenshots/premium-batch1/web-wallet-detail-en-light-desktop.png); Wallet details and new wallet | Batch 1: [detail](screenshots/premium-batch1/android-wallet-detail-en-light.png); Delivered | `/wallets/detail`, `/wallets/new` | `wallets/[id]`, `wallets/new` | EP-009 |
+| S08 | Batch 1: [budgets](screenshots/premium-batch1/web-budgets-en-light-phone.png), [Arabic dark](screenshots/premium-batch1/web-budgets-ar-dark-phone.png); Budgets | Batch 1: [budgets](screenshots/premium-batch1/android-budgets-en-light.png); Delivered | `/budget` | `(tabs)/budget` | EP-013 |
+| S09 | Batch 1: [category sheet](screenshots/premium-batch1/web-budget-editor-sheet-en-light-phone.png); Edit budget | Batch 1: [category sheet](screenshots/premium-batch1/android-budget-editor-sheet-en-light.png); Delivered | `/budget/edit` | `budget-edit` | EP-013 |
+| S10 | Batch 1: [charts](screenshots/premium-batch1/web-statistics-en-light-desktop.png); Statistics | Batch 1: [charts](screenshots/premium-batch1/android-statistics-en-light.png); Delivered | `/more/statistics` | `more/statistics` | EP-014 |
 | S11 | Categories | Delivered | `/more/categories` | `more/categories` | EP-015 |
 | S12 | Templates | Delivered | `/more/templates` | `more/templates` | EP-015 |
 | S13 | Edit template | Delivered | `/template` | `template` | EP-015 |
@@ -70,8 +70,8 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 
 **Transactions.** Features F-01.12.
 - **Purpose:** browse everything by day.
-- **Main actions:** open an entry, open filters, load more, add.
-- **Components:** day heading, transaction row, filter button.
+- **Main actions:** search (Enter or the search button), open filters, remove one filter by its chip, clear filters, open an entry, load more, add.
+- **Components:** search bar, Filters button, filter chips, one card per day with its totals, the shared transaction row (category icon and colour, written marks: Transfer, Refund, Recurring, Deleted, Needs review); on desktop the rows set out in aligned columns (Phase 2E).
 - **Navigation:** More; from S02, S07 and S08 filtered.
 - **Data:** rows with amount, category, wallet, time, note preview; daily totals.
 - **Rules:** transfers are never summed as income or expense. Voided rows are marked.
@@ -219,7 +219,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 - **Data:** the filter.
 - **Rules:** AND between facets, OR within one; inclusive dates; filtering never changes records.
 - **States:** field errors; results show in S03.
-- **Web and mobile:** the same; focus moves to the sheet's heading on web.
+- **Web and mobile:** the same; opens in the shared sheet (bottom sheet on phones, dialog on desktop), with Reset and Apply kept in view; Escape or Close returns focus to Filters on web (Phase 2E).
 - **Arabic and English:** yes.
 
 ## Placeholder screens
@@ -299,7 +299,7 @@ These are **actual screenshots of implemented screens**, not proposed designs. W
 | Screen | Web | Android |
 |---|---|---|
 | S02 | Phase 2C: [phone](screenshots/premium-phase2c/web-home-en-light-phone.png), [desktop](screenshots/premium-phase2c/web-home-ar-dark-desktop.png); [Checklist](screenshots/web-s02-checklist.png), [tablet](screenshots/web-tablet-s02.png), [dark phone](screenshots/webphone-dark-s02.png) | [Dashboard](../ep-012/android-dashboard.png), [checklist](../ep-012/android-checklist.png); Phase 2C: [Home](screenshots/premium-phase2c/android-home-en-light.png), [200% Arabic](screenshots/premium-phase2c/android-home-ar-text200-1.png) |
-| S03 | [History](screenshots/web-s03-history.png) | [History](../ep-011/android-history.png), [empty](../ep-011/android-empty.png), [no results](../ep-011/android-no-results.png), [voided](../ep-011/android-voided.png) |
+| S03 | Phase 2E: [phone](screenshots/premium-phase2e/web-transactions-list-en-light-phone.png), [desktop](screenshots/premium-phase2e/web-transactions-list-en-light-desktop.png), [chips, Arabic dark](screenshots/premium-phase2e/web-transactions-chips-ar-dark-phone.png); [History](screenshots/web-s03-history.png) | Phase 2E: [list](screenshots/premium-phase2e/android-transactions-list-en-light.png), [filters](screenshots/premium-phase2e/android-transactions-filter-sheet-en-light.png), [chips, Arabic dark](screenshots/premium-phase2e/android-transactions-chips-ar-dark.png); [History](../ep-011/android-history.png), [empty](../ep-011/android-empty.png), [no results](../ep-011/android-no-results.png), [voided](../ep-011/android-voided.png) |
 | S04 | Phase 2D: [phone](screenshots/premium-phase2d/web-add-filled-en-light-phone.png), [Arabic dark](screenshots/premium-phase2d/web-add-filled-ar-dark-phone.png); [Phone](screenshots/webphone-s04-editor.png), [Arabic](screenshots/webphone-ar-s04.png) | Phase 2D: [new expense](screenshots/premium-phase2d/android-add-filled-en-light.png), [200% Arabic](screenshots/premium-phase2d/android-add-ar-text200-1.png); [From a template](../ep-015/android-from-template.png) |
 | S05 | [Phone](screenshots/webphone-s05-detail.png) | [Detail](../ep-010/android-at01-detail.png) |
 | S06 | [Wallets](screenshots/web-s06-wallets.png), [empty](screenshots/webphone-s06-empty.png), [Arabic](screenshots/webphone-ar-s06.png) | [List](../ep-009/android-wallet-list.png) |

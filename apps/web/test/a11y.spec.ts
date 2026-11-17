@@ -102,10 +102,14 @@ for (const language of LANGUAGES) {
           // draws the focus on the field itself, which the page cannot style.
           const native =
             el instanceof HTMLInputElement && /^(date|time|datetime-local)$/.test(el.type);
+          const ring = (s: CSSStyleDeclaration) =>
+            (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) || s.boxShadow !== 'none';
+          // A search field draws its focus on its frame (`.search-bar:focus-within`).
+          const frame = el.parentElement?.closest('.search-bar');
           const visible =
             native ||
-            (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0) ||
-            style.boxShadow !== 'none';
+            ring(style) ||
+            (frame !== null && frame !== undefined && ring(getComputedStyle(frame)));
           const index = el.getAttribute('data-kb');
           return {
             where: el.closest('main') ? ('main' as const) : ('outside' as const),

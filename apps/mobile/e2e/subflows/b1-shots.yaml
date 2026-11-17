@@ -1,0 +1,59 @@
+# Batch 1: S06, S07, S08, S09 (category sheet) and S10 screenshots in the current language,
+# after choosing the theme ${THEME}.
+appId: dev.expenseplanner.app
+---
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S16'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: ${THEME}
+- runFlow: open-wallets.yaml
+- assertVisible:
+    id: 'wallet-Cash'
+- takeScreenshot: docs/design/screenshots/premium-batch1/android-wallets-${LANG}-${SCHEME}
+- tapOn:
+    id: 'wallet-Cash'
+- assertVisible:
+    id: 'balance'
+- takeScreenshot: docs/design/screenshots/premium-batch1/android-wallet-detail-${LANG}-${SCHEME}
+- tapOn:
+    id: 'tab-budget'
+- assertVisible:
+    id: 'budget-totals-SAR'
+- takeScreenshot: docs/design/screenshots/premium-batch1/android-budgets-${LANG}-${SCHEME}
+- tapOn:
+    id: 'budget-add'
+- tapOn:
+    id: 'budget-categories'
+- assertVisible:
+    id: 'budget-category-sheet'
+- takeScreenshot: docs/design/screenshots/premium-batch1/android-budget-editor-sheet-${LANG}-${SCHEME}
+- tapOn:
+    id: 'budget-categories-done'
+- back
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S10'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S10'
+- tapOn:
+    id: 'more-S10'
+- scrollUntilVisible:
+    element:
+      id: 'stats-donut'
+- takeScreenshot: docs/design/screenshots/premium-batch1/android-statistics-${LANG}-${SCHEME}

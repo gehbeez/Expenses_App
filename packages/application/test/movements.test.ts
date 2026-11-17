@@ -142,7 +142,9 @@ describe('capital movements never reach reports (ADR-019, EP-035)', () => {
     expect(detail.inUse).toBe(true);
     expect(detail.history.find((h) => h.kind === 'assetBuy')?.link).toBeNull();
     const overview = await walletOverview(active);
-    expect(overview.totals).toEqual([{ currency: 'SAR', totalMinor: 85000, owedMinor: null }]);
+    expect(overview.totals).toEqual([
+      { currency: 'SAR', totalMinor: 85000, owedMinor: null, availableCashMinor: 85000 },
+    ]);
     const after = await dashboard(deps, active, { kind: 'month' }, null);
     expect(after.summary?.closingMinor).toBe((before.summary?.closingMinor ?? 0) - 30000);
     expect(after.summary?.incomeMinor).toBe(before.summary?.incomeMinor);

@@ -17,6 +17,7 @@ import {
   openingBalance,
   balanceFromDayTotals,
   walletBalance,
+  walletHoldings,
   type CombinedEstimate,
 } from '@expense-planner/domain';
 
@@ -71,6 +72,11 @@ export interface CurrencyTotal {
   totalMinor: number;
   /** What this currency's credit wallets owe; null when it has none. */
   owedMinor: number | null;
+  /**
+   * Available cash in this currency, as Home's Balances figure (`walletHoldings`, §8):
+   * active cash and bank wallets and classified `other` wallets, never credit or restricted.
+   */
+  availableCashMinor: number;
 }
 
 export interface WalletOverview {
@@ -106,6 +112,7 @@ export async function walletOverview(open: OpenProfile): Promise<WalletOverview>
       currency,
       totalMinor,
       owedMinor: owed.get(currency) ?? null,
+      availableCashMinor: walletHoldings(wallets, dayTotals, currency).availableCashMinor,
     })),
     estimate: await walletsEstimate(
       open,

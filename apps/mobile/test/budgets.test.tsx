@@ -86,7 +86,7 @@ describe('S08 budgets (EP-013)', () => {
           ],
         },
       ],
-      totals: [{ currency: 'SAR', budgetedMinor: 100000, spentMinor: 85000 }],
+      totals: [{ currency: 'SAR', budgetedMinor: 100000, spentMinor: 85000, leftMinor: 15000 }],
       archived: [],
     });
     await renderScreen(<BudgetScreen />);
@@ -124,7 +124,15 @@ describe('S09 budget editor (EP-013)', () => {
       budget: null,
       categories: [
         {
-          category: { id: 'c1' } as never,
+          category: {
+            id: 'c1',
+            parentId: null,
+            archivedAt: null,
+            name: 'Food',
+            seedKey: null,
+            icon: null,
+            color: null,
+          } as never,
           name: 'Food',
           mainId: 'c1',
           fullName: 'Food',
@@ -139,7 +147,12 @@ describe('S09 budget editor (EP-013)', () => {
     await renderScreen(<BudgetEditorScreen id={null} />);
     await fireEvent.changeText(await screen.findByTestId('budget-name'), 'Again');
     await fireEvent.changeText(screen.getByTestId('budget-amount'), '10');
-    await fireEvent.press(screen.getByTestId('budget-category-c1'));
+    // D2: the categories are ticked in the tree picker's sheet.
+    await fireEvent.press(screen.getByTestId('budget-categories'));
+    await fireEvent.press(await screen.findByTestId('tree-c1'));
+    expect(screen.getByTestId('tree-c1').props.accessibilityState).toMatchObject({ checked: true });
+    await fireEvent.press(screen.getByTestId('budget-categories-done'));
+    expect(screen.getByLabelText('Remove Food')).toBeTruthy();
     expect(screen.getByText(/Overlaps with Food/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('budget-save'));
     expect(

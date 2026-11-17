@@ -1,0 +1,40 @@
+# Phase 2E: S03 screenshots in the current language, after choosing the theme ${THEME}.
+appId: dev.expenseplanner.app
+---
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S16'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: ${THEME}
+- tapOn:
+    id: 'tab-transactions'
+- assertVisible:
+    id: 'history-row'
+- takeScreenshot: docs/design/screenshots/premium-phase2e/android-transactions-list-${LANG}-${SCHEME}
+- tapOn:
+    id: 'history-filters'
+- assertVisible:
+    id: 'screen-S19'
+- tapOn:
+    id: 'filter-type-expense'
+- takeScreenshot: docs/design/screenshots/premium-phase2e/android-transactions-filter-sheet-${LANG}-${SCHEME}
+- scrollUntilVisible:
+    element:
+      id: 'filter-apply'
+- tapOn:
+    id: 'filter-apply'
+- assertVisible:
+    id: 'chip-type-expense'
+- takeScreenshot: docs/design/screenshots/premium-phase2e/android-transactions-chips-${LANG}-${SCHEME}
+- tapOn:
+    id: 'history-clear'
+- assertNotVisible:
+    id: 'chip-type-expense'

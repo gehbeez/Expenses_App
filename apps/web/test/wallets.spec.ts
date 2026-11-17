@@ -46,10 +46,9 @@ test('lists wallets with balances from the ledger and totals per currency', asyn
   await expect(row(page, 'Bank').getByTestId('amount')).toHaveText(`-SAR${NBSP}250.50`);
   await expect(row(page, 'Bank')).toContainText('Negative balance');
   await expect(row(page, 'Bank')).toContainText('Bank account');
-  await expect(page.getByTestId('totals').getByTestId('amount')).toHaveText([
-    `SAR${NBSP}749.50`,
-    `$40.00`,
-  ]);
+  await expect(
+    page.getByTestId('totals').locator('.balance-card-amount').getByTestId('amount'),
+  ).toHaveText([`SAR${NBSP}749.50`, `$40.00`]);
 });
 
 test('adjusts the balance and changes the opening balance, with explainable history', async ({
@@ -77,7 +76,7 @@ test('adjusts the balance and changes the opening balance, with explainable hist
 
   const items = page.getByTestId('history').locator('li');
   await expect(items).toHaveCount(3);
-  await expect(items.locator('.history-label')).toHaveText([
+  await expect(items.locator('.tx-item-title')).toHaveText([
     'Balance adjustment',
     'Opening balance corrected',
     'Opening balance',
@@ -117,7 +116,7 @@ test('archives, deletes, restores and reorders wallets', async ({ page }) => {
 
   await toWallets(page);
   await page.getByRole('button', { name: 'Move C up' }).click();
-  await expect(page.locator('.wallet-list').first().locator('.wallet-name')).toHaveText([
+  await expect(page.locator('.wallet-list').first().locator('.wallet-tile-name')).toHaveText([
     'A',
     'C',
     'B',
@@ -131,17 +130,23 @@ test('archives, deletes, restores and reorders wallets', async ({ page }) => {
   await toWallets(page);
   await page.getByText('Archived (1)').click();
   // Archived wallets still count in totals (EP-007).
-  await expect(page.getByTestId('totals').getByTestId('amount')).toHaveText(`SAR${NBSP}60.00`);
+  await expect(
+    page.getByTestId('totals').locator('.balance-card-amount').getByTestId('amount'),
+  ).toHaveText(`SAR${NBSP}60.00`);
 
   await row(page, 'A').getByRole('link').click();
   await page.getByRole('button', { name: 'Delete wallet' }).click();
   await expect(page.getByText('Delete A? You can restore it')).toBeVisible();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete wallet' }).click();
   await expect(page.locator('[data-screen-id="S06"]')).toBeVisible();
-  await expect(page.getByTestId('totals').getByTestId('amount')).toHaveText(`SAR${NBSP}50.00`);
+  await expect(
+    page.getByTestId('totals').locator('.balance-card-amount').getByTestId('amount'),
+  ).toHaveText(`SAR${NBSP}50.00`);
   await page.getByText('Recently deleted (1)').click();
   await page.getByRole('button', { name: 'Restore A' }).click();
-  await expect(page.getByTestId('totals').getByTestId('amount')).toHaveText(`SAR${NBSP}60.00`);
+  await expect(
+    page.getByTestId('totals').locator('.balance-card-amount').getByTestId('amount'),
+  ).toHaveText(`SAR${NBSP}60.00`);
 });
 
 test('ignores Archive on cached details until a reorder has refreshed them', async ({ page }) => {
@@ -151,7 +156,7 @@ test('ignores Archive on cached details until a reorder has refreshed them', asy
   await addWallet(page, { name: 'C', opening: '30' });
   await toWallets(page);
   await page.getByRole('button', { name: 'Move C up' }).click();
-  await expect(page.locator('.wallet-list').first().locator('.wallet-name')).toHaveText([
+  await expect(page.locator('.wallet-list').first().locator('.wallet-tile-name')).toHaveText([
     'A',
     'C',
     'B',
@@ -255,7 +260,7 @@ test('shows wallets right to left in Arabic with Western digits', async ({ page 
   await page.getByRole('button', { name: 'إنشاء المحفظة' }).click();
   await expect(page.getByTestId('balance')).toHaveText(`-87.25${NBSP}ر.س.`);
   await expect(page.getByText('هذا الرصيد أقل من الصفر.')).toBeVisible();
-  await expect(page.getByTestId('history').locator('.history-label')).toHaveText([
+  await expect(page.getByTestId('history').locator('.tx-item-title')).toHaveText([
     'الرصيد الافتتاحي',
   ]);
   await expect(page.getByTestId('history')).not.toContainText(/[٠-٩]/);

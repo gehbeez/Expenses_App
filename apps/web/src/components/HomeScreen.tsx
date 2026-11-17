@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  categoryOverview,
   drillDownFilter,
   expenseHistoryTypes,
   dashboard,
@@ -13,21 +12,16 @@ import {
   type DashboardView,
 } from '@expense-planner/application';
 import { type CurrencyCode, type HistoryFilter, type Money } from '@expense-planner/contracts';
-import {
-  categoryLook,
-  formatAmount,
-  formatLocalDate,
-  toIsolatedText,
-  type CategoryLook,
-} from '@expense-planner/ui';
+import { formatAmount, formatLocalDate, toIsolatedText } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { historyHref } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { RecurringNotice } from '../recurring/CatchUp.tsx';
 import { ScreenError } from './ScreenError.tsx';
+import { useCategoryLooks } from './categoryLooks.ts';
 import { IncompleteNotice } from './IncompleteNotice.tsx';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import {
@@ -121,27 +115,6 @@ function ChecklistCard({ checklist }: { checklist: Checklist }) {
       </button>
     </div>
   );
-}
-
-/** Icon and colour per category id, from S11's data (ADR-040, point 5). */
-function useCategoryLooks(): ReadonlyMap<string, CategoryLook> {
-  const { active } = useServices();
-  const overview = useQuery({
-    queryKey: ['categories', 'overview'],
-    queryFn: () => categoryOverview(active),
-  });
-  return useMemo(() => {
-    const looks = new Map<string, CategoryLook>();
-    for (const groups of Object.values(overview.data ?? {})) {
-      for (const g of groups) {
-        looks.set(g.category.id, categoryLook(g.category));
-        for (const c of g.children) {
-          looks.set(c.category.id, categoryLook({ ...c.category, parentColor: g.category.color }));
-        }
-      }
-    }
-    return looks;
-  }, [overview.data]);
 }
 
 function Summary({

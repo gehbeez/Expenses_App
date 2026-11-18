@@ -5,6 +5,7 @@ import {
   adoptAccountProfile,
   cloudConfigured,
   cloudStatus,
+  bytesSource,
   createBackup,
   decideLink,
   deleteCloudData,
@@ -32,7 +33,7 @@ import { Button } from '../components/Button.tsx';
 import { CategoryIcon, EmptyState } from '../components/premium.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
-import { webPbkdf2 } from '../services/pbkdf2.ts';
+import { webCipher, webPbkdf2 } from '../services/pbkdf2.ts';
 import { download, randomBytes } from '../settings/BackupCard.tsx';
 import { REVIEW_PATH } from './ConflictReview.tsx';
 import { useSyncController, useSyncView } from './SyncProvider.tsx';
@@ -572,11 +573,21 @@ function ReplacePanel({
                 event.preventDefault();
                 setMaking(true);
                 setBackupProblem(null);
-                createBackup(deps, active, passphrase, { randomBytes, pbkdf2: webPbkdf2 })
+                createBackup(deps, active, passphrase, {
+                  randomBytes,
+                  pbkdf2: webPbkdf2,
+                  cipher: webCipher,
+                })
                   .then(async (file) => {
-                    download(file.fileName, file.text);
+                    download(file.fileName, file.parts as BlobPart[]);
                     setProof(
-                      await verifyBackupForReplace(active, file.text, passphrase, webPbkdf2),
+                      await verifyBackupForReplace(
+                        active,
+                        bytesSource(file.parts),
+                        passphrase,
+                        webPbkdf2,
+                        webCipher,
+                      ),
                     );
                   })
                   .catch((error: unknown) =>

@@ -1,0 +1,79 @@
+# EP-094: bill photos on Android, offline. A gallery photo chosen on S04 saves with the expense;
+# S05 shows it; the viewer zooms and closes; S03 marks the row; a second photo from S05; Remove
+# asks first. The test bills are pushed to the emulator's Pictures folder before the run
+# (docs/ep-094/verification.md). The camera is covered by Jest: the emulator's camera app freezes.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '500'
+- tapOn: 'Add'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '42.50'
+- pressKey: Enter
+- runFlow: { file: subflows/pick-category.yaml, env: { NAME: 'Groceries' } }
+- scrollUntilVisible:
+    element:
+      id: 'photo-add-gallery'
+- tapOn:
+    id: 'photo-add-gallery'
+- tapOn:
+    text: 'Photo taken on.*'
+    index: 0
+- tapOn: 'Add \(1\)'
+- extendedWaitUntil:
+    visible:
+      id: 'photo-pending'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- scrollUntilVisible:
+    element:
+      id: 'photo-item'
+- takeScreenshot: android-photos-s05-en
+- tapOn: 'Photo 1 of 1'
+- assertVisible:
+    id: 'photo-viewer'
+- assertVisible: 'Photo 1 of 1'
+- tapOn:
+    id: 'photo-zoom-in'
+- takeScreenshot: android-photos-viewer-en
+- tapOn:
+    id: 'photo-close'
+- assertNotVisible:
+    id: 'photo-viewer'
+
+# A second photo from S05, then Remove asks first.
+- tapOn:
+    id: 'photo-add-gallery'
+- tapOn:
+    text: 'Photo taken on.*'
+    index: 1
+- tapOn: 'Add \(1\)'
+- extendedWaitUntil:
+    visible: 'Photo 2 of 2'
+    timeout: 20000
+- tapOn:
+    id: 'photo-item-remove'
+    index: 0
+- tapOn: 'Cancel'
+- assertVisible: 'Photo 2 of 2'
+- tapOn:
+    id: 'photo-item-remove'
+    index: 0
+- tapOn: 'REMOVE PHOTO'
+- extendedWaitUntil:
+    visible: 'Photo 1 of 1'
+    timeout: 10000
+
+# S03 marks the row.
+- back
+- tapOn:
+    id: 'tab-transactions'
+- assertVisible: 'Photos: 1'
+- takeScreenshot: android-photos-s03-en

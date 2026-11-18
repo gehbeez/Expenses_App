@@ -1,6 +1,6 @@
 // Encrypted local backup and restore (EP-028, ADR-008, ADR-018; Batch 5 plan D5, D6).
 import { gcm } from '@noble/ciphers/aes.js';
-import { bytesToUtf8, utf8ToBytes } from '@noble/ciphers/utils.js';
+import { bytesToUtf8, concatBytes, utf8ToBytes } from '@noble/ciphers/utils.js';
 import { pbkdf2Async } from '@noble/hashes/pbkdf2.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import {
@@ -69,18 +69,11 @@ interface BackupHeader {
   cipher: { name: 'AES-256-GCM'; iv: string };
 }
 
-/** One photo's bytes in a backup (format 3, EP-094): the JPEG and its thumbnail, base64. */
-export interface BackupPhoto {
-  id: Uuid;
-  full: string;
-  thumb: string;
-}
-
-/** What a backup holds once decrypted. Photos come with format 3 (EP-094, R7). */
+/** What a format 1 or 2 backup holds once decrypted; those files have no photo bytes. */
 export interface BackupPayload {
   profileId: Uuid;
   snapshot: BackupSnapshot;
-  attachments: BackupPhoto[];
+  attachments: [];
 }
 
 /** A decrypted, checked backup, ready to restore. */
@@ -91,11 +84,56 @@ export interface OpenedBackup {
   locale: Locale;
   wallets: number;
   ledgerEntries: number;
-  /** Photos with their bytes in the file (EP-094). */
+  /** Photos whose bytes the file holds (EP-094, format 3). */
   photos: number;
   snapshot: BackupSnapshot;
-  attachments: BackupPhoto[];
+  /** Reads and decrypts the file's photos one at a time, in order (format 3). */
+  readPhotos: () => AsyncGenerator<{ id: Uuid; full: Uint8Array; thumb: Uint8Array }>;
 }
+
+/**
+ * A backup file read in pieces (EP-094), so a file with many photos is never one string in
+ * memory: a picked file on web (`Blob.slice`), a file handle on Android.
+ */
+export interface BackupSource {
+  size: number;
+  read(offset: number, length: number): Promise<Uint8Array>;
+}
+
+/** A source over bytes in memory, or a file's text (formats 1 and 2, and tests). */
+export function bytesSource(data: Uint8Array | string | readonly Uint8Array[]): BackupSource {
+  const bytes =
+    typeof data === 'string'
+      ? utf8ToBytes(data)
+      : data instanceof Uint8Array
+        ? data
+        : concatBytes(...data);
+  return {
+    size: bytes.length,
+    read: (offset, length) => Promise.resolve(bytes.slice(offset, offset + length)),
+  };
+}
+
+/**
+ * AES-256-GCM from a platform library (WebCrypto, native crypto on Android), as for PBKDF2: the
+ * pure JS one took most of a minute for 50 MB of photos. `seal` returns ciphertext then tag;
+ * `open` throws when the tag does not match.
+ */
+export interface BackupCipher {
+  seal(key: Uint8Array, nonce: Uint8Array, plain: Uint8Array, aad: Uint8Array): Promise<Uint8Array>;
+  open(
+    key: Uint8Array,
+    nonce: Uint8Array,
+    sealed: Uint8Array,
+    aad: Uint8Array,
+  ): Promise<Uint8Array>;
+}
+
+/** The pure JS fallback (@noble/ciphers). */
+export const nobleCipher: BackupCipher = {
+  seal: (key, nonce, plain, aad) => Promise.resolve(gcm(key, nonce, aad).encrypt(plain)),
+  open: (key, nonce, sealed, aad) => Promise.resolve(gcm(key, nonce, aad).decrypt(sealed)),
+};
 
 /**
  * PBKDF2-HMAC-SHA256 from a platform library (WebCrypto, native crypto on Android). Any correct
@@ -117,6 +155,7 @@ export interface BackupCrypto {
   /** Tests use fewer iterations; files always record their own count. */
   iterations?: number;
   pbkdf2?: Pbkdf2;
+  cipher?: BackupCipher;
 }
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -215,6 +254,11 @@ export function backupFileName(createdAt: string): string {
 export interface BackupOptions {
   /** "Include photos" on S16 (D7), on by default. Off, the file holds no photo rows or bytes. */
   includePhotos?: boolean;
+  /**
+   * Receives the file in pieces, in order, so a large backup is written as it is made. Without
+   * it the pieces are returned.
+   */
+  write?: (part: Uint8Array) => Promise<void>;
 }
 
 /** Photo rows a backup carries: live ones, as removed photos have no bytes to restore. */
@@ -224,10 +268,55 @@ function livePhotoRows(snapshot: BackupSnapshot): { id: Uuid }[] {
   );
 }
 
+/** Format 3 header (EP-094): readable, authenticated with every segment. */
+interface SegmentHeader {
+  app: typeof BACKUP_FILE_MARKER;
+  format: number;
+  dataFormat: number;
+  tableVersions: Record<string, number>;
+  createdAt: string;
+  kdf: { name: 'PBKDF2-SHA256'; iterations: number; salt: string };
+  cipher: { name: 'AES-256-GCM' };
+}
+
+function segmentHeaderBytes(h: SegmentHeader): Uint8Array {
+  const ordered = {
+    app: h.app,
+    format: h.format,
+    dataFormat: h.dataFormat,
+    tableVersions: Object.fromEntries(
+      Object.keys(h.tableVersions)
+        .sort()
+        .map((k) => [k, h.tableVersions[k]]),
+    ),
+    createdAt: h.createdAt,
+    kdf: { name: h.kdf.name, iterations: h.kdf.iterations, salt: h.kdf.salt },
+    cipher: { name: h.cipher.name },
+  };
+  return utf8ToBytes(JSON.stringify(ordered));
+}
+
+const u32 = (n: number): Uint8Array =>
+  new Uint8Array([(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]);
+const readU32 = (b: Uint8Array, at = 0): number =>
+  ((b[at]! << 24) >>> 0) + (b[at + 1]! << 16) + (b[at + 2]! << 8) + b[at + 3]!;
+
+/** Each segment's associated data: the header, its index and the segment count. */
+const segmentAad = (header: Uint8Array, index: number, count: number) =>
+  concatBytes(header, u32(index), u32(count));
+
+const NEWLINE = 10;
+const NONCE = 12;
+/** A segment longer than this is refused when read (a photo is at most a few MB). */
+const MAX_SEGMENT = 256 * 1024 * 1024;
+
 /**
- * Encrypts every stored row of the open profile into one backup file's text, with its photos
- * unless they are left out (D7). A photo whose file is missing on this device keeps its row, and
- * shows as not available after a restore, as it does here.
+ * Encrypts every stored row of the open profile into a backup file, with its photos unless they
+ * are left out (D7). Format 3 (EP-094): a readable header line, then segments of a 4-byte length,
+ * a 12-byte nonce and AES-256-GCM ciphertext. Segment 0 holds the rows and the list of photos;
+ * one segment follows for each photo, its JPEG and thumbnail. Each segment is authenticated with
+ * the header, its index and the count, so no segment can be changed, moved or dropped. A photo
+ * whose file is missing on this device keeps its row and shows as not available after a restore.
  */
 export async function createBackup(
   deps: AppDeps,
@@ -235,37 +324,62 @@ export async function createBackup(
   passphrase: string,
   crypto: BackupCrypto,
   options: BackupOptions = {},
-): Promise<{ text: string; fileName: string }> {
+): Promise<{ fileName: string; size: number; parts: Uint8Array[] }> {
   if ([...passphrase].length < MIN_PASSPHRASE_LENGTH) throw new BackupError('passphraseTooShort');
+  const cipher = crypto.cipher ?? nobleCipher;
   const snapshot = await open.session.snapshot();
-  const attachments: BackupPhoto[] = [];
+  let photoIds: Uuid[] = [];
   if (options.includePhotos === false) {
     snapshot.records['attachments'] = [];
   } else {
     const rows = livePhotoRows(snapshot);
     snapshot.records['attachments'] = rows;
-    for (const row of rows) {
-      const full = await open.session.photoFiles.get(row.id, 'full');
-      const thumb = await open.session.photoFiles.get(row.id, 'thumb');
-      if (full === null || thumb === null) continue;
-      attachments.push({ id: row.id, full: toBase64(full), thumb: toBase64(thumb) });
-    }
+    const onDisk = new Set(await open.session.photoFiles.ids());
+    photoIds = rows.map((r) => r.id).filter((id) => onDisk.has(id));
   }
-  const payload: BackupPayload = { profileId: open.session.profileId, snapshot, attachments };
   const createdAt = deps.clock.now();
-  return {
-    text: await sealBackup(payload, passphrase, crypto, {
-      format: BACKUP_FORMAT,
-      tableVersions: { ...KNOWN_SCHEMA_VERSIONS },
-      createdAt,
-    }),
-    fileName: backupFileName(createdAt),
+  const salt = crypto.randomBytes(16);
+  const iterations = crypto.iterations ?? BACKUP_ITERATIONS;
+  const header: SegmentHeader = {
+    app: BACKUP_FILE_MARKER,
+    format: BACKUP_FORMAT,
+    dataFormat: DATA_FORMAT,
+    tableVersions: { ...KNOWN_SCHEMA_VERSIONS },
+    createdAt,
+    kdf: { name: 'PBKDF2-SHA256', iterations, salt: toBase64(salt) },
+    cipher: { name: 'AES-256-GCM' },
   };
+  const headerKey = segmentHeaderBytes(header);
+  const key = await deriveKey(passphrase, salt, iterations, crypto.pbkdf2);
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  const emit = async (part: Uint8Array) => {
+    size += part.length;
+    if (options.write) await options.write(part);
+    else parts.push(part);
+  };
+  const count = photoIds.length + 1;
+  const segment = async (index: number, plain: Uint8Array) => {
+    const nonce = crypto.randomBytes(NONCE);
+    const sealed = await cipher.seal(key, nonce, plain, segmentAad(headerKey, index, count));
+    await emit(concatBytes(u32(NONCE + sealed.length), nonce, sealed));
+  };
+  await emit(concatBytes(utf8ToBytes(JSON.stringify(header)), new Uint8Array([NEWLINE])));
+  const data = { profileId: open.session.profileId, snapshot, photos: photoIds };
+  await segment(0, utf8ToBytes(JSON.stringify(data)));
+  for (let i = 0; i < photoIds.length; i += 1) {
+    const id = photoIds[i]!;
+    const full = await open.session.photoFiles.get(id, 'full');
+    const thumb = await open.session.photoFiles.get(id, 'thumb');
+    if (full === null || thumb === null) throw new BackupError('damaged');
+    await segment(i + 1, concatBytes(u32(full.length), full, thumb));
+  }
+  return { fileName: backupFileName(createdAt), size, parts };
 }
 
 /**
- * Encrypts a payload into a backup file's text, under a header with this format and these table
- * versions. `createBackup` uses the current ones; tests use it to make files of earlier formats.
+ * Encrypts a payload into a format 1 or 2 file's text (one JSON object, no photos), as apps
+ * before EP-094 wrote them. Tests use it to make files of those formats.
  */
 export async function sealBackup(
   payload: BackupPayload,
@@ -294,16 +408,10 @@ export async function sealBackup(
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** Reads the header, refusing a newer or foreign file before any key is derived. */
-function parseHeader(text: string): { header: BackupHeader; ciphertext: string } {
-  let file: unknown;
-  try {
-    file = JSON.parse(text);
-  } catch {
-    throw new BackupError('notABackup');
-  }
+/** Header fields shared by every format, refusing a newer or foreign file (ADR-018). */
+function checkedHeaderFields(file: unknown) {
   if (!isObject(file) || file['app'] !== BACKUP_FILE_MARKER) throw new BackupError('notABackup');
-  const { format, dataFormat, tableVersions, createdAt, kdf, cipher, ciphertext } = file;
+  const { format, dataFormat, tableVersions, createdAt, kdf, cipher } = file;
   if (typeof format !== 'number' || typeof dataFormat !== 'number') {
     throw new BackupError('notABackup');
   }
@@ -322,7 +430,34 @@ function parseHeader(text: string): { header: BackupHeader; ciphertext: string }
     typeof kdf['iterations'] !== 'number' ||
     !Number.isInteger(kdf['iterations']) ||
     kdf['iterations'] < MIN_ITERATIONS ||
-    kdf['iterations'] > MAX_ITERATIONS ||
+    kdf['iterations'] > MAX_ITERATIONS
+  ) {
+    throw new BackupError('notABackup');
+  }
+  return {
+    format,
+    dataFormat,
+    tableVersions: tableVersions as Record<string, number>,
+    createdAt,
+    kdf: { name: 'PBKDF2-SHA256' as const, iterations: kdf['iterations'], salt: kdf['salt'] },
+    cipher,
+    file,
+  };
+}
+
+/** Reads a format 1 or 2 file's header. */
+function parseHeader(text: string): { header: BackupHeader; ciphertext: string } {
+  let file: unknown;
+  try {
+    file = JSON.parse(text);
+  } catch {
+    throw new BackupError('notABackup');
+  }
+  const checked = checkedHeaderFields(file);
+  const ciphertext = checked.file['ciphertext'];
+  const cipher = checked.cipher;
+  if (
+    checked.format > 2 ||
     !isObject(cipher) ||
     cipher['name'] !== 'AES-256-GCM' ||
     typeof cipher['iv'] !== 'string' ||
@@ -333,11 +468,11 @@ function parseHeader(text: string): { header: BackupHeader; ciphertext: string }
   return {
     header: {
       app: BACKUP_FILE_MARKER,
-      format,
-      dataFormat,
-      tableVersions: tableVersions as Record<string, number>,
-      createdAt,
-      kdf: { name: 'PBKDF2-SHA256', iterations: kdf['iterations'], salt: kdf['salt'] },
+      format: checked.format,
+      dataFormat: checked.dataFormat,
+      tableVersions: checked.tableVersions,
+      createdAt: checked.createdAt,
+      kdf: checked.kdf,
       cipher: { name: 'AES-256-GCM', iv: cipher['iv'] },
     },
     ciphertext,
@@ -382,38 +517,148 @@ function checkedPayload(value: unknown): BackupPayload & { profile: Profile } {
   return {
     profileId,
     snapshot: snapshot as unknown as BackupSnapshot,
-    attachments: checkedPhotos(value['attachments'], records['attachments'] as unknown[]),
+    attachments: [],
     profile,
   };
 }
 
-/** A file's photo bytes: each one names a photo row of the same file (EP-094). */
-function checkedPhotos(value: unknown, rows: unknown[]): BackupPhoto[] {
-  if (value === undefined) return [];
-  if (!Array.isArray(value)) throw new BackupError('damaged');
-  const rowIds = new Set(rows.map((r) => (isObject(r) ? r['id'] : undefined)));
-  const seen = new Set<string>();
-  for (const photo of value) {
-    if (
-      !isObject(photo) ||
-      typeof photo['id'] !== 'string' ||
-      typeof photo['full'] !== 'string' ||
-      typeof photo['thumb'] !== 'string' ||
-      !rowIds.has(photo['id']) ||
-      seen.has(photo['id'])
-    ) {
-      throw new BackupError('damaged');
-    }
-    seen.add(photo['id']);
-  }
-  return value as BackupPhoto[];
-}
-
 /**
  * Decrypts and checks a backup file. Nothing is written: a wrong passphrase, a damaged file or a
- * newer format fails here with a BackupError.
+ * newer format fails here with a BackupError. A format 3 file's photos are only located here, and
+ * read one at a time by the restore.
  */
 export async function openBackup(
+  file: BackupSource | string,
+  passphrase: string,
+  pbkdf2?: Pbkdf2,
+  cipher: BackupCipher = nobleCipher,
+): Promise<OpenedBackup> {
+  const source = typeof file === 'string' ? bytesSource(file) : file;
+  const start = await source.read(0, Math.min(source.size, 64 * 1024));
+  const newline = start.indexOf(NEWLINE);
+  // Formats 1 and 2 are one JSON object, which never holds a raw newline.
+  if (newline < 0)
+    return openLegacy(bytesToUtf8(await source.read(0, source.size)), passphrase, pbkdf2);
+  const header = parseSegmentHeader(start.subarray(0, newline));
+  const headerKey = segmentHeaderBytes(header);
+  const key = await deriveKey(
+    passphrase,
+    fromBase64(header.kdf.salt),
+    header.kdf.iterations,
+    pbkdf2,
+  );
+  const locate = async (at: number) => {
+    if (at + 4 > source.size) throw new BackupError('damaged');
+    const length = readU32(await source.read(at, 4));
+    if (length <= NONCE || length > MAX_SEGMENT || at + 4 + length > source.size) {
+      throw new BackupError('damaged');
+    }
+    return { at: at + 4, length, next: at + 4 + length };
+  };
+  const decrypt = async (where: { at: number; length: number }, index: number, count: number) => {
+    const bytes = await source.read(where.at, where.length);
+    try {
+      return await cipher.open(
+        key,
+        bytes.subarray(0, NONCE),
+        bytes.subarray(NONCE),
+        segmentAad(headerKey, index, count),
+      );
+    } catch {
+      throw new BackupError(index === 0 ? 'wrongPassphraseOrDamaged' : 'damaged');
+    }
+  };
+  // The segments are found from their lengths without decrypting. Their count is part of every
+  // segment's associated data, so a dropped or added segment fails like a changed one.
+  const segments: { at: number; length: number }[] = [];
+  for (let at = newline + 1; at < source.size;) {
+    const where = await locate(at);
+    segments.push(where);
+    at = where.next;
+  }
+  if (segments.length === 0) throw new BackupError('damaged');
+  const plain = await decrypt(segments[0]!, 0, segments.length);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(bytesToUtf8(plain));
+  } catch {
+    throw new BackupError('damaged');
+  }
+  const payload = checkedPayload(parsed);
+  const photoIds = checkedPhotoIds(
+    (parsed as Record<string, unknown>)['photos'],
+    payload.snapshot.records['attachments'] ?? [],
+  );
+  if (photoIds.length !== segments.length - 1) throw new BackupError('damaged');
+  const count = segments.length;
+  return {
+    createdAt: header.createdAt,
+    profileId: payload.profileId,
+    profileName: payload.profile.name,
+    locale: payload.profile.locale,
+    wallets: payload.snapshot.records['wallets']?.length ?? 0,
+    ledgerEntries: payload.snapshot.entries.length,
+    photos: photoIds.length,
+    snapshot: payload.snapshot,
+    async *readPhotos() {
+      for (let i = 0; i < photoIds.length; i += 1) {
+        const bytes = await decrypt(segments[i + 1]!, i + 1, count);
+        if (bytes.length < 4) throw new BackupError('damaged');
+        const fullLength = readU32(bytes);
+        if (4 + fullLength > bytes.length) throw new BackupError('damaged');
+        yield {
+          id: photoIds[i]!,
+          full: bytes.slice(4, 4 + fullLength),
+          thumb: bytes.slice(4 + fullLength),
+        };
+      }
+    },
+  };
+}
+
+/** The photo list of segment 0: each id names a live photo row of the same file, once. */
+function checkedPhotoIds(value: unknown, rows: readonly object[]): Uuid[] {
+  if (!Array.isArray(value)) throw new BackupError('damaged');
+  const rowIds = new Set(rows.map((r) => (r as Record<string, unknown>)['id']));
+  const seen = new Set<string>();
+  for (const id of value) {
+    if (typeof id !== 'string' || !rowIds.has(id) || seen.has(id)) throw new BackupError('damaged');
+    seen.add(id);
+  }
+  return value as Uuid[];
+}
+
+/** The format 3 header line, refusing a newer or foreign file before any key is derived. */
+function parseSegmentHeader(line: Uint8Array): SegmentHeader {
+  let file: unknown;
+  try {
+    file = JSON.parse(bytesToUtf8(line));
+  } catch {
+    throw new BackupError('notABackup');
+  }
+  const checked = checkedHeaderFields(file);
+  if (checked.format < 3 || !isObject(checked.cipher) || checked.cipher['name'] !== 'AES-256-GCM') {
+    throw new BackupError('notABackup');
+  }
+  return {
+    app: BACKUP_FILE_MARKER,
+    format: checked.format,
+    dataFormat: checked.dataFormat,
+    tableVersions: checked.tableVersions,
+    createdAt: checked.createdAt,
+    kdf: checked.kdf,
+    cipher: { name: 'AES-256-GCM' },
+  };
+}
+
+/** Formats 1 and 2 hold no photo bytes. */
+// eslint-disable-next-line require-yield, @typescript-eslint/require-await
+async function* noPhotos(): AsyncGenerator<{ id: Uuid; full: Uint8Array; thumb: Uint8Array }> {
+  return;
+}
+
+/** Formats 1 and 2: one JSON object with the whole payload as base64 ciphertext. */
+async function openLegacy(
   text: string,
   passphrase: string,
   pbkdf2?: Pbkdf2,
@@ -447,9 +692,9 @@ export async function openBackup(
     locale: payload.profile.locale,
     wallets: payload.snapshot.records['wallets']?.length ?? 0,
     ledgerEntries: payload.snapshot.entries.length,
-    photos: payload.attachments.length,
+    photos: 0,
     snapshot: payload.snapshot,
-    attachments: payload.attachments,
+    readPhotos: noPhotos,
   };
 }
 
@@ -494,8 +739,8 @@ export async function restoreBackup(
   const before = new Set(await session.photoFiles.ids());
   const written: Uuid[] = [];
   try {
-    for (const photo of backup.attachments) {
-      await session.photoFiles.put(photo.id, fromBase64(photo.full), fromBase64(photo.thumb));
+    for await (const photo of backup.readPhotos()) {
+      await session.photoFiles.put(photo.id, photo.full, photo.thumb);
       if (!before.has(photo.id)) written.push(photo.id);
     }
     await session.replaceAll(backup.snapshot);

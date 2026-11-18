@@ -3,6 +3,7 @@ import {
   adoptAccountProfile,
   cloudConfigured,
   cloudStatus,
+  bytesSource,
   createBackup,
   decideLink,
   deleteCloudData,
@@ -38,8 +39,8 @@ import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
-import { saveAndShare } from '../services/files.ts';
-import { nativePbkdf2 } from '../services/pbkdf2.ts';
+import { saveAndSharePieces } from '../services/files.ts';
+import { nativeCipher, nativePbkdf2 } from '../services/pbkdf2.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import { REVIEW_ROUTE } from './ConflictReview.tsx';
 import { useSyncController, useSyncView } from './SyncProvider.tsx';
@@ -553,11 +554,22 @@ function ReplacePanel({
                   createBackup(deps, active, passphrase, {
                     randomBytes: getRandomBytes,
                     pbkdf2: nativePbkdf2,
+                    cipher: nativeCipher,
                   })
                     .then(async (file) => {
-                      await saveAndShare(file.fileName, file.text, 'application/octet-stream');
+                      await saveAndSharePieces(
+                        file.fileName,
+                        file.parts,
+                        'application/octet-stream',
+                      );
                       setProof(
-                        await verifyBackupForReplace(active, file.text, passphrase, nativePbkdf2),
+                        await verifyBackupForReplace(
+                          active,
+                          bytesSource(file.parts),
+                          passphrase,
+                          nativePbkdf2,
+                          nativeCipher,
+                        ),
                       );
                     })
                     .catch((error: unknown) =>

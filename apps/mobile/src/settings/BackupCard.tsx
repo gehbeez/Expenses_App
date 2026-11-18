@@ -4,6 +4,7 @@ import {
   createBackup,
   openBackup,
   type BackupProblem,
+  type BackupSource,
   type OpenedBackup,
 } from '@expense-planner/application';
 import { SPACE, TYPE, formatDateTime } from '@expense-planner/ui';
@@ -18,8 +19,8 @@ import { Card } from '../components/Card.tsx';
 import { CheckList } from '../components/CheckList.tsx';
 import { Field } from '../components/Field.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
-import { pickText, saveAndShare } from '../services/files.ts';
-import { nativePbkdf2 } from '../services/pbkdf2.ts';
+import { pickSource, saveAndSharePieces } from '../services/files.ts';
+import { nativeCipher, nativePbkdf2 } from '../services/pbkdf2.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import { photoMegabytes, usePhotoStorage } from '../photos/Photos.tsx';
 
@@ -108,11 +109,11 @@ export function BackupCard() {
             deps,
             active,
             passphrase,
-            { randomBytes: getRandomBytes, pbkdf2: nativePbkdf2 },
+            { randomBytes: getRandomBytes, pbkdf2: nativePbkdf2, cipher: nativeCipher },
             { includePhotos },
           )
             .then(async (file) => {
-              await saveAndShare(file.fileName, file.text, 'application/octet-stream');
+              await saveAndSharePieces(file.fileName, file.parts, 'application/octet-stream');
               setSaved(file.fileName);
               setPassphrase('');
               setRepeated('');
@@ -134,7 +135,7 @@ export function RestoreForm({ replacing }: { replacing: boolean }) {
   const { restoreApp } = useApp();
   const { t, language } = useLanguage();
   const colors = useTheme();
-  const [text, setText] = useState<string | null>(null);
+  const [text, setText] = useState<BackupSource | null>(null);
   const [passphrase, setPassphrase] = useState('');
   const [opened, setOpened] = useState<OpenedBackup | null>(null);
   const [understood, setUnderstood] = useState(false);
@@ -154,7 +155,7 @@ export function RestoreForm({ replacing }: { replacing: boolean }) {
         onPress={() => {
           setProblem(null);
           setOpened(null);
-          pickText(['application/octet-stream', 'application/json', '*/*']).then((picked) => {
+          pickSource(['application/octet-stream', 'application/json', '*/*']).then((picked) => {
             if (picked !== null) setText(picked);
           }, fail);
         }}
@@ -186,7 +187,7 @@ export function RestoreForm({ replacing }: { replacing: boolean }) {
             if (text === null) return;
             setBusy(true);
             setProblem(null);
-            openBackup(text, passphrase, nativePbkdf2).then((backup) => {
+            openBackup(text, passphrase, nativePbkdf2, nativeCipher).then((backup) => {
               setOpened(backup);
               setBusy(false);
             }, fail);

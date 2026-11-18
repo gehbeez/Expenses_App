@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { KNOWN_SCHEMA_VERSIONS } from '@expense-planner/contracts';
 import { describe, expect, it } from 'vitest';
 import {
+  bytesSource,
   BackupError,
   PhotoError,
   addPhotos,
@@ -32,6 +33,11 @@ import { onboardedProfile, uuid } from './sqliteDeps.ts';
 
 const PASS = 'correct horse battery';
 const crypto = { randomBytes: (k: number) => new Uint8Array(randomBytes(k)), iterations: 10_000 };
+
+/** A backup file as a source, as the screens read a picked file (format 3, EP-094). */
+async function backupFile(...args: Parameters<typeof createBackup>) {
+  return bytesSource((await createBackup(...args)).parts);
+}
 
 let n = 0xe000;
 const key = () => uuid(n++);
@@ -212,7 +218,7 @@ describe('EP-094: photos in backups (format 3, R7)', () => {
   it('restores photos and their bytes on another device', async () => {
     const a = await setup();
     const [p1, p2] = await addPhotos(a.deps, a.active, a.subject, [photo(1), photo(2)]);
-    const { text } = await createBackup(a.deps, a.active, PASS, crypto);
+    const text = await backupFile(a.deps, a.active, PASS, crypto);
     const opened = await openBackup(text, PASS);
     expect(opened.photos).toBe(2);
     const b = await onboardedProfile('SAR', 'Asia/Riyadh', 0x920000);
@@ -226,7 +232,7 @@ describe('EP-094: photos in backups (format 3, R7)', () => {
   it('leaves photos out when asked (D7), and the restore replaces the photos there', async () => {
     const a = await setup();
     await addPhotos(a.deps, a.active, a.subject, [photo(1)]);
-    const { text } = await createBackup(a.deps, a.active, PASS, crypto, { includePhotos: false });
+    const text = await backupFile(a.deps, a.active, PASS, crypto, { includePhotos: false });
     const opened = await openBackup(text, PASS);
     expect(opened.photos).toBe(0);
     expect(opened.snapshot.records['attachments']).toEqual([]);
@@ -240,11 +246,10 @@ describe('EP-094: photos in backups (format 3, R7)', () => {
     const a = await setup();
     const [p1, p2] = await addPhotos(a.deps, a.active, a.subject, [photo(1), photo(2)]);
     await removePhoto(a.deps, a.active, p1!.id);
-    const opened = await openBackup(
-      (await createBackup(a.deps, a.active, PASS, crypto)).text,
-      PASS,
-    );
-    expect(opened.attachments.map((p) => p.id)).toEqual([p2!.id]);
+    const opened = await openBackup(await backupFile(a.deps, a.active, PASS, crypto), PASS);
+    const carried: string[] = [];
+    for await (const p of opened.readPhotos()) carried.push(p.id);
+    expect(carried).toEqual([p2!.id]);
     expect((opened.snapshot.records['attachments'] as { id: string }[]).map((r) => r.id)).toEqual([
       p2!.id,
     ]);
@@ -274,24 +279,24 @@ describe('EP-094: photos in backups (format 3, R7)', () => {
     expect((await walletOverview(restored)).active).toHaveLength(1);
   });
 
-  it('refuses photo bytes that name no photo row in the file', async () => {
+  it('refuses a file with a photo segment dropped, and a changed photo at restore', async () => {
     const a = await setup();
-    const snapshot = await a.active.session.snapshot();
-    const text = await sealBackup(
-      {
-        profileId: a.active.session.profileId,
-        snapshot,
-        attachments: [{ id: uuid(0xfff3), full: 'AAAA', thumb: 'AAAA' }],
-      },
-      PASS,
-      crypto,
-      {
-        format: 3,
-        tableVersions: { ...KNOWN_SCHEMA_VERSIONS },
-        createdAt: '2026-11-18T09:00:00.000Z',
-      },
+    await addPhotos(a.deps, a.active, a.subject, [photo(1), photo(2)]);
+    const { parts } = await createBackup(a.deps, a.active, PASS, crypto);
+    // Header, rows, then one part per photo.
+    expect(parts).toHaveLength(4);
+    // The segment count is checked with every segment, so this reads as a changed file.
+    expect(await problem(openBackup(bytesSource(parts.slice(0, 3)), PASS))).toBe(
+      'wrongPassphraseOrDamaged',
     );
-    expect(await problem(openBackup(text, PASS))).toBe('damaged');
+    const changed = parts.map((p) => p.slice());
+    const last = changed[3]!;
+    last[last.length - 5] = last[last.length - 5]! ^ 1;
+    const opened = await openBackup(bytesSource(changed), PASS);
+    const b = await setup(0x950000);
+    const [kept] = await addPhotos(b.deps, b.active, b.subject, [photo(8)]);
+    expect(await problem(restoreBackup(b.deps, b.active, opened))).toBe('damaged');
+    expect(await b.files.ids()).toEqual([kept!.id]);
   });
 
   it('a failed restore leaves the current photos as they were', async () => {
@@ -299,10 +304,7 @@ describe('EP-094: photos in backups (format 3, R7)', () => {
     const [kept] = await addPhotos(a.deps, a.active, a.subject, [photo(1)]);
     const b = await setup(0x940000);
     await addPhotos(b.deps, b.active, b.subject, [photo(7)]);
-    const opened = await openBackup(
-      (await createBackup(b.deps, b.active, PASS, crypto)).text,
-      PASS,
-    );
+    const opened = await openBackup(await backupFile(b.deps, b.active, PASS, crypto), PASS);
     // Damage the rows so the restore's transaction fails after the files were written.
     const broken = {
       ...opened,

@@ -713,6 +713,20 @@ The 100-photo check (plan, risk 1) failed with the approved single-body layout: 
 - AES-256-GCM comes from the platform, as PBKDF2 already does: WebCrypto on web, `react-native-quick-crypto` on Android; `@noble/ciphers` stays the fallback. No new dependency.
 - Files are written and read in pieces, so a backup is never one string in memory. Formats 1 and 2 still open.
 
+## EP-094 implementation notes (2026-11-19)
+Choices made within the approved plan; the owner reviews them with the PR.
+- Files are written before their rows, and removed again if the rows fail; the start-up check deletes any file left without a row. This gives what the plan's pending area would, with one step less.
+- On S04 and the refund form, chosen photos are added right after the record saves, as their own write (as the person on a transaction is, EP-016). If that write fails, the record stays saved and the screen says so, with a way to its detail. Photos already on an edited record are managed on S05.
+- The refund form takes photos as S04 does, since it is a variant of S04.
+- Web keeps the photo bytes in an IndexedDB database of its own beside the profile's, so the profile database only gains the empty `attachments` store (version 15). Reset data deletes both.
+- Android shows a photo from memory (a data URI) and never writes it decrypted to disk; the re-encoded copy in the cache is deleted once read.
+- Backups carry each photo's thumbnail with it, so a restore does not need to resize anything.
+- Removing a photo on Android uses the native confirmation dialog, as other deletes there do (Batch 2, D2); web uses ConfirmDialog.
+- The web viewer zooms with buttons, + and -, Ctrl with the wheel, a double click and two fingers; the arrow keys step between photos (mirrored in Arabic). It opens with focus on Close and gives focus back to the photo on close.
+- The S03 photo mark is a camera icon and the count on web, with a spoken "Has photos: n"; on Android it is a written mark, "Photos: n", as the other marks there are.
+- Android blocks the microphone and storage permissions that the picker library would otherwise add; the system photo picker needs no permission, and the camera asks on first use.
+- The camera could not be tested on the emulator: its camera app froze after the shutter (docs/ep-094/verification.md). The camera path is covered by Jest.
+
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.
 - The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".

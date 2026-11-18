@@ -16,6 +16,7 @@ import {
   type FirstWalletForm,
   type OpenProfile,
   type ProfileForm,
+  checkPhotoFiles,
 } from '@expense-planner/application';
 import type { Profile, ThemeChoice, Uuid, Wallet } from '@expense-planner/contracts';
 import { requestPersistentStorage } from '@expense-planner/data-access/indexeddb';
@@ -121,6 +122,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       (started) => {
         if (!live) return;
         setLanguageState(started.language ?? 'en');
+        // EP-094: files left without a row by a crash or a failed delete are removed; never blocks.
+        if (started.active) void checkPhotoFiles(started.active).catch(() => undefined);
         setApp(
           started.active
             ? { status: 'ready', deviceId: started.deviceId, active: started.active }

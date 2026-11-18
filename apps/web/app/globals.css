@@ -3539,6 +3539,145 @@ a.record-title {
   --motion-ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
+/* EP-094: bill photos. Square thumbnails in a wrapping row, and a full-screen viewer. */
+.photo-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-sm);
+  padding: 0;
+  list-style: none;
+}
+
+.photo-item {
+  position: relative;
+  inline-size: 96px;
+  block-size: 96px;
+}
+
+.photo-open {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.photo-thumb-image {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+
+.photo-remove {
+  position: absolute;
+  inset-block-start: -8px;
+  inset-inline-end: -8px;
+  min-inline-size: 36px;
+  min-block-size: 36px;
+  border-radius: var(--radius-pill);
+}
+
+/* The remove button's touch target reaches 48 px around its visible 36 px circle. */
+.photo-remove::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+.photo-placeholder {
+  display: grid;
+  place-items: center;
+  gap: var(--space-xs);
+  inline-size: 100%;
+  block-size: 100%;
+  padding: var(--space-xs);
+  font-size: 0.75rem;
+  text-align: center;
+  color: var(--color-text-muted);
+  background: var(--color-surface-alt);
+}
+
+.photo-viewer {
+  inline-size: 100vw;
+  block-size: 100dvh;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+.photo-viewer[open] {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+
+.photo-viewer::backdrop {
+  background: rgb(0 0 0 / 70%);
+}
+
+.photo-viewer-bar,
+.photo-viewer-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) max(var(--space-md), env(safe-area-inset-right));
+  background: var(--color-surface);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.photo-viewer-steps {
+  justify-content: space-between;
+  border-block-end: 0;
+  border-block-start: 1px solid var(--color-border);
+}
+
+.photo-viewer-title {
+  flex: 1 1 8em;
+  margin: 0;
+  font-weight: 600;
+}
+
+.photo-viewer-stage {
+  overflow: auto;
+  display: grid;
+  place-items: center;
+  touch-action: pan-x pan-y;
+  background: var(--color-surface-alt);
+}
+
+.photo-viewer-stage[data-zoom='1'] .photo-viewer-image {
+  max-block-size: 100%;
+  object-fit: contain;
+}
+
+.photo-viewer-image {
+  display: block;
+  max-inline-size: none;
+  block-size: auto;
+}
+
+.photo-viewer-stage[data-zoom='1'] .photo-viewer-image {
+  max-inline-size: 100%;
+}
+
+/* S03: a row with photos. */
+.photo-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   /* Pressed states. */
   .button-primary,

@@ -13,6 +13,7 @@ import { webPbkdf2 } from '../services/pbkdf2.ts';
 import { useApp, useServices } from '../app-state/AppProvider.tsx';
 import { Button } from '../components/Button.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { photoMegabytes, usePhotoStorage } from '../photos/Photos.tsx';
 
 export const randomBytes = (length: number) => crypto.getRandomValues(new Uint8Array(length));
 
@@ -40,6 +41,9 @@ export function BackupCard() {
   const [problem, setProblem] = useState<BackupProblem | 'generic' | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // EP-094, D7: photos are in the backup unless left out; the size is shown first.
+  const photos = usePhotoStorage();
+  const [includePhotos, setIncludePhotos] = useState(true);
   const message = (p: BackupProblem | 'generic') =>
     p === 'generic' ? t('error.generic') : t(`backup.problem.${p}`);
 
@@ -56,7 +60,13 @@ export function BackupCard() {
           setProblem(invalid);
           if (invalid) return;
           setBusy(true);
-          createBackup(deps, active, passphrase, { randomBytes, pbkdf2: webPbkdf2 })
+          createBackup(
+            deps,
+            active,
+            passphrase,
+            { randomBytes, pbkdf2: webPbkdf2 },
+            { includePhotos },
+          )
             .then((file) => {
               download(file.fileName, file.text);
               setSaved(file.fileName);
@@ -109,6 +119,26 @@ export function BackupCard() {
           />
           <span>{t('backup.understand')}</span>
         </label>
+        {photos && photos.count > 0 && (
+          <div className="field" data-testid="backup-photos">
+            <label className="check">
+              <input
+                type="checkbox"
+                data-testid="backup-include-photos"
+                checked={includePhotos}
+                aria-describedby="backup-photos-size"
+                onChange={(e) => setIncludePhotos(e.target.checked)}
+              />
+              <span>{t('photo.backup.include')}</span>
+            </label>
+            <p className="hint" id="backup-photos-size">
+              {t('photo.backup.size', {
+                count: String(photos.count),
+                size: t('unit.megabytes', { n: photoMegabytes(photos.bytes, true) }),
+              })}
+            </p>
+          </div>
+        )}
         {problem && (
           <p className="field-error" role="alert">
             {message(problem)}
@@ -219,6 +249,11 @@ export function RestoreForm({ replacing, onDone }: { replacing: boolean; onDone?
               entries: String(opened.ledgerEntries),
             })}
           </p>
+          {opened.photos > 0 && (
+            <p data-testid="restore-photos">
+              {t('photo.backup.restoreCount', { count: String(opened.photos) })}
+            </p>
+          )}
           {replacing && (
             <>
               <p>{t('restore.replaceWarning')}</p>

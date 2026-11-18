@@ -30,6 +30,7 @@ import {
   type TxProblem,
 } from './parts.ts';
 import { ScreenError } from '../components/ScreenError.tsx';
+import { PhotosSection } from '../photos/Photos.tsx';
 
 /** S05 transaction detail (EP-010). */
 export function TransactionDetailScreen() {
@@ -215,6 +216,8 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
           </dl>
         </details>
       </div>
+
+      <PhotosSection subject={{ kind: detail.type, id: record.id }} />
 
       {refunds && refunds.refunds.length > 0 && (
         <div className="card" data-testid="refund-summary">

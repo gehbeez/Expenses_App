@@ -57,7 +57,7 @@ export const INDEXEDDB_SCHEMA_V1 = {
 } as const;
 
 /** Newest schema version declared in ExpenseDb below. Raise it with every new version. */
-export const INDEXEDDB_SCHEMA_VERSION = 14;
+export const INDEXEDDB_SCHEMA_VERSION = 15;
 
 /**
  * IndexedDB schema versions, tracked separately from SQLite. Records are stored as

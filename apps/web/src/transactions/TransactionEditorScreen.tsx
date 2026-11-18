@@ -35,6 +35,8 @@ import { CategoryIcon, CurrencyAmountInput } from '../components/premium.tsx';
 import { CategorySelector, WalletSelector, type WalletChoice } from '../components/selectors.tsx';
 import { categoryLook, formatAmount, formatLocalDate, toIsolatedText } from '@expense-planner/ui';
 import { useToast } from '../components/Toast.tsx';
+import { PhotoField, PhotosNotSaved, usePendingPhotos } from '../photos/Photos.tsx';
+import type { PhotoProblem } from '@expense-planner/application';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { RefundEditorScreen } from '../refunds/RefundScreens.tsx';
 import { AmountField } from '../wallets/parts.tsx';
@@ -106,6 +108,11 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
     () => editor.form.priority !== null || !!editor.form.personId || editor.form.excludeFromBalance,
   );
   const set = (changes: Partial<TransactionForm>) => setForm((f) => ({ ...f, ...changes }));
+  // EP-094: photos chosen here are added once the record is saved.
+  const photos = usePendingPhotos(editor.editing?.ref.id ?? null);
+  const [photosFailed, setPhotosFailed] = useState<{ problem: PhotoProblem; href: string } | null>(
+    null,
+  );
 
   const wallet = editor.wallets.find((w) => w.id === form.walletId);
   const destination = editor.wallets.find((w) => w.id === form.destinationWalletId);
@@ -221,10 +228,16 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
           event.preventDefault();
           setBusy(true);
           setProblem(null);
+          setPhotosFailed(null);
           saveTransaction(deps, active, editor, form, key)
             // An edit returns to the S05 it came from (refreshed by the change event); a new
             // entry or a duplicate replaces the editor with its own S05.
-            .then((ref) => {
+            .then(async (ref) => {
+              const failed = await photos.attach({ kind: ref.type, id: ref.id });
+              if (failed) {
+                setPhotosFailed({ problem: failed, href: detailHref(ref) });
+                return;
+              }
               toast.saved();
               if (editor.mode === 'edit' && window.history.length > 1) router.back();
               else router.replace(detailHref(ref));
@@ -472,6 +485,12 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
           {error('note')}
         </div>
 
+        <PhotoField
+          pending={photos.pending}
+          onChange={photos.setPending}
+          existing={photos.existing}
+        />
+
         {!isTransfer && (
           <details
             className="more-details"
@@ -541,6 +560,8 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
             )}
           </details>
         )}
+
+        {photosFailed && <PhotosNotSaved problem={photosFailed.problem} href={photosFailed.href} />}
 
         {problem !== null &&
           ![

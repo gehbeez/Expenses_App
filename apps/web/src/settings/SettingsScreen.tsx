@@ -27,6 +27,7 @@ import { installState, promptInstall, subscribePwa } from '../pwa/pwa.ts';
 import { BackupCard, RestoreCard } from './BackupCard.tsx';
 import { DataCard, useExportCsv } from './DataCard.tsx';
 import { SecurityCard } from './SecurityCard.tsx';
+import { photoMegabytes, usePhotoStorage } from '../photos/Photos.tsx';
 
 const THEMES: readonly ThemeChoice[] = ['system', 'light', 'dark'];
 
@@ -349,9 +350,25 @@ export function StorageSettings() {
             )}
           </p>
         )}
+        <PhotoStorageLine />
         <LastExport />
       </div>
     </SettingsSubPage>
+  );
+}
+
+/** EP-094: how much this browser holds in photos. */
+function PhotoStorageLine() {
+  const { t } = useLanguage();
+  const photos = usePhotoStorage();
+  if (!photos || photos.count === 0) return null;
+  return (
+    <p className="hint" data-testid="storage-photos">
+      {t('photo.storage', {
+        count: String(photos.count),
+        size: t('unit.megabytes', { n: photoMegabytes(photos.bytes) }),
+      })}
+    </p>
   );
 }
 
@@ -361,6 +378,7 @@ export function PrivacySettings() {
     <SettingsSubPage title={t('settings.privacy')}>
       <div className="card">
         <p>{t('settings.privacy.body')}</p>
+        <p data-testid="privacy-photos">{t('photo.privacy.web')}</p>
         <ul className="menu">
           <li>
             <Link className="menu-link" href="/more/sync/">

@@ -46,6 +46,11 @@ export const ICON_NAMES = [
   'backup',
   'install',
   'spreadsheet',
+  // Photos (EP-094)
+  'camera',
+  'image',
+  'zoomIn',
+  'zoomOut',
   // Wallet types
   'cash',
   'bank',

@@ -1,6 +1,6 @@
 # Premium Fintech Batch 2 plan: Settings, remaining screens and motion
 
-Status: approved by the owner on 2026-11-18, with B2-1 to B2-5 as recommended.
+Status: approved by the owner on 2026-11-18, with B2-1 to B2-5 as recommended. Built and merged as PR #67 (2026-11-18).
 
 Batch 2 is the last batch of the redesign (DECISIONS.md, "Redesign batching", 2026-11-17): the rest of EP-093, the rest of EP-098 and EP-099, in one PR. Rules from the Phase 2 plan, section 2, apply: no feature, field, route, schema, ledger, calculation or sync change; no new dependency; English and Arabic, light and dark, phone and desktop; 48 px targets.
 

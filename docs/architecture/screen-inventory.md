@@ -8,26 +8,26 @@ The full specification of every screen is in [docs/design/SCREEN-INVENTORY.md](.
 
 | Screen | Title | Backlog | Status |
 |---|---|---|---|
-| S01 | Welcome | EP-008 | Delivered; Premium Fintech layout (Batch 2) in review |
+| S01 | Welcome | EP-008 | Delivered; Premium Fintech layout (Batch 2, PR #67) |
 | S02 | Home (Main Financial dashboard) | EP-012; EP-050, EP-051; EP-089 | Delivered; on the widget framework with Balances, Savings and Budgets this month in Batch 3 (PR #43); Premium Fintech layout (Phase 2C, PR #64) |
 | S03 | Transactions | EP-011, EP-091 | Delivered; Premium Fintech layout (Phase 2E, Batch 1, PR #66) |
 | S04 | New transaction | EP-010, EP-015, EP-090 | Delivered; Premium Fintech layout (Phase 2D, PR #65) |
-| S05 | Transaction details | EP-010 | Delivered; Premium Fintech layout (Batch 2) in review |
+| S05 | Transaction details | EP-010 | Delivered; Premium Fintech layout (Batch 2, PR #67) |
 | S06 | Wallets | EP-009 | Delivered; Premium Fintech layout (Batch 1, PR #66) |
 | S07 | Wallet | EP-009 | Delivered; Premium Fintech layout (Batch 1, PR #66) |
 | S08 | Budgets (Budget dashboard) | EP-013; EP-055 | Delivered; moves to the framework in R2; Premium Fintech layout (Batch 1, PR #66) |
 | S09 | Edit budget | EP-013 | Delivered; Premium Fintech layout (Batch 1, PR #66) |
 | S10 | Statistics (Income & Expense dashboard) | EP-014; EP-054 | Delivered; moves to the framework in R2; Premium Fintech layout (Batch 1, PR #66) |
-| S11 | Categories | EP-015 | Delivered; Premium Fintech layout (Batch 2) in review |
-| S12 | Templates | EP-015 | Delivered; Premium Fintech layout (Batch 2) in review |
-| S13 | Edit template | EP-015 | Delivered; Premium Fintech layout (Batch 2) in review |
-| S14 | People | EP-016 | Built; Premium Fintech layout (Batch 2) in review |
-| S15 | Debts | EP-016 | Built; Premium Fintech layout (Batch 2) in review |
-| S16 | Settings | EP-024, EP-030, EP-031, EP-029 | Done (PR #44; app lock PR #58); Premium Fintech layout (Batch 2) in review |
-| S17 | Cloud and sync | EP-020, EP-021, EP-022 | Built (PR #48, PR #50); changes to review (PR #53); Premium Fintech layout (Batch 2) in review |
+| S11 | Categories | EP-015 | Delivered; Premium Fintech layout (Batch 2, PR #67) |
+| S12 | Templates | EP-015 | Delivered; Premium Fintech layout (Batch 2, PR #67) |
+| S13 | Edit template | EP-015 | Delivered; Premium Fintech layout (Batch 2, PR #67) |
+| S14 | People | EP-016 | Built; Premium Fintech layout (Batch 2, PR #67) |
+| S15 | Debts | EP-016 | Built; Premium Fintech layout (Batch 2, PR #67) |
+| S16 | Settings | EP-024, EP-030, EP-031, EP-029 | Done (PR #44; app lock PR #58); Premium Fintech layout (Batch 2, PR #67) |
+| S17 | Cloud and sync | EP-020, EP-021, EP-022 | Built (PR #48, PR #50); changes to review (PR #53); Premium Fintech layout (Batch 2, PR #67) |
 | S18 | Receipts | EP-017 | Not started |
 | S19 | Search and filters | EP-011 | Delivered |
-| S20 | Recurring transactions | EP-018, EP-032 | Done (PR #41); Premium Fintech layout (Batch 2) in review |
+| S20 | Recurring transactions | EP-018, EP-032 | Done (PR #41); Premium Fintech layout (Batch 2, PR #67) |
 
 ## Reserved dashboard screens
 

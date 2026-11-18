@@ -707,6 +707,12 @@ The plan in docs/architecture/ep-094-plan.md is approved with D1 to D9 as recomm
 - D8: new Android dependencies approved: `expo-image-picker` and `expo-image-manipulator`, Expo SDK 58 versions, pinned. Web needs none.
 - D9: one PR, committed in steps.
 
+## EP-094 backup layout (product owner, 2026-11-19)
+The 100-photo check (plan, risk 1) failed with the approved single-body layout: 53 s to create and 22 s to open in Node, an 88 MB file and about 700 MB of memory (docs/ep-094/verification.md). The owner agreed to the recommended change:
+- Backup format 3 is a readable header line followed by encrypted segments: the rows and the photo list first, then one segment per photo. Each segment is authenticated with the header, its index and the segment count, so none can be changed, moved or dropped.
+- AES-256-GCM comes from the platform, as PBKDF2 already does: WebCrypto on web, `react-native-quick-crypto` on Android; `@noble/ciphers` stays the fallback. No new dependency.
+- Files are written and read in pieces, so a backup is never one string in memory. Formats 1 and 2 still open.
+
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.
 - The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".

@@ -344,6 +344,7 @@ export function PhotoViewer({
 }) {
   const { t, language } = useLanguage();
   const dialog = useRef<HTMLDialogElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
   const [index, setIndex] = useState(start);
   const [zoom, setZoom] = useState(1);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -364,6 +365,8 @@ export function PhotoViewer({
     const node = dialog.current;
     const opener = document.activeElement as HTMLElement | null;
     if (node && !node.open) node.showModal();
+    // Focus starts on Close, as Escape does the same.
+    close.current?.focus();
     return () => {
       if (node?.open) node.close();
       if (opener?.isConnected) opener.focus();
@@ -431,7 +434,7 @@ export function PhotoViewer({
           className="icon-button"
           aria-label={t('photo.close')}
           data-testid="photo-close"
-          autoFocus
+          ref={close}
           onClick={onClose}
         >
           <Icon name="close" size={20} />
@@ -478,7 +481,7 @@ export function PhotoViewer({
           size="full"
           alt={t('photo.open', { n: String(index + 1), total: String(photos.length) })}
           className="photo-viewer-image"
-          style={{ width: `${zoom * 100}%` }}
+          {...(zoom > 1 ? { style: { width: `${zoom * 100}%` } } : {})}
         />
       </div>
       {photos.length > 1 && (

@@ -3649,26 +3649,22 @@ a.record-title {
 }
 
 .photo-viewer-stage {
+  min-block-size: 0;
   overflow: auto;
-  display: grid;
-  place-items: center;
   touch-action: pan-x pan-y;
   background: var(--color-surface-alt);
 }
 
+/* At 1x the whole photo fits the stage; zoomed, it grows and the stage scrolls. */
 .photo-viewer-stage[data-zoom='1'] .photo-viewer-image {
-  max-block-size: 100%;
+  inline-size: 100%;
+  block-size: 100%;
   object-fit: contain;
 }
 
 .photo-viewer-image {
   display: block;
   max-inline-size: none;
-  block-size: auto;
-}
-
-.photo-viewer-stage[data-zoom='1'] .photo-viewer-image {
-  max-inline-size: 100%;
 }
 
 /* S03: a row with photos. */

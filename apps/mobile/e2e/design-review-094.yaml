@@ -1,0 +1,74 @@
+# EP-094 design review screenshots: S04 with photos chosen, S05, the viewer and the S03 mark, in
+# English and Arabic, light and dark. The two test bills (docs/ep-094/verification.md) must be in
+# the emulator's Pictures folder. Run on request:
+#   ~/.maestro/bin/maestro test apps/mobile/e2e/design-review-094.yaml
+appId: dev.expenseplanner.app
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '12480.50'
+- tapOn: 'Add'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '245.60'
+- pressKey: Enter
+- runFlow: { file: subflows/pick-category.yaml, env: { NAME: 'Groceries' } }
+- scrollUntilVisible:
+    element:
+      id: 'photo-add-gallery'
+- tapOn:
+    id: 'photo-add-gallery'
+- tapOn:
+    text: 'Photo taken on.*'
+    index: 0
+- tapOn:
+    text: 'Photo taken on.*'
+    index: 1
+- tapOn: 'Add \(2\)'
+- extendedWaitUntil:
+    visible:
+      id: 'photo-pending'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: 'photo-add-gallery'
+- takeScreenshot: docs/design/screenshots/ep-094/android-add-photos-en-light
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- back
+- runFlow:
+    { file: subflows/ep094-shots.yaml, env: { LANG: 'en', SCHEME: 'light', THEME: 'theme-light' } }
+- runFlow:
+    { file: subflows/ep094-shots.yaml, env: { LANG: 'en', SCHEME: 'dark', THEME: 'theme-dark' } }
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S16'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
+- tapOn:
+    id: 'more-S16'
+- scrollUntilVisible:
+    element:
+      id: 'language-ar'
+    direction: UP
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- runFlow:
+    { file: subflows/ep094-shots.yaml, env: { LANG: 'ar', SCHEME: 'dark', THEME: 'theme-dark' } }
+- runFlow:
+    { file: subflows/ep094-shots.yaml, env: { LANG: 'ar', SCHEME: 'light', THEME: 'theme-light' } }

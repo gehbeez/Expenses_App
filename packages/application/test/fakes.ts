@@ -97,6 +97,11 @@ export class MemoryOpener implements ProfileOpener {
         listSettlements: () => Promise.resolve([]),
       } as unknown as ProfileSession['debts'],
       links: {} as ProfileSession['links'],
+      attachments: {
+        listAll: () => Promise.resolve([]),
+        listFor: () => Promise.resolve([]),
+      } as unknown as ProfileSession['attachments'],
+      photoFiles: { ids: () => Promise.resolve([]) } as unknown as ProfileSession['photoFiles'],
       cloud: {} as ProfileSession['cloud'],
       sync: {} as ProfileSession['sync'],
       snapshot: () => Promise.reject(new Error('not in the fake')),

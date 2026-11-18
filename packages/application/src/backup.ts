@@ -11,16 +11,21 @@ import {
   type Uuid,
 } from '@expense-planner/contracts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
+import { checkPhotoFiles } from './photos.ts';
 import type { BackupSnapshot } from './ports.ts';
 
 /** Version of the backup file itself; an app refuses a file with a higher one (ADR-018). */
-export const BACKUP_FORMAT = 2;
+export const BACKUP_FORMAT = 3;
 
-/** Format 2 (EP-016) adds these tables; a format 1 backup has none and restores them empty. */
-const TABLES_ADDED_IN_FORMAT_2: ReadonlySet<string> = new Set([
+/**
+ * Tables added after format 1: people and debts (format 2, EP-016) and photos (format 3, EP-094).
+ * An earlier backup has none of them, and restores them empty.
+ */
+const TABLES_ADDED_LATER: ReadonlySet<string> = new Set([
   'people',
   'debts',
   'debt_settlements',
+  'attachments',
 ]);
 export const BACKUP_FILE_MARKER = 'expense-planner-backup';
 /**
@@ -64,11 +69,18 @@ interface BackupHeader {
   cipher: { name: 'AES-256-GCM'; iv: string };
 }
 
-/** What a backup holds once decrypted. Attachments are reserved for a later format (D5). */
+/** One photo's bytes in a backup (format 3, EP-094): the JPEG and its thumbnail, base64. */
+export interface BackupPhoto {
+  id: Uuid;
+  full: string;
+  thumb: string;
+}
+
+/** What a backup holds once decrypted. Photos come with format 3 (EP-094, R7). */
 export interface BackupPayload {
   profileId: Uuid;
   snapshot: BackupSnapshot;
-  attachments: [];
+  attachments: BackupPhoto[];
 }
 
 /** A decrypted, checked backup, ready to restore. */
@@ -79,7 +91,10 @@ export interface OpenedBackup {
   locale: Locale;
   wallets: number;
   ledgerEntries: number;
+  /** Photos with their bytes in the file (EP-094). */
+  photos: number;
   snapshot: BackupSnapshot;
+  attachments: BackupPhoto[];
 }
 
 /**
@@ -181,16 +196,46 @@ export function backupFileName(createdAt: string): string {
   return `expense-planner-backup-${createdAt.slice(0, 10)}.epbackup`;
 }
 
-/** Encrypts every stored row of the open profile into one backup file's text. */
+export interface BackupOptions {
+  /** "Include photos" on S16 (D7), on by default. Off, the file holds no photo rows or bytes. */
+  includePhotos?: boolean;
+}
+
+/** Photo rows a backup carries: live ones, as removed photos have no bytes to restore. */
+function livePhotoRows(snapshot: BackupSnapshot): { id: Uuid }[] {
+  return ((snapshot.records['attachments'] ?? []) as { id: Uuid; deletedAt: unknown }[]).filter(
+    (a) => a.deletedAt === null,
+  );
+}
+
+/**
+ * Encrypts every stored row of the open profile into one backup file's text, with its photos
+ * unless they are left out (D7). A photo whose file is missing on this device keeps its row, and
+ * shows as not available after a restore, as it does here.
+ */
 export async function createBackup(
   deps: AppDeps,
   open: OpenProfile,
   passphrase: string,
   crypto: BackupCrypto,
+  options: BackupOptions = {},
 ): Promise<{ text: string; fileName: string }> {
   if ([...passphrase].length < MIN_PASSPHRASE_LENGTH) throw new BackupError('passphraseTooShort');
   const snapshot = await open.session.snapshot();
-  const payload: BackupPayload = { profileId: open.session.profileId, snapshot, attachments: [] };
+  const attachments: BackupPhoto[] = [];
+  if (options.includePhotos === false) {
+    snapshot.records['attachments'] = [];
+  } else {
+    const rows = livePhotoRows(snapshot);
+    snapshot.records['attachments'] = rows;
+    for (const row of rows) {
+      const full = await open.session.photoFiles.get(row.id, 'full');
+      const thumb = await open.session.photoFiles.get(row.id, 'thumb');
+      if (full === null || thumb === null) continue;
+      attachments.push({ id: row.id, full: toBase64(full), thumb: toBase64(thumb) });
+    }
+  }
+  const payload: BackupPayload = { profileId: open.session.profileId, snapshot, attachments };
   const createdAt = deps.clock.now();
   return {
     text: await sealBackup(payload, passphrase, crypto, {
@@ -300,8 +345,8 @@ function checkedPayload(value: unknown): BackupPayload & { profile: Profile } {
   const profileId = value['profileId'];
   const records = snapshot['records'];
   for (const table of Object.keys(KNOWN_SCHEMA_VERSIONS)) {
-    // A table added after the backup was made (people and debts, format 2) restores empty.
-    if (records[table] === undefined && TABLES_ADDED_IN_FORMAT_2.has(table)) records[table] = [];
+    // A table added after the backup was made restores empty.
+    if (records[table] === undefined && TABLES_ADDED_LATER.has(table)) records[table] = [];
     const rows = records[table];
     if (!Array.isArray(rows)) throw new BackupError('damaged');
     for (const row of rows) {
@@ -321,9 +366,31 @@ function checkedPayload(value: unknown): BackupPayload & { profile: Profile } {
   return {
     profileId,
     snapshot: snapshot as unknown as BackupSnapshot,
-    attachments: [],
+    attachments: checkedPhotos(value['attachments'], records['attachments'] as unknown[]),
     profile,
   };
+}
+
+/** A file's photo bytes: each one names a photo row of the same file (EP-094). */
+function checkedPhotos(value: unknown, rows: unknown[]): BackupPhoto[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) throw new BackupError('damaged');
+  const rowIds = new Set(rows.map((r) => (isObject(r) ? r['id'] : undefined)));
+  const seen = new Set<string>();
+  for (const photo of value) {
+    if (
+      !isObject(photo) ||
+      typeof photo['id'] !== 'string' ||
+      typeof photo['full'] !== 'string' ||
+      typeof photo['thumb'] !== 'string' ||
+      !rowIds.has(photo['id']) ||
+      seen.has(photo['id'])
+    ) {
+      throw new BackupError('damaged');
+    }
+    seen.add(photo['id']);
+  }
+  return value as BackupPhoto[];
 }
 
 /**
@@ -364,7 +431,9 @@ export async function openBackup(
     locale: payload.profile.locale,
     wallets: payload.snapshot.records['wallets']?.length ?? 0,
     ledgerEntries: payload.snapshot.entries.length,
+    photos: payload.attachments.length,
     snapshot: payload.snapshot,
+    attachments: payload.attachments,
   };
 }
 
@@ -381,6 +450,7 @@ export const ALL_ENTITIES = [
   'rates',
   'people',
   'debts',
+  'photos',
 ] as const;
 
 /**
@@ -403,9 +473,18 @@ export async function restoreBackup(
   const target = backup.profileId;
   const sameProfile = active?.session.profileId === target;
   const session = sameProfile ? active.session : await deps.opener.open(target, deviceId);
+  // EP-094: the photo files go in first; files the device did not have before are removed again
+  // if anything fails, so a failed restore leaves the current photos as they were.
+  const before = new Set(await session.photoFiles.ids());
+  const written: Uuid[] = [];
   try {
+    for (const photo of backup.attachments) {
+      await session.photoFiles.put(photo.id, fromBase64(photo.full), fromBase64(photo.thumb));
+      if (!before.has(photo.id)) written.push(photo.id);
+    }
     await session.replaceAll(backup.snapshot);
   } catch (error) {
+    for (const id of written) await session.photoFiles.remove(id).catch(() => undefined);
     if (!sameProfile) {
       await session.close().catch(() => undefined);
       if (target !== registry.activeProfileId) await deps.opener.erase(target);
@@ -430,6 +509,8 @@ export async function restoreBackup(
   const reopened = await deps.opener.open(target, deviceId);
   const profile = await reopened.profiles.get();
   if (profile === null) throw new BackupError('damaged');
+  // Files of photos the restore replaced have no row any more.
+  await checkPhotoFiles({ session: reopened, profile }).catch(() => undefined);
   deps.events.emit(ALL_ENTITIES);
   return { session: reopened, profile };
 }

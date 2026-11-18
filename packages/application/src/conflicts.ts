@@ -25,6 +25,7 @@ import {
 } from '@expense-planner/domain';
 import { ALL_ENTITIES } from './backup.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
+import { removePhotosOf } from './photos.ts';
 
 export type ConflictProblem =
   /** The synced copy is voided, so this device's version can only be added as a new record. */
@@ -480,6 +481,14 @@ export async function resolveConflict(
     if (!view.canUseMine) throw new ConflictError('notAvailable', 'cannot apply again');
     if (isFinancialTable(view.primary.table)) await applyMine(deps, open, view);
     else await writeSettings(open, view);
+  }
+  // EP-094: a refused new record that is discarded takes its photos with it (D4).
+  if (choice !== 'useMine' && view.kind === 'created') {
+    await removePhotosOf(
+      deps,
+      open,
+      view.records.map((r) => r.id),
+    );
   }
   await open.session.sync.dismiss(key);
   deps.events.emit(ALL_ENTITIES);

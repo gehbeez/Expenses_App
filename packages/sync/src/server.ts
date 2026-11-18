@@ -127,7 +127,8 @@ function cloudView(reader: CloudReader, overlay: Overlay, pending: Overlay): Sto
   };
   const single = <T>(items: T[]): Page<T> => ({ items, next: null });
   return {
-    get: async (table, id) => (layered(table, id) ?? (await reader.get(table, id))) as never,
+    get: async (table, id) =>
+      (layered(table, id) ?? (await reader.get(table as SyncTable, id))) as never,
     list: async (table) => {
       if (table !== 'wallets') return unsupported();
       return single(overlaid('wallets', await reader.wallets(), () => true)) as never;
@@ -154,6 +155,7 @@ function cloudView(reader: CloudReader, overlay: Overlay, pending: Overlay): Sto
         await reader.settlementsOf(debtId),
         (r) => r['debtId'] === debtId,
       ),
+    listAttachmentsFor: unsupported,
     listEntries: async (options) => {
       if (!options.sourceId) return unsupported();
       return single(entries(options.sourceId, await reader.entriesOf(options.sourceId)));

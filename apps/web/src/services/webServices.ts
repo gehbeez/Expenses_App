@@ -29,6 +29,7 @@ import {
   PersonRepository,
   DebtRepository,
   RecordLinkRepository,
+  AttachmentRepository,
   TransactionRepository,
   WalletRepository,
   recordingStore,
@@ -38,6 +39,8 @@ import {
 import { syncSession } from '@expense-planner/sync';
 import {
   deleteDexieStore,
+  deleteDexiePhotoFiles,
+  openDexiePhotoFiles,
   indexedDbName,
   openDexieStore,
 } from '@expense-planner/data-access/indexeddb';
@@ -162,6 +165,8 @@ export function createWebServices(onClosedByBrowser: () => void): AppDeps {
         people: new PersonRepository(store, ctx),
         debts: new DebtRepository(store, ledger, ctx),
         links: new RecordLinkRepository(store, ctx),
+        attachments: new AttachmentRepository(store, ctx),
+        photoFiles: openDexiePhotoFiles(indexedDbName(profileId)),
         templates: new TemplateRepository(store, ctx),
         rates: new ExchangeRateRepository(store, ctx),
         recurring: new RecurringRepository(store, ledger, ctx),
@@ -175,7 +180,11 @@ export function createWebServices(onClosedByBrowser: () => void): AppDeps {
         close: () => store.close(),
       };
     },
-    erase: (profileId) => deleteDexieStore(indexedDbName(profileId)),
+    async erase(profileId) {
+      await deleteDexieStore(indexedDbName(profileId));
+      // EP-094: its photo database.
+      await deleteDexiePhotoFiles(indexedDbName(profileId));
+    },
   };
   return {
     registry: webRegistry,

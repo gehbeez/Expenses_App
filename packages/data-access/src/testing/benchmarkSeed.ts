@@ -15,6 +15,7 @@ import {
   MovementRepository,
   ProfileRepository,
   RecordLinkRepository,
+  AttachmentRepository,
   RefundRepository,
   PersonRepository,
   DebtRepository,
@@ -26,6 +27,7 @@ import {
   TransactionRepository,
   WalletRepository,
 } from '../repositories/index.ts';
+import { MemoryPhotoFiles } from '../photoFiles.ts';
 import type { RepositoryContext } from '../repositories/context.ts';
 import { readAll, type LocalStore, type StoreSnapshot } from '../store.ts';
 
@@ -220,6 +222,8 @@ export function benchmarkSession(
     people: new PersonRepository(store, ctx),
     debts: new DebtRepository(store, ledger, ctx),
     links: new RecordLinkRepository(store, ctx),
+    attachments: new AttachmentRepository(store, ctx),
+    photoFiles: new MemoryPhotoFiles(),
     templates: new TemplateRepository(store, ctx),
     rates: new ExchangeRateRepository(store, ctx),
     recurring: new RecurringRepository(store, ledger, ctx),

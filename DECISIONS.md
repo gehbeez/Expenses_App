@@ -697,6 +697,16 @@ Choices made within that approval; the owner reviews them with the PR.
 - A wrong PIN shakes the PIN field once, besides the existing message.
 - Design-review screenshots run with reduced motion, so bars and charts are captured at rest.
 
+## EP-094 plan: bill photos (product owner, 2026-11-18)
+The plan in docs/architecture/ep-094-plan.md is approved with D1 to D9 as recommended, in one PR.
+- D1: ADR-042 (transaction photos, device-only attachments) accepted. ADR-033 stays proposed for receipts, events, merchants and products.
+- D2: photos on income, expense, refund and transfer. D3: at most 5 per record, 2048 px on the long side.
+- D4: voiding keeps the photos; removing a photo, discarding an unsynced refused record, Reset data or a restore deletes them.
+- D5: photo files are encrypted on Android (AES-256-GCM, Keystore key). D6: zoom on Android with buttons and double-tap, no gesture library.
+- D7: "Include photos" on the backup screen, on by default, with the size shown.
+- D8: new Android dependencies approved: `expo-image-picker` and `expo-image-manipulator`, Expo SDK 58 versions, pinned. Web needs none.
+- D9: one PR, committed in steps.
+
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.
 - The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".

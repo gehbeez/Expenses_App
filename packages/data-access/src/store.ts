@@ -1,4 +1,5 @@
 import {
+  AttachmentSchema,
   CategorySchema,
   DebtSchema,
   DebtSettlementSchema,
@@ -20,6 +21,7 @@ import {
   TemplateSchema,
   TransferSchema,
   WalletSchema,
+  type Attachment,
   type Category,
   type Debt,
   type DebtSettlement,
@@ -64,6 +66,8 @@ export interface TableRecords {
   people: Person;
   debts: Debt;
   debt_settlements: DebtSettlement;
+  /** EP-094: bill photos, device only (ADR-042); never synced. */
+  attachments: Attachment;
 }
 
 export type TableName = keyof TableRecords;
@@ -86,6 +90,7 @@ export const TABLE_NAMES = [
   'people',
   'debts',
   'debt_settlements',
+  'attachments',
 ] as const satisfies readonly TableName[];
 
 /** Every write is validated against its contract schema before it reaches storage. */
@@ -107,6 +112,7 @@ export const TABLE_SCHEMAS = {
   people: PersonSchema,
   debts: DebtSchema,
   debt_settlements: DebtSettlementSchema,
+  attachments: AttachmentSchema,
 } as const;
 
 export interface Page<T> {
@@ -157,6 +163,12 @@ export type RefundLookup =
 export interface SettlementLookup {
   ownerId: Uuid;
   debtId: Uuid;
+}
+
+/** Photos of one record (EP-094). */
+export interface AttachmentLookup {
+  ownerId: Uuid;
+  subjectId: Uuid;
 }
 
 export interface OccurredRange {
@@ -224,6 +236,8 @@ export interface StoreTx {
   listRefundsFor(options: RefundLookup): Promise<TableRecords['refunds'][]>;
   /** Payments of one debt by index, voided ones included, in id order (EP-016). */
   listSettlementsFor(options: SettlementLookup): Promise<TableRecords['debt_settlements'][]>;
+  /** Photos of one record by index, tombstoned ones included, in id order (EP-094). */
+  listAttachmentsFor(options: AttachmentLookup): Promise<TableRecords['attachments'][]>;
   /**
    * Inserts or replaces a record. `expectedVersion` null means the record must not exist;
    * a number must equal the stored version, otherwise VERSION_CONFLICT.

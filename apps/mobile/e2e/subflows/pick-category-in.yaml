@@ -1,0 +1,19 @@
+# Batch 2: chooses the category ${NAME} through the tree picker of the field ${FIELD} on a form
+# other than S04 (rec-category, tpl-category, refund-category), as pick-category.yaml does.
+appId: dev.expenseplanner.app
+---
+- scrollUntilVisible:
+    element:
+      id: ${FIELD}
+- tapOn:
+    id: ${FIELD}
+- tapOn:
+    id: 'tree-search'
+- inputText: ${NAME}
+- pressKey: Enter
+- tapOn:
+    text: ${NAME}
+    below:
+      id: 'tree-search'
+- assertNotVisible:
+    id: 'category-sheet'

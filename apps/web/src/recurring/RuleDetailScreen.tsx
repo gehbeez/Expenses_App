@@ -19,6 +19,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { BackLink } from '../components/ListRows.tsx';
+import { CategoryIcon } from '../components/premium.tsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { detailHref } from '../transactions/parts.ts';
@@ -81,11 +83,17 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
     formatLocalDate((o as RecurringOccurrence).scheduledDate, language);
   return (
     <section className="screen" data-screen-id="S20" aria-labelledby="screen-title">
-      <h1 id="screen-title" className="screen-title">
-        {rule.title}
-      </h1>
-      <div className="card" data-testid="rule-detail">
-        <p className="preview">
+      <BackLink href={RECURRING_HREF} label={t('screen.S20')} />
+      {/* Batch 2: the rule at a glance, as S05 shows a record, then its facts. */}
+      <div className="card detail-hero">
+        <CategoryIcon icon="recurring" size="lg" />
+        <div className="detail-hero-text">
+          <h1 id="screen-title" className="screen-title">
+            {rule.title}
+          </h1>
+          <p className="detail-hero-subtitle">{describeSchedule(version.schedule, language)}</p>
+        </div>
+        <p className="detail-hero-amount">
           {summary.currency && (
             <AmountText
               money={{ currency: summary.currency, amountMinor: d.amountMinor }}
@@ -93,6 +101,8 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
             />
           )}
         </p>
+      </div>
+      <div className="card" data-testid="rule-detail">
         <dl className="details">
           <dt>{t('tx.type')}</dt>
           <dd>{t(`tx.type.${d.type}`)}</dd>
@@ -131,7 +141,10 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
       </div>
       <div className="actions actions-start actions-wrap">
         {live && (
-          <Link className="button-secondary link-button" href={ruleEditorHref({ ruleId: rule.id })}>
+          <Link
+            className="button-secondary button-compact link-button"
+            href={ruleEditorHref({ ruleId: rule.id })}
+          >
             {t('rec.edit')}
           </Link>
         )}
@@ -139,14 +152,14 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
           <>
             <button
               type="button"
-              className="button-secondary"
+              className="button-secondary button-compact"
               onClick={() => run(() => pauseRecurringRule(deps, active, rule.id))}
             >
               {t('rec.pause')}
             </button>
             <button
               type="button"
-              className="button-secondary"
+              className="button-secondary button-compact"
               onClick={() =>
                 run(
                   () => skipNextOccurrence(deps, active, rule.id),
@@ -158,7 +171,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
             </button>
             <button
               type="button"
-              className="button-secondary"
+              className="button-secondary button-compact"
               onClick={() =>
                 run(
                   () => holdNextOccurrence(deps, active, rule.id),
@@ -173,7 +186,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
         {summary.status === 'paused' && (
           <button
             type="button"
-            className="button-secondary"
+            className="button-secondary button-compact"
             onClick={() => run(() => resumeRecurringRule(deps, active, rule.id, rule.version))}
           >
             {t('rec.resume')}
@@ -181,7 +194,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
         )}
         <button
           type="button"
-          className="button-secondary"
+          className="button-secondary button-compact"
           onClick={() =>
             run(
               () => duplicateRecurringRule(deps, active, rule.id),
@@ -194,11 +207,19 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
           {t('rec.duplicate')}
         </button>
         {live && (
-          <button type="button" className="button-secondary" onClick={() => setConfirming('stop')}>
+          <button
+            type="button"
+            className="button-secondary button-compact"
+            onClick={() => setConfirming('stop')}
+          >
             {t('rec.stop')}
           </button>
         )}
-        <button type="button" className="button-secondary" onClick={() => setConfirming('delete')}>
+        <button
+          type="button"
+          className="button-secondary button-compact"
+          onClick={() => setConfirming('delete')}
+        >
           {t('rec.delete')}
         </button>
       </div>

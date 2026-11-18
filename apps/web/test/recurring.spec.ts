@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, onboard, pickWallet, tab, test } from './fixtures.ts';
+import { expect, onboard, pickCategory, pickWallet, tab, test } from './fixtures.ts';
 
 // EP-018 PR B (S20) and EP-032 (Upcoming, Make recurring). Done-when: generation is idempotent
 // across retries; pending dates never affect balances or reports until confirmed; Upcoming totals
@@ -42,7 +42,7 @@ async function addRule(page: Page, o: RuleOptions) {
   await page.getByRole('link', { name: 'Add recurring rule' }).click();
   await page.getByLabel('Title').fill(o.title);
   await page.getByLabel('Amount').fill(o.amount);
-  await page.getByLabel('Category').selectOption({ label: o.category ?? 'Groceries' });
+  await pickCategory(page, o.category ?? 'Groceries', 'rule-category');
   if (o.frequency) await page.getByRole('radio', { name: o.frequency }).click();
   if (o.start) await page.getByLabel('Start date').fill(o.start);
   if (o.automatic) await page.getByRole('radio', { name: 'Record automatically' }).click();
@@ -167,7 +167,7 @@ test('Make recurring from a template keeps working after the template is deleted
   await page.getByRole('link', { name: 'Make recurring' }).click();
   await expect(page.getByLabel('Title')).toHaveValue('Internet bill');
   await expect(page.getByLabel('Amount')).toHaveValue('120.00');
-  await page.getByLabel('Category').selectOption({ label: 'Groceries' });
+  await pickCategory(page, 'Groceries', 'rule-category');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByTestId('rule-detail')).toBeVisible();
 
@@ -190,7 +190,7 @@ test('S20 in Arabic mirrors and reads the schedule in Arabic', async ({ page }) 
   await page.getByRole('link', { name: 'إضافة قاعدة متكررة' }).click();
   await page.getByLabel('العنوان').fill('الإيجار');
   await page.getByLabel('المبلغ').fill('3000');
-  await page.getByLabel('الفئة').selectOption({ index: 1 });
+  await pickCategory(page, null, 'rule-category');
   await page.getByRole('button', { name: 'حفظ', exact: true }).click();
   await expect(page.getByTestId('rule-schedule')).toHaveText('كل شهر في اليوم 4، الساعة 09:00');
   const axe = await new AxeBuilder({ page }).analyze();

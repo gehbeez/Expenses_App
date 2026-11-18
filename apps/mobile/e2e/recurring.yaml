@@ -26,10 +26,8 @@ appId: dev.expenseplanner.app
     id: 'rec-amount'
 - inputText: '300'
 - pressKey: Enter
-- scrollUntilVisible:
-    element:
-      text: 'Groceries'
-- tapOn: 'Groceries'
+- runFlow:
+    { file: subflows/pick-category-in.yaml, env: { FIELD: 'rec-category', NAME: 'Groceries' } }
 - scrollUntilVisible:
     element:
       id: 'rec-frequency-daily'

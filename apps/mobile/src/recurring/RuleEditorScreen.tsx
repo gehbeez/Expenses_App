@@ -1,4 +1,5 @@
 import {
+  categoryPickerTree,
   openRecurringEditor,
   saveRecurringRule,
   scheduleFieldsFor,
@@ -8,7 +9,8 @@ import {
   type RecurringForm,
 } from '@expense-planner/application';
 import type { Priority, RecurringFrequency } from '@expense-planner/contracts';
-import { SPACE, type MessageKey } from '@expense-planner/ui';
+import { normalizeSearchText } from '@expense-planner/domain';
+import { SPACE, categoryLook, type MessageKey } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -20,6 +22,8 @@ import { CheckList } from '../components/CheckList.tsx';
 import { ChoiceList } from '../components/ChoiceList.tsx';
 import { DateField } from '../components/DateField.tsx';
 import { Field } from '../components/Field.tsx';
+import { CurrencyAmountInput } from '../components/premium.tsx';
+import { CategorySelector, WalletSelector, type WalletChoice } from '../components/selectors.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
@@ -95,11 +99,27 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
   const crossCurrency =
     isTransfer && source && destination && source.currency !== destination.currency;
   const err = (field: RecProblem) => (problem === field ? t(recMessage(field)) : null);
-  const walletChoices = editor.wallets.map((w) => ({
-    value: w.id,
-    label: w.name,
-    detail: w.currency,
+  // Batch 2 (B2-3): the S04 pickers.
+  const walletChoices: WalletChoice[] = editor.wallets.map((w) => ({
+    id: w.id,
+    name: w.name,
+    type: w.type,
+    currency: w.currency,
   }));
+  const categoryNodes = categoryPickerTree(categories, { selectedId: form.categoryId || null });
+  const byId = new Map(categories.map((o) => [o.category.id, o.category]));
+  const lookOf = (node: { id: string }) => {
+    const c = byId.get(node.id);
+    return categoryLook({
+      icon: c?.icon ?? null,
+      color: c?.color ?? null,
+      parentColor: c?.parentId ? (byId.get(c.parentId)?.color ?? null) : null,
+    });
+  };
+  const errorOf = (field: RecProblem) => {
+    const text = err(field);
+    return text === null ? {} : { error: text };
+  };
 
   return (
     <Screen
@@ -129,32 +149,31 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
         }}
         testID="rec-type"
       />
-      <Field
+      <CurrencyAmountInput
         label={t('tx.amount')}
         value={form.amount}
-        onChangeText={(amount) => set({ amount })}
-        keyboardType="numbers-and-punctuation"
-        ltr
-        error={err('amount')}
+        currency={source?.currency ?? ''}
+        onChange={(amount) => set({ amount })}
         testID="rec-amount"
+        {...errorOf('amount')}
       />
-      <ChoiceList
+      <WalletSelector
         label={t(isTransfer ? 'tx.from' : 'tx.wallet')}
-        choices={walletChoices}
-        value={form.walletId}
+        wallets={walletChoices}
+        value={form.walletId || null}
         onChange={(walletId) => set({ walletId })}
-        error={err('wallet')}
         testID="rec-wallet"
+        {...errorOf('wallet')}
       />
       {isTransfer && (
         <>
-          <ChoiceList
+          <WalletSelector
             label={t('tx.to')}
-            choices={walletChoices.filter((w) => w.value !== form.walletId)}
-            value={form.destinationWalletId}
+            wallets={walletChoices.filter((w) => w.id !== form.walletId)}
+            value={form.destinationWalletId || null}
             onChange={(destinationWalletId) => set({ destinationWalletId })}
-            error={err('destinationWallet')}
             testID="rec-destination"
+            {...errorOf('destinationWallet')}
           />
           {crossCurrency && (
             <Text style={{ color: colors.textMuted }}>{t('rec.crossCurrency')}</Text>
@@ -172,13 +191,15 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
         </>
       )}
       {!isTransfer && (
-        <ChoiceList
+        <CategorySelector
           label={t('tx.category')}
-          choices={categories.map((o) => ({ value: o.category.id, label: o.fullName }))}
-          value={form.categoryId}
+          nodes={categoryNodes}
+          value={form.categoryId || null}
           onChange={(categoryId) => set({ categoryId })}
-          error={err('category')}
+          lookOf={lookOf}
+          normalize={normalizeSearchText}
           testID="rec-category"
+          {...errorOf('category')}
         />
       )}
       {form.type === 'expense' && (

@@ -14,11 +14,13 @@ import { RADIUS, SPACE, TYPE, describeSchedule, formatLocalDate } from '@expense
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text.tsx';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
+import { RecordActions, RecordRow } from '../components/ListRows.tsx';
+import { CategoryIcon, EmptyState } from '../components/premium.tsx';
 import { Card } from '../components/Card.tsx';
 import { ChoiceList } from '../components/ChoiceList.tsx';
 import { DateField } from '../components/DateField.tsx';
@@ -112,9 +114,13 @@ function RulesPanel() {
       ) : rules.isError ? (
         <ScreenError message={t('error.generic')} onRetry={() => void rules.refetch()} />
       ) : rules.data.length === 0 ? (
-        <Text testID="rules-empty" style={[styles.empty, { color: colors.textMuted }]}>
-          {searching ? t('rec.noResults') : t('rec.empty')}
-        </Text>
+        // The screen's Add button is the one action (EP-093), so the empty state names none.
+        <View testID="rules-empty">
+          <EmptyState
+            icon={searching ? 'search' : 'recurring'}
+            title={searching ? t('rec.noResults') : t('rec.empty')}
+          />
+        </View>
       ) : (
         rules.data.map((row) => <RuleRow key={row.rule.id} row={row} />)
       )}
@@ -130,37 +136,35 @@ function RuleRow({ row }: { row: RecurringRuleRow }) {
   const details = [t(`tx.type.${d.type}`), row.walletName, row.categoryName].filter(Boolean);
   const badges = [t(`rec.status.${row.status}`), t(`rec.mode.${row.rule.postingMode}`)];
   if (row.pending > 0) badges.push(t('rec.waitingCount', { count: String(row.pending) }));
+  const amount = row.currency ? (
+    <AmountText
+      size="body"
+      money={{ currency: row.currency, amountMinor: d.amountMinor }}
+      {...(d.type === 'transfer' ? {} : { kind: d.type })}
+    />
+  ) : undefined;
   return (
-    <Pressable
+    <RecordRow
       testID={`rule-${row.rule.title}`}
-      accessibilityRole="link"
+      icon={<CategoryIcon icon="recurring" />}
+      title={row.rule.title}
+      amount={amount}
       onPress={() => router.push(ruleRoute(row.rule.id))}
-      style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}
-    >
-      <View style={styles.inline}>
-        <Text style={[styles.title, { color: colors.text }]}>{row.rule.title}</Text>
-        {row.currency && (
-          <AmountText
-            money={{ currency: row.currency, amountMinor: d.amountMinor }}
-            {...(d.type === 'transfer' ? {} : { kind: d.type })}
-          />
-        )}
-      </View>
-      <Text style={[styles.caption, { color: colors.textMuted }]}>{details.join(' · ')}</Text>
-      <Text style={[styles.caption, { color: colors.textMuted }]}>
-        {describeSchedule(row.version.schedule, language)}
-      </Text>
-      <Text
-        style={[styles.caption, { color: colors.text }]}
-        testID={`rule-status-${row.rule.title}`}
-      >
-        {badges.join(' · ')}
-      </Text>
-      <Text style={[styles.caption, { color: colors.textMuted }]}>
-        {row.next ? t('rec.next', { date: formatLocalDate(row.next, language) }) : t('rec.noNext')}
-        {row.remaining !== null ? ` · ${t('rec.remaining', { count: String(row.remaining) })}` : ''}
-      </Text>
-    </Pressable>
+      meta={[
+        details.join(' · '),
+        describeSchedule(row.version.schedule, language),
+        <Text
+          key="status"
+          style={[styles.caption, { color: colors.text }]}
+          testID={`rule-status-${row.rule.title}`}
+        >
+          {badges.join(' · ')}
+        </Text>,
+        `${row.next ? t('rec.next', { date: formatLocalDate(row.next, language) }) : t('rec.noNext')}${
+          row.remaining !== null ? ` · ${t('rec.remaining', { count: String(row.remaining) })}` : ''
+        }`,
+      ]}
+    />
   );
 }
 
@@ -174,27 +178,30 @@ function PendingRow({ item }: { item: PendingItem }) {
   const date = formatLocalDate(item.occurrence.scheduledDate, language);
   const key = `${item.title}-${item.occurrence.scheduledDate}`;
   return (
-    <View testID={`pending-${key}`} style={styles.pending}>
-      <View style={styles.inline}>
-        <Text style={[styles.title, { color: colors.text }]}>{item.title}</Text>
-        {item.currency && (
+    <RecordRow
+      testID={`pending-${key}`}
+      icon={<CategoryIcon icon="recurring" />}
+      title={item.title}
+      amount={
+        item.currency ? (
           <AmountText
+            size="body"
             money={{ currency: item.currency, amountMinor: item.amountMinor }}
             {...(item.type === 'transfer' ? {} : { kind: item.type })}
           />
-        )}
-      </View>
-      <Text style={[styles.caption, { color: colors.textMuted }]}>
-        {[date, item.walletName, item.categoryName].filter(Boolean).join(' · ')}
-      </Text>
+        ) : undefined
+      }
+      meta={[[date, item.walletName, item.categoryName].filter(Boolean).join(' · ')]}
+    >
       {item.blockedReason && (
         <Text style={[styles.caption, { color: colors.expense }]}>
           {t(`rec.blocked.${item.blockedReason}`)}
         </Text>
       )}
-      <View style={styles.actions}>
+      <RecordActions>
         {item.due ? (
           <Button
+            size="compact"
             label={t('rec.review')}
             testID={`review-${key}`}
             onPress={() => router.push(confirmRoute(item.occurrence.id))}
@@ -204,6 +211,7 @@ function PendingRow({ item }: { item: PendingItem }) {
         )}
         <Button
           kind="secondary"
+          size="compact"
           label={t('rec.skip')}
           testID={`skip-${key}`}
           onPress={() => {
@@ -213,9 +221,9 @@ function PendingRow({ item }: { item: PendingItem }) {
             );
           }}
         />
-      </View>
+      </RecordActions>
       {problem && <AlertText style={{ color: colors.expense }}>{problem}</AlertText>}
-    </View>
+    </RecordRow>
   );
 }
 
@@ -303,7 +311,7 @@ function UpcomingPanel() {
             </Card>
           )}
           {view.data.items.length === 0 ? (
-            <Text style={[styles.empty, { color: colors.textMuted }]}>{t('up.empty')}</Text>
+            <EmptyState icon="calendar" title={t('up.empty')} />
           ) : (
             view.data.items.map((item) => (
               <UpcomingRow key={`${item.ruleId}/${item.date}`} item={item} />
@@ -320,33 +328,31 @@ function UpcomingPanel() {
 
 function UpcomingRow({ item }: { item: UpcomingItem }) {
   const { language, t } = useLanguage();
-  const colors = useTheme();
   return (
-    <View
+    <RecordRow
       testID={`upcoming-${item.title}-${item.date}`}
-      style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}
-    >
-      <View style={styles.inline}>
-        <Text style={[styles.title, { color: colors.text }]}>{item.title}</Text>
-        {item.currency && (
+      icon={<CategoryIcon icon="calendar" />}
+      title={item.title}
+      amount={
+        item.currency ? (
           <AmountText
+            size="body"
             money={{ currency: item.currency, amountMinor: item.amountMinor }}
             {...(item.type === 'transfer' ? {} : { kind: item.type })}
           />
-        )}
-      </View>
-      <Text style={[styles.caption, { color: colors.textMuted }]}>
-        {[formatLocalDate(item.date, language), item.walletName, item.categoryName]
+        ) : undefined
+      }
+      meta={[
+        [formatLocalDate(item.date, language), item.walletName, item.categoryName]
           .filter(Boolean)
-          .join(' · ')}
-      </Text>
-      <Text style={[styles.caption, { color: colors.textMuted }]}>
-        {item.pending
-          ? t('rec.occ.pending')
-          : t(item.postingMode === 'automatic' ? 'up.automatic' : 'up.asksFirst')}
-        {item.crossCurrency ? ` · ${t('up.arrivingLater')}` : ''}
-      </Text>
-    </View>
+          .join(' · '),
+        `${
+          item.pending
+            ? t('rec.occ.pending')
+            : t(item.postingMode === 'automatic' ? 'up.automatic' : 'up.asksFirst')
+        }${item.crossCurrency ? ` · ${t('up.arrivingLater')}` : ''}`,
+      ]}
+    />
   );
 }
 

@@ -13,6 +13,8 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { Button, LinkButton } from '../components/Button.tsx';
+import { BackLink } from '../components/ListRows.tsx';
+import { CategoryIcon, EmptyState } from '../components/premium.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { editorHref } from '../transactions/parts.ts';
@@ -104,7 +106,10 @@ export function ConflictCard({ view }: { view: ConflictView }) {
     (view.primary.table === 'transactions' || view.primary.table === 'transfers');
   return (
     <article className="card conflict" data-testid="conflict-card" data-kind={view.kind}>
-      <h2 className="card-title">{conflictRecordLabel(view.primary.table, language)}</h2>
+      <div className="card-head">
+        <CategoryIcon icon="alert" size="md" />
+        <h2 className="card-title">{conflictRecordLabel(view.primary.table, language)}</h2>
+      </div>
       <p>{t(`conflict.reason.${view.reason}`)}</p>
       <p className="hint">
         {view.syncedVoided ? t('conflict.syncedVoided') : t(`conflict.kind.${view.kind}`)}
@@ -182,13 +187,17 @@ export function ConflictReviewScreen() {
   const conflicts = useConflicts();
   return (
     <section className="screen" data-screen-id="S17">
+      <BackLink href="/more/sync/" label={t('screen.S17')} />
       <h1 className="screen-title">{t('conflict.title')}</h1>
       {conflicts.isPending ? (
         <p role="status">{t('common.loading')}</p>
       ) : conflicts.isError ? (
         <ScreenError message={t('error.generic')} onRetry={() => void conflicts.refetch()} />
       ) : conflicts.data.length === 0 ? (
-        <p data-testid="conflict-empty">{t('conflict.empty')}</p>
+        // Nothing to review: no action to offer (Batch 2).
+        <div className="card" data-testid="conflict-empty">
+          <EmptyState icon="check" title={t('conflict.empty')} />
+        </div>
       ) : (
         <>
           <p>{t('conflict.intro')}</p>

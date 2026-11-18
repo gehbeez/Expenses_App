@@ -1,5 +1,6 @@
 // Navigation model shared by web and mobile (blueprint §5 and §19): bottom bar on phones,
 // sidebar on wide web screens, with the same destinations in the same logical order.
+import type { IconName } from './icons.ts';
 import type { MessageKey } from './messages/index.ts';
 
 export const SCREEN_IDS = [
@@ -142,15 +143,15 @@ export function tabOfPath(pathname: string): TabInfo['id'] | null {
   return best?.id ?? null;
 }
 
-/** Destinations listed on the More hub, each with its own route. */
-export const MORE_ITEMS: readonly { screen: ScreenId; path: string }[] = [
-  { screen: 'S06', path: '/wallets' },
-  { screen: 'S10', path: '/more/statistics' },
-  { screen: 'S11', path: '/more/categories' },
-  { screen: 'S12', path: '/more/templates' },
-  { screen: 'S20', path: '/more/recurring' },
-  { screen: 'S15', path: '/more/debts' },
-  { screen: 'S14', path: '/more/people' },
-  { screen: 'S16', path: '/more/settings' },
-  { screen: 'S17', path: '/more/sync' },
+/** Destinations listed on the More hub, each with its own route and icon (Batch 2). */
+export const MORE_ITEMS: readonly { screen: ScreenId; path: string; icon: IconName }[] = [
+  { screen: 'S06', path: '/wallets', icon: 'wallets' },
+  { screen: 'S10', path: '/more/statistics', icon: 'reports' },
+  { screen: 'S11', path: '/more/categories', icon: 'folder' },
+  { screen: 'S12', path: '/more/templates', icon: 'template' },
+  { screen: 'S20', path: '/more/recurring', icon: 'recurring' },
+  { screen: 'S15', path: '/more/debts', icon: 'money' },
+  { screen: 'S14', path: '/more/people', icon: 'people' },
+  { screen: 'S16', path: '/more/settings', icon: 'settings' },
+  { screen: 'S17', path: '/more/sync', icon: 'sync' },
 ];

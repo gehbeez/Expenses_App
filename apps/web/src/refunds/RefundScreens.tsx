@@ -10,7 +10,7 @@ import {
   refundIssueOf,
   refundLinkOptions,
   saveRefund,
-  searchCategoryOptions,
+  categoryPickerTree,
   voidRefund,
   type EntryType,
   type RefundDetail,
@@ -20,14 +20,24 @@ import {
   type RefundIssue,
   type RefundLinkOption,
 } from '@expense-planner/application';
-import { formatAmount, formatDateTime, formatLocalDate, toIsolatedText } from '@expense-planner/ui';
+import { normalizeSearchText } from '@expense-planner/domain';
+import {
+  categoryLook,
+  formatAmount,
+  formatDateTime,
+  formatLocalDate,
+  toIsolatedText,
+} from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { CategoryIcon, CurrencyAmountInput } from '../components/premium.tsx';
+import { CategorySelector, WalletSelector, type WalletChoice } from '../components/selectors.tsx';
 import { RecordConflicts } from '../sync/ConflictReview.tsx';
+import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { detailHref, editorHref, refundEditHref, refundMessageOf } from '../transactions/parts.ts';
 import { AmountField } from '../wallets/parts.tsx';
@@ -76,12 +86,12 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
   const { language, t } = useLanguage();
   const router = useRouter();
   const [form, setForm] = useState<RefundForm>(editor.form);
+  const toast = useToast();
   const [issue, setIssue] = useState<RefundIssue | null>(null);
   const [busy, setBusy] = useState(false);
   useFocusFirstInvalid(issue, busy);
   // One key per form: a repeated save posts once.
   const [key] = useState(() => deps.ids.newId());
-  const [categoryQuery, setCategoryQuery] = useState('');
   const set = (changes: Partial<RefundForm>) => setForm((f) => ({ ...f, ...changes }));
 
   const original = editor.original;
@@ -89,17 +99,39 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
   const preview = wallet ? parsePositiveAmount(form.amount, wallet.currency) : null;
   const cross = !!wallet && !!original && wallet.currency !== original.transaction.currency;
   const applied = previewRefundApplied(editor, form);
-  const selected = editor.categories.find((o) => o.category.id === form.categoryId);
-  const mainId = selected?.mainId ?? '';
-  const mains = editor.categories.filter((o) => o.mainId === o.category.id);
-  const subs = editor.categories.filter((o) => o.mainId === mainId && o.mainId !== o.category.id);
-  const hits = searchCategoryOptions(editor.categories, categoryQuery);
-  const error = (field: RefundIssue) =>
-    issue === field ? (
+  // Batch 2 (B2-3): the same wallet and category pickers as S04.
+  const categoryNodes = categoryPickerTree(editor.categories, {
+    selectedId: form.categoryId || null,
+  });
+  const byId = new Map(editor.categories.map((o) => [o.category.id, o.category]));
+  const lookOf = (node: { id: string }) => {
+    const c = byId.get(node.id);
+    return categoryLook({
+      icon: c?.icon ?? null,
+      color: c?.color ?? null,
+      parentColor: c?.parentId ? (byId.get(c.parentId)?.color ?? null) : null,
+    });
+  };
+  const walletChoices: WalletChoice[] = editor.wallets.map((w) => ({
+    id: w.id,
+    name: w.name,
+    type: w.type,
+    currency: w.currency,
+  }));
+  const message = (field: RefundIssue) =>
+    issue === field
+      ? t(refundMessageOf(field), {
+          digits: String(currencyDecimals(wallet?.currency ?? 'SAR')),
+        })
+      : null;
+  const error = (field: RefundIssue) => {
+    const text = message(field);
+    return text === null ? null : (
       <p className="field-error" role="alert">
-        {t(refundMessageOf(field), { digits: String(currencyDecimals(wallet?.currency ?? 'SAR')) })}
+        {text}
       </p>
-    ) : null;
+    );
+  };
 
   if (editor.wallets.length === 0) {
     return (
@@ -159,11 +191,11 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
           setBusy(true);
           setIssue(null);
           saveRefund(deps, active, editor, form, key)
-            .then((refund) =>
-              editor.mode === 'edit' && window.history.length > 1
-                ? router.back()
-                : router.replace(detailHref({ type: 'refund', id: refund.id })),
-            )
+            .then((refund) => {
+              toast.saved();
+              if (editor.mode === 'edit' && window.history.length > 1) router.back();
+              else router.replace(detailHref({ type: 'refund', id: refund.id }));
+            })
             .catch((e: unknown) => setIssue(refundIssueOf(e)))
             .finally(() => setBusy(false));
         }}
@@ -191,39 +223,41 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
           </fieldset>
         )}
 
-        <AmountField
+        <CurrencyAmountInput
           id="refund-amount"
           label={t('refund.amount')}
           value={form.amount}
+          currency={wallet?.currency ?? ''}
           onChange={(amount) => set({ amount })}
-          invalid={issue === 'amount'}
+          error={message('amount')}
         />
         {preview !== null && wallet && (
           <p className="preview" data-testid="amount-preview">
             <AmountText money={{ currency: wallet.currency, amountMinor: preview }} />
           </p>
         )}
-        {error('amount')}
 
-        <div className="field">
-          <label className="label" htmlFor="refund-wallet">
-            {t('tx.wallet')}
-          </label>
-          <select
+        <div className="picker-pair">
+          <WalletSelector
             id="refund-wallet"
-            className="input"
-            value={form.walletId}
-            aria-invalid={issue === 'wallet'}
-            onChange={(e) => set({ walletId: e.target.value })}
-          >
-            <option value="">{t('tx.chooseWallet')}</option>
-            {editor.wallets.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.name} ({w.currency})
-              </option>
-            ))}
-          </select>
-          {error('wallet')}
+            label={t('tx.wallet')}
+            wallets={walletChoices}
+            value={form.walletId || null}
+            onChange={(walletId) => set({ walletId })}
+            error={message('wallet')}
+          />
+          {!original && (
+            <CategorySelector
+              id="refund-category"
+              label={t('tx.category')}
+              nodes={categoryNodes}
+              value={form.categoryId || null}
+              onChange={(categoryId) => set({ categoryId })}
+              lookOf={lookOf}
+              normalize={normalizeSearchText}
+              error={message('category')}
+            />
+          )}
         </div>
 
         {cross && original && wallet && (
@@ -279,87 +313,6 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
           </>
         )}
 
-        {!original && (
-          <>
-            <div className="field">
-              <label className="label" htmlFor="refund-category-search">
-                {t('cat.search')}
-              </label>
-              <input
-                id="refund-category-search"
-                className="input"
-                type="search"
-                value={categoryQuery}
-                onChange={(e) => setCategoryQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') e.preventDefault();
-                }}
-              />
-              {categoryQuery.trim() !== '' &&
-                (hits.length === 0 ? (
-                  <p className="hint">{t('cat.noResults')}</p>
-                ) : (
-                  <ul className="category-hits">
-                    {hits.map((o) => (
-                      <li key={o.category.id}>
-                        <button
-                          type="button"
-                          className="button-secondary"
-                          onClick={() => {
-                            set({ categoryId: o.category.id });
-                            setCategoryQuery('');
-                          }}
-                        >
-                          {o.fullName}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                ))}
-            </div>
-            <div className="field">
-              <label className="label" htmlFor="refund-category">
-                {t('tx.category')}
-              </label>
-              <select
-                id="refund-category"
-                className="input"
-                value={mainId}
-                aria-invalid={issue === 'category'}
-                onChange={(e) => set({ categoryId: e.target.value })}
-              >
-                <option value="">{t('tx.chooseCategory')}</option>
-                {mains.map((o) => (
-                  <option key={o.category.id} value={o.category.id}>
-                    {o.name}
-                  </option>
-                ))}
-              </select>
-              {error('category')}
-            </div>
-            {subs.length > 0 && (
-              <div className="field">
-                <label className="label" htmlFor="refund-subcategory">
-                  {t('tx.subcategory')}
-                </label>
-                <select
-                  id="refund-subcategory"
-                  className="input"
-                  value={form.categoryId === mainId ? '' : form.categoryId}
-                  onChange={(e) => set({ categoryId: e.target.value || mainId })}
-                >
-                  <option value="">{t('tx.subcategory.none')}</option>
-                  {subs.map((o) => (
-                    <option key={o.category.id} value={o.category.id}>
-                      {o.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-          </>
-        )}
-
         <div className="field">
           <label className="label" htmlFor="refund-date">
             {t('tx.dateTime')}
@@ -397,7 +350,7 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
           </p>
         )}
 
-        <div className="actions">
+        <div className="actions form-bar">
           <button type="button" className="button-secondary" onClick={() => router.back()}>
             {t('common.cancel')}
           </button>
@@ -465,23 +418,30 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
       data-variant="refund"
       aria-labelledby="screen-title"
     >
-      <h1 id="screen-title" className="screen-title">
-        {t('refund.title')}
-      </h1>
-      <p className="badges">
-        {detail.edited && <span className="badge">{t('tx.edited')}</span>}
-        {detail.voided && <span className="badge badge-voided">{t('tx.voided')}</span>}
-        {refund.originalTransactionId === null && (
-          <span className="badge" data-testid="refund-unlinked">
-            {t('refund.unlinked')}
-          </span>
-        )}
-      </p>
       <RecordConflicts id={refund.id} />
-      <div className="card">
-        <p className="balance" data-testid="detail-amount">
+      {/* Batch 2: the refund at a glance, as S05 shows other records. */}
+      <div className="card detail-hero">
+        <CategoryIcon icon="refund" size="lg" />
+        <div className="detail-hero-text">
+          <h1 id="screen-title" className="screen-title">
+            {t('refund.title')}
+          </h1>
+          {categoryName && <p className="detail-hero-subtitle">{categoryName}</p>}
+          <p className="badges">
+            {detail.edited && <span className="badge">{t('tx.edited')}</span>}
+            {detail.voided && <span className="badge badge-voided">{t('tx.voided')}</span>}
+            {refund.originalTransactionId === null && (
+              <span className="badge" data-testid="refund-unlinked">
+                {t('refund.unlinked')}
+              </span>
+            )}
+          </p>
+        </div>
+        <p className="detail-hero-amount" data-testid="detail-amount">
           <AmountText money={{ currency: refund.currency, amountMinor: refund.amountMinor }} />
         </p>
+      </div>
+      <div className="card">
         <dl className="facts">
           <Fact label={t('tx.wallet')}>{wallet?.name ?? '—'}</Fact>
           <Fact label={t('tx.category')}>{categoryName ?? '—'}</Fact>
@@ -555,15 +515,26 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
 
       {!detail.voided && (
         <div className="actions actions-start">
-          <Link className="button-secondary link-button" href={refundEditHref(refund.id)}>
+          <Link
+            className="button-secondary button-compact link-button"
+            href={refundEditHref(refund.id)}
+          >
             {t('tx.edit')}
           </Link>
           {refund.originalTransactionId === null && (
-            <button type="button" className="button-secondary" onClick={() => openPanel('link')}>
+            <button
+              type="button"
+              className="button-secondary button-compact"
+              onClick={() => openPanel('link')}
+            >
               {t('refund.link')}
             </button>
           )}
-          <button type="button" className="button-secondary" onClick={() => openPanel('delete')}>
+          <button
+            type="button"
+            className="button-secondary button-compact"
+            onClick={() => openPanel('delete')}
+          >
             {t('refund.delete')}
           </button>
         </div>

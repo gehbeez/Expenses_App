@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  categoryPickerTree,
   openRecurringEditor,
   saveRecurringRule,
   scheduleFieldsFor,
@@ -10,13 +11,17 @@ import {
   type RecurringForm,
 } from '@expense-planner/application';
 import type { Priority, RecurringFrequency } from '@expense-planner/contracts';
-import type { MessageKey } from '@expense-planner/ui';
+import { normalizeSearchText } from '@expense-planner/domain';
+import { categoryLook, type MessageKey } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
+import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { AmountField } from '../wallets/parts.tsx';
+import { CurrencyAmountInput } from '../components/premium.tsx';
+import { CategorySelector, WalletSelector, type WalletChoice } from '../components/selectors.tsx';
 import { editorRequestOf, recMessage, recProblemOf, ruleHref, type RecProblem } from './parts.ts';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
@@ -62,6 +67,7 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
   const { t } = useLanguage();
   const router = useRouter();
   const [form, setForm] = useState<RecurringForm>(editor.form);
+  const toast = useToast();
   const [problem, setProblem] = useState<RecProblem | null>(null);
   const [busy, setBusy] = useState(false);
   useFocusFirstInvalid(problem, busy);
@@ -78,6 +84,23 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
         {t(recMessage(problem))}
       </p>
     ) : null;
+  const message = (field: RecProblem) => (problem === field ? t(recMessage(field)) : null);
+  const categoryNodes = categoryPickerTree(categories, { selectedId: form.categoryId || null });
+  const byId = new Map(categories.map((o) => [o.category.id, o.category]));
+  const lookOf = (node: { id: string }) => {
+    const c = byId.get(node.id);
+    return categoryLook({
+      icon: c?.icon ?? null,
+      color: c?.color ?? null,
+      parentColor: c?.parentId ? (byId.get(c.parentId)?.color ?? null) : null,
+    });
+  };
+  const walletChoices: WalletChoice[] = editor.wallets.map((w) => ({
+    id: w.id,
+    name: w.name,
+    type: w.type,
+    currency: w.currency,
+  }));
   const FIELD_PROBLEMS: RecProblem[] = [
     'title',
     'amount',
@@ -110,7 +133,10 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
           setBusy(true);
           setProblem(null);
           saveRecurringRule(deps, active, editor, form)
-            .then((rule) => router.replace(ruleHref(rule.id)))
+            .then((rule) => {
+              toast.saved();
+              router.replace(ruleHref(rule.id));
+            })
             .catch((err: unknown) => setProblem(recProblemOf(err)))
             .finally(() => setBusy(false));
         }}
@@ -145,59 +171,47 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
             }
           />
         </fieldset>
-        <AmountField
+        <CurrencyAmountInput
           id="rule-amount"
           label={t('tx.amount')}
           value={form.amount}
+          currency={source?.currency ?? ''}
           onChange={(amount) => set({ amount })}
-          invalid={problem === 'amount'}
+          error={message('amount')}
         />
-        {error('amount')}
-        <div className="field">
-          <label className="label" htmlFor="rule-wallet">
-            {t(isTransfer ? 'tx.from' : 'tx.wallet')}
-          </label>
-          <select
+        {/* Batch 2 (B2-3): the S04 pickers. */}
+        <div className="picker-pair">
+          <WalletSelector
             id="rule-wallet"
-            className="input"
-            value={form.walletId}
-            aria-invalid={problem === 'wallet'}
-            onChange={(e) => set({ walletId: e.target.value })}
-          >
-            <option value="">{t('tx.chooseWallet')}</option>
-            {editor.wallets.map((w) => (
-              <option key={w.id} value={w.id}>
-                {`${w.name} (${w.currency})`}
-              </option>
-            ))}
-          </select>
-          {error('wallet')}
-        </div>
-        {isTransfer && (
-          <div className="field">
-            <label className="label" htmlFor="rule-destination">
-              {t('tx.to')}
-            </label>
-            <select
+            label={t(isTransfer ? 'tx.from' : 'tx.wallet')}
+            wallets={walletChoices}
+            value={form.walletId || null}
+            onChange={(walletId) => set({ walletId })}
+            error={message('wallet')}
+          />
+          {isTransfer ? (
+            <WalletSelector
               id="rule-destination"
-              className="input"
-              value={form.destinationWalletId}
-              aria-invalid={problem === 'destinationWallet'}
-              onChange={(e) => set({ destinationWalletId: e.target.value })}
-            >
-              <option value="">{t('tx.chooseWallet')}</option>
-              {editor.wallets
-                .filter((w) => w.id !== form.walletId)
-                .map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {`${w.name} (${w.currency})`}
-                  </option>
-                ))}
-            </select>
-            {error('destinationWallet')}
-            {crossCurrency && <p className="hint">{t('rec.crossCurrency')}</p>}
-          </div>
-        )}
+              label={t('tx.to')}
+              wallets={walletChoices.filter((w) => w.id !== form.walletId)}
+              value={form.destinationWalletId || null}
+              onChange={(destinationWalletId) => set({ destinationWalletId })}
+              error={message('destinationWallet')}
+              hint={crossCurrency ? t('rec.crossCurrency') : undefined}
+            />
+          ) : (
+            <CategorySelector
+              id="rule-category"
+              label={t('tx.category')}
+              nodes={categoryNodes}
+              value={form.categoryId || null}
+              onChange={(categoryId) => set({ categoryId })}
+              lookOf={lookOf}
+              normalize={normalizeSearchText}
+              error={message('category')}
+            />
+          )}
+        </div>
         {isTransfer && (
           <>
             <AmountField
@@ -210,28 +224,6 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
             />
             {error('fee')}
           </>
-        )}
-        {!isTransfer && (
-          <div className="field">
-            <label className="label" htmlFor="rule-category">
-              {t('tx.category')}
-            </label>
-            <select
-              id="rule-category"
-              className="input"
-              value={form.categoryId}
-              aria-invalid={problem === 'category'}
-              onChange={(e) => set({ categoryId: e.target.value })}
-            >
-              <option value="">{t('tx.chooseCategory')}</option>
-              {categories.map((o) => (
-                <option key={o.category.id} value={o.category.id}>
-                  {o.fullName}
-                </option>
-              ))}
-            </select>
-            {error('category')}
-          </div>
         )}
         {form.type === 'expense' && (
           <div className="field">
@@ -503,7 +495,7 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
               {t(recMessage(problem))}
             </p>
           )}
-        <div className="actions">
+        <div className="actions form-bar">
           <button type="button" className="button-secondary" onClick={() => router.back()}>
             {t('common.cancel')}
           </button>

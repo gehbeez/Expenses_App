@@ -19,6 +19,7 @@ import { Text } from '../components/Text.tsx';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
+import { CategoryIcon } from '../components/premium.tsx';
 import { Card } from '../components/Card.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -94,13 +95,24 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
     ) : null;
   return (
     <Screen title={rule.title} testID="screen-S20-rule">
+      {/* Batch 2: the rule at a glance, as S05 shows a record, then its facts. */}
       <Card>
+        <View style={styles.hero}>
+          <CategoryIcon icon="recurring" size={48} />
+          <Text style={[styles.heroText, { color: colors.text }]}>
+            {describeSchedule(version.schedule, language)}
+          </Text>
+        </View>
         {summary.currency && (
           <AmountText
+            size="hero"
+            fill
             money={{ currency: summary.currency, amountMinor: d.amountMinor }}
             {...(d.type === 'transfer' ? {} : { kind: d.type })}
           />
         )}
+      </Card>
+      <Card>
         {line(t('tx.type'), t(`tx.type.${d.type}`))}
         {line(t(d.type === 'transfer' ? 'tx.from' : 'tx.wallet'), summary.walletName)}
         {d.type === 'transfer'
@@ -127,6 +139,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
       <View style={styles.actions}>
         {live && (
           <Button
+            size="compact"
             kind="secondary"
             label={t('rec.edit')}
             testID="rule-edit"
@@ -136,12 +149,14 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
         {summary.status === 'active' && (
           <>
             <Button
+              size="compact"
               kind="secondary"
               label={t('rec.pause')}
               testID="rule-pause"
               onPress={() => run(() => pauseRecurringRule(deps, active, rule.id))}
             />
             <Button
+              size="compact"
               kind="secondary"
               label={t('rec.skipNext')}
               testID="rule-skip-next"
@@ -153,6 +168,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
               }
             />
             <Button
+              size="compact"
               kind="secondary"
               label={t('rec.editNext')}
               testID="rule-edit-next"
@@ -167,6 +183,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
         )}
         {summary.status === 'paused' && (
           <Button
+            size="compact"
             kind="secondary"
             label={t('rec.resume')}
             testID="rule-resume"
@@ -174,6 +191,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
           />
         )}
         <Button
+          size="compact"
           kind="secondary"
           label={t('rec.duplicate')}
           testID="rule-duplicate"
@@ -188,6 +206,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
         />
         {live && (
           <Button
+            size="compact"
             kind="secondary"
             label={t('rec.stop')}
             testID="rule-stop"
@@ -199,6 +218,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
           />
         )}
         <Button
+          size="compact"
           kind="secondary"
           label={t('rec.delete')}
           testID="rule-delete"
@@ -268,6 +288,13 @@ function HistoryRow({ occurrence: o }: { occurrence: RecurringOccurrence }) {
 }
 
 const styles = StyleSheet.create({
+  hero: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md },
+  heroText: {
+    flex: 1,
+    fontSize: TYPE.body.size,
+    lineHeight: TYPE.body.lineHeight,
+    fontWeight: '600',
+  },
   line: { gap: 2 },
   caption: { fontSize: TYPE.caption.size, lineHeight: TYPE.caption.lineHeight },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.lg },

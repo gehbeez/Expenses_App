@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import {
   expect,
   onboard,
+  openSettings,
   tab,
   test,
   tr,
@@ -16,12 +17,6 @@ import {
 // Moves use in-app links (WebKit here drops storage on a full page load).
 
 const NBSP = ' ';
-
-async function openSettings(page: Page, language: 'en' | 'ar' = 'en') {
-  await tab(page, 'more');
-  await page.getByRole('link', { name: tr(language, 'screen.S16') }).click();
-  await expect(page.locator('[data-screen-id="S16"]')).toBeVisible();
-}
 
 async function addWallet(page: Page, name: string, currency: string, opening: string) {
   await tab(page, 'wallets');
@@ -50,22 +45,22 @@ const balanceOf = async (page: Page, wallet: string) => {
 };
 
 for (const language of ['en', 'ar'] as const) {
-  test(`S16 (${language}): every section shows, AT-09 switches language and keeps amounts, axe`, async ({
+  test(`S16 (${language}): every group shows, AT-09 switches language and keeps amounts, axe`, async ({
     page,
   }) => {
     await onboard(page, { language, opening: '1234.5' });
-    await openSettings(page, language);
+    await openSettings(page);
     for (const key of [
-      'settings.appearance',
-      'settings.reports',
-      'settings.storage',
-      'settings.privacy',
-      'settings.data',
+      'settings.group.general',
+      'settings.group.financial',
+      'settings.group.data',
     ] as const) {
       await expect(page.getByRole('heading', { name: tr(language, key) })).toBeVisible();
     }
     await expect(page.getByLabel(tr(language, 'settings.currency'))).toHaveValue('SAR');
-    await expect(page.getByTestId('storage-status')).toBeVisible();
+    await expect(page.getByTestId('settings-lock')).toContainText(
+      tr(language, 'settings.value.off'),
+    );
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
     // AT-09: switch to the other language and back; layout mirrors, records unchanged.
@@ -76,6 +71,51 @@ for (const language of ['en', 'ar'] as const) {
     await expect(page.locator('html')).toHaveAttribute('dir', language === 'ar' ? 'rtl' : 'ltr');
     await tab(page, 'wallets');
     await expect(page.getByTestId('totals')).toContainText('1,234.50');
+  });
+}
+
+for (const language of ['en', 'ar'] as const) {
+  test(`S16 (${language}): every setting is reachable from the grouped list (Batch 2), axe`, async ({
+    page,
+  }) => {
+    await onboard(page, { language });
+    // Each longer flow has its own page, titled by its row, with its content.
+    const pages = [
+      ['lock', 'security.title', 'security'],
+      ['csv', 'export.title', 'data'],
+      ['backup', 'settings.backupRestore', 'restore-card'],
+      ['storage', 'settings.storage', 'storage-status'],
+      ['privacy', 'settings.privacy', null],
+      ['reset', 'settings.reset', 'reset'],
+    ] as const;
+    for (const [sub, title, content] of pages) {
+      await openSettings(page, sub);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(tr(language, title));
+      if (content !== null) await expect(page.getByTestId(content)).toBeVisible();
+      else await expect(page.getByRole('link', { name: tr(language, 'screen.S17') })).toBeVisible();
+      if (sub === 'backup') await expect(page.getByTestId('backup')).toBeVisible();
+      const results = await new AxeBuilder({ page }).analyze();
+      expect(results.violations, sub).toEqual([]);
+      // Back to the list from the link at the top.
+      await page.locator('.back-link').click();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(tr(language, 'screen.S16'));
+    }
+    // The one-tap choices stay on the list.
+    for (const label of [
+      'settings.weekStart',
+      'settings.approaching',
+      'settings.currency',
+    ] as const) {
+      await expect(page.getByLabel(tr(language, label))).toBeVisible();
+    }
+    await expect(
+      page.getByRole('checkbox', { name: tr(language, 'settings.includeExcluded') }),
+    ).toBeVisible();
+    await expect(page.getByRole('radiogroup', { name: tr(language, 'theme.title') })).toBeVisible();
+    await page.getByTestId('rates-link').click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      tr(language, 'settings.rates'),
+    );
   });
 }
 
@@ -124,7 +164,7 @@ test('AT-09: switching language twice leaves every record, amount and balance un
   const arabic = await figures('ar');
   expect({ ...arabic, text: [] }).toEqual({ ...before, text: [] });
 
-  await openSettings(page, 'ar');
+  await openSettings(page);
   await page.getByRole('radio', { name: tr('en', 'language.en') }).click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
   const after = await figures('en');
@@ -222,7 +262,7 @@ test('base currency is a display preference; rates give the S06 estimate (EP-030
   await expect(page.getByTestId('estimate')).toContainText('your rate of 3.75');
   // A rate is changed in place and deleted with a confirmation.
   await openSettings(page);
-  await expect(page.getByTestId('rates-count')).toHaveText('Rates set: 1');
+  await expect(page.getByTestId('rates-link')).toContainText('Rates set: 1');
   await page.getByRole('link', { name: 'Exchange rates' }).click();
   await page
     .locator('.rate-row[data-currency="USD"]')
@@ -288,7 +328,7 @@ test('AT-07: 100 USD into a SAR wallet at an explicit 3.75 gives 375 SAR, saved 
 
 test('Reset data needs the checkbox, then erases everything and opens S01', async ({ page }) => {
   await onboard(page, { opening: '250' });
-  await openSettings(page);
+  await openSettings(page, 'reset');
   await page.getByRole('button', { name: 'Erase all data' }).click();
   const erase = page.getByRole('button', { name: 'Erase', exact: true });
   await expect(erase).toBeDisabled();

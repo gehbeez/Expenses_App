@@ -11,11 +11,13 @@ import { Card } from '../components/Card.tsx';
 import { CurrencyPicker } from '../components/CurrencyPicker.tsx';
 import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
+import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { ErrorText, TypeChoice, problemOf, useProblemText, type Problem } from './parts.tsx';
 
 /** S07 create mode (EP-009): the wallet and its OPENING entry in one commit. */
 export function NewWalletScreen() {
+  const toast = useToast();
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const router = useRouter();
@@ -71,7 +73,10 @@ export function NewWalletScreen() {
             setBusy(true);
             setProblem(null);
             createWallet(deps, active, { name, type, currency, openingBalance: opening }, key)
-              .then((wallet) => router.replace(`/wallets/${wallet.id}`))
+              .then((wallet) => {
+                toast.saved();
+                router.replace(`/wallets/${wallet.id}`);
+              })
               .catch((error: unknown) => setProblem(problemOf(error)))
               .finally(() => setBusy(false));
           }}

@@ -24,11 +24,13 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { CategoryIcon, EmptyState } from '../components/premium.tsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
 import { DebtList } from '../debts/DebtScreens.tsx';
 import { debtEditHref, personEditHref, personHref, personMessageOf } from '../debts/parts.ts';
+import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { detailHref } from '../transactions/parts.ts';
 
@@ -63,9 +65,12 @@ export function PeopleScreen() {
         <h1 id="screen-title" className="screen-title">
           {t('screen.S14')}
         </h1>
-        <Link className="button-primary link-button" href={personEditHref()}>
-          {t('people.add')}
-        </Link>
+        {/* An empty list offers its one action in the empty state (EP-093), not twice. */}
+        {view.data?.rows.length !== 0 && (
+          <Link className="button-primary link-button" href={personEditHref()}>
+            {t('people.add')}
+          </Link>
+        )}
       </div>
       <p className="hint">{t('people.hint')}</p>
       {view.isPending ? (
@@ -73,9 +78,17 @@ export function PeopleScreen() {
       ) : view.isError ? (
         <ScreenError message={t('error.generic')} onRetry={() => void view.refetch()} />
       ) : view.data.rows.length === 0 ? (
-        <p className="empty card" data-testid="people-empty">
-          {t('people.empty')}
-        </p>
+        <div className="card" data-testid="people-empty">
+          <EmptyState
+            icon="people"
+            title={t('people.empty')}
+            action={
+              <Link className="button-primary link-button" href={personEditHref()}>
+                {t('people.add')}
+              </Link>
+            }
+          />
+        </div>
       ) : (
         <>
           <div className="field-row">
@@ -126,27 +139,32 @@ export function PeopleScreen() {
           {rows.length === 0 ? (
             <p className="empty card">{t('people.noResults')}</p>
           ) : (
-            <ul className="history" data-testid="people">
-              {rows.map(({ person, openDebts }) => (
-                <li
-                  key={person.id}
-                  className="history-item"
-                  data-testid="person-row"
-                  data-person={person.name}
-                >
-                  <Link className="history-label" href={personHref(person.id)}>
-                    {person.name}
-                  </Link>
-                  <span className="hint">
-                    {[
-                      groupLabel(person, t),
-                      openDebts > 0 ? t('people.openDebts', { count: String(openDebts) }) : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </span>
-                </li>
-              ))}
+            <ul className="record-list" data-testid="people">
+              {rows.map(({ person, openDebts }) => {
+                const details = [
+                  groupLabel(person, t),
+                  openDebts > 0 ? t('people.openDebts', { count: String(openDebts) }) : null,
+                ].filter(Boolean);
+                return (
+                  <li
+                    key={person.id}
+                    className="record-item"
+                    data-testid="person-row"
+                    data-person={person.name}
+                  >
+                    <CategoryIcon icon="people" size="md" />
+                    <Link className="record-title" href={personHref(person.id)}>
+                      {person.name}
+                    </Link>
+                    <span />
+                    {details.length > 0 && (
+                      <div className="record-meta">
+                        <p>{details.join(' · ')}</p>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </>
@@ -333,6 +351,7 @@ export function PersonEditorScreen() {
 }
 
 function PersonEditorForm({ id, person }: { id: string; person: Person | null }) {
+  const toast = useToast();
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const router = useRouter();
@@ -359,7 +378,10 @@ function PersonEditorForm({ id, person }: { id: string; person: Person | null })
           setBusy(true);
           setProblem(null);
           savePerson(deps, active, { id, version: person?.version ?? null }, form)
-            .then((saved) => router.replace(personHref(saved.id)))
+            .then((saved) => {
+              toast.saved();
+              router.replace(personHref(saved.id));
+            })
             .catch((err: unknown) => setProblem(personIssueOf(err)))
             .finally(() => setBusy(false));
         }}

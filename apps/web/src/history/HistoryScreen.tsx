@@ -26,7 +26,7 @@ import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { useCategoryLooks } from '../components/categoryLooks.ts';
-import { TransactionListItem } from '../components/premium.tsx';
+import { EmptyState, TransactionListItem } from '../components/premium.tsx';
 import { Sheet } from '../components/selectors.tsx';
 import { ConflictBanner, useConflictedIds } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -195,21 +195,29 @@ export function HistoryScreen() {
         <ScreenError message={t('error.generic')} onRetry={() => void history.refetch()} />
       ) : days.length === 0 ? (
         <div className="card" data-testid="history-empty">
-          <p className="empty">{filtered ? t('txlist.noResults') : t('txlist.empty')}</p>
-          <div className="actions actions-start">
-            <Link className="button-primary link-button" href={editorHref({ action: 'create' })}>
-              {t('txlist.add')}
-            </Link>
-            {filtered && (
-              <button
-                type="button"
-                className="button-secondary"
-                onClick={() => apply({ ...filter, ...CLEARED })}
-              >
-                {t('txlist.clear')}
-              </button>
-            )}
-          </div>
+          <EmptyState
+            icon={filtered ? 'search' : 'transactions'}
+            title={filtered ? t('txlist.noResults') : t('txlist.empty')}
+            action={
+              <div className="actions empty-state-actions">
+                <Link
+                  className="button-primary link-button"
+                  href={editorHref({ action: 'create' })}
+                >
+                  {t('txlist.add')}
+                </Link>
+                {filtered && (
+                  <button
+                    type="button"
+                    className="button-secondary"
+                    onClick={() => apply({ ...filter, ...CLEARED })}
+                  >
+                    {t('txlist.clear')}
+                  </button>
+                )}
+              </div>
+            }
+          />
         </div>
       ) : (
         <>

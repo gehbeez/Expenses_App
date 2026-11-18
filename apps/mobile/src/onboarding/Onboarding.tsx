@@ -16,6 +16,7 @@ import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import { CurrencyPicker } from '../components/CurrencyPicker.tsx';
 import { Field } from '../components/Field.tsx';
+import { BrandMark } from '../components/premium.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { AlertText } from '../components/AlertText.tsx';
@@ -74,6 +75,7 @@ export function Onboarding() {
         keyboardShouldPersistTaps="handled"
         testID="screen-S01"
       >
+        <BrandMark icon="wallets" />
         <Text style={[styles.caption, muted]}>
           {t('onboarding.step', { current: String(index), total: String(STEPS.length) })}
         </Text>

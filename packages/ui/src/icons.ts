@@ -37,6 +37,15 @@ export const ICON_NAMES = [
   'alert',
   'info',
   'empty',
+  // Settings
+  'language',
+  'theme',
+  'percent',
+  'shield',
+  'storage',
+  'backup',
+  'install',
+  'spreadsheet',
   // Wallet types
   'cash',
   'bank',

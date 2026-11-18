@@ -16,9 +16,14 @@ import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
+import { useCategoryLooks } from '../components/categoryLooks.ts';
+import { CategoryIcon, EmptyState } from '../components/premium.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { editorHref } from '../transactions/parts.ts';
 import { ruleEditorHref } from '../recurring/parts.ts';
+
+/** The icon of a record type with no category (a transfer, or a category not found). */
+const TYPE_ICONS = { expense: 'expense', income: 'income', transfer: 'transfer' } as const;
 
 export const templateEditorHref = (id?: string) => (id ? `/template/?id=${id}` : '/template/');
 
@@ -38,6 +43,8 @@ export function TemplatesScreen() {
     queryFn: () => templateList(active, { text, sort, type: type === '' ? null : type }),
   });
   const searching = text.trim() !== '' || type !== '';
+  // An empty list offers its one action in the empty state (EP-093), not twice.
+  const empty = !searching && list.data?.length === 0;
 
   return (
     <section className="screen" data-screen-id="S12" aria-labelledby="screen-title">
@@ -45,9 +52,11 @@ export function TemplatesScreen() {
         <h1 id="screen-title" className="screen-title">
           {t('screen.S12')}
         </h1>
-        <Link className="button-primary link-button" href={templateEditorHref()}>
-          {t('tpl.add')}
-        </Link>
+        {!empty && (
+          <Link className="button-primary link-button" href={templateEditorHref()}>
+            {t('tpl.add')}
+          </Link>
+        )}
       </div>
       <p className="hint">{t('tpl.hint')}</p>
       <div className="field-row">
@@ -98,11 +107,23 @@ export function TemplatesScreen() {
       {list.isPending ? (
         <p role="status">{t('common.loading')}</p>
       ) : list.data && list.data.length === 0 ? (
-        <p className="empty card" data-testid="templates-empty">
-          {searching ? t('tpl.noResults') : t('tpl.empty')}
-        </p>
+        <div className="card" data-testid="templates-empty">
+          {searching ? (
+            <EmptyState icon="search" title={t('tpl.noResults')} />
+          ) : (
+            <EmptyState
+              icon="template"
+              title={t('tpl.empty')}
+              action={
+                <Link className="button-primary link-button" href={templateEditorHref()}>
+                  {t('tpl.add')}
+                </Link>
+              }
+            />
+          )}
+        </div>
       ) : (
-        <ul className="history" data-testid="templates">
+        <ul className="record-list" data-testid="templates">
           {list.data?.map((summary) => (
             <TemplateRow key={summary.template.id} summary={summary} />
           ))}
@@ -117,6 +138,7 @@ function TemplateRow({ summary }: { summary: TemplateSummary }) {
   const { language, t } = useLanguage();
   const [problem, setProblem] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const looks = useCategoryLooks();
   const { template, walletName, categoryName, currency } = summary;
   const run = (work: () => Promise<unknown>) => {
     setProblem(null);
@@ -130,10 +152,12 @@ function TemplateRow({ summary }: { summary: TemplateSummary }) {
     );
   };
   const details = [t(`tx.type.${template.type}`), walletName, categoryName].filter(Boolean);
+  const look = template.categoryId ? looks.get(template.categoryId) : undefined;
   return (
-    <li className="history-item" data-testid="template-row" data-template={template.title}>
-      <span className="history-label">{template.title}</span>
-      <span className="history-delta">
+    <li className="record-item" data-testid="template-row" data-template={template.title}>
+      <CategoryIcon icon={look?.icon ?? TYPE_ICONS[template.type]} colorKey={look?.key} size="md" />
+      <span className="record-title">{template.title}</span>
+      <span className="record-amount">
         {template.amountMinor !== null && currency !== null && (
           <AmountText
             money={{ currency, amountMinor: template.amountMinor }}
@@ -141,28 +165,33 @@ function TemplateRow({ summary }: { summary: TemplateSummary }) {
           />
         )}
       </span>
-      <span className="hint">{details.join(' · ')}</span>
-      <span className="hint">
-        {template.lastUsedAt
-          ? t('tpl.lastUsed', {
-              date: formatDateTime(template.lastUsedAt, active.profile.timeZone, language),
-            })
-          : t('tpl.never')}
-      </span>
+      <div className="record-meta">
+        <p>{details.join(' · ')}</p>
+        <p>
+          {template.lastUsedAt
+            ? t('tpl.lastUsed', {
+                date: formatDateTime(template.lastUsedAt, active.profile.timeZone, language),
+              })
+            : t('tpl.never')}
+        </p>
+      </div>
       <div className="actions actions-start template-actions">
         <Link
-          className="button-primary link-button"
+          className="button-primary button-compact link-button"
           href={editorHref({ action: 'create', templateId: template.id })}
           aria-label={t('tpl.useFor', { title: template.title })}
         >
           {t('tpl.use')}
         </Link>
-        <Link className="button-secondary link-button" href={templateEditorHref(template.id)}>
+        <Link
+          className="button-secondary button-compact link-button"
+          href={templateEditorHref(template.id)}
+        >
           {t('tpl.edit')}
         </Link>
         <button
           type="button"
-          className="button-secondary"
+          className="button-secondary button-compact"
           onClick={() =>
             run(() =>
               duplicateTemplate(
@@ -177,14 +206,14 @@ function TemplateRow({ summary }: { summary: TemplateSummary }) {
           {t('tpl.duplicate')}
         </button>
         <Link
-          className="button-secondary link-button"
+          className="button-secondary button-compact link-button"
           href={ruleEditorHref({ templateId: template.id })}
         >
           {t('rec.make')}
         </Link>
         <button
           type="button"
-          className="button-secondary"
+          className="button-secondary button-compact"
           onClick={() => setConfirmingDelete(true)}
         >
           {t('tpl.delete')}

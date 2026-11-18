@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect as baseExpect, onboard, test, tr } from './fixtures.ts';
+import { expect as baseExpect, onboard, openSettings, test, tr } from './fixtures.ts';
 
 // EP-029 app lock on web (Batch 6 PR B, D11, D14): the lock hides the screen on start and on
 // return, wrong PINs wait, a forgotten PIN leads to Reset data. Moves use in-app links.
@@ -10,14 +10,8 @@ import { expect as baseExpect, onboard, test, tr } from './fixtures.ts';
 const expect = baseExpect.configure({ timeout: 20_000 });
 test.describe.configure({ timeout: 120_000 });
 
-async function openSettings(page: Page, language: 'en' | 'ar' = 'en') {
-  await page.locator('[data-tab="more"]').click();
-  await page.getByRole('link', { name: tr(language, 'screen.S16') }).click();
-  await expect(page.locator('[data-screen-id="S16"]')).toBeVisible();
-}
-
 async function turnOn(page: Page, pin: string, language: 'en' | 'ar' = 'en', lockAfter = '60') {
-  await openSettings(page, language);
+  await openSettings(page, 'lock');
   const card = page.getByTestId('security');
   await card.getByLabel(tr(language, 'security.lockAfter')).selectOption(lockAfter);
   await card.getByLabel(tr(language, 'security.newPin')).fill(pin);
@@ -43,7 +37,7 @@ async function away(page: Page, seconds: number) {
 for (const language of ['en', 'ar'] as const) {
   test(`EP-029 (${language}): set a PIN, lock on return, unlock, axe`, async ({ page }) => {
     await onboard(page, { language, opening: '500' });
-    await openSettings(page, language);
+    await openSettings(page, 'lock');
     const card = page.getByTestId('security');
     await expect(card.getByText(tr(language, 'security.web'))).toBeVisible();
     await expect(card.getByText(tr(language, 'security.forgotWarning'))).toBeVisible();

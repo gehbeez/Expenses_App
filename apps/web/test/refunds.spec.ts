@@ -118,7 +118,7 @@ test('an unlinked refund from S04 links later, with a warning, and posts nothing
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('.field-error')).toHaveText('Choose a category.');
   // The refund form keeps its own category list in Phase 2D (D2).
-  await page.getByLabel('Category', { exact: true }).selectOption({ label: 'Transport' });
+  await pickCategory(page, 'Transport', 'refund-category');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByTestId('refund-unlinked')).toBeVisible();
   await page.getByRole('button', { name: 'Link to an expense' }).click();
@@ -147,7 +147,7 @@ test('across currencies a rate fills the applied amount, and the wallet sees onl
   await expect(page.getByRole('heading', { level: 1, name: 'Travel' })).toBeVisible();
   await addExpense(page, 'en', '100', 'Groceries');
   await page.getByRole('link', { name: 'Refund', exact: true }).click();
-  await page.getByLabel('Wallet', { exact: true }).selectOption({ label: 'Travel (USD)' });
+  await pickWallet(page, 'Travel', 'refund-wallet');
   await page.getByLabel('Amount returned to the wallet').fill('10');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('.field-error')).toContainText('different currencies');
@@ -184,7 +184,7 @@ test('a transfer with fee refunds asks first, then voids everything together', a
   await page.getByRole('link', { name: 'Transactions', exact: true }).click();
   await page.getByRole('link', { name: 'Transfer fee' }).click();
   await page.getByRole('link', { name: 'Refund', exact: true }).click();
-  await page.getByLabel('Wallet', { exact: true }).selectOption({ label: 'Cash (SAR)' });
+  await pickWallet(page, 'Cash', 'refund-wallet');
   await page.getByLabel('Amount returned to the wallet').fill('5');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('[data-screen-id="S05"][data-variant="refund"]')).toBeVisible();
@@ -214,7 +214,7 @@ test('refunds above a month’s expenses show negative net, budget at 0%, no sha
   await tab(page, 'add');
   await page.getByRole('radio', { name: 'Refund' }).click();
   await page.getByLabel('Amount returned to the wallet').fill('40');
-  await page.getByLabel('Category', { exact: true }).selectOption({ label: 'Groceries' });
+  await pickCategory(page, 'Groceries', 'refund-category');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByTestId('refund-unlinked')).toBeVisible();
 

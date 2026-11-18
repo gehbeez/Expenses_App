@@ -18,6 +18,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
+import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { CategoryIcon } from '../components/premium.tsx';
@@ -49,6 +50,7 @@ export function BudgetEditorScreen() {
 }
 
 function EditorForm({ editor }: { editor: BudgetEditor }) {
+  const toast = useToast();
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const router = useRouter();
@@ -102,7 +104,10 @@ function EditorForm({ editor }: { editor: BudgetEditor }) {
           setBusy(true);
           setProblem(null);
           saveBudget(deps, active, editor, form)
-            .then(() => router.back())
+            .then(() => {
+              toast.saved();
+              router.back();
+            })
             .catch((err: unknown) =>
               setProblem(err instanceof BudgetError ? err.problem : 'generic'),
             )

@@ -17,6 +17,7 @@ import {
 } from '@expense-planner/ui';
 import { useMemo, useState, type ReactNode } from 'react';
 import {
+  Animated,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -28,6 +29,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useEntrance, useReducedMotion } from './motion.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import { AmountText } from './AmountText.tsx';
 import { Icon } from './Icon.tsx';
@@ -64,8 +66,24 @@ export function Sheet({
   const { width, height } = useWindowDimensions();
   const { t } = useLanguage();
   const wide = width >= 768;
+  // EP-099: the panel rises (phones) or grows in (wide screens), off under reduced motion.
+  const reduced = useReducedMotion();
+  const enter = useEntrance(open);
+  const motion = reduced
+    ? null
+    : {
+        opacity: enter,
+        transform: wide
+          ? [{ scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }]
+          : [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }],
+      };
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={open}
+      transparent
+      animationType={reduced ? 'none' : 'fade'}
+      onRequestClose={onClose}
+    >
       <KeyboardAvoidingView behavior="padding" style={styles.flex}>
         <View style={[styles.backdrop, wide ? styles.centered : styles.bottom]}>
           <Pressable
@@ -73,10 +91,11 @@ export function Sheet({
             onPress={onClose}
             style={StyleSheet.absoluteFill}
           />
-          <View
+          <Animated.View
             accessibilityViewIsModal
             {...(testID ? { testID } : {})}
             style={[
+              motion,
               styles.panel,
               {
                 backgroundColor: colors.surface,
@@ -105,7 +124,7 @@ export function Sheet({
             {footer ? (
               <View style={[styles.sheetFooter, { borderColor: colors.border }]}>{footer}</View>
             ) : null}
-          </View>
+          </Animated.View>
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -345,6 +364,7 @@ export function CategorySelector<T>({
   hint,
   normalize,
   testID,
+  noneLabel,
 }: {
   label: string;
   nodes: readonly TreeNode<T>[];
@@ -356,6 +376,8 @@ export function CategorySelector<T>({
   hint?: string;
   normalize?: (query: string) => string;
   testID?: string;
+  /** For an optional field (S13, S20 defaults): the empty choice, first in the sheet. */
+  noneLabel?: string;
 }) {
   const colors = useTheme();
   const { t } = useLanguage();
@@ -367,7 +389,7 @@ export function CategorySelector<T>({
     <>
       <PickerField
         label={label}
-        placeholder={t('ds.chooseCategory')}
+        placeholder={noneLabel ?? t('ds.chooseCategory')}
         onOpen={() => setOpen(true)}
         error={error}
         hint={hint}
@@ -384,6 +406,16 @@ export function CategorySelector<T>({
         }
       />
       <Sheet open={open} title={label} onClose={() => setOpen(false)} testID="category-sheet">
+        {noneLabel !== undefined && (
+          <NoneChoice
+            label={noneLabel}
+            current={!value}
+            onPick={() => {
+              onChange('');
+              setOpen(false);
+            }}
+          />
+        )}
         <CategoryTreeSelector
           nodes={nodes}
           selected={value ? [value] : []}
@@ -397,6 +429,31 @@ export function CategorySelector<T>({
         />
       </Sheet>
     </>
+  );
+}
+
+/** The empty choice of an optional picker, as a row above the list. */
+function NoneChoice({
+  label,
+  current,
+  onPick,
+}: {
+  label: string;
+  current: boolean;
+  onPick: () => void;
+}) {
+  const colors = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: current }}
+      onPress={onPick}
+      testID="picker-none"
+      style={[styles.choice, current && { backgroundColor: colors.accentSoft }]}
+    >
+      <Text style={[styles.body, styles.flex, { color: colors.text }]}>{label}</Text>
+      {current && <Icon name="check" size={18} color={colors.accentText} />}
+    </Pressable>
   );
 }
 
@@ -418,6 +475,7 @@ export function WalletSelector({
   error,
   hint,
   testID,
+  noneLabel,
 }: {
   label: string;
   wallets: readonly WalletChoice[];
@@ -426,6 +484,8 @@ export function WalletSelector({
   error?: string;
   hint?: string;
   testID?: string;
+  /** For an optional field (S13, S20 defaults): the empty choice, first in the sheet. */
+  noneLabel?: string;
 }) {
   const colors = useTheme();
   const { t } = useLanguage();
@@ -436,7 +496,7 @@ export function WalletSelector({
     <>
       <PickerField
         label={label}
-        placeholder={t('ds.chooseWallet')}
+        placeholder={noneLabel ?? t('ds.chooseWallet')}
         onOpen={() => setOpen(true)}
         error={error}
         hint={hint}
@@ -456,6 +516,16 @@ export function WalletSelector({
         }
       />
       <Sheet open={open} title={label} onClose={() => setOpen(false)} testID="wallet-sheet">
+        {noneLabel !== undefined && (
+          <NoneChoice
+            label={noneLabel}
+            current={!value}
+            onPick={() => {
+              onChange('');
+              setOpen(false);
+            }}
+          />
+        )}
         {wallets.map((w) => {
           const on = w.id === value;
           const disabled = w.disabled === true;

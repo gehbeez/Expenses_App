@@ -21,6 +21,7 @@ import { useServices } from '../app-state/AppProvider.tsx';
 import { AlertText } from '../components/AlertText.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
+import { EmptyState } from '../components/premium.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useAnnounce } from '../components/useAnnounce.ts';
@@ -124,7 +125,7 @@ export function ConflictCard({ view }: { view: ConflictView }) {
   const muted = [styles.caption, { color: colors.textMuted }];
   const body = [styles.text, { color: colors.text }];
   return (
-    <Card title={conflictRecordLabel(view.primary.table, language)}>
+    <Card title={conflictRecordLabel(view.primary.table, language)} icon="alert">
       <View testID="conflict-card" accessibilityHint={view.kind}>
         <Text style={body}>{t(`conflict.reason.${view.reason}`)}</Text>
         <Text style={muted}>
@@ -217,9 +218,10 @@ export function ConflictReviewScreen() {
       ) : conflicts.isError ? (
         <ScreenError message={t('error.generic')} onRetry={() => void conflicts.refetch()} />
       ) : conflicts.data.length === 0 ? (
-        <Text style={body} testID="conflict-empty">
-          {t('conflict.empty')}
-        </Text>
+        // Nothing to review: no action to offer (Batch 2).
+        <View testID="conflict-empty">
+          <EmptyState icon="check" title={t('conflict.empty')} />
+        </View>
       ) : (
         <>
           <Text style={body}>{t('conflict.intro')}</Text>

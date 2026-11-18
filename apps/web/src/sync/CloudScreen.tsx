@@ -23,12 +23,13 @@ import {
   type OpenProfile,
   type ReplaceProof,
 } from '@expense-planner/application';
-import { formatDateTime } from '@expense-planner/ui';
+import { formatDateTime, type IconName } from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp, useServices } from '../app-state/AppProvider.tsx';
 import { Button } from '../components/Button.tsx';
+import { CategoryIcon, EmptyState } from '../components/premium.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { webPbkdf2 } from '../services/pbkdf2.ts';
@@ -205,7 +206,9 @@ export function CloudScreen() {
       </h1>
       {!cloudConfigured(deps) ? (
         <div className="card">
-          <p data-testid="cloud-not-configured">{t('cloud.notConfigured')}</p>
+          <EmptyState icon="sync" title={t('screen.S17')}>
+            <span data-testid="cloud-not-configured">{t('cloud.notConfigured')}</span>
+          </EmptyState>
         </div>
       ) : status.isPending ? (
         <p role="status">{t('common.loading')}</p>
@@ -225,7 +228,7 @@ export function CloudScreen() {
         <ResumeSession onResumed={setSignedIn} onEnded={() => void refresh()} />
       ) : (
         <div className="card">
-          <h2 className="card-title">{t('cloud.signIn')}</h2>
+          <CardHead icon="lock" title={t('cloud.signIn')} />
           <p className="hint">
             {status.data.link
               ? t('cloud.signedOutLinked', { email: status.data.link.email })
@@ -235,6 +238,16 @@ export function CloudScreen() {
         </div>
       )}
     </section>
+  );
+}
+
+/** A card's title with its icon badge (Batch 2). */
+function CardHead({ icon, title }: { icon: IconName; title: string }) {
+  return (
+    <div className="card-head">
+      <CategoryIcon icon={icon} size="md" />
+      <h2 className="card-title">{title}</h2>
+    </div>
   );
 }
 
@@ -254,7 +267,7 @@ function SyncCard() {
         : null;
   return (
     <div className="card" data-testid="sync-status">
-      <h2 className="card-title">{t('sync.title')}</h2>
+      <CardHead icon="sync" title={t('sync.title')} />
       {notice && (
         <p role="status" data-testid="sync-notice">
           {notice}
@@ -346,7 +359,8 @@ function SignedInPanel({
 
   return (
     <>
-      <div className="card" data-testid="cloud-account">
+      <div className="card card-head" data-testid="cloud-account">
+        <CategoryIcon icon="people" size="md" />
         <p>{t('cloud.signedInAs', { email: signedIn.user.email })}</p>
       </div>
       {decision.isPending && <p role="status">{t('common.loading')}</p>}
@@ -658,7 +672,7 @@ function DeleteCard({ signedIn, onDeleted }: { signedIn: SignedIn; onDeleted: ()
   const [problem, setProblem] = useState<AccountProblem | null>(null);
   return (
     <div className="card" data-testid="cloud-delete">
-      <h2 className="card-title">{t('cloud.delete')}</h2>
+      <CardHead icon="trash" title={t('cloud.delete')} />
       <p className="hint">{t('cloud.delete.body')}</p>
       {!confirming ? (
         <Button onClick={() => setConfirming(true)}>{t('cloud.delete')}</Button>

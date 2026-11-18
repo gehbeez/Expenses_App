@@ -1,49 +1,26 @@
-import { MIN_TOUCH_TARGET, MORE_ITEMS, SCREENS, SPACE, TYPE } from '@expense-planner/ui';
-import { Link } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { Text } from './Text.tsx';
+import { MORE_ITEMS, SCREENS } from '@expense-planner/ui';
+import { useRouter } from 'expo-router';
 import { useLanguage } from '../language/LanguageProvider.tsx';
-import { useTheme } from '../theme/useTheme.ts';
-import { Card } from './Card.tsx';
+import { ListGroup, ListLinkRow } from './ListRows.tsx';
 import { Screen } from './Screen.tsx';
 
+/** The More hub: every destination that is not a tab, as one grouped list (Batch 2). */
 export function MoreHub() {
   const { t } = useLanguage();
-  const colors = useTheme();
+  const router = useRouter();
   return (
     <Screen title={t('more.title')} testID="screen-more">
-      <Card>
-        {MORE_ITEMS.map((item, index) => (
-          <View
+      <ListGroup>
+        {MORE_ITEMS.map((item) => (
+          <ListLinkRow
             key={item.screen}
-            style={index > 0 && [styles.divider, { borderTopColor: colors.border }]}
-          >
-            <Link href={item.path} asChild>
-              <Pressable
-                accessibilityRole="link"
-                style={styles.link}
-                testID={`more-${item.screen}`}
-              >
-                <Text style={[styles.label, { color: colors.text }]}>
-                  {t(SCREENS[item.screen].titleKey)}
-                </Text>
-              </Pressable>
-            </Link>
-          </View>
+            icon={item.icon}
+            label={t(SCREENS[item.screen].titleKey)}
+            onPress={() => router.push(item.path)}
+            testID={`more-${item.screen}`}
+          />
         ))}
-      </Card>
+      </ListGroup>
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  divider: { borderTopWidth: StyleSheet.hairlineWidth },
-  link: {
-    minHeight: MIN_TOUCH_TARGET,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: SPACE.sm,
-  },
-  label: { fontSize: TYPE.body.size, lineHeight: TYPE.body.lineHeight },
-});

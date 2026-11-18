@@ -12,6 +12,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, type PersistenceResult } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { Icon } from '../components/Icon.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { RestoreForm } from '../settings/BackupCard.tsx';
 import { OnboardingSignIn } from '../sync/CloudScreen.tsx';
@@ -81,6 +82,10 @@ export function Onboarding() {
 
   return (
     <main id="main" className="onboarding" data-screen-id="S01">
+      {/* Batch 2: the app's mark in the accent colour, and the step in a card. */}
+      <span className="brand-mark">
+        <Icon name="wallets" size={28} />
+      </span>
       <p className="meta-line">
         {t('onboarding.step', { current: String(index), total: String(STEPS.length) })}
       </p>

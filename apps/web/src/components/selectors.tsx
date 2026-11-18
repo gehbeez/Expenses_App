@@ -305,6 +305,7 @@ export function CategorySelector<T>({
   error,
   normalize,
   compact = true,
+  noneLabel,
 }: {
   id: string;
   label: string;
@@ -317,6 +318,8 @@ export function CategorySelector<T>({
   error?: ReactNode;
   normalize?: (query: string) => string;
   compact?: boolean;
+  /** For an optional field (S13, S20 defaults): the empty choice, first in the sheet. */
+  noneLabel?: string;
 }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
@@ -331,7 +334,7 @@ export function CategorySelector<T>({
         hint={hint}
         error={error}
         compact={compact}
-        placeholder={t('ds.chooseCategory')}
+        placeholder={noneLabel ?? t('ds.chooseCategory')}
         onOpen={() => setOpen(true)}
         value={
           leaf && look ? (
@@ -343,6 +346,16 @@ export function CategorySelector<T>({
         }
       />
       <Sheet open={open} title={label} onClose={() => setOpen(false)}>
+        {noneLabel !== undefined && (
+          <NoneChoice
+            label={noneLabel}
+            current={!value}
+            onPick={() => {
+              onChange('');
+              setOpen(false);
+            }}
+          />
+        )}
         <CategoryTreeSelector
           nodes={nodes}
           selected={value ? [value] : []}
@@ -359,6 +372,31 @@ export function CategorySelector<T>({
         />
       </Sheet>
     </>
+  );
+}
+
+/** The empty choice of an optional picker, as a row above the list. */
+function NoneChoice({
+  label,
+  current,
+  onPick,
+}: {
+  label: string;
+  current: boolean;
+  onPick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="choice-row choice-none"
+      aria-current={current ? 'true' : undefined}
+      onClick={onPick}
+    >
+      <span className="choice-text">
+        <span className="choice-name">{label}</span>
+      </span>
+      {current && <Icon name="check" size={18} className="tree-check" />}
+    </button>
   );
 }
 
@@ -382,6 +420,7 @@ export function WalletSelector({
   hint,
   error,
   compact = true,
+  noneLabel,
 }: {
   id: string;
   label: string;
@@ -391,6 +430,8 @@ export function WalletSelector({
   hint?: ReactNode;
   error?: ReactNode;
   compact?: boolean;
+  /** For an optional field (S13, S20 defaults): the empty choice, first in the sheet. */
+  noneLabel?: string;
 }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
@@ -403,7 +444,7 @@ export function WalletSelector({
         hint={hint}
         error={error}
         compact={compact}
-        placeholder={t('ds.chooseWallet')}
+        placeholder={noneLabel ?? t('ds.chooseWallet')}
         onOpen={() => setOpen(true)}
         value={
           current ? (
@@ -421,6 +462,16 @@ export function WalletSelector({
         }
       />
       <Sheet open={open} title={label} onClose={() => setOpen(false)}>
+        {noneLabel !== undefined && (
+          <NoneChoice
+            label={noneLabel}
+            current={!value}
+            onPick={() => {
+              onChange('');
+              setOpen(false);
+            }}
+          />
+        )}
         <ul className="choice-list">
           {wallets.map((w) => (
             <li key={w.id}>

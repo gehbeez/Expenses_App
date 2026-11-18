@@ -13,16 +13,19 @@ import {
   formatDateTime,
   formatLocalDate,
   translate,
+  type CategoryLook,
 } from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../components/Text.tsx';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
+import { useCategoryLooks } from '../components/categoryLooks.ts';
+import { CategoryIcon } from '../components/premium.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { debtRoute } from '../debts/parts.ts';
 import { ruleEditorRoute } from '../recurring/parts.ts';
@@ -66,6 +69,8 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
   const colors = useTheme();
+  // At large text the amount takes the amount size, so its currency never splits.
+  const large = useWindowDimensions().fontScale >= 1.3;
   const router = useRouter();
   const queryClient = useQueryClient();
   const [problem, setProblem] = useState<TxProblem | null>(null);
@@ -83,6 +88,24 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
     detail.type === 'transfer'
       ? t('tx.type.transfer')
       : t(detail.transaction.kind === 'income' ? 'tx.type.income' : 'tx.type.expense');
+
+  const looks = useCategoryLooks();
+  // The category's icon and S11 colour; a transfer, or a category not found, gets a type icon.
+  const look: CategoryLook | undefined =
+    detail.type === 'transaction' && detail.category
+      ? looks.get(detail.category.category.id)
+      : undefined;
+  const icon =
+    look?.icon ??
+    (detail.type === 'transfer'
+      ? 'transfer'
+      : detail.transaction.kind === 'income'
+        ? 'income'
+        : 'expense');
+  const subtitle =
+    detail.type === 'transfer'
+      ? `${detail.source?.name ?? '—'} → ${detail.destination?.name ?? '—'}`
+      : (detail.category?.fullName ?? null);
 
   const fact = (label: string, value: React.ReactNode, testID?: string) => (
     <View style={styles.fact} key={label} {...(testID ? { testID } : {})}>
@@ -128,10 +151,21 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
       <RecordConflicts
         id={detail.type === 'transfer' ? detail.transfer.id : detail.transaction.id}
       />
+      {/* Batch 2: the record at a glance, then its facts (spec 5.8). */}
       <Card>
+        <View style={styles.hero}>
+          <CategoryIcon icon={icon} colorKey={look?.key} size={48} />
+          <View style={styles.heroText}>
+            {subtitle !== null && (
+              <Text style={[styles.subtitle, { color: colors.text }]}>{subtitle}</Text>
+            )}
+          </View>
+        </View>
         <View testID="detail-amount">
           {detail.type === 'transfer' ? (
             <AmountText
+              size={large ? 'amount' : 'hero'}
+              fill
               money={{
                 currency: detail.transfer.sourceCurrency,
                 amountMinor: detail.transfer.sourceAmountMinor,
@@ -139,6 +173,8 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
             />
           ) : (
             <AmountText
+              size={large ? 'amount' : 'hero'}
+              fill
               money={{
                 currency: detail.transaction.currency,
                 amountMinor: detail.transaction.amountMinor,
@@ -147,6 +183,8 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
             />
           )}
         </View>
+      </Card>
+      <Card>
         {detail.type === 'transfer' ? (
           <>
             {fact(t('tx.source'), detail.source?.name ?? '—')}
@@ -253,6 +291,7 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
           <Text style={{ color: colors.textMuted }}>{t('tx.feeOf')}</Text>
           <Button
             kind="secondary"
+            size="compact"
             label={t('tx.openTransfer')}
             onPress={() =>
               router.push(detailRoute({ type: 'transfer', id: detail.feeOfTransferId! }))
@@ -266,6 +305,7 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
           <Text style={{ color: colors.textMuted }}>{t('tx.interestOf')}</Text>
           <Button
             kind="secondary"
+            size="compact"
             label={t('debt.open')}
             onPress={() => router.push(debtRoute(interestDebtId))}
           />
@@ -277,6 +317,7 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
           <ErrorText text={t('tx.error.conflict')} />
           <Button
             kind="secondary"
+            size="compact"
             label={t('startup.reloadAction')}
             onPress={() => {
               setProblem(null);
@@ -292,18 +333,21 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         {changeable && (
           <Button
             kind="secondary"
+            size="compact"
             label={t('tx.edit')}
             onPress={() => router.push(editorRoute({ action: 'edit', ref: entry }))}
           />
         )}
         <Button
           kind="secondary"
+          size="compact"
           label={t('tx.duplicate')}
           onPress={() => router.push(editorRoute({ action: 'duplicate', ref: entry }))}
         />
         {!(detail.type === 'transaction' && detail.feeOfTransferId) && interestDebtId === null && (
           <Button
             kind="secondary"
+            size="compact"
             label={t('rec.make')}
             testID="tx-make-recurring"
             onPress={() => router.push(ruleEditorRoute({ entry }))}
@@ -312,12 +356,15 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         {refunds && !detail.voided && refunds.refundableMinor > 0 && (
           <Button
             kind="secondary"
+            size="compact"
             label={t('refund.add')}
             testID="tx-refund"
             onPress={() => router.push(refundRoute(record.id))}
           />
         )}
-        {changeable && <Button kind="secondary" label={t('tx.delete')} onPress={confirmDelete} />}
+        {changeable && (
+          <Button kind="secondary" size="compact" label={t('tx.delete')} onPress={confirmDelete} />
+        )}
       </View>
     </Screen>
   );
@@ -331,13 +378,18 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   caption: { fontSize: TYPE.caption.size, lineHeight: TYPE.caption.lineHeight },
+  // A long value (a date at large text) moves under its label instead of running off the card.
   fact: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: SPACE.md,
+    columnGap: SPACE.md,
   },
   badges: { flexDirection: 'row', gap: SPACE.sm },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md },
+  heroText: { flex: 1, minWidth: 0, gap: SPACE.xs },
+  subtitle: { fontSize: TYPE.body.size, lineHeight: TYPE.body.lineHeight, fontWeight: '600' },
   badge: {
     paddingHorizontal: SPACE.sm,
     borderWidth: 1,

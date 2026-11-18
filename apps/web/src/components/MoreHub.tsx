@@ -1,9 +1,10 @@
 'use client';
 
 import { MORE_ITEMS, SCREENS } from '@expense-planner/ui';
-import Link from 'next/link';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { ListGroup, ListLinkRow } from './ListRows.tsx';
 
+/** The More hub: every destination that is not a tab, as one grouped list (Batch 2). */
 export function MoreHub() {
   const { t } = useLanguage();
   return (
@@ -11,15 +12,17 @@ export function MoreHub() {
       <h1 id="screen-title" className="screen-title">
         {t('more.title')}
       </h1>
-      <ul className="menu card">
+      <ListGroup>
         {MORE_ITEMS.map((item) => (
-          <li key={item.screen}>
-            <Link href={item.path} className="menu-link" data-more={item.screen}>
-              <span>{t(SCREENS[item.screen].titleKey)}</span>
-            </Link>
-          </li>
+          <ListLinkRow
+            key={item.screen}
+            href={item.path}
+            icon={item.icon}
+            label={t(SCREENS[item.screen].titleKey)}
+            dataMore={item.screen}
+          />
         ))}
-      </ul>
+      </ListGroup>
     </section>
   );
 }

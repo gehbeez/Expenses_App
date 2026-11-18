@@ -47,10 +47,7 @@ appId: dev.expenseplanner.app
     id: 'rec-amount'
 - inputText: '3000'
 - pressKey: Enter
-- scrollUntilVisible:
-    element:
-      text: 'البقالة'
-- tapOn: 'البقالة'
+- runFlow: { file: subflows/pick-category-in.yaml, env: { FIELD: 'rec-category', NAME: 'البقالة' } }
 - takeScreenshot: docs/ep-018/android-ar-editor
 - scrollUntilVisible:
     element:

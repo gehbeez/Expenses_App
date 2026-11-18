@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, goOffline, onboard, tab, test, pickCategory } from './fixtures.ts';
+import { expect, goOffline, onboard, tab, test, pickCategory, pickWallet } from './fixtures.ts';
 
 // EP-015 part 2: S12/S13 templates. Done-when: template prefill never posts without
 // confirmation. Loaded online once, then used offline (in-app links only, WebKit).
@@ -59,7 +59,7 @@ test('S13 creates, edits, duplicates, searches, filters by type and deletes', as
 
   await page.getByRole('link', { name: 'Add template' }).click();
   await page.getByLabel('Title').fill('Rent');
-  await page.getByLabel('Default wallet (optional)').selectOption({ index: 1 });
+  await pickWallet(page, 'Cash', 'template-wallet');
   await page.getByLabel('Default amount (optional)').fill('3000');
   await page.getByLabel('Note (optional)').fill('Apartment');
   await page.getByRole('button', { name: 'Save', exact: true }).click();

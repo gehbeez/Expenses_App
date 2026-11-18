@@ -18,7 +18,7 @@ import type { Category, CategoryKind } from '@expense-planner/contracts';
 import {
   CATEGORY_COLORS,
   CATEGORY_ICONS,
-  categoryIconOf,
+  categoryLook,
   categoryTreeMarks,
   SPACE,
   TYPE,
@@ -34,6 +34,8 @@ import { Card } from '../components/Card.tsx';
 import { ChoiceList } from '../components/ChoiceList.tsx';
 import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
+import { useCategoryLooks } from '../components/categoryLooks.ts';
+import { CategoryIcon } from '../components/premium.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { AlertText } from '../components/AlertText.tsx';
@@ -63,16 +65,6 @@ type Editing =
 /** S11 category management (EP-015, ADR-017) on mobile; same use cases as the web. */
 /** The row whose action menu is open, with what its Move up and Move down need. */
 type MenuTarget = { entry: CategoryEntry; first: boolean; last: boolean };
-
-/** Drawn with views, as the app has no icon set yet (EP-073). */
-function FolderIcon({ color }: { color: string }) {
-  return (
-    <View style={styles.folder} importantForAccessibility="no">
-      <View style={[styles.folderTab, { borderColor: color }]} />
-      <View style={[styles.folderBody, { borderColor: color }]} />
-    </View>
-  );
-}
 
 export function CategoriesScreen() {
   const { deps, active } = useServices();
@@ -106,18 +98,20 @@ export function CategoriesScreen() {
   const searching = query.trim() !== '';
 
   const marks = categoryTreeMarks(language);
+  const looks = useCategoryLooks();
   const row = (entry: CategoryEntry, siblings: number, index: number, group?: CategoryGroup) => {
     const { category, name, archived } = entry;
     const isMain = category.parentId === null;
     const expandable = group !== undefined && group.children.length > 0;
     const open = expandable && (searching || expanded.has(category.id));
-    const icon = categoryIconOf(category.icon);
+    const look = looks.get(category.id) ?? categoryLook(category);
     const content = (
       <>
         <Text style={[styles.mark, { color: colors.textMuted }]}>
           {isMain ? (expandable ? (open ? marks.open : marks.closed) : '') : marks.branch}
         </Text>
-        {icon ? <Text>{icon}</Text> : isMain && <FolderIcon color={colors.textMuted} />}
+        {/* Batch 2: the category's icon in its S11 colour, as everywhere else (ADR-040, 5). */}
+        <CategoryIcon icon={look.icon} colorKey={look.key} size={28} />
         {/* Sized to its text, Android can cut off the last word of a name, so it takes the row. */}
         <Text
           style={[
@@ -492,16 +486,5 @@ const styles = StyleSheet.create({
   menuButton: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },
   sheet: { gap: SPACE.sm, padding: SPACE.lg },
-  folder: { width: 16, height: 14 },
-  folderTab: {
-    width: 7,
-    height: 3,
-    borderTopWidth: 1,
-    borderStartWidth: 1,
-    borderEndWidth: 1,
-    borderTopStartRadius: 2,
-    borderTopEndRadius: 2,
-  },
-  folderBody: { flex: 1, borderWidth: 1, borderRadius: 2, borderTopStartRadius: 0 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.sm },
 });

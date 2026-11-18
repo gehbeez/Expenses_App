@@ -8,6 +8,7 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { APP_ROUTES } from '../routes.ts';
 import { UpdateNotice } from '../pwa/UpdateNotice.tsx';
 import { Icon } from './Icon.tsx';
+import { ToastProvider } from './Toast.tsx';
 
 /** Each tab's icon (ADR-040); the text label always shows beside it. */
 const TAB_ICONS: Record<TabId, IconName> = {
@@ -74,10 +75,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ))}
         </ul>
       </nav>
-      <main id="main" className="main" tabIndex={-1}>
-        <UpdateNotice />
-        {children}
-      </main>
+      <ToastProvider>
+        <main id="main" className="main" tabIndex={-1}>
+          <UpdateNotice />
+          {children}
+        </main>
+      </ToastProvider>
     </div>
   );
 }

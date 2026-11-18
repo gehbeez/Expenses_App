@@ -9,6 +9,7 @@ appId: dev.expenseplanner.app
 - tapOn: 'More'
 - tapOn:
     id: 'more-S16'
+- runFlow: { file: subflows/open-setting.yaml, env: { ROW: 'settings-lock' } }
 - scrollUntilVisible:
     element:
       text: 'App lock'

@@ -168,9 +168,24 @@ describe('S20 recurring transactions (EP-018)', () => {
     mocked.openRecurringEditor.mockResolvedValue({
       rule: null,
       today: '2026-11-04',
-      wallets: [{ id: 'w1', name: 'Cash', currency: 'SAR', archivedAt: null }],
+      wallets: [{ id: 'w1', name: 'Cash', type: 'cash', currency: 'SAR', archivedAt: null }],
       categories: {
-        expense: [{ category: { id: 'c1' }, name: 'Housing', mainId: 'c1', fullName: 'Housing' }],
+        expense: [
+          {
+            category: {
+              id: 'c1',
+              name: 'Housing',
+              seedKey: null,
+              parentId: null,
+              icon: null,
+              color: null,
+              archivedAt: null,
+            },
+            name: 'Housing',
+            mainId: 'c1',
+            fullName: 'Housing',
+          },
+        ],
         income: [],
       },
       sourceTemplateId: null,
@@ -180,7 +195,8 @@ describe('S20 recurring transactions (EP-018)', () => {
     await renderScreen(<RuleEditorScreen params={{}} />);
     await fireEvent.changeText(await screen.findByTestId('rec-title'), 'Gym');
     await fireEvent.changeText(screen.getByTestId('rec-amount'), '45');
-    await fireEvent.press(screen.getByTestId('rec-category-c1'));
+    await fireEvent.press(screen.getByTestId('rec-category'));
+    await fireEvent.press(screen.getByTestId('tree-c1'));
     await fireEvent.press(screen.getByTestId('rec-frequency-weekly'));
     // The start date (a Wednesday) is checked; Friday is added.
     expect(screen.getByTestId('rec-weekday-3')).toBeChecked();

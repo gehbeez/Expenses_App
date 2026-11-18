@@ -62,7 +62,7 @@ export function DataCard() {
   const flagged = plan ? plan.lines.filter((l) => l.outcome.kind !== 'new') : [];
 
   return (
-    <Card title={t('export.title')}>
+    <Card>
       <Text style={muted}>{t('export.hint')}</Text>
       <Button
         kind="primary"

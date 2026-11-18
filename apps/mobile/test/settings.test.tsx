@@ -5,7 +5,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { AppContext, type AppContextValue } from '../src/app-state/AppProvider.tsx';
 import { AppLockContext } from '../src/lock/AppLock.tsx';
 import { RatesScreen } from '../src/settings/RatesScreen.tsx';
-import { SettingsScreen } from '../src/settings/SettingsScreen.tsx';
+import { ResetSettings, SettingsScreen } from '../src/settings/SettingsScreen.tsx';
 import { WalletsScreen } from '../src/wallets/WalletsScreen.tsx';
 import { DataCard } from '../src/settings/DataCard.tsx';
 import * as files from '../src/services/files.ts';
@@ -106,9 +106,12 @@ beforeEach(() => {
 });
 
 describe('S16 settings (EP-024)', () => {
-  it('shows each section, and saves report settings and the theme', async () => {
+  it('shows each group, and saves report settings and the theme', async () => {
     await renderScreen(<SettingsScreen />);
-    expect(await screen.findByText('Reports and budgets')).toBeTruthy();
+    expect(await screen.findByText('Financial preferences')).toBeTruthy();
+    expect(screen.getByText('General')).toBeTruthy();
+    expect(screen.getByText('Data and privacy')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'App lock, Off' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'English', checked: true })).toBeTruthy();
     expect(screen.getByText('Rates set: 1')).toBeTruthy();
     await fireEvent(screen.getByTestId('include-excluded'), 'valueChange', false);
@@ -137,8 +140,23 @@ describe('S16 settings (EP-024)', () => {
     expect(mockPush).toHaveBeenCalledWith('/more/rates');
   });
 
-  it('erases only after the checkbox and Erase', async () => {
+  it('opens each longer flow on its own page (Batch 2)', async () => {
     await renderScreen(<SettingsScreen />);
+    for (const [id, path] of [
+      ['settings-lock', '/more/settings-lock'],
+      ['settings-sync', '/more/sync'],
+      ['settings-csv', '/more/settings-data'],
+      ['settings-backup', '/more/settings-backup'],
+      ['settings-privacy', '/more/settings-privacy'],
+      ['settings-reset-link', '/more/settings-reset'],
+    ] as const) {
+      await fireEvent.press(await screen.findByTestId(id));
+      expect(mockPush).toHaveBeenLastCalledWith(path);
+    }
+  });
+
+  it('erases only after the checkbox and Erase', async () => {
+    await renderScreen(<ResetSettings />);
     await fireEvent.press(await screen.findByTestId('settings-reset'));
     await fireEvent.press(screen.getByTestId('reset-erase'));
     expect(value.resetApp).not.toHaveBeenCalled();
@@ -149,7 +167,7 @@ describe('S16 settings (EP-024)', () => {
 
   it('is translated in Arabic', async () => {
     await renderScreen(<SettingsScreen />, 'ar');
-    expect(await screen.findByText('التقارير والميزانيات')).toBeTruthy();
+    expect(await screen.findByText('التفضيلات المالية')).toBeTruthy();
     expect(screen.getByText('الأسعار المحددة: 1')).toBeTruthy();
   });
 });

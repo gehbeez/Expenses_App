@@ -1,5 +1,6 @@
 import {
   TemplateError,
+  categoryPickerTree,
   openTemplateEditor,
   saveTemplate,
   type TemplateEditor,
@@ -7,7 +8,8 @@ import {
   type TemplateProblem,
 } from '@expense-planner/application';
 import type { HistoryType, Priority } from '@expense-planner/contracts';
-import { SPACE } from '@expense-planner/ui';
+import { normalizeSearchText } from '@expense-planner/domain';
+import { SPACE, categoryLook } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -17,7 +19,10 @@ import { useServices } from '../app-state/AppProvider.tsx';
 import { Button } from '../components/Button.tsx';
 import { ChoiceList } from '../components/ChoiceList.tsx';
 import { Field } from '../components/Field.tsx';
+import { CurrencyAmountInput } from '../components/premium.tsx';
+import { CategorySelector, WalletSelector, type WalletChoice } from '../components/selectors.tsx';
 import { Screen } from '../components/Screen.tsx';
+import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { ScreenError } from '../components/ScreenError.tsx';
@@ -48,6 +53,7 @@ export function TemplateEditorScreen({ id }: { id: string | null }) {
 }
 
 function EditorForm({ editor }: { editor: TemplateEditor }) {
+  const toast = useToast();
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const colors = useTheme();
@@ -63,13 +69,60 @@ function EditorForm({ editor }: { editor: TemplateEditor }) {
   const crossCurrency =
     isTransfer && source && destination && source.currency !== destination.currency;
   const err = (field: TemplateProblem) => (problem === field ? t(`tpl.error.${field}`) : null);
-  const walletChoices = [
-    { value: '', label: t('tpl.noWallet') },
-    ...editor.wallets.map((w) => ({ value: w.id, label: w.name, detail: w.currency })),
-  ];
+  // Batch 2 (B2-3): the S04 pickers, each with its empty choice, as defaults are optional.
+  const walletChoices: WalletChoice[] = editor.wallets.map((w) => ({
+    id: w.id,
+    name: w.name,
+    type: w.type,
+    currency: w.currency,
+  }));
+  const categoryNodes = categoryPickerTree(categories, { selectedId: form.categoryId || null });
+  const byId = new Map(categories.map((o) => [o.category.id, o.category]));
+  const lookOf = (node: { id: string }) => {
+    const c = byId.get(node.id);
+    return categoryLook({
+      icon: c?.icon ?? null,
+      color: c?.color ?? null,
+      parentColor: c?.parentId ? (byId.get(c.parentId)?.color ?? null) : null,
+    });
+  };
+  const errorOf = (field: TemplateProblem) => {
+    const text = err(field);
+    return text === null ? {} : { error: text };
+  };
 
   return (
-    <Screen title={editor.template ? t('screen.S13') : t('tpl.add')} testID="screen-S13">
+    <Screen
+      title={editor.template ? t('screen.S13') : t('tpl.add')}
+      testID="screen-S13"
+      footer={
+        <>
+          <View style={styles.grow}>
+            <Button kind="secondary" label={t('common.cancel')} onPress={() => router.back()} />
+          </View>
+          <View style={styles.grow}>
+            <Button
+              label={t('common.save')}
+              disabled={busy}
+              testID="tpl-save"
+              onPress={() => {
+                setBusy(true);
+                setProblem(null);
+                saveTemplate(deps, active, editor, form)
+                  .then(() => {
+                    toast.saved();
+                    router.back();
+                  })
+                  .catch((e: unknown) =>
+                    setProblem(e instanceof TemplateError ? e.problem : 'generic'),
+                  )
+                  .finally(() => setBusy(false));
+              }}
+            />
+          </View>
+        </>
+      }
+    >
       <Text style={{ color: colors.textMuted }}>{t('tpl.hint')}</Text>
       <Field
         label={t('tpl.title')}
@@ -88,31 +141,32 @@ function EditorForm({ editor }: { editor: TemplateEditor }) {
         }}
         testID="tpl-type"
       />
-      <ChoiceList
-        label={isTransfer ? t('tx.source') : t('tpl.wallet')}
-        choices={walletChoices}
-        value={form.walletId}
-        onChange={(walletId) => set({ walletId })}
-        error={err('wallet')}
-        testID="tpl-wallet"
-      />
-      <Field
+      <CurrencyAmountInput
         label={t('tpl.amount')}
         value={form.amount}
-        onChangeText={(amount) => set({ amount })}
-        keyboardType="decimal-pad"
-        ltr
-        error={err('amount')}
+        currency={source?.currency ?? ''}
+        onChange={(amount) => set({ amount })}
         testID="tpl-amount"
+        {...errorOf('amount')}
+      />
+      <WalletSelector
+        label={isTransfer ? t('tx.source') : t('tpl.wallet')}
+        wallets={walletChoices}
+        value={form.walletId || null}
+        onChange={(walletId) => set({ walletId })}
+        noneLabel={t('tpl.noWallet')}
+        testID="tpl-wallet"
+        {...errorOf('wallet')}
       />
       {isTransfer && (
-        <ChoiceList
+        <WalletSelector
           label={t('tpl.destination')}
-          choices={walletChoices}
-          value={form.destinationWalletId}
+          wallets={walletChoices.filter((w) => w.id !== form.walletId)}
+          value={form.destinationWalletId || null}
           onChange={(destinationWalletId) => set({ destinationWalletId })}
-          error={err('destinationWallet')}
+          noneLabel={t('tpl.noWallet')}
           testID="tpl-destination"
+          {...errorOf('destinationWallet')}
         />
       )}
       {crossCurrency && (
@@ -127,14 +181,14 @@ function EditorForm({ editor }: { editor: TemplateEditor }) {
         />
       )}
       {!isTransfer && (
-        <ChoiceList
+        <CategorySelector
           label={t('tpl.category')}
-          choices={[
-            { value: '', label: t('tpl.noCategory') },
-            ...categories.map((o) => ({ value: o.category.id, label: o.fullName })),
-          ]}
-          value={form.categoryId}
+          nodes={categoryNodes}
+          value={form.categoryId || null}
           onChange={(categoryId) => set({ categoryId })}
+          lookOf={lookOf}
+          normalize={normalizeSearchText}
+          noneLabel={t('tpl.noCategory')}
           testID="tpl-category"
         />
       )}
@@ -184,27 +238,11 @@ function EditorForm({ editor }: { editor: TemplateEditor }) {
           {problem === 'generic' ? t('error.generic') : t(`tpl.error.${problem}`)}
         </AlertText>
       )}
-      <View style={styles.actions}>
-        <Button
-          label={t('common.save')}
-          disabled={busy}
-          testID="tpl-save"
-          onPress={() => {
-            setBusy(true);
-            setProblem(null);
-            saveTemplate(deps, active, editor, form)
-              .then(() => router.back())
-              .catch((e: unknown) => setProblem(e instanceof TemplateError ? e.problem : 'generic'))
-              .finally(() => setBusy(false));
-          }}
-        />
-        <Button kind="secondary" label={t('common.cancel')} onPress={() => router.back()} />
-      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   switchRow: { flexDirection: 'row', alignItems: 'center', marginTop: SPACE.lg, gap: SPACE.md },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.lg },
+  grow: { flex: 1 },
 });

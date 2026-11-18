@@ -42,10 +42,11 @@ appId: dev.expenseplanner.app
 - takeScreenshot: docs/batch-4/android-settings
 - scrollUntilVisible:
     element:
-      text: 'Reports and budgets'
+      text: 'Financial preferences'
 - scrollUntilVisible:
     element:
       id: 'settings-rates'
+    direction: UP
 - tapOn:
     id: 'settings-rates'
 - tapOn:
@@ -123,7 +124,7 @@ appId: dev.expenseplanner.app
 - takeScreenshot: docs/batch-4/android-ar-settings
 - scrollUntilVisible:
     element:
-      text: 'التقارير والميزانيات'
+      text: 'التفضيلات المالية'
 - scrollUntilVisible:
     element:
       id: 'language-en'
@@ -137,11 +138,7 @@ appId: dev.expenseplanner.app
 - tapOn: 'More'
 - tapOn:
     id: 'more-S16'
-# S16 is longer since the App lock card (EP-029).
-- scrollUntilVisible:
-    element:
-      id: 'settings-reset'
-    timeout: 60000
+- runFlow: { file: subflows/open-setting.yaml, env: { ROW: 'settings-reset-link' } }
 - tapOn:
     id: 'settings-reset'
 - scrollUntilVisible:

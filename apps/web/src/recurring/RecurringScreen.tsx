@@ -29,6 +29,7 @@ import {
   ruleEditorHref,
   ruleHref,
 } from './parts.ts';
+import { CategoryIcon, EmptyState } from '../components/premium.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 
@@ -89,7 +90,7 @@ function RulesPanel() {
       {pending.data && pending.data.length > 0 && (
         <div className="card" data-testid="waiting">
           <h2 className="card-title">{t('rec.waiting')}</h2>
-          <ul className="history">
+          <ul className="record-list">
             {pending.data.map((item) => (
               <PendingRow key={item.occurrence.id} item={item} />
             ))}
@@ -146,11 +147,15 @@ function RulesPanel() {
       ) : rules.isError ? (
         <ScreenError message={t('error.generic')} onRetry={() => void rules.refetch()} />
       ) : rules.data.length === 0 ? (
-        <p className="empty card" data-testid="rules-empty">
-          {searching ? t('rec.noResults') : t('rec.empty')}
-        </p>
+        // The screen's Add button is the one action (EP-093), so the empty state names none.
+        <div className="card" data-testid="rules-empty">
+          <EmptyState
+            icon={searching ? 'search' : 'recurring'}
+            title={searching ? t('rec.noResults') : t('rec.empty')}
+          />
+        </div>
       ) : (
-        <ul className="history" data-testid="rules">
+        <ul className="record-list" data-testid="rules">
           {rules.data.map((row) => (
             <RuleRow key={row.rule.id} row={row} />
           ))}
@@ -171,11 +176,12 @@ function RuleRow({ row }: { row: RecurringRuleRow }) {
     row.categoryName,
   ].filter(Boolean);
   return (
-    <li className="history-item" data-testid="rule-row" data-rule={row.rule.title}>
-      <Link className="history-label" href={ruleHref(row.rule.id)}>
+    <li className="record-item" data-testid="rule-row" data-rule={row.rule.title}>
+      <CategoryIcon icon="recurring" size="md" />
+      <Link className="record-title" href={ruleHref(row.rule.id)}>
         {row.rule.title}
       </Link>
-      <span className="history-delta">
+      <span className="record-amount">
         {row.currency && (
           <AmountText
             money={{ currency: row.currency, amountMinor: d.amountMinor }}
@@ -183,23 +189,27 @@ function RuleRow({ row }: { row: RecurringRuleRow }) {
           />
         )}
       </span>
-      <span className="hint">{details.join(' · ')}</span>
-      <span className="hint">{describeSchedule(row.version.schedule, language)}</span>
-      <span className="badges">
-        <span className="badge" data-testid="rule-status">
-          {t(`rec.status.${row.status}`)}
-        </span>
-        <span className="badge">{t(`rec.mode.${row.rule.postingMode}`)}</span>
-        {row.pending > 0 && (
-          <span className="badge badge-warning">
-            {t('rec.waitingCount', { count: String(row.pending) })}
+      <div className="record-meta">
+        <p>{details.join(' · ')}</p>
+        <p>{describeSchedule(row.version.schedule, language)}</p>
+        <p className="badges">
+          <span className="badge" data-testid="rule-status">
+            {t(`rec.status.${row.status}`)}
           </span>
-        )}
-      </span>
-      <span className="hint">
-        {row.next ? t('rec.next', { date: formatLocalDate(row.next, language) }) : t('rec.noNext')}
-        {row.remaining !== null && ` · ${t('rec.remaining', { count: String(row.remaining) })}`}
-      </span>
+          <span className="badge">{t(`rec.mode.${row.rule.postingMode}`)}</span>
+          {row.pending > 0 && (
+            <span className="badge badge-warning">
+              {t('rec.waitingCount', { count: String(row.pending) })}
+            </span>
+          )}
+        </p>
+        <p>
+          {row.next
+            ? t('rec.next', { date: formatLocalDate(row.next, language) })
+            : t('rec.noNext')}
+          {row.remaining !== null && ` · ${t('rec.remaining', { count: String(row.remaining) })}`}
+        </p>
+      </div>
     </li>
   );
 }
@@ -211,9 +221,10 @@ export function PendingRow({ item }: { item: PendingItem }) {
   const [problem, setProblem] = useState<string | null>(null);
   const date = formatLocalDate(item.occurrence.scheduledDate, language);
   return (
-    <li className="history-item" data-testid="pending-row" data-rule={item.title}>
-      <span className="history-label">{item.title}</span>
-      <span className="history-delta">
+    <li className="record-item" data-testid="pending-row" data-rule={item.title}>
+      <CategoryIcon icon="recurring" size="md" />
+      <span className="record-title">{item.title}</span>
+      <span className="record-amount">
         {item.currency && (
           <AmountText
             money={{ currency: item.currency, amountMinor: item.amountMinor }}
@@ -221,16 +232,16 @@ export function PendingRow({ item }: { item: PendingItem }) {
           />
         )}
       </span>
-      <span className="hint">
-        {[date, item.walletName, item.categoryName].filter(Boolean).join(' · ')}
-      </span>
+      <div className="record-meta">
+        <p>{[date, item.walletName, item.categoryName].filter(Boolean).join(' · ')}</p>
+      </div>
       {item.blockedReason && (
         <p className="field-error">{t(`rec.blocked.${item.blockedReason}`)}</p>
       )}
       <div className="actions actions-start">
         {item.due ? (
           <Link
-            className="button-primary link-button"
+            className="button-primary button-compact link-button"
             href={confirmHref(item.occurrence.id)}
             aria-label={t('rec.reviewFor', { title: item.title, date })}
           >
@@ -241,7 +252,7 @@ export function PendingRow({ item }: { item: PendingItem }) {
         )}
         <button
           type="button"
-          className="button-secondary"
+          className="button-secondary button-compact"
           aria-label={t('rec.skipFor', { title: item.title, date })}
           onClick={() => {
             setProblem(null);
@@ -371,7 +382,7 @@ function UpcomingPanel() {
           {view.data.overdue.length > 0 && (
             <div className="card" data-testid="overdue">
               <h2 className="card-title">{t('up.overdue')}</h2>
-              <ul className="history">
+              <ul className="record-list">
                 {view.data.overdue.map((item) => (
                   <PendingRow key={item.occurrence.id} item={item} />
                 ))}
@@ -379,9 +390,11 @@ function UpcomingPanel() {
             </div>
           )}
           {view.data.items.length === 0 ? (
-            <p className="empty card">{t('up.empty')}</p>
+            <div className="card">
+              <EmptyState icon="calendar" title={t('up.empty')} />
+            </div>
           ) : (
-            <ul className="history" data-testid="upcoming-items">
+            <ul className="record-list" data-testid="upcoming-items">
               {view.data.items.map((item) => (
                 <UpcomingRow key={`${item.ruleId}/${item.date}`} item={item} />
               ))}
@@ -399,11 +412,12 @@ function UpcomingPanel() {
 function UpcomingRow({ item }: { item: UpcomingItem }) {
   const { language, t } = useLanguage();
   return (
-    <li className="history-item" data-testid="upcoming-row" data-rule={item.title}>
-      <Link className="history-label" href={ruleHref(item.ruleId)}>
+    <li className="record-item" data-testid="upcoming-row" data-rule={item.title}>
+      <CategoryIcon icon="calendar" size="md" />
+      <Link className="record-title" href={ruleHref(item.ruleId)}>
         {item.title}
       </Link>
-      <span className="history-delta">
+      <span className="record-amount">
         {item.currency && (
           <AmountText
             money={{ currency: item.currency, amountMinor: item.amountMinor }}
@@ -411,17 +425,19 @@ function UpcomingRow({ item }: { item: UpcomingItem }) {
           />
         )}
       </span>
-      <span className="hint">
-        {[formatLocalDate(item.date, language), item.walletName, item.categoryName]
-          .filter(Boolean)
-          .join(' · ')}
-      </span>
-      <span className="hint">
-        {item.pending
-          ? t('rec.occ.pending')
-          : t(item.postingMode === 'automatic' ? 'up.automatic' : 'up.asksFirst')}
-        {item.crossCurrency && ` · ${t('up.arrivingLater')}`}
-      </span>
+      <div className="record-meta">
+        <p>
+          {[formatLocalDate(item.date, language), item.walletName, item.categoryName]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+        <p>
+          {item.pending
+            ? t('rec.occ.pending')
+            : t(item.postingMode === 'automatic' ? 'up.automatic' : 'up.asksFirst')}
+          {item.crossCurrency && ` · ${t('up.arrivingLater')}`}
+        </p>
+      </div>
     </li>
   );
 }

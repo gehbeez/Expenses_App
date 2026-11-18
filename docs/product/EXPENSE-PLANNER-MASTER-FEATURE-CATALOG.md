@@ -1,6 +1,6 @@
 # Expense Planner — Master Feature Catalog & Product Requirements
 
-<!-- meta: version=1.5; updated=2026-11-16; baseline=v1.0, approved by the product owner on 2026-11-05 -->
+<!-- meta: version=1.5; updated=2026-11-18; baseline=v1.0, approved by the product owner on 2026-11-05 -->
 
 **Status: approved as the initial requirements baseline, version 1.0, on 2026-11-05.** Baseline approval does not mark anything as built and does not accept unresolved designs: each feature keeps its real implementation status, and open items stay listed below. See Baseline and Change Control.
 
@@ -9,13 +9,13 @@
 | Report | Value |
 |---|---|
 | Catalog version | 1.5 |
-| Last updated | 2026-11-16 |
-| Source Git commit | `d40b429` on `main` |
+| Last updated | 2026-11-18 |
+| Source Git commit | `d86798d` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
-| Implemented | 74 |
-| Partially implemented | 30 |
-| Planned | 60 |
+| Implemented | 76 |
+| Partially implemented | 29 |
+| Planned | 59 |
 | Proposed | 19 |
 | Open decisions | 28 |
 
@@ -32,10 +32,10 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 188 |
-| Implemented, merged into `main` | 74 |
-| Partially implemented | 30 |
+| Implemented, merged into `main` | 76 |
+| Partially implemented | 29 |
 | of which built only on a local branch | 0 |
-| Approved but not implemented | 61 |
+| Approved but not implemented | 60 |
 | Proposed (rules await ADR acceptance) | 19 |
 | Pending decision, not implemented | 4 |
 | of which missing requirements (no rule or backlog item) | 2 |
@@ -65,7 +65,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 16. Offline, Synchronization and Security | 22 | 16 | 3 | 0 | 3 | 0 | 0 |
 | 17. Settings and User Experience | 13 | 9 | 2 | 0 | 2 | 0 | 0 |
 | 18. Other Proposals | 3 | 0 | 0 | 0 | 1 | 0 | 2 |
-| 19. Design System and User Experience | 15 | 2 | 11 | 0 | 2 | 0 | 0 |
+| 19. Design System and User Experience | 15 | 4 | 10 | 0 | 1 | 0 | 0 |
 
 <!-- /generated:summary -->
 
@@ -382,8 +382,8 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-19.11 | 19 | Navigation architecture | Partial | Accepted | P1 | R1 | ADR-024, ADR-035 | EP-004, EP-050 | F-17.08 |
 | F-19.12 | 19 | Customization | Planned | Accepted | P2 | R2 | ADR-024 | EP-053, EP-024 | F-15.16, F-19.02 |
 | F-19.13 | 19 | Design documentation and screen inventory | Partial | Accepted | P1 | R1 | ADR-035 | EP-070 | None |
-| F-19.14 | 19 | Visual redesign | Partial | Accepted | P1 | R1 | ADR-012, ADR-035, ADR-040 | EP-088, EP-089, EP-090, EP-091, EP-092, EP-093, EP-098 | F-19.01, F-19.03 |
-| F-19.15 | 19 | Motion and feedback | Planned | Accepted | P1 | R1 | None | EP-099 | F-19.14 |
+| F-19.14 | 19 | Visual redesign | Implemented | Accepted | P1 | R1 | ADR-012, ADR-035, ADR-040 | EP-088, EP-089, EP-090, EP-091, EP-092, EP-093, EP-098 | F-19.01, F-19.03 |
+| F-19.15 | 19 | Motion and feedback | Implemented | Accepted | P1 | R1 | None | EP-099 | F-19.14 |
 
 <!-- /generated:matrix -->
 
@@ -464,14 +464,14 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 188 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 74 |
-| Partially implemented | 30 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 76 |
+| Partially implemented | 29 |
 | In progress (local branch or open PR) | 0 |
-| Approved but not started | 61 |
+| Approved but not started | 60 |
 | Proposed | 19 |
 | Pending decision | 4 |
 | Blocked | 7 |
-| R1 completion | 70 of 100 features; 57 of 64 backlog items Done |
+| R1 completion | 72 of 100 features; 60 of 64 backlog items Done |
 | R2 completion | 4 of 86 features; 2 of 35 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
@@ -4469,13 +4469,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** No feature is removed and no data, balance, sync or report changes. The app keeps its own design and copies no other app. Every redesign PR passes the look-and-feel gate: before and after screenshots in English and Arabic, light and dark, phone and desktop, approved by the owner (R14).
 - **Financial Impact:** None. Every figure equals today's for the same data.
 - **Dependencies:** F-19.01, F-19.03
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-012, ADR-035, ADR-040. Backlog: EP-088, EP-089, EP-090, EP-091, EP-092, EP-093, EP-098. Other: docs/architecture/roadmap-draft-2026-11-15.md; docs/design/PREMIUM_FINTECH_REDESIGN.md; docs/design/PREMIUM_FINTECH_IMPLEMENTATION_PLAN.md
 - **Acceptance Criteria:** Each item's "done when" in BACKLOG.md, and the owner's approval of each PR's screenshots.
-- **Open Questions:** The owner's Premium Fintech specification (2026-11-16) sets the direction: navy and gold, Readex Pro, Lucide. Phase 1 (EP-088 foundation) is on `main` (PR #60, 2026-11-16): tokens, font, icons and 12 shared components on web and Android; every screen takes the new palette, font and navigation, with layouts changing from Phase 2. ADR-040 accepted on 2026-11-16 after a check against the specification; Phase 2 plan in docs/design/PREMIUM_FINTECH_PHASE2_PLAN.md, for approval.
+- **Open Questions:** The owner's Premium Fintech specification (2026-11-16) sets the direction: navy and gold, Readex Pro, Lucide. Phase 1 (EP-088 foundation) is on `main` (PR #60, 2026-11-16): tokens, font, icons and 12 shared components on web and Android; every screen takes the new palette, font and navigation, with layouts changing from Phase 2. ADR-040 accepted on 2026-11-16 after a check against the specification. Phase 2 (PRs #62 to #65), Batch 1 (PR #66) and Batch 2 (PR #67, 2026-11-18) are on `main`: every screen is in the new look on web and Android. iOS not tested.
 
 #### F-19.15 Motion and feedback
 
@@ -4490,7 +4490,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Every animation is off when the device or browser asks for reduced motion; nothing moves while a screen reader reads it.
 - **Financial Impact:** None.
 - **Dependencies:** F-19.14
-- **Implementation Status:** Planned
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
@@ -4885,6 +4885,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.5 | 2026-11-18 | PR #67 | Batch 2 merged: Settings (S16) as a grouped list with sub-pages, the More hub, S01, S05, S11 to S15, S17 with its review list, S20 and the lock screen in the new look; empty states with one action; motion and a "Saved" message, off under reduced motion; EP-093, EP-098 and EP-099 Done; F-19.14 and F-19.15 Implemented |
 | 1.5 | 2026-11-18 | PR #66 | Batch 1 merged (F-19.14): Transactions (S03, Phase 2E), Wallets (S06, S07), Budgets (S08, S09) and Statistics charts (S10) redesigned; tab labels stay on one line at large text; EP-091 and EP-092 Done; EP-093 and EP-098 stay In progress for Batch 2; no feature status change |
 | 1.5 | 2026-11-17 | PR #65 | Phase 2D merged (F-19.14, EP-090): Add/Edit transaction redesigned (large amount, wallet and category pickers, recent-category chips, More details, fixed Cancel and Save); EP-089 Done after the deferred full suites; no feature status change |
 | 1.5 | 2026-11-17 | PR #64 | Phase 2C merged (F-19.14, EP-089): Home redesigned (balance card, quick actions, wallet cards, donut and trend, recent transactions); no feature status change |
@@ -4942,7 +4943,7 @@ Generated from the repository each time the catalog is built.
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 19 | appLock.ts, cloudLink.ts, debt.ts, recurring.ts, refund.ts |
-| Test files | 198 | apps/mobile/e2e/b1-text200.yaml, apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/cloud-sync.yaml, apps/mobile/e2e/conflict-review.yaml, apps/mobile/e2e/design-review-2a.yaml, apps/mobile/e2e/design-review-2b.yaml, apps/mobile/e2e/design-review-2c.yaml, apps/mobile/e2e/design-review-2d.yaml, apps/mobile/e2e/design-review-2e.yaml, apps/mobile/e2e/design-review-b1.yaml, apps/mobile/e2e/design-review.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/home-text200.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/s04-text200.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/transactions-text200.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/conflicts.test.tsx, apps/mobile/test/designGalleryRoute.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/selectors.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/sync.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/add-layout.spec.ts, apps/web/test/backup.spec.ts, apps/web/test/batch1-layout.spec.ts, apps/web/test/data.spec.ts, apps/web/test/design-components.spec.ts, apps/web/test/design-review.spec.ts, apps/web/test/home-layout.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/transactions-layout.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/account.test.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryPicker.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/settings.test.ts, packages/application/test/sync.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/heldOut.test.ts, packages/data-access/test/scopedCommit.test.ts, packages/data-access/test/supabase-account.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/sync.test.ts, packages/domain/test/wallets.test.ts, packages/sync/test/conflicts.supabase.test.ts, packages/sync/test/engine.test.ts, packages/sync/test/sync.supabase.test.ts, packages/ui/test/categoryAppearance.test.ts, packages/ui/test/conflicts.test.ts, packages/ui/test/historyChips.test.ts, packages/ui/test/icons.test.ts, packages/ui/test/recurring.test.ts, packages/ui/test/tree.test.ts |
+| Test files | 202 | apps/mobile/e2e/b1-text200.yaml, apps/mobile/e2e/b2-text200.yaml, apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/cloud-sync.yaml, apps/mobile/e2e/conflict-review.yaml, apps/mobile/e2e/design-review-2a.yaml, apps/mobile/e2e/design-review-2b.yaml, apps/mobile/e2e/design-review-2c.yaml, apps/mobile/e2e/design-review-2d.yaml, apps/mobile/e2e/design-review-2e.yaml, apps/mobile/e2e/design-review-b1.yaml, apps/mobile/e2e/design-review-b2.yaml, apps/mobile/e2e/design-review.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/home-text200.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/s04-text200.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/transactions-text200.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/conflicts.test.tsx, apps/mobile/test/designGalleryRoute.test.tsx, apps/mobile/test/motion.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/selectors.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/sync.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/add-layout.spec.ts, apps/web/test/backup.spec.ts, apps/web/test/batch1-layout.spec.ts, apps/web/test/data.spec.ts, apps/web/test/design-components.spec.ts, apps/web/test/design-review.spec.ts, apps/web/test/home-layout.spec.ts, apps/web/test/motion.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/transactions-layout.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/account.test.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryPicker.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/settings.test.ts, packages/application/test/sync.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/heldOut.test.ts, packages/data-access/test/scopedCommit.test.ts, packages/data-access/test/supabase-account.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/sync.test.ts, packages/domain/test/wallets.test.ts, packages/sync/test/conflicts.supabase.test.ts, packages/sync/test/engine.test.ts, packages/sync/test/sync.supabase.test.ts, packages/ui/test/categoryAppearance.test.ts, packages/ui/test/conflicts.test.ts, packages/ui/test/historyChips.test.ts, packages/ui/test/icons.test.ts, packages/ui/test/recurring.test.ts, packages/ui/test/tree.test.ts |
 
 ### Backlog items to features
 
@@ -5170,6 +5171,7 @@ Generated from the repository each time the catalog is built.
 |---|---|
 | `apps/mobile/e2e/app-lock.yaml` | F-16.19 |
 | `apps/mobile/e2e/b1-text200.yaml` | **None** |
+| `apps/mobile/e2e/b2-text200.yaml` | **None** |
 | `apps/mobile/e2e/backup-restore.yaml` | **None** |
 | `apps/mobile/e2e/budget-breakdown-ar.yaml` | **None** |
 | `apps/mobile/e2e/budget-breakdown.yaml` | **None** |
@@ -5193,6 +5195,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/design-review-2d.yaml` | **None** |
 | `apps/mobile/e2e/design-review-2e.yaml` | **None** |
 | `apps/mobile/e2e/design-review-b1.yaml` | **None** |
+| `apps/mobile/e2e/design-review-b2.yaml` | **None** |
 | `apps/mobile/e2e/design-review.yaml` | **None** |
 | `apps/mobile/e2e/export-import.yaml` | **None** |
 | `apps/mobile/e2e/font-scale-200.yaml` | F-17.10 |
@@ -5236,6 +5239,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/test/direction.test.tsx` | F-16.20 |
 | `apps/mobile/test/history.test.tsx` | F-01.12 |
 | `apps/mobile/test/languageSwitch.test.tsx` | F-17.03 |
+| `apps/mobile/test/motion.test.tsx` | **None** |
 | `apps/mobile/test/onboarding.test.tsx` | F-17.01 |
 | `apps/mobile/test/recurring.test.tsx` | **None** |
 | `apps/mobile/test/refunds.test.tsx` | **None** |
@@ -5265,6 +5269,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/home-layout.spec.ts` | **None** |
 | `apps/web/test/indicators.spec.ts` | F-05.05, F-15.01, F-15.15, F-15.18, F-15.19 |
 | `apps/web/test/layout.spec.ts` | F-19.09 |
+| `apps/web/test/motion.spec.ts` | **None** |
 | `apps/web/test/onboarding.spec.ts` | F-16.03, F-17.01 |
 | `apps/web/test/pwa.spec.ts` | **None** |
 | `apps/web/test/recurring.spec.ts` | **None** |

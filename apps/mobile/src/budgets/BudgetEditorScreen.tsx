@@ -26,6 +26,7 @@ import { CategoryTreeSelector, Sheet } from '../components/selectors.tsx';
 import { ChoiceList } from '../components/ChoiceList.tsx';
 import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
+import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { ScreenError } from '../components/ScreenError.tsx';
@@ -53,6 +54,7 @@ export function BudgetEditorScreen({ id }: { id: string | null }) {
 }
 
 function EditorForm({ editor }: { editor: BudgetEditor }) {
+  const toast = useToast();
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const colors = useTheme();
@@ -206,7 +208,10 @@ function EditorForm({ editor }: { editor: BudgetEditor }) {
             setBusy(true);
             setProblem(null);
             saveBudget(deps, active, editor, form)
-              .then(() => router.back())
+              .then(() => {
+                toast.saved();
+                router.back();
+              })
               .catch((e: unknown) => setProblem(e instanceof BudgetError ? e.problem : 'generic'))
               .finally(() => setBusy(false));
           }}

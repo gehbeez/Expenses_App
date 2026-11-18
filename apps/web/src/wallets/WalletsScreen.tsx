@@ -16,6 +16,7 @@ import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { WalletCard } from '../components/selectors.tsx';
+import { EmptyState } from '../components/premium.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { ProblemText, problemOf, type Problem } from './parts.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
@@ -136,7 +137,10 @@ export function WalletsScreen() {
             </section>
           )}
           {overview.data.active.length === 0 && overview.data.archived.length === 0 && (
-            <p className="empty">{t('wallets.empty')}</p>
+            // The screen's Add wallet is the one action (EP-093).
+            <div className="card">
+              <EmptyState icon="wallets" title={t('wallets.empty')} />
+            </div>
           )}
           {overview.data.active.length > 0 && (
             <section aria-labelledby="wallets-active">

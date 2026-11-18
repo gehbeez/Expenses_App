@@ -20,7 +20,7 @@ import type { Category, CategoryKind } from '@expense-planner/contracts';
 import {
   CATEGORY_COLORS,
   CATEGORY_ICONS,
-  categoryIconOf,
+  categoryLook,
   categoryTreeMarks,
   type MessageKey,
 } from '@expense-planner/ui';
@@ -28,6 +28,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
+import { useCategoryLooks } from '../components/categoryLooks.ts';
+import { CategoryIcon } from '../components/premium.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { AwaitingDataNotice } from '../sync/CloudScreen.tsx';
 
@@ -292,20 +294,6 @@ export function CategoriesScreen() {
   );
 }
 
-function FolderIcon() {
-  return (
-    <svg className="category-folder" viewBox="0 0 24 24" width="18" height="18" aria-hidden>
-      <path
-        d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.6l2 2.5h8.4A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 function CategoryRow({
   entry,
   first,
@@ -339,7 +327,7 @@ function CategoryRow({
   const { category, name, archived } = entry;
   const isMain = category.parentId === null;
   const marks = categoryTreeMarks(language);
-  const icon = categoryIconOf(category.icon);
+  const look = useCategoryLooks().get(category.id) ?? categoryLook(category);
   const count = subCount === undefined ? '' : t('cat.subCount', { count: String(subCount) });
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const content = (
@@ -347,10 +335,8 @@ function CategoryRow({
       <span className="category-mark" aria-hidden>
         {isMain ? (expandable ? (open ? marks.open : marks.closed) : '') : marks.branch}
       </span>
-      {category.color && (
-        <span className="category-swatch" style={{ background: category.color }} aria-hidden />
-      )}
-      {icon ? <span aria-hidden>{icon}</span> : isMain && <FolderIcon />}
+      {/* Batch 2: the category's icon in its S11 colour, as everywhere else (ADR-040, 5). */}
+      <CategoryIcon icon={look.icon} colorKey={look.key} size="sm" />
       <span className="category-name">{name}</span>
       {archived && <span className="badge">{t('cat.archived')}</span>}
       {subCount !== undefined && (

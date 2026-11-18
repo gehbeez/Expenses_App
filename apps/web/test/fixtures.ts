@@ -142,15 +142,36 @@ export async function tab(page: Page, id: TabTarget): Promise<void> {
   await page.locator(`[data-tab="${id}"]`).click();
 }
 
+/** S16 sub-pages (Batch 2, B2-2), by the test id of their row on the Settings list. */
+export type SettingsPage = 'lock' | 'csv' | 'backup' | 'storage' | 'privacy' | 'reset';
+
+/**
+ * Opens S16 Settings from More, then one of its sub-pages when `sub` is given; in-app links
+ * only (WebKit drops storage on a full page load here).
+ */
+export async function openSettings(page: Page, sub?: SettingsPage): Promise<void> {
+  await page.locator('[data-tab="more"]').click();
+  await page.locator('[data-more="S16"]').click();
+  await expect(page.locator('[data-screen-id="S16"]')).toBeVisible();
+  if (sub === undefined) return;
+  await page.getByTestId(`settings-${sub}`).click();
+  await expect(page.locator('[data-screen-id="S16"] .back-link')).toBeVisible();
+}
+
 // Phase 2D: S04 picks its wallet and category in a sheet (P2-1), not in a native select.
 const openSheet = (page: Page) => page.locator('dialog.sheet[open]');
 
 /**
  * Chooses a category on S04 through its tree picker: searches for `name` and picks the row
- * with exactly that name (a subcategory too). Null picks the first category offered.
+ * with exactly that name (a subcategory too). Null picks the first category offered. `field`
+ * names another form's picker (`refund-category`).
  */
-export async function pickCategory(page: Page, name: string | null): Promise<void> {
-  await page.locator('main #tx-category').click();
+export async function pickCategory(
+  page: Page,
+  name: string | null,
+  field = 'tx-category',
+): Promise<void> {
+  await page.locator(`main #${field}`).click();
   const sheet = openSheet(page);
   await expect(sheet).toBeVisible();
   if (name === null) {
@@ -166,15 +187,12 @@ export async function pickCategory(page: Page, name: string | null): Promise<voi
 }
 
 /**
- * Chooses a wallet on S04 (`tx-wallet`, or `tx-destination` for a transfer's "To wallet").
+ * Chooses a wallet on S04 (`tx-wallet`, or `tx-destination` for a transfer's "To wallet"), or
+ * on another form by its picker's id (`refund-wallet`).
  * `label` is the wallet's name, optionally with its currency as the old select showed it,
  * e.g. "Cash (SAR)".
  */
-export async function pickWallet(
-  page: Page,
-  label: string,
-  field: 'tx-wallet' | 'tx-destination' = 'tx-wallet',
-): Promise<void> {
+export async function pickWallet(page: Page, label: string, field = 'tx-wallet'): Promise<void> {
   const name = label.replace(/ \([A-Z]{3}\)$/, '');
   await page.locator(`main #${field}`).click();
   const sheet = openSheet(page);

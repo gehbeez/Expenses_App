@@ -102,7 +102,6 @@ export function SecurityCard() {
 
   return (
     <div className="card" data-testid="security">
-      <h2 className="card-title">{t('security.title')}</h2>
       <p className="hint">{t('security.hint')}</p>
       <p className="hint">{t('security.web')}</p>
       {done && (

@@ -32,10 +32,12 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { CategoryIcon, EmptyState } from '../components/premium.tsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
+import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import {
   debtEditHref,
@@ -88,9 +90,12 @@ export function DebtsScreen() {
         <h1 id="screen-title" className="screen-title">
           {t('screen.S15')}
         </h1>
-        <Link className="button-primary link-button" href={debtEditHref()}>
-          {t('debt.add')}
-        </Link>
+        {/* An empty list offers its one action in the empty state (EP-093), not twice. */}
+        {view.data?.any !== false && (
+          <Link className="button-primary link-button" href={debtEditHref()}>
+            {t('debt.add')}
+          </Link>
+        )}
       </div>
       <p className="hint">{t('debt.hint')}</p>
       {view.isPending ? (
@@ -98,9 +103,17 @@ export function DebtsScreen() {
       ) : view.isError ? (
         <ScreenError message={t('error.generic')} onRetry={() => void view.refetch()} />
       ) : !view.data.any ? (
-        <p className="empty card" data-testid="debts-empty">
-          {t('debt.empty')}
-        </p>
+        <div className="card" data-testid="debts-empty">
+          <EmptyState
+            icon="money"
+            title={t('debt.empty')}
+            action={
+              <Link className="button-primary link-button" href={debtEditHref()}>
+                {t('debt.add')}
+              </Link>
+            }
+          />
+        </div>
       ) : (
         <>
           {view.data.totals.length > 0 && (
@@ -173,26 +186,29 @@ export function DebtList({ debts }: { debts: readonly DebtSummary[] }) {
     );
   }
   return (
-    <ul className="history" data-testid="debts">
+    <ul className="record-list" data-testid="debts">
       {debts.map((s) => (
         <li
           key={s.debt.id}
-          className="history-item"
+          className="record-item"
           data-testid="debt-row"
           data-counterparty={s.counterparty}
         >
-          <Link className="history-label" href={debtHref(s.debt.id)}>
+          <CategoryIcon icon={s.debt.direction === 'receivable' ? 'income' : 'expense'} size="md" />
+          <Link className="record-title" href={debtHref(s.debt.id)}>
             {s.counterparty}
           </Link>
-          <span className="history-delta">
+          <span className="record-amount">
             <AmountText money={{ currency: s.debt.currency, amountMinor: s.outstandingMinor }} />
           </span>
-          <span className="hint">
-            {t(`debt.direction.${s.debt.direction}`)} · <StatusBadge summary={s} />
-            {s.debt.dueDate && (
-              <> · {t('debt.due', { date: formatLocalDate(s.debt.dueDate, language) })}</>
-            )}
-          </span>
+          <div className="record-meta">
+            <p>
+              {t(`debt.direction.${s.debt.direction}`)} · <StatusBadge summary={s} />
+              {s.debt.dueDate && (
+                <> · {t('debt.due', { date: formatLocalDate(s.debt.dueDate, language) })}</>
+              )}
+            </p>
+          </div>
         </li>
       ))}
     </ul>
@@ -488,6 +504,7 @@ export function DebtEditorScreen() {
 }
 
 function DebtEditorForm({ editor }: { editor: DebtEditor }) {
+  const toast = useToast();
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const router = useRouter();
@@ -515,7 +532,10 @@ function DebtEditorForm({ editor }: { editor: DebtEditor }) {
           setBusy(true);
           setProblem(null);
           saveDebt(deps, active, editor, typed ? { ...form, personId: '' } : form, key)
-            .then((debt) => router.replace(debtHref(debt.id)))
+            .then((debt) => {
+              toast.saved();
+              router.replace(debtHref(debt.id));
+            })
             .catch((err: unknown) => setProblem(debtIssueOf(err)))
             .finally(() => setBusy(false));
         }}
@@ -747,6 +767,7 @@ export function PaymentScreen() {
 }
 
 function PaymentFormView({ editor }: { editor: PaymentEditor }) {
+  const toast = useToast();
   const { deps, active } = useServices();
   const { t, language } = useLanguage();
   const router = useRouter();
@@ -783,7 +804,10 @@ function PaymentFormView({ editor }: { editor: PaymentEditor }) {
           setBusy(true);
           setProblem(null);
           recordPayment(deps, active, editor, form, key)
-            .then(() => router.replace(debtHref(debt.id)))
+            .then(() => {
+              toast.saved();
+              router.replace(debtHref(debt.id));
+            })
             .catch((err: unknown) => setProblem(debtIssueOf(err)))
             .finally(() => setBusy(false));
         }}

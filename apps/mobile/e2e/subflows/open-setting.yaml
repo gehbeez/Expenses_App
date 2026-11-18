@@ -1,0 +1,10 @@
+# Opens one S16 Settings sub-page (Batch 2, B2-2) from the grouped list. ROW is the test id of
+# its row: settings-lock, settings-csv, settings-backup, settings-privacy or settings-reset-link.
+appId: dev.expenseplanner.app
+---
+- scrollUntilVisible:
+    element:
+      id: ${ROW}
+    timeout: 30000
+- tapOn:
+    id: ${ROW}

@@ -18,6 +18,7 @@ export function ChoiceList({
   onChange,
   error,
   testID,
+  inline = false,
 }: {
   label: string;
   choices: readonly Choice[];
@@ -25,11 +26,13 @@ export function ChoiceList({
   onChange: (value: string) => void;
   error?: string | null;
   testID: string;
+  /** Inside a list row that already shows the label (S16, Batch 2): the label is spoken only. */
+  inline?: boolean;
 }) {
   const colors = useTheme();
   return (
-    <View style={styles.field}>
-      <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
+    <View style={[styles.field, inline && styles.inline]}>
+      {!inline && <Text style={[styles.label, { color: colors.text }]}>{label}</Text>}
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel={label}
@@ -76,6 +79,7 @@ export function ChoiceList({
 
 const styles = StyleSheet.create({
   field: { marginTop: SPACE.lg, gap: SPACE.xs },
+  inline: { marginTop: SPACE.xs },
   label: { fontSize: TYPE.label.size, lineHeight: TYPE.label.lineHeight, fontWeight: '600' },
   box: { borderWidth: 1, borderRadius: RADIUS.md, overflow: 'hidden' },
   choice: {

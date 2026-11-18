@@ -34,7 +34,7 @@ describe('navigation model (blueprint §5, §19)', () => {
     for (const item of MORE_ITEMS.filter((m) => m.screen !== 'S06')) {
       expect(item.path.startsWith('/more/')).toBe(true);
     }
-    expect(MORE_ITEMS[0]).toEqual({ screen: 'S06', path: '/wallets' });
+    expect(MORE_ITEMS[0]).toEqual({ screen: 'S06', path: '/wallets', icon: 'wallets' });
   });
 
   it('finds the tab of a path: the longest match, wallets under More', () => {

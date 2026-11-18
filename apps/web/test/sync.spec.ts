@@ -38,7 +38,7 @@ test.describe('no account (AT-10)', () => {
     await onboard(page, { opening: '5' });
     for (const item of MORE_ITEMS) {
       await tab(page, 'more');
-      await page.locator(`a.menu-link[href="${item.path}/"]`).click();
+      await page.locator(`a[data-more][href="${item.path}/"]`).click();
       await expect(page.locator(`[data-screen-id="${item.screen}"]`)).toBeVisible();
     }
     await openS17(page);

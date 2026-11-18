@@ -781,6 +781,12 @@ export const en = {
     'Everything on this device is deleted and the app starts again. There is no backup to restore from.',
   'settings.reset.understand': "I understand this can't be undone",
   'settings.reset.erase': 'Erase',
+  'settings.group.general': 'General',
+  'settings.group.financial': 'Financial preferences',
+  'settings.group.data': 'Data and privacy',
+  'settings.backupRestore': 'Backup and restore',
+  'settings.value.on': 'On',
+  'settings.value.off': 'Off',
   'backup.title': 'Encrypted backup',
   'backup.hint':
     'A complete copy of this profile in one file, locked with a passphrase. Use it to move to a new device or to recover after a reset.',

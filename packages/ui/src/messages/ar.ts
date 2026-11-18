@@ -769,6 +769,12 @@ export const ar: Record<MessageKey, string> = {
     'يُحذف كل شيء على هذا الجهاز ويبدأ التطبيق من جديد. لا توجد نسخة احتياطية للاستعادة منها.',
   'settings.reset.understand': 'أفهم أنه لا يمكن التراجع عن ذلك',
   'settings.reset.erase': 'مسح',
+  'settings.group.general': 'عام',
+  'settings.group.financial': 'التفضيلات المالية',
+  'settings.group.data': 'البيانات والخصوصية',
+  'settings.backupRestore': 'النسخ الاحتياطي والاستعادة',
+  'settings.value.on': 'مفعّل',
+  'settings.value.off': 'متوقف',
   'backup.title': 'نسخة احتياطية مشفرة',
   'backup.hint':
     'نسخة كاملة من هذا الملف الشخصي في ملف واحد، محمية بعبارة مرور. استخدمها للانتقال إلى جهاز جديد أو للاستعادة بعد إعادة الضبط.',

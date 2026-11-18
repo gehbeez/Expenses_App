@@ -71,7 +71,6 @@ export function DataCard() {
 
   return (
     <div className="card" data-testid="data">
-      <h2 className="card-title">{t('export.title')}</h2>
       <p className="hint">{t('export.hint')}</p>
       <div className="actions">
         <Button
@@ -130,9 +129,9 @@ export function DataCard() {
       )}
       {plan && (
         <section aria-labelledby="import-preview" data-testid="import-preview">
-          <h3 id="import-preview" className="card-title">
+          <h2 id="import-preview" className="card-title">
             {t('import.preview')}
-          </h3>
+          </h2>
           <ul className="amount-list">
             <li>{t('import.count.new', { count: String(plan.counts.new) })}</li>
             <li>{t('import.count.duplicate', { count: String(plan.counts.duplicate) })}</li>

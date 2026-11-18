@@ -1,16 +1,10 @@
 import type { Page } from '@playwright/test';
-import { expect, onboard, tab, test, tr, pickCategory } from './fixtures.ts';
+import { expect, onboard, openSettings, tab, test, tr, pickCategory } from './fixtures.ts';
 
 // EP-028: encrypted backup from S16, restore over existing data on S16 and on a fresh S01.
 // Moves use in-app links (WebKit here drops storage on a full page load).
 
 const PASS = 'correct horse 10';
-
-async function openSettings(page: Page) {
-  await tab(page, 'more');
-  await page.getByRole('link', { name: tr('en', 'screen.S16') }).click();
-  await expect(page.locator('[data-screen-id="S16"]')).toBeVisible();
-}
 
 async function addExpense(page: Page, amount: string, note: string) {
   await tab(page, 'add');
@@ -67,14 +61,14 @@ test('backs up, restores over later changes on S16, and restores on a fresh star
   test.setTimeout(90_000);
   await onboard(page, { opening: '100' });
   await addExpense(page, '12.5', 'bread');
-  await openSettings(page);
+  await openSettings(page, 'backup');
   const file = await createBackupFile(page);
   expect(file.toString('utf8')).not.toContain('bread');
 
   // A change after the backup, then a restore on S16 removes it (D6: replace, never merge).
   await addExpense(page, '40', 'later');
   await walletsShow(page, '47.50');
-  await openSettings(page);
+  await openSettings(page, 'backup');
   await openFile(page, file, 'wrong passphrase!');
   await expect(page.getByTestId('restore').getByRole('alert')).toHaveText(
     tr('en', 'backup.problem.wrongPassphraseOrDamaged'),
@@ -88,7 +82,7 @@ test('backs up, restores over later changes on S16, and restores on a fresh star
   await walletsShow(page, '87.50');
 
   // Erase everything, then start from the backup on S01.
-  await openSettings(page);
+  await openSettings(page, 'reset');
   await page.getByRole('button', { name: 'Erase all data' }).click();
   await page.getByRole('checkbox', { name: "I understand this can't be undone" }).check();
   await page.getByRole('button', { name: 'Erase', exact: true }).click();
@@ -102,7 +96,7 @@ test('backs up, restores over later changes on S16, and restores on a fresh star
 
 test('a file that is not a backup changes nothing', async ({ page }) => {
   await onboard(page);
-  await openSettings(page);
+  await openSettings(page, 'backup');
   await openFile(page, Buffer.from('type,amount\n', 'utf8'), PASS);
   await expect(page.getByTestId('restore').getByRole('alert')).toHaveText(
     tr('en', 'backup.problem.notABackup'),

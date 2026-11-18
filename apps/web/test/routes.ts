@@ -8,6 +8,8 @@ export { tab };
 
 export interface Route {
   name: string;
+  /** The screen id it shows, when the name is not one (an S16 sub-page). */
+  screen?: string;
   open(page: Page): Promise<void>;
 }
 
@@ -18,8 +20,8 @@ export async function show(page: Page, route: Route): Promise<void> {
   await route.open(page);
   const screen =
     route.name === 'More'
-      ? page.locator('a.menu-link').first()
-      : page.locator(`[data-screen-id="${route.name}"]`);
+      ? page.locator('a[data-more]').first()
+      : page.locator(`[data-screen-id="${route.screen ?? route.name}"]`);
   await expect(screen).toBeVisible();
   await expect(page.locator('main [role="status"]')).toHaveCount(0);
 }
@@ -31,7 +33,7 @@ export async function more(page: Page, path: string): Promise<void> {
     return;
   }
   await tab(page, 'more');
-  await page.locator(`a.menu-link[href^="/more/${path}"]`).click();
+  await page.locator(`a[data-more][href^="/more/${path}"]`).click();
 }
 
 export const ROUTES: Route[] = [
@@ -75,6 +77,15 @@ export const ROUTES: Route[] = [
   { name: 'S15', open: (page) => more(page, 'debts') },
   { name: 'S14', open: (page) => more(page, 'people') },
   { name: 'S16', open: (page) => more(page, 'settings') },
+  ...(['lock', 'csv', 'backup', 'storage', 'privacy', 'reset'] as const).map((sub) => ({
+    name: `S16 ${sub}`,
+    screen: 'S16',
+    open: async (page: Page) => {
+      await more(page, 'settings');
+      await page.getByTestId(`settings-${sub}`).click();
+      await expect(page.locator('[data-screen-id="S16"] .back-link')).toBeVisible();
+    },
+  })),
   { name: 'S17', open: (page) => more(page, 'sync') },
   { name: 'More', open: (page) => tab(page, 'more') },
 ];

@@ -382,7 +382,8 @@ describe('S05 detail', () => {
     mocked.entryDetail.mockResolvedValue(detail());
     mocked.voidEntry.mockResolvedValue();
     await renderScreen(<TransactionDetailScreen entry={{ type: 'transaction', id: 't1' }} />);
-    expect(await screen.findByText('Groceries')).toBeTruthy();
+    // Batch 2: named under the title and again in the facts.
+    expect(await screen.findAllByText('Groceries')).toHaveLength(2);
     for (const text of [
       'Essential',
       'Excluded from balance',

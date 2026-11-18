@@ -93,7 +93,7 @@ export function SecurityCard() {
 
   const shownBiometrics = lock ? lock.biometrics : biometrics;
   return (
-    <Card title={t('security.title')}>
+    <Card>
       <Text style={[styles.caption, { color: colors.textMuted }]}>{t('security.hint')}</Text>
       <Text style={[styles.caption, { color: colors.textMuted }]}>{t('security.android')}</Text>
       {done && (

@@ -12,7 +12,8 @@ import { currencyOptions, formatLocalDate, type MessageKey } from '@expense-plan
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
-import { Button, LinkButton } from '../components/Button.tsx';
+import { Button } from '../components/Button.tsx';
+import { BackLink } from '../components/ListRows.tsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
@@ -83,6 +84,7 @@ export function RatesScreen() {
 
   return (
     <section className="screen" data-screen-id="S16" aria-labelledby="screen-title">
+      <BackLink href="/more/settings/" label={t('screen.S16')} />
       <h1 id="screen-title" className="screen-title">
         {t('settings.rates')}
       </h1>
@@ -198,9 +200,6 @@ export function RatesScreen() {
               <ul className="rate-list">{view.data.otherRates.map((r) => row(r, false))}</ul>
             </div>
           )}
-          <div className="actions">
-            <LinkButton href="/more/settings/">{t('common.back')}</LinkButton>
-          </div>
         </>
       )}
       {deleting && (

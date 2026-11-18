@@ -1,15 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, onboard, tab, test, tr, pickCategory } from './fixtures.ts';
+import { expect, onboard, openSettings, tab, test, tr, pickCategory } from './fixtures.ts';
 
 // EP-027: CSV export and import from S16, the S02 checklist step and the export reminder.
 // Moves use in-app links (WebKit here drops storage on a full page load).
-
-async function openSettings(page: Page, language: 'en' | 'ar' = 'en') {
-  await tab(page, 'more');
-  await page.getByRole('link', { name: tr(language, 'screen.S16') }).click();
-  await expect(page.locator('[data-screen-id="S16"]')).toBeVisible();
-}
 
 async function addExpense(page: Page, amount: string, note: string) {
   await tab(page, 'add');
@@ -45,7 +39,7 @@ test('exports a CSV, ticks the web checklist step and shows the last export', as
   await onboard(page, { opening: '100' });
   await expect(page.getByTestId('checklist')).toContainText('Export a backup (optional)');
   await addExpense(page, '12.5', 'bread, "fresh"');
-  await openSettings(page);
+  await openSettings(page, 'csv');
   await expect(page.getByTestId('last-export')).toHaveText('Never');
   const text = await exportFile(page);
   expect(text.startsWith('﻿id,type,status,date_utc')).toBe(true);
@@ -63,7 +57,7 @@ test('imports a CSV after a preview; the same file again shows duplicates only',
   page,
 }) => {
   await onboard(page);
-  await openSettings(page);
+  await openSettings(page, 'csv');
   const text = [
     'type,local_date,wallet,currency,amount,category,note',
     'opening,2026-11-01,Imported,SAR,500,,',
@@ -83,7 +77,7 @@ test('imports a CSV after a preview; the same file again shows duplicates only',
   await tab(page, 'wallets');
   await expect(page.locator('.wallet-row[data-wallet="Imported"]')).toContainText('460.00');
   // Again: a duplicate is skipped unless ticked.
-  await openSettings(page);
+  await openSettings(page, 'csv');
   await importText(page, text);
   await expect(page.getByTestId('import-preview')).toContainText('Possible duplicates: 1');
   const importButton = page
@@ -96,7 +90,7 @@ test('imports a CSV after a preview; the same file again shows duplicates only',
 
 test('S16 export and import in Arabic', async ({ page }) => {
   await onboard(page, { language: 'ar', opening: '10' });
-  await openSettings(page, 'ar');
+  await openSettings(page, 'csv');
   await expect(page.getByRole('heading', { name: tr('ar', 'export.title') })).toBeVisible();
   await expect(page.getByRole('button', { name: tr('ar', 'export.csv') })).toBeVisible();
   await page.getByLabel(tr('ar', 'import.csv')).setInputFiles({
@@ -128,7 +122,7 @@ test('the web reminder shows after 30 days without an export, and Export now cle
 
 test('Reset data offers Export first', async ({ page }) => {
   await onboard(page, { opening: '10' });
-  await openSettings(page);
+  await openSettings(page, 'reset');
   await page.getByRole('button', { name: 'Erase all data' }).click();
   const [download] = await Promise.all([
     page.waitForEvent('download'),

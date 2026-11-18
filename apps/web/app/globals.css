@@ -3198,3 +3198,151 @@ form:has(.segmented-type) {
 .stats-charts > .card {
   margin: 0;
 }
+
+/* Grouped lists: S16 Settings and the More hub (Batch 2, spec 5.7). */
+.list-group {
+  margin-block-start: var(--space-xl);
+}
+
+.list-group-title {
+  margin: 0 0 var(--space-sm);
+  padding-inline: var(--space-xs);
+  color: var(--color-text-muted);
+  font-size: var(--type-caption-size);
+  font-weight: 600;
+}
+
+.list-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+}
+
+.list-rows > li + li {
+  border-block-start: 1px solid var(--color-border);
+}
+
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-block-size: var(--touch-target);
+  padding: var(--space-md) var(--space-lg);
+  color: var(--color-text);
+}
+
+.list-row-link {
+  text-decoration: none;
+}
+
+.list-row-link:hover {
+  background: var(--color-surface-alt);
+}
+
+.list-row-link:focus-visible {
+  outline-offset: -3px;
+}
+
+.list-row-icon {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
+.list-row-label {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+}
+
+.list-row-value {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  color: var(--color-text-muted);
+  font-size: var(--type-caption-size);
+  text-align: end;
+  overflow-wrap: break-word;
+}
+
+.list-row-chevron {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.list-row-control {
+  align-items: flex-start;
+}
+
+.list-row-body {
+  display: grid;
+  flex: 1 1 auto;
+  gap: var(--space-xs);
+  min-inline-size: 0;
+  padding-block-start: var(--space-sm);
+}
+
+.list-row-body .label,
+.list-row-body .field {
+  margin: 0;
+}
+
+.list-row-hint {
+  margin: 0;
+}
+
+.list-row-slot {
+  margin-block-start: var(--space-xs);
+}
+
+.list-row-slot .input {
+  inline-size: 100%;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-block-size: var(--touch-target);
+  color: var(--color-link);
+  text-decoration: none;
+}
+
+/* S05 transaction details: the record at a glance, then its facts (Batch 2). */
+.detail-hero {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: var(--space-sm) var(--space-md);
+}
+
+.detail-hero .screen-title {
+  margin: 0;
+}
+
+.detail-hero-text {
+  display: grid;
+  gap: var(--space-xs);
+  min-inline-size: 0;
+}
+
+.detail-hero-subtitle {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.detail-hero-text .hint,
+.detail-hero-text .badges {
+  margin: 0;
+}
+
+.detail-hero-amount {
+  grid-column: 1 / -1;
+  margin: var(--space-sm) 0 0;
+}
+
+.detail-hero-amount .amount-value {
+  font-size: var(--type-hero-size);
+  line-height: 1.2;
+  font-weight: 600;
+}

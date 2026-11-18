@@ -24,20 +24,26 @@ import { CheckList } from '../components/CheckList.tsx';
 import { ChoiceList } from '../components/ChoiceList.tsx';
 import { CurrencyPicker } from '../components/CurrencyPicker.tsx';
 import { LanguageSwitch } from '../components/LanguageSwitch.tsx';
+import { ListControlRow, ListGroup, ListLinkRow } from '../components/ListRows.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useAppLock } from '../lock/AppLock.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { DataCard, useExportCsv } from './DataCard.tsx';
 import { SecurityCard } from './SecurityCard.tsx';
 
 const THEMES: readonly ThemeChoice[] = ['system', 'light', 'dark'];
 
-/** S16 Settings (EP-024) on Android: the web's storage and install items are web only. */
+/**
+ * S16 Settings (EP-024) on Android, as a grouped list (Batch 2, B2-2): one-tap choices in
+ * place, flows on sub-pages. The web's storage and install items are web only.
+ */
 export function SettingsScreen() {
   const { deps, active } = useServices();
   const { theme, setTheme, profileChanged } = useApp();
-  const { t, language } = useLanguage();
+  const { lock } = useAppLock();
+  const { t } = useLanguage();
   const colors = useTheme();
   const router = useRouter();
   const [failed, setFailed] = useState(false);
@@ -64,15 +70,6 @@ export function SettingsScreen() {
   });
   const shown = view.data ? { ...view.data, ...pending } : null;
 
-  const link = (label: string, detail: string | null, onPress: () => void, testID: string) => (
-    <Pressable accessibilityRole="link" onPress={onPress} style={styles.link} testID={testID}>
-      <Text style={[styles.body, { color: colors.text, flex: 1 }]}>{label}</Text>
-      {detail !== null && (
-        <Text style={[styles.caption, { color: colors.textMuted }]}>{detail}</Text>
-      )}
-    </Pressable>
-  );
-
   return (
     <Screen title={t('screen.S16')} testID="screen-S16">
       {failed && <AlertText style={{ color: colors.expense }}>{t('error.generic')}</AlertText>}
@@ -81,98 +78,206 @@ export function SettingsScreen() {
       )}
       {shown && (
         <>
-          <LanguageSwitch />
-          <Card title={t('settings.appearance')}>
-            <ChoiceList
-              label={t('theme.title')}
-              choices={THEMES.map((option) => ({ value: option, label: t(`theme.${option}`) }))}
-              value={theme}
-              onChange={(v) => setTheme(v as ThemeChoice)}
-              testID="theme"
-            />
-          </Card>
-          <Card>
-            <CurrencyPicker
-              label={t('settings.currency')}
-              hint={t('settings.currency.hint')}
-              value={shown.baseCurrency}
-              onChange={(code) => currency.mutate(code)}
-            />
-            {link(
-              t('settings.rates'),
-              rates.data
-                ? t('settings.rates.count', { count: String(rates.data.rates.length) })
-                : null,
-              () => router.push('/more/rates'),
-              'settings-rates',
-            )}
-          </Card>
-          <Card title={t('settings.reports')}>
-            <View style={styles.switchRow}>
-              <Text style={[styles.body, { color: colors.text, flex: 1 }]}>
-                {t('settings.includeExcluded')}
-              </Text>
-              <Switch
-                testID="include-excluded"
-                accessibilityLabel={t('settings.includeExcluded')}
-                accessibilityHint={t('settings.includeExcluded.hint')}
-                value={shown.includeBalanceExcluded}
-                onValueChange={(includeBalanceExcluded) =>
-                  change.mutate({ includeBalanceExcluded })
-                }
+          <ListGroup title={t('settings.group.general')} testID="settings-general">
+            <ListControlRow icon="language" label={t('language.title')}>
+              <LanguageSwitch />
+            </ListControlRow>
+            <ListControlRow icon="theme" label={t('theme.title')}>
+              <ChoiceList
+                inline
+                label={t('theme.title')}
+                choices={THEMES.map((option) => ({ value: option, label: t(`theme.${option}`) }))}
+                value={theme}
+                onChange={(v) => setTheme(v as ThemeChoice)}
+                testID="theme"
               />
-            </View>
-            <Text style={[styles.caption, { color: colors.textMuted }]}>
-              {t('settings.includeExcluded.hint')}
-            </Text>
-            <ChoiceList
-              label={t('settings.approaching')}
-              choices={APPROACHING_PERCENTS.map((p) => ({
-                value: String(p),
-                label: t('settings.percent', { value: String(p) }),
-              }))}
-              value={String(shown.approachingPercent)}
-              onChange={(v) => change.mutate({ approachingPercent: Number(v) })}
-              testID="approaching"
-            />
-            <Text style={[styles.caption, { color: colors.textMuted }]}>
-              {t('settings.approaching.hint')}
-            </Text>
-            <ChoiceList
-              label={t('settings.weekStart')}
-              choices={WEEK_STARTS.map((day) => ({
-                value: String(day),
-                label: t(`weekday.${day}`),
-              }))}
-              value={String(shown.weekStart)}
-              onChange={(v) =>
-                change.mutate({ weekStart: Number(v) as (typeof WEEK_STARTS)[number] })
+            </ListControlRow>
+            <ListControlRow icon="money">
+              <CurrencyPicker
+                label={t('settings.currency')}
+                hint={t('settings.currency.hint')}
+                value={shown.baseCurrency}
+                onChange={(code) => currency.mutate(code)}
+              />
+            </ListControlRow>
+            <ListLinkRow
+              icon="transfer"
+              label={t('settings.rates')}
+              value={
+                rates.data
+                  ? t('settings.rates.count', { count: String(rates.data.rates.length) })
+                  : undefined
               }
-              testID="week-start"
+              onPress={() => router.push('/more/rates')}
+              testID="settings-rates"
             />
-            <Text style={[styles.caption, { color: colors.textMuted }]}>
-              {t('settings.weekStart.hint')}
-            </Text>
-          </Card>
-          <DataCard />
+          </ListGroup>
 
-          <BackupCard />
+          <ListGroup title={t('settings.group.financial')} testID="settings-financial">
+            <ListControlRow
+              icon="calendar"
+              label={t('settings.weekStart')}
+              hint={t('settings.weekStart.hint')}
+            >
+              <ChoiceList
+                inline
+                label={t('settings.weekStart')}
+                choices={WEEK_STARTS.map((day) => ({
+                  value: String(day),
+                  label: t(`weekday.${day}`),
+                }))}
+                value={String(shown.weekStart)}
+                onChange={(v) =>
+                  change.mutate({ weekStart: Number(v) as (typeof WEEK_STARTS)[number] })
+                }
+                testID="week-start"
+              />
+            </ListControlRow>
+            <ListControlRow
+              icon="percent"
+              label={t('settings.approaching')}
+              hint={t('settings.approaching.hint')}
+            >
+              <ChoiceList
+                inline
+                label={t('settings.approaching')}
+                choices={APPROACHING_PERCENTS.map((p) => ({
+                  value: String(p),
+                  label: t('settings.percent', { value: String(p) }),
+                }))}
+                value={String(shown.approachingPercent)}
+                onChange={(v) => change.mutate({ approachingPercent: Number(v) })}
+                testID="approaching"
+              />
+            </ListControlRow>
+            <ListControlRow icon="reports" hint={t('settings.includeExcluded.hint')}>
+              <View style={styles.switchRow}>
+                <Text style={[styles.body, { color: colors.text, flex: 1 }]}>
+                  {t('settings.includeExcluded')}
+                </Text>
+                <Switch
+                  testID="include-excluded"
+                  accessibilityLabel={t('settings.includeExcluded')}
+                  accessibilityHint={t('settings.includeExcluded.hint')}
+                  value={shown.includeBalanceExcluded}
+                  onValueChange={(includeBalanceExcluded) =>
+                    change.mutate({ includeBalanceExcluded })
+                  }
+                />
+              </View>
+            </ListControlRow>
+          </ListGroup>
 
-          <RestoreCard />
-          <Text style={[styles.caption, { color: colors.textMuted }]} testID="last-export">
-            {t('settings.lastExport')}:{' '}
-            {shown.lastExportAt === null
-              ? t('settings.lastExport.never')
-              : formatDateTime(shown.lastExportAt, active.profile.timeZone, language)}
-          </Text>
-          <SecurityCard />
-          <Card title={t('settings.privacy')}>
-            <Text style={[styles.body, { color: colors.text }]}>{t('settings.privacy.body')}</Text>
-            {link(t(SCREENS.S17.titleKey), null, () => router.push('/more/sync'), 'settings-sync')}
-          </Card>
-          <ResetCard />
+          <ListGroup title={t('settings.group.data')} testID="settings-data">
+            <ListLinkRow
+              icon="lock"
+              label={t('security.title')}
+              value={t(lock ? 'settings.value.on' : 'settings.value.off')}
+              onPress={() => router.push('/more/settings-lock')}
+              testID="settings-lock"
+            />
+            <ListLinkRow
+              icon="sync"
+              label={t(SCREENS.S17.titleKey)}
+              onPress={() => router.push('/more/sync')}
+              testID="settings-sync"
+            />
+            <ListLinkRow
+              icon="spreadsheet"
+              label={t('export.title')}
+              onPress={() => router.push('/more/settings-data')}
+              testID="settings-csv"
+            />
+            <ListLinkRow
+              icon="backup"
+              label={t('settings.backupRestore')}
+              onPress={() => router.push('/more/settings-backup')}
+              testID="settings-backup"
+            />
+            <ListLinkRow
+              icon="shield"
+              label={t('settings.privacy')}
+              onPress={() => router.push('/more/settings-privacy')}
+              testID="settings-privacy"
+            />
+            <ListLinkRow
+              icon="trash"
+              label={t('settings.reset')}
+              onPress={() => router.push('/more/settings-reset')}
+              testID="settings-reset-link"
+            />
+          </ListGroup>
         </>
       )}
+    </Screen>
+  );
+}
+
+export function LockSettings() {
+  const { t } = useLanguage();
+  return (
+    <Screen title={t('security.title')} testID="screen-S16-lock">
+      <SecurityCard />
+    </Screen>
+  );
+}
+
+export function CsvSettings() {
+  const { active } = useServices();
+  const { t, language } = useLanguage();
+  const colors = useTheme();
+  const view = useQuery({ queryKey: ['settings', 'view'], queryFn: () => settingsView(active) });
+  return (
+    <Screen title={t('export.title')} testID="screen-S16-data">
+      <DataCard />
+      {view.data && (
+        <Text style={[styles.caption, { color: colors.textMuted }]} testID="last-export">
+          {t('settings.lastExport')}:{' '}
+          {view.data.lastExportAt === null
+            ? t('settings.lastExport.never')
+            : formatDateTime(view.data.lastExportAt, active.profile.timeZone, language)}
+        </Text>
+      )}
+    </Screen>
+  );
+}
+
+export function BackupSettings() {
+  const { t } = useLanguage();
+  return (
+    <Screen title={t('settings.backupRestore')} testID="screen-S16-backup">
+      <BackupCard />
+      <RestoreCard />
+    </Screen>
+  );
+}
+
+export function PrivacySettings() {
+  const { t } = useLanguage();
+  const colors = useTheme();
+  const router = useRouter();
+  return (
+    <Screen title={t('settings.privacy')} testID="screen-S16-privacy">
+      <Card>
+        <Text style={[styles.body, { color: colors.text }]}>{t('settings.privacy.body')}</Text>
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => router.push('/more/sync')}
+          style={styles.link}
+          testID="settings-privacy-sync"
+        >
+          <Text style={[styles.body, { color: colors.link }]}>{t(SCREENS.S17.titleKey)}</Text>
+        </Pressable>
+      </Card>
+    </Screen>
+  );
+}
+
+export function ResetSettings() {
+  const { t } = useLanguage();
+  return (
+    <Screen title={t('settings.reset')} testID="screen-S16-reset">
+      <ResetCard />
     </Screen>
   );
 }

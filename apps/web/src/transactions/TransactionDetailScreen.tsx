@@ -7,13 +7,15 @@ import {
   type EntryDetail,
   type EntryRef,
 } from '@expense-planner/application';
-import { formatDateTime, formatLocalDate } from '@expense-planner/ui';
+import { formatDateTime, formatLocalDate, type CategoryLook } from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { useCategoryLooks } from '../components/categoryLooks.ts';
+import { CategoryIcon } from '../components/premium.tsx';
 import { debtHref, personHref } from '../debts/parts.ts';
 import { ruleEditorHref } from '../recurring/parts.ts';
 import { RecordConflicts } from '../sync/ConflictReview.tsx';
@@ -88,20 +90,44 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
     detail.type === 'transfer'
       ? t('tx.type.transfer')
       : t(detail.transaction.kind === 'income' ? 'tx.type.income' : 'tx.type.expense');
+  const looks = useCategoryLooks();
+  // The category's icon and S11 colour; a transfer, or a category not found, gets a type icon.
+  const look: CategoryLook | undefined =
+    detail.type === 'transaction' && detail.category
+      ? looks.get(detail.category.category.id)
+      : undefined;
+  const icon =
+    look?.icon ??
+    (detail.type === 'transfer'
+      ? 'transfer'
+      : detail.transaction.kind === 'income'
+        ? 'income'
+        : 'expense');
+  const subtitle =
+    detail.type === 'transfer'
+      ? `${detail.source?.name ?? '—'} → ${detail.destination?.name ?? '—'}`
+      : (detail.category?.fullName ?? null);
 
   return (
     <section className="screen" data-screen-id="S05" aria-labelledby="screen-title">
-      <h1 id="screen-title" className="screen-title">
-        {title}
-      </h1>
-      <p className="badges">
-        {detail.edited && <span className="badge">{t('tx.edited')}</span>}
-        {detail.voided && <span className="badge badge-voided">{t('tx.voided')}</span>}
-      </p>
       <RecordConflicts id={record.id} />
 
-      <div className="card">
-        <p className="balance" data-testid="detail-amount">
+      {/* Batch 2: the record at a glance, then its facts (spec 5.8). */}
+      <div className="card detail-hero">
+        <CategoryIcon icon={icon} colorKey={look?.key} size="lg" />
+        <div className="detail-hero-text">
+          <h1 id="screen-title" className="screen-title">
+            {title}
+          </h1>
+          {subtitle !== null && <p className="detail-hero-subtitle">{subtitle}</p>}
+          {(detail.edited || detail.voided) && (
+            <p className="badges">
+              {detail.edited && <span className="badge">{t('tx.edited')}</span>}
+              {detail.voided && <span className="badge badge-voided">{t('tx.voided')}</span>}
+            </p>
+          )}
+        </div>
+        <p className="detail-hero-amount" data-testid="detail-amount">
           {detail.type === 'transfer' ? (
             <AmountText
               money={{
@@ -119,6 +145,9 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
             />
           )}
         </p>
+      </div>
+
+      <div className="card">
         <dl className="facts">
           {detail.type === 'transfer' ? (
             <>
@@ -279,14 +308,14 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
             (detail.feeOfTransferId || detail.interestOfDebtId)
           ) && (
             <Link
-              className="button-secondary link-button"
+              className="button-secondary button-compact link-button"
               href={editorHref({ action: 'edit', ref: entry })}
             >
               {t('tx.edit')}
             </Link>
           )}
         <Link
-          className="button-secondary link-button"
+          className="button-secondary button-compact link-button"
           href={editorHref({ action: 'duplicate', ref: entry })}
         >
           {t('tx.duplicate')}
@@ -295,12 +324,18 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
           detail.type === 'transaction' &&
           (detail.feeOfTransferId || detail.interestOfDebtId)
         ) && (
-          <Link className="button-secondary link-button" href={ruleEditorHref({ entry })}>
+          <Link
+            className="button-secondary button-compact link-button"
+            href={ruleEditorHref({ entry })}
+          >
             {t('rec.make')}
           </Link>
         )}
         {refunds && !detail.voided && refunds.refundableMinor > 0 && (
-          <Link className="button-secondary link-button" href={refundHref(record.id)}>
+          <Link
+            className="button-secondary button-compact link-button"
+            href={refundHref(record.id)}
+          >
             {t('refund.add')}
           </Link>
         )}
@@ -311,7 +346,7 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
           ) && (
             <button
               type="button"
-              className="button-secondary"
+              className="button-secondary button-compact"
               onClick={() => {
                 setConfirming(true);
                 setKey(deps.ids.newId());

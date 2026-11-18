@@ -9,7 +9,7 @@ import {
   refundIssueOf,
   refundLinkOptions,
   saveRefund,
-  searchCategoryOptions,
+  categoryPickerTree,
   voidRefund,
   type RefundDetail,
   type RefundEditor,
@@ -23,12 +23,14 @@ import {
   RADIUS,
   SPACE,
   TYPE,
+  categoryLook,
   formatAmount,
   formatDateTime,
   formatLocalDate,
   toIsolatedText,
   translate,
 } from '@expense-planner/ui';
+import { normalizeSearchText } from '@expense-planner/domain';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -38,6 +40,8 @@ import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
+import { CategoryIcon, CurrencyAmountInput } from '../components/premium.tsx';
+import { CategorySelector, WalletSelector, type WalletChoice } from '../components/selectors.tsx';
 import { ChoiceList } from '../components/ChoiceList.tsx';
 import { DateTimeField } from '../components/DateTimeField.tsx';
 import { Field } from '../components/Field.tsx';
@@ -94,7 +98,6 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
   const [busy, setBusy] = useState(false);
   // One key per form: a repeated save posts once.
   const [key] = useState(() => deps.ids.newId());
-  const [categoryQuery, setCategoryQuery] = useState('');
   const set = (changes: Partial<RefundForm>) => setForm((f) => ({ ...f, ...changes }));
 
   const original = editor.original;
@@ -102,10 +105,25 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
   const preview = wallet ? parsePositiveAmount(form.amount, wallet.currency) : null;
   const cross = !!wallet && !!original && wallet.currency !== original.transaction.currency;
   const applied = previewRefundApplied(editor, form);
-  const selected = editor.categories.find((o) => o.category.id === form.categoryId);
-  const mainId = selected?.mainId ?? '';
-  const subs = editor.categories.filter((o) => o.mainId === mainId && o.mainId !== o.category.id);
-  const hits = searchCategoryOptions(editor.categories, categoryQuery);
+  // Batch 2 (B2-3): the same wallet and category pickers as S04.
+  const categoryNodes = categoryPickerTree(editor.categories, {
+    selectedId: form.categoryId || null,
+  });
+  const byId = new Map(editor.categories.map((o) => [o.category.id, o.category]));
+  const lookOf = (node: { id: string }) => {
+    const c = byId.get(node.id);
+    return categoryLook({
+      icon: c?.icon ?? null,
+      color: c?.color ?? null,
+      parentColor: c?.parentId ? (byId.get(c.parentId)?.color ?? null) : null,
+    });
+  };
+  const walletChoices: WalletChoice[] = editor.wallets.map((w) => ({
+    id: w.id,
+    name: w.name,
+    type: w.type,
+    currency: w.currency,
+  }));
   const message = (field: RefundIssue) =>
     issue === field
       ? t(refundMessageOf(field), { digits: String(currencyDecimals(wallet?.currency ?? 'SAR')) })
@@ -128,6 +146,32 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
       title={t(editor.mode === 'edit' ? 'refund.editTitle' : 'refund.title')}
       testID="screen-S04-refund"
       avoidKeyboard
+      footer={
+        <>
+          <View style={styles.grow}>
+            <Button kind="secondary" label={t('common.cancel')} onPress={() => router.back()} />
+          </View>
+          <View style={styles.grow}>
+            <Button
+              label={t('common.save')}
+              disabled={busy}
+              testID="refund-save"
+              onPress={() => {
+                setBusy(true);
+                setIssue(null);
+                saveRefund(deps, active, editor, form, key)
+                  .then((refund) => {
+                    Keyboard.dismiss();
+                    if (editor.mode === 'edit' && router.canGoBack()) router.back();
+                    else router.replace(detailRoute({ type: 'refund', id: refund.id }));
+                  })
+                  .catch((e: unknown) => setIssue(refundIssueOf(e)))
+                  .finally(() => setBusy(false));
+              }}
+            />
+          </View>
+        </>
+      }
     >
       {original ? (
         <View testID="refund-original">
@@ -163,14 +207,13 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
       )}
       <Text style={{ color: colors.textMuted }}>{t('refund.neverIncome')}</Text>
 
-      <Field
+      <CurrencyAmountInput
         label={t('refund.amount')}
         value={form.amount}
-        onChangeText={(amount) => set({ amount })}
-        keyboardType="numbers-and-punctuation"
-        ltr
+        currency={wallet?.currency ?? ''}
+        onChange={(amount) => set({ amount })}
         testID="refund-amount"
-        error={message('amount')}
+        {...(message('amount') ? { error: message('amount')! } : {})}
       />
       {preview !== null && wallet && (
         <Card>
@@ -178,13 +221,13 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
         </Card>
       )}
 
-      <ChoiceList
+      <WalletSelector
         label={t('tx.wallet')}
-        choices={editor.wallets.map((w) => ({ value: w.id, label: w.name, detail: w.currency }))}
-        value={form.walletId}
+        wallets={walletChoices}
+        value={form.walletId || null}
         onChange={(walletId) => set({ walletId })}
-        error={message('wallet')}
         testID="refund-wallet"
+        {...(message('wallet') ? { error: message('wallet')! } : {})}
       />
 
       {cross && original && wallet && (
@@ -230,50 +273,16 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
       )}
 
       {!original && (
-        <>
-          <Field
-            label={t('cat.search')}
-            value={categoryQuery}
-            onChangeText={setCategoryQuery}
-            testID="refund-category-search"
-          />
-          {categoryQuery.trim() !== '' && hits.length === 0 && (
-            <Text style={{ color: colors.textMuted }}>{t('cat.noResults')}</Text>
-          )}
-          {hits.map((o) => (
-            <Button
-              key={o.category.id}
-              kind="secondary"
-              label={o.fullName}
-              onPress={() => {
-                set({ categoryId: o.category.id });
-                setCategoryQuery('');
-              }}
-            />
-          ))}
-          <ChoiceList
-            label={t('tx.category')}
-            choices={editor.categories
-              .filter((o) => o.mainId === o.category.id)
-              .map((o) => ({ value: o.category.id, label: o.name }))}
-            value={mainId}
-            onChange={(categoryId) => set({ categoryId })}
-            error={message('category')}
-            testID="refund-category"
-          />
-          {subs.length > 0 && (
-            <ChoiceList
-              label={t('tx.subcategory')}
-              choices={[
-                { value: mainId, label: t('tx.subcategory.none') },
-                ...subs.map((o) => ({ value: o.category.id, label: o.name })),
-              ]}
-              value={form.categoryId}
-              onChange={(categoryId) => set({ categoryId })}
-              testID="refund-subcategory"
-            />
-          )}
-        </>
+        <CategorySelector
+          label={t('tx.category')}
+          nodes={categoryNodes}
+          value={form.categoryId || null}
+          onChange={(categoryId) => set({ categoryId })}
+          lookOf={lookOf}
+          normalize={normalizeSearchText}
+          testID="refund-category"
+          {...(message('category') ? { error: message('category')! } : {})}
+        />
       )}
 
       <DateTimeField
@@ -294,27 +303,6 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
       />
 
       {issue !== null && !FIELD_ISSUES.has(issue) && <ErrorText text={t(refundMessageOf(issue))} />}
-
-      <View style={styles.actions}>
-        <Button kind="secondary" label={t('common.cancel')} onPress={() => router.back()} />
-        <Button
-          label={t('common.save')}
-          disabled={busy}
-          testID="refund-save"
-          onPress={() => {
-            setBusy(true);
-            setIssue(null);
-            saveRefund(deps, active, editor, form, key)
-              .then((refund) => {
-                Keyboard.dismiss();
-                if (editor.mode === 'edit' && router.canGoBack()) router.back();
-                else router.replace(detailRoute({ type: 'refund', id: refund.id }));
-              })
-              .catch((e: unknown) => setIssue(refundIssueOf(e)))
-              .finally(() => setBusy(false));
-          }}
-        />
-      </View>
     </Screen>
   );
 }
@@ -397,10 +385,25 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
         )}
       </View>
       <RecordConflicts id={refund.id} />
+      {/* Batch 2: the refund at a glance, as S05 shows other records. */}
       <Card>
-        <View testID="detail-amount">
-          <AmountText money={{ currency: refund.currency, amountMinor: refund.amountMinor }} />
+        <View style={styles.hero}>
+          <CategoryIcon icon="refund" size={48} />
+          <View style={styles.heroText}>
+            {categoryName !== null && (
+              <Text style={[styles.subtitle, { color: colors.text }]}>{categoryName}</Text>
+            )}
+          </View>
         </View>
+        <View testID="detail-amount">
+          <AmountText
+            size="hero"
+            fill
+            money={{ currency: refund.currency, amountMinor: refund.amountMinor }}
+          />
+        </View>
+      </Card>
+      <Card>
         {fact(t('tx.wallet'), wallet?.name ?? '—')}
         {fact(t('tx.category'), categoryName ?? '—')}
         {cross &&
@@ -623,6 +626,10 @@ function LinkPanel({
 }
 
 const styles = StyleSheet.create({
+  grow: { flex: 1 },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md },
+  heroText: { flex: 1, minWidth: 0, gap: SPACE.xs },
+  subtitle: { fontSize: TYPE.body.size, lineHeight: TYPE.body.lineHeight, fontWeight: '600' },
   actions: {
     flexDirection: 'row',
     flexWrap: 'wrap',

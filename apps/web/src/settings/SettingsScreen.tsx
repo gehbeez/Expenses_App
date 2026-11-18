@@ -15,12 +15,14 @@ import { storageStatus } from '@expense-planner/data-access/indexeddb';
 import { LANGUAGES, currencyOptions, formatDateTime } from '@expense-planner/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useApp, useServices } from '../app-state/AppProvider.tsx';
 import { Button } from '../components/Button.tsx';
+import { BackLink, ListControlRow, ListGroup, ListLinkRow } from '../components/ListRows.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useAppLock } from '../lock/AppLock.tsx';
 import { installState, promptInstall, subscribePwa } from '../pwa/pwa.ts';
 import { BackupCard, RestoreCard } from './BackupCard.tsx';
 import { DataCard, useExportCsv } from './DataCard.tsx';
@@ -28,17 +30,17 @@ import { SecurityCard } from './SecurityCard.tsx';
 
 const THEMES: readonly ThemeChoice[] = ['system', 'light', 'dark'];
 
-/** S16 Settings (EP-024): language, theme, currency, rates, reports, storage, privacy, reset. */
+/** S16 Settings (EP-024) as a grouped list (Batch 2, B2-2): one-tap choices in place, flows on sub-pages. */
 export function SettingsScreen() {
   const { deps, active } = useServices();
   const { theme, setTheme, profileChanged } = useApp();
+  const { lock } = useAppLock();
   const { t, language, setLanguage } = useLanguage();
   const options = useMemo(() => currencyOptions(language), [language]);
   const [failed, setFailed] = useState(false);
 
   const view = useQuery({ queryKey: ['settings', 'view'], queryFn: () => settingsView(active) });
   const rates = useQuery({ queryKey: ['rates', 'view'], queryFn: () => ratesView(active) });
-  const storage = useQuery({ queryKey: ['settings', 'storage'], queryFn: () => storageStatus() });
 
   // The choice shows at once; the saved value takes over when the screen refreshes.
   const [pending, setPending] = useState<Partial<SettingsView>>({});
@@ -77,38 +79,51 @@ export function SettingsScreen() {
       )}
       {view.data && shown && (
         <>
-          <div className="card">
-            <h2 className="card-title">{t('settings.appearance')}</h2>
-            <p className="label" id="language-label">
-              {t('language.title')}
-            </p>
-            <SegmentedControl
-              labelledBy="language-label"
-              value={language}
-              onChange={setLanguage}
-              options={LANGUAGES.map((option) => ({
-                value: option,
-                label: t(`language.${option}`),
-                lang: option,
-              }))}
-            />
-            <p className="label" id="theme-label">
-              {t('theme.title')}
-            </p>
-            <SegmentedControl
-              labelledBy="theme-label"
-              value={theme}
-              onChange={setTheme}
-              wrap
-              options={THEMES.map((option) => ({ value: option, label: t(`theme.${option}`) }))}
-            />
-          </div>
-
-          <div className="card">
-            <div className="field">
-              <label className="label" htmlFor="base-currency">
-                {t('settings.currency')}
-              </label>
+          <ListGroup title={t('settings.group.general')} testId="settings-general">
+            <ListControlRow
+              icon="language"
+              label={
+                <p className="label" id="language-label">
+                  {t('language.title')}
+                </p>
+              }
+            >
+              <SegmentedControl
+                labelledBy="language-label"
+                value={language}
+                onChange={setLanguage}
+                options={LANGUAGES.map((option) => ({
+                  value: option,
+                  label: t(`language.${option}`),
+                  lang: option,
+                }))}
+              />
+            </ListControlRow>
+            <ListControlRow
+              icon="theme"
+              label={
+                <p className="label" id="theme-label">
+                  {t('theme.title')}
+                </p>
+              }
+            >
+              <SegmentedControl
+                labelledBy="theme-label"
+                value={theme}
+                onChange={setTheme}
+                wrap
+                options={THEMES.map((option) => ({ value: option, label: t(`theme.${option}`) }))}
+              />
+            </ListControlRow>
+            <ListControlRow
+              icon="money"
+              label={
+                <label className="label" htmlFor="base-currency">
+                  {t('settings.currency')}
+                </label>
+              }
+              hint={<span id="base-currency-hint">{t('settings.currency.hint')}</span>}
+            >
               <select
                 id="base-currency"
                 className="input"
@@ -123,65 +138,30 @@ export function SettingsScreen() {
                   </option>
                 ))}
               </select>
-              <p className="hint" id="base-currency-hint">
-                {t('settings.currency.hint')}
-              </p>
-            </div>
-            <ul className="menu">
-              <li>
-                <Link className="menu-link" href="/more/settings/rates/">
-                  <span>{t('settings.rates')}</span>
-                  {rates.data && (
-                    <span className="hint" data-testid="rates-count">
-                      {t('settings.rates.count', { count: String(rates.data.rates.length) })}
-                    </span>
-                  )}
-                </Link>
-              </li>
-            </ul>
-          </div>
+            </ListControlRow>
+            <ListLinkRow
+              href="/more/settings/rates/"
+              icon="transfer"
+              label={t('settings.rates')}
+              value={
+                rates.data
+                  ? t('settings.rates.count', { count: String(rates.data.rates.length) })
+                  : undefined
+              }
+              testId="rates-link"
+            />
+          </ListGroup>
 
-          <div className="card">
-            <h2 className="card-title">{t('settings.reports')}</h2>
-            <div className="field">
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={shown.includeBalanceExcluded}
-                  aria-describedby="include-excluded-hint"
-                  onChange={(e) => change.mutate({ includeBalanceExcluded: e.target.checked })}
-                />
-                <span>{t('settings.includeExcluded')}</span>
-              </label>
-              <p className="hint" id="include-excluded-hint">
-                {t('settings.includeExcluded.hint')}
-              </p>
-            </div>
-            <div className="field">
-              <label className="label" htmlFor="approaching">
-                {t('settings.approaching')}
-              </label>
-              <select
-                id="approaching"
-                className="input"
-                value={shown.approachingPercent}
-                aria-describedby="approaching-hint"
-                onChange={(e) => change.mutate({ approachingPercent: Number(e.target.value) })}
-              >
-                {APPROACHING_PERCENTS.map((p) => (
-                  <option key={p} value={p}>
-                    {t('settings.percent', { value: String(p) })}
-                  </option>
-                ))}
-              </select>
-              <p className="hint" id="approaching-hint">
-                {t('settings.approaching.hint')}
-              </p>
-            </div>
-            <div className="field">
-              <label className="label" htmlFor="week-start">
-                {t('settings.weekStart')}
-              </label>
+          <ListGroup title={t('settings.group.financial')} testId="settings-financial">
+            <ListControlRow
+              icon="calendar"
+              label={
+                <label className="label" htmlFor="week-start">
+                  {t('settings.weekStart')}
+                </label>
+              }
+              hint={<span id="week-start-hint">{t('settings.weekStart.hint')}</span>}
+            >
               <select
                 id="week-start"
                 className="input"
@@ -199,85 +179,231 @@ export function SettingsScreen() {
                   </option>
                 ))}
               </select>
-              <p className="hint" id="week-start-hint">
-                {t('settings.weekStart.hint')}
-              </p>
-            </div>
-          </div>
+            </ListControlRow>
+            <ListControlRow
+              icon="percent"
+              label={
+                <label className="label" htmlFor="approaching">
+                  {t('settings.approaching')}
+                </label>
+              }
+              hint={<span id="approaching-hint">{t('settings.approaching.hint')}</span>}
+            >
+              <select
+                id="approaching"
+                className="input"
+                value={shown.approachingPercent}
+                aria-describedby="approaching-hint"
+                onChange={(e) => change.mutate({ approachingPercent: Number(e.target.value) })}
+              >
+                {APPROACHING_PERCENTS.map((p) => (
+                  <option key={p} value={p}>
+                    {t('settings.percent', { value: String(p) })}
+                  </option>
+                ))}
+              </select>
+            </ListControlRow>
+            <ListControlRow
+              icon="reports"
+              label={
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={shown.includeBalanceExcluded}
+                    aria-describedby="include-excluded-hint"
+                    onChange={(e) => change.mutate({ includeBalanceExcluded: e.target.checked })}
+                  />
+                  <span>{t('settings.includeExcluded')}</span>
+                </label>
+              }
+              hint={<span id="include-excluded-hint">{t('settings.includeExcluded.hint')}</span>}
+            />
+          </ListGroup>
 
-          <div className="card" data-testid="storage">
-            <h2 className="card-title">{t('settings.storage')}</h2>
-            <p>{t('onboarding.webStorage.body')}</p>
-            {storage.data && (
-              <p className="hint" data-testid="storage-status">
-                {t(
-                  storage.data.persisted
-                    ? 'onboarding.persist.granted'
-                    : 'onboarding.persist.notGranted',
-                )}
-              </p>
-            )}
-            <p>
-              {t('settings.lastExport')}:{' '}
-              <span data-testid="last-export">
-                {shown.lastExportAt === null
-                  ? t('settings.lastExport.never')
-                  : formatDateTime(shown.lastExportAt, active.profile.timeZone, language)}
-              </span>
-            </p>
-          </div>
-
-          <DataCard />
-
-          <BackupCard />
-
-          <RestoreCard />
-
-          <InstallCard />
-
-          <SecurityCard />
-
-          <div className="card">
-            <h2 className="card-title">{t('settings.privacy')}</h2>
-            <p>{t('settings.privacy.body')}</p>
-            <ul className="menu">
-              <li>
-                <Link className="menu-link" href="/more/sync/">
-                  <span>{t('screen.S17')}</span>
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          <ResetCard />
+          <ListGroup title={t('settings.group.data')} testId="settings-data">
+            <ListLinkRow
+              href="/more/settings/lock/"
+              icon="lock"
+              label={t('security.title')}
+              value={t(lock ? 'settings.value.on' : 'settings.value.off')}
+              testId="settings-lock"
+            />
+            <ListLinkRow
+              href="/more/sync/"
+              icon="sync"
+              label={t('screen.S17')}
+              testId="settings-sync"
+            />
+            <ListLinkRow
+              href="/more/settings/data/"
+              icon="spreadsheet"
+              label={t('export.title')}
+              testId="settings-csv"
+            />
+            <ListLinkRow
+              href="/more/settings/backup/"
+              icon="backup"
+              label={t('settings.backupRestore')}
+              testId="settings-backup"
+            />
+            <ListLinkRow
+              href="/more/settings/storage/"
+              icon="storage"
+              label={t('settings.storage')}
+              testId="settings-storage"
+            />
+            <InstallRow />
+            <ListLinkRow
+              href="/more/settings/privacy/"
+              icon="shield"
+              label={t('settings.privacy')}
+              testId="settings-privacy"
+            />
+            <ListLinkRow
+              href="/more/settings/reset/"
+              icon="trash"
+              label={t('settings.reset')}
+              testId="settings-reset"
+            />
+          </ListGroup>
         </>
       )}
     </section>
   );
 }
 
-function InstallCard() {
+/** A Settings sub-page (S16): a link back to the list, its title, then its content. */
+function SettingsSubPage({ title, children }: { title: string; children: ReactNode }) {
+  const { t } = useLanguage();
+  return (
+    <section className="screen" data-screen-id="S16" aria-labelledby="screen-title">
+      <BackLink href="/more/settings/" label={t('screen.S16')} />
+      <h1 id="screen-title" className="screen-title">
+        {title}
+      </h1>
+      {children}
+    </section>
+  );
+}
+
+export function LockSettings() {
+  const { t } = useLanguage();
+  return (
+    <SettingsSubPage title={t('security.title')}>
+      <SecurityCard />
+    </SettingsSubPage>
+  );
+}
+
+export function CsvSettings() {
+  const { t } = useLanguage();
+  return (
+    <SettingsSubPage title={t('export.title')}>
+      <DataCard />
+      <LastExport />
+    </SettingsSubPage>
+  );
+}
+
+/** When this profile was last exported (EP-027), on the CSV and storage pages. */
+function LastExport() {
+  const { active } = useServices();
+  const { t, language } = useLanguage();
+  const view = useQuery({ queryKey: ['settings', 'view'], queryFn: () => settingsView(active) });
+  if (!view.data) return null;
+  return (
+    <p className="hint">
+      {t('settings.lastExport')}:{' '}
+      <span data-testid="last-export">
+        {view.data.lastExportAt === null
+          ? t('settings.lastExport.never')
+          : formatDateTime(view.data.lastExportAt, active.profile.timeZone, language)}
+      </span>
+    </p>
+  );
+}
+
+export function BackupSettings() {
+  const { t } = useLanguage();
+  return (
+    <SettingsSubPage title={t('settings.backupRestore')}>
+      <BackupCard />
+      <RestoreCard />
+    </SettingsSubPage>
+  );
+}
+
+export function StorageSettings() {
+  const { t } = useLanguage();
+  const storage = useQuery({ queryKey: ['settings', 'storage'], queryFn: () => storageStatus() });
+  return (
+    <SettingsSubPage title={t('settings.storage')}>
+      <div className="card" data-testid="storage">
+        <p>{t('onboarding.webStorage.body')}</p>
+        {storage.data && (
+          <p className="hint" data-testid="storage-status">
+            {t(
+              storage.data.persisted
+                ? 'onboarding.persist.granted'
+                : 'onboarding.persist.notGranted',
+            )}
+          </p>
+        )}
+        <LastExport />
+      </div>
+    </SettingsSubPage>
+  );
+}
+
+export function PrivacySettings() {
+  const { t } = useLanguage();
+  return (
+    <SettingsSubPage title={t('settings.privacy')}>
+      <div className="card">
+        <p>{t('settings.privacy.body')}</p>
+        <ul className="menu">
+          <li>
+            <Link className="menu-link" href="/more/sync/">
+              <span>{t('screen.S17')}</span>
+            </Link>
+          </li>
+        </ul>
+      </div>
+    </SettingsSubPage>
+  );
+}
+
+export function ResetSettings() {
+  const { t } = useLanguage();
+  return (
+    <SettingsSubPage title={t('settings.reset')}>
+      <ResetCard />
+    </SettingsSubPage>
+  );
+}
+
+/** Install the app (EP-031, web): one button, so it stays in the list. */
+function InstallRow() {
   const { t } = useLanguage();
   const state = useSyncExternalStore(subscribePwa, installState, () => 'unavailable' as const);
   if (state === 'unavailable') return null;
   return (
-    <div className="card" data-testid="install">
-      <h2 className="card-title">{t('settings.install')}</h2>
+    <ListControlRow
+      icon="install"
+      label={<p className="label">{t('settings.install')}</p>}
+      hint={state === 'installed' ? undefined : t('settings.install.hint')}
+      testId="install"
+    >
       {state === 'installed' ? (
         <p>{t('settings.install.done')}</p>
+      ) : state === 'ios' ? (
+        <p>{t('settings.install.ios')}</p>
       ) : (
-        <>
-          <p className="hint">{t('settings.install.hint')}</p>
-          {state === 'ios' ? (
-            <p>{t('settings.install.ios')}</p>
-          ) : (
-            <Button kind="primary" onClick={() => void promptInstall()}>
-              {t('settings.install.button')}
-            </Button>
-          )}
-        </>
+        <Button kind="primary" size="compact" onClick={() => void promptInstall()}>
+          {t('settings.install.button')}
+        </Button>
       )}
-    </div>
+    </ListControlRow>
   );
 }
 

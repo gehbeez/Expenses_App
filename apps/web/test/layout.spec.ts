@@ -49,14 +49,14 @@ const layoutProblems = (page: Page) =>
       // Text for screen readers only (a chart's table) sits in a 1 px clipped box; it is
       // never seen, so it cannot run out of its card.
       if (value.closest('.visually-hidden')) continue;
-      const box = value.closest('.card, .wallet-card, .fact, .tile');
+      const box = value.closest('.card, .wallet-card, .wallet-tile, .balance-card, .fact, .tile');
       if (!box) continue;
       const a = value.getBoundingClientRect();
       const b = box.getBoundingClientRect();
       if (a.right > b.right + 0.5 || a.left < b.left - 0.5) clipped.push(value.textContent ?? '');
     }
     // A long amount must not squeeze the wallet name away.
-    for (const name of document.querySelectorAll('.wallet-name')) {
+    for (const name of document.querySelectorAll('.wallet-name, .wallet-tile-name')) {
       if (name.getBoundingClientRect().width < 60) clipped.push(`name: ${name.textContent}`);
     }
     // Controls are at least 24 by 24 px (WCAG 2.5.8; EP-072). Links inside text are exempt.

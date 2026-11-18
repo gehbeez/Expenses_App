@@ -1,7 +1,16 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { translate, type Language } from '@expense-planner/ui';
-import { expect, goOffline, onboard, tab, test, pickCategory, pickWallet } from './fixtures.ts';
+import {
+  expect,
+  goOffline,
+  onboard,
+  tab,
+  test,
+  pickCategory,
+  pickWallet,
+  chooseBudgetCategories,
+} from './fixtures.ts';
 
 // EP-063 PR B (ADR-025): refund screens, offline, in both languages.
 
@@ -218,7 +227,7 @@ test('refunds above a month’s expenses show negative net, budget at 0%, no sha
   await page.getByRole('link', { name: 'Create budget' }).first().click();
   await page.getByLabel('Name').fill('Food');
   await page.getByLabel('Monthly limit').fill('100');
-  await page.getByRole('checkbox', { name: 'Groceries' }).check();
+  await chooseBudgetCategories(page, ['Groceries']);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   const card = page.locator('[data-budget="Food"]');
   await expect(card.getByTestId('budget-spent')).toContainText('30.00');

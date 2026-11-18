@@ -159,7 +159,7 @@ export function CategoryTreeSelector<T>({
             className="tree-option"
             disabled={node.disabled}
             {...(multiple
-              ? { 'aria-pressed': isSelected }
+              ? { role: 'checkbox', 'aria-checked': isSelected }
               : { 'aria-current': isSelected ? ('true' as const) : undefined })}
             onClick={() => onSelect(node.id)}
           >

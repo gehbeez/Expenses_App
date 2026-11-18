@@ -20,6 +20,7 @@ export const ICON_NAMES = [
   'back',
   'forward',
   'chevronDown',
+  'chevronUp',
   'check',
   'calendar',
   'edit',

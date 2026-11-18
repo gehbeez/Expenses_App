@@ -17,10 +17,7 @@ appId: dev.expenseplanner.app
     id: 'budget-amount'
 - inputText: '1000'
 - pressKey: Enter
-- scrollUntilVisible:
-    element:
-      text: 'Dining out'
-- tapOn: 'Dining out'
+- runFlow: { file: subflows/pick-budget-category.yaml, env: { NAME: 'Dining out' } }
 - scrollUntilVisible:
     element:
       id: 'budget-save'

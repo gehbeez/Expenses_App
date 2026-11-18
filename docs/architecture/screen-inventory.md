@@ -10,14 +10,14 @@ The full specification of every screen is in [docs/design/SCREEN-INVENTORY.md](.
 |---|---|---|---|
 | S01 | Welcome | EP-008 | Delivered |
 | S02 | Home (Main Financial dashboard) | EP-012; EP-050, EP-051; EP-089 | Delivered; on the widget framework with Balances, Savings and Budgets this month in Batch 3 (PR #43); Premium Fintech layout (Phase 2C, PR #64) |
-| S03 | Transactions | EP-011 | Delivered |
-| S04 | New transaction | EP-010, EP-015, EP-090 | Delivered; Premium Fintech layout (Phase 2D) in review |
+| S03 | Transactions | EP-011, EP-091 | Delivered; Premium Fintech layout (Phase 2E, Batch 1, PR #66) |
+| S04 | New transaction | EP-010, EP-015, EP-090 | Delivered; Premium Fintech layout (Phase 2D, PR #65) |
 | S05 | Transaction details | EP-010 | Delivered |
-| S06 | Wallets | EP-009 | Delivered |
-| S07 | Wallet | EP-009 | Delivered |
-| S08 | Budgets (Budget dashboard) | EP-013; EP-055 | Delivered; moves to the framework in R2 |
-| S09 | Edit budget | EP-013 | Delivered |
-| S10 | Statistics (Income & Expense dashboard) | EP-014; EP-054 | Delivered; moves to the framework in R2 |
+| S06 | Wallets | EP-009 | Delivered; Premium Fintech layout (Batch 1, PR #66) |
+| S07 | Wallet | EP-009 | Delivered; Premium Fintech layout (Batch 1, PR #66) |
+| S08 | Budgets (Budget dashboard) | EP-013; EP-055 | Delivered; moves to the framework in R2; Premium Fintech layout (Batch 1, PR #66) |
+| S09 | Edit budget | EP-013 | Delivered; Premium Fintech layout (Batch 1, PR #66) |
+| S10 | Statistics (Income & Expense dashboard) | EP-014; EP-054 | Delivered; moves to the framework in R2; Premium Fintech layout (Batch 1, PR #66) |
 | S11 | Categories | EP-015 | Delivered |
 | S12 | Templates | EP-015 | Delivered |
 | S13 | Edit template | EP-015 | Delivered |

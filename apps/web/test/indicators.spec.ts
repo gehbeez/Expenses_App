@@ -1,6 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, onboard, tab, test, tr, pickCategory, pickWallet } from './fixtures.ts';
+import {
+  expect,
+  onboard,
+  tab,
+  test,
+  tr,
+  pickCategory,
+  pickWallet,
+  chooseBudgetCategories,
+} from './fixtures.ts';
 
 // Batch 3: EP-049 incomplete-report notice, EP-051 indicators and wallet classification (D1),
 // EP-052 currency facet (D5). Moves use in-app links (WebKit here drops storage on a reload).
@@ -59,7 +68,7 @@ test('S02 indicators reconcile with wallets and budgets; S07 classification (EP-
   await page.getByRole('link', { name: 'Create budget' }).first().click();
   await page.getByLabel('Name').fill('Food');
   await page.getByLabel('Monthly limit').fill('100');
-  await page.getByRole('checkbox', { name: 'Groceries', exact: true }).check();
+  await chooseBudgetCategories(page, ['Groceries']);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('[data-budget="Food"]')).toBeVisible();
 

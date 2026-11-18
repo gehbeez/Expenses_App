@@ -1,0 +1,50 @@
+# Batch 1 (owner, 2026-11-17): Wallets, Budgets and Statistics at Android font scale 2.0, in
+# English and Arabic. Maestro cannot change the font scale, so run:
+#   adb shell settings put system font_scale 2.0
+#   ~/.maestro/bin/maestro test apps/mobile/e2e/b1-text200.yaml
+#   adb shell settings put system font_scale 1.0
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1234567.89'
+- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '12' } }
+- runFlow: subflows/open-wallets.yaml
+- assertVisible:
+    id: 'wallet-Cash'
+- takeScreenshot: docs/design/screenshots/premium-batch1/android-wallets-en-text200
+- tapOn:
+    id: 'wallet-Cash'
+- assertVisible:
+    id: 'balance'
+- takeScreenshot: docs/design/screenshots/premium-batch1/android-wallet-detail-en-text200
+- tapOn:
+    id: 'tab-budget'
+- takeScreenshot: docs/design/screenshots/premium-batch1/android-budgets-en-text200
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S16'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
+- tapOn:
+    id: 'more-S16'
+- scrollUntilVisible:
+    element:
+      id: 'language-ar'
+    direction: UP
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- runFlow: subflows/open-wallets.yaml
+- takeScreenshot: docs/design/screenshots/premium-batch1/android-wallets-ar-text200
+- tapOn:
+    id: 'tab-budget'
+- takeScreenshot: docs/design/screenshots/premium-batch1/android-budgets-ar-text200

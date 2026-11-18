@@ -1,5 +1,4 @@
 import {
-  categoryOverview,
   drillDownFilter,
   expenseHistoryTypes,
   dashboard,
@@ -28,7 +27,6 @@ import {
   SPACE,
   TYPE,
   categoryIconName,
-  categoryLook,
   formatAmount,
   formatBasisPoints,
   formatDateTime,
@@ -39,7 +37,7 @@ import {
 } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from './Text.tsx';
 import { useActiveProfile, useServices } from '../app-state/AppProvider.tsx';
@@ -66,6 +64,7 @@ import { detailRoute } from '../transactions/parts.ts';
 import { DateField } from './DateField.tsx';
 import { Screen } from './Screen.tsx';
 import { ScreenError } from './ScreenError.tsx';
+import { useCategoryLooks } from './categoryLooks.ts';
 import { AlertText } from './AlertText.tsx';
 import { IncompleteNotice } from './IncompleteNotice.tsx';
 import { AwaitingDataNotice } from '../sync/CloudScreen.tsx';
@@ -173,27 +172,6 @@ function Bar({ value, max, color }: { value: number; max: number; color: string 
 /** At large text sizes the grids take one column (EP-025, font scale 1.3 and up). */
 function useLargeText(): boolean {
   return useWindowDimensions().fontScale >= 1.3;
-}
-
-/** Icon and colour per category id, from S11's data (ADR-040, point 5). */
-function useCategoryLooks(): ReadonlyMap<string, CategoryLook> {
-  const { active } = useServices();
-  const overview = useQuery({
-    queryKey: ['categories', 'overview'],
-    queryFn: () => categoryOverview(active),
-  });
-  return useMemo(() => {
-    const looks = new Map<string, CategoryLook>();
-    for (const groups of Object.values(overview.data ?? {})) {
-      for (const g of groups) {
-        looks.set(g.category.id, categoryLook(g.category));
-        for (const c of g.children) {
-          looks.set(c.category.id, categoryLook({ ...c.category, parentColor: g.category.color }));
-        }
-      }
-    }
-    return looks;
-  }, [overview.data]);
 }
 
 const HOME_RECENT = 5;

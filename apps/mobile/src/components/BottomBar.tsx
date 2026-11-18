@@ -7,7 +7,7 @@ import {
   type IconName,
   type TabId,
 } from '@expense-planner/ui';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Icon } from './Icon.tsx';
 import { Text } from './Text.tsx';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -49,6 +49,17 @@ export function BottomBar({
   const { t } = useLanguage();
   const colors = useTheme();
   const insets = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
+  // One line, never broken or cut inside a word (Batch 1). Android's shrink-to-fit cut the
+  // last letter with Readex Pro, so the size is set here: it follows the phone's text size up
+  // to what the widest label, a bold "Transactions" (about 80 dp at 12 sp), needs to fit its
+  // tab. Arabic labels are narrower. The icon and the 48 dp target do not change.
+  const fit = (TYPE.caption.size * (width / TABS.length - SPACE.xs)) / 80;
+  const labelSize = Math.min(TYPE.caption.size * fontScale, fit);
+  const labelStyle = {
+    fontSize: labelSize,
+    lineHeight: Math.ceil((labelSize * TYPE.caption.lineHeight) / TYPE.caption.size),
+  };
   return (
     <View
       testID="bottom-bar"
@@ -86,7 +97,10 @@ export function BottomBar({
                 <Icon name={TAB_ICONS[tab.id]} size={20} color={color} />
               </View>
             )}
-            <Text style={[styles.label, { color, fontWeight: selected ? '600' : '400' }]}>
+            <Text
+              allowFontScaling={false}
+              style={[styles.label, labelStyle, { color, fontWeight: selected ? '600' : '400' }]}
+            >
               {t(tab.labelKey)}
             </Text>
           </Pressable>
@@ -120,5 +134,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { fontSize: TYPE.caption.size, lineHeight: TYPE.caption.lineHeight },
+  label: { alignSelf: 'stretch', textAlign: 'center' },
 });

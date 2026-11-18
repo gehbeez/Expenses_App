@@ -3,6 +3,7 @@
 import {
   historyDays,
   historyFilterFromParams,
+  historyFilterOptions,
   historyFilterToParams,
   isEmptyHistoryFilter,
   transactionHistory,
@@ -10,13 +11,23 @@ import {
   type HistoryRow,
 } from '@expense-planner/application';
 import type { HistoryFilter, Money } from '@expense-planner/contracts';
-import { formatDayHeading, formatTime } from '@expense-planner/ui';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import {
+  categoryIconName,
+  formatDayHeading,
+  formatTime,
+  historyChips,
+  type CategoryLook,
+} from '@expense-planner/ui';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { Icon } from '../components/Icon.tsx';
+import { useCategoryLooks } from '../components/categoryLooks.ts';
+import { TransactionListItem } from '../components/premium.tsx';
+import { Sheet } from '../components/selectors.tsx';
 import { ConflictBanner, useConflictedIds } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { detailHref, editorHref } from '../transactions/parts.ts';
@@ -43,7 +54,7 @@ export function HistoryScreen() {
     [query],
   );
   const { active } = useServices();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const router = useRouter();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [text, setText] = useState(filter.text);
@@ -55,6 +66,11 @@ export function HistoryScreen() {
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.next,
   });
+  const options = useQuery({
+    queryKey: ['categories', 'filter-options'],
+    queryFn: () => historyFilterOptions(active),
+  });
+  const looks = useCategoryLooks();
   const apply = (next: HistoryFilter) => router.replace(historyHref(next));
   const filtered = !isEmptyHistoryFilter(filter);
   const facetsOn =
@@ -63,11 +79,25 @@ export function HistoryScreen() {
     filter.minAmount !== null ||
     filter.maxAmount !== null ||
     filter.types.length + filter.walletIds.length + filter.categoryIds.length > 0 ||
-    filter.priorities.length > 0;
+    filter.priorities.length + filter.currencies.length + filter.personIds.length > 0;
+  const chips = useMemo(() => {
+    const find = (list: readonly { id: string; name: string }[] | undefined, id: string) =>
+      list?.find((o) => o.id === id)?.name ?? null;
+    const data = options.data;
+    return historyChips(
+      filter,
+      {
+        wallet: (id) => find(data?.wallets, id),
+        category: (id) => find(data?.categories.expense, id) ?? find(data?.categories.income, id),
+        person: (id) => find(data?.people, id),
+      },
+      language,
+    );
+  }, [filter, options.data, language]);
   const days = history.data ? historyDays(history.data.pages) : [];
 
   return (
-    <section className="screen" data-screen-id="S03" aria-labelledby="screen-title">
+    <section className="screen screen-wide" data-screen-id="S03" aria-labelledby="screen-title">
       <div className="screen-header">
         <h1 id="screen-title" className="screen-title">
           {t('screen.S03')}
@@ -78,48 +108,67 @@ export function HistoryScreen() {
       </div>
       <ConflictBanner />
 
-      <form
-        role="search"
-        className="search-row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          apply({ ...filter, text: text.slice(0, 200) });
-        }}
-      >
-        <label className="label visually-hidden" htmlFor="history-search">
-          {t('txlist.search')}
-        </label>
-        <input
-          id="history-search"
-          className="input"
-          type="search"
-          value={text}
-          maxLength={200}
-          aria-describedby="history-search-hint"
-          onChange={(e) => setText(e.target.value)}
-        />
-        <button type="submit" className="button-secondary">
-          {t('txlist.search')}
+      <div className="history-tools">
+        <form
+          role="search"
+          className="search-bar history-search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            apply({ ...filter, text: text.slice(0, 200) });
+          }}
+        >
+          <Icon name="search" size={18} />
+          <label className="visually-hidden" htmlFor="history-search">
+            {t('txlist.search')}
+          </label>
+          <input
+            id="history-search"
+            className="search-bar-input"
+            type="search"
+            value={text}
+            maxLength={200}
+            aria-describedby="history-search-hint"
+            onChange={(e) => setText(e.target.value)}
+          />
+          {/* D3: search runs on Enter or this button, as before; never while typing. */}
+          <button type="submit" className="icon-target search-go">
+            <Icon name="forward" size={20} />
+            <span className="visually-hidden">{t('txlist.search')}</span>
+          </button>
+        </form>
+        <button
+          type="button"
+          className={`button-secondary button-compact history-filters${facetsOn ? ' is-on' : ''}`}
+          aria-haspopup="dialog"
+          aria-expanded={sheetOpen}
+          onClick={() => setSheetOpen(true)}
+        >
+          <Icon name="filter" size={18} />
+          {facetsOn ? t('txlist.filters.active') : t('txlist.filters')}
         </button>
-      </form>
+      </div>
       <p id="history-search-hint" className="hint">
         {t('txlist.search.hint')}
       </p>
 
-      <div className="actions actions-start">
-        <button
-          type="button"
-          className="button-secondary"
-          aria-expanded={sheetOpen}
-          aria-controls="filter-sheet"
-          onClick={() => setSheetOpen((open) => !open)}
-        >
-          {facetsOn ? t('txlist.filters.active') : t('txlist.filters')}
-        </button>
-        {filtered && (
+      {chips.length > 0 && (
+        <div className="history-chips" role="group" aria-label={t('txlist.chips')}>
+          {chips.map((chip) => (
+            <button
+              key={chip.key}
+              type="button"
+              className="filter-chip filter-chip-remove"
+              data-testid={`chip-${chip.key}`}
+              aria-label={t('txlist.chip.remove', { name: chip.label })}
+              onClick={() => apply(chip.remove(filter))}
+            >
+              <span>{chip.label}</span>
+              <Icon name="close" size={14} />
+            </button>
+          ))}
           <button
             type="button"
-            className="button-secondary"
+            className="history-clear"
             onClick={() => {
               setSheetOpen(false);
               apply({ ...filter, ...CLEARED });
@@ -127,19 +176,18 @@ export function HistoryScreen() {
           >
             {t('txlist.clear')}
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
-      {sheetOpen && (
+      <Sheet open={sheetOpen} title={t('screen.S19')} onClose={() => setSheetOpen(false)}>
         <FilterSheet
           filter={filter}
           onApply={(next) => {
             setSheetOpen(false);
             apply({ ...next, text: filter.text });
           }}
-          onClose={() => setSheetOpen(false)}
         />
-      )}
+      </Sheet>
 
       {history.isPending ? (
         <p role="status">{t('common.loading')}</p>
@@ -167,7 +215,7 @@ export function HistoryScreen() {
         <>
           <div data-testid="history-days">
             {days.map((day) => (
-              <Day key={day.date} day={day} />
+              <Day key={day.date} day={day} looks={looks} />
             ))}
           </div>
           {history.hasNextPage ? (
@@ -204,11 +252,11 @@ const CLEARED = {
   personIds: [],
 } satisfies HistoryFilter;
 
-function Day({ day }: { day: HistoryDayView }) {
+function Day({ day, looks }: { day: HistoryDayView; looks: ReadonlyMap<string, CategoryLook> }) {
   const { language, t } = useLanguage();
   const headingId = `day-${day.date}`;
   return (
-    <section className="history-day" aria-labelledby={headingId} data-date={day.date}>
+    <section className="history-day card" aria-labelledby={headingId} data-date={day.date}>
       <div className="day-heading">
         <h2 id={headingId} className="section-title">
           {formatDayHeading(day.date, language)}
@@ -236,9 +284,9 @@ function Day({ day }: { day: HistoryDayView }) {
           </p>
         ))}
       </div>
-      <ul className="history">
+      <ul className="history-list">
         {day.rows.map((row) => (
-          <Row key={row.ref.id} row={row} />
+          <Row key={row.ref.id} row={row} looks={looks} />
         ))}
       </ul>
     </section>
@@ -282,44 +330,70 @@ export function historyRowParts(row: HistoryRow, t: ReturnType<typeof useLanguag
   return { at, title, where, money, kind, categoryId, voided: at.status === 'void' };
 }
 
-function Row({ row }: { row: HistoryRow }) {
+function Row({ row, looks }: { row: HistoryRow; looks: ReadonlyMap<string, CategoryLook> }) {
   const { language, t } = useLanguage();
   const { record } = row;
-  const { at, title, where, money, kind, voided } = historyRowParts(row, t);
+  const { at, title, where, money, kind, categoryId, voided } = historyRowParts(row, t);
   const conflicted = useConflictedIds().has(row.ref.id);
-  const note = at.note;
+  const look = categoryId ? looks.get(categoryId) : undefined;
+  const recurring = record.type === 'transaction' && record.transaction.origin === 'recurring';
+  // Marks are written out, so colour is never the only cue (PR 2E). They sit in one
+  // element, so the desktop columns can place them under the title.
+  const marks = [
+    record.type === 'transfer' ? t('tx.type.transfer') : null,
+    record.type === 'refund' ? t('tx.type.refund') : null,
+  ].filter((m): m is string => m !== null);
+  const marked = marks.length > 0 || recurring || voided || conflicted;
   return (
     <li
-      className="history-item"
+      className="history-row"
       data-testid="history-row"
       data-type={record.type}
       data-voided={voided || undefined}
       data-conflict={conflicted || undefined}
     >
-      <Link className="history-label" href={detailHref(row.ref)}>
-        {title}
-      </Link>
-      <span className={voided ? 'history-delta amount-voided' : 'history-delta'}>
-        {kind ? <AmountText money={money} kind={kind} /> : <AmountText money={money} />}
-      </span>
-      <span className="hint">
-        {where} · {formatTime(at.occurredAt, at.occurredTz, language)}
-        {voided && (
+      <TransactionListItem
+        icon={look?.icon ?? categoryIconName(null)}
+        colorKey={look?.key}
+        title={title}
+        meta={
           <>
-            {' '}
-            <span className="badge badge-voided">{t('tx.voided')}</span>
-          </>
-        )}
-        {conflicted && (
-          <>
-            {' '}
-            <span className="badge history-mark" data-testid="conflict-mark">
-              {t('conflict.mark')}
+            <span className="tx-col-where">{where}</span>
+            <span className="tx-col-time">
+              {formatTime(at.occurredAt, at.occurredTz, language)}
             </span>
+            {at.note && <span className="tx-col-note note-preview">{at.note}</span>}
           </>
-        )}
-      </span>
-      {note && <span className="hint note-preview">{note}</span>}
+        }
+        money={money}
+        {...(kind ? { kind } : {})}
+        href={detailHref(row.ref)}
+        transfer={record.type === 'transfer'}
+        voided={voided}
+        {...(marked
+          ? {
+              status: (
+                <>
+                  {marks.map((m) => (
+                    <span key={m}>{m}</span>
+                  ))}
+                  {recurring && (
+                    <span className="tx-item-flag">
+                      <Icon name="recurring" size={12} />
+                      {t('ds.recurring')}
+                    </span>
+                  )}
+                  {voided && <span className="badge-voided">{t('tx.voided')}</span>}
+                  {conflicted && (
+                    <span className="history-mark" data-testid="conflict-mark">
+                      {t('conflict.mark')}
+                    </span>
+                  )}
+                </>
+              ),
+            }
+          : {})}
+      />
     </li>
   );
 }

@@ -12,13 +12,13 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { Button } from '../components/Button.tsx';
-import { Card } from '../components/Card.tsx';
 import { CheckList } from '../components/CheckList.tsx';
 import { DateField } from '../components/DateField.tsx';
 import { Field } from '../components/Field.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { AlertText } from '../components/AlertText.tsx';
+import { Sheet } from '../components/selectors.tsx';
 
 const TYPES: readonly HistoryFilterType[] = ['expense', 'income', 'transfer', 'refund'];
 const PRIORITIES: readonly PriorityFilter[] = ['essential', 'normal', 'discretionary', 'none'];
@@ -34,12 +34,17 @@ function toggle<T>(list: readonly T[], value: T): T[] {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 }
 
-/** S19 search and filter sheet (EP-011); nothing applies until "Apply". */
+/**
+ * S19 search and filter sheet (EP-011); nothing applies until "Apply". It opens in the
+ * shared Sheet (Phase 2E, D1), with Reset and Apply kept in view at its bottom.
+ */
 export function FilterSheet({
+  open,
   filter,
   onApply,
   onClose,
 }: {
+  open: boolean;
   filter: HistoryFilter;
   onApply: (filter: HistoryFilter) => void;
   onClose: () => void;
@@ -77,9 +82,35 @@ export function FilterSheet({
     else setError(field === 'minAmount' || field === 'maxAmount' ? 'amount' : 'dates');
   };
 
+  const footer = (
+    <View style={styles.bar}>
+      <Button label={t('filter.apply')} onPress={submit} testID="filter-apply" />
+      <Button
+        kind="secondary"
+        label={t('filter.reset')}
+        testID="filter-reset"
+        onPress={() => {
+          setDraft({
+            ...draft,
+            types: [],
+            walletIds: [],
+            categoryIds: [],
+            priorities: [],
+            currencies: [],
+            personIds: [],
+          });
+          setFrom('');
+          setTo('');
+          setMin('');
+          setMax('');
+          setError(null);
+        }}
+      />
+    </View>
+  );
   return (
-    <View testID="screen-S19">
-      <Card title={t('screen.S19')}>
+    <Sheet open={open} title={t('screen.S19')} onClose={onClose} footer={footer}>
+      <View testID="screen-S19">
         <DateField label={t('filter.from')} value={from} onChange={setFrom} testID="filter-from" />
         <DateField label={t('filter.to')} value={to} onChange={setTo} testID="filter-to" />
         <Field
@@ -167,42 +198,12 @@ export function FilterSheet({
             {t(ERROR_MESSAGES[error])}
           </AlertText>
         )}
-        <View style={styles.actions}>
-          <Button label={t('filter.apply')} onPress={submit} testID="filter-apply" />
-          <Button
-            kind="secondary"
-            label={t('filter.reset')}
-            testID="filter-reset"
-            onPress={() => {
-              setDraft({
-                ...draft,
-                types: [],
-                walletIds: [],
-                categoryIds: [],
-                priorities: [],
-                currencies: [],
-                personIds: [],
-              });
-              setFrom('');
-              setTo('');
-              setMin('');
-              setMax('');
-              setError(null);
-            }}
-          />
-          <Button
-            kind="secondary"
-            label={t('filter.close')}
-            onPress={onClose}
-            testID="filter-close"
-          />
-        </View>
-      </Card>
-    </View>
+      </View>
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
   error: { fontSize: TYPE.label.size, marginTop: SPACE.md },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.lg },
+  bar: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
 });

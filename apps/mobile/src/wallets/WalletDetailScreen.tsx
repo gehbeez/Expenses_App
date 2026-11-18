@@ -12,16 +12,25 @@ import {
   walletDetail,
   type WalletDetail,
 } from '@expense-planner/application';
-import { RADIUS, SPACE, TYPE, formatLocalDate, translate } from '@expense-planner/ui';
+import {
+  RADIUS,
+  SPACE,
+  TYPE,
+  formatLocalDate,
+  translate,
+  walletIconName,
+  type IconName,
+} from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../components/Text.tsx';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
+import { BalanceLines, PremiumBalanceCard, TransactionListItem } from '../components/premium.tsx';
 import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { debtRoute } from '../debts/parts.ts';
@@ -42,6 +51,19 @@ const BALANCE_LABELS = {
 type Panel = 'edit' | 'adjust' | 'opening' | null;
 
 /** S07 wallet detail (EP-009). Every change goes through a use case. */
+/** An icon per history row kind (D4); the row's label says what it is. */
+function historyIcon(kind: string, deltaMinor: number): IconName {
+  if (kind === 'posting') return deltaMinor >= 0 ? 'income' : 'expense';
+  if (kind === 'opening') return 'wallet';
+  if (kind === 'reconcile' || kind === 'openingCorrection') return 'edit';
+  if (kind === 'reversal') return 'back';
+  if (kind === 'refund') return 'refund';
+  if (kind.startsWith('debt')) return 'people';
+  if (kind.startsWith('asset')) return 'house';
+  if (kind.startsWith('holding')) return 'reports';
+  return 'info';
+}
+
 export function WalletDetailScreen({ id }: { id: string }) {
   const { active } = useServices();
   const { t } = useLanguage();
@@ -72,6 +94,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
   const queryClient = useQueryClient();
   const problemText = useProblemText();
   const { wallet, balanceMinor, openingMinor, history, inUse } = detail;
+  const large = useWindowDimensions().fontScale >= 1.3;
   const money = (amountMinor: number) => ({ currency: wallet.currency, amountMinor });
   const [panel, setPanel] = useState<Panel>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -143,25 +166,29 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
       {archived && <Text style={[styles.body, muted]}>{t('wallet.archivedNote')}</Text>}
       <ConflictBanner />
 
-      <Card>
-        <Text style={[styles.label, { color: colors.text }]} testID="balance-label">
-          {t(BALANCE_LABELS[view.label])}
-        </Text>
-        <View testID="balance">
-          <AmountText money={money(view.amountMinor)} />
-        </View>
+      <PremiumBalanceCard
+        label={t(BALANCE_LABELS[view.label])}
+        labelTestID="balance-label"
+        money={money(view.amountMinor)}
+        icon={walletIconName(wallet.type)}
+        amountTestID="balance"
+        compact={large}
+      >
+        <BalanceLines
+          lines={[{ label: t('wallet.opening'), money: money(openingMinor), testID: 'opening' }]}
+        />
         {view.warnNegative && (
-          <Text style={[styles.warning, { color: colors.warning }]}>
+          <Text
+            style={[
+              styles.warning,
+              styles.heroWarning,
+              { color: colors.onHero, borderColor: colors.warning },
+            ]}
+          >
             {t('wallet.negativeWarning')}
           </Text>
         )}
-        <View style={styles.inline}>
-          <Text style={[styles.body, muted]}>{t('wallet.opening')}</Text>
-          <View testID="opening">
-            <AmountText money={money(openingMinor)} />
-          </View>
-        </View>
-      </Card>
+      </PremiumBalanceCard>
 
       {problem === 'conflict' && (
         <Card>
@@ -181,11 +208,13 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
       {!archived && (
         <View style={styles.actions}>
           <Button
+            size="compact"
             label={t('wallet.addTransaction')}
             testID="wallet-add-entry"
             onPress={() => router.push(editorRoute({ action: 'create', walletId: wallet.id }))}
           />
           <Button
+            size="compact"
             kind="secondary"
             label={t('wallet.transfer')}
             testID="wallet-transfer"
@@ -198,6 +227,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
 
       <View style={styles.actions}>
         <Button
+          size="compact"
           kind="secondary"
           label={t('wallet.edit')}
           disabled={locked}
@@ -206,12 +236,14 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
         {!archived && (
           <>
             <Button
+              size="compact"
               kind="secondary"
               label={t('wallet.adjust')}
               disabled={locked}
               onPress={() => open('adjust')}
             />
             <Button
+              size="compact"
               kind="secondary"
               label={t('wallet.correctOpening')}
               disabled={locked}
@@ -220,6 +252,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
           </>
         )}
         <Button
+          size="compact"
           kind="secondary"
           label={t(archived ? 'wallet.unarchive' : 'wallet.archive')}
           disabled={locked}
@@ -233,6 +266,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
         />
         {!inUse && (
           <Button
+            size="compact"
             kind="secondary"
             label={t('wallet.delete')}
             disabled={locked}
@@ -337,35 +371,45 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
       <Text accessibilityRole="header" style={[styles.section, { color: colors.text }]}>
         {t('wallet.history')}
       </Text>
-      {history.map(({ entry, kind, link, runningMinor, debtId }) => (
-        <Pressable
-          key={entry.id}
-          testID={`history-${kind}`}
-          accessibilityRole={link === null && debtId === null ? undefined : 'link'}
-          disabled={link === null && debtId === null}
-          onPress={() => {
-            if (link) router.push(detailRoute(link));
-            else if (debtId !== null) router.push(debtRoute(debtId));
-          }}
-          style={[styles.item, { backgroundColor: colors.surface, borderColor: colors.border }]}
-        >
-          <View style={styles.inline}>
-            <Text style={[styles.label, { color: colors.text }]}>
-              {link?.type === 'transfer' ? t('history.transfer') : t(`history.${kind}`)}
-            </Text>
-            <AmountText money={money(entry.deltaMinor)} />
-          </View>
-          <View style={styles.inline}>
-            <Text style={[styles.caption, muted]}>
-              {formatLocalDate(entry.occurredLocalDate, language)}
-            </Text>
-            <Text style={[styles.caption, muted]}>{t('wallet.balanceAfter')}</Text>
-          </View>
-          <View style={styles.end}>
-            <AmountText money={money(runningMinor)} />
-          </View>
-        </Pressable>
-      ))}
+      {/* D4: the shared row, keeping the movement labels and "Balance after". */}
+      <View
+        style={[
+          styles.historyCard,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+        ]}
+      >
+        {history.map(({ entry, kind, link, runningMinor, debtId }, index) => {
+          const opens = link !== null || debtId !== null;
+          return (
+            <View
+              key={entry.id}
+              style={index === 0 ? undefined : [styles.divider, { borderColor: colors.border }]}
+            >
+              <TransactionListItem
+                icon={historyIcon(kind, entry.deltaMinor)}
+                title={link?.type === 'transfer' ? t('history.transfer') : t(`history.${kind}`)}
+                meta={formatLocalDate(entry.occurredLocalDate, language)}
+                money={money(entry.deltaMinor)}
+                testID={`history-${kind}`}
+                role="link"
+                {...(opens
+                  ? {
+                      onPress: () => {
+                        if (link) router.push(detailRoute(link));
+                        else if (debtId !== null) router.push(debtRoute(debtId));
+                      },
+                    }
+                  : {})}
+              >
+                <View style={styles.after}>
+                  <Text style={[styles.caption, muted]}>{t('wallet.balanceAfter')}</Text>
+                  <AmountText money={money(runningMinor)} size="label" />
+                </View>
+              </TransactionListItem>
+            </View>
+          );
+        })}
+      </View>
     </Screen>
   );
 }
@@ -384,6 +428,15 @@ const styles = StyleSheet.create({
     gap: SPACE.sm,
   },
   end: { alignItems: 'flex-end' },
+  heroWarning: { borderStartWidth: 3, paddingStart: SPACE.xs, alignSelf: 'flex-start' },
+  historyCard: {
+    marginTop: SPACE.sm,
+    paddingHorizontal: SPACE.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: RADIUS.lg,
+  },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth },
+  after: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: SPACE.xs },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.lg },
   section: { fontSize: TYPE.title.size, fontWeight: '700', marginTop: SPACE.xl },
   item: {

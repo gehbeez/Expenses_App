@@ -9,12 +9,23 @@ import {
 } from '@expense-planner/application';
 import { type CurrencyCode, type HistoryFilter } from '@expense-planner/contracts';
 import type { MainCategoryTotal, TrendUnit } from '@expense-planner/domain';
-import { formatAmount, formatLocalDate, toIsolatedText } from '@expense-planner/ui';
+import {
+  formatAmount,
+  formatLocalDate,
+  formatShortDate,
+  toIsolatedText,
+} from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { useCategoryLooks } from '../components/categoryLooks.ts';
+import {
+  FinancialTrendChart,
+  SpendingDonutChart,
+  type ChartSlice,
+} from '../components/premium.tsx';
 import { historyHref } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { RefundLines } from '../refunds/RefundLines.tsx';
@@ -50,6 +61,7 @@ export function StatisticsScreen() {
     placeholderData: (previous) => previous,
   });
   const set = (changes: Partial<StatisticsQuery>) => setQuery((q) => ({ ...q, ...changes }));
+  const looks = useCategoryLooks();
   const s = view.data?.stats ?? null;
   const text = (amountMinor: number | null) =>
     !s
@@ -141,7 +153,7 @@ export function StatisticsScreen() {
     : 1;
 
   return (
-    <section className="screen" data-screen-id="S10" aria-labelledby="screen-title">
+    <section className="screen screen-wide" data-screen-id="S10" aria-labelledby="screen-title">
       <h1 id="screen-title" className="screen-title">
         {t('screen.S10')}
       </h1>
@@ -391,6 +403,44 @@ export function StatisticsScreen() {
               <p className="empty">{t('stats.noCoverage')}</p>
             )}
           </div>
+          {/* D3: charts above the ranking and trend lists, which stay as their text form. */}
+          {(s.expense.some((c) => c.totalMinor > 0) || s.buckets.length > 0) && (
+            <div className="stats-charts">
+              {s.expense.some((c) => c.totalMinor > 0) && (
+                <div className="card" data-testid="stats-donut">
+                  <SpendingDonutChart
+                    title={t('home.categories')}
+                    slices={s.expense.map((c): ChartSlice => ({
+                      key: c.categoryId,
+                      label: view.data?.categoryNames[c.categoryId] ?? '',
+                      money: { currency: s.currency, amountMinor: c.totalMinor },
+                      colorKey: looks.get(c.categoryId)?.key,
+                    }))}
+                    total={{
+                      currency: s.currency,
+                      // The ring's total is what it draws: categories above zero (as Home).
+                      amountMinor: s.expense.reduce((sum, c) => sum + Math.max(0, c.totalMinor), 0),
+                    }}
+                  />
+                </div>
+              )}
+              {s.buckets.length > 0 && (
+                <div className="card" data-testid="stats-trend-chart">
+                  <FinancialTrendChart
+                    title={t('home.trend.spending')}
+                    points={s.buckets.map((b) => ({
+                      key: b.from,
+                      label:
+                        b.from === b.to
+                          ? formatShortDate(b.from, language)
+                          : `${formatShortDate(b.from, language)} – ${formatShortDate(b.to, language)}`,
+                      money: { currency: s.currency, amountMinor: b.expenseMinor },
+                    }))}
+                  />
+                </div>
+              )}
+            </div>
+          )}
           {ranking(t('stats.expenseRanking'), s.expense, 'expense')}
           {ranking(t('stats.incomeRanking'), s.income, 'income')}
           {s.buckets.length > 0 && (

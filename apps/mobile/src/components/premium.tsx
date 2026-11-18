@@ -78,12 +78,14 @@ export function PremiumBalanceCard({
   icon = 'wallet',
   compact = false,
   amountTestID,
+  labelTestID,
   children,
 }: {
   label: string;
   money: Money;
   period?: string;
   icon?: IconName;
+  labelTestID?: string;
   /** A smaller figure, for large text sizes (EP-025). */
   compact?: boolean;
   amountTestID?: string | undefined;
@@ -94,7 +96,12 @@ export function PremiumBalanceCard({
     <View style={[styles.hero, { backgroundColor: colors.hero, shadowColor: colors.shadow }]}>
       <View style={styles.heroHead}>
         <View style={styles.flex}>
-          <Text style={[styles.heroLabel, { color: colors.onHeroMuted }]}>{label}</Text>
+          <Text
+            style={[styles.heroLabel, { color: colors.onHeroMuted }]}
+            {...(labelTestID ? { testID: labelTestID } : {})}
+          >
+            {label}
+          </Text>
           <View {...(amountTestID ? { testID: amountTestID } : {})}>
             <AmountText money={money} size={compact ? 'cardTitle' : 'hero'} color={colors.onHero} />
           </View>
@@ -107,6 +114,30 @@ export function PremiumBalanceCard({
         </View>
       </View>
       {children && <View style={styles.heroFacts}>{children}</View>}
+    </View>
+  );
+}
+
+/** Small labelled figures under a balance card's main figure (Batch 1: S06, S07, S08). */
+export function BalanceLines({
+  lines,
+}: {
+  lines: readonly { label: string; money: Money; testID?: string }[];
+}) {
+  const colors = useTheme();
+  const large = useWindowDimensions().fontScale >= 1.3;
+  return (
+    <View style={[styles.balanceLines, { borderTopColor: 'rgba(255,255,255,0.12)' }]}>
+      {lines.map((line) => (
+        <View
+          key={line.label}
+          style={[styles.balanceLine, large && styles.balanceLineFull]}
+          {...(line.testID ? { testID: line.testID } : {})}
+        >
+          <Text style={[styles.caption, { color: colors.onHeroMuted }]}>{line.label}</Text>
+          <AmountText money={line.money} size="label" color={colors.onHero} fill />
+        </View>
+      ))}
     </View>
   );
 }
@@ -182,12 +213,24 @@ export function TransactionListItem({
   transfer = false,
   voided = false,
   status,
+  marks,
+  note,
+  role = 'button',
+  children,
   testID,
 }: {
   icon: IconName;
   colorKey?: CategoryStyleKey | undefined;
   title: string;
   meta?: string;
+  /** Written marks (S03, PR 2E), each with its own test id; never colour alone. */
+  marks?: readonly { label: string; testID?: string; tone?: 'expense' | 'warning' }[];
+  /** One line of the record's note. */
+  note?: string | null;
+  /** S07 rows open a record: they are links (EP-009 tests); others act as buttons. */
+  role?: 'button' | 'link';
+  /** More lines under the meta line, such as S07's "Balance after". */
+  children?: ReactNode;
   money: Money;
   kind?: 'income' | 'expense';
   onPress?: () => void;
@@ -199,6 +242,19 @@ export function TransactionListItem({
 }) {
   const colors = useTheme();
   const { t } = useLanguage();
+  // Large text (Batch 1): the amount moves under the title and takes the text column's width.
+  // Beside the title, capped at half the row, a long amount broke inside its currency.
+  const large = useWindowDimensions().fontScale >= 1.3;
+  const amount = (
+    <AmountText
+      money={money}
+      kind={transfer ? undefined : kind}
+      size="body"
+      showKind={false}
+      color={voided ? colors.textMuted : undefined}
+      fill={large}
+    />
+  );
   const body = (
     <>
       {transfer ? (
@@ -228,23 +284,40 @@ export function TransactionListItem({
               </Text>
             </View>
           )}
+          {marks?.map((mark) => (
+            <Text
+              key={mark.label}
+              {...(mark.testID ? { testID: mark.testID } : {})}
+              style={[
+                styles.caption,
+                styles.bold,
+                {
+                  color: mark.tone === 'expense' ? colors.expense : colors.text,
+                  ...(mark.tone === 'warning'
+                    ? { borderStartWidth: 3, borderColor: colors.warning, paddingStart: SPACE.xs }
+                    : {}),
+                },
+              ]}
+            >
+              {mark.label}
+            </Text>
+          ))}
           {meta && <Text style={[styles.caption, { color: colors.textMuted }]}>{meta}</Text>}
         </View>
+        {note ? (
+          <Text numberOfLines={1} style={[styles.caption, { color: colors.textMuted }]}>
+            {note}
+          </Text>
+        ) : null}
+        {children}
+        {large && amount}
       </View>
-      <View style={styles.rowAmount}>
-        <AmountText
-          money={money}
-          kind={transfer ? undefined : kind}
-          size="body"
-          showKind={false}
-          color={voided ? colors.textMuted : undefined}
-        />
-      </View>
+      {!large && <View style={styles.rowAmount}>{amount}</View>}
     </>
   );
   return onPress ? (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={role}
       onPress={onPress}
       style={styles.row}
       {...(testID ? { testID } : {})}
@@ -383,10 +456,19 @@ export function SearchBar({
   value,
   onChange,
   placeholder,
+  label,
+  testID,
+  onSubmit,
+  submitTestID,
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  label?: string;
+  testID?: string;
+  /** When set, the search runs on the keyboard's search key or a button, not while typing. */
+  onSubmit?: () => void;
+  submitTestID?: string;
 }) {
   const colors = useTheme();
   const { t } = useLanguage();
@@ -394,13 +476,26 @@ export function SearchBar({
     <View style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Icon name="search" size={18} color={colors.textMuted} />
       <TextInput
-        accessibilityLabel={t('ds.search')}
+        accessibilityLabel={label ?? t('ds.search')}
         placeholder={placeholder ?? t('ds.search')}
         placeholderTextColor={colors.textMuted}
         value={value}
         onChangeText={onChange}
+        {...(testID ? { testID } : {})}
+        {...(onSubmit ? { onSubmitEditing: onSubmit, returnKeyType: 'search' as const } : {})}
         style={[styles.body, styles.flex, { color: colors.text }]}
       />
+      {onSubmit && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={label ?? t('ds.search')}
+          onPress={onSubmit}
+          {...(submitTestID ? { testID: submitTestID } : {})}
+          style={styles.searchGo}
+        >
+          <Icon name="forward" size={20} color={colors.text} />
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -707,6 +802,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   heroFacts: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
+  balanceLines: {
+    flexBasis: '100%',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    rowGap: SPACE.xs,
+    paddingTop: SPACE.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  balanceLine: { flexBasis: '50%', minWidth: 0, paddingEnd: SPACE.sm },
+  balanceLineFull: { flexBasis: '100%' },
   summary: {
     flexGrow: 1,
     flexBasis: 140,
@@ -768,6 +873,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACE.md,
     borderWidth: 1,
     borderRadius: RADIUS.md,
+  },
+  searchGo: {
+    width: 48,
+    height: 48,
+    marginEnd: -SPACE.md,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   chip: {
     flexDirection: 'row',

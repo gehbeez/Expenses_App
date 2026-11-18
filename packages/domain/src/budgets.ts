@@ -42,6 +42,8 @@ export interface BudgetTotals {
   budgetedMinor: number;
   /** Spent across the union of the budgets' categories, each transaction once. */
   spentMinor: number;
+  /** budgeted − spent; negative when the month's spending is above what is budgeted (S08). */
+  leftMinor: number;
 }
 
 export interface BudgetOverview {
@@ -231,12 +233,15 @@ export function budgetOverview(
   const totals = currencies.map((currency): BudgetTotals => {
     const mine = usages.filter((u) => u.budget.currency === currency);
     const union = new Set(mine.flatMap((u) => [...budgetScope(u.budget, categories)]));
+    const budgetedMinor = mine
+      .filter((u) => !u.nested)
+      .reduce((sum, u) => checkedAdd(sum, u.budget.limitMinor), 0);
+    const spentMinor = spentIn(union, currency, month, transactions, options, refunds);
     return {
       currency,
-      budgetedMinor: mine
-        .filter((u) => !u.nested)
-        .reduce((sum, u) => checkedAdd(sum, u.budget.limitMinor), 0),
-      spentMinor: spentIn(union, currency, month, transactions, options, refunds),
+      budgetedMinor,
+      spentMinor,
+      leftMinor: checkedSubtract(budgetedMinor, spentMinor),
     };
   });
   return { usages, totals };

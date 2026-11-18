@@ -188,3 +188,15 @@ export async function moreDetails(page: Page): Promise<void> {
   const details = page.locator('main details.more-details');
   if ((await details.getAttribute('open')) === null) await details.locator('summary').click();
 }
+
+/** S09 (Batch 1, D2): ticks budget categories in the tree picker's sheet, then Done. */
+export async function chooseBudgetCategories(page: Page, names: readonly string[]): Promise<void> {
+  await page.locator('main #budget-categories').click();
+  const sheet = page.locator('dialog.sheet[open]');
+  for (const name of names) {
+    await sheet.locator('.search-bar-input').fill(name);
+    await sheet.getByRole('checkbox', { name, exact: true }).check();
+  }
+  await sheet.getByRole('button', { name: /^(Done|تم)$/ }).click();
+  await expect(sheet).toHaveCount(0);
+}

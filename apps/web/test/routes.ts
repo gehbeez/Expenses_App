@@ -43,14 +43,14 @@ export const ROUTES: Route[] = [
     name: 'S07',
     open: async (page) => {
       await tab(page, 'wallets');
-      await page.locator('.wallet-card').first().click();
+      await page.locator('.wallet-tile').first().click();
     },
   },
   {
     name: 'S05',
     open: async (page) => {
       await more(page, 'transactions');
-      await page.locator('.history-label').first().click();
+      await page.getByTestId('history-row').first().getByRole('link').click();
     },
   },
   { name: 'S08', open: (page) => tab(page, 'budget') },

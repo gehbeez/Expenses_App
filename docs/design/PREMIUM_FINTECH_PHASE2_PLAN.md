@@ -106,7 +106,9 @@ Acceptance criteria:
 - Android: with the keyboard open, the focused field and Save stay visible (Maestro, English and Arabic).
 - Validation errors move focus to the first invalid field, as today.
 
-### PR 2E: Transactions (EP-091, rest)
+### PR 2E: Transactions (EP-091, rest): merged with Batch 1 (PR #66, 2026-11-18)
+
+Approved 2026-11-17 with D1 to D3; implementation notes in DECISIONS.md (same date).
 
 Scope: `SearchBar`; filter chips for the active filters with a Filters button that opens today's S19 filters in a `Sheet`; rows as `TransactionListItem` inside one card per day with the day's totals; marks for transfer, recurring, refund, voided and "Needs review"; a table layout on desktop.
 
@@ -115,7 +117,7 @@ Acceptance criteria:
 - Voided, refunded and conflicted rows are told apart without colour alone.
 - Rows are at most 64 px high at default text size and never clip an amount (layout guards with long amounts in SAR, KWD and JPY).
 
-### PR 2F: Wallets (EP-098, part)
+### PR 2F: Wallets (EP-098, part): merged with Batch 1 (PR #66, 2026-11-18)
 
 Scope: S06 with a summary card (total wallet holdings, available cash, amount owed, per currency; the combined estimate as today) and `WalletCard` rows grouped Active and Archived; S07 header as a balance card with the wallet's actions as compact buttons and its history as `TransactionListItem` rows; the new-wallet form compact.
 
@@ -123,7 +125,7 @@ Acceptance criteria:
 - Balances, totals per currency, "Amount owed" (ADR-026), the estimate and its label equal today's. No currency is combined without a rate.
 - Reorder, archive, restore, delete, adjust balance and change opening balance all work (wallet specs and flows pass).
 
-### PR 2G: Budgets (EP-093, part)
+### PR 2G: Budgets (EP-093, part): merged with Batch 1 (PR #66, 2026-11-18)
 
 Scope: S08 with a summary (total budgeted, spent, remaining for the month) and `BudgetProgressCard` rows with category colours and the subcategory breakdown; S09 as a compact form using `CategoryTreeSelector` in multi-select mode.
 

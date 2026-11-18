@@ -24,10 +24,7 @@ appId: dev.expenseplanner.app
     id: 'budget-amount'
 - inputText: '1000'
 - pressKey: Enter
-- scrollUntilVisible:
-    element:
-      text: 'المطاعم'
-- tapOn: 'المطاعم'
+- runFlow: { file: subflows/pick-budget-category.yaml, env: { NAME: 'المطاعم' } }
 - scrollUntilVisible:
     element:
       id: 'budget-save'

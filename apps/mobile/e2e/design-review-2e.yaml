@@ -1,0 +1,39 @@
+# Phase 2E design review screenshots: S03 (Transactions) in English and Arabic, light and
+# dark: the list in day cards, the filter sheet, and an active filter as a chip. Run on
+# request:
+#   ~/.maestro/bin/maestro test apps/mobile/e2e/design-review-2e.yaml
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '12480.50'
+- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '245.60' } }
+- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '120' } }
+- runFlow:
+    { file: subflows/s03-shots.yaml, env: { LANG: 'en', SCHEME: 'light', THEME: 'theme-light' } }
+- runFlow:
+    { file: subflows/s03-shots.yaml, env: { LANG: 'en', SCHEME: 'dark', THEME: 'theme-dark' } }
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S16'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- tapOn:
+    id: 'more-S16'
+- scrollUntilVisible:
+    element:
+      id: 'language-ar'
+    direction: UP
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- runFlow:
+    { file: subflows/s03-shots.yaml, env: { LANG: 'ar', SCHEME: 'dark', THEME: 'theme-dark' } }
+- runFlow:
+    { file: subflows/s03-shots.yaml, env: { LANG: 'ar', SCHEME: 'light', THEME: 'theme-light' } }

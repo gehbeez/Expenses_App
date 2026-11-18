@@ -10,14 +10,7 @@ import {
   unarchiveBudget,
   type BudgetCard,
 } from '@expense-planner/application';
-import {
-  RADIUS,
-  SPACE,
-  TYPE,
-  formatAmount,
-  formatMonth,
-  toIsolatedText,
-} from '@expense-planner/ui';
+import { RADIUS, SPACE, TYPE, formatMonth, type CategoryLook } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -27,6 +20,9 @@ import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
+import { Icon } from '../components/Icon.tsx';
+import { useCategoryLooks } from '../components/categoryLooks.ts';
+import { BalanceLines, CategoryIcon } from '../components/premium.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -58,6 +54,7 @@ export function BudgetScreen() {
     );
   };
   const muted = { color: colors.textMuted };
+  const looks = useCategoryLooks();
   return (
     <Screen title={t('screen.S08')} testID="screen-S08">
       <ConflictBanner />
@@ -70,13 +67,15 @@ export function BudgetScreen() {
         />
       </View>
       <View style={styles.monthNav}>
-        <Button
-          kind="secondary"
-          label="‹"
+        <Pressable
+          accessibilityRole="button"
           accessibilityLabel={t('bud.prevMonth')}
           onPress={() => setMonth(shiftMonth(month, -1))}
           testID="budget-prev"
-        />
+          style={styles.step}
+        >
+          <Icon name="back" size={22} color={colors.text} />
+        </Pressable>
         <Text
           accessibilityRole="header"
           accessibilityLiveRegion="polite"
@@ -85,13 +84,15 @@ export function BudgetScreen() {
         >
           {formatMonth(month, language)}
         </Text>
-        <Button
-          kind="secondary"
-          label="›"
+        <Pressable
+          accessibilityRole="button"
           accessibilityLabel={t('bud.nextMonth')}
           onPress={() => setMonth(shiftMonth(month, 1))}
           testID="budget-next"
-        />
+          style={styles.step}
+        >
+          <Icon name="forward" size={22} color={colors.text} />
+        </Pressable>
       </View>
       <Text style={[styles.caption, muted]}>{t('bud.monthly')}</Text>
       {problem && <AlertText style={{ color: colors.expense }}>{problem}</AlertText>}
@@ -107,29 +108,37 @@ export function BudgetScreen() {
         </View>
       ) : (
         <>
-          {view.data.totals.map((total) => (
-            <Text key={total.currency} style={[styles.caption, muted]}>
-              {t('bud.totals', {
-                budgeted: toIsolatedText(
-                  formatAmount(
-                    { currency: total.currency, amountMinor: total.budgetedMinor },
-                    language,
-                  ),
-                ),
-                spent: toIsolatedText(
-                  formatAmount(
-                    { currency: total.currency, amountMinor: total.spentMinor },
-                    language,
-                  ),
-                ),
-              })}
-            </Text>
-          ))}
+          {view.data.totals.map((total) => {
+            const m = (amountMinor: number) => ({ currency: total.currency, amountMinor });
+            return (
+              <View
+                key={total.currency}
+                testID={`budget-totals-${total.currency}`}
+                style={[styles.summary, { backgroundColor: colors.hero }]}
+              >
+                <Text style={[styles.caption, { color: colors.onHeroMuted }]}>
+                  {t('bud.summary', { currency: total.currency })}
+                </Text>
+                <BalanceLines
+                  lines={[
+                    { label: t('bud.budgeted'), money: m(total.budgetedMinor) },
+                    { label: t('bud.spent'), money: m(total.spentMinor) },
+                    {
+                      label: total.leftMinor < 0 ? t('bud.overTotal') : t('bud.left'),
+                      money: m(Math.abs(total.leftMinor)),
+                      testID: 'budget-left',
+                    },
+                  ]}
+                />
+              </View>
+            );
+          })}
           {view.data.cards.map((card) => (
             <BudgetItem
               key={card.budget.id}
               card={card}
               period={view.data.period}
+              looks={looks}
               onArchive={() => run(() => archiveBudget(deps, active, card.budget))}
             />
           ))}
@@ -157,10 +166,12 @@ export function BudgetScreen() {
 function BudgetItem({
   card,
   period,
+  looks,
   onArchive,
 }: {
   card: BudgetCard;
   period: { from: string; to: string };
+  looks: ReadonlyMap<string, CategoryLook>;
   onArchive: () => void;
 }) {
   const { t } = useLanguage();
@@ -175,6 +186,9 @@ function BudgetItem({
       : card.status === 'approaching'
         ? colors.warning
         : colors.income;
+  // The first category's colour (ADR-040, point 5); the status is always written out.
+  const first = budget.categoryIds[0];
+  const look = first ? looks.get(first) : undefined;
   return (
     <View
       testID={`budget-${budget.name}`}
@@ -193,13 +207,15 @@ function BudgetItem({
             ),
           })
         }
-        style={styles.inline}
+        style={styles.head}
       >
+        <CategoryIcon icon={look?.icon ?? 'budgets'} colorKey={look?.key} />
         <Text style={[styles.title, { color: colors.text }]}>{budget.name}</Text>
-        <Text style={{ color: card.status === 'onTrack' ? colors.textMuted : fill }}>
-          {t(`bud.status.${card.status}`)}
-        </Text>
       </Pressable>
+      <View style={[styles.status, { borderColor: fill }]}>
+        <Icon name={card.status === 'onTrack' ? 'check' : 'alert'} size={14} color={fill} />
+        <Text style={[styles.statusText, { color: fill }]}>{t(`bud.status.${card.status}`)}</Text>
+      </View>
       <Text style={[styles.caption, { color: colors.textMuted }]}>
         {card.categoryNames.join(' · ')}
       </Text>
@@ -266,12 +282,14 @@ function BudgetItem({
       <View style={styles.actions}>
         <Button
           kind="secondary"
+          size="compact"
           label={t('bud.edit')}
           onPress={() => router.push({ pathname: '/budget-edit', params: { id: budget.id } })}
           testID={`budget-edit-${budget.name}`}
         />
         <Button
           kind="secondary"
+          size="compact"
           label={t('bud.archive')}
           onPress={onArchive}
           testID={`budget-archive-${budget.name}`}
@@ -299,7 +317,7 @@ const styles = StyleSheet.create({
     marginTop: SPACE.md,
     padding: SPACE.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: RADIUS.md,
+    borderRadius: RADIUS.lg,
     gap: SPACE.xs,
   },
   title: { fontSize: TYPE.label.size, fontWeight: '700', flexShrink: 1 },
@@ -310,5 +328,19 @@ const styles = StyleSheet.create({
     gap: SPACE.sm,
     minHeight: 32,
   },
-  meter: { height: 10, borderRadius: RADIUS.pill, overflow: 'hidden' },
+  meter: { height: 8, borderRadius: RADIUS.pill, overflow: 'hidden' },
+  step: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  summary: { marginTop: SPACE.md, padding: SPACE.lg, borderRadius: RADIUS.xl, gap: SPACE.xs },
+  head: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, minHeight: 48 },
+  status: {
+    flexDirection: 'row',
+    alignSelf: 'flex-start',
+    alignItems: 'center',
+    gap: SPACE.xs,
+    paddingHorizontal: SPACE.sm,
+    paddingVertical: 2,
+    borderWidth: 1,
+    borderRadius: RADIUS.pill,
+  },
+  statusText: { fontSize: TYPE.caption.size, fontWeight: '600' },
 });

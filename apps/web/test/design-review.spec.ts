@@ -2,7 +2,7 @@ import { translate, type Language } from '@expense-planner/ui';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
-import { expect, onboard, tab, test, pickCategory } from './fixtures.ts';
+import { expect, onboard, tab, test, pickCategory, chooseBudgetCategories } from './fixtures.ts';
 
 // Screenshots for the owner's design review (EP-088, R14). Runs only on request, in Chromium,
 // against a build made with NEXT_PUBLIC_DESIGN_GALLERY=1:
@@ -213,9 +213,7 @@ for (const language of ['en', 'ar'] as const) {
       .click();
     await page.getByLabel(t('bud.name')).fill(language === 'en' ? 'Food' : 'الطعام');
     await page.getByLabel(t('bud.amount')).fill('600');
-    await page
-      .getByRole('checkbox', { name: language === 'en' ? 'Groceries' : 'البقالة', exact: true })
-      .check();
+    await chooseBudgetCategories(page, [language === 'en' ? 'Groceries' : 'البقالة']);
     await page.getByRole('button', { name: t('common.save'), exact: true }).click();
 
     const ready = async () => {
@@ -310,5 +308,127 @@ for (const language of ['en', 'ar'] as const) {
       path: `${OUT_2D}web-add-${language}-light-phone-text200-full.png`,
       fullPage: true,
     });
+  });
+}
+
+// Phase 2 PR 2E (EP-091): S03 Transactions with day cards, chips and the filter sheet.
+const OUT_2E = fileURLToPath(
+  new URL('../../../docs/design/screenshots/premium-phase2e/', import.meta.url),
+);
+
+for (const language of ['en', 'ar'] as const) {
+  test(`design review screenshots, Phase 2E (${language})`, async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Screenshots are taken in Chromium only');
+    test.setTimeout(240_000);
+    mkdirSync(OUT_2E, { recursive: true });
+    const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await onboard(page, { language, opening: '12480.50' });
+    const name = (en: string, ar: string) => (language === 'en' ? en : ar);
+    await addExpense(page, language, '245.60', name('Groceries', 'البقالة'));
+    await addExpense(page, language, '120', name('Transport', 'المواصلات'));
+    await addExpense(page, language, '38.75', name('Dining out', 'المطاعم'));
+    const open = async () => {
+      await tab(page, 'home');
+      await tab(page, 'transactions');
+      await expect(page.getByTestId('history-row')).toHaveCount(3);
+      await page.evaluate(() => document.fonts.ready);
+    };
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const size of SIZES) {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        const shot = (what: string) =>
+          page.screenshot({
+            path: `${OUT_2E}web-transactions-${what}-${language}-${scheme}-${size.name}.png`,
+          });
+        await open();
+        await shot('list');
+        await page.getByRole('button', { name: t('txlist.filters') }).click();
+        const sheet = page.locator('[data-screen-id="S19"]');
+        await sheet.getByRole('checkbox', { name: t('tx.type.expense'), exact: true }).check();
+        await shot('filter-sheet');
+        await sheet.getByRole('button', { name: t('filter.apply') }).click();
+        await expect(page.getByRole('group', { name: t('txlist.chips') })).toBeVisible();
+        await shot('chips');
+        await page
+          .getByRole('button', { name: t('txlist.clear') })
+          .first()
+          .click();
+      }
+    }
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    await open();
+    await page.screenshot({
+      path: `${OUT_2E}web-transactions-${language}-light-phone-text200-full.png`,
+      fullPage: true,
+    });
+  });
+}
+
+// Batch 1: Wallets (S06, S07), Budgets (S08, S09) and the Statistics charts (S10).
+const OUT_B1 = fileURLToPath(
+  new URL('../../../docs/design/screenshots/premium-batch1/', import.meta.url),
+);
+
+for (const language of ['en', 'ar'] as const) {
+  test(`design review screenshots, Batch 1 (${language})`, async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Screenshots are taken in Chromium only');
+    test.setTimeout(300_000);
+    mkdirSync(OUT_B1, { recursive: true });
+    const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await onboard(page, { language, opening: '12480.50' });
+    const name = (en: string, ar: string) => (language === 'en' ? en : ar);
+    await addExpense(page, language, '245.60', name('Groceries', 'البقالة'));
+    await addExpense(page, language, '120', name('Transport', 'المواصلات'));
+    await addExpense(page, language, '38.75', name('Dining out', 'المطاعم'));
+    await tab(page, 'budget');
+    await page
+      .getByRole('link', { name: t('bud.add') })
+      .first()
+      .click();
+    await page.getByLabel(t('bud.name')).fill(name('Food', 'الطعام'));
+    await page.getByLabel(t('bud.amount')).fill('300');
+    await chooseBudgetCategories(page, [name('Groceries', 'البقالة')]);
+    await page.getByRole('button', { name: t('common.save'), exact: true }).click();
+    await expect(page.locator('[data-testid="budget-card"]')).toHaveCount(1);
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const size of SIZES) {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        const shot = (what: string, full = false) =>
+          page.screenshot({
+            path: `${OUT_B1}web-${what}-${language}-${scheme}-${size.name}.png`,
+            fullPage: full,
+          });
+        await tab(page, 'wallets');
+        await expect(page.getByTestId('totals')).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        await shot('wallets');
+        await page.locator('.wallet-tile').first().click();
+        await expect(page.getByTestId('balance')).toBeVisible();
+        await shot('wallet-detail', true);
+        await tab(page, 'budget');
+        await expect(page.getByTestId('budget-totals')).toBeVisible();
+        await shot('budgets', true);
+        await page
+          .getByRole('link', { name: t('bud.add') })
+          .first()
+          .click();
+        await page.locator('main #budget-categories').click();
+        await expect(page.locator('dialog.sheet[open]')).toBeVisible();
+        await shot('budget-editor-sheet');
+        await page.keyboard.press('Escape');
+        await tab(page, 'more');
+        await page.getByRole('link', { name: t('screen.S10'), exact: true }).click();
+        await expect(page.getByTestId('stats-donut')).toBeVisible();
+        await shot('statistics', true);
+      }
+    }
   });
 }

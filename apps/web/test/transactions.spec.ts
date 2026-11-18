@@ -100,7 +100,7 @@ test('AT-02: a 40 SAR transfer offline moves money without income or expense', a
 
   await openWallet(page, 'Cash');
   await expect(balance(page)).toHaveText(`SAR${NBSP}60.00`);
-  await expect(page.getByTestId('history').locator('.history-label').first()).toHaveText(
+  await expect(page.getByTestId('history').locator('.tx-item-title').first()).toHaveText(
     'Transfer',
   );
   await openWallet(page, 'Bank');

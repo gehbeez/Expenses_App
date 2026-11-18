@@ -6,18 +6,23 @@ import {
   type BudgetEditor,
   type BudgetForm,
   type BudgetProblem,
+  categoryPickerTree,
+  type CategoryPickerNode,
 } from '@expense-planner/application';
 import type { CurrencyCode } from '@expense-planner/contracts';
-import { SPACE } from '@expense-planner/ui';
+import { RADIUS, SPACE, TYPE, categoryLook } from '@expense-planner/ui';
+import { normalizeSearchText } from '@expense-planner/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text.tsx';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
-import { CheckList } from '../components/CheckList.tsx';
+import { Icon } from '../components/Icon.tsx';
+import { CategoryIcon } from '../components/premium.tsx';
+import { CategoryTreeSelector, Sheet } from '../components/selectors.tsx';
 import { ChoiceList } from '../components/ChoiceList.tsx';
 import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
@@ -57,6 +62,30 @@ function EditorForm({ editor }: { editor: BudgetEditor }) {
   const [busy, setBusy] = useState(false);
   const set = (changes: Partial<BudgetForm>) => setForm((f) => ({ ...f, ...changes }));
   const overlaps = budgetFormOverlaps(editor, form);
+  const [picking, setPicking] = useState(false);
+  // A listed archived category stays choosable, so it can be removed.
+  const enable = (nodes: readonly CategoryPickerNode[]): CategoryPickerNode[] =>
+    nodes.map((n) => ({
+      ...n,
+      disabled: n.disabled && !form.categoryIds.includes(n.id),
+      children: enable(n.children),
+    }));
+  const nodes = enable(categoryPickerTree(editor.categories));
+  const byId = new Map(editor.categories.map((o) => [o.category.id, o]));
+  const lookOf = (node: { id: string }) => {
+    const c = byId.get(node.id)?.category;
+    return categoryLook({
+      icon: c?.icon ?? null,
+      color: c?.color ?? null,
+      parentColor: c?.parentId ? (byId.get(c.parentId)?.category.color ?? null) : null,
+    });
+  };
+  const toggle = (cid: string) =>
+    set({
+      categoryIds: form.categoryIds.includes(cid)
+        ? form.categoryIds.filter((x) => x !== cid)
+        : [...form.categoryIds, cid],
+    });
   const err = (field: BudgetProblem) => (problem === field ? t(`bud.error.${field}`) : null);
   return (
     <Screen title={editor.budget ? t('screen.S09') : t('bud.add')} testID="screen-S09">
@@ -86,22 +115,68 @@ function EditorForm({ editor }: { editor: BudgetEditor }) {
           testID="budget-currency"
         />
       )}
-      <CheckList
-        label={t('bud.categories')}
-        items={editor.categories.map((o) => ({ value: o.category.id, label: o.fullName }))}
-        selected={form.categoryIds}
-        onToggle={(id) =>
-          set({
-            categoryIds: form.categoryIds.includes(id)
-              ? form.categoryIds.filter((x) => x !== id)
-              : [...form.categoryIds, id],
-          })
-        }
-        testID="budget-category"
-      />
+      {/* D2: the tree picker with checkboxes in a sheet; the chosen ones show as chips. */}
+      <Text style={[styles.label, { color: colors.text }]}>{t('bud.categories')}</Text>
       <Text style={{ color: colors.textMuted, marginTop: SPACE.xs }}>
         {t('bud.categories.hint')}
       </Text>
+      {form.categoryIds.length > 0 && (
+        <View style={styles.chips}>
+          {form.categoryIds.map((cid) => {
+            const look = lookOf({ id: cid });
+            const name = byId.get(cid)?.fullName ?? cid;
+            return (
+              <Pressable
+                key={cid}
+                accessibilityRole="button"
+                accessibilityLabel={t('bud.removeCategory', { name })}
+                onPress={() => toggle(cid)}
+                hitSlop={{ top: 6, bottom: 6 }}
+                testID={`budget-chosen-${cid}`}
+                style={[
+                  styles.chip,
+                  { borderColor: colors.accent, backgroundColor: colors.accentSoft },
+                ]}
+              >
+                <CategoryIcon icon={look.icon} colorKey={look.key} size={24} />
+                <Text style={[styles.chipText, { color: colors.text }]}>{name}</Text>
+                <Icon name="close" size={14} color={colors.text} />
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+      <View style={styles.choose}>
+        <Button
+          kind="secondary"
+          size="compact"
+          label={t('bud.chooseCategories')}
+          onPress={() => setPicking(true)}
+          testID="budget-categories"
+        />
+      </View>
+      <Sheet
+        open={picking}
+        title={t('bud.categories')}
+        onClose={() => setPicking(false)}
+        testID="budget-category-sheet"
+        footer={
+          <Button
+            label={t('bud.done')}
+            onPress={() => setPicking(false)}
+            testID="budget-categories-done"
+          />
+        }
+      >
+        <CategoryTreeSelector
+          nodes={nodes}
+          selected={form.categoryIds}
+          onSelect={toggle}
+          lookOf={lookOf}
+          multiple
+          normalize={normalizeSearchText}
+        />
+      </Sheet>
       {err('categories') && (
         <AlertText style={{ color: colors.expense }}>{err('categories')}</AlertText>
       )}
@@ -144,4 +219,18 @@ function EditorForm({ editor }: { editor: BudgetEditor }) {
 
 const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.lg },
+  label: { fontSize: TYPE.label.size, fontWeight: '600', marginTop: SPACE.lg },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.sm },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.xs,
+    minHeight: 36,
+    maxWidth: '100%',
+    paddingHorizontal: SPACE.sm,
+    borderWidth: 1,
+    borderRadius: RADIUS.pill,
+  },
+  chipText: { fontSize: TYPE.label.size, fontWeight: '600', flexShrink: 1 },
+  choose: { flexDirection: 'row', marginTop: SPACE.sm },
 });

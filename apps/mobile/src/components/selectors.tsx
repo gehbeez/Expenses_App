@@ -48,12 +48,15 @@ export function Sheet({
   title,
   onClose,
   children,
+  footer,
   testID,
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /** Actions kept in view below the scrolling body (S19's Reset and Apply). */
+  footer?: ReactNode;
   testID?: string;
 }) {
   const colors = useTheme();
@@ -99,6 +102,9 @@ export function Sheet({
             <ScrollView keyboardShouldPersistTaps="always" contentContainerStyle={styles.sheetBody}>
               {children}
             </ScrollView>
+            {footer ? (
+              <View style={[styles.sheetFooter, { borderColor: colors.border }]}>{footer}</View>
+            ) : null}
           </View>
         </View>
       </KeyboardAvoidingView>
@@ -165,7 +171,7 @@ export function CategoryTreeSelector<T>({
       <View key={node.id}>
         <View style={[styles.treeRow, { paddingStart: depth * 28 }]}>
           <Pressable
-            accessibilityRole="button"
+            accessibilityRole={multiple ? 'checkbox' : 'button'}
             accessibilityState={{
               selected: isSelected,
               disabled,
@@ -502,10 +508,13 @@ export function WalletCard({
   archived = false,
   onPress,
   testID,
+  labelTestID,
 }: {
   name: string;
   type: string;
   currency: string;
+  /** A test id on the "Amount owed" label, so S06 keeps its selectors. */
+  labelTestID?: string;
   view: {
     label: 'balance' | 'amountOwed' | 'creditBalance';
     amountMinor: number;
@@ -530,7 +539,10 @@ export function WalletCard({
         {archived ? ` · ${t('ds.archived')}` : ''}
       </Text>
       {view.label !== 'balance' && (
-        <Text style={[styles.caption, { color: colors.textMuted }]}>
+        <Text
+          style={[styles.caption, { color: colors.textMuted }]}
+          {...(labelTestID ? { testID: labelTestID } : {})}
+        >
           {t(view.label === 'amountOwed' ? 'wallet.amountOwed' : 'wallet.creditBalance')}
         </Text>
       )}
@@ -626,6 +638,11 @@ const styles = StyleSheet.create({
     paddingStart: SPACE.lg,
     paddingEnd: SPACE.xs,
     paddingTop: SPACE.xs,
+  },
+  sheetFooter: {
+    paddingHorizontal: SPACE.lg,
+    paddingTop: SPACE.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   sheetBody: { paddingHorizontal: SPACE.lg, paddingBottom: SPACE.lg, gap: SPACE.sm },
   iconTarget: { width: TARGET, height: TARGET, alignItems: 'center', justifyContent: 'center' },

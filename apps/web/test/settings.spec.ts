@@ -9,6 +9,7 @@ import {
   pickCategory,
   pickWallet,
   moreDetails,
+  chooseBudgetCategories,
 } from './fixtures.ts';
 
 // Batch 4: EP-024 S16 settings, EP-030 rates, transfers by rate (AT-07) and the S06 estimate.
@@ -181,7 +182,7 @@ test('report settings change S02 and S08; balances never change (EP-024)', async
   await page.getByRole('link', { name: 'Create budget' }).first().click();
   await page.getByLabel('Name').fill('Food');
   await page.getByLabel('Monthly limit').fill('100');
-  await page.getByRole('checkbox', { name: 'Groceries', exact: true }).check();
+  await chooseBudgetCategories(page, ['Groceries']);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('[data-screen-id="S08"]')).toBeVisible();
   await expect(page.locator('[data-screen-id="S08"]')).toContainText('Limit reached');

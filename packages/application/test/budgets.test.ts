@@ -102,7 +102,9 @@ describe('S08/S09 budgets (EP-013)', () => {
       status: 'approaching',
       categoryNames: ['Food'],
     });
-    expect(month.totals).toEqual([{ currency: 'SAR', budgetedMinor: 100000, spentMinor: 85000 }]);
+    expect(month.totals).toEqual([
+      { currency: 'SAR', budgetedMinor: 100000, spentMinor: 85000, leftMinor: 15000 },
+    ]);
     // Another month shows nothing spent.
     const next = await budgetMonth(active, shiftMonth('2026-11', 1));
     expect(next.cards[0]?.spentMinor).toBe(0);

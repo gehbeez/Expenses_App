@@ -3346,3 +3346,103 @@ form:has(.segmented-type) {
   line-height: 1.2;
   font-weight: 600;
 }
+
+/* Record rows on the remaining lists (Batch 2: S12, S14, S15, S20): an icon badge, the title
+   and its details, the amount at the end, then compact actions. At large text the amount
+   moves under the title. */
+.record-list {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-sm);
+  margin: var(--space-lg) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.record-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-xs) var(--space-md);
+  padding: var(--space-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.record-item > .category-icon {
+  grid-row: span 2;
+  align-self: start;
+}
+
+.record-title {
+  min-inline-size: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+a.record-title {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch-target);
+}
+
+.record-amount {
+  text-align: end;
+}
+
+.record-amount .amount-value {
+  font-size: var(--type-body-size);
+}
+
+.record-meta {
+  grid-column: 2 / -1;
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+  color: var(--color-text-muted);
+  font-size: var(--type-caption-size);
+  overflow-wrap: anywhere;
+}
+
+.record-meta > * {
+  margin: 0;
+}
+
+.record-item > .actions,
+.record-item > .field-error,
+.record-item > .record-extra {
+  grid-column: 1 / -1;
+  margin: var(--space-xs) 0 0;
+}
+
+@container (max-width: 22em) {
+  .record-amount {
+    grid-column: 2 / -1;
+    text-align: start;
+  }
+}
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-md);
+  margin-block-start: var(--space-md);
+}
+
+.filter-row > .search-bar {
+  flex: 1 1 16rem;
+}
+
+.filter-row > .field {
+  flex: 1 1 10rem;
+  margin: 0;
+}
+
+/* The empty choice of an optional picker (S13, S20 defaults). */
+.choice-none {
+  inline-size: 100%;
+  margin-block-end: var(--space-sm);
+  border-block-end: 1px solid var(--color-border);
+}

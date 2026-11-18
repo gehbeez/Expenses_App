@@ -25,6 +25,8 @@ import { useServices } from '../app-state/AppProvider.tsx';
 import { AlertText } from '../components/AlertText.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
+import { RecordRow } from '../components/ListRows.tsx';
+import { CategoryIcon, EmptyState } from '../components/premium.tsx';
 import { Card } from '../components/Card.tsx';
 import { ChoiceList } from '../components/ChoiceList.tsx';
 import { Field } from '../components/Field.tsx';
@@ -65,21 +67,34 @@ export function PeopleScreen() {
   return (
     <Screen title={t('screen.S14')} testID="screen-S14">
       <Text style={{ color: colors.textMuted }}>{t('people.hint')}</Text>
-      <View style={styles.actions}>
-        <Button
-          label={t('people.add')}
-          onPress={() => router.push(personEditRoute())}
-          testID="person-add"
-        />
-      </View>
+      {/* An empty list offers its one action in the empty state (EP-093), not twice. */}
+      {view.data?.rows.length !== 0 && (
+        <View style={styles.actions}>
+          <Button
+            label={t('people.add')}
+            onPress={() => router.push(personEditRoute())}
+            testID="person-add"
+          />
+        </View>
+      )}
       {view.isPending ? (
         <Text style={{ color: colors.text }}>{t('common.loading')}</Text>
       ) : view.isError ? (
         <ScreenError message={t('error.generic')} onRetry={() => void view.refetch()} />
       ) : view.data.rows.length === 0 ? (
-        <Text style={[styles.empty, { color: colors.text }]} testID="people-empty">
-          {t('people.empty')}
-        </Text>
+        <View testID="people-empty">
+          <EmptyState
+            icon="people"
+            title={t('people.empty')}
+            action={
+              <Button
+                label={t('people.add')}
+                onPress={() => router.push(personEditRoute())}
+                testID="person-add"
+              />
+            }
+          />
+        </View>
       ) : (
         <>
           <Field
@@ -110,28 +125,22 @@ export function PeopleScreen() {
           {rows.length === 0 ? (
             <Text style={[styles.empty, { color: colors.text }]}>{t('people.noResults')}</Text>
           ) : (
-            rows.map(({ person, openDebts }) => (
-              <Pressable
-                key={person.id}
-                accessibilityRole="link"
-                onPress={() => router.push(personRoute(person.id))}
-                style={[
-                  styles.row,
-                  { borderColor: colors.border, backgroundColor: colors.surface },
-                ]}
-                testID={`person-row-${person.name}`}
-              >
-                <Text style={[styles.title, { color: colors.text }]}>{person.name}</Text>
-                <Text style={[styles.caption, { color: colors.textMuted }]}>
-                  {[
-                    groupLabel(person, t),
-                    openDebts > 0 ? t('people.openDebts', { count: String(openDebts) }) : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </Text>
-              </Pressable>
-            ))
+            rows.map(({ person, openDebts }) => {
+              const details = [
+                groupLabel(person, t),
+                openDebts > 0 ? t('people.openDebts', { count: String(openDebts) }) : null,
+              ].filter(Boolean);
+              return (
+                <RecordRow
+                  key={person.id}
+                  icon={<CategoryIcon icon="people" />}
+                  title={person.name}
+                  meta={details.length > 0 ? [details.join(' · ')] : []}
+                  onPress={() => router.push(personRoute(person.id))}
+                  testID={`person-row-${person.name}`}
+                />
+              );
+            })
           )}
         </>
       )}

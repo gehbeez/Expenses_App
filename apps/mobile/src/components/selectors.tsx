@@ -345,6 +345,7 @@ export function CategorySelector<T>({
   hint,
   normalize,
   testID,
+  noneLabel,
 }: {
   label: string;
   nodes: readonly TreeNode<T>[];
@@ -356,6 +357,8 @@ export function CategorySelector<T>({
   hint?: string;
   normalize?: (query: string) => string;
   testID?: string;
+  /** For an optional field (S13, S20 defaults): the empty choice, first in the sheet. */
+  noneLabel?: string;
 }) {
   const colors = useTheme();
   const { t } = useLanguage();
@@ -367,7 +370,7 @@ export function CategorySelector<T>({
     <>
       <PickerField
         label={label}
-        placeholder={t('ds.chooseCategory')}
+        placeholder={noneLabel ?? t('ds.chooseCategory')}
         onOpen={() => setOpen(true)}
         error={error}
         hint={hint}
@@ -384,6 +387,16 @@ export function CategorySelector<T>({
         }
       />
       <Sheet open={open} title={label} onClose={() => setOpen(false)} testID="category-sheet">
+        {noneLabel !== undefined && (
+          <NoneChoice
+            label={noneLabel}
+            current={!value}
+            onPick={() => {
+              onChange('');
+              setOpen(false);
+            }}
+          />
+        )}
         <CategoryTreeSelector
           nodes={nodes}
           selected={value ? [value] : []}
@@ -397,6 +410,31 @@ export function CategorySelector<T>({
         />
       </Sheet>
     </>
+  );
+}
+
+/** The empty choice of an optional picker, as a row above the list. */
+function NoneChoice({
+  label,
+  current,
+  onPick,
+}: {
+  label: string;
+  current: boolean;
+  onPick: () => void;
+}) {
+  const colors = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: current }}
+      onPress={onPick}
+      testID="picker-none"
+      style={[styles.choice, current && { backgroundColor: colors.accentSoft }]}
+    >
+      <Text style={[styles.body, styles.flex, { color: colors.text }]}>{label}</Text>
+      {current && <Icon name="check" size={18} color={colors.accentText} />}
+    </Pressable>
   );
 }
 
@@ -418,6 +456,7 @@ export function WalletSelector({
   error,
   hint,
   testID,
+  noneLabel,
 }: {
   label: string;
   wallets: readonly WalletChoice[];
@@ -426,6 +465,8 @@ export function WalletSelector({
   error?: string;
   hint?: string;
   testID?: string;
+  /** For an optional field (S13, S20 defaults): the empty choice, first in the sheet. */
+  noneLabel?: string;
 }) {
   const colors = useTheme();
   const { t } = useLanguage();
@@ -436,7 +477,7 @@ export function WalletSelector({
     <>
       <PickerField
         label={label}
-        placeholder={t('ds.chooseWallet')}
+        placeholder={noneLabel ?? t('ds.chooseWallet')}
         onOpen={() => setOpen(true)}
         error={error}
         hint={hint}
@@ -456,6 +497,16 @@ export function WalletSelector({
         }
       />
       <Sheet open={open} title={label} onClose={() => setOpen(false)} testID="wallet-sheet">
+        {noneLabel !== undefined && (
+          <NoneChoice
+            label={noneLabel}
+            current={!value}
+            onPick={() => {
+              onChange('');
+              setOpen(false);
+            }}
+          />
+        )}
         {wallets.map((w) => {
           const on = w.id === value;
           const disabled = w.disabled === true;

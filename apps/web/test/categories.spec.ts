@@ -78,7 +78,10 @@ test('edits icon and color, archives and restores, and moves categories', async 
   await page.getByLabel('Icon (optional)').selectOption({ label: '☕ Coffee' });
   await page.getByLabel('Color (optional)').selectOption({ label: 'Blue' });
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(row(page, 'Food & dining')).toContainText('☕');
+  // Batch 2: the chosen icon draws in the row's badge.
+  await expect(row(page, 'Food & dining').locator('.category-icon svg')).toHaveClass(
+    /lucide-coffee/,
+  );
 
   const names = () =>
     s11(page)
@@ -319,7 +322,7 @@ test('S04: a subcategory is picked from the tree; history shows Main › Sub', a
   await pickCategory(page, 'Coffee shops');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
-  await expect(page.getByText('Food & dining › Coffee shops')).toBeVisible();
+  await expect(page.locator('dd', { hasText: 'Food & dining › Coffee shops' })).toBeVisible();
 
   await tab(page, 'more');
   await page.getByRole('link', { name: 'Transactions', exact: true }).click();

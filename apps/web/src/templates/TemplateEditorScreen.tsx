@@ -2,6 +2,7 @@
 
 import {
   TemplateError,
+  categoryPickerTree,
   openTemplateEditor,
   saveTemplate,
   type TemplateEditor,
@@ -9,6 +10,8 @@ import {
   type TemplateProblem,
 } from '@expense-planner/application';
 import type { HistoryType, Priority } from '@expense-planner/contracts';
+import { normalizeSearchText } from '@expense-planner/domain';
+import { categoryLook } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
@@ -18,6 +21,8 @@ import { ScreenError } from '../components/ScreenError.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { Field } from '../components/Field.tsx';
+import { CurrencyAmountInput } from '../components/premium.tsx';
+import { CategorySelector, WalletSelector, type WalletChoice } from '../components/selectors.tsx';
 
 const TYPES: readonly HistoryType[] = ['expense', 'income', 'transfer'];
 const PRIORITIES: readonly Priority[] = ['essential', 'normal', 'discretionary'];
@@ -60,12 +65,31 @@ function EditorForm({ editor }: { editor: TemplateEditor }) {
   const destination = editor.wallets.find((w) => w.id === form.destinationWalletId);
   const crossCurrency =
     isTransfer && source && destination && source.currency !== destination.currency;
-  const error = (field: TemplateProblem) =>
-    problem === field ? (
+  const message = (field: TemplateProblem) => (problem === field ? t(`tpl.error.${field}`) : null);
+  const error = (field: TemplateProblem) => {
+    const text = message(field);
+    return text === null ? null : (
       <p className="field-error" role="alert">
-        {t(`tpl.error.${field}`)}
+        {text}
       </p>
-    ) : null;
+    );
+  };
+  const categoryNodes = categoryPickerTree(categories, { selectedId: form.categoryId || null });
+  const byId = new Map(categories.map((o) => [o.category.id, o.category]));
+  const lookOf = (node: { id: string }) => {
+    const c = byId.get(node.id);
+    return categoryLook({
+      icon: c?.icon ?? null,
+      color: c?.color ?? null,
+      parentColor: c?.parentId ? (byId.get(c.parentId)?.color ?? null) : null,
+    });
+  };
+  const walletChoices: WalletChoice[] = editor.wallets.map((w) => ({
+    id: w.id,
+    name: w.name,
+    type: w.type,
+    currency: w.currency,
+  }));
 
   return (
     <section className="screen" data-screen-id="S13" aria-labelledby="screen-title">
@@ -113,61 +137,48 @@ function EditorForm({ editor }: { editor: TemplateEditor }) {
             }
           />
         </fieldset>
-        <div className="field">
-          <label className="label" htmlFor="template-wallet">
-            {isTransfer ? t('tx.source') : t('tpl.wallet')}
-          </label>
-          <select
+        <CurrencyAmountInput
+          id="template-amount"
+          label={t('tpl.amount')}
+          value={form.amount}
+          currency={source?.currency ?? ''}
+          onChange={(amount) => set({ amount })}
+          error={message('amount')}
+        />
+        {/* Batch 2 (B2-3): the S04 pickers, each with its empty choice, as defaults are optional. */}
+        <div className="picker-pair">
+          <WalletSelector
             id="template-wallet"
-            className="input"
-            value={form.walletId}
-            onChange={(e) => set({ walletId: e.target.value })}
-          >
-            <option value="">{t('tpl.noWallet')}</option>
-            {editor.wallets.map((w) => (
-              <option key={w.id} value={w.id}>
-                {`${w.name} (${w.currency})`}
-              </option>
-            ))}
-          </select>
-          {error('wallet')}
-        </div>
-        <div className="field">
-          <label className="label" htmlFor="template-amount">
-            {t('tpl.amount')}
-          </label>
-          <input
-            id="template-amount"
-            className="input"
-            dir="ltr"
-            inputMode="decimal"
-            value={form.amount}
-            aria-invalid={problem === 'amount'}
-            onChange={(e) => set({ amount: e.target.value })}
+            label={isTransfer ? t('tx.source') : t('tpl.wallet')}
+            wallets={walletChoices}
+            value={form.walletId || null}
+            onChange={(walletId) => set({ walletId })}
+            noneLabel={t('tpl.noWallet')}
+            error={message('wallet')}
           />
-          {error('amount')}
-        </div>
-        {isTransfer && (
-          <div className="field">
-            <label className="label" htmlFor="template-destination">
-              {t('tpl.destination')}
-            </label>
-            <select
+          {isTransfer ? (
+            <WalletSelector
               id="template-destination"
-              className="input"
-              value={form.destinationWalletId}
-              onChange={(e) => set({ destinationWalletId: e.target.value })}
-            >
-              <option value="">{t('tpl.noWallet')}</option>
-              {editor.wallets.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {`${w.name} (${w.currency})`}
-                </option>
-              ))}
-            </select>
-            {error('destinationWallet')}
-          </div>
-        )}
+              label={t('tpl.destination')}
+              wallets={walletChoices.filter((w) => w.id !== form.walletId)}
+              value={form.destinationWalletId || null}
+              onChange={(destinationWalletId) => set({ destinationWalletId })}
+              noneLabel={t('tpl.noWallet')}
+              error={message('destinationWallet')}
+            />
+          ) : (
+            <CategorySelector
+              id="template-category"
+              label={t('tpl.category')}
+              nodes={categoryNodes}
+              value={form.categoryId || null}
+              onChange={(categoryId) => set({ categoryId })}
+              lookOf={lookOf}
+              normalize={normalizeSearchText}
+              noneLabel={t('tpl.noCategory')}
+            />
+          )}
+        </div>
         {crossCurrency && (
           <div className="field">
             <label className="label" htmlFor="template-received">
@@ -182,26 +193,6 @@ function EditorForm({ editor }: { editor: TemplateEditor }) {
               onChange={(e) => set({ destinationAmount: e.target.value })}
             />
             {error('destinationAmount')}
-          </div>
-        )}
-        {!isTransfer && (
-          <div className="field">
-            <label className="label" htmlFor="template-category">
-              {t('tpl.category')}
-            </label>
-            <select
-              id="template-category"
-              className="input"
-              value={form.categoryId}
-              onChange={(e) => set({ categoryId: e.target.value })}
-            >
-              <option value="">{t('tpl.noCategory')}</option>
-              {categories.map((o) => (
-                <option key={o.category.id} value={o.category.id}>
-                  {o.fullName}
-                </option>
-              ))}
-            </select>
           </div>
         )}
         {form.type === 'expense' && (
@@ -269,7 +260,7 @@ function EditorForm({ editor }: { editor: TemplateEditor }) {
             {problem === 'generic' ? t('error.generic') : t(`tpl.error.${problem}`)}
           </p>
         )}
-        <div className="actions">
+        <div className="actions form-bar">
           <button type="button" className="button-secondary" onClick={() => router.back()}>
             {t('common.cancel')}
           </button>

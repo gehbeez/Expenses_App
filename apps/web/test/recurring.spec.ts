@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, onboard, tab, test } from './fixtures.ts';
+import { expect, onboard, pickWallet, tab, test } from './fixtures.ts';
 
 // EP-018 PR B (S20) and EP-032 (Upcoming, Make recurring). Done-when: generation is idempotent
 // across retries; pending dates never affect balances or reports until confirmed; Upcoming totals
@@ -160,7 +160,7 @@ test('Make recurring from a template keeps working after the template is deleted
   await page.getByRole('link', { name: 'Templates' }).click();
   await page.getByRole('link', { name: 'Add template' }).click();
   await page.getByLabel('Title').fill('Internet bill');
-  await page.getByLabel('Default wallet (optional)').selectOption({ label: 'Cash (SAR)' });
+  await pickWallet(page, 'Cash', 'template-wallet');
   await page.getByLabel('Default amount (optional)').fill('120');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByTestId('template-row')).toContainText('Internet bill');

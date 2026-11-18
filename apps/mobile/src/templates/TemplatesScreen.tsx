@@ -16,6 +16,9 @@ import { Text } from '../components/Text.tsx';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
+import { useCategoryLooks } from '../components/categoryLooks.ts';
+import { RecordActions, RecordRow } from '../components/ListRows.tsx';
+import { CategoryIcon, EmptyState } from '../components/premium.tsx';
 import { ChoiceList } from '../components/ChoiceList.tsx';
 import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
@@ -39,12 +42,16 @@ export function TemplatesScreen() {
     queryFn: () => templateList(active, { text, sort, type: type === '' ? null : type }),
   });
   const searching = text.trim() !== '' || type !== '';
+  // An empty list offers its one action in the empty state (EP-093), not twice.
+  const empty = !searching && list.data?.length === 0;
   return (
     <Screen title={t('screen.S12')} testID="screen-S12">
       <Text style={{ color: colors.textMuted }}>{t('tpl.hint')}</Text>
-      <View style={styles.actions}>
-        <Button label={t('tpl.add')} onPress={() => router.push('/template')} testID="tpl-add" />
-      </View>
+      {!empty && (
+        <View style={styles.actions}>
+          <Button label={t('tpl.add')} onPress={() => router.push('/template')} testID="tpl-add" />
+        </View>
+      )}
       <Field label={t('tpl.search')} value={text} onChangeText={setText} testID="tpl-search" />
       <ChoiceList
         label={t('tpl.sort')}
@@ -71,9 +78,23 @@ export function TemplatesScreen() {
       {list.isPending ? (
         <Text style={{ color: colors.textMuted }}>{t('common.loading')}</Text>
       ) : list.data?.length === 0 ? (
-        <Text testID="templates-empty" style={[styles.empty, { color: colors.textMuted }]}>
-          {searching ? t('tpl.noResults') : t('tpl.empty')}
-        </Text>
+        <View testID="templates-empty">
+          {searching ? (
+            <EmptyState icon="search" title={t('tpl.noResults')} />
+          ) : (
+            <EmptyState
+              icon="template"
+              title={t('tpl.empty')}
+              action={
+                <Button
+                  label={t('tpl.add')}
+                  onPress={() => router.push('/template')}
+                  testID="tpl-add"
+                />
+              }
+            />
+          )}
+        </View>
       ) : (
         list.data?.map((summary) => <TemplateRow key={summary.template.id} summary={summary} />)
       )}
@@ -87,6 +108,7 @@ function TemplateRow({ summary }: { summary: TemplateSummary }) {
   const colors = useTheme();
   const router = useRouter();
   const [problem, setProblem] = useState<string | null>(null);
+  const looks = useCategoryLooks();
   const { template, walletName, categoryName, currency } = summary;
   const run = (work: () => Promise<unknown>) => {
     setProblem(null);
@@ -99,42 +121,49 @@ function TemplateRow({ summary }: { summary: TemplateSummary }) {
       ),
     );
   };
-  const details = [t(`tx.type.${template.type}`), walletName, categoryName].filter(Boolean);
+  const details = [t(`tx.type.${template.type}`), walletName, categoryName].filter(
+    (d): d is string => Boolean(d),
+  );
+  const look = template.categoryId ? looks.get(template.categoryId) : undefined;
   return (
-    <View
+    <RecordRow
       testID={`template-${template.title}`}
-      style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}
-    >
-      <View style={styles.inline}>
-        <Text style={[styles.title, { color: colors.text }]}>{template.title}</Text>
-        {template.amountMinor !== null && currency !== null && (
+      icon={<CategoryIcon icon={look?.icon ?? TYPE_ICONS[template.type]} colorKey={look?.key} />}
+      title={template.title}
+      amount={
+        template.amountMinor !== null && currency !== null ? (
           <AmountText
+            size="body"
             money={{ currency, amountMinor: template.amountMinor }}
             {...(template.type === 'transfer' ? {} : { kind: template.type })}
           />
-        )}
-      </View>
-      <Text style={[styles.caption, { color: colors.textMuted }]}>{details.join(' · ')}</Text>
-      <Text style={[styles.caption, { color: colors.textMuted }]}>
-        {template.lastUsedAt
+        ) : undefined
+      }
+      meta={[
+        details.join(' · '),
+        template.lastUsedAt
           ? t('tpl.lastUsed', {
               date: formatDateTime(template.lastUsedAt, active.profile.timeZone, language),
             })
-          : t('tpl.never')}
-      </Text>
-      <View style={styles.actions}>
+          : t('tpl.never'),
+      ]}
+    >
+      <RecordActions>
         <Button
+          size="compact"
           label={t('tpl.use')}
           testID={`tpl-use-${template.title}`}
           onPress={() => router.push(editorRoute({ action: 'create', templateId: template.id }))}
         />
         <Button
+          size="compact"
           kind="secondary"
           label={t('tpl.edit')}
           testID={`tpl-edit-${template.title}`}
           onPress={() => router.push({ pathname: '/template', params: { id: template.id } })}
         />
         <Button
+          size="compact"
           kind="secondary"
           label={t('tpl.duplicate')}
           testID={`tpl-duplicate-${template.title}`}
@@ -150,12 +179,14 @@ function TemplateRow({ summary }: { summary: TemplateSummary }) {
           }
         />
         <Button
+          size="compact"
           kind="secondary"
           label={t('rec.make')}
           testID={`tpl-recurring-${template.title}`}
           onPress={() => router.push(ruleEditorRoute({ templateId: template.id }))}
         />
         <Button
+          size="compact"
           kind="secondary"
           label={t('tpl.delete')}
           testID={`tpl-delete-${template.title}`}
@@ -170,11 +201,14 @@ function TemplateRow({ summary }: { summary: TemplateSummary }) {
             ])
           }
         />
-      </View>
+      </RecordActions>
       {problem && <AlertText style={{ color: colors.expense }}>{problem}</AlertText>}
-    </View>
+    </RecordRow>
   );
 }
+
+/** The icon of a record type with no category (a transfer, or a category not found). */
+const TYPE_ICONS = { expense: 'expense', income: 'income', transfer: 'transfer' } as const;
 
 const styles = StyleSheet.create({
   row: {

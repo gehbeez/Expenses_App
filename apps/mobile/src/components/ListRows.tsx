@@ -1,6 +1,6 @@
 import { MIN_TOUCH_TARGET, RADIUS, SPACE, TYPE, type IconName } from '@expense-planner/ui';
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useTheme } from '../theme/useTheme.ts';
 import { Icon } from './Icon.tsx';
 import { Text } from './Text.tsx';
@@ -153,4 +153,96 @@ const styles = StyleSheet.create({
   },
   bodyLabel: { fontSize: TYPE.body.size, lineHeight: TYPE.body.lineHeight },
   hint: { fontSize: TYPE.caption.size, lineHeight: TYPE.caption.lineHeight },
+  record: {
+    marginTop: SPACE.sm,
+    padding: SPACE.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: RADIUS.lg,
+    gap: SPACE.sm,
+    elevation: 1,
+  },
+  recordHead: {
+    minHeight: MIN_TOUCH_TARGET,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.md,
+  },
+  recordText: { flex: 1, minWidth: 0, gap: 2 },
+  recordTitle: {
+    fontSize: TYPE.body.size,
+    lineHeight: TYPE.body.lineHeight,
+    fontWeight: '600',
+  },
+  recordAmount: { flexShrink: 0, maxWidth: '50%' },
+  recordActions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
 });
+
+/**
+ * A record on the remaining lists (Batch 2: S12, S14, S15, S20), as on web: an icon badge, the
+ * title and its details, the amount at the end, then any actions below. At large text the
+ * amount moves under the title.
+ */
+export function RecordRow({
+  icon,
+  title,
+  amount,
+  meta = [],
+  onPress,
+  testID,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  amount?: ReactNode;
+  meta?: readonly (string | ReactNode)[];
+  /** Opens the record: the title row becomes a link. */
+  onPress?: () => void;
+  testID?: string;
+  children?: ReactNode;
+}) {
+  const colors = useTheme();
+  const large = useWindowDimensions().fontScale >= 1.3;
+  const head = (
+    <View style={styles.recordHead}>
+      {icon}
+      <View style={styles.recordText}>
+        <Text style={[styles.recordTitle, { color: colors.text }]}>{title}</Text>
+        {meta.map((line, i) =>
+          typeof line === 'string' ? (
+            <Text key={i} style={[styles.hint, { color: colors.textMuted }]}>
+              {line}
+            </Text>
+          ) : (
+            <Fragment key={i}>{line}</Fragment>
+          ),
+        )}
+        {large && amount}
+      </View>
+      {!large && amount !== undefined && <View style={styles.recordAmount}>{amount}</View>}
+    </View>
+  );
+  return (
+    <View
+      testID={testID}
+      style={[styles.record, { backgroundColor: colors.surface, borderColor: colors.border }]}
+    >
+      {onPress ? (
+        <Pressable
+          accessibilityRole="link"
+          onPress={onPress}
+          style={({ pressed }) => pressed && { opacity: 0.7 }}
+        >
+          {head}
+        </Pressable>
+      ) : (
+        head
+      )}
+      {children}
+    </View>
+  );
+}
+
+/** The compact actions under a record (Batch 2). */
+export function RecordActions({ children }: { children: ReactNode }) {
+  return <View style={styles.recordActions}>{children}</View>;
+}

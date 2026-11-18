@@ -40,6 +40,8 @@ import { useServices } from '../app-state/AppProvider.tsx';
 import { AlertText } from '../components/AlertText.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
+import { RecordRow } from '../components/ListRows.tsx';
+import { CategoryIcon, EmptyState } from '../components/premium.tsx';
 import { Card } from '../components/Card.tsx';
 import { ChoiceList } from '../components/ChoiceList.tsx';
 import { DateField } from '../components/DateField.tsx';
@@ -82,21 +84,34 @@ export function DebtsScreen() {
   return (
     <Screen title={t('screen.S15')} testID="screen-S15">
       <Text style={{ color: colors.textMuted }}>{t('debt.hint')}</Text>
-      <View style={styles.actions}>
-        <Button
-          label={t('debt.add')}
-          onPress={() => router.push(debtEditRoute())}
-          testID="debt-add"
-        />
-      </View>
+      {/* An empty list offers its one action in the empty state (EP-093), not twice. */}
+      {view.data?.any !== false && (
+        <View style={styles.actions}>
+          <Button
+            label={t('debt.add')}
+            onPress={() => router.push(debtEditRoute())}
+            testID="debt-add"
+          />
+        </View>
+      )}
       {view.isPending ? (
         <Text style={{ color: colors.text }}>{t('common.loading')}</Text>
       ) : view.isError ? (
         <ScreenError message={t('error.generic')} onRetry={() => void view.refetch()} />
       ) : !view.data.any ? (
-        <Text style={[styles.empty, { color: colors.text }]} testID="debts-empty">
-          {t('debt.empty')}
-        </Text>
+        <View testID="debts-empty">
+          <EmptyState
+            icon="money"
+            title={t('debt.empty')}
+            action={
+              <Button
+                label={t('debt.add')}
+                onPress={() => router.push(debtEditRoute())}
+                testID="debt-add"
+              />
+            }
+          />
+        </View>
       ) : (
         <>
           {view.data.totals.length > 0 && (
@@ -156,19 +171,18 @@ export function DebtList({ debts }: { debts: readonly DebtSummary[] }) {
   return (
     <View>
       {debts.map((s) => (
-        <Pressable
+        <RecordRow
           key={s.debt.id}
-          accessibilityRole="link"
-          onPress={() => router.push(debtRoute(s.debt.id))}
-          style={[styles.row, { borderColor: colors.border, backgroundColor: colors.surface }]}
-          testID={`debt-row-${s.counterparty}`}
-        >
-          <View style={styles.inline}>
-            <Text style={[styles.title, { color: colors.text }]}>{s.counterparty}</Text>
-            <AmountText money={{ currency: s.debt.currency, amountMinor: s.outstandingMinor }} />
-          </View>
-          <Text style={[styles.caption, { color: colors.textMuted }]}>
-            {[
+          icon={<CategoryIcon icon={s.debt.direction === 'receivable' ? 'income' : 'expense'} />}
+          title={s.counterparty}
+          amount={
+            <AmountText
+              size="body"
+              money={{ currency: s.debt.currency, amountMinor: s.outstandingMinor }}
+            />
+          }
+          meta={[
+            [
               t(`debt.direction.${s.debt.direction}`),
               t(`debt.status.${s.status}`),
               s.debt.dueDate
@@ -176,9 +190,11 @@ export function DebtList({ debts }: { debts: readonly DebtSummary[] }) {
                 : null,
             ]
               .filter(Boolean)
-              .join(' · ')}
-          </Text>
-        </Pressable>
+              .join(' · '),
+          ]}
+          onPress={() => router.push(debtRoute(s.debt.id))}
+          testID={`debt-row-${s.counterparty}`}
+        />
       ))}
     </View>
   );

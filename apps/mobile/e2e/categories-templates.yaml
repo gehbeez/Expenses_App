@@ -80,6 +80,10 @@ appId: dev.expenseplanner.app
 - tapOn: 'More'
 - tapOn: 'Templates'
 - assertVisible: 'Coffee'
+# Batch 2: the row's actions sit under its details, below the fold on a phone.
+- scrollUntilVisible:
+    element:
+      id: 'tpl-use-Coffee'
 - tapOn:
     id: 'tpl-use-Coffee'
 - assertVisible:

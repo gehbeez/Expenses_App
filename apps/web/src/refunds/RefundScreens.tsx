@@ -37,6 +37,7 @@ import { AmountText } from '../components/AmountText.tsx';
 import { CategoryIcon, CurrencyAmountInput } from '../components/premium.tsx';
 import { CategorySelector, WalletSelector, type WalletChoice } from '../components/selectors.tsx';
 import { RecordConflicts } from '../sync/ConflictReview.tsx';
+import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { detailHref, editorHref, refundEditHref, refundMessageOf } from '../transactions/parts.ts';
 import { AmountField } from '../wallets/parts.tsx';
@@ -85,6 +86,7 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
   const { language, t } = useLanguage();
   const router = useRouter();
   const [form, setForm] = useState<RefundForm>(editor.form);
+  const toast = useToast();
   const [issue, setIssue] = useState<RefundIssue | null>(null);
   const [busy, setBusy] = useState(false);
   useFocusFirstInvalid(issue, busy);
@@ -189,11 +191,11 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
           setBusy(true);
           setIssue(null);
           saveRefund(deps, active, editor, form, key)
-            .then((refund) =>
-              editor.mode === 'edit' && window.history.length > 1
-                ? router.back()
-                : router.replace(detailHref({ type: 'refund', id: refund.id })),
-            )
+            .then((refund) => {
+              toast.saved();
+              if (editor.mode === 'edit' && window.history.length > 1) router.back();
+              else router.replace(detailHref({ type: 'refund', id: refund.id }));
+            })
             .catch((e: unknown) => setIssue(refundIssueOf(e)))
             .finally(() => setBusy(false));
         }}

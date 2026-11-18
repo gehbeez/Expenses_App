@@ -142,6 +142,13 @@ function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
       setNow(Date.now());
       setResult(checked);
       input.current?.focus();
+      // EP-099: the field shakes once (CSS, off under reduced motion); the message says why.
+      const field = input.current?.parentElement;
+      if (field) {
+        field.classList.remove('shake');
+        void field.offsetWidth;
+        field.classList.add('shake');
+      }
     } finally {
       setBusy(false);
     }

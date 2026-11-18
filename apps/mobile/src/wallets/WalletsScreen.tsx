@@ -23,7 +23,7 @@ import { Text } from '../components/Text.tsx';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { Button } from '../components/Button.tsx';
 import { Icon } from '../components/Icon.tsx';
-import { BalanceLines, PremiumBalanceCard } from '../components/premium.tsx';
+import { BalanceLines, EmptyState, PremiumBalanceCard } from '../components/premium.tsx';
 import { WalletCard } from '../components/selectors.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -150,7 +150,8 @@ export function WalletsScreen() {
           ))}
           {data.totals.length > 0 && <Estimate estimate={data.estimate} />}
           {data.active.length === 0 && data.archived.length === 0 && (
-            <Text style={[styles.empty, { color: colors.textMuted }]}>{t('wallets.empty')}</Text>
+            // The screen's Add wallet is the one action (EP-093).
+            <EmptyState icon="wallets" title={t('wallets.empty')} />
           )}
           {data.active.length > 0 && (
             <Text

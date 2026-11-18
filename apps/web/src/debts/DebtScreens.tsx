@@ -37,6 +37,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
+import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import {
   debtEditHref,
@@ -503,6 +504,7 @@ export function DebtEditorScreen() {
 }
 
 function DebtEditorForm({ editor }: { editor: DebtEditor }) {
+  const toast = useToast();
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const router = useRouter();
@@ -530,7 +532,10 @@ function DebtEditorForm({ editor }: { editor: DebtEditor }) {
           setBusy(true);
           setProblem(null);
           saveDebt(deps, active, editor, typed ? { ...form, personId: '' } : form, key)
-            .then((debt) => router.replace(debtHref(debt.id)))
+            .then((debt) => {
+              toast.saved();
+              router.replace(debtHref(debt.id));
+            })
             .catch((err: unknown) => setProblem(debtIssueOf(err)))
             .finally(() => setBusy(false));
         }}
@@ -762,6 +767,7 @@ export function PaymentScreen() {
 }
 
 function PaymentFormView({ editor }: { editor: PaymentEditor }) {
+  const toast = useToast();
   const { deps, active } = useServices();
   const { t, language } = useLanguage();
   const router = useRouter();
@@ -798,7 +804,10 @@ function PaymentFormView({ editor }: { editor: PaymentEditor }) {
           setBusy(true);
           setProblem(null);
           recordPayment(deps, active, editor, form, key)
-            .then(() => router.replace(debtHref(debt.id)))
+            .then(() => {
+              toast.saved();
+              router.replace(debtHref(debt.id));
+            })
             .catch((err: unknown) => setProblem(debtIssueOf(err)))
             .finally(() => setBusy(false));
         }}

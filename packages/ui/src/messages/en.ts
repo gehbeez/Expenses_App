@@ -95,6 +95,7 @@ export const en = {
   'onboarding.skip': 'Skip for now',
   'common.loading': 'Loading…',
   'common.save': 'Save',
+  'toast.saved': 'Saved',
   'common.confirm': 'Confirm',
   'wallets.add': 'Add wallet',
   'wallets.empty': 'No wallets yet. Add one to start tracking your money.',

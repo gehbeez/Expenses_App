@@ -3488,3 +3488,188 @@ a.record-title {
     box-shadow: var(--shadow-card);
   }
 }
+
+.empty-state-actions {
+  justify-content: center;
+}
+
+/* "Saved" after a form saves (Batch 2, B2-4): above the tab bar on phones, at the bottom on
+   wide screens. It takes no clicks, so it never covers a control in a way that matters. */
+.toast-region {
+  position: fixed;
+  z-index: 30;
+  inset-inline: 0;
+  inset-block-end: calc(
+    var(--nav-block-size, calc(var(--touch-target) + 1.5rem)) + var(--space-md)
+  );
+  display: flex;
+  justify-content: center;
+  padding-inline: var(--space-lg);
+  pointer-events: none;
+}
+
+@media (min-width: 1024px) {
+  .toast-region {
+    inset-block-end: var(--space-xl);
+  }
+}
+
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  max-inline-size: 100%;
+  margin: 0;
+  padding: var(--space-sm) var(--space-lg);
+  border-radius: var(--radius-pill);
+  background: var(--color-text);
+  color: var(--color-background);
+  box-shadow: var(--shadow-card);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Motion and feedback (EP-099, R15): 150 to 250 ms, and only when the device does not ask for
+   reduced motion. Nothing here delays a save or a navigation: every effect runs on screen
+   after the fact. */
+:root {
+  --motion-fast: 150ms;
+  --motion-base: 200ms;
+  --motion-slow: 250ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Pressed states. */
+  .button-primary,
+  .button-secondary,
+  .link-button,
+  .segment,
+  .filter-chip,
+  .list-row-link,
+  .choice-row,
+  .nav-link {
+    transition:
+      background-color var(--motion-fast) var(--motion-ease),
+      border-color var(--motion-fast) var(--motion-ease),
+      transform var(--motion-fast) var(--motion-ease);
+  }
+
+  .button-primary:active,
+  .button-secondary:active,
+  .link-button:active,
+  .segment:active,
+  .filter-chip:active,
+  .nav-link:active {
+    transform: scale(0.97);
+  }
+
+  /* Sheets rise on phones and grow in on wide screens; dialogs fade in. */
+  .sheet[open] {
+    animation: sheet-rise var(--motion-slow) var(--motion-ease);
+  }
+
+  @media (min-width: 768px) {
+    .sheet[open] {
+      animation-name: dialog-in;
+    }
+  }
+
+  .confirm-dialog[open] {
+    animation: dialog-in var(--motion-base) var(--motion-ease);
+  }
+
+  .sheet[open]::backdrop,
+  .confirm-dialog[open]::backdrop {
+    animation: fade-in var(--motion-base) var(--motion-ease);
+  }
+
+  /* Bars and charts fill when they first show. */
+  .budget-bar-fill {
+    animation: bar-fill var(--motion-slow) var(--motion-ease);
+  }
+
+  [dir='rtl'] .budget-bar-fill {
+    transform-origin: right;
+  }
+
+  [dir='ltr'] .budget-bar-fill {
+    transform-origin: left;
+  }
+
+  .trend-bar {
+    transform-origin: bottom;
+    animation: bar-grow var(--motion-slow) var(--motion-ease);
+  }
+
+  .donut-graphic svg {
+    animation: chart-in var(--motion-slow) var(--motion-ease);
+  }
+
+  .toast {
+    animation: toast-in var(--motion-base) var(--motion-ease);
+  }
+
+  /* A wrong PIN shakes the field (the message says why). */
+  .shake {
+    animation: shake var(--motion-slow) var(--motion-ease);
+  }
+}
+
+@keyframes sheet-rise {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes bar-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes chart-in {
+  from {
+    transform: rotate(-30deg) scale(0.92);
+    opacity: 0;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}

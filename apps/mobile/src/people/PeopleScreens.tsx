@@ -34,6 +34,7 @@ import { Screen } from '../components/Screen.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { DebtList } from '../debts/DebtScreens.tsx';
 import { debtEditRoute, personEditRoute, personMessageOf, personRoute } from '../debts/parts.ts';
+import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { detailRoute } from '../transactions/parts.ts';
@@ -304,6 +305,7 @@ export function PersonEditorScreen({ id }: { id: string | null }) {
 }
 
 function PersonEditorForm({ id, person }: { id: string; person: Person | null }) {
+  const toast = useToast();
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const colors = useTheme();
@@ -378,7 +380,10 @@ function PersonEditorForm({ id, person }: { id: string; person: Person | null })
             setBusy(true);
             setProblem(null);
             savePerson(deps, active, { id, version: person?.version ?? null }, form)
-              .then((saved) => router.replace(personRoute(saved.id)))
+              .then((saved) => {
+                toast.saved();
+                router.replace(personRoute(saved.id));
+              })
               .catch((e: unknown) => setProblem(personIssueOf(e)))
               .finally(() => setBusy(false));
           }}

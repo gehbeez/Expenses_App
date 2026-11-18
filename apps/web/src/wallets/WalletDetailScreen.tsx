@@ -25,6 +25,7 @@ import { AmountText } from '../components/AmountText.tsx';
 import { PremiumBalanceCard, TransactionListItem } from '../components/premium.tsx';
 import { detailHref, editorHref } from '../transactions/parts.ts';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';
+import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import {
   AmountField,
@@ -84,6 +85,7 @@ export function WalletDetailScreen() {
 }
 
 function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: boolean }) {
+  const toast = useToast();
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
   const router = useRouter();
@@ -263,7 +265,10 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            run(() => updateWallet(deps, active, opened, { name, type, ...classification }));
+            run(
+              () => updateWallet(deps, active, opened, { name, type, ...classification }),
+              toast.saved,
+            );
           }}
         >
           <div className="field">
@@ -323,10 +328,12 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            run(() =>
-              panel === 'adjust'
-                ? adjustWalletBalance(deps, active, wallet, amount, key)
-                : correctWalletOpening(deps, active, wallet, amount, key),
+            run(
+              () =>
+                panel === 'adjust'
+                  ? adjustWalletBalance(deps, active, wallet, amount, key)
+                  : correctWalletOpening(deps, active, wallet, amount, key),
+              toast.saved,
             );
           }}
         >

@@ -15,7 +15,16 @@ import {
   type IconName,
 } from '@expense-planner/ui';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
+import {
+  Animated,
+  I18nManager,
+  Pressable,
+  StyleSheet,
+  useColorScheme,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { useEntrance } from './motion.ts';
 import Svg, { Circle } from 'react-native-svg';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
@@ -355,6 +364,7 @@ export function BudgetProgressCard({
   const colors = useTheme();
   const { t } = useLanguage();
   const width = Math.max(0, Math.min(100, percent));
+  const fill = useEntrance();
   const tone =
     state === 'exceeded'
       ? colors.expense
@@ -384,7 +394,18 @@ export function BudgetProgressCard({
         }}
         style={[styles.track, { backgroundColor: colors.surfaceAlt }]}
       >
-        <View style={[styles.fill, { width: `${width}%`, backgroundColor: tone }]} />
+        {/* EP-099: the bar fills from the start of the line, off under reduced motion. */}
+        <Animated.View
+          style={[
+            styles.fill,
+            {
+              width: `${width}%`,
+              backgroundColor: tone,
+              transformOrigin: I18nManager.isRTL ? 'right' : 'left',
+              transform: [{ scaleX: fill }],
+            },
+          ]}
+        />
       </View>
       <View style={styles.facts}>
         {(

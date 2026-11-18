@@ -1,5 +1,7 @@
 import { MIN_TOUCH_TARGET, RADIUS, SPACE, TYPE } from '@expense-planner/ui';
-import { Pressable, StyleSheet } from 'react-native';
+import { useRef } from 'react';
+import { Animated, Pressable, StyleSheet } from 'react-native';
+import { MOTION, useReducedMotion } from './motion.ts';
 import { Text } from './Text.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 
@@ -24,8 +26,17 @@ export function Button({
 }) {
   const colors = useTheme();
   const primary = kind === 'primary';
+  // EP-099: a short press-in, off under reduced motion; the tap itself is never delayed.
+  const reduced = useReducedMotion();
+  const scale = useRef(new Animated.Value(1)).current;
+  const press = (to: number) => {
+    if (reduced) return;
+    Animated.timing(scale, { toValue: to, duration: MOTION.fast, useNativeDriver: true }).start();
+  };
   return (
-    <Pressable
+    <AnimatedPressable
+      onPressIn={() => press(0.97)}
+      onPressOut={() => press(1)}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
@@ -35,6 +46,7 @@ export function Button({
       hitSlop={size === 'compact' ? { top: 4, bottom: 4 } : undefined}
       style={[
         styles.button,
+        { transform: [{ scale }] },
         size === 'compact' && styles.compact,
         {
           // Disabled uses the disabled token, not opacity, so it keeps 3:1 (EP-070).
@@ -52,9 +64,11 @@ export function Button({
       >
         {label}
       </Text>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 const styles = StyleSheet.create({
   button: {

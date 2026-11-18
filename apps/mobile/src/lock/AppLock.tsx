@@ -11,7 +11,7 @@ import { getRandomBytes } from 'expo-crypto';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as ScreenCapture from 'expo-screen-capture';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { AppState, StyleSheet, View } from 'react-native';
+import { Animated, AppState, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text.tsx';
 import { useApp } from '../app-state/AppProvider.tsx';
 import { AlertText } from '../components/AlertText.tsx';
@@ -19,6 +19,7 @@ import { Button } from '../components/Button.tsx';
 import { CheckList } from '../components/CheckList.tsx';
 import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
+import { MOTION, useReducedMotion } from '../components/motion.ts';
 import { BrandMark } from '../components/premium.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { nativePbkdf2 } from '../services/pbkdf2.ts';
@@ -194,6 +195,19 @@ function LockScreen({ biometrics, onUnlocked }: { biometrics: boolean; onUnlocke
     // Offered once when the lock screen appears.
   }, [biometrics]);
 
+  // EP-099: a wrong PIN shakes the field once; the message says why. Off under reduced motion.
+  const reducedMotion = useReducedMotion();
+  const shake = useRef(new Animated.Value(0)).current;
+  const shakeField = () => {
+    if (reducedMotion) return;
+    shake.setValue(0);
+    Animated.timing(shake, {
+      toValue: 1,
+      duration: MOTION.slow,
+      useNativeDriver: true,
+    }).start();
+  };
+
   if (forgot) return <ForgotPin onBack={() => setForgot(false)} />;
 
   const submit = async () => {
@@ -209,6 +223,7 @@ function LockScreen({ biometrics, onUnlocked }: { biometrics: boolean; onUnlocke
       }
       setNow(Date.now());
       setResult(checked);
+      shakeField();
     } finally {
       setBusy(false);
     }
@@ -226,16 +241,29 @@ function LockScreen({ biometrics, onUnlocked }: { biometrics: boolean; onUnlocke
   return (
     <Screen title={t('lock.title')} testID="lock-screen" avoidKeyboard>
       <BrandMark icon="lock" />
-      <Field
-        label={t('lock.pin')}
-        value={pin}
-        onChangeText={(v) => setPin(v.replace(/[^0-9]/g, ''))}
-        keyboardType="number-pad"
-        secureTextEntry
-        maxLength={8}
-        error={message}
-        testID="lock-pin"
-      />
+      <Animated.View
+        style={{
+          transform: [
+            {
+              translateX: shake.interpolate({
+                inputRange: [0, 0.2, 0.4, 0.6, 0.8, 1],
+                outputRange: [0, -6, 6, -6, 6, 0],
+              }),
+            },
+          ],
+        }}
+      >
+        <Field
+          label={t('lock.pin')}
+          value={pin}
+          onChangeText={(v) => setPin(v.replace(/[^0-9]/g, ''))}
+          keyboardType="number-pad"
+          secureTextEntry
+          maxLength={8}
+          error={message}
+          testID="lock-pin"
+        />
+      </Animated.View>
       <View style={styles.actions}>
         <Button
           kind="primary"

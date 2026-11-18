@@ -16,6 +16,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
+import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
@@ -55,6 +56,7 @@ function EditorForm({ editor }: { editor: TemplateEditor }) {
   const { t } = useLanguage();
   const router = useRouter();
   const [form, setForm] = useState<TemplateForm>(editor.form);
+  const toast = useToast();
   const [problem, setProblem] = useState<TemplateProblem | 'generic' | null>(null);
   const [busy, setBusy] = useState(false);
   useFocusFirstInvalid(problem, busy);
@@ -104,7 +106,10 @@ function EditorForm({ editor }: { editor: TemplateEditor }) {
           setBusy(true);
           setProblem(null);
           saveTemplate(deps, active, editor, form)
-            .then(() => router.back())
+            .then(() => {
+              toast.saved();
+              router.back();
+            })
             .catch((err: unknown) =>
               setProblem(err instanceof TemplateError ? err.problem : 'generic'),
             )

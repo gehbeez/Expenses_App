@@ -30,6 +30,7 @@ import { ScreenError } from '../components/ScreenError.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
 import { DebtList } from '../debts/DebtScreens.tsx';
 import { debtEditHref, personEditHref, personHref, personMessageOf } from '../debts/parts.ts';
+import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { detailHref } from '../transactions/parts.ts';
 
@@ -350,6 +351,7 @@ export function PersonEditorScreen() {
 }
 
 function PersonEditorForm({ id, person }: { id: string; person: Person | null }) {
+  const toast = useToast();
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const router = useRouter();
@@ -376,7 +378,10 @@ function PersonEditorForm({ id, person }: { id: string; person: Person | null })
           setBusy(true);
           setProblem(null);
           savePerson(deps, active, { id, version: person?.version ?? null }, form)
-            .then((saved) => router.replace(personHref(saved.id)))
+            .then((saved) => {
+              toast.saved();
+              router.replace(personHref(saved.id));
+            })
             .catch((err: unknown) => setProblem(personIssueOf(err)))
             .finally(() => setBusy(false));
         }}

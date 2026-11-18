@@ -49,6 +49,7 @@ import { DateTimeField } from '../components/DateTimeField.tsx';
 import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
+import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { debtEditRoute, debtMessageOf, debtRoute, paymentRoute, personRoute } from './parts.ts';
@@ -451,6 +452,7 @@ export function DebtEditorScreen({
 }
 
 function DebtEditorForm({ editor }: { editor: DebtEditor }) {
+  const toast = useToast();
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const colors = useTheme();
@@ -591,7 +593,10 @@ function DebtEditorForm({ editor }: { editor: DebtEditor }) {
             setBusy(true);
             setProblem(null);
             saveDebt(deps, active, editor, typed ? { ...form, personId: '' } : form, key)
-              .then((debt) => router.replace(debtRoute(debt.id)))
+              .then((debt) => {
+                toast.saved();
+                router.replace(debtRoute(debt.id));
+              })
               .catch((e: unknown) => setProblem(debtIssueOf(e)))
               .finally(() => setBusy(false));
           }}
@@ -628,6 +633,7 @@ export function PaymentScreen({ id }: { id: string }) {
 }
 
 function PaymentFormView({ editor }: { editor: PaymentEditor }) {
+  const toast = useToast();
   const { deps, active } = useServices();
   const { t, language } = useLanguage();
   const colors = useTheme();
@@ -768,7 +774,10 @@ function PaymentFormView({ editor }: { editor: PaymentEditor }) {
             setBusy(true);
             setProblem(null);
             recordPayment(deps, active, editor, form, key)
-              .then(() => router.back())
+              .then(() => {
+                toast.saved();
+                router.back();
+              })
               .catch((e: unknown) => setProblem(debtIssueOf(e)))
               .finally(() => setBusy(false));
           }}

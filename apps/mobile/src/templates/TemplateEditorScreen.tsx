@@ -22,6 +22,7 @@ import { Field } from '../components/Field.tsx';
 import { CurrencyAmountInput } from '../components/premium.tsx';
 import { CategorySelector, WalletSelector, type WalletChoice } from '../components/selectors.tsx';
 import { Screen } from '../components/Screen.tsx';
+import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { ScreenError } from '../components/ScreenError.tsx';
@@ -52,6 +53,7 @@ export function TemplateEditorScreen({ id }: { id: string | null }) {
 }
 
 function EditorForm({ editor }: { editor: TemplateEditor }) {
+  const toast = useToast();
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const colors = useTheme();
@@ -107,7 +109,10 @@ function EditorForm({ editor }: { editor: TemplateEditor }) {
                 setBusy(true);
                 setProblem(null);
                 saveTemplate(deps, active, editor, form)
-                  .then(() => router.back())
+                  .then(() => {
+                    toast.saved();
+                    router.back();
+                  })
                   .catch((e: unknown) =>
                     setProblem(e instanceof TemplateError ? e.problem : 'generic'),
                   )

@@ -36,6 +36,7 @@ import { Screen } from '../components/Screen.tsx';
 import { debtRoute } from '../debts/parts.ts';
 import { detailRoute, editorRoute } from '../transactions/parts.ts';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';
+import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { ErrorText, TypeChoice, problemOf, useProblemText, type Problem } from './parts.tsx';
@@ -87,6 +88,7 @@ export function WalletDetailScreen({ id }: { id: string }) {
 }
 
 function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: boolean }) {
+  const toast = useToast();
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
   const colors = useTheme();
@@ -317,7 +319,10 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
               label={t('common.save')}
               disabled={locked}
               onPress={() =>
-                run(() => updateWallet(deps, active, opened, { name, type, ...classification }))
+                run(
+                  () => updateWallet(deps, active, opened, { name, type, ...classification }),
+                  toast.saved,
+                )
               }
             />
           </View>
@@ -354,10 +359,12 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
               label={t('common.confirm')}
               disabled={locked}
               onPress={() =>
-                run(() =>
-                  panel === 'adjust'
-                    ? adjustWalletBalance(deps, active, wallet, amount, key)
-                    : correctWalletOpening(deps, active, wallet, amount, key),
+                run(
+                  () =>
+                    panel === 'adjust'
+                      ? adjustWalletBalance(deps, active, wallet, amount, key)
+                      : correctWalletOpening(deps, active, wallet, amount, key),
+                  toast.saved,
                 )
               }
             />

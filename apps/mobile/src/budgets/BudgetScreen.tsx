@@ -22,7 +22,7 @@ import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { useCategoryLooks } from '../components/categoryLooks.ts';
-import { BalanceLines, CategoryIcon } from '../components/premium.tsx';
+import { BalanceLines, CategoryIcon, EmptyState } from '../components/premium.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -103,7 +103,8 @@ export function BudgetScreen() {
       ) : view.data.cards.length === 0 ? (
         <View testID="budgets-empty">
           <Card>
-            <Text style={muted}>{t('bud.empty')}</Text>
+            {/* The screen's Create budget is the one action (EP-093). */}
+            <EmptyState icon="budgets" title={t('bud.empty')} />
           </Card>
         </View>
       ) : (

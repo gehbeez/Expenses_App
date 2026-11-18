@@ -4,6 +4,9 @@ import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import { expect, onboard, tab, test, pickCategory, chooseBudgetCategories } from './fixtures.ts';
 
+// Screenshots show screens at rest: bars and charts drawn in full, not mid-animation (EP-099).
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
 // Screenshots for the owner's design review (EP-088, R14). Runs only on request, in Chromium,
 // against a build made with NEXT_PUBLIC_DESIGN_GALLERY=1:
 //   NEXT_PUBLIC_DESIGN_GALLERY=1 pnpm build

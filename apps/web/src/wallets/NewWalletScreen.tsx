@@ -7,12 +7,14 @@ import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { AmountField, ProblemText, TypeSelect, problemOf, type Problem } from './parts.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
 
 /** S07 create mode (EP-009): the wallet and its OPENING entry in one commit. */
 export function NewWalletScreen() {
+  const toast = useToast();
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
   const router = useRouter();
@@ -40,7 +42,10 @@ export function NewWalletScreen() {
           setBusy(true);
           setProblem(null);
           createWallet(deps, active, { name, type, currency, openingBalance: opening }, key)
-            .then((wallet) => router.push(`/wallets/detail/?id=${wallet.id}`))
+            .then((wallet) => {
+              toast.saved();
+              router.push(`/wallets/detail/?id=${wallet.id}`);
+            })
             .catch((error: unknown) => setProblem(problemOf(error)))
             .finally(() => setBusy(false));
         }}

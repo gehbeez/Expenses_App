@@ -17,6 +17,7 @@ import {
 } from '@expense-planner/ui';
 import { useMemo, useState, type ReactNode } from 'react';
 import {
+  Animated,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -28,6 +29,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useEntrance, useReducedMotion } from './motion.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import { AmountText } from './AmountText.tsx';
 import { Icon } from './Icon.tsx';
@@ -64,8 +66,24 @@ export function Sheet({
   const { width, height } = useWindowDimensions();
   const { t } = useLanguage();
   const wide = width >= 768;
+  // EP-099: the panel rises (phones) or grows in (wide screens), off under reduced motion.
+  const reduced = useReducedMotion();
+  const enter = useEntrance(open);
+  const motion = reduced
+    ? null
+    : {
+        opacity: enter,
+        transform: wide
+          ? [{ scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }]
+          : [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }],
+      };
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={open}
+      transparent
+      animationType={reduced ? 'none' : 'fade'}
+      onRequestClose={onClose}
+    >
       <KeyboardAvoidingView behavior="padding" style={styles.flex}>
         <View style={[styles.backdrop, wide ? styles.centered : styles.bottom]}>
           <Pressable
@@ -73,10 +91,11 @@ export function Sheet({
             onPress={onClose}
             style={StyleSheet.absoluteFill}
           />
-          <View
+          <Animated.View
             accessibilityViewIsModal
             {...(testID ? { testID } : {})}
             style={[
+              motion,
               styles.panel,
               {
                 backgroundColor: colors.surface,
@@ -105,7 +124,7 @@ export function Sheet({
             {footer ? (
               <View style={[styles.sheetFooter, { borderColor: colors.border }]}>{footer}</View>
             ) : null}
-          </View>
+          </Animated.View>
         </View>
       </KeyboardAvoidingView>
     </Modal>

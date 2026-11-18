@@ -34,6 +34,7 @@ import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { CategoryIcon, CurrencyAmountInput } from '../components/premium.tsx';
 import { CategorySelector, WalletSelector, type WalletChoice } from '../components/selectors.tsx';
 import { categoryLook, formatAmount, formatLocalDate, toIsolatedText } from '@expense-planner/ui';
+import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { RefundEditorScreen } from '../refunds/RefundScreens.tsx';
 import { AmountField } from '../wallets/parts.tsx';
@@ -90,6 +91,7 @@ function EntryEditorScreen({ params }: { params: URLSearchParams }) {
 }
 
 function EditorForm({ editor }: { editor: TransactionEditor }) {
+  const toast = useToast();
   const { deps, active } = useServices();
   const { t, language } = useLanguage();
   const router = useRouter();
@@ -222,11 +224,11 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
           saveTransaction(deps, active, editor, form, key)
             // An edit returns to the S05 it came from (refreshed by the change event); a new
             // entry or a duplicate replaces the editor with its own S05.
-            .then((ref) =>
-              editor.mode === 'edit' && window.history.length > 1
-                ? router.back()
-                : router.replace(detailHref(ref)),
-            )
+            .then((ref) => {
+              toast.saved();
+              if (editor.mode === 'edit' && window.history.length > 1) router.back();
+              else router.replace(detailHref(ref));
+            })
             .catch((e: unknown) => setProblem(txProblemOf(e)))
             .finally(() => setBusy(false));
         }}

@@ -18,7 +18,7 @@ import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { Icon } from '../components/Icon.tsx';
-import { CategoryIcon } from '../components/premium.tsx';
+import { CategoryIcon, EmptyState } from '../components/premium.tsx';
 import { useCategoryLooks } from '../components/categoryLooks.ts';
 import { historyHref } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -102,10 +102,15 @@ export function BudgetScreen() {
         <ScreenError message={t('error.generic')} onRetry={() => void view.refetch()} />
       ) : view.data.cards.length === 0 ? (
         <div className="card" data-testid="budgets-empty">
-          <p className="empty">{t('bud.empty')}</p>
-          <Link className="button-primary link-button" href={budgetEditorHref()}>
-            {t('bud.add')}
-          </Link>
+          <EmptyState
+            icon="budgets"
+            title={t('bud.empty')}
+            action={
+              <Link className="button-primary link-button" href={budgetEditorHref()}>
+                {t('bud.add')}
+              </Link>
+            }
+          />
         </div>
       ) : (
         <>

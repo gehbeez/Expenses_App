@@ -17,6 +17,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
+import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { AmountField } from '../wallets/parts.tsx';
 import { CurrencyAmountInput } from '../components/premium.tsx';
@@ -66,6 +67,7 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
   const { t } = useLanguage();
   const router = useRouter();
   const [form, setForm] = useState<RecurringForm>(editor.form);
+  const toast = useToast();
   const [problem, setProblem] = useState<RecProblem | null>(null);
   const [busy, setBusy] = useState(false);
   useFocusFirstInvalid(problem, busy);
@@ -131,7 +133,10 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
           setBusy(true);
           setProblem(null);
           saveRecurringRule(deps, active, editor, form)
-            .then((rule) => router.replace(ruleHref(rule.id)))
+            .then((rule) => {
+              toast.saved();
+              router.replace(ruleHref(rule.id));
+            })
             .catch((err: unknown) => setProblem(recProblemOf(err)))
             .finally(() => setBusy(false));
         }}

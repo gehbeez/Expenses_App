@@ -48,6 +48,7 @@ import { CategorySelector, WalletSelector, type WalletChoice } from '../componen
 import { DateTimeField } from '../components/DateTimeField.tsx';
 import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
+import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { ErrorText } from '../wallets/parts.tsx';
@@ -121,6 +122,7 @@ function EditorForm({
   inTab: boolean;
   onSaved: () => void;
 }) {
+  const toast = useToast();
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
   const colors = useTheme();
@@ -227,6 +229,7 @@ function EditorForm({
                 saveTransaction(deps, active, editor, form, key)
                   .then((ref) => {
                     Keyboard.dismiss();
+                    toast.saved();
                     // On the Add tab S05 opens on top (Back returns) and the tab starts over. An
                     // edit returns to the S05 it came from (it refreshes from the change event);
                     // a duplicate is a new entry, so its S05 replaces the editor.

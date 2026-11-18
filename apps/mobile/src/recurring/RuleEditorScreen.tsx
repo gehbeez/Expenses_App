@@ -25,6 +25,7 @@ import { Field } from '../components/Field.tsx';
 import { CurrencyAmountInput } from '../components/premium.tsx';
 import { CategorySelector, WalletSelector, type WalletChoice } from '../components/selectors.tsx';
 import { Screen } from '../components/Screen.tsx';
+import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { editorRequestOf, recMessage, recProblemOf, ruleRoute, type RecProblem } from './parts.ts';
@@ -84,6 +85,7 @@ export function RuleEditorScreen({ params }: { params: Record<string, string | u
 }
 
 function EditorForm({ editor }: { editor: RecurringEditor }) {
+  const toast = useToast();
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const colors = useTheme();
@@ -387,7 +389,10 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
             setBusy(true);
             setProblem(null);
             saveRecurringRule(deps, active, editor, form)
-              .then((rule) => router.replace(ruleRoute(rule.id)))
+              .then((rule) => {
+                toast.saved();
+                router.replace(ruleRoute(rule.id));
+              })
               .catch((e: unknown) => setProblem(recProblemOf(e)))
               .finally(() => setBusy(false));
           }}

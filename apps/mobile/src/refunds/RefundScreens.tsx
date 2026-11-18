@@ -47,6 +47,7 @@ import { DateTimeField } from '../components/DateTimeField.tsx';
 import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { RecordConflicts } from '../sync/ConflictReview.tsx';
+import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { detailRoute, refundEditRoute, refundMessageOf } from '../transactions/parts.ts';
@@ -89,6 +90,7 @@ export function RefundEditorScreen({ request }: { request: RefundEditorRequest }
 }
 
 function RefundFormView({ editor }: { editor: RefundEditor }) {
+  const toast = useToast();
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
   const colors = useTheme();
@@ -162,6 +164,7 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
                 saveRefund(deps, active, editor, form, key)
                   .then((refund) => {
                     Keyboard.dismiss();
+                    toast.saved();
                     if (editor.mode === 'edit' && router.canGoBack()) router.back();
                     else router.replace(detailRoute({ type: 'refund', id: refund.id }));
                   })

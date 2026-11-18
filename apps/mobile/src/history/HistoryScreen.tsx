@@ -31,7 +31,7 @@ import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { useCategoryLooks } from '../components/categoryLooks.ts';
-import { SearchBar, TransactionListItem } from '../components/premium.tsx';
+import { EmptyState, SearchBar, TransactionListItem } from '../components/premium.tsx';
 import { ConflictBanner, useConflictedIds } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
@@ -228,10 +228,11 @@ export function HistoryScreen() {
   ) : (
     <View testID="history-empty">
       <Card>
-        <Text style={[styles.body, muted]}>
-          {filtered ? t('txlist.noResults') : t('txlist.empty')}
-        </Text>
-        <View style={styles.actions}>
+        <EmptyState
+          icon={filtered ? 'search' : 'transactions'}
+          title={filtered ? t('txlist.noResults') : t('txlist.empty')}
+        />
+        <View style={[styles.actions, styles.center]}>
           <Button
             label={t('txlist.add')}
             onPress={() => router.push(editorRoute({ action: 'create' }))}
@@ -418,6 +419,7 @@ function Row({
 }
 
 const styles = StyleSheet.create({
+  center: { justifyContent: 'center' },
   safe: { flex: 1 },
   content: { paddingHorizontal: SPACE.lg, paddingVertical: SPACE.lg },
   titleRow: {

@@ -96,6 +96,7 @@ export const ar: Record<MessageKey, string> = {
   'onboarding.skip': 'تخطَّ الآن',
   'common.loading': 'جارٍ التحميل…',
   'common.save': 'حفظ',
+  'toast.saved': 'تم الحفظ',
   'common.confirm': 'تأكيد',
   'wallets.add': 'إضافة محفظة',
   'wallets.empty': 'لا توجد محافظ بعد. أضف محفظة لتبدأ بتتبع أموالك.',

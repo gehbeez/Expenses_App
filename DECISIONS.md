@@ -680,6 +680,9 @@ Choices made within that approval; the owner reviews them with the PR.
 - Large text (owner, 2026-11-18): a tab label stays on one line and never breaks or is cut inside a word. Web caps it at its tab's width (`min(1em, 15cqi)`); Android sets the size itself, following the text size up to what a bold "Transactions" needs to fit, as Android's shrink-to-fit cut the last letter of Readex Pro labels. At large text the labels grow less than the rest of the screen; icons and 48 px targets are unchanged. This settles the 2B item on labels breaking at 200% text.
 - At Android font scale 1.3 or more, a transaction row puts its amount under the title, so a long amount no longer splits its currency ("ر / .س.").
 
+## Batch 2 plan (product owner, 2026-11-18)
+The plan in docs/design/PREMIUM_FINTECH_BATCH2_PLAN.md (the rest of EP-093 and EP-098, and EP-099) is approved with B2-1 to B2-5 as recommended: one PR, committed by screen group (B2-1); on the S16 grouped list, one-tap choices stay inline and longer flows open sub-pages (B2-2); S13, the S20 rule editor and the refund form use the category and wallet pickers (B2-3); a "Saved" message after form saves only, not after setting changes or deletes (B2-4); no page transitions on web, Android keeps its native ones (B2-5).
+
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.
 - The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".

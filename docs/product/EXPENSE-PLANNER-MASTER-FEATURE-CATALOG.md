@@ -471,10 +471,10 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Proposed | 19 |
 | Pending decision | 4 |
 | Blocked | 7 |
-| R1 completion | 70 of 100 features; 55 of 64 backlog items Done |
+| R1 completion | 70 of 100 features; 57 of 64 backlog items Done |
 | R2 completion | 4 of 86 features; 2 of 35 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
-| Open PRs | 1 |
+| Open PRs | 0 |
 | Outstanding decisions | 28 |
 | Critical defects | 0 |
 
@@ -486,7 +486,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| [#66](https://github.com/gehbeez/Expenses_App/pull/66) | Batch 1: Transactions, Wallets, Budgets and Statistics charts | Open, in review |
+| None | | |
 
 ### Critical defects
 
@@ -4885,6 +4885,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.5 | 2026-11-18 | PR #66 | Batch 1 merged (F-19.14): Transactions (S03, Phase 2E), Wallets (S06, S07), Budgets (S08, S09) and Statistics charts (S10) redesigned; tab labels stay on one line at large text; EP-091 and EP-092 Done; EP-093 and EP-098 stay In progress for Batch 2; no feature status change |
 | 1.5 | 2026-11-17 | PR #65 | Phase 2D merged (F-19.14, EP-090): Add/Edit transaction redesigned (large amount, wallet and category pickers, recent-category chips, More details, fixed Cancel and Save); EP-089 Done after the deferred full suites; no feature status change |
 | 1.5 | 2026-11-17 | PR #64 | Phase 2C merged (F-19.14, EP-089): Home redesigned (balance card, quick actions, wallet cards, donut and trend, recent transactions); no feature status change |
 | 1.5 | 2026-11-16 | PR #63 | Phase 2B merged (F-19.14): tabs Home, Transactions, Add, Budgets, More (R4); wallets first under More; desktop frame classes; no feature status change |

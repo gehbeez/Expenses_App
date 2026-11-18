@@ -1,0 +1,60 @@
+# Batch 2 at Android font scale 2.0: More, S16 (top and its data group), S05 and S12 empty,
+# in the current language ${LANG}.
+appId: dev.expenseplanner.app
+---
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S06'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- takeScreenshot: docs/design/screenshots/premium-batch2/android-more-${LANG}-text200
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
+- tapOn:
+    id: 'more-S16'
+- scrollUntilVisible:
+    element:
+      id: 'settings-general'
+    direction: UP
+- takeScreenshot: docs/design/screenshots/premium-batch2/android-settings-${LANG}-text200-1
+- scrollUntilVisible:
+    element:
+      id: 'settings-financial'
+- takeScreenshot: docs/design/screenshots/premium-batch2/android-settings-${LANG}-text200-2
+- scrollUntilVisible:
+    element:
+      id: 'settings-reset-link'
+- takeScreenshot: docs/design/screenshots/premium-batch2/android-settings-${LANG}-text200-3
+- tapOn:
+    id: 'tab-transactions'
+- tapOn:
+    id: 'history-row'
+    index: 0
+- assertVisible:
+    id: 'detail-amount'
+- takeScreenshot: docs/design/screenshots/premium-batch2/android-transaction-detail-${LANG}-text200
+- back
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S12'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S12'
+- tapOn:
+    id: 'more-S12'
+- scrollUntilVisible:
+    element:
+      id: 'templates-empty'
+- takeScreenshot: docs/design/screenshots/premium-batch2/android-templates-empty-${LANG}-text200
+- back

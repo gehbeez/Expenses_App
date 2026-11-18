@@ -1,0 +1,35 @@
+# Batch 2 (EP-093, EP-098): More, Settings, S05 and an empty list at Android font scale 2.0,
+# in English and Arabic. Maestro cannot change the font scale, so run:
+#   adb shell settings put system font_scale 2.0
+#   ~/.maestro/bin/maestro test apps/mobile/e2e/b2-text200.yaml
+#   adb shell settings put system font_scale 1.0
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1234567.89'
+- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '1234.5' } }
+- runFlow: { file: subflows/b2-text200-shots.yaml, env: { LANG: 'en' } }
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S16'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
+- tapOn:
+    id: 'more-S16'
+- scrollUntilVisible:
+    element:
+      id: 'language-ar'
+    direction: UP
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- runFlow: { file: subflows/b2-text200-shots.yaml, env: { LANG: 'ar' } }

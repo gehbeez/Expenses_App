@@ -34,7 +34,7 @@ import { normalizeSearchText } from '@expense-planner/domain';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Keyboard, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Keyboard, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../components/Text.tsx';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
@@ -336,6 +336,8 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
   const colors = useTheme();
+  // At large text the amount takes the amount size, so its currency never splits.
+  const large = useWindowDimensions().fontScale >= 1.3;
   const router = useRouter();
   const queryClient = useQueryClient();
   const { refund, wallet, categoryName, original } = detail;
@@ -400,7 +402,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
         </View>
         <View testID="detail-amount">
           <AmountText
-            size="hero"
+            size={large ? 'amount' : 'hero'}
             fill
             money={{ currency: refund.currency, amountMinor: refund.amountMinor }}
           />
@@ -641,11 +643,13 @@ const styles = StyleSheet.create({
     marginTop: SPACE.lg,
   },
   caption: { fontSize: TYPE.caption.size, lineHeight: TYPE.caption.lineHeight },
+  // A long value (a date at large text) moves under its label instead of running off the card.
   fact: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: SPACE.md,
+    columnGap: SPACE.md,
   },
   toggle: {
     minHeight: MIN_TOUCH_TARGET,

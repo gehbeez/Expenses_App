@@ -18,7 +18,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../components/Text.tsx';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
@@ -69,6 +69,8 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
   const colors = useTheme();
+  // At large text the amount takes the amount size, so its currency never splits.
+  const large = useWindowDimensions().fontScale >= 1.3;
   const router = useRouter();
   const queryClient = useQueryClient();
   const [problem, setProblem] = useState<TxProblem | null>(null);
@@ -162,7 +164,7 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         <View testID="detail-amount">
           {detail.type === 'transfer' ? (
             <AmountText
-              size="hero"
+              size={large ? 'amount' : 'hero'}
               fill
               money={{
                 currency: detail.transfer.sourceCurrency,
@@ -171,7 +173,7 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
             />
           ) : (
             <AmountText
-              size="hero"
+              size={large ? 'amount' : 'hero'}
               fill
               money={{
                 currency: detail.transaction.currency,
@@ -376,11 +378,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   caption: { fontSize: TYPE.caption.size, lineHeight: TYPE.caption.lineHeight },
+  // A long value (a date at large text) moves under its label instead of running off the card.
   fact: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: SPACE.md,
+    columnGap: SPACE.md,
   },
   badges: { flexDirection: 'row', gap: SPACE.sm },
   hero: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md },

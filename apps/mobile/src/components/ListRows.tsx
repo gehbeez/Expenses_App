@@ -64,6 +64,8 @@ export function ListLinkRow({
   testID?: string;
 }) {
   const colors = useTheme();
+  // At large text the value goes under the label, so neither breaks inside a word.
+  const large = useWindowDimensions().fontScale >= 1.3;
   return (
     <Pressable
       accessibilityRole="link"
@@ -73,9 +75,20 @@ export function ListLinkRow({
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceAlt }]}
     >
       <Badge icon={icon} />
-      <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
-      {value !== undefined && (
-        <Text style={[styles.value, { color: colors.textMuted }]}>{value}</Text>
+      {large ? (
+        <View style={styles.stack}>
+          <Text style={[styles.bodyLabel, { color: colors.text }]}>{label}</Text>
+          {value !== undefined && (
+            <Text style={[styles.hint, { color: colors.textMuted }]}>{value}</Text>
+          )}
+        </View>
+      ) : (
+        <>
+          <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
+          {value !== undefined && (
+            <Text style={[styles.value, { color: colors.textMuted }]}>{value}</Text>
+          )}
+        </>
       )}
       <Icon name="forward" size={18} color={colors.textMuted} />
     </Pressable>
@@ -151,6 +164,7 @@ const styles = StyleSheet.create({
     fontSize: TYPE.caption.size,
     lineHeight: TYPE.caption.lineHeight,
   },
+  stack: { flex: 1, minWidth: 0, gap: 2 },
   bodyLabel: { fontSize: TYPE.body.size, lineHeight: TYPE.body.lineHeight },
   hint: { fontSize: TYPE.caption.size, lineHeight: TYPE.caption.lineHeight },
   record: {
@@ -175,6 +189,28 @@ const styles = StyleSheet.create({
   },
   recordAmount: { flexShrink: 0, maxWidth: '50%' },
   recordActions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
+  segments: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.xs },
+  segmentsRow: { flexWrap: 'nowrap' },
+  segmentsStack: { flexDirection: 'column' },
+  segment: {
+    maxWidth: '100%',
+    minHeight: MIN_TOUCH_TARGET,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACE.xs,
+    paddingHorizontal: SPACE.md,
+    borderWidth: 1,
+    borderRadius: RADIUS.md,
+  },
+  segmentEqual: { flex: 1, paddingHorizontal: SPACE.sm },
+  segmentLabelFill: { flex: 1 },
+  segmentLabel: {
+    textAlign: 'center',
+    fontSize: TYPE.label.size,
+    lineHeight: TYPE.label.lineHeight,
+  },
+  bold: { fontWeight: '600' },
 });
 
 /**
@@ -245,4 +281,74 @@ export function RecordRow({
 /** The compact actions under a record (Batch 2). */
 export function RecordActions({ children }: { children: ReactNode }) {
   return <View style={styles.recordActions}>{children}</View>;
+}
+
+/**
+ * One-tap choices as chips that wrap, inside a list row (S16, Batch 2): the selected one in
+ * the accent colour with a check. A radio group for TalkBack; each chip's test id is
+ * `${testID}-${value}`, as ChoiceList's rows.
+ */
+export function Segments({
+  label,
+  choices,
+  value,
+  onChange,
+  testID,
+}: {
+  label: string;
+  choices: readonly { value: string; label: string }[];
+  value: string;
+  onChange: (value: string) => void;
+  testID: string;
+}) {
+  const colors = useTheme();
+  // Up to three choices share one row in equal parts, each label taking its chip's width
+  // (sized to its own text, Android dropped the last word of some Readex Pro Arabic labels);
+  // at large text they stack. Longer lists (the warning levels) wrap, sized to short labels.
+  const large = useWindowDimensions().fontScale >= 1.3;
+  const layout = choices.length > 3 ? 'wrap' : large ? 'stack' : 'row';
+  return (
+    <View
+      style={[
+        styles.segments,
+        layout === 'stack' && styles.segmentsStack,
+        layout === 'row' && styles.segmentsRow,
+      ]}
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+    >
+      {choices.map((choice) => {
+        const selected = choice.value === value;
+        return (
+          <Pressable
+            key={choice.value}
+            testID={`${testID}-${choice.value}`}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selected }}
+            onPress={() => onChange(choice.value)}
+            style={[
+              styles.segment,
+              layout === 'row' && styles.segmentEqual,
+              {
+                backgroundColor: selected ? colors.accent : colors.surfaceAlt,
+                borderColor: selected ? colors.accent : colors.border,
+              },
+            ]}
+          >
+            {selected && <Icon name="check" size={16} color={colors.onAccent} />}
+            <Text
+              style={[
+                styles.segmentLabel,
+                layout !== 'wrap' && styles.segmentLabelFill,
+                { color: selected ? colors.onAccent : colors.text },
+                selected && styles.bold,
+              ]}
+            >
+              {choice.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
 }

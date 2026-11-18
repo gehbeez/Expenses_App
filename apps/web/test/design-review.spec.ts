@@ -435,3 +435,147 @@ for (const language of ['en', 'ar'] as const) {
     }
   });
 }
+
+// Batch 2: Settings, the remaining screens, empty states and the Saved message (EP-093,
+// EP-098, EP-099). Every figure comes from records entered through the app.
+const OUT_B2 = fileURLToPath(
+  new URL('../../../docs/design/screenshots/premium-batch2/', import.meta.url),
+);
+
+for (const language of ['en', 'ar'] as const) {
+  test(`design review screenshots, Batch 2 (${language})`, async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Screenshots are taken in Chromium only');
+    test.setTimeout(600_000);
+    mkdirSync(OUT_B2, { recursive: true });
+    const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
+    const name = (en: string, ar: string) => (language === 'en' ? en : ar);
+    const ready = () => page.evaluate(() => document.fonts.ready);
+    const more = async (screen: string) => {
+      await tab(page, 'more');
+      await page.locator(`[data-more="${screen}"]`).click();
+      await expect(page.locator(`[data-screen-id="${screen}"]`).first()).toBeVisible();
+      await ready();
+    };
+
+    // S01, before anything exists.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await expect(page.locator('[data-screen-id="S01"]')).toBeVisible();
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const size of SIZES) {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await ready();
+        await page.screenshot({
+          path: `${OUT_B2}web-welcome-${language}-${scheme}-${size.name}.png`,
+        });
+      }
+    }
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await onboard(page, { language, opening: '12480.50' });
+
+    // Empty lists first, then the records that fill them.
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await more('S14');
+      await page.screenshot({ path: `${OUT_B2}web-people-empty-${language}-${scheme}-phone.png` });
+      await more('S12');
+      await page.screenshot({
+        path: `${OUT_B2}web-templates-empty-${language}-${scheme}-phone.png`,
+      });
+    }
+    await page.emulateMedia({ colorScheme: 'light' });
+    await addExpense(page, language, '245.60', name('Groceries', 'البقالة'));
+    // The Saved message on S05, right after the save.
+    await expect(page.getByTestId('toast')).not.toHaveText('');
+    await page.screenshot({ path: `${OUT_B2}web-saved-${language}-light-phone.png` });
+    await addExpense(page, language, '120', name('Transport', 'المواصلات'));
+    await more('S12');
+    await page.getByRole('link', { name: t('tpl.add') }).click();
+    await page.getByLabel(t('tpl.title')).fill(name('Weekly groceries', 'بقالة الأسبوع'));
+    await page.getByRole('button', { name: t('common.save'), exact: true }).click();
+    await expect(page.getByTestId('template-row')).toHaveCount(1);
+    await more('S20');
+    await page.getByRole('link', { name: t('rec.add') }).click();
+    await page.getByLabel(t('rec.title')).fill(name('Rent', 'الإيجار'));
+    await page.getByLabel(t('tx.amount')).fill('3000');
+    await pickCategory(page, null, 'rule-category');
+    await page.getByRole('button', { name: t('common.save'), exact: true }).click();
+    await expect(page.getByTestId('rule-detail')).toBeVisible();
+    // The last Saved message has gone before the screens are taken.
+    await expect(page.getByTestId('toast')).toHaveText('', { timeout: 6000 });
+
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const size of SIZES) {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        const shot = (what: string, full = false) =>
+          page.screenshot({
+            path: `${OUT_B2}web-${what}-${language}-${scheme}-${size.name}.png`,
+            fullPage: full,
+          });
+        await tab(page, 'more');
+        await expect(page.locator('[data-more="S16"]')).toBeVisible();
+        await ready();
+        await shot('more');
+        await page.locator('[data-more="S16"]').click();
+        await expect(page.getByTestId('settings-general')).toBeVisible();
+        await ready();
+        await shot('settings', true);
+        await page.getByTestId('settings-backup').click();
+        await expect(page.getByTestId('backup')).toBeVisible();
+        await shot('settings-backup', true);
+        await tab(page, 'transactions');
+        await page.getByTestId('history-row').first().getByRole('link').click();
+        await expect(page.getByTestId('detail-amount')).toBeVisible();
+        await ready();
+        await shot('transaction-detail', true);
+        await page.getByRole('link', { name: t('refund.add') }).click();
+        await expect(page.locator('[data-variant="refund"]')).toBeVisible();
+        await shot('refund-form', true);
+        await more('S11');
+        await shot('categories', true);
+        await more('S12');
+        await shot('templates');
+        await page.getByRole('link', { name: t('tpl.edit') }).click();
+        await expect(page.locator('[data-screen-id="S13"]')).toBeVisible();
+        await shot('template-editor', true);
+        await more('S15');
+        await shot('debts-empty');
+        await more('S20');
+        await shot('recurring', true);
+        await page.getByTestId('rule-row').getByRole('link').click();
+        await expect(page.getByTestId('rule-detail')).toBeVisible();
+        await shot('rule-detail', true);
+        await more('S17');
+        await shot('sync');
+      }
+    }
+
+    // 200% text, phone, in light.
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    for (const [what, screen] of [
+      ['settings', 'S16'],
+      ['templates', 'S12'],
+      ['recurring', 'S20'],
+    ] as const) {
+      await more(screen);
+      await page.screenshot({
+        path: `${OUT_B2}web-${what}-${language}-light-phone-text200-full.png`,
+        fullPage: true,
+      });
+    }
+    await tab(page, 'transactions');
+    await page.getByTestId('history-row').first().getByRole('link').click();
+    await expect(page.getByTestId('detail-amount')).toBeVisible();
+    await page.screenshot({
+      path: `${OUT_B2}web-transaction-detail-${language}-light-phone-text200-full.png`,
+      fullPage: true,
+    });
+  });
+}

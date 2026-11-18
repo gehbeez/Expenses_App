@@ -680,8 +680,22 @@ Choices made within that approval; the owner reviews them with the PR.
 - Large text (owner, 2026-11-18): a tab label stays on one line and never breaks or is cut inside a word. Web caps it at its tab's width (`min(1em, 15cqi)`); Android sets the size itself, following the text size up to what a bold "Transactions" needs to fit, as Android's shrink-to-fit cut the last letter of Readex Pro labels. At large text the labels grow less than the rest of the screen; icons and 48 px targets are unchanged. This settles the 2B item on labels breaking at 200% text.
 - At Android font scale 1.3 or more, a transaction row puts its amount under the title, so a long amount no longer splits its currency ("ر / .س.").
 
-## Batch 2 plan (product owner, 2026-11-18)
+## Redesign Batch 2 plan (product owner, 2026-11-18)
 The plan in docs/design/PREMIUM_FINTECH_BATCH2_PLAN.md (the rest of EP-093 and EP-098, and EP-099) is approved with B2-1 to B2-5 as recommended: one PR, committed by screen group (B2-1); on the S16 grouped list, one-tap choices stay inline and longer flows open sub-pages (B2-2); S13, the S20 rule editor and the refund form use the category and wallet pickers (B2-3); a "Saved" message after form saves only, not after setting changes or deletes (B2-4); no page transitions on web, Android keeps its native ones (B2-5).
+
+## Redesign Batch 2 implementation notes (2026-11-18)
+Choices made within that approval; the owner reviews them with the PR.
+- S16 groups: General (language, theme, base currency, exchange rates), Financial preferences (start of week, budget warning, balance-excluded entries) and Data and privacy (app lock with its state, Cloud and sync, CSV, backup and restore, storage on web, install on web, privacy, reset). Base currency and the warning threshold stay as one select in their row. Sub-pages are `/more/settings/<name>/` on web and `more/settings-<name>` on Android; each opens with a link back to Settings on web, and with the system Back on Android.
+- The last export date moved to the CSV page (and the web storage page), next to what records it. A sub-page whose card repeated its page title lost the card title; the CSV import preview heading became an h2, so headings still go in order.
+- The More hub uses the same grouped rows, with an icon per destination (`MORE_ITEMS` now carries it).
+- S05 and the refund detail open with a card: category icon in its S11 colour (or a type icon), the type as title, the category or "From → To" under it, then the amount. The facts below keep every line, the category and "Transaction date" included, so nothing moved out of them (EP-079).
+- The S13 and S20 pickers take an empty choice (`noneLabel`) where the field is optional: "No default wallet", "No default category". The refund form keeps its wallet required.
+- An empty list shows one action: when the empty state carries it (S12, S14, S15), the screen's own Add button hides until the list has a row; where the screen's Add button stays (S06, S08, S20), the empty state names no action. S03 keeps Add and, when filtered, Clear filters.
+- S11 rows draw the category's icon in its S11 colour instead of the swatch and emoji, as everywhere else (ADR-040, point 5).
+- Motion (EP-099): pressed states, sheets and dialogs, budget bars, trend bars and the donut, 150 to 250 ms. Web uses CSS under `prefers-reduced-motion: no-preference` only; Android uses `Animated` on the native driver (transform and opacity) and reads `AccessibilityInfo.isReduceMotionEnabled`, treating motion as reduced until the answer arrives. Page transitions: none on web (B2-5), Android keeps its native ones.
+- "Saved" (B2-4) shows on the screen the save goes to, for 3 s, above the tab bar. Web: a live region that is always in the page; Android: `announceForAccessibility`, with the message itself hidden from TalkBack so it is read once. It takes no focus and no touches.
+- A wrong PIN shakes the PIN field once, besides the existing message.
+- Design-review screenshots run with reduced motion, so bars and charts are captured at rest.
 
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.

@@ -21,10 +21,9 @@ import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import { BackupCard, RestoreCard } from './BackupCard.tsx';
 import { CheckList } from '../components/CheckList.tsx';
-import { ChoiceList } from '../components/ChoiceList.tsx';
 import { CurrencyPicker } from '../components/CurrencyPicker.tsx';
 import { LanguageSwitch } from '../components/LanguageSwitch.tsx';
-import { ListControlRow, ListGroup, ListLinkRow } from '../components/ListRows.tsx';
+import { ListControlRow, ListGroup, ListLinkRow, Segments } from '../components/ListRows.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -41,7 +40,7 @@ const THEMES: readonly ThemeChoice[] = ['system', 'light', 'dark'];
  */
 export function SettingsScreen() {
   const { deps, active } = useServices();
-  const { theme, setTheme, profileChanged } = useApp();
+  const { theme, setTheme } = useApp();
   const { lock } = useAppLock();
   const { t } = useLanguage();
   const colors = useTheme();
@@ -62,12 +61,6 @@ export function SettingsScreen() {
       setPending({});
     },
   });
-  const currency = useMutation({
-    mutationFn: (code: CurrencyCode) => changeBaseCurrency(deps, active, code),
-    onMutate: () => setFailed(false),
-    onSuccess: profileChanged,
-    onError: () => setFailed(true),
-  });
   const shown = view.data ? { ...view.data, ...pending } : null;
 
   return (
@@ -83,8 +76,7 @@ export function SettingsScreen() {
               <LanguageSwitch />
             </ListControlRow>
             <ListControlRow icon="theme" label={t('theme.title')}>
-              <ChoiceList
-                inline
+              <Segments
                 label={t('theme.title')}
                 choices={THEMES.map((option) => ({ value: option, label: t(`theme.${option}`) }))}
                 value={theme}
@@ -92,14 +84,13 @@ export function SettingsScreen() {
                 testID="theme"
               />
             </ListControlRow>
-            <ListControlRow icon="money">
-              <CurrencyPicker
-                label={t('settings.currency')}
-                hint={t('settings.currency.hint')}
-                value={shown.baseCurrency}
-                onChange={(code) => currency.mutate(code)}
-              />
-            </ListControlRow>
+            <ListLinkRow
+              icon="money"
+              label={t('settings.currency')}
+              value={shown.baseCurrency}
+              onPress={() => router.push('/more/settings-currency')}
+              testID="settings-currency"
+            />
             <ListLinkRow
               icon="transfer"
               label={t('settings.rates')}
@@ -119,8 +110,7 @@ export function SettingsScreen() {
               label={t('settings.weekStart')}
               hint={t('settings.weekStart.hint')}
             >
-              <ChoiceList
-                inline
+              <Segments
                 label={t('settings.weekStart')}
                 choices={WEEK_STARTS.map((day) => ({
                   value: String(day),
@@ -138,8 +128,7 @@ export function SettingsScreen() {
               label={t('settings.approaching')}
               hint={t('settings.approaching.hint')}
             >
-              <ChoiceList
-                inline
+              <Segments
                 label={t('settings.approaching')}
                 choices={APPROACHING_PERCENTS.map((p) => ({
                   value: String(p),
@@ -208,6 +197,39 @@ export function SettingsScreen() {
             />
           </ListGroup>
         </>
+      )}
+    </Screen>
+  );
+}
+
+/** Base currency (EP-024): a searchable list, so it has its own page on a phone. */
+export function CurrencySettings() {
+  const { deps, active } = useServices();
+  const { profileChanged } = useApp();
+  const { t } = useLanguage();
+  const colors = useTheme();
+  const router = useRouter();
+  const [failed, setFailed] = useState(false);
+  const view = useQuery({ queryKey: ['settings', 'view'], queryFn: () => settingsView(active) });
+  const currency = useMutation({
+    mutationFn: (code: CurrencyCode) => changeBaseCurrency(deps, active, code),
+    onMutate: () => setFailed(false),
+    onSuccess: (profile) => {
+      profileChanged(profile);
+      router.back();
+    },
+    onError: () => setFailed(true),
+  });
+  return (
+    <Screen title={t('settings.currency')} testID="screen-S16-currency">
+      {failed && <AlertText style={{ color: colors.expense }}>{t('error.generic')}</AlertText>}
+      {view.data && (
+        <CurrencyPicker
+          label={t('settings.currency')}
+          hint={t('settings.currency.hint')}
+          value={view.data.baseCurrency}
+          onChange={(code) => currency.mutate(code)}
+        />
       )}
     </Screen>
   );

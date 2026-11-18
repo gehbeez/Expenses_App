@@ -1,0 +1,99 @@
+# Batch 2: More, S16 and a sub-page, S05, S11, S12, S14, S15, S20 and S17 screenshots in the
+# current language, after choosing the theme ${THEME}.
+appId: dev.expenseplanner.app
+---
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S16'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- takeScreenshot: docs/design/screenshots/premium-batch2/android-more-${LANG}-${SCHEME}
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: ${THEME}
+- scrollUntilVisible:
+    element:
+      id: 'settings-general'
+    direction: UP
+- takeScreenshot: docs/design/screenshots/premium-batch2/android-settings-${LANG}-${SCHEME}-1
+- scrollUntilVisible:
+    element:
+      id: 'settings-reset-link'
+- takeScreenshot: docs/design/screenshots/premium-batch2/android-settings-${LANG}-${SCHEME}-2
+- tapOn:
+    id: 'settings-backup'
+- assertVisible:
+    id: 'screen-S16-backup'
+- takeScreenshot: docs/design/screenshots/premium-batch2/android-settings-backup-${LANG}-${SCHEME}
+- back
+- tapOn:
+    id: 'tab-transactions'
+- tapOn:
+    id: 'history-row'
+    index: 0
+- assertVisible:
+    id: 'detail-amount'
+- takeScreenshot: docs/design/screenshots/premium-batch2/android-transaction-detail-${LANG}-${SCHEME}
+- back
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S11'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- tapOn:
+    id: 'more-S11'
+- takeScreenshot: docs/design/screenshots/premium-batch2/android-categories-${LANG}-${SCHEME}
+- back
+- tapOn:
+    id: 'more-S12'
+- assertVisible:
+    id: 'templates-empty'
+- takeScreenshot: docs/design/screenshots/premium-batch2/android-templates-empty-${LANG}-${SCHEME}
+- back
+- scrollUntilVisible:
+    element:
+      id: 'more-S14'
+- tapOn:
+    id: 'more-S14'
+- assertVisible:
+    id: 'people-empty'
+- takeScreenshot: docs/design/screenshots/premium-batch2/android-people-empty-${LANG}-${SCHEME}
+- back
+- scrollUntilVisible:
+    element:
+      id: 'more-S15'
+- tapOn:
+    id: 'more-S15'
+- assertVisible:
+    id: 'debts-empty'
+- takeScreenshot: docs/design/screenshots/premium-batch2/android-debts-empty-${LANG}-${SCHEME}
+- back
+- scrollUntilVisible:
+    element:
+      id: 'more-S20'
+- tapOn:
+    id: 'more-S20'
+- scrollUntilVisible:
+    element:
+      id: 'rules-empty'
+- takeScreenshot: docs/design/screenshots/premium-batch2/android-recurring-empty-${LANG}-${SCHEME}
+- back
+- scrollUntilVisible:
+    element:
+      id: 'more-S17'
+- tapOn:
+    id: 'more-S17'
+- takeScreenshot: docs/design/screenshots/premium-batch2/android-sync-${LANG}-${SCHEME}
+- back

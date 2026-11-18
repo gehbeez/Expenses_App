@@ -120,35 +120,51 @@ export interface BackupCrypto {
 }
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const CODES = Array.from(ALPHABET, (ch) => ch.charCodeAt(0));
+const PAD = '='.charCodeAt(0);
+/** Character code to its 6-bit value; padding and anything else read as 0 (checked above). */
+const VALUES = new Uint8Array(128);
+for (let i = 0; i < ALPHABET.length; i += 1) VALUES[ALPHABET.charCodeAt(i)] = i;
 
 /** Plain base64, the same on Hermes, browsers and Node. */
 export function toBase64(bytes: Uint8Array): string {
-  const out: string[] = [];
-  for (let i = 0; i < bytes.length; i += 3) {
-    const a = bytes[i]!;
-    const b = bytes[i + 1];
-    const c = bytes[i + 2];
-    out.push(
-      ALPHABET[a >> 2]!,
-      ALPHABET[((a & 3) << 4) | ((b ?? 0) >> 4)]!,
-      b === undefined ? '=' : ALPHABET[((b & 15) << 2) | ((c ?? 0) >> 6)]!,
-      c === undefined ? '=' : ALPHABET[c & 63]!,
-    );
+  // Built in chunks: one array slot per character overflows at a few tens of MB (EP-094 photos).
+  const chunks: string[] = [];
+  const CHUNK = 3 * 8192;
+  for (let start = 0; start < bytes.length; start += CHUNK) {
+    const end = Math.min(start + CHUNK, bytes.length);
+    const codes = new Array<number>(Math.ceil((end - start) / 3) * 4);
+    let n = 0;
+    for (let i = start; i < end; i += 3) {
+      const a = bytes[i]!;
+      const b = i + 1 < end ? bytes[i + 1]! : undefined;
+      const c = i + 2 < end ? bytes[i + 2]! : undefined;
+      codes[n++] = CODES[a >> 2]!;
+      codes[n++] = CODES[((a & 3) << 4) | ((b ?? 0) >> 4)]!;
+      codes[n++] = b === undefined ? PAD : CODES[((b & 15) << 2) | ((c ?? 0) >> 6)]!;
+      codes[n++] = c === undefined ? PAD : CODES[c & 63]!;
+    }
+    chunks.push(String.fromCharCode(...codes));
   }
-  return out.join('');
+  return chunks.join('');
 }
 
 export function fromBase64(text: string): Uint8Array {
-  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(text) || text.length % 4 !== 0) {
+  if (text.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(text)) {
     throw new BackupError('notABackup');
   }
   const padding = text.endsWith('==') ? 2 : text.endsWith('=') ? 1 : 0;
   const bytes = new Uint8Array((text.length / 4) * 3 - padding);
   let n = 0;
   for (let i = 0; i < text.length; i += 4) {
-    const v = [0, 1, 2, 3].map((k) => Math.max(0, ALPHABET.indexOf(text[i + k]!)));
-    const triple = (v[0]! << 18) | (v[1]! << 12) | (v[2]! << 6) | v[3]!;
-    for (const shift of [16, 8, 0]) if (n < bytes.length) bytes[n++] = (triple >> shift) & 255;
+    const triple =
+      (VALUES[text.charCodeAt(i)]! << 18) |
+      (VALUES[text.charCodeAt(i + 1)]! << 12) |
+      (VALUES[text.charCodeAt(i + 2)]! << 6) |
+      VALUES[text.charCodeAt(i + 3)]!;
+    if (n < bytes.length) bytes[n++] = (triple >> 16) & 255;
+    if (n < bytes.length) bytes[n++] = (triple >> 8) & 255;
+    if (n < bytes.length) bytes[n++] = triple & 255;
   }
   return bytes;
 }

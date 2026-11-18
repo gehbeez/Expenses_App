@@ -53,6 +53,7 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { ErrorText } from '../wallets/parts.tsx';
 import { TX_MESSAGES, detailRoute, refundRoute, txProblemOf, type TxProblem } from './parts.ts';
+import { PhotoField, photosNotSaved, usePendingPhotos } from '../photos/Photos.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { AlertText } from '../components/AlertText.tsx';
 import { AwaitingDataNotice } from '../sync/CloudScreen.tsx';
@@ -142,6 +143,8 @@ function EditorForm({
   // One key per form: a repeated save posts once (S04 acceptance).
   const [key] = useState(() => deps.ids.newId());
   const set = (changes: Partial<TransactionForm>) => setForm((f) => ({ ...f, ...changes }));
+  // EP-094: photos chosen here are added once the record is saved.
+  const photos = usePendingPhotos(editor.editing?.ref.id ?? null);
 
   const wallet = editor.wallets.find((w) => w.id === form.walletId);
   const destination = editor.wallets.find((w) => w.id === form.destinationWalletId);
@@ -227,9 +230,12 @@ function EditorForm({
                 setBusy(true);
                 setProblem(null);
                 saveTransaction(deps, active, editor, form, key)
-                  .then((ref) => {
+                  .then(async (ref) => {
                     Keyboard.dismiss();
-                    toast.saved();
+                    const failed = await photos.attach({ kind: ref.type, id: ref.id });
+                    // The record is saved either way; a photo problem is said, then S05 opens.
+                    if (failed) photosNotSaved(language, failed);
+                    else toast.saved();
                     // On the Add tab S05 opens on top (Back returns) and the tab starts over. An
                     // edit returns to the S05 it came from (it refreshes from the change event);
                     // a duplicate is a new entry, so its S05 replaces the editor.
@@ -531,6 +537,12 @@ function EditorForm({
         multiline
         testID="tx-note"
         error={message('note')}
+      />
+
+      <PhotoField
+        pending={photos.pending}
+        onChange={photos.setPending}
+        existing={photos.existing}
       />
 
       {!isTransfer && (

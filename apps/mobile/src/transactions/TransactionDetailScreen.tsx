@@ -41,6 +41,7 @@ import {
   txProblemOf,
   type TxProblem,
 } from './parts.ts';
+import { PhotosSection } from '../photos/Photos.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 
 /** S05 transaction detail (EP-010). */
@@ -247,6 +248,8 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
           </>
         )}
       </Card>
+
+      <PhotosSection subject={{ kind: detail.type, id: record.id }} />
 
       {refunds && refunds.refunds.length > 0 && (
         <View testID="refund-summary">

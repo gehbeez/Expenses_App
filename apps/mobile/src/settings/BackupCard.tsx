@@ -21,6 +21,7 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { pickText, saveAndShare } from '../services/files.ts';
 import { nativePbkdf2 } from '../services/pbkdf2.ts';
 import { useTheme } from '../theme/useTheme.ts';
+import { photoMegabytes, usePhotoStorage } from '../photos/Photos.tsx';
 
 type Problem = BackupProblem | 'generic';
 const problemOf = (error: unknown): Problem =>
@@ -37,6 +38,9 @@ export function BackupCard() {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // EP-094, D7: photos are in the backup unless left out; the size is shown first.
+  const photos = usePhotoStorage();
+  const [includePhotos, setIncludePhotos] = useState(true);
   const message = (p: Problem) => (p === 'generic' ? t('error.generic') : t(`backup.problem.${p}`));
   return (
     <Card title={t('backup.title')}>
@@ -65,6 +69,23 @@ export function BackupCard() {
         onToggle={() => setUnderstood((u) => !u)}
         testID="backup-understand"
       />
+      {photos && photos.count > 0 && (
+        <View testID="backup-photos">
+          <CheckList
+            label={t('photo.backup.include')}
+            items={[{ value: 'photos', label: t('photo.backup.include') }]}
+            selected={includePhotos ? ['photos'] : []}
+            onToggle={() => setIncludePhotos((v) => !v)}
+            testID="backup-include-photos"
+          />
+          <Text style={[styles.caption, { color: colors.textMuted }]}>
+            {t('photo.backup.size', {
+              count: String(photos.count),
+              size: t('unit.megabytes', { n: photoMegabytes(photos.bytes, true) }),
+            })}
+          </Text>
+        </View>
+      )}
       {problem && <AlertText style={{ color: colors.expense }}>{message(problem)}</AlertText>}
       {busy && <Text style={[styles.body, { color: colors.text }]}>{t('backup.working')}</Text>}
       {saved && (
@@ -83,10 +104,13 @@ export function BackupCard() {
           setProblem(invalid);
           if (invalid) return;
           setBusy(true);
-          createBackup(deps, active, passphrase, {
-            randomBytes: getRandomBytes,
-            pbkdf2: nativePbkdf2,
-          })
+          createBackup(
+            deps,
+            active,
+            passphrase,
+            { randomBytes: getRandomBytes, pbkdf2: nativePbkdf2 },
+            { includePhotos },
+          )
             .then(async (file) => {
               await saveAndShare(file.fileName, file.text, 'application/octet-stream');
               setSaved(file.fileName);
@@ -181,6 +205,11 @@ export function RestoreForm({ replacing }: { replacing: boolean }) {
               entries: String(opened.ledgerEntries),
             })}
           </Text>
+          {opened.photos > 0 && (
+            <Text style={body} testID="restore-photos">
+              {t('photo.backup.restoreCount', { count: String(opened.photos) })}
+            </Text>
+          )}
           {replacing && (
             <>
               <Text style={body}>{t('restore.replaceWarning')}</Text>

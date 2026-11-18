@@ -32,6 +32,7 @@ import { Card } from '../components/Card.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { useCategoryLooks } from '../components/categoryLooks.ts';
 import { EmptyState, SearchBar, TransactionListItem } from '../components/premium.tsx';
+import { usePhotoCounts } from '../photos/Photos.tsx';
 import { ConflictBanner, useConflictedIds } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
@@ -385,6 +386,7 @@ function Row({
   const { record } = row;
   const { at, title, where, money, kind, categoryId, voided } = historyRowParts(row, t);
   const conflicted = useConflictedIds().has(row.ref.id);
+  const photoCount = usePhotoCounts().get(row.ref.id) ?? 0;
   const look = categoryId ? looks.get(categoryId) : undefined;
   // Marks are written out, so colour is never the only cue (PR 2E).
   const marks = [
@@ -395,6 +397,10 @@ function Row({
       : []),
     ...(conflicted
       ? [{ label: t('conflict.mark'), testID: 'conflict-mark', tone: 'warning' as const }]
+      : []),
+    // EP-094: written out, as the other marks are.
+    ...(photoCount > 0
+      ? [{ label: t('photo.count', { count: String(photoCount) }), testID: 'photo-mark' }]
       : []),
   ];
   return (

@@ -242,6 +242,19 @@ export function TransactionListItem({
 }) {
   const colors = useTheme();
   const { t } = useLanguage();
+  // Large text (Batch 1): the amount moves under the title and takes the text column's width.
+  // Beside the title, capped at half the row, a long amount broke inside its currency.
+  const large = useWindowDimensions().fontScale >= 1.3;
+  const amount = (
+    <AmountText
+      money={money}
+      kind={transfer ? undefined : kind}
+      size="body"
+      showKind={false}
+      color={voided ? colors.textMuted : undefined}
+      fill={large}
+    />
+  );
   const body = (
     <>
       {transfer ? (
@@ -297,16 +310,9 @@ export function TransactionListItem({
           </Text>
         ) : null}
         {children}
+        {large && amount}
       </View>
-      <View style={styles.rowAmount}>
-        <AmountText
-          money={money}
-          kind={transfer ? undefined : kind}
-          size="body"
-          showKind={false}
-          color={voided ? colors.textMuted : undefined}
-        />
-      </View>
+      {!large && <View style={styles.rowAmount}>{amount}</View>}
     </>
   );
   return onPress ? (

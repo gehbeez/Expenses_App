@@ -110,8 +110,17 @@ a {
 
 .nav-item {
   flex: 1 1 0;
-  /* At 200% text on a phone the labels wrap instead of pushing More off screen (EP-025). */
+  /* At 200% text on a phone the labels shrink instead of pushing More off screen (EP-025). */
   min-inline-size: 0;
+  container-type: inline-size;
+}
+
+/* One line, never broken inside a word (Batch 1): the label is capped by its tab's width,
+   so large text or a narrow phone makes it smaller rather than wrapping it. */
+.nav-label {
+  max-inline-size: 100%;
+  font-size: min(1em, 15cqi);
+  white-space: nowrap;
 }
 
 .nav-link {

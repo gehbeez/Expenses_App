@@ -207,3 +207,43 @@ test.describe('navigation and accessibility', () => {
     }
   }
 });
+
+// Batch 1: a tab label stays on one line and fits its tab, at large text and on narrow
+// phones, instead of breaking inside a word ("الميزانيا / ت").
+test('tab labels stay on one line at 100% and 200% text, 320 and 390 px', async ({ page }) => {
+  await onboard(page);
+  for (const language of ['en', 'ar'] as const) {
+    if (language === 'ar') await switchToArabic(page);
+    for (const size of ['100%', '200%']) {
+      await page.evaluate((s) => {
+        document.documentElement.style.fontSize = s;
+      }, size);
+      for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 844 });
+        const labels = await page.locator('.nav-label').evaluateAll((els) =>
+          els.map((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            const link = el.closest('a')!.getBoundingClientRect();
+            const text = range.getBoundingClientRect();
+            return {
+              text: el.textContent,
+              lines: range.getClientRects().length,
+              fits: text.left >= link.left - 1 && text.right <= link.right + 1,
+              px: parseFloat(getComputedStyle(el).fontSize),
+            };
+          }),
+        );
+        for (const label of labels) {
+          const where = `${label.text} (${language}, ${size}, ${width} px)`;
+          expect(label.lines, `${where}: one line`).toBe(1);
+          expect(label.fits, `${where}: inside its tab`).toBe(true);
+          expect(label.px, `${where}: readable`).toBeGreaterThanOrEqual(9);
+        }
+      }
+    }
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '';
+    });
+  }
+});

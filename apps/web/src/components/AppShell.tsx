@@ -68,7 +68,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <Icon name={TAB_ICONS[tab.id]} size={20} />
                   </span>
                 )}
-                <span>{t(tab.labelKey)}</span>
+                <span className="nav-label">{t(tab.labelKey)}</span>
               </Link>
             </li>
           ))}

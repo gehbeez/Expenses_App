@@ -677,6 +677,8 @@ Choices made within that approval; the owner reviews them with the PR.
 - New icon `chevronUp` (Lucide, already a dependency) for Move up on S06.
 - S07 history rows open S05 or the debt as before; rows with nothing to open are not links.
 - The shared Android `PremiumBalanceCard` takes a test id for its label, and a new `BalanceLines` shows small figures on the navy cards (S06, S07, S08).
+- Large text (owner, 2026-11-18): a tab label stays on one line and never breaks or is cut inside a word. Web caps it at its tab's width (`min(1em, 15cqi)`); Android sets the size itself, following the text size up to what a bold "Transactions" needs to fit, as Android's shrink-to-fit cut the last letter of Readex Pro labels. At large text the labels grow less than the rest of the screen; icons and 48 px targets are unchanged. This settles the 2B item on labels breaking at 200% text.
+- At Android font scale 1.3 or more, a transaction row puts its amount under the title, so a long amount no longer splits its currency ("ر / .س.").
 
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.

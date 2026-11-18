@@ -10,6 +10,7 @@ import type { AppLock } from '@expense-planner/contracts';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useApp } from '../app-state/AppProvider.tsx';
 import { Button } from '../components/Button.tsx';
+import { Icon } from '../components/Icon.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { webPbkdf2 } from '../services/pbkdf2.ts';
 
@@ -157,6 +158,9 @@ function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
 
   return (
     <main className="onboarding lock-screen" data-testid="lock-screen" aria-labelledby="lock-title">
+      <span className="brand-mark">
+        <Icon name="lock" size={28} />
+      </span>
       <h1 id="lock-title" className="screen-title">
         {t('lock.title')}
       </h1>
@@ -216,6 +220,9 @@ function ForgotPin({ onBack }: { onBack: () => void }) {
       data-testid="lock-forgot"
       aria-labelledby="forgot-title"
     >
+      <span className="brand-mark">
+        <Icon name="alert" size={28} />
+      </span>
       <h1 id="forgot-title" className="screen-title">
         {t('lock.forgot')}
       </h1>

@@ -218,7 +218,7 @@ export function CloudScreen() {
       ) : status.data.signedIn ? (
         <ResumeSession onResumed={setSignedIn} onEnded={refresh} />
       ) : (
-        <Card title={t('cloud.signIn')}>
+        <Card title={t('cloud.signIn')} icon="lock">
           <Body muted>
             {status.data.link
               ? t('cloud.signedOutLinked', { email: status.data.link.email })
@@ -247,7 +247,7 @@ function SyncCard() {
         : null;
   const review = status?.needsReview ?? 0;
   return (
-    <Card title={t('sync.title')}>
+    <Card title={t('sync.title')} icon="sync">
       <View testID="sync-status">
         {notice !== null && <Body>{notice}</Body>}
         <Body>
@@ -440,7 +440,7 @@ function Decision({
     case 'newCloud':
     case 'sameProfile':
       return (
-        <Card title={t('cloud.newCloud.title')}>
+        <Card title={t('cloud.newCloud.title')} icon="sync">
           <Body>
             {decision.kind === 'newCloud' ? t('cloud.newCloud.body') : t('cloud.sameProfile.body')}
           </Body>
@@ -461,7 +461,7 @@ function Decision({
       );
     case 'adopt':
       return (
-        <Card title={t('cloud.adopt.title')}>
+        <Card title={t('cloud.adopt.title')} icon="download">
           <Body>{t('cloud.adopt.body')}</Body>
           <Problem problem={problem} />
           <Button
@@ -510,7 +510,7 @@ function ReplacePanel({
   const [making, setMaking] = useState(false);
 
   return (
-    <Card title={t('cloud.conflict.title')}>
+    <Card title={t('cloud.conflict.title')} icon="alert">
       <Body>{t('cloud.conflict.body')}</Body>
       {!replacing ? (
         <>
@@ -619,7 +619,7 @@ function DeleteCard({ signedIn, onDeleted }: { signedIn: SignedIn; onDeleted: ()
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<AccountProblem | null>(null);
   return (
-    <Card title={t('cloud.delete')}>
+    <Card title={t('cloud.delete')} icon="trash">
       <Body muted>{t('cloud.delete.body')}</Body>
       {!confirming ? (
         <Button
@@ -688,7 +688,7 @@ export function OnboardingSignIn() {
     );
   }
   return (
-    <Card title={t('cloud.signIn')}>
+    <Card title={t('cloud.signIn')} icon="lock">
       {empty && (
         <View testID="s01-empty-account">
           <Body>{t('cloud.s01.emptyAccount')}</Body>

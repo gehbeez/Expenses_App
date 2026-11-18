@@ -19,6 +19,7 @@ import { Button } from '../components/Button.tsx';
 import { CheckList } from '../components/CheckList.tsx';
 import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
+import { BrandMark } from '../components/premium.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { nativePbkdf2 } from '../services/pbkdf2.ts';
 import { useTheme } from '../theme/useTheme.ts';
@@ -224,6 +225,7 @@ function LockScreen({ biometrics, onUnlocked }: { biometrics: boolean; onUnlocke
 
   return (
     <Screen title={t('lock.title')} testID="lock-screen" avoidKeyboard>
+      <BrandMark icon="lock" />
       <Field
         label={t('lock.pin')}
         value={pin}
@@ -265,6 +267,7 @@ function ForgotPin({ onBack }: { onBack: () => void }) {
   const [failed, setFailed] = useState(false);
   return (
     <Screen title={t('lock.forgot')} testID="lock-forgot-screen">
+      <BrandMark icon="alert" />
       <Text style={[styles.body, { color: colors.text }]}>{t('lock.forgot.body')}</Text>
       <Text style={[styles.body, { color: colors.text }]}>{t('settings.reset.confirmBody')}</Text>
       <CheckList

@@ -928,3 +928,24 @@ const styles = StyleSheet.create({
     borderTopRightRadius: RADIUS.sm,
   },
 });
+
+/** The app's mark in the accent colour, above S01's steps and the lock screen (Batch 2). */
+export function BrandMark({ icon }: { icon: IconName }) {
+  const colors = useTheme();
+  return (
+    <View style={[brandStyles.mark, { backgroundColor: colors.accent }]}>
+      <Icon name={icon} size={28} color={colors.onAccent} />
+    </View>
+  );
+}
+
+const brandStyles = StyleSheet.create({
+  mark: {
+    width: 56,
+    height: 56,
+    borderRadius: RADIUS.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: SPACE.md,
+  },
+});

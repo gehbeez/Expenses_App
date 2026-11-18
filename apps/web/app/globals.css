@@ -3446,3 +3446,45 @@ a.record-title {
   margin-block-end: var(--space-sm);
   border-block-end: 1px solid var(--color-border);
 }
+
+/* A card's title with its icon badge (Batch 2: S17). */
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  margin-block-end: var(--space-md);
+}
+
+.card-head .card-title,
+.card-head > p {
+  margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.card.card-head {
+  margin-block-end: 0;
+}
+
+/* S01 and the lock screen: the app's mark in the accent colour above the step (Batch 2). */
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 56px;
+  block-size: 56px;
+  margin-block-end: var(--space-md);
+  border-radius: var(--radius-lg);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+@media (min-width: 640px) {
+  .onboarding {
+    margin-block-start: var(--space-xl);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+  }
+}

@@ -151,6 +151,12 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
       title={t(editor.mode === 'edit' ? 'refund.editTitle' : 'refund.title')}
       testID="screen-S04-refund"
       avoidKeyboard
+      // A refused save is said next to Save: the form above can be longer than the screen.
+      footerNote={
+        issue !== null && !FIELD_ISSUES.has(issue) ? (
+          <ErrorText text={t(refundMessageOf(issue))} />
+        ) : null
+      }
       footer={
         <>
           <View style={styles.grow}>
@@ -315,8 +321,6 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
         onChange={photos.setPending}
         existing={photos.existing}
       />
-
-      {issue !== null && !FIELD_ISSUES.has(issue) && <ErrorText text={t(refundMessageOf(issue))} />}
     </Screen>
   );
 }

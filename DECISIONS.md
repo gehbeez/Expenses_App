@@ -726,6 +726,7 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - The S03 photo mark is a camera icon and the count on web, with a spoken "Has photos: n"; on Android it is a written mark, "Photos: n", as the other marks there are.
 - Android blocks the microphone and storage permissions that the picker library would otherwise add; the system photo picker needs no permission, and the camera asks on first use.
 - The camera could not be tested on the emulator: its camera app froze after the shutter (docs/ep-094/verification.md). The camera path is covered by Jest.
+- On Android, a refused save on S04 and the refund form is now said in the fixed bar, just above Cancel and Save: with the photo field the form is longer than a phone screen, and the message at its end was out of sight (found by the full Maestro run). Web already showed it in view; its test now checks that at phone width.
 
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.

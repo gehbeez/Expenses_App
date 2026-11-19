@@ -398,6 +398,7 @@ for (const language of ['en', 'ar'] as const) {
   test(`EP-078 (${language}): a move to another currency is refused and changes nothing`, async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await onboard(page, { language, opening: '200' });
     await addLocalizedUsdWallet(page, language);
     await tab(page, 'add');
@@ -412,7 +413,10 @@ for (const language of ['en', 'ar'] as const) {
     await page.getByRole('link', { name: translate(language, 'tx.edit') }).click();
     await pickWallet(page, 'Dollars (USD)');
     await saveButton.click();
-    await expect(page.getByText(translate(language, 'tx.error.moveCurrency'))).toBeVisible();
+    const refused = page.getByText(translate(language, 'tx.error.moveCurrency'));
+    await expect(refused).toBeVisible();
+    // Said where it can be seen, not below the fold of a long form (EP-094 made S04 longer).
+    await expect(refused).toBeInViewport();
     await expect(page.locator('[data-screen-id="S04"]')).toBeVisible();
     await tab(page, 'wallets');
     await page.locator('.wallet-row[data-wallet="Dollars"]').getByRole('link').click();

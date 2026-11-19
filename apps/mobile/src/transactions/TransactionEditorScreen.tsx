@@ -215,6 +215,12 @@ function EditorForm({
       )}
       testID="screen-S04"
       avoidKeyboard
+      // A refused save is said next to Save: the form below can be longer than the screen.
+      footerNote={
+        problem !== null && !FIELD_PROBLEMS.has(problem) ? (
+          <ErrorText text={t(TX_MESSAGES[problem])} />
+        ) : null
+      }
       // Phase 2D (D3): Cancel and Save stay below the form, above the keyboard.
       footer={
         <>
@@ -624,10 +630,6 @@ function EditorForm({
             </>
           )}
         </View>
-      )}
-
-      {problem !== null && !FIELD_PROBLEMS.has(problem) && (
-        <ErrorText text={t(TX_MESSAGES[problem])} />
       )}
 
       <View style={styles.actions}>

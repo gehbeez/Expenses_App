@@ -258,13 +258,13 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
-| F-12.01 | 12 | Transaction photos, receipt capture and camera | Partial (open PR #68): photos on income, expenses, refunds and transfers, from the camera or gallery on Android and a file or the camera on web, at most 5 per record, scaled to 2048 px and re-encoded as JPEG without EXIF (EP-094). Receipt capture on S18 stays with EP-017. | Accepted | P1 | R2 | ADR-033, ADR-042 | EP-094, EP-017 | F-01.14 |
-| F-12.02 | 12 | Receipt attachments and viewer | Partial (open PR #68): S05 and the refund detail list the photos; a viewer zooms (buttons and double tap, plus keyboard, wheel and pinch on web) and steps between them; removing one asks first and changes nothing financial; S03 marks rows with photos (EP-094). S18 stays with EP-017. | Accepted | P1 | R2 | ADR-033, ADR-042 | EP-094, EP-017 | F-12.01 |
+| F-12.01 | 12 | Transaction photos, receipt capture and camera | Partial | Accepted | P1 | R2 | ADR-033, ADR-042 | EP-094, EP-017 | F-01.14 |
+| F-12.02 | 12 | Receipt attachments and viewer | Partial | Accepted | P1 | R2 | ADR-033, ADR-042 | EP-094, EP-017 | F-12.01 |
 | F-12.03 | 12 | Receipt line items, quantities and unit prices | Proposed | Proposed | P1 | R2 | ADR-033 | EP-017 | F-12.02, F-12.04 |
 | F-12.04 | 12 | Multiple category allocations | Designed | Accepted | P1 | R2 | ADR-022 | EP-048 | F-01.14, F-02.05 |
 | F-12.05 | 12 | Transaction groups | Designed | Accepted | P1 | R2 | ADR-022 | EP-048 | F-12.04 |
 | F-12.06 | 12 | Duplicate receipt detection | Proposed | Proposed | P1 | R2 | ADR-033 | EP-017 | F-12.01 |
-| F-12.07 | 12 | Attachment storage, privacy and asset attachments | Partial (open PR #68): transaction photos stay on the device (ADR-042): encrypted files on Android (AES-256-GCM, key in Keystore), a separate IndexedDB database on web; not synced; in backups as format 3 encrypted segments, optional with "Include photos"; never in CSV. Asset attachments and upload to private storage are not built. | Proposed | P1 | R2 | ADR-033, ADR-042, ADR-008 | EP-017, EP-019 | F-16.08 |
+| F-12.07 | 12 | Attachment storage, privacy and asset attachments | Partial | Proposed | P1 | R2 | ADR-033, ADR-042, ADR-008 | EP-017, EP-019 | F-16.08 |
 
 ### Matrix: 13. AI Features
 
@@ -466,13 +466,13 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Total documented features | 188 |
 | Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 76 |
 | Partially implemented | 32 |
-| In progress (local branch or open PR) | 3 |
+| In progress (local branch or open PR) | 0 |
 | Approved but not started | 58 |
 | Proposed | 19 |
 | Pending decision | 4 |
 | Blocked | 7 |
 | R1 completion | 72 of 100 features; 60 of 64 backlog items Done |
-| R2 completion | 4 of 86 features; 2 of 35 backlog items Done |
+| R2 completion | 4 of 86 features; 3 of 35 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
 | Outstanding decisions | 28 |
@@ -486,7 +486,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| #68 | EP-094: bill photos on a transaction (F-12.01, F-12.02, F-12.07) | Open |
+| None | | |
 
 ### Critical defects
 
@@ -2574,11 +2574,11 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Transaction photos; Receipt capture; Camera integration; Camera capture
 - **Business Value:** Proof of purchase stays with the record.
 - **User Scenario:** A user photographs a receipt while logging an expense, offline.
-- **Functional Requirements:** Capture or choose on S04 and S18. EP-094 adds `expo-image-picker` and `expo-image-manipulator` on Android (approved 2026-11-18, D8); web needs none.
+- **Functional Requirements:** Capture or choose on S04 and S18. EP-094 adds `expo-image-picker` and `expo-image-manipulator` on Android (approved 2026-11-18, D8); web needs none. Built (EP-094, PR #68): photos on income, expenses, refunds and transfers, from the camera or gallery on Android and a file or the camera on web, at most 5 per record, scaled to 2048 px and re-encoded as JPEG without EXIF (EP-094). Receipt capture on S18 stays with EP-017.
 - **Business Rules:** Permission only when used, and refusal never blocks saving. Images and PDF, 10 MB per file (blueprint S18).
 - **Financial Impact:** None.
 - **Dependencies:** F-01.14
-- **Implementation Status:** Partial (open PR #68): photos on income, expenses, refunds and transfers, from the camera or gallery on Android and a file or the camera on web, at most 5 per record, scaled to 2048 px and re-encoded as JPEG without EXIF (EP-094). Receipt capture on S18 stays with EP-017.
+- **Implementation Status:** Partial
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
@@ -2595,11 +2595,11 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Receipt attachments
 - **Business Value:** Find a receipt when returning an item.
 - **User Scenario:** A user opens a transaction and views its receipt full-screen.
-- **Functional Requirements:** S18 preview and full view; removal.
+- **Functional Requirements:** S18 preview and full view; removal. Built (EP-094, PR #68): S05 and the refund detail list the photos; a viewer zooms (buttons and double tap, plus keyboard, wheel and pinch on web) and steps between them; removing one asks first and changes nothing financial; S03 marks rows with photos (EP-094). S18 stays with EP-017.
 - **Business Rules:** Removing an attachment changes nothing financial. Templates do not copy receipts.
 - **Financial Impact:** None.
 - **Dependencies:** F-12.01
-- **Implementation Status:** Partial (open PR #68): S05 and the refund detail list the photos; a viewer zooms (buttons and double tap, plus keyboard, wheel and pinch on web) and steps between them; removing one asks first and changes nothing financial; S03 marks rows with photos (EP-094). S18 stays with EP-017.
+- **Implementation Status:** Partial
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
@@ -2700,11 +2700,11 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Asset attachments; Attachment storage and privacy; Attachment handling
 - **Business Value:** Receipts and deeds are sensitive.
 - **User Scenario:** A deed attached to an asset stays on the device until the user opts into sync.
-- **Functional Requirements:** Local first. Encrypted where the platform allows, and web limits disclosed. Upload only after opt-in, to private storage.
+- **Functional Requirements:** Local first. Encrypted where the platform allows, and web limits disclosed. Upload only after opt-in, to private storage. Built (EP-094, PR #68): transaction photos stay on the device (ADR-042): encrypted files on Android (AES-256-GCM, key in Keystore), a separate IndexedDB database on web; not synced; in backups as format 3 encrypted segments, optional with "Include photos"; never in CSV. Asset attachments and upload to private storage are not built.
 - **Business Rules:** Location metadata removed where feasible. Private access policies and RLS.
 - **Financial Impact:** None.
 - **Dependencies:** F-16.08
-- **Implementation Status:** Partial (open PR #68): transaction photos stay on the device (ADR-042): encrypted files on Android (AES-256-GCM, key in Keystore), a separate IndexedDB database on web; not synced; in backups as format 3 encrypted segments, optional with "Include photos"; never in CSV. Asset attachments and upload to private storage are not built.
+- **Implementation Status:** Partial
 - **Approval Status:** Proposed
 - **Priority:** P1
 - **Release:** R2
@@ -4885,6 +4885,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.5 | 2026-11-19 | PR #68 | EP-094 merged (bill photos, ADR-042): F-12.01, F-12.02 and F-12.07 Partial on `main` (receipts on S18, asset attachments and upload stay with EP-017 and later items); EP-094 Done |
 | 1.5 | 2026-11-19 | PR #68, open | EP-094 built (bill photos, ADR-042 accepted): F-12.01, F-12.02 and F-12.07 Partial (open PR #68); backup format 3 with encrypted photo segments |
 | 1.5 | 2026-11-18 | PR #67 | Batch 2 merged: Settings (S16) as a grouped list with sub-pages, the More hub, S01, S05, S11 to S15, S17 with its review list, S20 and the lock screen in the new look; empty states with one action; motion and a "Saved" message, off under reduced motion; EP-093, EP-098 and EP-099 Done; F-19.14 and F-19.15 Implemented |
 | 1.5 | 2026-11-18 | PR #66 | Batch 1 merged (F-19.14): Transactions (S03, Phase 2E), Wallets (S06, S07), Budgets (S08, S09) and Statistics charts (S10) redesigned; tab labels stay on one line at large text; EP-091 and EP-092 Done; EP-093 and EP-098 stay In progress for Batch 2; no feature status change |

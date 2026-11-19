@@ -54,6 +54,11 @@ const ORDER = [
   'priority',
   'note',
   'name',
+  // EP-095: savings goals.
+  'targetMinor',
+  'targetDate',
+  'walletIds',
+  'completedAt',
   'icon',
   'affectsBalance',
   'inReports',
@@ -63,7 +68,7 @@ const ORDER = [
 
 const WALLET_FIELDS = new Set(['walletId', 'sourceWalletId', 'destinationWalletId']);
 const CATEGORY_FIELDS = new Set(['categoryId', 'parentId']);
-const DATE_FIELDS = new Set(['occurredAt', 'archivedAt', 'deletedAt']);
+const DATE_FIELDS = new Set(['occurredAt', 'archivedAt', 'deletedAt', 'completedAt']);
 
 function currencyFor(field: string, record: Record<string, unknown>): CurrencyCode | null {
   const pick = (name: string) => {
@@ -92,6 +97,13 @@ export function conflictRows(
       return field === 'priority' ? t('priority.none') : none;
     }
     if (typeof v === 'boolean') return v ? t('conflict.yes') : t('conflict.no');
+    if (field === 'walletIds' && Array.isArray(v)) {
+      return v.length === 0
+        ? none
+        : v
+            .map((id) => (typeof id === 'string' ? (lookups.walletName(id) ?? none) : none))
+            .join(', ');
+    }
     if (field.endsWith('Minor') && typeof v === 'number') {
       const currency = currencyFor(field, record);
       return currency ? formatAmount({ amountMinor: v, currency }, language).text : String(v);

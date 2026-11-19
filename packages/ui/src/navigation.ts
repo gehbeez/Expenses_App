@@ -24,6 +24,8 @@ export const SCREEN_IDS = [
   'S18',
   'S19',
   'S20',
+  // EP-095: savings goals. S21 to S27 stay reserved for dashboards.
+  'S28',
 ] as const;
 export type ScreenId = (typeof SCREEN_IDS)[number];
 
@@ -56,6 +58,7 @@ const SCREEN_BACKLOG: Record<ScreenId, [string, ScreenInfo['release']]> = {
   S18: ['EP-017', 'Later'],
   S19: ['EP-011', 'MVP'],
   S20: ['EP-018', 'MVP'],
+  S28: ['EP-095', 'MVP'],
 };
 
 export const SCREENS: Record<ScreenId, ScreenInfo> = Object.fromEntries(
@@ -146,6 +149,7 @@ export function tabOfPath(pathname: string): TabInfo['id'] | null {
 /** Destinations listed on the More hub, each with its own route and icon (Batch 2). */
 export const MORE_ITEMS: readonly { screen: ScreenId; path: string; icon: IconName }[] = [
   { screen: 'S06', path: '/wallets', icon: 'wallets' },
+  { screen: 'S28', path: '/more/goals', icon: 'target' },
   { screen: 'S10', path: '/more/statistics', icon: 'reports' },
   { screen: 'S11', path: '/more/categories', icon: 'folder' },
   { screen: 'S12', path: '/more/templates', icon: 'template' },

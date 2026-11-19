@@ -263,6 +263,7 @@ function Summary({
         {renderWidget('savings', widgets, ctx)}
         {renderWidget('priorities', widgets, ctx)}
         {renderWidget('debts', widgets, ctx)}
+        {renderWidget('goals', widgets, ctx)}
       </div>
     </div>
   );

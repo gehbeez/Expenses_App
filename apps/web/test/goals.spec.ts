@@ -10,6 +10,9 @@ import { more, tab } from './routes.ts';
 type Key = Parameters<typeof translate>[1];
 
 async function axe(page: Page) {
+  // Analyse the settled page: mid fade-in, the "Saved" message (EP-099) has not reached its
+  // final colours yet.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 }

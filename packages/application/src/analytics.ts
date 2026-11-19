@@ -19,6 +19,7 @@ import {
   type WalletDayTotal,
 } from '@expense-planner/domain';
 import { debtTotalsOf } from './debts.ts';
+import { activeGoalSummaries, type GoalSummary } from './goals.ts';
 import { transactionsInPeriod } from './history.ts';
 import type { OpenProfile } from './onboarding.ts';
 import { refundLinesOf, refundsInPeriod } from './refunds.ts';
@@ -26,7 +27,15 @@ import { reportSettings, type ReportSettings } from './settings.ts';
 
 /** What a report or widget reads (dashboard-architecture.md §5). */
 export type DataNeed =
-  'wallets' | 'dayTotals' | 'transactions' | 'refunds' | 'budgets' | 'categories' | 'debts';
+  | 'wallets'
+  | 'dayTotals'
+  | 'transactions'
+  | 'refunds'
+  | 'budgets'
+  | 'categories'
+  | 'debts'
+  /** EP-095: active savings goals with their progress (ADR-041). */
+  | 'goals';
 
 export interface AnalyticsData {
   /** Null when no dated need was asked for. */
@@ -40,6 +49,8 @@ export interface AnalyticsData {
   budgets: Budget[];
   /** EP-016: open debts' outstanding amounts per currency and direction. */
   debtTotals: DebtTotal[];
+  /** EP-095: active goals; they never feed a figure of the reports (ADR-041). */
+  goals: GoalSummary[];
   categories: Category[];
   /**
    * Records in the period that reports leave out because a newer app wrote them (ADR-018,
@@ -81,6 +92,7 @@ export async function loadAnalyticsData(
     settings,
     unknown,
     debts,
+    goals,
   ] = await Promise.all([
     wanted.has('wallets')
       ? session.wallets
@@ -95,6 +107,7 @@ export async function loadAnalyticsData(
     reportSettings(session),
     period ? session.settings.get(UNKNOWN_ENTRY_DATES_META) : null,
     wanted.has('debts') ? debtTotalsOf(open) : [],
+    wanted.has('goals') ? activeGoalSummaries(open) : [],
   ]);
   const refunds = allRefunds.filter((r) => r.schemaVersion <= KNOWN_SCHEMA_VERSIONS.refunds);
   const unreadable = !period
@@ -116,6 +129,7 @@ export async function loadAnalyticsData(
     refunds: await refundLinesOf(open, refunds),
     budgets: [...budgets],
     debtTotals: [...debts],
+    goals: [...goals],
     categories: [...categories],
     unreadable,
     settings,

@@ -14,18 +14,23 @@ import type { AppDeps, OpenProfile } from './onboarding.ts';
 import { checkPhotoFiles } from './photos.ts';
 import type { BackupSnapshot } from './ports.ts';
 
-/** Version of the backup file itself; an app refuses a file with a higher one (ADR-018). */
-export const BACKUP_FORMAT = 3;
+/**
+ * Version of the backup file itself; an app refuses a file with a higher one (ADR-018). Format 4
+ * (EP-095) keeps the format 3 layout and adds the savings goal tables (ADR-041).
+ */
+export const BACKUP_FORMAT = 4;
 
 /**
- * Tables added after format 1: people and debts (format 2, EP-016) and photos (format 3, EP-094).
- * An earlier backup has none of them, and restores them empty.
+ * Tables added after format 1: people and debts (format 2, EP-016), photos (format 3, EP-094) and
+ * savings goals (format 4, EP-095). An earlier backup has none of them, and restores them empty.
  */
 const TABLES_ADDED_LATER: ReadonlySet<string> = new Set([
   'people',
   'debts',
   'debt_settlements',
   'attachments',
+  'goals',
+  'goal_entries',
 ]);
 export const BACKUP_FILE_MARKER = 'expense-planner-backup';
 /**
@@ -712,6 +717,7 @@ export const ALL_ENTITIES = [
   'people',
   'debts',
   'photos',
+  'goals',
 ] as const;
 
 /**

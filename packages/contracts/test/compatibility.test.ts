@@ -7,6 +7,8 @@ import {
   DebtSchema,
   DebtSettlementSchema,
   AttachmentSchema,
+  GoalEntrySchema,
+  GoalSchema,
   PersonSchema,
   DATA_FORMAT,
   KNOWN_SCHEMA_VERSIONS,
@@ -79,6 +81,8 @@ const current: Shapes = {
   debts: shapeOf(DebtSchema, KNOWN_SCHEMA_VERSIONS.debts),
   debt_settlements: shapeOf(DebtSettlementSchema, KNOWN_SCHEMA_VERSIONS.debt_settlements),
   attachments: shapeOf(AttachmentSchema, KNOWN_SCHEMA_VERSIONS.attachments),
+  goals: shapeOf(GoalSchema, KNOWN_SCHEMA_VERSIONS.goals),
+  goal_entries: shapeOf(GoalEntrySchema, KNOWN_SCHEMA_VERSIONS.goal_entries),
   // Old entries cannot be rewritten, so a raised version applies only to new entries. Version 2
   // adds the movement types (EP-035), and version 3 the refund type and source (EP-063).
   ledgerEntries: shapeOf(LedgerEntrySchema, 3),

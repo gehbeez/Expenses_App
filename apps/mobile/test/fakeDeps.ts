@@ -50,6 +50,10 @@ export function fakeDeps(initial: Partial<RegistryState> = {}) {
         movements: {} as ProfileSession['movements'],
         refunds: { list: () => Promise.resolve([]) } as unknown as ProfileSession['refunds'],
         people: { list: () => Promise.resolve([]) } as unknown as ProfileSession['people'],
+        goals: {
+          list: () => Promise.resolve([]),
+          listEntries: () => Promise.resolve([]),
+        } as unknown as ProfileSession['goals'],
         debts: {
           list: () => Promise.resolve([]),
           listSettlements: () => Promise.resolve([]),

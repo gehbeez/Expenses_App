@@ -1,5 +1,7 @@
 import {
   AttachmentSchema,
+  GoalEntrySchema,
+  GoalSchema,
   CategorySchema,
   DebtSchema,
   DebtSettlementSchema,
@@ -22,6 +24,8 @@ import {
   TransferSchema,
   WalletSchema,
   type Attachment,
+  type Goal,
+  type GoalEntry,
   type Category,
   type Debt,
   type DebtSettlement,
@@ -68,6 +72,9 @@ export interface TableRecords {
   debt_settlements: DebtSettlement;
   /** EP-094: bill photos, device only (ADR-042); never synced. */
   attachments: Attachment;
+  /** EP-095: savings goals and amounts set aside for them (ADR-041). */
+  goals: Goal;
+  goal_entries: GoalEntry;
 }
 
 export type TableName = keyof TableRecords;
@@ -91,6 +98,8 @@ export const TABLE_NAMES = [
   'debts',
   'debt_settlements',
   'attachments',
+  'goals',
+  'goal_entries',
 ] as const satisfies readonly TableName[];
 
 /** Every write is validated against its contract schema before it reaches storage. */
@@ -113,6 +122,8 @@ export const TABLE_SCHEMAS = {
   debts: DebtSchema,
   debt_settlements: DebtSettlementSchema,
   attachments: AttachmentSchema,
+  goals: GoalSchema,
+  goal_entries: GoalEntrySchema,
 } as const;
 
 export interface Page<T> {

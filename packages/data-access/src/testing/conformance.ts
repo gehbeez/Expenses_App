@@ -29,6 +29,8 @@ import {
   CloudStateRepository,
   DebtRepository,
   PersonRepository,
+  GoalRepository,
+  GoalRuleError,
   ProfileRepository,
   BudgetRepository,
   MovementRepository,
@@ -180,6 +182,7 @@ function repos(store: LocalStore, start: number) {
     budgets: new BudgetRepository(store, ctx),
     people: new PersonRepository(store, ctx),
     debts: new DebtRepository(store, ledger, ctx),
+    goals: new GoalRepository(store, ctx),
   };
 }
 
@@ -2604,6 +2607,138 @@ const CASES: [string, Case][] = [
       assert(
         settlements.length === 1 && settlements[0]?.status === 'void',
         'the voided payment is not kept',
+      );
+      await store.close();
+    },
+  ],
+  [
+    'goals: wallet rules, set-aside entries, complete, reopen and delete; no money moves (EP-095)',
+    async (open, db) => {
+      const store = await open(db);
+      const r = repos(store, 0x730000);
+      const trip = await r.wallets.create(newWallet('Trip', 300000));
+      const cash = await r.wallets.create(newWallet('Cash', 50000));
+      const usd = await r.wallets.create({ ...newWallet('Dollars'), currency: 'USD' });
+      const rejectsRule = async (work: () => Promise<unknown>, rule: string) => {
+        try {
+          await work();
+        } catch (error) {
+          assert(
+            error instanceof GoalRuleError && error.rule === rule,
+            `expected ${rule}, got ${error instanceof Error ? error.message : String(error)}`,
+          );
+          return;
+        }
+        throw new Error(`expected ${rule}, but it succeeded`);
+      };
+      const revisionBefore = await ledgerRevision(store);
+      const linked = {
+        name: 'Trip',
+        currency: 'SAR' as const,
+        targetMinor: 500000,
+        targetDate: '2027-06-30',
+        source: 'wallets' as const,
+        walletIds: [trip.id],
+      };
+      const goal = await r.goals.create(uuid(0x7301), linked);
+      const again = await r.goals.create(uuid(0x7301), { ...linked, name: 'Other' });
+      assert(again.name === 'Trip' && again.version === 0, 'a retried create changed the goal');
+      // D3: only wallets in the goal's currency. D4: one active goal per wallet.
+      await rejectsRule(
+        () => r.goals.create(uuid(0x7302), { ...linked, walletIds: [usd.id] }),
+        'walletCurrency',
+      );
+      await rejectsRule(
+        () => r.goals.create(uuid(0x7303), { ...linked, name: 'Car', walletIds: [trip.id] }),
+        'walletInUse',
+      );
+      await rejectsRule(
+        () => r.goals.create(uuid(0x7304), { ...linked, walletIds: [uuid(0x73ff)] }),
+        'walletMissing',
+      );
+      // D2: currency and source are fixed once saved.
+      await rejectsRule(
+        () => r.goals.update(goal.id, { ...linked, source: 'manual', walletIds: [] }, 0),
+        'fixed',
+      );
+      const same = await r.goals.update(goal.id, linked, 0);
+      assert(same.version === 0, 'a save with no change wrote a version');
+      const both = await r.goals.update(goal.id, { ...linked, walletIds: [trip.id, cash.id] }, 0);
+      assert(both.version === 1 && both.walletIds.length === 2, 'linking a wallet failed');
+      await rejectsWith(() => r.goals.update(goal.id, linked, 0), 'VERSION_CONFLICT');
+      // D7: completing frees the wallets; reopening is refused while another goal uses them.
+      const done = await r.goals.complete(goal.id, 1);
+      assert(done.completedAt !== null, 'complete did not set completedAt');
+      const car = await r.goals.create(uuid(0x7305), {
+        ...linked,
+        name: 'Car',
+        walletIds: [cash.id],
+      });
+      await rejectsRule(() => r.goals.reopen(goal.id, 2), 'walletInUse');
+      await r.goals.update(car.id, { ...linked, name: 'Car', walletIds: [] }, 0);
+      const reopened = await r.goals.reopen(goal.id, 2);
+      assert(reopened.completedAt === null, 'reopen did not clear completedAt');
+
+      // D5: set-aside entries, never below zero; none on a goal that follows wallets.
+      const manual = await r.goals.create(uuid(0x7310), {
+        ...linked,
+        name: 'Gift',
+        targetMinor: 100000,
+        targetDate: null,
+        source: 'manual',
+        walletIds: [],
+      });
+      await rejectsRule(
+        () =>
+          r.goals.addEntry(uuid(0x7311), goal.id, {
+            amountMinor: 1,
+            date: '2026-11-19',
+            note: null,
+          }),
+        'notManual',
+      );
+      const added = await r.goals.addEntry(uuid(0x7312), manual.id, {
+        amountMinor: 30000,
+        date: '2026-11-19',
+        note: 'Bonus',
+      });
+      await r.goals.addEntry(uuid(0x7312), manual.id, {
+        amountMinor: 1,
+        date: '2026-11-19',
+        note: null,
+      });
+      assert((await r.goals.entriesOf(manual.id)).length === 1, 'a retried entry was added twice');
+      await rejectsRule(
+        () =>
+          r.goals.addEntry(uuid(0x7313), manual.id, {
+            amountMinor: -30001,
+            date: '2026-11-20',
+            note: null,
+          }),
+        'belowZero',
+      );
+      await r.goals.addEntry(uuid(0x7314), manual.id, {
+        amountMinor: -10000,
+        date: '2026-11-20',
+        note: null,
+      });
+      await rejectsRule(() => r.goals.deleteEntry(added.id, 0), 'belowZero');
+      assert((await r.goals.listEntries()).length === 2, 'listEntries is wrong');
+
+      // Delete tombstones the goal and its entries; nothing reached the ledger.
+      await r.goals.delete(manual.id, 0);
+      assert((await r.goals.get(manual.id)) === null, 'a deleted goal is still read');
+      assert((await r.goals.entriesOf(manual.id)).length === 0, 'its entries are still read');
+      const rows = await store.transaction((tx) => readAll(tx, 'goal_entries', OWNER));
+      assert(
+        rows.every((e) => e.deletedAt !== null),
+        'an entry was not tombstoned',
+      );
+      assert((await r.goals.list()).map((g) => g.name).join() === 'Trip,Car', 'list is wrong');
+      assert((await ledgerRevision(store)) === revisionBefore, 'a goal action touched the ledger');
+      assert(
+        walletBalance(await r.wallets.entries(trip.id), trip.id) === 300000,
+        'a goal changed a balance',
       );
       await store.close();
     },

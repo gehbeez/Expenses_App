@@ -25,6 +25,7 @@ import {
   type OccurrenceLookup,
   type RefundLookup,
   type SettlementLookup,
+  type AttachmentLookup,
   type RevisionListOptions,
   type StoreTx,
   type StoreSnapshot,
@@ -56,7 +57,7 @@ export const INDEXEDDB_SCHEMA_V1 = {
 } as const;
 
 /** Newest schema version declared in ExpenseDb below. Raise it with every new version. */
-export const INDEXEDDB_SCHEMA_VERSION = 14;
+export const INDEXEDDB_SCHEMA_VERSION = 15;
 
 /**
  * IndexedDB schema versions, tracked separately from SQLite. Records are stored as
@@ -80,6 +81,7 @@ class ExpenseDb extends Dexie {
   declare people: Table<TableRecords['people'], string>;
   declare debts: Table<TableRecords['debts'], string>;
   declare debt_settlements: Table<TableRecords['debt_settlements'], string>;
+  declare attachments: Table<TableRecords['attachments'], string>;
   declare recordRevisions: Table<RevisionRow, number>;
   declare ledgerEntries: Table<EntryRow, number>;
   declare walletDayTotals: Table<DayTotalRow, [string, string, string]>;
@@ -194,6 +196,9 @@ class ExpenseDb extends Dexie {
       debts: 'id, [ownerId+id]',
       debt_settlements: 'id, [ownerId+id], debtId',
     });
+    // EP-094: same as SQLite migration 15, photo rows (ADR-042). The image blobs are in a
+    // database of their own (attachmentFiles.ts).
+    this.version(15).stores({ attachments: 'id, [ownerId+id], subjectId' });
   }
 
   table_<N extends TableName>(name: N): Table<TableRecords[N], string> {
@@ -333,6 +338,16 @@ class DexieTx implements StoreTx {
       .where('debtId')
       .equals(o.debtId)
       .filter((s) => s.ownerId === o.ownerId)
+      .toArray();
+    return rows.sort((a, b) => (a.id < b.id ? -1 : 1));
+  }
+
+  async listAttachmentsFor(o: AttachmentLookup): Promise<TableRecords['attachments'][]> {
+    const table = this.trans.table('attachments') as Table<TableRecords['attachments'], string>;
+    const rows = await table
+      .where('subjectId')
+      .equals(o.subjectId)
+      .filter((a) => a.ownerId === o.ownerId)
       .toArray();
     return rows.sort((a, b) => (a.id < b.id ? -1 : 1));
   }

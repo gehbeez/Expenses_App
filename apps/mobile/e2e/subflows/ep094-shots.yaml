@@ -1,0 +1,39 @@
+# EP-094: S05 with its photos and the viewer, after choosing the theme ${THEME}, in the current
+# language. Starts and ends on More; the expense is the latest row on S03.
+appId: dev.expenseplanner.app
+---
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S16'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: ${THEME}
+- tapOn:
+    id: 'tab-transactions'
+- takeScreenshot: docs/design/screenshots/ep-094/android-transactions-mark-${LANG}-${SCHEME}
+- tapOn:
+    id: 'history-row'
+    index: 0
+- scrollUntilVisible:
+    element:
+      id: 'photo-item'
+- takeScreenshot: docs/design/screenshots/ep-094/android-detail-photos-${LANG}-${SCHEME}
+- tapOn:
+    id: 'photo-item'
+    index: 0
+- assertVisible:
+    id: 'photo-viewer'
+- takeScreenshot: docs/design/screenshots/ep-094/android-viewer-${LANG}-${SCHEME}
+- tapOn:
+    id: 'photo-close'
+- back

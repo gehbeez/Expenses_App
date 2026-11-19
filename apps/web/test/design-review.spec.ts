@@ -579,3 +579,119 @@ for (const language of ['en', 'ar'] as const) {
     });
   });
 }
+
+// EP-094: bill photos on S04, S05, the viewer, the S03 mark and the backup screen. The photos
+// are drawn in the page, so no real bill is used.
+const OUT_094 = fileURLToPath(new URL('../../../docs/design/screenshots/ep-094/', import.meta.url));
+
+async function billImage(page: Page, label: string, tint: string) {
+  const base64 = await page.evaluate(
+    ({ label, tint }) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 900;
+      canvas.height = 1200;
+      const ctx = canvas.getContext('2d')!;
+      ctx.fillStyle = tint;
+      ctx.fillRect(0, 0, 900, 1200);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(120, 80, 660, 1040);
+      ctx.fillStyle = '#1b2a4a';
+      ctx.font = 'bold 56px sans-serif';
+      ctx.fillText('RECEIPT', 300, 200);
+      ctx.font = '40px sans-serif';
+      for (let i = 0; i < 8; i += 1) ctx.fillRect(180, 300 + i * 80, 380 - (i % 3) * 60, 18);
+      ctx.font = 'bold 64px sans-serif';
+      ctx.fillText(label, 220, 1000);
+      return canvas.toDataURL('image/png').split(',')[1]!;
+    },
+    { label, tint },
+  );
+  return { name: 'bill.png', mimeType: 'image/png', buffer: Buffer.from(base64, 'base64') };
+}
+
+for (const language of ['en', 'ar'] as const) {
+  test(`design review screenshots, EP-094 photos (${language})`, async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Screenshots are taken in Chromium only');
+    test.setTimeout(300_000);
+    mkdirSync(OUT_094, { recursive: true });
+    const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
+    const ready = () => page.evaluate(() => document.fonts.ready);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await onboard(page, { language, opening: '12480.50' });
+    await tab(page, 'add');
+    await page.getByLabel(t('tx.amount')).fill('245.60');
+    await pickCategory(page, language === 'en' ? 'Groceries' : 'البقالة');
+    await page
+      .getByTestId('photo-add-input')
+      .setInputFiles([
+        await billImage(page, '245.60', '#d9c7a3'),
+        await billImage(page, '18.00', '#c9d6e3'),
+      ]);
+    await expect(page.getByTestId('photo-pending')).toHaveCount(2);
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const size of SIZES) {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await page.getByTestId('photo-field').scrollIntoViewIfNeeded();
+        await ready();
+        await page.screenshot({
+          path: `${OUT_094}web-add-photos-${language}-${scheme}-${size.name}.png`,
+        });
+      }
+    }
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: t('common.save'), exact: true }).click();
+    await expect(page.getByTestId('photos-section').getByTestId('photo-item')).toHaveCount(2);
+    await expect(page.getByTestId('toast')).toHaveText('', { timeout: 6000 });
+    const open = page.getByRole('button', {
+      name: t('photo.open').replace('{n}', '1').replace('{total}', '2'),
+      exact: true,
+    });
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const size of SIZES) {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await page.getByTestId('photos-section').scrollIntoViewIfNeeded();
+        await ready();
+        await page.screenshot({
+          path: `${OUT_094}web-detail-photos-${language}-${scheme}-${size.name}.png`,
+        });
+        await open.click();
+        await expect(page.getByTestId('photo-viewer').locator('img')).toBeVisible();
+        await ready();
+        await page.screenshot({
+          path: `${OUT_094}web-viewer-${language}-${scheme}-${size.name}.png`,
+        });
+        await page.keyboard.press('Escape');
+      }
+    }
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await tab(page, 'transactions');
+    await expect(page.getByTestId('photo-mark')).toBeVisible();
+    await page.screenshot({ path: `${OUT_094}web-transactions-mark-${language}-light-phone.png` });
+    await tab(page, 'more');
+    await page.locator('[data-more="S16"]').click();
+    await page.getByTestId('settings-backup').click();
+    await expect(page.getByTestId('backup-photos')).toBeVisible();
+    await page.getByTestId('backup-photos').scrollIntoViewIfNeeded();
+    await ready();
+    await page.screenshot({ path: `${OUT_094}web-backup-photos-${language}-light-phone.png` });
+    // 200% text: S05 with its photos.
+    await page.goBack();
+    await page.goBack();
+    await page.goBack();
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    await tab(page, 'transactions');
+    await page.getByTestId('history-row').first().getByRole('link').click();
+    await expect(page.getByTestId('photos-section')).toBeVisible();
+    await ready();
+    await page.screenshot({
+      path: `${OUT_094}web-detail-photos-${language}-light-phone-text200-full.png`,
+      fullPage: true,
+    });
+  });
+}

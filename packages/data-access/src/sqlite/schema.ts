@@ -308,4 +308,21 @@ CREATE INDEX IF NOT EXISTS debt_settlements_owner ON debt_settlements (owner_id,
 CREATE INDEX IF NOT EXISTS debt_settlements_debt ON debt_settlements (debt_id);
 `,
   },
+  {
+    // EP-094: bill photos, device only (ADR-042). The image bytes are files outside the
+    // database. A new table; existing data is untouched.
+    version: 15,
+    sql: `
+CREATE TABLE IF NOT EXISTS attachments (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  subject_id TEXT NOT NULL,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS attachments_owner ON attachments (owner_id, id);
+CREATE INDEX IF NOT EXISTS attachments_subject ON attachments (subject_id);
+`,
+  },
 ];

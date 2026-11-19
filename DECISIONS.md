@@ -697,6 +697,37 @@ Choices made within that approval; the owner reviews them with the PR.
 - A wrong PIN shakes the PIN field once, besides the existing message.
 - Design-review screenshots run with reduced motion, so bars and charts are captured at rest.
 
+## EP-094 plan: bill photos (product owner, 2026-11-18)
+The plan in docs/architecture/ep-094-plan.md is approved with D1 to D9 as recommended, in one PR.
+- D1: ADR-042 (transaction photos, device-only attachments) accepted. ADR-033 stays proposed for receipts, events, merchants and products.
+- D2: photos on income, expense, refund and transfer. D3: at most 5 per record, 2048 px on the long side.
+- D4: voiding keeps the photos; removing a photo, discarding an unsynced refused record, Reset data or a restore deletes them.
+- D5: photo files are encrypted on Android (AES-256-GCM, Keystore key). D6: zoom on Android with buttons and double-tap, no gesture library.
+- D7: "Include photos" on the backup screen, on by default, with the size shown.
+- D8: new Android dependencies approved: `expo-image-picker` and `expo-image-manipulator`, Expo SDK 58 versions, pinned. Web needs none.
+- D9: one PR, committed in steps.
+
+## EP-094 backup layout (product owner, 2026-11-19)
+The 100-photo check (plan, risk 1) failed with the approved single-body layout: 53 s to create and 22 s to open in Node, an 88 MB file and about 700 MB of memory (docs/ep-094/verification.md). The owner agreed to the recommended change:
+- Backup format 3 is a readable header line followed by encrypted segments: the rows and the photo list first, then one segment per photo. Each segment is authenticated with the header, its index and the segment count, so none can be changed, moved or dropped.
+- AES-256-GCM comes from the platform, as PBKDF2 already does: WebCrypto on web, `react-native-quick-crypto` on Android; `@noble/ciphers` stays the fallback. No new dependency.
+- Files are written and read in pieces, so a backup is never one string in memory. Formats 1 and 2 still open.
+
+## EP-094 implementation notes (2026-11-19)
+Choices made within the approved plan; the owner reviews them with the PR.
+- Files are written before their rows, and removed again if the rows fail; the start-up check deletes any file left without a row. This gives what the plan's pending area would, with one step less.
+- On S04 and the refund form, chosen photos are added right after the record saves, as their own write (as the person on a transaction is, EP-016). If that write fails, the record stays saved and the screen says so, with a way to its detail. Photos already on an edited record are managed on S05.
+- The refund form takes photos as S04 does, since it is a variant of S04.
+- Web keeps the photo bytes in an IndexedDB database of its own beside the profile's, so the profile database only gains the empty `attachments` store (version 15). Reset data deletes both.
+- Android shows a photo from memory (a data URI) and never writes it decrypted to disk; the re-encoded copy in the cache is deleted once read.
+- Backups carry each photo's thumbnail with it, so a restore does not need to resize anything.
+- Removing a photo on Android uses the native confirmation dialog, as other deletes there do (Batch 2, D2); web uses ConfirmDialog.
+- The web viewer zooms with buttons, + and -, Ctrl with the wheel, a double click and two fingers; the arrow keys step between photos (mirrored in Arabic). It opens with focus on Close and gives focus back to the photo on close.
+- The S03 photo mark is a camera icon and the count on web, with a spoken "Has photos: n"; on Android it is a written mark, "Photos: n", as the other marks there are.
+- Android blocks the microphone and storage permissions that the picker library would otherwise add; the system photo picker needs no permission, and the camera asks on first use.
+- The camera could not be tested on the emulator: its camera app froze after the shutter (docs/ep-094/verification.md). The camera path is covered by Jest.
+- On Android, a refused save on S04 and the refund form is now said in the fixed bar, just above Cancel and Save: with the photo field the form is longer than a phone screen, and the message at its end was out of sight (found by the full Maestro run). Web already showed it in view; its test now checks that at phone width.
+
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.
 - The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".

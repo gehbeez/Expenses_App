@@ -1,0 +1,59 @@
+# EP-094: S04 with a photo chosen, S05 with its photos and the viewer at Android font scale 2.0.
+# Maestro cannot change the font scale, so run:
+#   adb shell settings put system font_scale 2.0
+#   ~/.maestro/bin/maestro test apps/mobile/e2e/ep094-text200.yaml
+#   adb shell settings put system font_scale 1.0
+appId: dev.expenseplanner.app
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1234567.89'
+- tapOn: 'Add'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '1234.5'
+- pressKey: Enter
+- runFlow: { file: subflows/pick-category.yaml, env: { NAME: 'Groceries' } }
+- scrollUntilVisible:
+    element:
+      id: 'photo-add-gallery'
+- tapOn:
+    id: 'photo-add-gallery'
+- tapOn:
+    text: 'Photo taken on.*'
+    index: 0
+- tapOn: 'Add \(1\)'
+- extendedWaitUntil:
+    visible:
+      id: 'photo-pending'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: 'photo-add-gallery'
+- takeScreenshot: docs/design/screenshots/ep-094/android-add-photos-en-text200
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- extendedWaitUntil:
+    notVisible:
+      id: 'toast'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: 'photo-add-gallery'
+- takeScreenshot: docs/design/screenshots/ep-094/android-detail-photos-en-text200
+- scrollUntilVisible:
+    element:
+      id: 'photo-item'
+    direction: UP
+- tapOn:
+    id: 'photo-item'
+    index: 0
+- takeScreenshot: docs/design/screenshots/ep-094/android-viewer-en-text200
+- tapOn:
+    id: 'photo-close'

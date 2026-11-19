@@ -17,6 +17,8 @@ import {
   PersonRepository,
   DebtRepository,
   RecordLinkRepository,
+  AttachmentRepository,
+  MemoryPhotoFiles,
   TransactionRepository,
   WalletRepository,
   type LocalStore,
@@ -71,6 +73,8 @@ export async function onboardedProfile(
     appLock: null,
   };
   const stores = new Map<string, LocalStore>();
+  /** EP-094: each profile's photo bytes, erased with it. */
+  const photoFiles = new Map<string, MemoryPhotoFiles>();
   let next = firstId;
   const ids = { newId: () => uuid(next++) };
   const clock = movingClock();
@@ -92,12 +96,15 @@ export async function onboardedProfile(
           ?.close()
           .catch(() => undefined);
         stores.delete(profileId);
+        photoFiles.delete(profileId);
       },
       async open(profileId, deviceId) {
         // As in the apps (EP-021): a linked profile queues every commit for sync.
         const store =
           stores.get(profileId) ?? recordingStore(await openSqliteStore(memoryDriver()), ids);
         stores.set(profileId, store);
+        const files = photoFiles.get(profileId) ?? new MemoryPhotoFiles();
+        photoFiles.set(profileId, files);
         const ctx = { ownerId: profileId, deviceId, ids, now: clock.now };
         const ledger = new LedgerStore(store, profileId, ids, { compareWithFullLedger: true });
         return {
@@ -110,6 +117,8 @@ export async function onboardedProfile(
           people: new PersonRepository(store, ctx),
           debts: new DebtRepository(store, ledger, ctx),
           links: new RecordLinkRepository(store, ctx),
+          attachments: new AttachmentRepository(store, ctx),
+          photoFiles: files,
           templates: new TemplateRepository(store, ctx),
           rates: new ExchangeRateRepository(store, ctx),
           recurring: new RecurringRepository(store, ledger, ctx),
@@ -146,5 +155,5 @@ export async function onboardedProfile(
   });
   emitted.length = 0;
   const store = stores.get(active.profile.id) as LocalStore;
-  return { deps, active, emitted, store, ids, clock };
+  return { deps, active, emitted, store, ids, clock, photoFiles, stores };
 }

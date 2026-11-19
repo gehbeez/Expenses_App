@@ -24,6 +24,7 @@ export * from './csv.ts';
 export * from './dataExport.ts';
 export * from './dataImport.ts';
 export * from './backup.ts';
+export * from './photos.ts';
 export * from './account.ts';
 export * from './sync.ts';
 export * from './conflicts.ts';

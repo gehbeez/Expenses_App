@@ -10,12 +10,12 @@
 |---|---|
 | Catalog version | 1.5 |
 | Last updated | 2026-11-18 |
-| Source Git commit | `d86798d` on `main` |
+| Source Git commit | `918651d` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
 | Implemented | 76 |
-| Partially implemented | 29 |
-| Planned | 59 |
+| Partially implemented | 32 |
+| Planned | 57 |
 | Proposed | 19 |
 | Open decisions | 28 |
 
@@ -33,9 +33,9 @@ Core finance, categories, budgets, templates, local storage and the two-language
 |---|---:|
 | Total features documented | 188 |
 | Implemented, merged into `main` | 76 |
-| Partially implemented | 29 |
+| Partially implemented | 32 |
 | of which built only on a local branch | 0 |
-| Approved but not implemented | 60 |
+| Approved but not implemented | 58 |
 | Proposed (rules await ADR acceptance) | 19 |
 | Pending decision, not implemented | 4 |
 | of which missing requirements (no rule or backlog item) | 2 |
@@ -58,7 +58,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 9. Investments | 7 | 0 | 0 | 5 | 0 | 2 | 0 |
 | 10. Events and Trips | 5 | 0 | 0 | 1 | 2 | 2 | 0 |
 | 11. Tags and Merchants | 5 | 0 | 0 | 3 | 1 | 1 | 0 |
-| 12. Receipts and Attachments | 7 | 0 | 0 | 2 | 2 | 3 | 0 |
+| 12. Receipts and Attachments | 7 | 0 | 3 | 2 | 0 | 2 | 0 |
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
 | 14. Product and Price Intelligence | 5 | 0 | 0 | 0 | 3 | 2 | 0 |
 | 15. Dashboards and Analytics | 19 | 6 | 5 | 1 | 7 | 0 | 0 |
@@ -258,13 +258,13 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
-| F-12.01 | 12 | Transaction photos, receipt capture and camera | Planned | Accepted | P1 | R2 | ADR-033 | EP-094, EP-017 | F-01.14 |
-| F-12.02 | 12 | Receipt attachments and viewer | Planned | Accepted | P1 | R2 | ADR-033 | EP-094, EP-017 | F-12.01 |
+| F-12.01 | 12 | Transaction photos, receipt capture and camera | Partial | Accepted | P1 | R2 | ADR-033, ADR-042 | EP-094, EP-017 | F-01.14 |
+| F-12.02 | 12 | Receipt attachments and viewer | Partial | Accepted | P1 | R2 | ADR-033, ADR-042 | EP-094, EP-017 | F-12.01 |
 | F-12.03 | 12 | Receipt line items, quantities and unit prices | Proposed | Proposed | P1 | R2 | ADR-033 | EP-017 | F-12.02, F-12.04 |
 | F-12.04 | 12 | Multiple category allocations | Designed | Accepted | P1 | R2 | ADR-022 | EP-048 | F-01.14, F-02.05 |
 | F-12.05 | 12 | Transaction groups | Designed | Accepted | P1 | R2 | ADR-022 | EP-048 | F-12.04 |
 | F-12.06 | 12 | Duplicate receipt detection | Proposed | Proposed | P1 | R2 | ADR-033 | EP-017 | F-12.01 |
-| F-12.07 | 12 | Attachment storage, privacy and asset attachments | Proposed | Proposed | P1 | R2 | ADR-033, ADR-008 | EP-017, EP-019 | F-16.08 |
+| F-12.07 | 12 | Attachment storage, privacy and asset attachments | Partial | Proposed | P1 | R2 | ADR-033, ADR-042, ADR-008 | EP-017, EP-019 | F-16.08 |
 
 ### Matrix: 13. AI Features
 
@@ -465,14 +465,14 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 |---|---|
 | Total documented features | 188 |
 | Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 76 |
-| Partially implemented | 29 |
+| Partially implemented | 32 |
 | In progress (local branch or open PR) | 0 |
-| Approved but not started | 60 |
+| Approved but not started | 58 |
 | Proposed | 19 |
 | Pending decision | 4 |
 | Blocked | 7 |
 | R1 completion | 72 of 100 features; 60 of 64 backlog items Done |
-| R2 completion | 4 of 86 features; 2 of 35 backlog items Done |
+| R2 completion | 4 of 86 features; 3 of 35 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
 | Outstanding decisions | 28 |
@@ -2574,15 +2574,15 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Transaction photos; Receipt capture; Camera integration; Camera capture
 - **Business Value:** Proof of purchase stays with the record.
 - **User Scenario:** A user photographs a receipt while logging an expense, offline.
-- **Functional Requirements:** Capture or choose on S04 and S18. No image library is installed yet; it needs dependency approval.
+- **Functional Requirements:** Capture or choose on S04 and S18. EP-094 adds `expo-image-picker` and `expo-image-manipulator` on Android (approved 2026-11-18, D8); web needs none. Built (EP-094, PR #68): photos on income, expenses, refunds and transfers, from the camera or gallery on Android and a file or the camera on web, at most 5 per record, scaled to 2048 px and re-encoded as JPEG without EXIF (EP-094). Receipt capture on S18 stays with EP-017.
 - **Business Rules:** Permission only when used, and refusal never blocks saving. Images and PDF, 10 MB per file (blueprint S18).
 - **Financial Impact:** None.
 - **Dependencies:** F-01.14
-- **Implementation Status:** Planned
+- **Implementation Status:** Partial
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
-- **Related References:** ADRs: ADR-033. Backlog: EP-094, EP-017. Other: S04, S18, docs/architecture/roadmap-draft-2026-11-15.md
+- **Related References:** ADRs: ADR-033, ADR-042. Backlog: EP-094, EP-017. Other: S04, S18, docs/architecture/roadmap-draft-2026-11-15.md
 - **Acceptance Criteria:** The attachment remains available offline after creation.
 - **Open Questions:** None beyond ADR-033's acceptance. Photos come first in EP-094 (split from EP-017 on 2026-11-15, R6): device only (R8), in backups but never in CSV (R7).
 
@@ -2595,15 +2595,15 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Receipt attachments
 - **Business Value:** Find a receipt when returning an item.
 - **User Scenario:** A user opens a transaction and views its receipt full-screen.
-- **Functional Requirements:** S18 preview and full view; removal.
+- **Functional Requirements:** S18 preview and full view; removal. Built (EP-094, PR #68): S05 and the refund detail list the photos; a viewer zooms (buttons and double tap, plus keyboard, wheel and pinch on web) and steps between them; removing one asks first and changes nothing financial; S03 marks rows with photos (EP-094). S18 stays with EP-017.
 - **Business Rules:** Removing an attachment changes nothing financial. Templates do not copy receipts.
 - **Financial Impact:** None.
 - **Dependencies:** F-12.01
-- **Implementation Status:** Planned
+- **Implementation Status:** Partial
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
-- **Related References:** ADRs: ADR-033. Backlog: EP-094, EP-017. Other: S18
+- **Related References:** ADRs: ADR-033, ADR-042. Backlog: EP-094, EP-017. Other: S18
 - **Acceptance Criteria:** Safe deletion: the transaction is unchanged.
 - **Open Questions:** None
 
@@ -2700,17 +2700,17 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Asset attachments; Attachment storage and privacy; Attachment handling
 - **Business Value:** Receipts and deeds are sensitive.
 - **User Scenario:** A deed attached to an asset stays on the device until the user opts into sync.
-- **Functional Requirements:** Local first. Encrypted where the platform allows, and web limits disclosed. Upload only after opt-in, to private storage.
+- **Functional Requirements:** Local first. Encrypted where the platform allows, and web limits disclosed. Upload only after opt-in, to private storage. Built (EP-094, PR #68): transaction photos stay on the device (ADR-042): encrypted files on Android (AES-256-GCM, key in Keystore), a separate IndexedDB database on web; not synced; in backups as format 3 encrypted segments, optional with "Include photos"; never in CSV. Asset attachments and upload to private storage are not built.
 - **Business Rules:** Location metadata removed where feasible. Private access policies and RLS.
 - **Financial Impact:** None.
 - **Dependencies:** F-16.08
-- **Implementation Status:** Proposed
+- **Implementation Status:** Partial
 - **Approval Status:** Proposed
 - **Priority:** P1
 - **Release:** R2
-- **Related References:** ADRs: ADR-033, ADR-008. Backlog: EP-017, EP-019. Other: S18
+- **Related References:** ADRs: ADR-033, ADR-042, ADR-008. Backlog: EP-017, EP-019. Other: S18
 - **Acceptance Criteria:** A second user cannot read another user's files. Nothing uploads before opt-in.
-- **Open Questions:** Are attachments included in encrypted backups?
+- **Open Questions:** Upload to private storage waits for the ADR-008 legal review (R8). Settled: encrypted backups include photos (R7, ADR-042).
 
 ### Module 13: AI Features
 
@@ -4885,6 +4885,8 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.5 | 2026-11-19 | PR #68 | EP-094 merged (bill photos, ADR-042): F-12.01, F-12.02 and F-12.07 Partial on `main` (receipts on S18, asset attachments and upload stay with EP-017 and later items); EP-094 Done |
+| 1.5 | 2026-11-19 | PR #68, open | EP-094 built (bill photos, ADR-042 accepted): F-12.01, F-12.02 and F-12.07 Partial (open PR #68); backup format 3 with encrypted photo segments |
 | 1.5 | 2026-11-18 | PR #67 | Batch 2 merged: Settings (S16) as a grouped list with sub-pages, the More hub, S01, S05, S11 to S15, S17 with its review list, S20 and the lock screen in the new look; empty states with one action; motion and a "Saved" message, off under reduced motion; EP-093, EP-098 and EP-099 Done; F-19.14 and F-19.15 Implemented |
 | 1.5 | 2026-11-18 | PR #66 | Batch 1 merged (F-19.14): Transactions (S03, Phase 2E), Wallets (S06, S07), Budgets (S08, S09) and Statistics charts (S10) redesigned; tab labels stay on one line at large text; EP-091 and EP-092 Done; EP-093 and EP-098 stay In progress for Batch 2; no feature status change |
 | 1.5 | 2026-11-17 | PR #65 | Phase 2D merged (F-19.14, EP-090): Add/Edit transaction redesigned (large amount, wallet and category pickers, recent-category chips, More details, fixed Cancel and Save); EP-089 Done after the deferred full suites; no feature status change |
@@ -4939,11 +4941,11 @@ Generated from the repository each time the catalog is built.
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
 | Backlog items | 99 | EP-079, EP-080, EP-081, EP-082, EP-083 |
-| ADRs | 40 | ADR-036, ADR-037 |
+| ADRs | 41 | ADR-036, ADR-037 |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
-| Stored data models | 19 | appLock.ts, cloudLink.ts, debt.ts, recurring.ts, refund.ts |
-| Test files | 202 | apps/mobile/e2e/b1-text200.yaml, apps/mobile/e2e/b2-text200.yaml, apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/cloud-sync.yaml, apps/mobile/e2e/conflict-review.yaml, apps/mobile/e2e/design-review-2a.yaml, apps/mobile/e2e/design-review-2b.yaml, apps/mobile/e2e/design-review-2c.yaml, apps/mobile/e2e/design-review-2d.yaml, apps/mobile/e2e/design-review-2e.yaml, apps/mobile/e2e/design-review-b1.yaml, apps/mobile/e2e/design-review-b2.yaml, apps/mobile/e2e/design-review.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/home-text200.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/s04-text200.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/transactions-text200.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/conflicts.test.tsx, apps/mobile/test/designGalleryRoute.test.tsx, apps/mobile/test/motion.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/selectors.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/sync.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/add-layout.spec.ts, apps/web/test/backup.spec.ts, apps/web/test/batch1-layout.spec.ts, apps/web/test/data.spec.ts, apps/web/test/design-components.spec.ts, apps/web/test/design-review.spec.ts, apps/web/test/home-layout.spec.ts, apps/web/test/motion.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/transactions-layout.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/account.test.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryPicker.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/settings.test.ts, packages/application/test/sync.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/heldOut.test.ts, packages/data-access/test/scopedCommit.test.ts, packages/data-access/test/supabase-account.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/sync.test.ts, packages/domain/test/wallets.test.ts, packages/sync/test/conflicts.supabase.test.ts, packages/sync/test/engine.test.ts, packages/sync/test/sync.supabase.test.ts, packages/ui/test/categoryAppearance.test.ts, packages/ui/test/conflicts.test.ts, packages/ui/test/historyChips.test.ts, packages/ui/test/icons.test.ts, packages/ui/test/recurring.test.ts, packages/ui/test/tree.test.ts |
+| Stored data models | 20 | appLock.ts, attachment.ts, cloudLink.ts, debt.ts, recurring.ts, refund.ts |
+| Test files | 208 | apps/mobile/e2e/b1-text200.yaml, apps/mobile/e2e/b2-text200.yaml, apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/cloud-sync.yaml, apps/mobile/e2e/conflict-review.yaml, apps/mobile/e2e/design-review-094.yaml, apps/mobile/e2e/design-review-2a.yaml, apps/mobile/e2e/design-review-2b.yaml, apps/mobile/e2e/design-review-2c.yaml, apps/mobile/e2e/design-review-2d.yaml, apps/mobile/e2e/design-review-2e.yaml, apps/mobile/e2e/design-review-b1.yaml, apps/mobile/e2e/design-review-b2.yaml, apps/mobile/e2e/design-review.yaml, apps/mobile/e2e/ep094-text200.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/home-text200.yaml, apps/mobile/e2e/photos.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/s04-text200.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/transactions-text200.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/conflicts.test.tsx, apps/mobile/test/designGalleryRoute.test.tsx, apps/mobile/test/motion.test.tsx, apps/mobile/test/photos.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/selectors.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/sync.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/add-layout.spec.ts, apps/web/test/backup.spec.ts, apps/web/test/batch1-layout.spec.ts, apps/web/test/data.spec.ts, apps/web/test/design-components.spec.ts, apps/web/test/design-review.spec.ts, apps/web/test/home-layout.spec.ts, apps/web/test/motion.spec.ts, apps/web/test/photos.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/transactions-layout.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/account.test.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryPicker.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/photos.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/settings.test.ts, packages/application/test/sync.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/heldOut.test.ts, packages/data-access/test/scopedCommit.test.ts, packages/data-access/test/supabase-account.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/sync.test.ts, packages/domain/test/wallets.test.ts, packages/sync/test/conflicts.supabase.test.ts, packages/sync/test/engine.test.ts, packages/sync/test/sync.supabase.test.ts, packages/ui/test/categoryAppearance.test.ts, packages/ui/test/conflicts.test.ts, packages/ui/test/historyChips.test.ts, packages/ui/test/icons.test.ts, packages/ui/test/recurring.test.ts, packages/ui/test/tree.test.ts |
 
 ### Backlog items to features
 
@@ -5093,6 +5095,7 @@ Generated from the repository each time the catalog is built.
 | ADR-038 | F-01.11 |
 | ADR-039 | F-16.11 |
 | ADR-040 | F-19.14 |
+| ADR-042 | F-12.01, F-12.02, F-12.07 |
 
 ### Screens to features
 
@@ -5146,6 +5149,7 @@ Generated from the repository each time the catalog is built.
 | Model | Features |
 |---|---|
 | appLock.ts | **None** |
+| attachment.ts | **None** |
 | budget.ts | F-02.05 |
 | category.ts | F-02.01 |
 | cloudLink.ts | **None** |
@@ -5189,6 +5193,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/conflict-review.yaml` | **None** |
 | `apps/mobile/e2e/dashboard.yaml` | F-15.01, F-15.17 |
 | `apps/mobile/e2e/debts-at08.yaml` | F-08.01 |
+| `apps/mobile/e2e/design-review-094.yaml` | **None** |
 | `apps/mobile/e2e/design-review-2a.yaml` | **None** |
 | `apps/mobile/e2e/design-review-2b.yaml` | **None** |
 | `apps/mobile/e2e/design-review-2c.yaml` | **None** |
@@ -5197,6 +5202,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/design-review-b1.yaml` | **None** |
 | `apps/mobile/e2e/design-review-b2.yaml` | **None** |
 | `apps/mobile/e2e/design-review.yaml` | **None** |
+| `apps/mobile/e2e/ep094-text200.yaml` | **None** |
 | `apps/mobile/e2e/export-import.yaml` | **None** |
 | `apps/mobile/e2e/font-scale-200.yaml` | F-17.10 |
 | `apps/mobile/e2e/history.yaml` | F-01.12 |
@@ -5206,6 +5212,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/layout-long-amounts.yaml` | F-19.09 |
 | `apps/mobile/e2e/onboarding-arabic.yaml` | F-16.20 |
 | `apps/mobile/e2e/onboarding-offline.yaml` | F-16.03 |
+| `apps/mobile/e2e/photos.yaml` | **None** |
 | `apps/mobile/e2e/recurring-ar.yaml` | **None** |
 | `apps/mobile/e2e/recurring.yaml` | **None** |
 | `apps/mobile/e2e/refunds-ar.yaml` | **None** |
@@ -5241,6 +5248,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/test/languageSwitch.test.tsx` | F-17.03 |
 | `apps/mobile/test/motion.test.tsx` | **None** |
 | `apps/mobile/test/onboarding.test.tsx` | F-17.01 |
+| `apps/mobile/test/photos.test.tsx` | **None** |
 | `apps/mobile/test/recurring.test.tsx` | **None** |
 | `apps/mobile/test/refunds.test.tsx` | **None** |
 | `apps/mobile/test/screenKeyboard.test.tsx` | **None** |
@@ -5271,6 +5279,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/layout.spec.ts` | F-19.09 |
 | `apps/web/test/motion.spec.ts` | **None** |
 | `apps/web/test/onboarding.spec.ts` | F-16.03, F-17.01 |
+| `apps/web/test/photos.spec.ts` | **None** |
 | `apps/web/test/pwa.spec.ts` | **None** |
 | `apps/web/test/recurring.spec.ts` | **None** |
 | `apps/web/test/refunds.spec.ts` | **None** |
@@ -5302,6 +5311,7 @@ Generated from the repository each time the catalog is built.
 | `packages/application/test/metadataEdits.test.ts` | F-01.14 |
 | `packages/application/test/movements.test.ts` | F-01.15 |
 | `packages/application/test/onboarding.test.ts` | F-17.01 |
+| `packages/application/test/photos.test.ts` | **None** |
 | `packages/application/test/rates.test.ts` | F-01.11 |
 | `packages/application/test/recurring.test.ts` | **None** |
 | `packages/application/test/recurringScreens.test.ts` | **None** |

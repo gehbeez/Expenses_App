@@ -42,6 +42,8 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { detailHref, editorHref, refundEditHref, refundMessageOf } from '../transactions/parts.ts';
 import { AmountField } from '../wallets/parts.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
+import { PhotoField, PhotosNotSaved, PhotosSection, usePendingPhotos } from '../photos/Photos.tsx';
+import type { PhotoProblem } from '@expense-planner/application';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
 
 const OTHER_TYPES: readonly EntryType[] = ['expense', 'income', 'transfer'];
@@ -90,6 +92,11 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
   const [issue, setIssue] = useState<RefundIssue | null>(null);
   const [busy, setBusy] = useState(false);
   useFocusFirstInvalid(issue, busy);
+  // EP-094: photos chosen here are added once the refund is saved.
+  const photos = usePendingPhotos(editor.editing?.refund.id ?? null);
+  const [photosFailed, setPhotosFailed] = useState<{ problem: PhotoProblem; href: string } | null>(
+    null,
+  );
   // One key per form: a repeated save posts once.
   const [key] = useState(() => deps.ids.newId());
   const set = (changes: Partial<RefundForm>) => setForm((f) => ({ ...f, ...changes }));
@@ -190,8 +197,17 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
           event.preventDefault();
           setBusy(true);
           setIssue(null);
+          setPhotosFailed(null);
           saveRefund(deps, active, editor, form, key)
-            .then((refund) => {
+            .then(async (refund) => {
+              const failed = await photos.attach({ kind: 'refund', id: refund.id });
+              if (failed) {
+                setPhotosFailed({
+                  problem: failed,
+                  href: detailHref({ type: 'refund', id: refund.id }),
+                });
+                return;
+              }
               toast.saved();
               if (editor.mode === 'edit' && window.history.length > 1) router.back();
               else router.replace(detailHref({ type: 'refund', id: refund.id }));
@@ -344,6 +360,14 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
           {error('note')}
         </div>
 
+        <PhotoField
+          pending={photos.pending}
+          onChange={photos.setPending}
+          existing={photos.existing}
+        />
+
+        {photosFailed && <PhotosNotSaved problem={photosFailed.problem} href={photosFailed.href} />}
+
         {issue !== null && !FIELD_ISSUES.has(issue) && (
           <p className="field-error" role="alert">
             {t(refundMessageOf(issue))}
@@ -481,6 +505,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
           </dl>
         </details>
       </div>
+      <PhotosSection subject={{ kind: 'refund', id: refund.id }} />
       <p className="hint">{t('refund.neverIncome')}</p>
       {original && (
         <p>

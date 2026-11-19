@@ -52,6 +52,7 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { detailRoute, refundEditRoute, refundMessageOf } from '../transactions/parts.ts';
 import { ErrorText } from '../wallets/parts.tsx';
+import { PhotoField, PhotosSection, photosNotSaved, usePendingPhotos } from '../photos/Photos.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 
 const FIELD_ISSUES: ReadonlySet<RefundIssue> = new Set([
@@ -96,6 +97,8 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
   const colors = useTheme();
   const router = useRouter();
   const [form, setForm] = useState<RefundForm>(editor.form);
+  // EP-094: photos chosen here are added once the refund is saved.
+  const photos = usePendingPhotos(editor.editing?.refund.id ?? null);
   const [issue, setIssue] = useState<RefundIssue | null>(null);
   const [busy, setBusy] = useState(false);
   // One key per form: a repeated save posts once.
@@ -148,6 +151,12 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
       title={t(editor.mode === 'edit' ? 'refund.editTitle' : 'refund.title')}
       testID="screen-S04-refund"
       avoidKeyboard
+      // A refused save is said next to Save: the form above can be longer than the screen.
+      footerNote={
+        issue !== null && !FIELD_ISSUES.has(issue) ? (
+          <ErrorText text={t(refundMessageOf(issue))} />
+        ) : null
+      }
       footer={
         <>
           <View style={styles.grow}>
@@ -162,9 +171,11 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
                 setBusy(true);
                 setIssue(null);
                 saveRefund(deps, active, editor, form, key)
-                  .then((refund) => {
+                  .then(async (refund) => {
                     Keyboard.dismiss();
-                    toast.saved();
+                    const failed = await photos.attach({ kind: 'refund', id: refund.id });
+                    if (failed) photosNotSaved(language, failed);
+                    else toast.saved();
                     if (editor.mode === 'edit' && router.canGoBack()) router.back();
                     else router.replace(detailRoute({ type: 'refund', id: refund.id }));
                   })
@@ -305,7 +316,11 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
         error={message('note')}
       />
 
-      {issue !== null && !FIELD_ISSUES.has(issue) && <ErrorText text={t(refundMessageOf(issue))} />}
+      <PhotoField
+        pending={photos.pending}
+        onChange={photos.setPending}
+        existing={photos.existing}
+      />
     </Screen>
   );
 }
@@ -449,6 +464,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
           </>
         )}
       </Card>
+      <PhotosSection subject={{ kind: 'refund', id: refund.id }} />
       <Text style={{ color: colors.textMuted }}>{t('refund.neverIncome')}</Text>
       {original && (
         <View style={styles.actions}>

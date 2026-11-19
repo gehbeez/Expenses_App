@@ -1,7 +1,9 @@
 // EP-028: encrypted backup and restore (ADR-008, ADR-018; D5, D6).
 import { pbkdf2Sync, randomBytes } from 'node:crypto';
+import { concatBytes } from '@noble/ciphers/utils.js';
 import { describe, expect, it } from 'vitest';
 import {
+  bytesSource,
   BACKUP_FORMAT,
   BackupError,
   checkNewPassphrase,
@@ -23,6 +25,11 @@ import { onboardedProfile, uuid } from './sqliteDeps.ts';
 let n = 0xe000;
 const id = () => uuid(n++);
 const crypto = { randomBytes: (k: number) => new Uint8Array(randomBytes(k)), iterations: 10_000 };
+
+/** A backup file as a source, as the screens read a picked file (format 3, EP-094). */
+async function backupFile(...args: Parameters<typeof createBackup>) {
+  return bytesSource((await createBackup(...args)).parts);
+}
 const PASS = 'correct horse 10';
 
 async function profileWithData(firstId = 1) {
@@ -90,7 +97,7 @@ describe('backup file', () => {
     const { deps, active } = await profileWithData();
     const native = (p: Uint8Array, s: Uint8Array, c: number, len: number) =>
       Promise.resolve(new Uint8Array(pbkdf2Sync(p, s, c, len, 'sha256')));
-    const { text } = await createBackup(deps, active, PASS, { ...crypto, pbkdf2: native });
+    const text = await backupFile(deps, active, PASS, { ...crypto, pbkdf2: native });
     expect((await openBackup(text, PASS)).wallets).toBe(1);
   });
 
@@ -111,57 +118,78 @@ describe('backup file', () => {
 
   it('is encrypted: no record text appears in the file', async () => {
     const { deps, active } = await profileWithData();
-    const { text, fileName } = await createBackup(deps, active, PASS, crypto);
+    const { parts, fileName, size } = await createBackup(deps, active, PASS, crypto);
     expect(fileName).toMatch(/^expense-planner-backup-\d{4}-\d{2}-\d{2}\.epbackup$/);
-    expect(text).not.toContain('Cash');
-    expect(text).not.toContain('bread');
-    const header = JSON.parse(text) as Record<string, unknown>;
+    const bytes = concatBytes(...parts);
+    expect(bytes.length).toBe(size);
+    const latin = new TextDecoder('latin1').decode(bytes);
+    expect(latin).not.toContain('Cash');
+    expect(latin).not.toContain('bread');
+    const { header } = splitFile(bytes);
     expect(header['format']).toBe(BACKUP_FORMAT);
     expect(header['kdf']).toMatchObject({ name: 'PBKDF2-SHA256', iterations: 10_000 });
   });
 
   it('refuses a wrong passphrase, a changed byte, a changed header and a foreign file', async () => {
     const { deps, active } = await profileWithData();
-    const { text } = await createBackup(deps, active, PASS, crypto);
+    const bytes = concatBytes(...(await createBackup(deps, active, PASS, crypto)).parts);
     const problem = (work: Promise<unknown>) =>
       work.then(
         () => null,
         (e: unknown) => (e instanceof BackupError ? e.problem : String(e)),
       );
-    expect(await problem(openBackup(text, 'wrong passphrase'))).toBe('wrongPassphraseOrDamaged');
-    const file = JSON.parse(text) as Record<string, unknown>;
-    const bytes = fromBase64(file['ciphertext'] as string);
-    bytes[10] = bytes[10]! ^ 1;
-    const flipped = JSON.stringify({ ...file, ciphertext: toBase64(bytes) });
-    expect(await problem(openBackup(flipped, PASS))).toBe('wrongPassphraseOrDamaged');
-    const relabelled = JSON.stringify({ ...file, createdAt: '2020-01-01T00:00:00.000Z' });
+    expect(await problem(openBackup(bytesSource(bytes), 'wrong passphrase'))).toBe(
+      'wrongPassphraseOrDamaged',
+    );
+    const flipped = bytes.slice();
+    flipped[flipped.length - 20] = flipped[flipped.length - 20]! ^ 1;
+    expect(await problem(openBackup(bytesSource(flipped), PASS))).toBe('wrongPassphraseOrDamaged');
+    const { header, body } = splitFile(bytes);
+    const relabelled = joinFile({ ...header, createdAt: '2020-01-01T00:00:00.000Z' }, body);
     expect(await problem(openBackup(relabelled, PASS))).toBe('wrongPassphraseOrDamaged');
+    const truncated = bytesSource(bytes.slice(0, bytes.length - 1));
+    expect(await problem(openBackup(truncated, PASS))).toBe('damaged');
     expect(await problem(openBackup('date,amount\n', PASS))).toBe('notABackup');
-    const slow = JSON.stringify({ ...file, kdf: { ...(file['kdf'] as object), iterations: 1e9 } });
+    const slow = joinFile(
+      { ...header, kdf: { ...(header['kdf'] as object), iterations: 1e9 } },
+      body,
+    );
     expect(await problem(openBackup(slow, PASS))).toBe('notABackup');
   });
 
   it('an older app refuses a newer backup before anything else (ADR-018)', async () => {
     const { deps, active } = await profileWithData();
-    const file = JSON.parse((await createBackup(deps, active, PASS, crypto)).text) as Record<
-      string,
-      unknown
-    >;
+    const { header, body } = splitFile(
+      concatBytes(...(await createBackup(deps, active, PASS, crypto)).parts),
+    );
     const refuse = async (changed: object) =>
-      expect(openBackup(JSON.stringify({ ...file, ...changed }), PASS)).rejects.toMatchObject({
+      expect(openBackup(joinFile({ ...header, ...changed }, body), PASS)).rejects.toMatchObject({
         problem: 'newerVersion',
       });
     await refuse({ format: BACKUP_FORMAT + 1 });
     await refuse({ dataFormat: 2 });
-    await refuse({ tableVersions: { ...(file['tableVersions'] as object), wallets: 99 } });
-    await refuse({ tableVersions: { ...(file['tableVersions'] as object), assets: 1 } });
+    await refuse({ tableVersions: { ...(header['tableVersions'] as object), wallets: 99 } });
+    await refuse({ tableVersions: { ...(header['tableVersions'] as object), assets: 1 } });
   });
 });
+
+/** A format 3 file's header line and the segments after it. */
+function splitFile(bytes: Uint8Array) {
+  const at = bytes.indexOf(10);
+  return {
+    header: JSON.parse(new TextDecoder().decode(bytes.subarray(0, at))) as Record<string, unknown>,
+    body: bytes.subarray(at + 1),
+  };
+}
+
+function joinFile(header: object, body: Uint8Array) {
+  return bytesSource(concatBytes(new TextEncoder().encode(`${JSON.stringify(header)}\n`), body));
+}
 
 describe('restore', () => {
   it('on a fresh install gives an exact copy: rows, ledger, revisions, settings, balances', async () => {
     const a = await profileWithData();
-    const { text } = await createBackup(a.deps, a.active, PASS, crypto);
+    const text = await backupFile(a.deps, a.active, PASS, crypto);
     const source = await a.active.session.snapshot();
 
     const b = await onboardedProfile('SAR', 'Asia/Riyadh', 0x900000);
@@ -226,7 +254,7 @@ describe('restore', () => {
 
   it('replaces a different profile on this device and erases it (D6)', async () => {
     const a = await profileWithData();
-    const { text } = await createBackup(a.deps, a.active, PASS, crypto);
+    const text = await backupFile(a.deps, a.active, PASS, crypto);
     const b = await profileWithData(0x900000);
     const oldId = b.active.profile.id;
     expect(oldId).not.toBe(a.active.profile.id);
@@ -240,7 +268,7 @@ describe('restore', () => {
 
   it('restores over the same profile, dropping what came after the backup', async () => {
     const a = await profileWithData();
-    const { text } = await createBackup(a.deps, a.active, PASS, crypto);
+    const text = await backupFile(a.deps, a.active, PASS, crypto);
     const before = await balances(a.active);
     await createWallet(
       a.deps,
@@ -254,10 +282,7 @@ describe('restore', () => {
 
   it('a backup that fails midway changes nothing on this device', async () => {
     const a = await profileWithData();
-    const opened = await openBackup(
-      (await createBackup(a.deps, a.active, PASS, crypto)).text,
-      PASS,
-    );
+    const opened = await openBackup(await backupFile(a.deps, a.active, PASS, crypto), PASS);
     const b = await profileWithData(0x900000);
     const before = await b.active.session.snapshot();
     const broken = {
@@ -274,7 +299,7 @@ describe('restore', () => {
     expect((await b.deps.registry.load()).activeProfileId).toBe(b.active.profile.id);
 
     // Same profile: the transaction rolls back.
-    const same = await openBackup((await createBackup(b.deps, b.active, PASS, crypto)).text, PASS);
+    const same = await openBackup(await backupFile(b.deps, b.active, PASS, crypto), PASS);
     const sameBroken = {
       ...same,
       snapshot: {

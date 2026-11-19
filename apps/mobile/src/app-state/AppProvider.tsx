@@ -14,6 +14,7 @@ import {
   type FirstWalletForm,
   type OpenProfile,
   type ProfileForm,
+  checkPhotoFiles,
 } from '@expense-planner/application';
 import type { Profile, ThemeChoice, Uuid, Wallet } from '@expense-planner/contracts';
 import { DEFAULT_LANGUAGE, translate, type Language } from '@expense-planner/ui';
@@ -143,6 +144,8 @@ export function AppProvider({
         // A restart is on its way when the direction must change; stay on the splash.
         if (ensureDirection(shown, host)) return;
         setLanguageState(shown);
+        // EP-094: files left without a row by a crash or a failed delete are removed; never blocks.
+        if (started.active) void checkPhotoFiles(started.active).catch(() => undefined);
         setApp(
           started.active
             ? { status: 'ready', deviceId: started.deviceId, active: started.active }

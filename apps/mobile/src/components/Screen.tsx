@@ -14,6 +14,7 @@ export function Screen({
   testID,
   avoidKeyboard = false,
   footer,
+  footerNote,
   children,
 }: {
   title: string;
@@ -21,6 +22,8 @@ export function Screen({
   avoidKeyboard?: boolean;
   /** Fixed below the scrolling content, above the keyboard (S04's Cancel and Save, Phase 2D). */
   footer?: React.ReactNode;
+  /** Above the footer's buttons, so a refused save is said next to Save, never off screen. */
+  footerNote?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const colors = useTheme();
@@ -46,7 +49,8 @@ export function Screen({
             { backgroundColor: colors.background, borderTopColor: colors.border },
           ]}
         >
-          {footer}
+          {footerNote}
+          <View style={styles.footerRow}>{footer}</View>
         </View>
       )}
     </SafeAreaView>
@@ -64,12 +68,12 @@ export function Screen({
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   footer: {
-    flexDirection: 'row',
-    gap: SPACE.sm,
+    gap: SPACE.xs,
     paddingHorizontal: SPACE.lg,
     paddingVertical: SPACE.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
+  footerRow: { flexDirection: 'row', gap: SPACE.sm },
   content: { paddingHorizontal: SPACE.lg, paddingVertical: SPACE.lg, gap: SPACE.sm },
   title: { fontSize: TYPE.title.size, lineHeight: TYPE.title.lineHeight, fontWeight: '700' },
 });

@@ -9,15 +9,17 @@ import {
   type OpenedBackup,
 } from '@expense-planner/application';
 import { useState } from 'react';
-import { webPbkdf2 } from '../services/pbkdf2.ts';
+import { fileSource, webCipher, webPbkdf2 } from '../services/pbkdf2.ts';
 import { useApp, useServices } from '../app-state/AppProvider.tsx';
 import { Button } from '../components/Button.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { photoMegabytes, usePhotoStorage } from '../photos/Photos.tsx';
 
 export const randomBytes = (length: number) => crypto.getRandomValues(new Uint8Array(length));
 
-export function download(fileName: string, text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/octet-stream' }));
+export function download(fileName: string, content: string | readonly BlobPart[]): void {
+  const parts = typeof content === 'string' ? [content] : [...content];
+  const url = URL.createObjectURL(new Blob(parts, { type: 'application/octet-stream' }));
   const link = document.createElement('a');
   link.href = url;
   link.download = fileName;
@@ -40,6 +42,9 @@ export function BackupCard() {
   const [problem, setProblem] = useState<BackupProblem | 'generic' | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // EP-094, D7: photos are in the backup unless left out; the size is shown first.
+  const photos = usePhotoStorage();
+  const [includePhotos, setIncludePhotos] = useState(true);
   const message = (p: BackupProblem | 'generic') =>
     p === 'generic' ? t('error.generic') : t(`backup.problem.${p}`);
 
@@ -56,9 +61,15 @@ export function BackupCard() {
           setProblem(invalid);
           if (invalid) return;
           setBusy(true);
-          createBackup(deps, active, passphrase, { randomBytes, pbkdf2: webPbkdf2 })
+          createBackup(
+            deps,
+            active,
+            passphrase,
+            { randomBytes, pbkdf2: webPbkdf2, cipher: webCipher },
+            { includePhotos },
+          )
             .then((file) => {
-              download(file.fileName, file.text);
+              download(file.fileName, file.parts as BlobPart[]);
               setSaved(file.fileName);
               setPassphrase('');
               setRepeated('');
@@ -109,6 +120,26 @@ export function BackupCard() {
           />
           <span>{t('backup.understand')}</span>
         </label>
+        {photos && photos.count > 0 && (
+          <div className="field" data-testid="backup-photos">
+            <label className="check">
+              <input
+                type="checkbox"
+                data-testid="backup-include-photos"
+                checked={includePhotos}
+                aria-describedby="backup-photos-size"
+                onChange={(e) => setIncludePhotos(e.target.checked)}
+              />
+              <span>{t('photo.backup.include')}</span>
+            </label>
+            <p className="hint" id="backup-photos-size">
+              {t('photo.backup.size', {
+                count: String(photos.count),
+                size: t('unit.megabytes', { n: photoMegabytes(photos.bytes, true) }),
+              })}
+            </p>
+          </div>
+        )}
         {problem && (
           <p className="field-error" role="alert">
             {message(problem)}
@@ -137,7 +168,7 @@ export function BackupCard() {
 export function RestoreForm({ replacing, onDone }: { replacing: boolean; onDone?: () => void }) {
   const { restoreApp } = useApp();
   const { t, language } = useLanguage();
-  const [text, setText] = useState<string | null>(null);
+  const [text, setText] = useState<Blob | null>(null);
   const [passphrase, setPassphrase] = useState('');
   const [opened, setOpened] = useState<OpenedBackup | null>(null);
   const [understood, setUnderstood] = useState(false);
@@ -165,7 +196,7 @@ export function RestoreForm({ replacing, onDone }: { replacing: boolean; onDone?
             setOpened(null);
             setProblem(null);
             if (!file) return;
-            file.text().then(setText, fail);
+            setText(file);
           }}
         />
       </div>
@@ -201,7 +232,7 @@ export function RestoreForm({ replacing, onDone }: { replacing: boolean; onDone?
               if (text === null) return;
               setBusy(true);
               setProblem(null);
-              openBackup(text, passphrase, webPbkdf2).then((backup) => {
+              openBackup(fileSource(text), passphrase, webPbkdf2, webCipher).then((backup) => {
                 setOpened(backup);
                 setBusy(false);
               }, fail);
@@ -219,6 +250,11 @@ export function RestoreForm({ replacing, onDone }: { replacing: boolean; onDone?
               entries: String(opened.ledgerEntries),
             })}
           </p>
+          {opened.photos > 0 && (
+            <p data-testid="restore-photos">
+              {t('photo.backup.restoreCount', { count: String(opened.photos) })}
+            </p>
+          )}
           {replacing && (
             <>
               <p>{t('restore.replaceWarning')}</p>

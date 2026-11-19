@@ -12,7 +12,14 @@ import {
 } from '@expense-planner/contracts';
 import { utf8ToBytes } from '@noble/ciphers/utils.js';
 import { sha256 } from '@noble/hashes/sha2.js';
-import { ALL_ENTITIES, BackupError, openBackup, type Pbkdf2 } from './backup.ts';
+import {
+  ALL_ENTITIES,
+  BackupError,
+  openBackup,
+  type BackupCipher,
+  type BackupSource,
+  type Pbkdf2,
+} from './backup.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import type {
   BackupSnapshot,
@@ -312,13 +319,14 @@ export interface ReplaceProof {
  */
 export async function verifyBackupForReplace(
   active: OpenProfile,
-  text: string,
+  file: BackupSource | string,
   passphrase: string,
   pbkdf2?: Pbkdf2,
+  cipher?: BackupCipher,
 ): Promise<ReplaceProof> {
   let opened;
   try {
-    opened = await openBackup(text, passphrase, pbkdf2);
+    opened = await openBackup(file, passphrase, pbkdf2, cipher);
   } catch (error) {
     if (error instanceof BackupError) throw new AccountError('backupMismatch', error.problem);
     throw error;

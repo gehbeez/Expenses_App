@@ -28,6 +28,7 @@ import { Screen } from '../components/Screen.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useAppLock } from '../lock/AppLock.tsx';
+import { photoMegabytes, usePhotoStorage } from '../photos/Photos.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { DataCard, useExportCsv } from './DataCard.tsx';
 import { SecurityCard } from './SecurityCard.tsx';
@@ -282,6 +283,7 @@ export function PrivacySettings() {
     <Screen title={t('settings.privacy')} testID="screen-S16-privacy">
       <Card>
         <Text style={[styles.body, { color: colors.text }]}>{t('settings.privacy.body')}</Text>
+        <PhotoPrivacy />
         <Pressable
           accessibilityRole="link"
           onPress={() => router.push('/more/sync')}
@@ -383,3 +385,25 @@ const styles = StyleSheet.create({
   caption: { fontSize: TYPE.caption.size, lineHeight: TYPE.caption.lineHeight },
   danger: { gap: SPACE.sm, marginTop: SPACE.sm },
 });
+
+/** EP-094: photos are encrypted here and never synced, and how much space they take. */
+function PhotoPrivacy() {
+  const { t } = useLanguage();
+  const colors = useTheme();
+  const photos = usePhotoStorage();
+  return (
+    <>
+      <Text style={[styles.body, { color: colors.text }]} testID="privacy-photos">
+        {t('photo.privacy.android')}
+      </Text>
+      {photos && photos.count > 0 && (
+        <Text style={[styles.body, { color: colors.textMuted }]} testID="storage-photos">
+          {t('photo.storage', {
+            count: String(photos.count),
+            size: t('unit.megabytes', { n: photoMegabytes(photos.bytes) }),
+          })}
+        </Text>
+      )}
+    </>
+  );
+}

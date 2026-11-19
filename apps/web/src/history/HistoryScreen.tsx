@@ -28,6 +28,7 @@ import { Icon } from '../components/Icon.tsx';
 import { useCategoryLooks } from '../components/categoryLooks.ts';
 import { EmptyState, TransactionListItem } from '../components/premium.tsx';
 import { Sheet } from '../components/selectors.tsx';
+import { PhotoMark, usePhotoCounts } from '../photos/Photos.tsx';
 import { ConflictBanner, useConflictedIds } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { detailHref, editorHref } from '../transactions/parts.ts';
@@ -343,6 +344,7 @@ function Row({ row, looks }: { row: HistoryRow; looks: ReadonlyMap<string, Categ
   const { record } = row;
   const { at, title, where, money, kind, categoryId, voided } = historyRowParts(row, t);
   const conflicted = useConflictedIds().has(row.ref.id);
+  const photos = usePhotoCounts().get(row.ref.id) ?? 0;
   const look = categoryId ? looks.get(categoryId) : undefined;
   const recurring = record.type === 'transaction' && record.transaction.origin === 'recurring';
   // Marks are written out, so colour is never the only cue (PR 2E). They sit in one
@@ -351,7 +353,7 @@ function Row({ row, looks }: { row: HistoryRow; looks: ReadonlyMap<string, Categ
     record.type === 'transfer' ? t('tx.type.transfer') : null,
     record.type === 'refund' ? t('tx.type.refund') : null,
   ].filter((m): m is string => m !== null);
-  const marked = marks.length > 0 || recurring || voided || conflicted;
+  const marked = marks.length > 0 || recurring || voided || conflicted || photos > 0;
   return (
     <li
       className="history-row"
@@ -392,6 +394,7 @@ function Row({ row, looks }: { row: HistoryRow; looks: ReadonlyMap<string, Categ
                     </span>
                   )}
                   {voided && <span className="badge-voided">{t('tx.voided')}</span>}
+                  {photos > 0 && <PhotoMark count={photos} />}
                   {conflicted && (
                     <span className="history-mark" data-testid="conflict-mark">
                       {t('conflict.mark')}

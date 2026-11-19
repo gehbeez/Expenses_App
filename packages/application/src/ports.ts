@@ -1,4 +1,6 @@
 import type {
+  Attachment,
+  AttachmentSubjectKind,
   Budget,
   Debt,
   DebtInput,
@@ -573,6 +575,44 @@ export interface SyncSessionPort {
   ): Promise<void>;
 }
 
+/** A record that photos belong to (EP-094). */
+export interface PhotoSubject {
+  kind: AttachmentSubjectKind;
+  id: Uuid;
+}
+
+/** Bill photo rows (EP-094, ADR-042); the bytes are in `PhotoFilesPort`. */
+export interface AttachmentRepositoryPort {
+  add(
+    subject: PhotoSubject,
+    photos: readonly {
+      id: Uuid;
+      byteSize: number;
+      width: number;
+      height: number;
+      sha256: string;
+    }[],
+  ): Promise<Attachment[]>;
+  remove(ids: readonly Uuid[]): Promise<Attachment[]>;
+  listFor(subjectId: Uuid): Promise<Attachment[]>;
+  listAll(): Promise<Attachment[]>;
+}
+
+/**
+ * The bytes of one profile's photos, kept outside the database under each row's id (EP-094):
+ * encrypted files on Android (D5), blobs in a database of their own on web. `thumb` is the small
+ * copy shown in lists.
+ */
+export interface PhotoFilesPort {
+  put(id: Uuid, full: Uint8Array, thumb: Uint8Array): Promise<void>;
+  /** Null when this device has no file for the id. */
+  get(id: Uuid, size: 'full' | 'thumb'): Promise<Uint8Array | null>;
+  /** Removing a missing file is not an error. */
+  remove(id: Uuid): Promise<void>;
+  /** The ids that have a file, for the start-up check. */
+  ids(): Promise<Uuid[]>;
+}
+
 /** Repositories of one open profile database. */
 export interface ProfileSession {
   readonly profileId: Uuid;
@@ -584,6 +624,9 @@ export interface ProfileSession {
   readonly people: PersonRepositoryPort;
   readonly debts: DebtRepositoryPort;
   readonly links: RecordLinkRepositoryPort;
+  /** EP-094: bill photo rows and their files. */
+  readonly attachments: AttachmentRepositoryPort;
+  readonly photoFiles: PhotoFilesPort;
   readonly categories: CategoryRepositoryPort;
   readonly templates: TemplateRepositoryPort;
   readonly recurring: RecurringRepositoryPort;
@@ -602,6 +645,9 @@ export interface ProfileSession {
 /** Opens (creating if needed) the database of one local profile. */
 export interface ProfileOpener {
   open(profileId: Uuid, deviceId: Uuid): Promise<ProfileSession>;
-  /** Deletes the profile's database (and its key on mobile), for Reset data (EP-024). */
+  /**
+   * Deletes the profile's database (and its key on mobile), for Reset data (EP-024), with its
+   * photo files (EP-094).
+   */
   erase(profileId: Uuid): Promise<void>;
 }

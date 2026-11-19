@@ -4,6 +4,7 @@ import {
   createBackup,
   openBackup,
   type BackupProblem,
+  type BackupSource,
   type OpenedBackup,
 } from '@expense-planner/application';
 import { SPACE, TYPE, formatDateTime } from '@expense-planner/ui';
@@ -18,9 +19,10 @@ import { Card } from '../components/Card.tsx';
 import { CheckList } from '../components/CheckList.tsx';
 import { Field } from '../components/Field.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
-import { pickText, saveAndShare } from '../services/files.ts';
-import { nativePbkdf2 } from '../services/pbkdf2.ts';
+import { pickSource, saveAndSharePieces } from '../services/files.ts';
+import { nativeCipher, nativePbkdf2 } from '../services/pbkdf2.ts';
 import { useTheme } from '../theme/useTheme.ts';
+import { photoMegabytes, usePhotoStorage } from '../photos/Photos.tsx';
 
 type Problem = BackupProblem | 'generic';
 const problemOf = (error: unknown): Problem =>
@@ -37,6 +39,9 @@ export function BackupCard() {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // EP-094, D7: photos are in the backup unless left out; the size is shown first.
+  const photos = usePhotoStorage();
+  const [includePhotos, setIncludePhotos] = useState(true);
   const message = (p: Problem) => (p === 'generic' ? t('error.generic') : t(`backup.problem.${p}`));
   return (
     <Card title={t('backup.title')}>
@@ -65,6 +70,23 @@ export function BackupCard() {
         onToggle={() => setUnderstood((u) => !u)}
         testID="backup-understand"
       />
+      {photos && photos.count > 0 && (
+        <View testID="backup-photos">
+          <CheckList
+            label={t('photo.backup.include')}
+            items={[{ value: 'photos', label: t('photo.backup.include') }]}
+            selected={includePhotos ? ['photos'] : []}
+            onToggle={() => setIncludePhotos((v) => !v)}
+            testID="backup-include-photos"
+          />
+          <Text style={[styles.caption, { color: colors.textMuted }]}>
+            {t('photo.backup.size', {
+              count: String(photos.count),
+              size: t('unit.megabytes', { n: photoMegabytes(photos.bytes, true) }),
+            })}
+          </Text>
+        </View>
+      )}
       {problem && <AlertText style={{ color: colors.expense }}>{message(problem)}</AlertText>}
       {busy && <Text style={[styles.body, { color: colors.text }]}>{t('backup.working')}</Text>}
       {saved && (
@@ -83,12 +105,15 @@ export function BackupCard() {
           setProblem(invalid);
           if (invalid) return;
           setBusy(true);
-          createBackup(deps, active, passphrase, {
-            randomBytes: getRandomBytes,
-            pbkdf2: nativePbkdf2,
-          })
+          createBackup(
+            deps,
+            active,
+            passphrase,
+            { randomBytes: getRandomBytes, pbkdf2: nativePbkdf2, cipher: nativeCipher },
+            { includePhotos },
+          )
             .then(async (file) => {
-              await saveAndShare(file.fileName, file.text, 'application/octet-stream');
+              await saveAndSharePieces(file.fileName, file.parts, 'application/octet-stream');
               setSaved(file.fileName);
               setPassphrase('');
               setRepeated('');
@@ -110,7 +135,7 @@ export function RestoreForm({ replacing }: { replacing: boolean }) {
   const { restoreApp } = useApp();
   const { t, language } = useLanguage();
   const colors = useTheme();
-  const [text, setText] = useState<string | null>(null);
+  const [text, setText] = useState<BackupSource | null>(null);
   const [passphrase, setPassphrase] = useState('');
   const [opened, setOpened] = useState<OpenedBackup | null>(null);
   const [understood, setUnderstood] = useState(false);
@@ -130,7 +155,7 @@ export function RestoreForm({ replacing }: { replacing: boolean }) {
         onPress={() => {
           setProblem(null);
           setOpened(null);
-          pickText(['application/octet-stream', 'application/json', '*/*']).then((picked) => {
+          pickSource(['application/octet-stream', 'application/json', '*/*']).then((picked) => {
             if (picked !== null) setText(picked);
           }, fail);
         }}
@@ -162,7 +187,7 @@ export function RestoreForm({ replacing }: { replacing: boolean }) {
             if (text === null) return;
             setBusy(true);
             setProblem(null);
-            openBackup(text, passphrase, nativePbkdf2).then((backup) => {
+            openBackup(text, passphrase, nativePbkdf2, nativeCipher).then((backup) => {
               setOpened(backup);
               setBusy(false);
             }, fail);
@@ -181,6 +206,11 @@ export function RestoreForm({ replacing }: { replacing: boolean }) {
               entries: String(opened.ledgerEntries),
             })}
           </Text>
+          {opened.photos > 0 && (
+            <Text style={body} testID="restore-photos">
+              {t('photo.backup.restoreCount', { count: String(opened.photos) })}
+            </Text>
+          )}
           {replacing && (
             <>
               <Text style={body}>{t('restore.replaceWarning')}</Text>

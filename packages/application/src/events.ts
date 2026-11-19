@@ -13,7 +13,9 @@ export type ChangedEntity =
   | 'recurring'
   | 'rates'
   | 'people'
-  | 'debts';
+  | 'debts'
+  /** EP-094: bill photos. */
+  | 'photos';
 
 export type ChangeListener = (entities: readonly ChangedEntity[]) => void;
 

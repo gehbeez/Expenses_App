@@ -7,6 +7,7 @@ import type {
   LedgerEntry,
   RecordRevision,
   SyncRecord,
+  SyncTable,
   Uuid,
 } from '@expense-planner/contracts';
 import { SYNC_TABLES } from '@expense-planner/contracts';
@@ -107,7 +108,7 @@ class Recorder {
             const key = recordKey(table, record.id);
             const earlier = recorder.records.get(key);
             recorder.records.set(key, {
-              table: table,
+              table: table as SyncTable,
               // A record written twice in one transaction keeps the first base.
               baseVersion: earlier ? earlier.baseVersion : expectedVersion,
               record: stored,

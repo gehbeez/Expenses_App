@@ -30,6 +30,7 @@ import {
   PersonRepository,
   DebtRepository,
   RecordLinkRepository,
+  AttachmentRepository,
   TransactionRepository,
   WalletRepository,
   recordingStore,
@@ -38,6 +39,7 @@ import {
 import { syncSession } from '@expense-planner/sync';
 import { openSqliteStore } from '@expense-planner/data-access/sqlite';
 import { openExpoSqliteDriver, sqliteDatabaseName } from '@expense-planner/data-access/sqlite/expo';
+import { erasePhotoFiles, nativePhotoFiles } from './photoFiles.ts';
 import { getRandomBytes } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { deleteDatabaseAsync, openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
@@ -184,6 +186,8 @@ export function createMobileServices(): AppDeps {
         people: new PersonRepository(store, ctx),
         debts: new DebtRepository(store, ledger, ctx),
         links: new RecordLinkRepository(store, ctx),
+        attachments: new AttachmentRepository(store, ctx),
+        photoFiles: nativePhotoFiles(profileId),
         templates: new TemplateRepository(store, ctx),
         rates: new ExchangeRateRepository(store, ctx),
         recurring: new RecurringRepository(store, ledger, ctx),
@@ -205,6 +209,8 @@ export function createMobileServices(): AppDeps {
       await SecureStore.deleteItemAsync(`ep.dbkey.${profileId}`, {
         keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
       });
+      // EP-094: its photo files and their key.
+      await erasePhotoFiles(profileId);
     },
   };
   return {

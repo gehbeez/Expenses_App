@@ -9,6 +9,7 @@ import {
 } from '@expense-planner/contracts';
 import {
   AccountError,
+  bytesSource,
   awaitingCloudData,
   cloudConfigured,
   createCategory,
@@ -208,10 +209,14 @@ describe('linking (E2)', () => {
     const server = new FakeServer();
     const first = await device(1, server);
     await linkThisDevice(first.deps, first.cloud, first.active, await signedIn(first));
-    const { text } = await createBackup(first.deps, first.active, 'correct horse 10', {
-      randomBytes: (k) => new Uint8Array(k).fill(7),
-      iterations: 10_000,
-    });
+    const text = bytesSource(
+      (
+        await createBackup(first.deps, first.active, 'correct horse 10', {
+          randomBytes: (k) => new Uint8Array(k).fill(7),
+          iterations: 10_000,
+        })
+      ).parts,
+    );
     const second = await device(0x700000, server);
     const restored = await restoreBackup(
       second.deps,
@@ -283,7 +288,7 @@ describe('linking (E2)', () => {
     const decision = await decideLink(d.cloud, d.active, user);
     if (decision.kind !== 'conflict') throw new Error('expected a conflict');
     // Only a verified backup of the current data unlocks the replacement.
-    const { text } = await createBackup(d.deps, d.active, PASS, CRYPTO);
+    const text = bytesSource((await createBackup(d.deps, d.active, PASS, CRYPTO)).parts);
     const proof = await verifyBackupForReplace(d.active, text, PASS);
     await expect(verifyBackupForReplace(d.active, text, 'wrong passphrase')).rejects.toMatchObject({
       problem: 'backupMismatch',
@@ -305,7 +310,7 @@ describe('linking (E2)', () => {
     const user = await signedIn(d);
     const decision = await decideLink(d.cloud, d.active, user);
     if (decision.kind !== 'conflict') throw new Error('expected a conflict');
-    const { text } = await createBackup(d.deps, d.active, PASS, CRYPTO);
+    const text = bytesSource((await createBackup(d.deps, d.active, PASS, CRYPTO)).parts);
     const proof = await verifyBackupForReplace(d.active, text, PASS);
     await addWallet(d);
     await expect(
@@ -316,7 +321,9 @@ describe('linking (E2)', () => {
     });
     // Another profile's backup is not this device's either.
     const other2 = await createBackup(other.deps, other.active, PASS, CRYPTO);
-    await expect(verifyBackupForReplace(d.active, other2.text, PASS)).rejects.toMatchObject({
+    await expect(
+      verifyBackupForReplace(d.active, bytesSource(other2.parts), PASS),
+    ).rejects.toMatchObject({
       problem: 'backupMismatch',
     });
     expect((await d.deps.registry.load()).activeProfileId).toBe(d.active.profile.id);
@@ -503,12 +510,14 @@ describe('session storage (E5)', () => {
     const snapshot = await d.active.session.snapshot();
     expect(Object.keys(snapshot.meta).filter((k) => k.startsWith('cloud.'))).toEqual([]);
     const restored = await openBackup(
-      (
-        await createBackup(d.deps, d.active, 'correct horse 10', {
-          randomBytes: (k) => new Uint8Array(k).fill(3),
-          iterations: 10_000,
-        })
-      ).text,
+      bytesSource(
+        (
+          await createBackup(d.deps, d.active, 'correct horse 10', {
+            randomBytes: (k) => new Uint8Array(k).fill(3),
+            iterations: 10_000,
+          })
+        ).parts,
+      ),
       'correct horse 10',
     );
     expect(JSON.stringify(restored.snapshot)).not.toContain(SESSION_KEY);

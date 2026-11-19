@@ -19,6 +19,7 @@ import {
 } from '@expense-planner/contracts';
 import {
   CloudStateRepository,
+  GoalRepository,
   CategoryRepository,
   LedgerStore,
   ProfileRepository,
@@ -162,6 +163,7 @@ async function device(profileId: Uuid, cloud: Account, options: DeviceOptions = 
     transactions: new TransactionRepository(store, ledger, ctx),
     categories: new CategoryRepository(store, ctx),
     recurring: new RecurringRepository(store, ledger, ctx),
+    goals: new GoalRepository(store, ctx),
     cloud: new CloudStateRepository(store, ids),
     engine: new SyncEngine(store.unrecorded, transport, clock, options),
     outbox: () => raw.transaction((tx) => tx.listSyncItems('outbox')),
@@ -718,6 +720,80 @@ describe('EP-021 sync against the local stack', () => {
     expect(balanceFromDayTotals(await d2.wallets.dayTotals(), w.id)).toBe(94_000);
     const history = await d2.wallets.entries(w.id);
     expect(walletBalance(history, w.id)).toBe(94_000);
+  });
+
+  it('16. EP-095: goals and set-aside entries sync; different fields merge, the same is reviewed', async () => {
+    const cloud = await signedIn('goals');
+    const d1 = await newProfileDevice(cloud);
+    const w = await wallet(d1);
+    const linked = await d1.goals.create(ids.newId(), {
+      name: 'Trip',
+      currency: 'SAR',
+      targetMinor: 500_000,
+      targetDate: '2027-06-30',
+      source: 'wallets',
+      walletIds: [w.id],
+    });
+    const manual = await d1.goals.create(ids.newId(), {
+      name: 'Gift',
+      currency: 'SAR',
+      targetMinor: 100_000,
+      targetDate: null,
+      source: 'manual',
+      walletIds: [],
+    });
+    await d1.goals.addEntry(ids.newId(), manual.id, {
+      amountMinor: 12_000,
+      date: '2026-11-19',
+      note: 'Bonus',
+    });
+    const entriesBefore = (await d1.entries()).length;
+    // The baseline carries both goals and the entry.
+    await linkNew(d1, cloud);
+    await d1.engine.sync();
+    const d2 = await adopt(cloud, d1.profileId);
+    await d2.engine.sync();
+    expect((await d2.goals.list()).map((g) => g.name)).toEqual(['Trip', 'Gift']);
+    expect((await d2.goals.entriesOf(manual.id)).map((e) => e.amountMinor)).toEqual([12_000]);
+    // A goal posts nothing: device 2 holds only the wallet's opening entry.
+    expect((await d2.entries()).length).toBe(entriesBefore);
+    // Different fields on two devices merge (settings-class records, ADR-041).
+    const input = {
+      name: linked.name,
+      currency: linked.currency,
+      targetMinor: linked.targetMinor,
+      targetDate: linked.targetDate,
+      source: linked.source,
+      walletIds: linked.walletIds,
+    };
+    await d1.goals.update(linked.id, { ...input, name: 'Trip 2027' }, 0);
+    await d2.goals.update(linked.id, { ...input, targetMinor: 600_000 }, 0);
+    await d1.engine.sync();
+    await d2.engine.sync();
+    await d2.engine.sync();
+    await d1.engine.sync();
+    for (const d of [d1, d2]) {
+      expect(await d.goals.get(linked.id)).toMatchObject({
+        name: 'Trip 2027',
+        targetMinor: 600_000,
+      });
+      expect(await d.outbox()).toEqual([]);
+    }
+    // The same field on both is kept for review; the synced value shows meanwhile.
+    const merged = { ...input, name: 'Trip 2027', targetMinor: 600_000 };
+    const version = (await d1.goals.get(linked.id))!.version;
+    await d1.goals.update(linked.id, { ...merged, name: 'One' }, version);
+    await d2.goals.update(linked.id, { ...merged, name: 'Two' }, version);
+    await d1.engine.sync();
+    await d2.engine.sync();
+    expect((await d2.goals.get(linked.id))!.name).toBe('One');
+    expect((await d2.engine.status()).needsReview).toBe(1);
+    // A delete on one device reaches the other, its entries included.
+    await d1.goals.delete(manual.id, 0);
+    await d1.engine.sync();
+    await d2.engine.sync();
+    expect(await d2.goals.get(manual.id)).toBeNull();
+    expect(await d2.goals.entriesOf(manual.id)).toEqual([]);
   });
 
   it("14. one account's push cannot touch another account's rows", async () => {

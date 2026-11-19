@@ -34,6 +34,9 @@ const SETTINGS = [
   'recurring_rule_versions',
   'record_links',
   'people',
+  // EP-095 (ADR-041): goals are settings-class records.
+  'goals',
+  'goal_entries',
 ] as const;
 const FINANCIAL = [
   'transactions',
@@ -98,6 +101,7 @@ function recordData(table: Table, extra: Record<string, unknown> = {}): Record<s
     record_revisions: { recordId: crypto.randomUUID() },
     debts: { ...occurred },
     debt_settlements: { ...occurred, debtId: crypto.randomUUID() },
+    goal_entries: { goalId: crypto.randomUUID() },
   };
   return { ...base, ...byTable[table], ...extra };
 }

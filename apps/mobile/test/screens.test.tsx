@@ -31,6 +31,7 @@ const mockedHistory = jest.mocked(application.transactionHistory);
 const EMPTY_DATA: application.AnalyticsData = {
   period: null,
   debtTotals: [],
+  goals: [],
   wallets: [],
   dayTotals: [],
   transactions: [],

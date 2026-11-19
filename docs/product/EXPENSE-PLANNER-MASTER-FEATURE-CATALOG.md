@@ -10,7 +10,7 @@
 |---|---|
 | Catalog version | 1.5 |
 | Last updated | 2026-11-18 |
-| Source Git commit | `0445db2` on `main` |
+| Source Git commit | `d547f56` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
 | Implemented | 77 |
@@ -471,12 +471,12 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Proposed | 19 |
 | Pending decision | 4 |
 | Blocked | 7 |
-| R1 completion | 72 of 100 features; 60 of 64 backlog items Done |
+| R1 completion | 72 of 100 features; 60 of 65 backlog items Done |
 | R2 completion | 5 of 86 features; 4 of 35 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
 | Outstanding decisions | 28 |
-| Critical defects | 0 |
+| Critical defects | 1 |
 
 <!-- /generated:progress -->
 
@@ -486,7 +486,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| None | | |
+| #70 | EP-100: record the cloud people/debts/payments defect (docs only) | Open |
 
 ### Critical defects
 
@@ -494,7 +494,7 @@ Open defects that make a figure unreadable, or a choice invisible, on a delivere
 
 | Defect | Summary | Screens | Backlog |
 |---|---|---|---|
-| None | | | |
+| D7 | Cloud sync: an account keeps only one live person, debt and debt payment; any further one stays queued on the device and never uploads (copied unique index, found 2026-11-19). Device data is not lost. | S14, S15, S17 | EP-100 |
 
 ### Latest release
 
@@ -4885,6 +4885,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.5 | 2026-11-19 | PR #70 | EP-100 added (P0, R1, first after EP-095): cloud people, debts and payments limited to one live row per account; critical defect D7 recorded; no feature status change |
 | 1.5 | 2026-11-28 | PR #69 | EP-095 merged (savings goals, ADR-041): F-02.09 Implemented on `main`; EP-095 Done; More-400 visual baseline gains the Savings goals row |
 | 1.5 | 2026-11-19 | PR #69, open | EP-095 built (savings goals, ADR-041 accepted): F-02.09 Partial (open PR #69); S28 added; backup format 4 |
 | 1.5 | 2026-11-19 | PR #68 | EP-094 merged (bill photos, ADR-042): F-12.01, F-12.02 and F-12.07 Partial on `main` (receipts on S18, asset attachments and upload stay with EP-017 and later items); EP-094 Done |
@@ -4942,7 +4943,7 @@ Generated from the repository each time the catalog is built.
 
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
-| Backlog items | 99 | EP-079, EP-080, EP-081, EP-082, EP-083 |
+| Backlog items | 100 | EP-079, EP-080, EP-081, EP-082, EP-083, EP-100 |
 | ADRs | 42 | ADR-036, ADR-037 |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
@@ -5052,6 +5053,7 @@ Generated from the repository each time the catalog is built.
 | EP-095 | F-02.09 |
 | EP-096 | F-18.02 |
 | EP-097 | F-17.13 |
+| EP-100 | **None** |
 
 ### ADRs to features
 

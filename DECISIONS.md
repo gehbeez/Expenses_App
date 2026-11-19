@@ -751,6 +751,12 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - `LIKE public.profiles INCLUDING ALL` copies the profiles' "one active row per owner" index (20261112000100). The goal tables drop it in their migration. The same copied index is on `people`, `debts` and `debt_settlements` (EP-016): an account can hold only one live person, debt and payment in the cloud, so a second one never syncs. This is reported to the owner; it is not changed here.
 - The sync cloud tests' session now carries photos (EP-094): discarding a refused record removes its photos, and two conflict tests failed without it. They had not been run since EP-094, as the local stack's functions container was out of date.
 
+## EP-100: cloud people, debts and payments (product owner, 2026-11-19)
+- The copied "one active row per owner" index on the cloud `people`, `debts` and `debt_settlements` tables (found in EP-095) is a defect on `main`, kept separate from EP-095. It is EP-100, as EP-096 is Hijri dates.
+- EP-100 is P0, R1, and first in line after EP-095: before every other open item. Its plan is written and approved before any code, and implementation starts only once PR #69 is ready for review.
+- Scope: root-cause analysis, schema and constraint validation, a safe migration, account isolation, sync behaviour and regression tests.
+- The migration deletes or overwrites no existing financial record. Data integrity is confirmed before merging.
+
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.
 - The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".

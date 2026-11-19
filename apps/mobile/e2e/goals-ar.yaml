@@ -2,6 +2,8 @@
 # hand, the S28 list and the Home Goals card. SCHEME names the screenshots (light or dark);
 # set the theme with `adb shell cmd uimode night yes|no` before the run.
 appId: dev.expenseplanner.app
+env:
+  SCHEME: light
 ---
 - runFlow:
     file: subflows/onboard.yaml

@@ -738,6 +738,19 @@ The plan in docs/architecture/ep-095-plan.md is approved with D1 to D10 as recom
 - D9: S28 Savings goals under More, after Wallets, and a Home Goals card while an active goal exists. D10: one PR, committed in steps.
 - Backups move to format 4 (format 3 layout) with the goal tables; CSV leaves goals out.
 
+## EP-095 implementation notes (2026-11-19)
+Choices made within the approved plan; the owner reviews them with the PR.
+- The currency of a goal is fixed once it is saved, like its source (D2): its target, wallets and set-aside entries are all in it.
+- What is left counts a total below zero as zero, so it never exceeds the target; the 0% and the negative amount still show (ADR-041).
+- A set-aside entry is added or deleted, never edited; deleting one that would leave the total below zero is refused, as a take-back would be (D5). A completed goal takes no entries until reopened.
+- Completing frees the goal's wallets (D4); reopening is refused while another active goal uses one of them.
+- The goal form on web lists every wallet in the goal's currency, with a wallet another active goal uses shown unticked and disabled, naming that goal. Android lists only the free wallets, with a line under the list for each wallet another goal holds, as its check list has no disabled state.
+- Home's Goals card shows no monthly need, only progress, so it does not read today's date; S28 does.
+- A set-aside amount shows as a plain amount, never with the income or expense label, as it is neither (ADR-041).
+- On Android, two Arabic button labels on the goal detail lost their last word when drawn ("تعديل الهدف", "تحديد كمكتمل"), with room to spare; neither stretching the label nor simple line breaking helped. Those buttons use one word in Arabic: تعديل, إكمال and استئناف. Other two-word labels (إضافة هدف, حذف الهدف) draw in full. The cause in the Android text layout is not established.
+- `LIKE public.profiles INCLUDING ALL` copies the profiles' "one active row per owner" index (20261112000100). The goal tables drop it in their migration. The same copied index is on `people`, `debts` and `debt_settlements` (EP-016): an account can hold only one live person, debt and payment in the cloud, so a second one never syncs. This is reported to the owner; it is not changed here.
+- The sync cloud tests' session now carries photos (EP-094): discarding a refused record removes its photos, and two conflict tests failed without it. They had not been run since EP-094, as the local stack's functions container was out of date.
+
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.
 - The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".

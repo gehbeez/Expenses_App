@@ -277,7 +277,7 @@ function GoalDetailView({ detail }: { detail: GoalDetail }) {
           formatAmount({ currency: goal.currency, amountMinor: goal.targetMinor }, language).text,
         )}
         {fact(
-          t('goal.targetDate'),
+          t('goal.targetDate.label'),
           goal.targetDate ? formatLocalDate(goal.targetDate, language) : t('goal.targetDate.clear'),
         )}
         {fact(t('goal.source'), t(`goal.source.${goal.source}`))}
@@ -292,7 +292,7 @@ function GoalDetailView({ detail }: { detail: GoalDetail }) {
         {!completed && (
           <Button
             kind="secondary"
-            label={t('goal.edit')}
+            label={t('goal.editAction')}
             onPress={() => router.push(goalEditRoute(goal.id))}
             testID="goal-edit"
           />
@@ -354,9 +354,9 @@ function GoalDetailView({ detail }: { detail: GoalDetail }) {
                   <Text style={[styles.title, { color: colors.text }]}>
                     {`${entry.amountMinor > 0 ? t('goal.entry.added') : t('goal.entry.takenBack')}${entry.note ? ` · ${entry.note}` : ''}`}
                   </Text>
+                  {/* A set-aside amount is never income or expense (ADR-041): no kind. */}
                   <AmountText
                     money={{ currency: goal.currency, amountMinor: Math.abs(entry.amountMinor) }}
-                    kind={entry.amountMinor > 0 ? 'income' : 'expense'}
                   />
                 </View>
                 <Text style={[styles.caption, { color: colors.textMuted }]}>
@@ -601,32 +601,29 @@ function GoalEditorForm({ id, editor }: { id: string; editor: GoalEditor }) {
           <Text style={[styles.caption, { color: colors.textMuted }]}>{t('goal.fixedHint')}</Text>
         </>
       ) : (
-        <ChoiceList
-          label={t('goal.source')}
-          choices={[
-            {
-              value: 'wallets',
-              label: t('goal.source.wallets'),
-              detail: t('goal.source.walletsHint'),
-            },
-            {
-              value: 'manual',
-              label: t('goal.source.manual'),
-              detail: t('goal.source.manualHint'),
-            },
-          ]}
-          value={form.source}
-          onChange={(v) => set({ source: v as GoalForm['source'], walletIds: [] })}
-          testID="goal-source"
-        />
+        <>
+          <ChoiceList
+            label={t('goal.source')}
+            choices={[
+              { value: 'wallets', label: t('goal.source.wallets') },
+              { value: 'manual', label: t('goal.source.manual') },
+            ]}
+            value={form.source}
+            onChange={(v) => set({ source: v as GoalForm['source'], walletIds: [] })}
+            testID="goal-source"
+          />
+          <Text style={[styles.caption, { color: colors.textMuted }]}>
+            {form.source === 'wallets' ? t('goal.source.walletsHint') : t('goal.source.manualHint')}
+          </Text>
+        </>
       )}
       {form.source === 'wallets' && (
         <>
-          {free.length === 0 && missing.length === 0 ? (
+          {options.length === 0 && missing.length === 0 ? (
             <Text style={{ color: colors.textMuted }} testID="goal-wallets-none">
               {t('goal.wallet.none', { currency: form.currency })}
             </Text>
-          ) : (
+          ) : free.length === 0 && missing.length === 0 ? null : (
             <CheckList
               label={t('goal.wallets')}
               items={[

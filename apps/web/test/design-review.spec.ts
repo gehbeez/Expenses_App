@@ -695,3 +695,89 @@ for (const language of ['en', 'ar'] as const) {
     });
   });
 }
+
+// EP-095: savings goals on S28 (list, form, detail by hand and by wallet) and the Home Goals card.
+const OUT_095 = fileURLToPath(new URL('../../../docs/design/screenshots/ep-095/', import.meta.url));
+
+for (const language of ['en', 'ar'] as const) {
+  test(`design review screenshots, EP-095 goals (${language})`, async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Screenshots are taken in Chromium only');
+    test.setTimeout(300_000);
+    mkdirSync(OUT_095, { recursive: true });
+    const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
+    const ready = () => page.evaluate(() => document.fonts.ready);
+    const shoot = async (name: string, scroll?: string) => {
+      for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme });
+        for (const size of SIZES) {
+          await page.setViewportSize({ width: size.width, height: size.height });
+          if (scroll) await page.getByTestId(scroll).scrollIntoViewIfNeeded();
+          await ready();
+          await page.screenshot({
+            path: `${OUT_095}web-${name}-${language}-${scheme}-${size.name}.png`,
+          });
+        }
+      }
+      await page.emulateMedia({ colorScheme: 'light' });
+      await page.setViewportSize({ width: 390, height: 844 });
+    };
+    const more = async () => {
+      await tab(page, 'more');
+      await page.locator('[data-more="S28"]').click();
+      await expect(page.locator('[data-screen-id="S28"]')).toBeVisible();
+    };
+    await page.setViewportSize({ width: 390, height: 844 });
+    await onboard(page, { language, opening: '12480.50' });
+    await addExpense(page, language, '245.60', language === 'en' ? 'Groceries' : 'البقالة');
+    await more();
+    await shoot('goals-empty');
+    await page.locator('main a[href="/goal/edit/"]').first().click();
+    await page.getByLabel(t('goal.name')).fill(language === 'en' ? 'Summer trip' : 'رحلة الصيف');
+    await page.getByLabel(t('goal.target')).fill('18000');
+    await page.getByLabel(t('goal.targetDate')).fill('2027-06-30');
+    await page.getByTestId('goal-wallet-choices').getByRole('checkbox').first().check();
+    await shoot('goal-form');
+    await page.getByRole('button', { name: t('common.save'), exact: true }).click();
+    await expect(page.getByTestId('goal-percent')).toBeVisible();
+    await expect(page.getByTestId('toast')).toHaveText('', { timeout: 6000 });
+    await shoot('goal-wallets');
+    await more();
+    await page.locator('main a[href="/goal/edit/"]').first().click();
+    await page.getByLabel(t('goal.name')).fill(language === 'en' ? 'Gift' : 'هدية');
+    await page.getByLabel(t('goal.target')).fill('1500');
+    await page.getByRole('radio', { name: t('goal.source.manual') }).click();
+    await page.getByRole('button', { name: t('common.save'), exact: true }).click();
+    const form = page.getByTestId('goal-entry-form');
+    await form.getByLabel(t('goal.entry.amount')).fill('600');
+    await form.getByLabel(t('goal.entry.note')).fill(language === 'en' ? 'Bonus' : 'مكافأة');
+    await form.getByRole('button', { name: t('goal.entry.save') }).click();
+    await expect(page.getByTestId('goal-entry')).toHaveCount(1);
+    await form.getByRole('radio', { name: t('goal.entry.takeBack') }).click();
+    await form.getByLabel(t('goal.entry.amount')).fill('150');
+    await form.getByRole('button', { name: t('goal.entry.save') }).click();
+    await expect(page.getByTestId('goal-entry')).toHaveCount(2);
+    await expect(page.getByTestId('toast')).toHaveText('', { timeout: 6000 });
+    await shoot('goal-manual');
+    await more();
+    await shoot('goals-list');
+    await tab(page, 'home');
+    await shoot('home-goals', 'widget-goals');
+    // 200% text: the list and the detail of the goal set aside by hand.
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    await more();
+    await ready();
+    await page.screenshot({
+      path: `${OUT_095}web-goals-list-${language}-light-phone-text200-full.png`,
+      fullPage: true,
+    });
+    await page.getByRole('link', { name: language === 'en' ? 'Gift' : 'هدية' }).click();
+    await expect(page.getByTestId('goal-entries')).toBeVisible();
+    await ready();
+    await page.screenshot({
+      path: `${OUT_095}web-goal-manual-${language}-light-phone-text200-full.png`,
+      fullPage: true,
+    });
+  });
+}

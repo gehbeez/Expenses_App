@@ -161,6 +161,6 @@ describe('EP-095: savings goals on Android', () => {
     mocked.goalsView.mockResolvedValue({ active: [summary(goal(), 300000)], completed: [] });
     await renderWith(<GoalsScreen />, 'ar');
     expect(await screen.findByText('أهداف الادخار')).toBeTruthy();
-    expect(screen.getByTestId('goal-status')).toHaveTextContent(/^متبقٍ /);
+    expect(await screen.findByTestId('goal-status')).toHaveTextContent(/^متبقٍ /);
   });
 });

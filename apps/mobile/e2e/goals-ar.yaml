@@ -1,0 +1,102 @@
+# EP-095 (ar): savings goals on an Arabic profile: a goal that follows Cash, one set aside by
+# hand, the S28 list and the Home Goals card. SCHEME names the screenshots (light or dark);
+# set the theme with `adb shell cmd uimode night yes|no` before the run.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '3000'
+- runFlow:
+    file: subflows/expense.yaml
+    env:
+      AMOUNT: '100'
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- tapOn: 'المزيد'
+- tapOn:
+    id: 'more-S28'
+- assertVisible: 'أهداف الادخار'
+- tapOn:
+    id: 'goal-add'
+- tapOn:
+    id: 'goal-name'
+- inputText: 'Trip'
+- pressKey: Enter
+- tapOn:
+    id: 'goal-amount'
+- inputText: '5800'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Cash ·.*'
+- tapOn: 'Cash ·.*'
+- takeScreenshot: docs/design/screenshots/ep-095/android-goal-form-ar-${SCHEME}
+- tapOn:
+    id: 'goal-save'
+- assertVisible: '50%'
+- extendedWaitUntil:
+    notVisible: 'تم الحفظ'
+    timeout: 8000
+- takeScreenshot: docs/design/screenshots/ep-095/android-goal-detail-ar-${SCHEME}
+- tapOn:
+    id: 'goal-complete'
+- assertVisible:
+    id: 'goal-reopen'
+- takeScreenshot: docs/design/screenshots/ep-095/android-goal-completed-ar-${SCHEME}
+- tapOn:
+    id: 'goal-reopen'
+- assertVisible:
+    id: 'goal-complete'
+- back
+- tapOn:
+    id: 'goal-add'
+- tapOn:
+    id: 'goal-name'
+- inputText: 'Gift'
+- pressKey: Enter
+- tapOn:
+    id: 'goal-amount'
+- inputText: '1000'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'مبالغ أخصّصها بنفسي'
+- tapOn: 'مبالغ أخصّصها بنفسي'
+- tapOn:
+    id: 'goal-save'
+- scrollUntilVisible:
+    element:
+      id: 'goal-entry-amount'
+- tapOn:
+    id: 'goal-entry-amount'
+- inputText: '400'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'goal-entry-save'
+- tapOn:
+    id: 'goal-entry-save'
+- scrollUntilVisible:
+    element:
+      id: 'goal-entry'
+- scrollUntilVisible:
+    element:
+      text: '40%'
+    direction: UP
+- extendedWaitUntil:
+    notVisible: 'تم الحفظ'
+    timeout: 8000
+- takeScreenshot: docs/design/screenshots/ep-095/android-goal-manual-ar-${SCHEME}
+- back
+- takeScreenshot: docs/design/screenshots/ep-095/android-goals-list-ar-${SCHEME}
+- tapOn: 'الرئيسية'
+- scrollUntilVisible:
+    element:
+      id: 'home-goals-all'
+- takeScreenshot: docs/design/screenshots/ep-095/android-home-goals-ar-${SCHEME}

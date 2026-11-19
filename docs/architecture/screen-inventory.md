@@ -28,6 +28,7 @@ The full specification of every screen is in [docs/design/SCREEN-INVENTORY.md](.
 | S18 | Receipts | EP-017 | Not started |
 | S19 | Search and filters | EP-011 | Delivered |
 | S20 | Recurring transactions | EP-018, EP-032 | Done (PR #41); Premium Fintech layout (Batch 2, PR #67) |
+| S28 | Savings goals | EP-095 | Built (open PR); S21 to S27 stay reserved for dashboards |
 
 ## Reserved dashboard screens
 

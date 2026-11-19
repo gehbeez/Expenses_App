@@ -246,7 +246,7 @@ function GoalDetailView({ detail }: { detail: GoalDetail }) {
             </dd>
           </div>
           <div className="fact">
-            <dt className="hint">{t('goal.targetDate')}</dt>
+            <dt className="hint">{t('goal.targetDate.label')}</dt>
             <dd>
               {goal.targetDate
                 ? formatLocalDate(goal.targetDate, language)
@@ -274,7 +274,7 @@ function GoalDetailView({ detail }: { detail: GoalDetail }) {
       <div className="actions actions-start">
         {!completed && (
           <Link className="button-secondary link-button" href={goalEditHref(goal.id)}>
-            {t('goal.edit')}
+            {t('goal.editAction')}
           </Link>
         )}
         <button
@@ -335,9 +335,9 @@ function GoalDetailView({ detail }: { detail: GoalDetail }) {
                     {entry.note && ` · ${entry.note}`}
                   </span>
                   <span className="history-delta">
+                    {/* A set-aside amount is never income or expense (ADR-041): no kind. */}
                     <AmountText
                       money={{ currency: goal.currency, amountMinor: Math.abs(entry.amountMinor) }}
-                      kind={entry.amountMinor > 0 ? 'income' : 'expense'}
                     />
                   </span>
                   <span className="hint">{formatLocalDate(entry.date, language)}</span>

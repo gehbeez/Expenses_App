@@ -728,6 +728,16 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - The camera could not be tested on the emulator: its camera app froze after the shutter (docs/ep-094/verification.md). The camera path is covered by Jest.
 - On Android, a refused save on S04 and the refund form is now said in the fixed bar, just above Cancel and Save: with the photo field the form is longer than a phone screen, and the message at its end was out of sight (found by the full Maestro run). Web already showed it in view; its test now checks that at phone width.
 
+## EP-095 plan: savings goals (product owner, 2026-11-19)
+The plan in docs/architecture/ep-095-plan.md is approved with D1 to D10 as recommended, in one PR.
+- D1: ADR-041 (savings goals track progress and never post) accepted.
+- D2: one progress source per goal, linked wallets or set aside by hand, fixed once saved. D3: only wallets in the goal's currency.
+- D4: a wallet backs at most one active goal. D5: set-aside amounts are dated entries, adding or taking back; the total never goes below zero.
+- D6: with a target date, what is left divided by the months left (this month included), rounded up; "Target date passed" after it.
+- D7: a reached goal keeps tracking until the user marks it complete; it can be reopened. D8: an archived linked wallet still counts; a deleted one counts as zero.
+- D9: S28 Savings goals under More, after Wallets, and a Home Goals card while an active goal exists. D10: one PR, committed in steps.
+- Backups move to format 4 (format 3 layout) with the goal tables; CSV leaves goals out.
+
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.
 - The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".

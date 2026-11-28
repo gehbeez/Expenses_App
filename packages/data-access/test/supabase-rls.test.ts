@@ -8,6 +8,7 @@
  * Rows of financial tables are seeded with the service role, standing in for the
  * EP-021 push function. Not part of `pnpm test`.
  */
+import { execFileSync } from 'node:child_process';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -58,6 +59,22 @@ interface User {
 }
 
 const run = crypto.randomUUID().slice(0, 8);
+
+/**
+ * Runs a read-only catalog query in the local stack's database container (project_id
+ * `expense-planner`, supabase/config.toml), one row per line, columns split by `|`.
+ */
+function catalog(query: string): string[][] {
+  const out = execFileSync(
+    'docker',
+    ['exec', 'supabase_db_expense-planner', 'psql', '-U', 'postgres', '-tAc', query],
+    { encoding: 'utf8' },
+  );
+  return out
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .map((line) => line.split('|'));
+}
 
 async function createUser(name: string): Promise<User> {
   const email = `${name}-${run}@example.test`;
@@ -326,6 +343,44 @@ describe('EP-019 cloud schema', () => {
         .select('owner_id')
         .eq('key', key);
       expect(data).toEqual([{ owner_id: user.id }]);
+    }
+  });
+
+  it('13. EP-100: only the intended unique indexes exist, and no index is there twice', () => {
+    // Each table's primary key, plus the rules a table is meant to have. A copied rule (for
+    // example through LIKE ... INCLUDING ALL) fails here.
+    const intended = new Set(['profiles.profiles_one_active_per_owner']);
+    const unique = catalog(
+      `SELECT tablename, indexname FROM pg_indexes
+        WHERE schemaname = 'public' AND indexdef LIKE 'CREATE UNIQUE INDEX%'
+        ORDER BY 1, 2`,
+    )
+      .map(([table, index]) => `${table}.${index}`)
+      .filter((name) => !name.endsWith('_pkey'));
+    expect(unique).toEqual([...intended]);
+    const twice = catalog(
+      `SELECT tablename, regexp_replace(indexdef, 'INDEX \\S+ ON', 'INDEX ON') AS shape
+         FROM pg_indexes WHERE schemaname = 'public'
+        GROUP BY 1, 2 HAVING count(*) > 1`,
+    );
+    expect(twice).toEqual([]);
+  });
+
+  it('14. EP-100: an account holds several people, debts and payments; others see none', async () => {
+    const tables = ['people', 'debts', 'debt_settlements'] as const;
+    for (const table of tables) {
+      // One was seeded for a in beforeAll; two more, as live rows.
+      await seed(table, a.id);
+      await seed(table, a.id);
+      expect(await count(a.client, table, a.id), table).toBe(3);
+      expect(await count(b.client, table, a.id), table).toBe(0);
+      const update = await b.client
+        .from(table)
+        .update({ data: recordData(table) })
+        .eq('owner_id', a.id)
+        .select();
+      expect(update.data ?? [], table).toEqual([]);
+      expect(await count(admin, table, a.id), table).toBe(3);
     }
   });
 

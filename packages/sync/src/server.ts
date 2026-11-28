@@ -12,6 +12,7 @@ import {
   type PushRequest,
   type RecordRevision,
   type Refund,
+  type Debt,
   type DebtSettlement,
   type SyncRejection,
   type SyncTable,
@@ -458,7 +459,16 @@ async function checkBaseline(
             ?.record as unknown as Transaction | undefined) ?? (await view.get('transactions', id));
         if (original) transactions.set(id, original);
       }
-      problem = checkBaselineRecord(item, own, { wallets, transactions });
+      // EP-100: a debt's movement names its debt, from this upload or already in the account.
+      const debts = new Map<Uuid, Debt>();
+      if (item.table === 'movements' && item.record.subject?.type === 'debt') {
+        const id = item.record.subject.id;
+        const debt =
+          (change.records.find((r) => r.table === 'debts' && r.record.id === id)
+            ?.record as unknown as Debt | undefined) ?? (await view.get('debts', id));
+        if (debt) debts.set(id, debt);
+      }
+      problem = checkBaselineRecord(item, own, { wallets, transactions, debts });
     }
     if (problem !== null) throw new Rejection('POSTING_MISMATCH', problem);
   }

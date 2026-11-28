@@ -6,6 +6,7 @@
  *   pnpm supabase start && pnpm supabase db reset
  *   pnpm --filter @expense-planner/sync test:supabase
  */
+import { execFileSync } from 'node:child_process';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   CloudFailure,
@@ -21,7 +22,9 @@ import {
   CloudStateRepository,
   GoalRepository,
   CategoryRepository,
+  DebtRepository,
   LedgerStore,
+  PersonRepository,
   ProfileRepository,
   RecurringRepository,
   TransactionRepository,
@@ -36,6 +39,7 @@ import { SupabaseCloudAccount } from '@expense-planner/data-access/supabase';
 import {
   balanceFromDayTotals,
   occurrenceIdOf,
+  outstandingOf,
   postingIdsOf,
   walletBalance,
 } from '@expense-planner/domain';
@@ -108,8 +112,11 @@ class TestTransport implements SyncTransport {
   failBeforePush = 0;
   failAfterPush = 0;
   inject: PullPage['rows'] = [];
+  /** Changes a request before it leaves the device (EP-100: a refused first upload). */
+  tamper: ((request: PushRequest) => PushRequest) | null = null;
   constructor(private readonly inner: SyncTransport) {}
-  async push(request: PushRequest): Promise<PushResponse> {
+  async push(original: PushRequest): Promise<PushResponse> {
+    const request = this.tamper ? this.tamper(original) : original;
     this.pushes += 1;
     if (this.failBeforePush > 0) {
       this.failBeforePush -= 1;
@@ -164,6 +171,8 @@ async function device(profileId: Uuid, cloud: Account, options: DeviceOptions = 
     categories: new CategoryRepository(store, ctx),
     recurring: new RecurringRepository(store, ledger, ctx),
     goals: new GoalRepository(store, ctx),
+    people: new PersonRepository(store, ctx),
+    debts: new DebtRepository(store, ledger, ctx),
     cloud: new CloudStateRepository(store, ids),
     engine: new SyncEngine(store.unrecorded, transport, clock, options),
     outbox: () => raw.transaction((tx) => tx.listSyncItems('outbox')),
@@ -264,6 +273,38 @@ async function serverEntries(owner: Uuid): Promise<LedgerEntry[]> {
 }
 
 const sortedIds = (entries: readonly { id: string }[]) => entries.map((e) => e.id).sort();
+
+/** A read-only query in the local stack's database container, one row per line (EP-100). */
+function sql(query: string): string {
+  return execFileSync(
+    'docker',
+    ['exec', 'supabase_db_expense-planner', 'psql', '-U', 'postgres', '-tAc', query],
+    { encoding: 'utf8' },
+  ).trim();
+}
+
+/**
+ * EP-100 integrity check: every public table's row count and a digest of its rows, and each
+ * wallet's balance as the server sums it. A migration that touches no row leaves it equal.
+ */
+function snapshot(): Record<string, string> {
+  const tables = sql(
+    `SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY 1`,
+  ).split('\n');
+  const out: Record<string, string> = {};
+  for (const t of tables) {
+    out[t] = sql(
+      `SELECT count(*) || ' ' || coalesce(md5(string_agg(r::text, '|' ORDER BY r::text)), '-')
+         FROM public.${t} r`,
+    );
+  }
+  out['balances'] = sql(
+    `SELECT coalesce(string_agg(w || ' ' || b, ',' ORDER BY w), '-') FROM (
+       SELECT data ->> 'walletId' AS w, sum((data ->> 'deltaMinor')::bigint) AS b
+         FROM public.ledger_entries GROUP BY 1) s`,
+  );
+  return out;
+}
 
 afterAll(async () => {
   for (const id of users) await service.rpc('purge_owner', { target: id });
@@ -795,6 +836,254 @@ describe('EP-021 sync against the local stack', () => {
     expect(await d2.goals.get(manual.id)).toBeNull();
     expect(await d2.goals.entriesOf(manual.id)).toEqual([]);
   });
+
+  it('17. EP-100: several people, debts and payments on two devices sync and converge', async () => {
+    const cloud = await signedIn('debts');
+    const d1 = await newProfileDevice(cloud);
+    const w = await wallet(d1);
+    const person = (d: Device, name: string) =>
+      d.people.create(ids.newId(), {
+        name,
+        phone: null,
+        note: null,
+        groupKey: null,
+        customGroup: null,
+      });
+    const open = (
+      d: Device,
+      counterpartyName: string,
+      direction: 'payable' | 'receivable',
+      principalMinor: number,
+    ) =>
+      d.debts.open(
+        {
+          debtId: ids.newId(),
+          direction,
+          personId: null,
+          counterpartyName,
+          principalMinor,
+          currency: 'SAR',
+          cash: null,
+          dueDate: null,
+          note: null,
+          ...when(3),
+        },
+        ids.newId(),
+      );
+    const pay = (d: Device, debtId: Uuid, principalMinor: number, day: number) =>
+      d.debts.settle(
+        {
+          settlementId: ids.newId(),
+          debtId,
+          walletId: w.id,
+          movementId: ids.newId(),
+          principalMinor,
+          interest: null,
+          excess: null,
+          note: null,
+          ...when(day),
+        },
+        ids.newId(),
+      );
+    // Device 1, before linking: two people, two debts, two payments (in the baseline).
+    await person(d1, 'Amal');
+    await person(d1, 'Badr');
+    const lent = await open(d1, 'Amal', 'receivable', 50_000);
+    const owed = await open(d1, 'Badr', 'payable', 40_000);
+    await pay(d1, lent.id, 10_000, 4);
+    await pay(d1, owed.id, 15_000, 4);
+    await linkNew(d1, cloud);
+    await d1.engine.sync();
+    expect(await d1.outbox()).toEqual([]);
+    const d2 = await adopt(cloud, d1.profileId);
+    await d2.engine.sync();
+    // After linking, each device adds more of each, and a later ordinary expense.
+    await person(d1, 'Dana');
+    await person(d2, 'Hadi');
+    const third = await open(d2, 'Hadi', 'receivable', 30_000);
+    await pay(d1, lent.id, 5_000, 5);
+    await pay(d2, owed.id, 5_000, 5);
+    await pay(d2, third.id, 30_000, 6);
+    await expense(d1, w.id, await expenseCategory(d1), 2_500, 6);
+    for (const d of [d1, d2, d1, d2]) await d.engine.sync();
+    for (const d of [d1, d2]) {
+      expect(await d.outbox()).toEqual([]);
+      expect((await d.engine.status()).needsReview).toBe(0);
+      expect((await d.people.list()).map((p) => p.name)).toEqual(['Amal', 'Badr', 'Dana', 'Hadi']);
+      expect(await d.debts.list()).toHaveLength(3);
+      expect(await d.debts.listSettlements()).toHaveLength(5);
+      const left = async (id: Uuid) =>
+        outstandingOf((await d.debts.get(id))!, await d.debts.settlementsOf(id));
+      expect([await left(lent.id), await left(owed.id), await left(third.id)]).toEqual([
+        35_000, 20_000, 0,
+      ]);
+      // 1,000.00 opening + 150.00 + 300.00 received - 200.00 paid - 25.00 expense.
+      expect(walletBalance(await d.entries(), w.id)).toBe(122_500);
+      expect(await totalsBalance(d, w.id)).toBe(122_500);
+    }
+    const server = await serverEntries(cloud.user.id);
+    expect(sortedIds(server)).toEqual(sortedIds(await d1.entries()));
+    expect(sortedIds(server)).toEqual(sortedIds(await d2.entries()));
+    for (const table of ['people', 'debts', 'debt_settlements']) {
+      const rows = await service.select<{ id: string }>(
+        table,
+        `select=id&owner_id=eq.${cloud.user.id}`,
+      );
+      expect(rows.length).toBe({ people: 4, debts: 3, debt_settlements: 5 }[table]);
+    }
+  });
+
+  it('18. EP-100: a refused first upload pauses sync and keeps every record on the device', async () => {
+    const cloud = await signedIn('refused');
+    const d1 = await newProfileDevice(cloud);
+    const w = await wallet(d1);
+    await expense(d1, w.id, await expenseCategory(d1), 2_500);
+    await d1.people.create(ids.newId(), {
+      name: 'Amal',
+      phone: null,
+      note: null,
+      groupKey: null,
+      customGroup: null,
+    });
+    const before = {
+      wallets: await d1.wallets.list(),
+      people: await d1.people.list(),
+      entries: sortedIds(await d1.entries()),
+      balance: await totalsBalance(d1, w.id),
+    };
+    await linkNew(d1, cloud);
+    // An entry amount changed on the way: the server's check of the history refuses it.
+    d1.transport.tamper = (request) => ({
+      ...request,
+      changes: request.changes.map((c) =>
+        c.kind === 'baseline'
+          ? {
+              ...c,
+              entries: c.entries.map((e) => ({ ...e, deltaMinor: Number(e['deltaMinor']) - 1 })),
+            }
+          : c,
+      ),
+    });
+    expect(await d1.engine.sync()).toEqual({ status: 'paused', reason: 'uploadRefused' });
+    expect(await d1.engine.status()).toMatchObject({ paused: 'uploadRefused', needsReview: 0 });
+    expect(await d1.wallets.list()).toEqual(before.wallets);
+    expect(await d1.people.list()).toEqual(before.people);
+    expect(sortedIds(await d1.entries())).toEqual(before.entries);
+    expect(await totalsBalance(d1, w.id)).toBe(before.balance);
+    expect(await serverEntries(cloud.user.id)).toEqual([]);
+    for (const table of ['wallets', 'people', 'transactions']) {
+      const rows = await service.select<{ id: string }>(
+        table,
+        `select=id&owner_id=eq.${cloud.user.id}`,
+      );
+      expect(rows, table).toEqual([]);
+    }
+    // The next sync tries again; once the upload is accepted, the pause lifts by itself.
+    d1.transport.tamper = null;
+    expect(await d1.engine.sync()).toMatchObject({ status: 'synced' });
+    expect(await d1.outbox()).toEqual([]);
+    expect((await d1.engine.status()).paused).toBeNull();
+    expect(sortedIds(await serverEntries(cloud.user.id))).toEqual(before.entries);
+  });
+
+  // EP-100, plan section 4: run by hand on a database reset to 20261119000000, before the fix:
+  //   pnpm supabase db reset --version 20261119000000
+  //   EP100_INTEGRITY=1 pnpm --filter @expense-planner/sync test:supabase -t "19. EP-100"
+  it.runIf(env['EP100_INTEGRITY'] === '1')(
+    '19. EP-100: the migration changes no row, and records that were waiting then upload',
+    { timeout: 300_000 },
+    async () => {
+      const applied = sql('SELECT max(version) FROM supabase_migrations.schema_migrations');
+      expect(applied, 'reset to 20261119000000 first').toBe('20261119000000');
+      const cloud = await signedIn('integrity');
+      const d1 = await newProfileDevice(cloud);
+      const w = await wallet(d1);
+      const category = await expenseCategory(d1);
+      await expense(d1, w.id, category, 2_500);
+      const person = (d: Device, name: string) =>
+        d.people.create(ids.newId(), {
+          name,
+          phone: null,
+          note: null,
+          groupKey: null,
+          customGroup: null,
+        });
+      const debtWithPayment = async (d: Device, name: string) => {
+        const debt = await d.debts.open(
+          {
+            debtId: ids.newId(),
+            direction: 'receivable',
+            personId: null,
+            counterpartyName: name,
+            principalMinor: 20_000,
+            currency: 'SAR',
+            cash: null,
+            dueDate: null,
+            note: null,
+            ...when(3),
+          },
+          ids.newId(),
+        );
+        await d.debts.settle(
+          {
+            settlementId: ids.newId(),
+            debtId: debt.id,
+            walletId: w.id,
+            movementId: ids.newId(),
+            principalMinor: 5_000,
+            interest: null,
+            excess: null,
+            note: null,
+            ...when(4),
+          },
+          ids.newId(),
+        );
+        return debt;
+      };
+      // One person, debt and payment go up with the first upload.
+      await person(d1, 'Amal');
+      await debtWithPayment(d1, 'Amal');
+      await linkNew(d1, cloud);
+      expect(await d1.engine.sync()).toMatchObject({ status: 'synced' });
+      const d2 = await adopt(cloud, d1.profileId);
+      await d2.engine.sync();
+      // A second of each, then an ordinary expense: the defect keeps them all waiting.
+      await person(d1, 'Badr');
+      await debtWithPayment(d1, 'Badr');
+      await expense(d1, w.id, category, 1_000, 5);
+      await expect(d1.engine.sync()).rejects.toThrow(/retry|later/i);
+      const waiting = (await d1.outbox()).length;
+      expect(waiting).toBeGreaterThan(0);
+      // The other device is not affected.
+      await expense(d2, w.id, category, 700, 5);
+      expect(await d2.engine.sync()).toMatchObject({ status: 'synced' });
+
+      const before = snapshot();
+      execFileSync('pnpm', ['--silent', 'supabase', 'migration', 'up'], {
+        cwd: '../..',
+        encoding: 'utf8',
+      });
+      expect(sql('SELECT max(version) FROM supabase_migrations.schema_migrations')).toBe(
+        '20261128000000',
+      );
+      expect(snapshot()).toEqual(before);
+
+      for (const d of [d1, d2, d1, d2]) await d.engine.sync();
+      for (const d of [d1, d2]) {
+        expect(await d.outbox()).toEqual([]);
+        expect((await d.engine.status()).needsReview).toBe(0);
+        expect((await d.people.list()).map((p) => p.name)).toEqual(['Amal', 'Badr']);
+        expect(await d.debts.list()).toHaveLength(2);
+        expect(await d.debts.listSettlements()).toHaveLength(2);
+        // 1,000.00 - 25.00 - 10.00 - 7.00 + 50.00 + 50.00 received.
+        expect(await totalsBalance(d, w.id)).toBe(105_800);
+      }
+      const server = await serverEntries(cloud.user.id);
+      expect(sortedIds(server)).toEqual(sortedIds(await d1.entries()));
+      expect(sortedIds(server)).toEqual(sortedIds(await d2.entries()));
+      expect(walletBalance(server, w.id)).toBe(105_800);
+    },
+  );
 
   it("14. one account's push cannot touch another account's rows", async () => {
     const a = await signedIn('rls-a');

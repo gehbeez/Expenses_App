@@ -988,6 +988,8 @@ export const ar: Record<MessageKey, string> = {
   'sync.now': 'زامن الآن',
   'sync.paused.formatTooOld':
     'المزامنة متوقفة: حدّث التطبيق لمتابعة المزامنة. تبقى بياناتك على هذا الجهاز.',
+  'sync.paused.uploadRefused':
+    'المزامنة متوقفة: تعذّر رفع بيانات هذا الجهاز. تبقى بياناتك على هذا الجهاز.',
   'sync.paused.idTaken':
     'المزامنة متوقفة: بعض هذه البيانات يخص حسابًا سحابيًا آخر. تبقى بياناتك على هذا الجهاز.',
   'sync.problem.network':

@@ -37,11 +37,11 @@ One local transaction (`kind: 'change'`) or one baseline page (`kind: 'baseline'
    - Versions must match: `baseVersion` equals the server's version, and the record moves exactly one version. Otherwise `VERSION_CONFLICT`.
    - A change with a command is replayed with `loadScopedState` and `applyLedgerCommand`. It must give exactly the sent financial records, entries and revisions, or it is `POSTING_MISMATCH`. A ledger rejection is `REJECTED`, with its code.
    - A change with no command may not write financial records, entries or revisions.
-   - A baseline page: each financial record against its own entries (`checkBaselineRecord`), and each wallet against its OPENING and ADJUSTMENT entries. Rows the account already holds unchanged are skipped (case B).
+   - A baseline page: each financial record against its own entries (`checkBaselineRecord`), and each wallet against its OPENING and ADJUSTMENT entries. Rows the account already holds unchanged are skipped (case B). A debt's movement is replayed without its debt subject, which only the debt's own commands may post, and its debt must be in the same page or already in the account, in the same currency (EP-100).
 4. The check stops at the first rejected change; the changes after it get no result.
-5. `apply_push(owner, watermark, writes)` takes the account's advisory lock, refuses (−1) if the watermark moved, then writes everything in one transaction. After 3 tries the answer is `retryLater` (D4). A second active profile, where the index `profiles_one_active_per_owner` fails, gives `ACCOUNT_HAS_PROFILE`.
+5. `apply_push(owner, watermark, writes)` takes the account's advisory lock, refuses (−1) if the watermark moved, then writes everything in one transaction. After 3 tries the answer is `retryLater` (D4), and the function logs the name of a unique constraint that kept refusing, never row data (EP-100). Cloud tables made with `LIKE … INCLUDING ALL` copy the profiles' indexes: a new table drops any copied unique index it should not have, and the schema test checks it (EP-100). A second active profile, where the index `profiles_one_active_per_owner` fails, gives `ACCOUNT_HAS_PROFILE`.
 
-The device removes an item only after the server answers `applied` or `replayed`. A rejected item is parked, and later items that write any of its records wait behind it (D5). `ID_TAKEN` and `formatTooOld` pause sync.
+The device removes an item only after the server answers `applied` or `replayed`. A rejected item is parked, and later items that write any of its records wait behind it (D5). `ID_TAKEN` and `formatTooOld` pause sync. So does any refusal of a baseline page (`uploadRefused`, EP-100): the baseline holds the device's whole history, so it stays queued and nothing on the device changes, instead of being set aside as refused new records (EP-022, D8). Every sync tries it again.
 
 ## Pull
 

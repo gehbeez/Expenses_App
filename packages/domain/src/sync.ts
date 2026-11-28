@@ -1,6 +1,7 @@
 // EP-021: pure checks for sync. The server uses them on history uploaded at linking (D2), and
 // devices use the field merge on settings records (D5, ADR-007). No I/O.
 import type {
+  Debt,
   LedgerCommand,
   LedgerEntry,
   Movement,
@@ -26,6 +27,8 @@ export interface BaselineContext {
   wallets: ReadonlyMap<Uuid, Wallet>;
   /** Expenses that linked refunds point at. */
   transactions: ReadonlyMap<Uuid, Transaction>;
+  /** Debts that debt movements name (EP-100): in the same upload or already in the account. */
+  debts?: ReadonlyMap<Uuid, Pick<Debt, 'id' | 'currency'>>;
 }
 
 /** Placeholder ids for a replay whose entry ids are not compared. */
@@ -151,7 +154,10 @@ function commandFor(item: BaselineRecord): LedgerCommand {
           walletId: m.walletId,
           purpose: m.purpose,
           amountMinor: m.amountMinor,
-          subject: m.subject,
+          // EP-100: `movement.record` refuses a debt's movement, which only the debt's own
+          // commands post (EP-016). The subject does not change the entry posted, so a debt's
+          // movement is replayed without it; checkBaselineRecord checks the debt itself.
+          subject: m.subject?.type === 'debt' ? null : m.subject,
           note: m.note,
           ...when,
         },
@@ -199,6 +205,13 @@ export function checkBaselineRecord(
   if (chain !== null) return chain;
   const active = activeEntries(entries, r.id);
   if (r.status === 'void') return active.length === 0 ? null : `void ${r.id} has active entries`;
+  if (item.table === 'movements' && item.record.subject?.type === 'debt') {
+    const debt = context.debts?.get(item.record.subject.id);
+    if (!debt) return `movement ${r.id}: its debt is missing`;
+    // Batch 6 D7: a debt moves cash only in its own currency.
+    if (debt.currency !== item.record.currency)
+      return `movement ${r.id}: not in its debt's currency`;
+  }
 
   const open = new Map(
     [...context.wallets].map(([id, w]) => [id, { ...w, archivedAt: null, deletedAt: null }]),

@@ -9,6 +9,7 @@ import {
 } from '../primitives.ts';
 import { occurrence } from './occurrence.ts';
 import { NoteSchema, TransactionStatusSchema } from './transaction.ts';
+import { ReminderDaysSchema } from './reminder.ts';
 
 /** `receivable`: owed to me. `payable`: I owe (S15). */
 export const DebtDirectionSchema = z.enum(['receivable', 'payable']);
@@ -41,6 +42,8 @@ export const DebtSchema = z
     walletId: UuidSchema.nullable(),
     movementId: UuidSchema.nullable(),
     dueDate: LocalDateSchema.nullable(),
+    /** EP-033: days before the due date to remind; absent or null means none (ADR-043). */
+    reminderDaysBefore: ReminderDaysSchema.nullable().optional(),
     note: NoteSchema,
     writeOff: DebtWriteOffSchema.nullable(),
     status: TransactionStatusSchema,

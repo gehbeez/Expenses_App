@@ -76,6 +76,7 @@ export async function runBenchmark(host: BenchmarkHost): Promise<BenchmarkReport
     language: null,
     theme: null,
     appLock: null,
+    reminders: null,
   };
   const deps: AppDeps = {
     registry: {

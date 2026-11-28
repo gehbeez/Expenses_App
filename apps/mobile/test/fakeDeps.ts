@@ -38,6 +38,7 @@ export function fakeDeps(initial: Partial<RegistryState> = {}) {
     language: null,
     theme: null,
     appLock: null,
+    reminders: null,
     ...initial,
   };
   const databases = new Map<Uuid, { profile: Profile | null; wallets: NewWalletInput[] }>();

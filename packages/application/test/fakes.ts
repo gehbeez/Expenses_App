@@ -22,6 +22,7 @@ export class MemoryRegistry implements AppRegistry {
     language: null,
     theme: null,
     appLock: null,
+    reminders: null,
   };
   writes: Partial<RegistryState>[] = [];
 

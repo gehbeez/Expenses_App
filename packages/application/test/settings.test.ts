@@ -195,6 +195,7 @@ describe('theme and reset', () => {
       language: null,
       theme: null,
       appLock: null,
+      reminders: null,
     });
     const start = await startApp(deps);
     expect(start.active).toBeNull();

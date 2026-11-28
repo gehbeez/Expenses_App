@@ -3,6 +3,7 @@
 import type {
   CategoryKind,
   CurrencyCode,
+  DebtDirection,
   LocalDate,
   OccurrenceBlock,
   PostingMode,
@@ -14,21 +15,26 @@ import type {
   RecurringRule,
   RecurringRuleVersion,
   RecurringSchedule,
+  ReminderDays,
   Template,
   Uuid,
   Wallet,
 } from '@expense-planner/contracts';
 import {
   addDays,
+  calendarMonth,
   dayNumber,
   isCategoryArchived,
   localDateOf,
   normalizeSearchText,
+  outstandingOf,
   scheduledInstant,
   upcomingDates,
   versionOn,
 } from '@expense-planner/domain';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
+import { reportSettings } from './settings.ts';
+import type { WeekStart } from '@expense-planner/domain';
 import {
   RecurringError,
   createRecurringRule,
@@ -86,6 +92,8 @@ export interface RecurringForm {
   endCount: string;
   /** Edit only: the date the change applies from, today or later (ADR-016). */
   effectiveFrom: string;
+  /** EP-033: days before each occurrence to remind; null for none (ADR-043). */
+  reminderDaysBefore: ReminderDays | null;
 }
 
 const LOCAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -141,6 +149,7 @@ export function emptyRecurringForm(today: LocalDate, walletId = ''): RecurringFo
     endDate: '',
     endCount: '',
     effectiveFrom: today,
+    reminderDaysBefore: null,
   };
 }
 
@@ -178,6 +187,7 @@ function formOfVersion(
     endDate: s.end.kind === 'until' ? s.end.date : '',
     endCount: s.end.kind === 'count' ? String(s.end.count) : '',
     effectiveFrom: today,
+    reminderDaysBefore: rule.reminderDaysBefore ?? null,
   };
 }
 
@@ -296,7 +306,13 @@ export function recurringDraftOf(
     localTime: form.localTime,
     end,
   };
-  return { title, postingMode: form.postingMode, defaults, schedule };
+  return {
+    title,
+    postingMode: form.postingMode,
+    defaults,
+    schedule,
+    reminderDaysBefore: form.reminderDaysBefore,
+  };
 }
 
 /** Where the S20 editor's values come from. */
@@ -679,5 +695,161 @@ export async function upcomingOccurrences(
     overdue,
     items,
     totals: [...totals.values()].sort((a, b) => (a.currency < b.currency ? -1 : 1)),
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Calendar (S20, EP-033): a month of scheduled, generated and due items. Nothing here posts, and
+// it has no totals of its own (Upcoming keeps the expected totals, EP-032).
+// ---------------------------------------------------------------------------------------------
+
+/** D8: 12 months back to 366 days ahead. */
+export const CALENDAR_MONTHS_BACK = 12;
+
+export type CalendarItemKind = 'scheduled' | 'pending' | 'posted' | 'skipped' | 'debt';
+
+export interface CalendarItem {
+  date: LocalDate;
+  kind: CalendarItemKind;
+  title: string;
+  ruleId: Uuid | null;
+  debtId: Uuid | null;
+  type: EntryType | null;
+  /** Debts only. */
+  direction: DebtDirection | null;
+  /** The rule's amount, or what a debt still owes; null when unknown. */
+  amountMinor: number | null;
+  currency: CurrencyCode | null;
+}
+
+export interface CalendarView {
+  year: number;
+  month: number;
+  today: LocalDate;
+  weekStart: WeekStart;
+  weeks: (LocalDate | null)[][];
+  /** By date, in date order; each day's items by title. */
+  items: CalendarItem[];
+  /** Whether the previous and next months are inside the range (D8). */
+  hasPrevious: boolean;
+  hasNext: boolean;
+}
+
+const monthIndex = (year: number, month: number) => year * 12 + (month - 1);
+const pad = (n: number, width = 2) => String(n).padStart(width, '0');
+
+/** The month to open on: today's. */
+export function calendarToday(deps: AppDeps, open: OpenProfile): { year: number; month: number } {
+  const today = localDateOf(deps.clock.now(), open.profile.timeZone);
+  return { year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) };
+}
+
+export async function calendarView(
+  deps: AppDeps,
+  open: OpenProfile,
+  at: { year: number; month: number },
+): Promise<CalendarView> {
+  const { session, profile } = open;
+  const now = deps.clock.now();
+  const today = localDateOf(now, profile.timeZone);
+  const current = monthIndex(Number(today.slice(0, 4)), Number(today.slice(5, 7)));
+  const last = addDays(today, UPCOMING_MAX_DAYS - 1);
+  const lastIndex = monthIndex(Number(last.slice(0, 4)), Number(last.slice(5, 7)));
+  const index = monthIndex(at.year, at.month);
+  if (!Number.isInteger(index) || index < current - CALENDAR_MONTHS_BACK || index > lastIndex) {
+    fail('range');
+  }
+  const { weekStart } = await reportSettings(session);
+  const first = `${pad(at.year, 4)}-${pad(at.month)}-01`;
+  const end = addDays(
+    `${pad(at.month === 12 ? at.year + 1 : at.year, 4)}-${pad((at.month % 12) + 1)}-01`,
+    -1,
+  );
+  const n = await names(open);
+  const { recurring } = session;
+  const items: CalendarItem[] = [];
+  const rules = new Map((await recurring.listRules()).map((r) => [r.id, r]));
+  const versions = await recurring.allVersions();
+  const ruleItem = (
+    o: Pick<RecurringOccurrence, 'ruleId' | 'scheduledDate'>,
+    kind: CalendarItemKind,
+  ): CalendarItem | null => {
+    const rule = rules.get(o.ruleId);
+    const own = versions.get(o.ruleId) ?? [];
+    const version = versionOn(own, o.scheduledDate) ?? own[0];
+    if (!rule || !version) return null;
+    return {
+      date: o.scheduledDate,
+      kind,
+      title: rule.title,
+      ruleId: rule.id,
+      debtId: null,
+      type: version.defaults.type,
+      direction: null,
+      amountMinor: version.defaults.amountMinor,
+      currency: n.label(version.defaults).currency,
+    };
+  };
+  for (const status of ['posted', 'skipped', 'pending'] as const) {
+    for (const o of await recurring.occurrencesIn(status)) {
+      if (o.scheduledDate < first || o.scheduledDate > end) continue;
+      const item = ruleItem(o, status);
+      if (item) items.push(item);
+    }
+  }
+  // Dates still to be generated, from today on.
+  const from = first > today ? first : today;
+  const to = end < last ? end : last;
+  if (from <= to) {
+    const upcoming = await upcomingOccurrences(deps, open, { from, to });
+    for (const u of upcoming.items) {
+      if (u.pending) continue; // already listed as pending
+      items.push({
+        date: u.date,
+        kind: 'scheduled',
+        title: u.title,
+        ruleId: u.ruleId,
+        debtId: null,
+        type: u.type,
+        direction: null,
+        amountMinor: u.amountMinor,
+        currency: u.currency,
+      });
+    }
+  }
+  const debts = (await session.debts.list()).filter(
+    (d) => d.status === 'posted' && d.dueDate !== null && d.dueDate >= first && d.dueDate <= end,
+  );
+  if (debts.length > 0) {
+    const settlements = await session.debts.listSettlements();
+    const people = new Map((await session.people.list()).map((p) => [p.id, p.name]));
+    for (const d of debts) {
+      const own = settlements.filter((s) => s.debtId === d.id);
+      items.push({
+        date: d.dueDate as LocalDate,
+        kind: 'debt',
+        title: (d.personId === null ? d.counterpartyName : people.get(d.personId)) ?? '',
+        ruleId: null,
+        debtId: d.id,
+        type: null,
+        direction: d.direction,
+        amountMinor: outstandingOf(d, own),
+        currency: d.currency,
+      });
+    }
+  }
+  const collator = new Intl.Collator(profile.locale);
+  items.sort((a, b) =>
+    a.date === b.date ? collator.compare(a.title, b.title) : a.date < b.date ? -1 : 1,
+  );
+  return {
+    year: at.year,
+    month: at.month,
+    today,
+    weekStart,
+    weeks: calendarMonth(at.year, at.month, weekStart),
+    items,
+    hasPrevious: index > current - CALENDAR_MONTHS_BACK,
+    hasNext: index < lastIndex,
   };
 }

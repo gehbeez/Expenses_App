@@ -15,6 +15,7 @@ export * from './refunds.ts';
 export * from './debts.ts';
 export * from './wallets.ts';
 export * from './recurrence.ts';
+export * from './reminders.ts';
 export * from './analytics.ts';
 export * from './fx.ts';
 export * from './sync.ts';

@@ -1,8 +1,8 @@
 # EP-033 plan: reminders, calendar view and pause until a date
 
 - Backlog: EP-033 (P2, R2), F-04.11 and F-17.07. Next in the approved order after EP-095 and EP-100 (DECISIONS.md, 2026-11-15, R1).
-- ADR-043 (local reminders, proposed with this plan) holds the rules; this plan holds the work. ADR-027 already decides "pause until a date".
-- Status: proposed, waiting for the owner's approval. No application code is written before it.
+- ADR-043 (local reminders, accepted with this plan) holds the rules; this plan holds the work. ADR-027 already decides "pause until a date".
+- Status: approved by the owner on 2026-11-29 with D1 to D10 as recommended; ADR-043 accepted.
 
 ## 1. Scope
 

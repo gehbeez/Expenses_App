@@ -18,6 +18,7 @@ export * from './debts.ts';
 export * from './goals.ts';
 export * from './recurring.ts';
 export * from './recurringScreens.ts';
+export * from './reminders.ts';
 export * from './settings.ts';
 export * from './appLock.ts';
 export * from './rates.ts';

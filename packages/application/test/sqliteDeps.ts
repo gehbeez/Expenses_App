@@ -72,6 +72,7 @@ export async function onboardedProfile(
     language: null,
     theme: null,
     appLock: null,
+    reminders: null,
   };
   const stores = new Map<string, LocalStore>();
   /** EP-094: each profile's photo bytes, erased with it. */

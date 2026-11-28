@@ -45,6 +45,8 @@ import type {
   RecurringRule,
   RecurringRuleVersion,
   RecurringSchedule,
+  ReminderDays,
+  RemindersSwitch,
   Template,
   Transaction,
   TransactionAnnotation,
@@ -77,6 +79,8 @@ export interface RegistryState {
   theme: ThemeChoice | null;
   /** App lock of this device (EP-029); null when off. Never in a backup, an export or sync. */
   appLock: AppLock | null;
+  /** EP-033: whether this device shows reminders; null means on (ADR-043). */
+  reminders: RemindersSwitch | null;
 }
 
 export interface AppRegistry {
@@ -292,6 +296,7 @@ export interface DebtRepositoryPort {
       personId: Uuid | null;
       counterpartyName: string | null;
       dueDate: LocalDate | null;
+      reminderDaysBefore?: ReminderDays | null;
       note: string | null;
     },
     expectedVersion: number,
@@ -377,7 +382,8 @@ export interface TemplateRepositoryPort {
 export type RecurringRuleInputPort = Pick<
   RecurringRule,
   'title' | 'postingMode' | 'timeZone' | 'sourceTemplateId'
->;
+> &
+  Partial<Pick<RecurringRule, 'reminderDaysBefore'>>;
 
 export interface RecurringVersionInputPort {
   effectiveFrom: LocalDate;
@@ -401,7 +407,15 @@ export type OccurrencePostingPort =
 export type RecurringRuleChangePort = Partial<
   Pick<
     RecurringRule,
-    'title' | 'postingMode' | 'status' | 'pausedAt' | 'resumedAt' | 'autoSwitchedAt' | 'deletedAt'
+    | 'title'
+    | 'postingMode'
+    | 'status'
+    | 'pausedAt'
+    | 'resumedAt'
+    | 'autoSwitchedAt'
+    | 'deletedAt'
+    | 'pausedUntil'
+    | 'reminderDaysBefore'
   >
 >;
 

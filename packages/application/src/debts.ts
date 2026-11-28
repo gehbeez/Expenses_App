@@ -10,6 +10,7 @@ import {
   type IanaTimeZone,
   type LocalDate,
   type Person,
+  type ReminderDays,
   type Uuid,
   type Wallet,
 } from '@expense-planner/contracts';
@@ -281,6 +282,8 @@ export interface DebtForm {
   localDateTime: string;
   /** "YYYY-MM-DD" or ''. */
   dueDate: string;
+  /** EP-033: days before the due date to remind, or null; needs a due date (ADR-043). */
+  reminderDaysBefore: ReminderDays | null;
   note: string;
 }
 
@@ -331,6 +334,7 @@ export async function debtEditor(
         walletId: debt.walletId ?? '',
         localDateTime: localDateTimeOf(debt.occurredAt, debt.occurredTz),
         dueDate: debt.dueDate ?? '',
+        reminderDaysBefore: debt.reminderDaysBefore ?? null,
         note: debt.note ?? '',
       }
     : {
@@ -343,6 +347,7 @@ export async function debtEditor(
         walletId: '',
         localDateTime: now,
         dueDate: '',
+        reminderDaysBefore: null,
         note: '',
       };
   return {
@@ -376,6 +381,7 @@ interface CheckedDebtForm {
   occurredTz: IanaTimeZone;
   occurredLocalDate: LocalDate;
   dueDate: LocalDate | null;
+  reminderDaysBefore: ReminderDays | null;
   note: string | null;
 }
 
@@ -414,6 +420,8 @@ function checkedDebtForm(editor: DebtEditor, form: DebtForm): CheckedDebtForm {
     occurredTz: editor.timeZone,
     occurredLocalDate: localDateOf(occurredAt, editor.timeZone),
     dueDate,
+    // A reminder needs a due date; without one it is dropped.
+    reminderDaysBefore: dueDate === null ? null : form.reminderDaysBefore,
     note,
   };
 }
@@ -449,6 +457,9 @@ export async function saveDebt(
           currency: form.currency,
           cash: checked.cash,
           dueDate: checked.dueDate,
+          ...(checked.reminderDaysBefore === null
+            ? {}
+            : { reminderDaysBefore: checked.reminderDaysBefore }),
           note: checked.note,
           ...when,
         },
@@ -486,6 +497,7 @@ export async function saveDebt(
       debt.personId !== checked.personId ||
       debt.counterpartyName !== checked.counterpartyName ||
       debt.dueDate !== checked.dueDate ||
+      (debt.reminderDaysBefore ?? null) !== checked.reminderDaysBefore ||
       debt.note !== checked.note
     ) {
       debt = await session.debts.annotate(
@@ -494,6 +506,7 @@ export async function saveDebt(
           personId: checked.personId,
           counterpartyName: checked.counterpartyName,
           dueDate: checked.dueDate,
+          reminderDaysBefore: checked.reminderDaysBefore,
           note: checked.note,
         },
         debt.version,

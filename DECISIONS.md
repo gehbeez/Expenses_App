@@ -770,6 +770,17 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - The constraint name in the log is taken only when it looks like a Postgres identifier (lowercase letters, digits and `_`, at most 63), so no quoted value can reach the log. An existing test that expected no name for a check constraint now expects it.
 - A refused first-upload change keeps its place in the outbox; changes queued after it wait too, as they did while parked.
 
+## EP-033 plan: reminders, calendar and pause until a date (product owner, 2026-11-29)
+The plan in docs/architecture/ep-033-plan.md is approved with D1 to D10 as recommended, in one PR.
+- D1: ADR-043 (local reminders) accepted. On web a reminder shows only while a tab of the app is open; the backlog's "installed web apps" changes to that. No Web Push.
+- D2: debt reminders cover a debt's single due date (EP-016); schedules and overdue notices stay with ADR-030 and EP-038.
+- D3 (OD-14): off by default per rule and per debt; turning one on preselects "1 day before"; choices on the day, 1, 2, 3 or 7 days before.
+- D4 (OD-14): no overdue notices; one reminder before the date, no repeats.
+- D5: automatic rules can remind too. D6: notifications never show an amount.
+- D7: the calendar follows the start-of-week setting (extends Batch 4 D5). D8: the calendar covers 12 months back to 366 days ahead.
+- D9: new Android dependency approved: `expo-notifications`, the Expo SDK 58 version, pinned.
+- D10: one PR, committed in steps.
+
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.
 - The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".

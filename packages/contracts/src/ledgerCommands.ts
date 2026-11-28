@@ -10,6 +10,7 @@ import { MovementPurposeSchema } from './entities/ledgerEntry.ts';
 import { MovementSubjectSchema } from './entities/movement.ts';
 import { CounterpartyNameSchema, DebtDirectionSchema } from './entities/debt.ts';
 import { occurrence } from './entities/occurrence.ts';
+import { ReminderDaysSchema } from './entities/reminder.ts';
 import {
   CurrencyCodeSchema,
   DecimalRateSchema,
@@ -242,6 +243,8 @@ export const OpenDebtCommandSchema = commandSchema(
     currency: CurrencyCodeSchema,
     cash: DebtCashSchema.nullable(),
     dueDate: LocalDateSchema.nullable(),
+    /** EP-033: days before the due date to remind (ADR-043); absent or null for none. */
+    reminderDaysBefore: ReminderDaysSchema.nullable().optional(),
     note: NoteSchema,
     ...occurrence,
   }),
@@ -258,13 +261,15 @@ export const ReviseDebtCommandSchema = commandSchema(
   }),
 ).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
 
-/** Changes who, the due date and the note. Never posts a ledger entry (ADR-020). */
+/** Changes who, the due date, the reminder and the note. Never posts a ledger entry (ADR-020). */
 export const AnnotateDebtCommandSchema = commandSchema(
   'debt.annotate',
   z.strictObject({
     debtId: UuidSchema,
     ...counterparty,
     dueDate: LocalDateSchema.nullable(),
+    /** EP-033: absent leaves the reminder as it is (ADR-043). */
+    reminderDaysBefore: ReminderDaysSchema.nullable().optional(),
     note: NoteSchema,
   }),
 ).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);

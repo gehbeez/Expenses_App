@@ -471,12 +471,12 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Proposed | 19 |
 | Pending decision | 4 |
 | Blocked | 7 |
-| R1 completion | 72 of 100 features; 60 of 65 backlog items Done |
+| R1 completion | 72 of 100 features; 61 of 65 backlog items Done |
 | R2 completion | 5 of 86 features; 4 of 35 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
 | Outstanding decisions | 28 |
-| Critical defects | 2 |
+| Critical defects | 0 |
 
 <!-- /generated:progress -->
 
@@ -486,16 +486,15 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| #73 | EP-100: cloud people, debts and payments, and two first-upload defects | Open |
+| None | | |
 
 ### Critical defects
 
-Open defects that make a figure unreadable, or a choice invisible, on a delivered screen. D1 and D2 were fixed by EP-069.
+Open defects that make a figure unreadable, or a choice invisible, on a delivered screen. D1 and D2 were fixed by EP-069; D7 and D8 (cloud sync) by EP-100.
 
 | Defect | Summary | Screens | Backlog |
 |---|---|---|---|
-| D7 | Cloud sync: an account keeps only one live person, debt and debt payment; any further one stays queued on the device and never uploads (copied unique index, found 2026-11-19). Device data is not lost. Fixed in open PR #73. | S14, S15, S17 | EP-100 |
-| D8 | Cloud sync: a debt made before linking blocks the account's first upload, and a refused first upload voids and hides the device's records until reviewed (found by EP-100's tests, 2026-11-29). No real account affected; no cloud project exists. Fixed in open PR #73. | S17 | EP-100 |
+| None | | | |
 
 ### Latest release
 
@@ -4886,6 +4885,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.5 | 2026-11-29 | PR #73 | EP-100 merged: cloud people, debts and payments sync with several rows per account; a debt made before linking no longer blocks the first upload; a refused first upload pauses sync instead of hiding data; critical defects D7 and D8 closed; EP-100 Done |
 | 1.5 | 2026-11-29 | PR #73, open | EP-100 built, in review: cloud indexes fixed (D7) and two first-upload defects found and fixed (D8); local stack only |
 | 1.5 | 2026-11-28 | PR #70 | EP-100 added (P0, R1, first after EP-095): cloud people, debts and payments limited to one live row per account; critical defect D7 recorded; no feature status change |
 | 1.5 | 2026-11-28 | PR #69 | EP-095 merged (savings goals, ADR-041): F-02.09 Implemented on `main`; EP-095 Done; More-400 visual baseline gains the Savings goals row |

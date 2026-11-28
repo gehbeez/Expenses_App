@@ -15,7 +15,9 @@ export type ChangedEntity =
   | 'people'
   | 'debts'
   /** EP-094: bill photos. */
-  | 'photos';
+  | 'photos'
+  /** EP-095: savings goals. */
+  | 'goals';
 
 export type ChangeListener = (entities: readonly ChangedEntity[]) => void;
 

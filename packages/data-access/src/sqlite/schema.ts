@@ -325,4 +325,30 @@ CREATE INDEX IF NOT EXISTS attachments_owner ON attachments (owner_id, id);
 CREATE INDEX IF NOT EXISTS attachments_subject ON attachments (subject_id);
 `,
   },
+  {
+    // EP-095: savings goals and amounts set aside for them (ADR-041). New tables; existing
+    // data is untouched.
+    version: 16,
+    sql: `
+CREATE TABLE IF NOT EXISTS goals (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS goals_owner ON goals (owner_id, id);
+
+CREATE TABLE IF NOT EXISTS goal_entries (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  goal_id TEXT NOT NULL,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS goal_entries_owner ON goal_entries (owner_id, id);
+CREATE INDEX IF NOT EXISTS goal_entries_goal ON goal_entries (goal_id);
+`,
+  },
 ];

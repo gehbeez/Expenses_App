@@ -25,6 +25,9 @@ export const SYNC_TABLES = [
   'debt_settlements',
   'recurring_occurrences',
   'record_links',
+  // EP-095: settings-class records (ADR-041); never financial.
+  'goals',
+  'goal_entries',
 ] as const;
 
 export type SyncTable = (typeof SYNC_TABLES)[number];

@@ -28,4 +28,7 @@ export const APP_ROUTES: readonly string[] = [
   '/debt/pay',
   '/person',
   '/person/edit',
+  // EP-095: S28 goal detail and form (the list is a More item).
+  '/goal',
+  '/goal/edit',
 ].map((path) => (path === '/' ? '/' : `${path}/`));

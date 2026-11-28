@@ -1,3 +1,4 @@
+import { GoalsCard } from '../goals/GoalScreens.tsx';
 import {
   drillDownFilter,
   expenseHistoryTypes,
@@ -351,6 +352,7 @@ function Summary({
       {widgets.savings && <SavingsWidget data={widgets.savings} ctx={ctx} />}
       {widgets.priorities && <PrioritiesWidget data={widgets.priorities} ctx={ctx} />}
       {widgets.debts && <DebtsWidget data={widgets.debts} />}
+      {widgets.goals && <GoalsCard summaries={widgets.goals.goals} count={widgets.goals.count} />}
     </View>
   );
 }

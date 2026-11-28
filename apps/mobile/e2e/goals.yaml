@@ -1,0 +1,90 @@
+# EP-095 (ADR-041) savings goals, offline: a goal that follows Cash (2,900 of 5,800: 50%), shown
+# on the Home Goals card; a goal set aside by hand (400 of 1,000: 40%); Cash stays 2,900.00.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '3000'
+- runFlow:
+    file: subflows/expense.yaml
+    env:
+      AMOUNT: '100'
+- tapOn: 'More'
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S28'
+- assertVisible:
+    id: 'goals-empty'
+- takeScreenshot: docs/ep-095/android-goals-empty-en
+- tapOn:
+    id: 'goal-add'
+- tapOn:
+    id: 'goal-name'
+- inputText: 'Trip'
+- pressKey: Enter
+- tapOn:
+    id: 'goal-amount'
+- inputText: '5800'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Cash ·.*'
+- tapOn: 'Cash ·.*'
+- takeScreenshot: docs/ep-095/android-goal-form-en
+- tapOn:
+    id: 'goal-save'
+- assertVisible: 'Trip'
+- assertVisible: '50%'
+- assertVisible: '.*2,900\.00 to go.*'
+- takeScreenshot: docs/ep-095/android-goal-detail-en
+- back
+- tapOn:
+    id: 'goal-add'
+- tapOn:
+    id: 'goal-name'
+- inputText: 'Gift'
+- pressKey: Enter
+- tapOn:
+    id: 'goal-amount'
+- inputText: '1000'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Amounts I set aside'
+- tapOn: 'Amounts I set aside'
+- tapOn:
+    id: 'goal-save'
+- assertVisible: 'Gift'
+- scrollUntilVisible:
+    element:
+      id: 'goal-entry-amount'
+- tapOn:
+    id: 'goal-entry-amount'
+- inputText: '400'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'goal-entry-save'
+- tapOn:
+    id: 'goal-entry-save'
+- scrollUntilVisible:
+    element:
+      id: 'goal-entry'
+- scrollUntilVisible:
+    element:
+      text: '40%'
+    direction: UP
+- takeScreenshot: docs/ep-095/android-goal-manual-en
+- back
+- assertVisible: 'Trip'
+- assertVisible: 'Gift'
+- takeScreenshot: docs/ep-095/android-goals-list-en
+- tapOn: 'Home'
+- scrollUntilVisible:
+    element:
+      id: 'home-goals-all'
+- assertVisible: 'All goals \(2\)'
+- takeScreenshot: docs/ep-095/android-home-goals-en
+- runFlow: subflows/open-wallets.yaml
+- assertVisible: '.*2,900\.00.*'

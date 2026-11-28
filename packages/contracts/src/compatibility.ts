@@ -35,6 +35,9 @@ export const KNOWN_SCHEMA_VERSIONS = {
   debt_settlements: 1,
   // EP-094: bill photos, device only (ADR-042).
   attachments: 1,
+  // EP-095: savings goals and amounts set aside for them (ADR-041).
+  goals: 1,
+  goal_entries: 1,
 } as const;
 
 export type SyncCompatibility = 'ok' | 'upgradeRequired';

@@ -22,10 +22,12 @@ import {
   type Uuid,
 } from '@expense-planner/contracts';
 import {
+  AttachmentRepository,
   CategoryRepository,
   CloudStateRepository,
   LedgerStore,
   DebtRepository,
+  MemoryPhotoFiles,
   MovementRepository,
   ProfileRepository,
   RefundRepository,
@@ -112,8 +114,11 @@ async function device(profileId: Uuid, cloud: Account) {
   const movements = new MovementRepository(store, ledger, ctx);
   const debts = new DebtRepository(store, ledger, ctx);
   const sync = syncSession(store, clock);
+  // EP-094: discarding a refused record removes its photos, so the session carries them.
+  const attachments = new AttachmentRepository(store, ctx);
+  const photoFiles = new MemoryPhotoFiles();
   const open = {
-    session: { profileId, transactions, refunds, movements, debts, sync },
+    session: { profileId, transactions, refunds, movements, debts, sync, attachments, photoFiles },
   } as unknown as OpenProfile;
   const deps = { ids, clock, events: { emit: () => undefined } } as unknown as AppDeps;
   return {

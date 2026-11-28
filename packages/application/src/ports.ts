@@ -7,6 +7,9 @@ import type {
   DebtPaymentInput,
   DebtSettlement,
   Person,
+  Goal,
+  GoalEntry,
+  GoalSource,
   PersonGroupKey,
   Category,
   CloudLink,
@@ -231,6 +234,39 @@ export interface PersonRepositoryPort {
   update(id: Uuid, input: PersonInputPort, expectedVersion: number): Promise<Person>;
   archive(id: Uuid, expectedVersion: number): Promise<Person>;
   restore(id: Uuid, expectedVersion: number): Promise<Person>;
+}
+
+/** What S28 edits on a goal (ADR-041). Currency and source are fixed once saved (D2). */
+export interface GoalInputPort {
+  name: string;
+  currency: CurrencyCode;
+  targetMinor: number;
+  targetDate: LocalDate | null;
+  source: GoalSource;
+  walletIds: Uuid[];
+}
+
+/** A set-aside entry (D5): positive sets aside, negative takes back. */
+export interface GoalEntryInputPort {
+  amountMinor: number;
+  date: LocalDate;
+  note: string | null;
+}
+
+/** Savings goals (EP-095, ADR-041). Nothing here posts or changes a balance. */
+export interface GoalRepositoryPort {
+  get(id: Uuid): Promise<Goal | null>;
+  /** Completed goals included, oldest first. */
+  list(): Promise<Goal[]>;
+  listEntries(): Promise<GoalEntry[]>;
+  entriesOf(goalId: Uuid): Promise<GoalEntry[]>;
+  create(id: Uuid, input: GoalInputPort): Promise<Goal>;
+  update(id: Uuid, input: GoalInputPort, expectedVersion: number): Promise<Goal>;
+  complete(id: Uuid, expectedVersion: number): Promise<Goal>;
+  reopen(id: Uuid, expectedVersion: number): Promise<Goal>;
+  delete(id: Uuid, expectedVersion: number): Promise<void>;
+  addEntry(id: Uuid, goalId: Uuid, input: GoalEntryInputPort): Promise<GoalEntry>;
+  deleteEntry(id: Uuid, expectedVersion: number): Promise<void>;
 }
 
 /** Debts and payments (ADR-004, ADR-021). Each write takes the user action's idempotency key. */
@@ -623,6 +659,8 @@ export interface ProfileSession {
   readonly refunds: RefundRepositoryPort;
   readonly people: PersonRepositoryPort;
   readonly debts: DebtRepositoryPort;
+  /** EP-095: savings goals and their set-aside entries. */
+  readonly goals: GoalRepositoryPort;
   readonly links: RecordLinkRepositoryPort;
   /** EP-094: bill photo rows and their files. */
   readonly attachments: AttachmentRepositoryPort;

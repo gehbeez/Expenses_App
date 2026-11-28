@@ -10,12 +10,12 @@
 |---|---|
 | Catalog version | 1.5 |
 | Last updated | 2026-11-18 |
-| Source Git commit | `918651d` on `main` |
+| Source Git commit | `0445db2` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
-| Implemented | 76 |
+| Implemented | 77 |
 | Partially implemented | 32 |
-| Planned | 57 |
+| Planned | 56 |
 | Proposed | 19 |
 | Open decisions | 28 |
 
@@ -32,10 +32,10 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 188 |
-| Implemented, merged into `main` | 76 |
+| Implemented, merged into `main` | 77 |
 | Partially implemented | 32 |
 | of which built only on a local branch | 0 |
-| Approved but not implemented | 58 |
+| Approved but not implemented | 57 |
 | Proposed (rules await ADR acceptance) | 19 |
 | Pending decision, not implemented | 4 |
 | of which missing requirements (no rule or backlog item) | 2 |
@@ -48,7 +48,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | Module | Features | Implemented | Partial | Designed | Planned | Proposed | Missing |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | 1. Core Financial Management | 22 | 15 | 3 | 4 | 0 | 0 | 0 |
-| 2. Categories and Budgets | 9 | 8 | 0 | 0 | 1 | 0 | 0 |
+| 2. Categories and Budgets | 9 | 9 | 0 | 0 | 0 | 0 | 0 |
 | 3. Transaction Templates | 6 | 5 | 0 | 0 | 1 | 0 | 0 |
 | 4. Recurring Transactions | 11 | 9 | 1 | 0 | 1 | 0 | 0 |
 | 5. Banking and Cards | 6 | 1 | 1 | 0 | 0 | 4 | 0 |
@@ -141,7 +141,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-02.06 | 2 | Budget utilization and budget versus actual | Implemented | Accepted | P0 | R1 | ADR-006, ADR-025 | EP-013, EP-063 | F-02.05 |
 | F-02.07 | 2 | Category aggregation and reports | Implemented | Accepted | P0 | R1 | ADR-017 | EP-012, EP-014, EP-015 | F-02.01 |
 | F-02.08 | 2 | Nested and overlapping budgets | Implemented | Accepted | P0 | R1 | ADR-006, ADR-017 | EP-013 | F-02.05 |
-| F-02.09 | 2 | Savings goals | Planned | Accepted | P1 | R2 | None | EP-095 | F-01.01 |
+| F-02.09 | 2 | Savings goals | Implemented | Accepted | P1 | R2 | ADR-041 | EP-095 | F-01.01 |
 
 ### Matrix: 3. Transaction Templates
 
@@ -464,15 +464,15 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 188 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 76 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 77 |
 | Partially implemented | 32 |
 | In progress (local branch or open PR) | 0 |
-| Approved but not started | 58 |
+| Approved but not started | 57 |
 | Proposed | 19 |
 | Pending decision | 4 |
 | Blocked | 7 |
 | R1 completion | 72 of 100 features; 60 of 64 backlog items Done |
-| R2 completion | 4 of 86 features; 3 of 35 backlog items Done |
+| R2 completion | 5 of 86 features; 4 of 35 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
 | Outstanding decisions | 28 |
@@ -1147,17 +1147,17 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Savings goals
 - **Business Value:** Saving for something specific is easier to keep up when progress is visible.
 - **User Scenario:** A user saving 5,000 for a trip sees 60% reached, from the wallet set aside for it.
-- **Functional Requirements:** Progress from the balances of chosen wallets, or from amounts the user sets aside by hand. ADR-041 is written with the EP-095 plan.
+- **Functional Requirements:** Progress from the balances of chosen wallets, or from amounts the user sets aside by hand. Built (EP-095, PR #69): S28 under More and a Home Goals card; one source per goal, fixed once saved; wallets in the goal's currency only, each backing one active goal; set-aside entries add or take back, never below zero; the monthly need with a target date; complete, reopen and delete. Synced as settings records, in backups (format 4), never in CSV.
 - **Business Rules:** A goal only tracks: it never posts, and never counts as income or expense. Deleting a goal changes no balance.
 - **Financial Impact:** None. Display only.
 - **Dependencies:** F-01.01
-- **Implementation Status:** Planned
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
-- **Related References:** ADRs: None. Backlog: EP-095. Other: docs/architecture/roadmap-draft-2026-11-15.md
+- **Related References:** ADRs: ADR-041. Backlog: EP-095. Other: S28, docs/architecture/ep-095-plan.md, docs/architecture/roadmap-draft-2026-11-15.md
 - **Acceptance Criteria:** Progress equals the chosen wallets' balances or the set-aside total; deleting a goal changes no balance; goals sync like other settings records.
-- **Open Questions:** How progress is counted is settled in ADR-041 (recommended: chosen wallets or set-aside amounts, R9).
+- **Open Questions:** None. How progress is counted is settled in ADR-041 (accepted 2026-11-19).
 
 ### Module 3: Transaction Templates
 
@@ -4885,6 +4885,8 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.5 | 2026-11-28 | PR #69 | EP-095 merged (savings goals, ADR-041): F-02.09 Implemented on `main`; EP-095 Done; More-400 visual baseline gains the Savings goals row |
+| 1.5 | 2026-11-19 | PR #69, open | EP-095 built (savings goals, ADR-041 accepted): F-02.09 Partial (open PR #69); S28 added; backup format 4 |
 | 1.5 | 2026-11-19 | PR #68 | EP-094 merged (bill photos, ADR-042): F-12.01, F-12.02 and F-12.07 Partial on `main` (receipts on S18, asset attachments and upload stay with EP-017 and later items); EP-094 Done |
 | 1.5 | 2026-11-19 | PR #68, open | EP-094 built (bill photos, ADR-042 accepted): F-12.01, F-12.02 and F-12.07 Partial (open PR #68); backup format 3 with encrypted photo segments |
 | 1.5 | 2026-11-18 | PR #67 | Batch 2 merged: Settings (S16) as a grouped list with sub-pages, the More hub, S01, S05, S11 to S15, S17 with its review list, S20 and the lock screen in the new look; empty states with one action; motion and a "Saved" message, off under reduced motion; EP-093, EP-098 and EP-099 Done; F-19.14 and F-19.15 Implemented |
@@ -4941,11 +4943,11 @@ Generated from the repository each time the catalog is built.
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
 | Backlog items | 99 | EP-079, EP-080, EP-081, EP-082, EP-083 |
-| ADRs | 41 | ADR-036, ADR-037 |
+| ADRs | 42 | ADR-036, ADR-037 |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
-| Stored data models | 20 | appLock.ts, attachment.ts, cloudLink.ts, debt.ts, recurring.ts, refund.ts |
-| Test files | 208 | apps/mobile/e2e/b1-text200.yaml, apps/mobile/e2e/b2-text200.yaml, apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/cloud-sync.yaml, apps/mobile/e2e/conflict-review.yaml, apps/mobile/e2e/design-review-094.yaml, apps/mobile/e2e/design-review-2a.yaml, apps/mobile/e2e/design-review-2b.yaml, apps/mobile/e2e/design-review-2c.yaml, apps/mobile/e2e/design-review-2d.yaml, apps/mobile/e2e/design-review-2e.yaml, apps/mobile/e2e/design-review-b1.yaml, apps/mobile/e2e/design-review-b2.yaml, apps/mobile/e2e/design-review.yaml, apps/mobile/e2e/ep094-text200.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/home-text200.yaml, apps/mobile/e2e/photos.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/s04-text200.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/transactions-text200.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/conflicts.test.tsx, apps/mobile/test/designGalleryRoute.test.tsx, apps/mobile/test/motion.test.tsx, apps/mobile/test/photos.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/selectors.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/sync.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/add-layout.spec.ts, apps/web/test/backup.spec.ts, apps/web/test/batch1-layout.spec.ts, apps/web/test/data.spec.ts, apps/web/test/design-components.spec.ts, apps/web/test/design-review.spec.ts, apps/web/test/home-layout.spec.ts, apps/web/test/motion.spec.ts, apps/web/test/photos.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/transactions-layout.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/account.test.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryPicker.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/photos.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/settings.test.ts, packages/application/test/sync.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/heldOut.test.ts, packages/data-access/test/scopedCommit.test.ts, packages/data-access/test/supabase-account.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/sync.test.ts, packages/domain/test/wallets.test.ts, packages/sync/test/conflicts.supabase.test.ts, packages/sync/test/engine.test.ts, packages/sync/test/sync.supabase.test.ts, packages/ui/test/categoryAppearance.test.ts, packages/ui/test/conflicts.test.ts, packages/ui/test/historyChips.test.ts, packages/ui/test/icons.test.ts, packages/ui/test/recurring.test.ts, packages/ui/test/tree.test.ts |
+| Stored data models | 21 | appLock.ts, attachment.ts, cloudLink.ts, debt.ts, goal.ts, recurring.ts, refund.ts |
+| Test files | 214 | apps/mobile/e2e/b1-text200.yaml, apps/mobile/e2e/b2-text200.yaml, apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/cloud-sync.yaml, apps/mobile/e2e/conflict-review.yaml, apps/mobile/e2e/design-review-094.yaml, apps/mobile/e2e/design-review-2a.yaml, apps/mobile/e2e/design-review-2b.yaml, apps/mobile/e2e/design-review-2c.yaml, apps/mobile/e2e/design-review-2d.yaml, apps/mobile/e2e/design-review-2e.yaml, apps/mobile/e2e/design-review-b1.yaml, apps/mobile/e2e/design-review-b2.yaml, apps/mobile/e2e/design-review.yaml, apps/mobile/e2e/ep094-text200.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/goals-ar.yaml, apps/mobile/e2e/goals.yaml, apps/mobile/e2e/home-text200.yaml, apps/mobile/e2e/photos.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/s04-text200.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/transactions-text200.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/conflicts.test.tsx, apps/mobile/test/designGalleryRoute.test.tsx, apps/mobile/test/goals.test.tsx, apps/mobile/test/motion.test.tsx, apps/mobile/test/photos.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/selectors.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/sync.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/add-layout.spec.ts, apps/web/test/backup.spec.ts, apps/web/test/batch1-layout.spec.ts, apps/web/test/data.spec.ts, apps/web/test/design-components.spec.ts, apps/web/test/design-review.spec.ts, apps/web/test/goals.spec.ts, apps/web/test/home-layout.spec.ts, apps/web/test/motion.spec.ts, apps/web/test/photos.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/transactions-layout.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/account.test.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryPicker.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/goals.test.ts, packages/application/test/photos.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/settings.test.ts, packages/application/test/sync.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/heldOut.test.ts, packages/data-access/test/scopedCommit.test.ts, packages/data-access/test/supabase-account.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/goals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/sync.test.ts, packages/domain/test/wallets.test.ts, packages/sync/test/conflicts.supabase.test.ts, packages/sync/test/engine.test.ts, packages/sync/test/sync.supabase.test.ts, packages/ui/test/categoryAppearance.test.ts, packages/ui/test/conflicts.test.ts, packages/ui/test/historyChips.test.ts, packages/ui/test/icons.test.ts, packages/ui/test/recurring.test.ts, packages/ui/test/tree.test.ts |
 
 ### Backlog items to features
 
@@ -5095,6 +5097,7 @@ Generated from the repository each time the catalog is built.
 | ADR-038 | F-01.11 |
 | ADR-039 | F-16.11 |
 | ADR-040 | F-19.14 |
+| ADR-041 | F-02.09 |
 | ADR-042 | F-12.01, F-12.02, F-12.07 |
 
 ### Screens to features
@@ -5155,6 +5158,7 @@ Generated from the repository each time the catalog is built.
 | cloudLink.ts | **None** |
 | debt.ts | **None** |
 | exchangeRate.ts | F-01.11 |
+| goal.ts | **None** |
 | ledgerEntry.ts | F-01.05, F-01.20 |
 | movement.ts | F-01.15 |
 | occurrence.ts (Date fields shared by transactions, transfers and movements) | **None** |
@@ -5205,6 +5209,8 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/ep094-text200.yaml` | **None** |
 | `apps/mobile/e2e/export-import.yaml` | **None** |
 | `apps/mobile/e2e/font-scale-200.yaml` | F-17.10 |
+| `apps/mobile/e2e/goals-ar.yaml` | **None** |
+| `apps/mobile/e2e/goals.yaml` | **None** |
 | `apps/mobile/e2e/history.yaml` | F-01.12 |
 | `apps/mobile/e2e/home-text200.yaml` | **None** |
 | `apps/mobile/e2e/indicators-ar.yaml` | F-15.01 |
@@ -5244,6 +5250,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/test/conflicts.test.tsx` | **None** |
 | `apps/mobile/test/designGalleryRoute.test.tsx` | **None** |
 | `apps/mobile/test/direction.test.tsx` | F-16.20 |
+| `apps/mobile/test/goals.test.tsx` | **None** |
 | `apps/mobile/test/history.test.tsx` | F-01.12 |
 | `apps/mobile/test/languageSwitch.test.tsx` | F-17.03 |
 | `apps/mobile/test/motion.test.tsx` | **None** |
@@ -5273,6 +5280,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/debts.spec.ts` | F-08.01 |
 | `apps/web/test/design-components.spec.ts` | **None** |
 | `apps/web/test/design-review.spec.ts` | **None** |
+| `apps/web/test/goals.spec.ts` | **None** |
 | `apps/web/test/history.spec.ts` | F-01.12, F-17.09 |
 | `apps/web/test/home-layout.spec.ts` | **None** |
 | `apps/web/test/indicators.spec.ts` | F-05.05, F-15.01, F-15.15, F-15.18, F-15.19 |
@@ -5307,6 +5315,7 @@ Generated from the repository each time the catalog is built.
 | `packages/application/test/dataExchange.test.ts` | **None** |
 | `packages/application/test/dayTotals.test.ts` | **None** |
 | `packages/application/test/debts.test.ts` | F-08.01 |
+| `packages/application/test/goals.test.ts` | **None** |
 | `packages/application/test/history.test.ts` | F-01.12 |
 | `packages/application/test/metadataEdits.test.ts` | F-01.14 |
 | `packages/application/test/movements.test.ts` | F-01.15 |
@@ -5347,6 +5356,7 @@ Generated from the repository each time the catalog is built.
 | `packages/domain/test/dayTotals.test.ts` | **None** |
 | `packages/domain/test/debts.test.ts` | F-08.01 |
 | `packages/domain/test/fx.test.ts` | F-01.11 |
+| `packages/domain/test/goals.test.ts` | **None** |
 | `packages/domain/test/history.test.ts` | F-01.09, F-01.12, F-17.09 |
 | `packages/domain/test/ledger.test.ts` | F-01.08, F-01.10 |
 | `packages/domain/test/ledgerInvariants.test.ts` | F-01.20 |

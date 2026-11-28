@@ -19,6 +19,7 @@ import {
 } from '@expense-planner/domain';
 import type { AnalyticsData, DataNeed } from './analytics.ts';
 import type { ChangedEntity } from './events.ts';
+import type { GoalSummary } from './goals.ts';
 
 export type DashboardId = 'main';
 
@@ -32,6 +33,7 @@ export const WIDGET_IDS = [
   'savings',
   'budgetsMonth',
   'debts',
+  'goals',
 ] as const;
 export type WidgetId = (typeof WIDGET_IDS)[number];
 
@@ -75,6 +77,16 @@ export interface DebtsWidgetView {
   iOweMinor: number;
 }
 
+/** EP-095 (D9): active goals in the S02 currency, at most three, with how many there are. */
+export interface GoalsWidgetView {
+  currency: CurrencyCode;
+  goals: GoalSummary[];
+  count: number;
+}
+
+/** At most this many goals on the Home card; "All goals" opens S28. */
+export const HOME_GOALS = 3;
+
 /** View data per widget id. */
 export interface WidgetData {
   tiles: DashboardSummary;
@@ -85,6 +97,7 @@ export interface WidgetData {
   savings: SavingsView;
   budgetsMonth: BudgetsMonthView;
   debts: DebtsWidgetView;
+  goals: GoalsWidgetView;
 }
 
 export interface WidgetDefinition<Id extends WidgetId = WidgetId> {
@@ -249,6 +262,20 @@ export const WIDGETS: { readonly [Id in WidgetId]: WidgetDefinition<Id> } = {
       return { currency, owedToMeMinor: of('receivable'), iOweMinor: of('payable') };
     },
   },
+  goals: {
+    id: 'goals',
+    titleKey: 'goal.home',
+    dashboards: ['main'],
+    needs: ['goals'],
+    filters: ['currency'],
+    defaultOrder: 90,
+    sizes: ['compact', 'wide'],
+    compute: ({ currency, data }) => {
+      const own = data.goals.filter((g) => g.goal.currency === currency);
+      if (own.length === 0) return null;
+      return { currency, goals: own.slice(0, HOME_GOALS), count: own.length };
+    },
+  },
 };
 
 /** Where each widget's figure drills down to (dashboard-architecture.md §7). */
@@ -257,6 +284,7 @@ export const WIDGET_SCREENS: Readonly<Partial<Record<WidgetId, `S${number}`>>> =
   savings: 'S03',
   budgetsMonth: 'S08',
   debts: 'S15',
+  goals: 'S28',
 };
 
 /** A stored widget preference (EP-053); ids this app does not know are kept, not shown. */
@@ -297,6 +325,7 @@ const NEED_ENTITIES: Readonly<Record<DataNeed, readonly ChangedEntity[]>> = {
   budgets: ['budgets'],
   categories: ['categories'],
   debts: ['debts', 'people'],
+  goals: ['goals', 'wallets', 'ledger'],
 };
 
 /**

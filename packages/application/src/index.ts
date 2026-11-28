@@ -15,6 +15,7 @@ export * from './statistics.ts';
 export * from './refunds.ts';
 export * from './people.ts';
 export * from './debts.ts';
+export * from './goals.ts';
 export * from './recurring.ts';
 export * from './recurringScreens.ts';
 export * from './settings.ts';

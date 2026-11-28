@@ -36,6 +36,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | S25 | Events & Trips dashboard | Not built | None | None | EP-061 |
 | S26 | Merchant & Product Price dashboard | Not built | None | None | EP-062 |
 | S27 | Net Worth dashboard | Not built | None | None | EP-044 |
+| S28 | Savings goals | Built (web and Android, EP-095) | `/more/goals`, `/goal`, `/goal/edit` | `more/goals`, `goal`, `goal-edit` | EP-095 |
 
 ## Delivered screens
 
@@ -263,6 +264,19 @@ Not built. For each, English and Arabic, web and mobile, and every UX state in t
 ### S20
 
 **Recurring transactions.** Features F-04.01 to F-04.11. EP-018, EP-032, ADR-016, ADR-027. List by status, editor, pending confirmation, history, upcoming. Pending items never look like posted ones. Entry: More, S04, S05, S12. `navigation.ts` still labels it "Later".
+
+### S28
+
+**Savings goals.** Feature F-02.09. EP-095, ADR-041. Built in EP-095: active and completed goals, the goal form, and a goal's detail.
+- **Purpose:** track progress towards a target; a goal never posts, and never counts as income, expense or transfer.
+- **Main actions:** add, edit, mark complete, reopen, delete; on a goal set aside by hand, record an amount set aside or taken back, and delete one.
+- **Components:** progress bar with what is reached of the target and the percent, what is left or Reached, the monthly need with a target date; linked wallets with their balances, or the set-aside entries with an add form.
+- **Navigation:** More (after Wallets), and the Home Goals card while an active goal exists.
+- **Data:** `goals` and `goal_entries`; progress from the S06 balances of the linked wallets, or the entries' total.
+- **Rules:** one source per goal, fixed once saved; wallets in the goal's currency only; a wallet backs one active goal; the set-aside total never goes below zero; an archived wallet counts, a deleted one counts as zero.
+- **States:** loading, error with Retry, empty with one action, field errors, a rule refused next to Save, completed.
+- **Web and mobile:** the same; Android uses the native confirmation dialog for deletes.
+- **Arabic and English:** yes.
 
 ### S21
 

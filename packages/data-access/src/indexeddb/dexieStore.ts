@@ -57,7 +57,7 @@ export const INDEXEDDB_SCHEMA_V1 = {
 } as const;
 
 /** Newest schema version declared in ExpenseDb below. Raise it with every new version. */
-export const INDEXEDDB_SCHEMA_VERSION = 15;
+export const INDEXEDDB_SCHEMA_VERSION = 16;
 
 /**
  * IndexedDB schema versions, tracked separately from SQLite. Records are stored as
@@ -82,6 +82,8 @@ class ExpenseDb extends Dexie {
   declare debts: Table<TableRecords['debts'], string>;
   declare debt_settlements: Table<TableRecords['debt_settlements'], string>;
   declare attachments: Table<TableRecords['attachments'], string>;
+  declare goals: Table<TableRecords['goals'], string>;
+  declare goal_entries: Table<TableRecords['goal_entries'], string>;
   declare recordRevisions: Table<RevisionRow, number>;
   declare ledgerEntries: Table<EntryRow, number>;
   declare walletDayTotals: Table<DayTotalRow, [string, string, string]>;
@@ -199,6 +201,11 @@ class ExpenseDb extends Dexie {
     // EP-094: same as SQLite migration 15, photo rows (ADR-042). The image blobs are in a
     // database of their own (attachmentFiles.ts).
     this.version(15).stores({ attachments: 'id, [ownerId+id], subjectId' });
+    // EP-095: same as SQLite migration 16, savings goals and set-aside entries (ADR-041).
+    this.version(16).stores({
+      goals: 'id, [ownerId+id]',
+      goal_entries: 'id, [ownerId+id], goalId',
+    });
   }
 
   table_<N extends TableName>(name: N): Table<TableRecords[N], string> {

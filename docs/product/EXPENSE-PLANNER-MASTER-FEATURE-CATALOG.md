@@ -486,7 +486,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| None | | |
+| #73 | EP-100: cloud people, debts and payments, and two first-upload defects | Open |
 
 ### Critical defects
 
@@ -494,8 +494,8 @@ Open defects that make a figure unreadable, or a choice invisible, on a delivere
 
 | Defect | Summary | Screens | Backlog |
 |---|---|---|---|
-| D7 | Cloud sync: an account keeps only one live person, debt and debt payment; any further one stays queued on the device and never uploads (copied unique index, found 2026-11-19). Device data is not lost. Fixed on branch `ep-100-plan`, in review. | S14, S15, S17 | EP-100 |
-| D8 | Cloud sync: a debt made before linking blocks the account's first upload, and a refused first upload voids and hides the device's records until reviewed (found by EP-100's tests, 2026-11-29). No real account affected; no cloud project exists. Fixed on branch `ep-100-plan`, in review. | S17 | EP-100 |
+| D7 | Cloud sync: an account keeps only one live person, debt and debt payment; any further one stays queued on the device and never uploads (copied unique index, found 2026-11-19). Device data is not lost. Fixed in open PR #73. | S14, S15, S17 | EP-100 |
+| D8 | Cloud sync: a debt made before linking blocks the account's first upload, and a refused first upload voids and hides the device's records until reviewed (found by EP-100's tests, 2026-11-29). No real account affected; no cloud project exists. Fixed in open PR #73. | S17 | EP-100 |
 
 ### Latest release
 
@@ -4886,7 +4886,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
-| 1.5 | 2026-11-29 | ep-100-plan | EP-100 built, in review: cloud indexes fixed (D7) and two first-upload defects found and fixed (D8); local stack only |
+| 1.5 | 2026-11-29 | PR #73, open | EP-100 built, in review: cloud indexes fixed (D7) and two first-upload defects found and fixed (D8); local stack only |
 | 1.5 | 2026-11-28 | PR #70 | EP-100 added (P0, R1, first after EP-095): cloud people, debts and payments limited to one live row per account; critical defect D7 recorded; no feature status change |
 | 1.5 | 2026-11-28 | PR #69 | EP-095 merged (savings goals, ADR-041): F-02.09 Implemented on `main`; EP-095 Done; More-400 visual baseline gains the Savings goals row |
 | 1.5 | 2026-11-19 | PR #69, open | EP-095 built (savings goals, ADR-041 accepted): F-02.09 Partial (open PR #69); S28 added; backup format 4 |

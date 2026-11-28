@@ -13,8 +13,8 @@
 | Source Git commit | `0445db2` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
-| Implemented | 76 |
-| Partially implemented | 33 |
+| Implemented | 77 |
+| Partially implemented | 32 |
 | Planned | 56 |
 | Proposed | 19 |
 | Open decisions | 28 |
@@ -32,8 +32,8 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 188 |
-| Implemented, merged into `main` | 76 |
-| Partially implemented | 33 |
+| Implemented, merged into `main` | 77 |
+| Partially implemented | 32 |
 | of which built only on a local branch | 0 |
 | Approved but not implemented | 57 |
 | Proposed (rules await ADR acceptance) | 19 |
@@ -48,7 +48,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | Module | Features | Implemented | Partial | Designed | Planned | Proposed | Missing |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | 1. Core Financial Management | 22 | 15 | 3 | 4 | 0 | 0 | 0 |
-| 2. Categories and Budgets | 9 | 8 | 1 | 0 | 0 | 0 | 0 |
+| 2. Categories and Budgets | 9 | 9 | 0 | 0 | 0 | 0 | 0 |
 | 3. Transaction Templates | 6 | 5 | 0 | 0 | 1 | 0 | 0 |
 | 4. Recurring Transactions | 11 | 9 | 1 | 0 | 1 | 0 | 0 |
 | 5. Banking and Cards | 6 | 1 | 1 | 0 | 0 | 4 | 0 |
@@ -141,7 +141,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-02.06 | 2 | Budget utilization and budget versus actual | Implemented | Accepted | P0 | R1 | ADR-006, ADR-025 | EP-013, EP-063 | F-02.05 |
 | F-02.07 | 2 | Category aggregation and reports | Implemented | Accepted | P0 | R1 | ADR-017 | EP-012, EP-014, EP-015 | F-02.01 |
 | F-02.08 | 2 | Nested and overlapping budgets | Implemented | Accepted | P0 | R1 | ADR-006, ADR-017 | EP-013 | F-02.05 |
-| F-02.09 | 2 | Savings goals | Partial (open PR #69) | Accepted | P1 | R2 | ADR-041 | EP-095 | F-01.01 |
+| F-02.09 | 2 | Savings goals | Implemented | Accepted | P1 | R2 | ADR-041 | EP-095 | F-01.01 |
 
 ### Matrix: 3. Transaction Templates
 
@@ -464,15 +464,15 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 188 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 76 |
-| Partially implemented | 33 |
-| In progress (local branch or open PR) | 1 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 77 |
+| Partially implemented | 32 |
+| In progress (local branch or open PR) | 0 |
 | Approved but not started | 57 |
 | Proposed | 19 |
 | Pending decision | 4 |
 | Blocked | 7 |
 | R1 completion | 72 of 100 features; 60 of 64 backlog items Done |
-| R2 completion | 4 of 86 features; 3 of 35 backlog items Done |
+| R2 completion | 5 of 86 features; 4 of 35 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
 | Outstanding decisions | 28 |
@@ -486,7 +486,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| #69 | EP-095: savings goals (F-02.09) | Open |
+| None | | |
 
 ### Critical defects
 
@@ -1151,7 +1151,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A goal only tracks: it never posts, and never counts as income or expense. Deleting a goal changes no balance.
 - **Financial Impact:** None. Display only.
 - **Dependencies:** F-01.01
-- **Implementation Status:** Partial (open PR #69)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
@@ -4885,6 +4885,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.5 | 2026-11-28 | PR #69 | EP-095 merged (savings goals, ADR-041): F-02.09 Implemented on `main`; EP-095 Done; More-400 visual baseline gains the Savings goals row |
 | 1.5 | 2026-11-19 | PR #69, open | EP-095 built (savings goals, ADR-041 accepted): F-02.09 Partial (open PR #69); S28 added; backup format 4 |
 | 1.5 | 2026-11-19 | PR #68 | EP-094 merged (bill photos, ADR-042): F-12.01, F-12.02 and F-12.07 Partial on `main` (receipts on S18, asset attachments and upload stay with EP-017 and later items); EP-094 Done |
 | 1.5 | 2026-11-19 | PR #68, open | EP-094 built (bill photos, ADR-042 accepted): F-12.01, F-12.02 and F-12.07 Partial (open PR #68); backup format 3 with encrypted photo segments |

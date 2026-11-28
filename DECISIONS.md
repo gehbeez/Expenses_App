@@ -810,3 +810,10 @@ The plan in docs/architecture/ep-025-plan.md is approved with D1 to D10 as recom
 - D8: a Chromium-only web E2E job is added to CI on pull requests.
 - The owner has an iPhone: EP-025's manual pass adds the web app in Safari on it, served from this machine over the home network, for real Safari and VoiceOver on web. The native iOS app waits for EP-086, on a rented or borrowed Mac (paid services only with the owner's go-ahead).
 - D9: the EP-037 benchmark and core Maestro flows run on the owner's Xiaomi; the exact model, USB debugging and agreement to replace the installed app are still needed.
+
+## CI runs less often (product owner, 2026-11-28)
+GitHub Actions stopped starting jobs on 2026-11-28: the repository is private, and the free plan's 2,000 minutes a month were used up (about 25 minutes a push).
+- CI runs on pull requests that are ready for review, on every push after that, and by hand (Run workflow). Draft PRs and pushes to `main` run nothing; a newer push cancels the older run. EP-025 D8 (Chromium E2E on pull requests) holds for every PR that is ready for review.
+- PRs are opened as drafts while work goes on, and marked ready when they are.
+- While minutes are out, a PR may merge on the same checks run locally, with their results in the PR and the owner's explicit OK. #69 and #71 merged this way on 2026-11-28.
+- Next.js 16.4.3 to 16.4.6 (web), for the Next.js advisories patched in 16.4.5; 16.4.3 refused to build (PR #71).

@@ -757,6 +757,19 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - Scope: root-cause analysis, schema and constraint validation, a safe migration, account isolation, sync behaviour and regression tests.
 - The migration deletes or overwrites no existing financial record. Data integrity is confirmed before merging.
 
+## EP-100 plan (product owner, 2026-11-28 and 2026-11-29)
+The plan in docs/architecture/ep-100-plan.md is approved with D1 to D5 as recommended (2026-11-28), and its addendum with D6 to D8 (2026-11-29), in one PR.
+- D1: the migration also drops the three duplicate `(owner_id, server_seq)` indexes. D2: a schema test allows only the intended unique indexes and no index twice. D3: no app change for the index fix. D4: `sync-push` logs the name of a unique constraint that keeps refusing, never row data. D5: S17's "Can't reach the server" for `retryLater` stays for now.
+- Test 17 found two more defects, fixed here (addendum): a debt made before linking blocked the whole first upload (`debt:movementProtected`), and a refused first upload voided and hid the device's records (EP-022 D8 applied to the whole history).
+- D6: the history check replays a debt's movement without its debt subject, and checks its debt is in the upload or the account, in the same currency. D7: a refused first upload pauses sync (`uploadRefused`) and changes nothing on the device. D8: no recovery step, as no real device was affected (no cloud project exists).
+
+## EP-100 implementation notes (2026-11-29)
+Choices made within the approved plan; the owner reviews them with the PR.
+- The schema guard and the integrity check read the catalog through the local stack's database container (`docker exec … psql`), as the API cannot read `pg_indexes`. Both are local-stack tests, never run in CI.
+- The integrity check is sync test 19, run only with `EP100_INTEGRITY=1` on a database reset to 20261119000000, as it applies the migration partway through.
+- The constraint name in the log is taken only when it looks like a Postgres identifier (lowercase letters, digits and `_`, at most 63), so no quoted value can reach the log. An existing test that expected no name for a check constraint now expects it.
+- A refused first-upload change keeps its place in the outbox; changes queued after it wait too, as they did while parked.
+
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.
 - The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".

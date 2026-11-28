@@ -47,7 +47,11 @@ export interface SyncTransport {
   pull(after: number, limit: number): Promise<PullPage>;
 }
 
-export type PauseReason = 'formatTooOld' | 'idTaken';
+/**
+ * Why sync stops until something changes. `uploadRefused` (EP-100): the server refused part of
+ * the history uploaded at linking; it stays queued and nothing on the device changes.
+ */
+export type PauseReason = 'formatTooOld' | 'idTaken' | 'uploadRefused';
 
 /** Stored under `cloud.sync`. */
 export interface SyncState {
@@ -220,6 +224,7 @@ export class SyncEngine {
       if (response.status === 'retryLater') throw new SyncRetryLater();
       const byKey = new Map(items.map((i) => [outboxOf(i).change.key, i]));
       let idTaken = false;
+      let uploadRefused = false;
       let progressed = false;
       await this.store.transaction(async (tx) => {
         for (const result of response.results) {
@@ -234,6 +239,12 @@ export class SyncEngine {
             idTaken = true;
             continue;
           }
+          // EP-100: the history uploaded at linking holds the device's whole past. Setting it
+          // aside would void and hide every record in it (EP-022, D8), so it stays queued.
+          if (outboxOf(item).change.kind === 'baseline') {
+            uploadRefused = true;
+            continue;
+          }
           const parked: OutboxItem = {
             ...outboxOf(item),
             status: 'parked',
@@ -245,6 +256,7 @@ export class SyncEngine {
         }
       });
       if (idTaken) return this.pause('idTaken');
+      if (uploadRefused) return this.pause('uploadRefused');
       if (!progressed) throw new Error('sync: the server answered none of the changes sent');
     }
   }

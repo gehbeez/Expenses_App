@@ -1009,6 +1009,8 @@ export const en = {
     'Sync is paused: update the app to keep syncing. Your data stays on this device.',
   'sync.paused.idTaken':
     'Sync is paused: some of this data already belongs to another cloud account. Your data stays on this device.',
+  'sync.paused.uploadRefused':
+    "Sync is paused: this device's data could not be uploaded. Your data stays on this device.",
   'sync.problem.network':
     "Can't reach the server. Changes wait on this device and sync when you're back online.",
   'sync.problem.notSignedIn': 'Your session has ended. Sign in again to keep syncing.',

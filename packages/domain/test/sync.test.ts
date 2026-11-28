@@ -9,6 +9,7 @@ import {
   type LedgerState,
 } from '../src/index.ts';
 import {
+  WHEN,
   command,
   expense,
   ok,
@@ -116,6 +117,70 @@ describe('checkBaselineRecord (D2)', () => {
         context,
       ),
     ).toMatch(/is not/);
+  });
+
+  it('EP-100: accepts a debt payment made before linking, and checks its debt', () => {
+    const { state: start, ids } = ledger();
+    const debtId = uuid(0x700);
+    let state = ok(
+      start,
+      command('debt.open', {
+        debtId,
+        direction: 'receivable',
+        personId: null,
+        counterpartyName: 'Khalid',
+        principalMinor: 50_000,
+        currency: 'SAR',
+        cash: { walletId: uuid(1), movementId: uuid(0x701) },
+        dueDate: null,
+        note: null,
+        ...WHEN,
+      } as never),
+      ids,
+    ).state;
+    state = ok(
+      state,
+      command('debt.settle', {
+        settlementId: uuid(0x702),
+        debtId,
+        walletId: uuid(1),
+        movementId: uuid(0x703),
+        principalMinor: 20_000,
+        interest: null,
+        excess: null,
+        note: null,
+        ...WHEN,
+      }),
+      ids,
+    ).state;
+    const debts = new Map([[debtId, state.debts.get(debtId)!]]);
+    const check = (
+      id: string,
+      context: Parameters<typeof checkBaselineRecord>[2],
+      entries = entriesOf(state, id),
+    ) =>
+      checkBaselineRecord(
+        { table: 'movements', record: state.movements.get(id)! },
+        entries,
+        context,
+      );
+    const base = { wallets: state.wallets, transactions: new Map(), debts };
+    // The opening cash and the payment: both movements name the debt.
+    for (const id of [uuid(0x701), uuid(0x703)]) {
+      expect(state.movements.get(id)!.subject).toEqual({ type: 'debt', id: debtId });
+      expect(check(id, base)).toBeNull();
+    }
+    // Its debt must be in the upload or the account, in the same currency.
+    expect(check(uuid(0x703), { ...base, debts: new Map() })).toMatch(/debt is missing/);
+    expect(check(uuid(0x703), { wallets: state.wallets, transactions: new Map() })).toMatch(
+      /debt is missing/,
+    );
+    expect(
+      check(uuid(0x703), { ...base, debts: new Map([[debtId, { id: debtId, currency: 'USD' }]]) }),
+    ).toMatch(/currency/);
+    // The entry is still compared with the record.
+    const tampered = entriesOf(state, uuid(0x703)).map((e) => ({ ...e, deltaMinor: 1 }));
+    expect(check(uuid(0x703), base, tampered)).toMatch(/do not match/);
   });
 
   it('accepts a record whose wallet was archived after it was posted', () => {

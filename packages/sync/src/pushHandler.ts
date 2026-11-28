@@ -17,6 +17,8 @@ export async function handlePush(
   service: PostgrestService,
   owner: Uuid,
   body: unknown,
+  /** EP-100 (D4): told when a push gives up on a refused unique key, without row data. */
+  log: (line: string) => void = () => undefined,
 ): Promise<PushReply> {
   const parsed = PushRequestSchema.safeParse(body);
   if (!parsed.success) return { status: 400, body: { error: 'invalid push request' } };
@@ -25,6 +27,7 @@ export async function handlePush(
   if (request.dataFormat < minDataFormat) {
     return { status: 200, body: { status: 'formatTooOld', minDataFormat } };
   }
+  let duplicate: RpcError | null = null;
   for (let attempt = 0; attempt < PUSH_ATTEMPTS; attempt += 1) {
     const mark = await service.watermark(owner);
     const { results, writes } = await checkPush(request, service.reader(owner));
@@ -62,8 +65,11 @@ export async function handlePush(
       }
       // A write that raced past the check (version or id): check again.
       if (!/VERSION_CONFLICT|23505|duplicate key/.test(error.body)) throw error;
+      duplicate = /23505|duplicate key/.test(error.body) ? error : null;
     }
   }
+  // A unique key that keeps refusing is not a race: name the rule, so it can be found (EP-100).
+  if (duplicate !== null) log(`sync-push gave up: ${loggableError(duplicate)}`);
   return { status: 200, body: { status: 'retryLater' } };
 }
 
@@ -82,7 +88,19 @@ export function loggableError(error: unknown): string {
     } catch {
       // Not JSON: keep no part of it.
     }
-    return `RpcError ${error.fn} ${error.status} code=${code}`;
+    // EP-100 (D4): the name of a refused constraint is part of the schema, never row data.
+    const constraint = /constraint "([a-z0-9_]{1,63})"/.exec(parsedMessage(error.body))?.[1];
+    return `RpcError ${error.fn} ${error.status} code=${code}${constraint ? ` constraint=${constraint}` : ''}`;
   }
   return error instanceof Error ? error.name : typeof error;
+}
+
+/** The `message` of a PostgREST error body, or '' when it has none. */
+function parsedMessage(body: string): string {
+  try {
+    const parsed = JSON.parse(body) as { message?: unknown };
+    return typeof parsed.message === 'string' ? parsed.message : '';
+  } catch {
+    return '';
+  }
 }

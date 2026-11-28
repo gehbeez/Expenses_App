@@ -39,7 +39,7 @@ Deno.serve(async (request) => {
     return json(400, { error: 'invalid JSON' });
   }
   try {
-    const reply = await handlePush(service, owner, body);
+    const reply = await handlePush(service, owner, body, (line) => console.warn(line));
     return json(reply.status, reply.body);
   } catch (error) {
     // Never the error itself: its text can quote the row with its amounts (EP-025).

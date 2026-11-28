@@ -10,7 +10,7 @@
 |---|---|
 | Catalog version | 1.5 |
 | Last updated | 2026-11-18 |
-| Source Git commit | `d547f56` on `main` |
+| Source Git commit | `0f26366` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
 | Implemented | 77 |
@@ -486,7 +486,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| #70 | EP-100: record the cloud people/debts/payments defect (docs only) | Open |
+| None | | |
 
 ### Critical defects
 
@@ -4885,7 +4885,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
-| 1.5 | 2026-11-19 | PR #70 | EP-100 added (P0, R1, first after EP-095): cloud people, debts and payments limited to one live row per account; critical defect D7 recorded; no feature status change |
+| 1.5 | 2026-11-28 | PR #70 | EP-100 added (P0, R1, first after EP-095): cloud people, debts and payments limited to one live row per account; critical defect D7 recorded; no feature status change |
 | 1.5 | 2026-11-28 | PR #69 | EP-095 merged (savings goals, ADR-041): F-02.09 Implemented on `main`; EP-095 Done; More-400 visual baseline gains the Savings goals row |
 | 1.5 | 2026-11-19 | PR #69, open | EP-095 built (savings goals, ADR-041 accepted): F-02.09 Partial (open PR #69); S28 added; backup format 4 |
 | 1.5 | 2026-11-19 | PR #68 | EP-094 merged (bill photos, ADR-042): F-12.01, F-12.02 and F-12.07 Partial on `main` (receipts on S18, asset attachments and upload stay with EP-017 and later items); EP-094 Done |

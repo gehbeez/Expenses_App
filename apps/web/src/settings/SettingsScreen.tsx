@@ -1,5 +1,7 @@
 'use client';
 
+import { REMINDERS_HREF } from '../reminders/ReminderField.tsx';
+import { useReminders } from '../reminders/RemindersProvider.tsx';
 import {
   APPROACHING_PERCENTS,
   WEEK_STARTS,
@@ -35,6 +37,7 @@ const THEMES: readonly ThemeChoice[] = ['system', 'light', 'dark'];
 export function SettingsScreen() {
   const { deps, active } = useServices();
   const { theme, setTheme, profileChanged } = useApp();
+  const reminders = useReminders();
   const { lock } = useAppLock();
   const { t, language, setLanguage } = useLanguage();
   const options = useMemo(() => currencyOptions(language), [language]);
@@ -150,6 +153,13 @@ export function SettingsScreen() {
                   : undefined
               }
               testId="rates-link"
+            />
+            <ListLinkRow
+              href={REMINDERS_HREF}
+              icon="bell"
+              label={t('settings.reminders')}
+              value={t(reminders.on ? 'settings.reminders.on' : 'settings.reminders.off')}
+              testId="settings-reminders"
             />
           </ListGroup>
 
@@ -491,5 +501,38 @@ function ResetCard() {
         </div>
       )}
     </div>
+  );
+}
+
+/** EP-033 (ADR-043): whether this device shows reminders, and the notification permission. */
+export function ReminderSettings() {
+  const { t } = useLanguage();
+  const { on, permission, setOn, allow } = useReminders();
+  return (
+    <SettingsSubPage title={t('settings.reminders')}>
+      <div className="card" data-testid="reminder-settings">
+        <p>{t('settings.reminders.intro')}</p>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={on}
+            data-testid="reminders-switch"
+            onChange={(e) => void setOn(e.target.checked)}
+          />
+          <span>{t('settings.reminders.switch')}</span>
+        </label>
+        <p data-testid="reminders-permission">
+          {t('settings.reminders.permission', {
+            state: t(`settings.reminders.permission.${permission}`),
+          })}
+        </p>
+        {on && permission === 'default' && (
+          <button type="button" className="button-secondary" onClick={() => void allow()}>
+            {t('settings.reminders.allow')}
+          </button>
+        )}
+        <p className="hint">{t('settings.reminders.web')}</p>
+      </div>
+    </SettingsSubPage>
   );
 }

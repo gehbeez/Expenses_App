@@ -1,5 +1,6 @@
 'use client';
 
+import { ReminderField } from '../reminders/ReminderField.tsx';
 import {
   DebtError,
   debtDetail,
@@ -25,7 +26,12 @@ import {
   type PaymentForm,
 } from '@expense-planner/application';
 import type { DebtDirection, Money } from '@expense-planner/contracts';
-import { formatAmount, formatDateTime, formatLocalDate } from '@expense-planner/ui';
+import {
+  formatAmount,
+  formatDateTime,
+  formatLocalDate,
+  reminderChoiceLabel,
+} from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -300,6 +306,11 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
           <Fact label={t('debt.date')}>{formatLocalDate(debt.occurredLocalDate, language)}</Fact>
           {debt.dueDate && (
             <Fact label={t('debt.dueDate')}>{formatLocalDate(debt.dueDate, language)}</Fact>
+          )}
+          {debt.dueDate && debt.reminderDaysBefore != null && (
+            <Fact label={t('reminder.label')}>
+              {reminderChoiceLabel(debt.reminderDaysBefore, language)}
+            </Fact>
           )}
           {debt.note && <Fact label={t('debt.note')}>{debt.note}</Fact>}
         </dl>
@@ -708,6 +719,15 @@ function DebtEditorForm({ editor }: { editor: DebtEditor }) {
             />
           </div>
         </div>
+        {form.dueDate === '' ? (
+          form.reminderDaysBefore !== null && <p className="hint">{t('reminder.needsDue')}</p>
+        ) : (
+          <ReminderField
+            id="debt-reminder"
+            value={form.reminderDaysBefore}
+            onChange={(days) => set({ reminderDaysBefore: days })}
+          />
+        )}
 
         <div className="field">
           <label className="label" htmlFor="debt-note">

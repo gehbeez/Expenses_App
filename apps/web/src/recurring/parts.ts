@@ -9,6 +9,7 @@ import type { MessageKey } from '@expense-planner/ui';
 
 export const RECURRING_HREF = '/more/recurring/';
 export const UPCOMING_HREF = '/more/recurring/?tab=upcoming';
+export const CALENDAR_HREF = '/more/recurring/?tab=calendar';
 
 export const ruleHref = (id: string) => `/recurring/?id=${id}`;
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { ReminderField } from '../reminders/ReminderField.tsx';
 import {
   categoryPickerTree,
   openRecurringEditor,
@@ -469,6 +470,11 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
           <p className="hint">{t('rec.mode.hint')}</p>
           {error('automaticCrossCurrency')}
         </fieldset>
+        <ReminderField
+          id="rule-reminder"
+          value={form.reminderDaysBefore}
+          onChange={(days) => set({ reminderDaysBefore: days })}
+        />
         {editor.rule && (
           <div className="field">
             <label className="label" htmlFor="rule-from">

@@ -3878,3 +3878,76 @@ a.record-title {
 .goal-wallet-choice .hint {
   overflow-wrap: anywhere;
 }
+
+/* S20 Calendar (EP-033): a month grid that mirrors in Arabic through the table's direction.
+   Each day is a 44 px or larger button; a dot marks a day with items. */
+.calendar-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-block: var(--space-md);
+}
+
+.calendar-month {
+  flex: 1 1 8em;
+  margin: 0;
+  text-align: center;
+}
+
+.calendar-grid {
+  inline-size: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 2px;
+}
+
+.calendar-grid th {
+  padding-block: var(--space-xs);
+  color: var(--color-text-muted);
+  font-size: var(--type-caption-size);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.calendar-grid td {
+  padding: 0;
+}
+
+.calendar-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  min-block-size: max(var(--touch-target), 2.75em);
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.calendar-day[aria-current='date'] {
+  border-width: 2px;
+  border-color: var(--color-primary);
+  font-weight: 700;
+}
+
+.calendar-day[aria-pressed='true'] {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 700;
+}
+
+.calendar-mark {
+  inline-size: 6px;
+  block-size: 6px;
+  margin-block-start: 2px;
+  border-radius: 50%;
+  background: currentColor;
+}

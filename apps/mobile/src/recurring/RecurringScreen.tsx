@@ -28,6 +28,7 @@ import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
+import { CalendarPanel } from './CalendarPanel.tsx';
 import { confirmRoute, recMessage, recProblemOf, ruleEditorRoute, ruleRoute } from './parts.ts';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { AlertText } from '../components/AlertText.tsx';
@@ -38,7 +39,7 @@ const STATUSES: readonly RuleStatusFilter[] = ['all', 'active', 'paused', 'compl
 export function RecurringScreen() {
   const { t } = useLanguage();
   const router = useRouter();
-  const [tab, setTab] = useState<'rules' | 'upcoming'>('rules');
+  const [tab, setTab] = useState<'rules' | 'upcoming' | 'calendar'>('rules');
   return (
     <Screen title={t('screen.S20')} testID="screen-S20">
       <View style={styles.actions}>
@@ -53,12 +54,19 @@ export function RecurringScreen() {
         choices={[
           { value: 'rules', label: t('rec.tab.rules') },
           { value: 'upcoming', label: t('rec.tab.upcoming') },
+          { value: 'calendar', label: t('rec.tab.calendar') },
         ]}
         value={tab}
-        onChange={(v) => setTab(v as 'rules' | 'upcoming')}
+        onChange={(v) => setTab(v as 'rules' | 'upcoming' | 'calendar')}
         testID="rec-tab"
       />
-      {tab === 'rules' ? <RulesPanel /> : <UpcomingPanel />}
+      {tab === 'rules' ? (
+        <RulesPanel />
+      ) : tab === 'upcoming' ? (
+        <UpcomingPanel />
+      ) : (
+        <CalendarPanel />
+      )}
     </Screen>
   );
 }

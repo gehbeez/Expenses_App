@@ -74,19 +74,32 @@ export const ROUTES: Route[] = [
   { name: 'S11', open: (page) => more(page, 'categories') },
   { name: 'S12', open: (page) => more(page, 'templates') },
   { name: 'S20', open: (page) => more(page, 'recurring') },
+  {
+    name: 'S20 calendar',
+    screen: 'S20',
+    open: async (page) => {
+      await more(page, 'recurring');
+      await page.locator('[role="tab"][data-tab="calendar"]').click();
+      await expect(page.getByTestId('calendar')).toBeVisible();
+      // Tab order starts from the screen again, not from the tab just clicked.
+      await page.locator('#screen-title').click();
+    },
+  },
   { name: 'S15', open: (page) => more(page, 'debts') },
   { name: 'S14', open: (page) => more(page, 'people') },
   { name: 'S28', open: (page) => more(page, 'goals') },
   { name: 'S16', open: (page) => more(page, 'settings') },
-  ...(['lock', 'csv', 'backup', 'storage', 'privacy', 'reset'] as const).map((sub) => ({
-    name: `S16 ${sub}`,
-    screen: 'S16',
-    open: async (page: Page) => {
-      await more(page, 'settings');
-      await page.getByTestId(`settings-${sub}`).click();
-      await expect(page.locator('[data-screen-id="S16"] .back-link')).toBeVisible();
-    },
-  })),
+  ...(['lock', 'reminders', 'csv', 'backup', 'storage', 'privacy', 'reset'] as const).map(
+    (sub) => ({
+      name: `S16 ${sub}`,
+      screen: 'S16',
+      open: async (page: Page) => {
+        await more(page, 'settings');
+        await page.getByTestId(`settings-${sub}`).click();
+        await expect(page.locator('[data-screen-id="S16"] .back-link')).toBeVisible();
+      },
+    }),
+  ),
   { name: 'S17', open: (page) => more(page, 'sync') },
   { name: 'More', open: (page) => tab(page, 'more') },
 ];

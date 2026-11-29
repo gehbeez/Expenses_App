@@ -12,7 +12,7 @@ import {
   type RecurringRuleDetail,
 } from '@expense-planner/application';
 import type { RecurringOccurrence } from '@expense-planner/contracts';
-import { describeSchedule, formatLocalDate } from '@expense-planner/ui';
+import { describeSchedule, formatLocalDate, reminderChoiceLabel } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -22,6 +22,7 @@ import { AmountText } from '../components/AmountText.tsx';
 import { BackLink } from '../components/ListRows.tsx';
 import { CategoryIcon } from '../components/premium.tsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
+import { Sheet } from '../components/selectors.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { detailHref } from '../transactions/parts.ts';
 import {
@@ -65,6 +66,9 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
   const router = useRouter();
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [confirming, setConfirming] = useState<'stop' | 'delete' | null>(null);
+  const [pausing, setPausing] = useState(false);
+  const [until, setUntil] = useState('');
+  const [untilError, setUntilError] = useState<string | null>(null);
   const { summary } = detail;
   const { rule, version } = summary;
   const d = version.defaults;
@@ -124,7 +128,15 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
           <dt>{t('rec.mode')}</dt>
           <dd>{t(`rec.mode.${rule.postingMode}`)}</dd>
           <dt>{t('rec.status')}</dt>
-          <dd data-testid="rule-status">{t(`rec.status.${summary.status}`)}</dd>
+          <dd data-testid="rule-status">
+            {summary.status === 'paused' && rule.pausedUntil
+              ? t('rec.pausedUntil', { date: formatLocalDate(rule.pausedUntil, language) })
+              : t(`rec.status.${summary.status}`)}
+          </dd>
+          <dt>{t('reminder.label')}</dt>
+          <dd data-testid="rule-reminder">
+            {reminderChoiceLabel(rule.reminderDaysBefore, language)}
+          </dd>
           <dt>{t('rec.sort.next')}</dt>
           <dd data-testid="rule-next">
             {summary.next ? formatLocalDate(summary.next, language) : t('rec.noNext')}
@@ -139,6 +151,55 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
         {summary.crossCurrency && <p className="hint">{t('rec.crossCurrency')}</p>}
         {rule.autoSwitchedAt && <p className="hint">{t('rec.autoSwitched')}</p>}
       </div>
+      <Sheet
+        open={pausing}
+        title={t('rec.pause.title', { title: rule.title })}
+        onClose={() => setPausing(false)}
+      >
+        <form
+          data-testid="pause-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setUntilError(null);
+            pauseRecurringRule(deps, active, rule.id, until === '' ? null : until).then(
+              () => setPausing(false),
+              (error: unknown) => setUntilError(t(recMessage(recProblemOf(error)))),
+            );
+          }}
+        >
+          <div className="field">
+            <label className="label" htmlFor="pause-until">
+              {t('rec.pauseUntil')}
+            </label>
+            <input
+              id="pause-until"
+              className="input"
+              type="date"
+              dir="ltr"
+              value={until}
+              aria-invalid={untilError !== null}
+              aria-describedby="pause-until-hint"
+              onChange={(e) => setUntil(e.target.value)}
+            />
+            <p id="pause-until-hint" className="hint">
+              {t('rec.pauseUntil.hint')}
+            </p>
+            {untilError && (
+              <p className="field-error" role="alert">
+                {untilError}
+              </p>
+            )}
+          </div>
+          <div className="actions">
+            <button type="button" className="button-secondary" onClick={() => setPausing(false)}>
+              {t('common.cancel')}
+            </button>
+            <button type="submit" className="button-primary" data-testid="pause-confirm">
+              {t('rec.pause')}
+            </button>
+          </div>
+        </form>
+      </Sheet>
       <div className="actions actions-start actions-wrap">
         {live && (
           <Link
@@ -153,7 +214,11 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
             <button
               type="button"
               className="button-secondary button-compact"
-              onClick={() => run(() => pauseRecurringRule(deps, active, rule.id))}
+              onClick={() => {
+                setUntil('');
+                setUntilError(null);
+                setPausing(true);
+              }}
             >
               {t('rec.pause')}
             </button>

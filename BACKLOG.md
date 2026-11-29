@@ -1,6 +1,6 @@
 # Expense Planner - implementation backlog (v1.1, 2026-10-25)
 
-Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-028, ADR-035 to ADR-038, ADR-040 to ADR-043 are accepted and ADR-029 to ADR-034 and ADR-039 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
+Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-028, ADR-035 to ADR-038, ADR-040 to ADR-043 are accepted and ADR-029 to ADR-034, ADR-039 and ADR-044 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
 
 
 ## Foundation
@@ -55,7 +55,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 - [x] **EP-018** (P1, R1) S20 recurring transaction rules per ADR-016: recurrence engine, rule storage and migration, automatic and confirm-first modes, catch-up on app open, S20 list and detail with pause, resume, skip, stop, duplicate and history; deterministic generated postings and an optional source template (ADR-027). Comes before EP-019. Dependencies: EP-010,EP-003,EP-011,EP-012,EP-015,EP-036. **Done when:** Recurrence generation idempotent across retries; pending occurrences never affect balances or reports until confirmed. **Status:** Done (PR #39 and PR #41 merged 2026-11-07; iOS not tested).
 - [x] **EP-032** (P1, R1) Upcoming transactions view (7 and 30 days, custom range, overdue pending, expected income and expenses) and "Make recurring" from S04, S05 and templates. Dependencies: EP-018. **Done when:** Upcoming totals match the rules' scheduled occurrences and never count as actual transactions. **Status:** Done (PR #41 merged 2026-11-07; iOS not tested).
-- [ ] **EP-033** (P2, R2) Recurring reminders (local notifications) and calendar view; pause a rule until a date (ADR-027); the reminder engine is shared with debts (EP-038). Dependencies: EP-032,EP-031. **Done when:** Reminders fire offline on mobile, and on web while a tab of the app is open (ADR-043, D1, 2026-11-29; changed from "on installed web apps"); no reminder for skipped, paused or stopped occurrences. **Status:** In review (plan approved 2026-11-29, D1 to D10: docs/architecture/ep-033-plan.md; ADR-043 accepted; open PR #74, not merged; iOS not tested).
+- [x] **EP-033** (P2, R2) Recurring reminders (local notifications) and calendar view; pause a rule until a date (ADR-027); the reminder engine is shared with debts (EP-038). Dependencies: EP-032,EP-031. **Done when:** Reminders fire offline on mobile, and on web while a tab of the app is open (ADR-043, D1, 2026-11-29; changed from "on installed web apps"); no reminder for skipped, paused or stopped occurrences. **Status:** Done (PR #74 merged 2026-11-29; plan approved 2026-11-29, D1 to D10: docs/architecture/ep-033-plan.md; ADR-043 accepted; iOS not tested).
 
 ## Cloud
 

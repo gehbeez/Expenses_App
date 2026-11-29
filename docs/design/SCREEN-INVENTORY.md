@@ -24,11 +24,11 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | None | More menu | Delivered | `/more` | `more/index` | EP-004 |
 | S14 | People | Built (web and Android, EP-016) | `/more/people`, `/person`, `/person/edit` | `more/people`, `person`, `person-edit` | EP-016, EP-040 |
 | S15 | Debts | Built (web and Android, EP-016) | `/more/debts`, `/debt`, `/debt/edit`, `/debt/pay` | `more/debts`, `debt`, `debt-edit`, `debt-pay` | EP-016, EP-038 |
-| S16 | Settings | Built (web and Android, PR #44; app lock PR #58; Reminders sub-page EP-033, open PR #74) | `/more/settings`, `/more/settings/rates`, `/more/settings/reminders` | `more/settings`, `more/rates`, `more/settings-reminders` | EP-024, EP-030, EP-031, EP-033 |
+| S16 | Settings | Built (web and Android, PR #44; app lock PR #58; Reminders sub-page EP-033, PR #74) | `/more/settings`, `/more/settings/rates`, `/more/settings/reminders` | `more/settings`, `more/rates`, `more/settings-reminders` | EP-024, EP-030, EP-031, EP-033 |
 | S17 | Cloud and sync | Built (web and Android, PR #48); changes to review (PR #53) | `/more/sync`, `/more/sync/review` | `more/sync`, `more/sync-review` | EP-020, EP-021, EP-022 |
 | S18 | Receipts | Not built | None | None | EP-017 |
 | S19 | Search and filters | Delivered | Inside S03 | Inside S03 | EP-011 |
-| S20 | Recurring transactions | Built (web and Android, PR #41; reminders and Calendar tab EP-033, open PR #74) | Shared tokens, existing form components | None | EP-018, EP-032, EP-033 |
+| S20 | Recurring transactions | Built (web and Android, PR #41; reminders and Calendar tab EP-033, PR #74) | Shared tokens, existing form components | None | EP-018, EP-032, EP-033 |
 | S21 | Debt & Installment dashboard | Not built | None | None | EP-057 |
 | S22 | Family Spending dashboard | Not built | None | None | EP-058 |
 | S23 | Assets dashboard | Not built | None | None | EP-059 |
@@ -264,7 +264,7 @@ Not built. For each, English and Arabic, web and mobile, and every UX state in t
 ### S20
 
 **Recurring transactions.** Features F-04.01 to F-04.11. EP-018, EP-032, EP-033, ADR-016, ADR-027, ADR-043. List by status, editor, pending confirmation, history, upcoming. Pending items never look like posted ones. Entry: More, S04, S05, S12. `navigation.ts` still labels it "Later".
-- **EP-033 (open PR #74):** a Reminder choice in the editor (off, on the day, 1, 2, 3 or 7 days before) shown on the rule detail; Pause opens a sheet with an optional date to resume; a third tab, Calendar: a month grid (a button per day, named with its date and item count, a dot when something falls on it; today outlined; the chosen day filled) and the chosen day's items (scheduled, waiting, recorded, skipped, debt due dates), each linking to its rule or debt. Previous and next month within 12 months back and 366 days ahead; Today when another month shows. No totals on the calendar. Arabic runs right to left.
+- **EP-033 (PR #74):** a Reminder choice in the editor (off, on the day, 1, 2, 3 or 7 days before) shown on the rule detail; Pause opens a sheet with an optional date to resume; a third tab, Calendar: a month grid (a button per day, named with its date and item count, a dot when something falls on it; today outlined; the chosen day filled) and the chosen day's items (scheduled, waiting, recorded, skipped, debt due dates), each linking to its rule or debt. Previous and next month within 12 months back and 366 days ahead; Today when another month shows. No totals on the calendar. Arabic runs right to left.
 
 ### S28
 

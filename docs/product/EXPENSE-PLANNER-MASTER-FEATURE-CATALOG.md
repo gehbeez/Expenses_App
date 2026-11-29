@@ -10,11 +10,11 @@
 |---|---|
 | Catalog version | 1.6 |
 | Last updated | 2026-11-29 |
-| Source Git commit | `0433218` on `main` |
+| Source Git commit | `dc7ebd3` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
-| Implemented | 77 |
-| Partially implemented | 34 |
+| Implemented | 79 |
+| Partially implemented | 32 |
 | Planned | 54 |
 | Proposed | 19 |
 | Open decisions | 28 |
@@ -32,8 +32,8 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 188 |
-| Implemented, merged into `main` | 77 |
-| Partially implemented | 34 |
+| Implemented, merged into `main` | 79 |
+| Partially implemented | 32 |
 | of which built only on a local branch | 0 |
 | Approved but not implemented | 55 |
 | Proposed (rules await ADR acceptance) | 19 |
@@ -50,7 +50,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 1. Core Financial Management | 22 | 15 | 3 | 4 | 0 | 0 | 0 |
 | 2. Categories and Budgets | 9 | 9 | 0 | 0 | 0 | 0 | 0 |
 | 3. Transaction Templates | 6 | 5 | 0 | 0 | 1 | 0 | 0 |
-| 4. Recurring Transactions | 11 | 9 | 2 | 0 | 0 | 0 | 0 |
+| 4. Recurring Transactions | 11 | 10 | 1 | 0 | 0 | 0 | 0 |
 | 5. Banking and Cards | 6 | 1 | 1 | 0 | 0 | 4 | 0 |
 | 6. Family and People | 7 | 0 | 2 | 2 | 3 | 0 | 0 |
 | 7. Assets | 10 | 0 | 0 | 6 | 0 | 4 | 0 |
@@ -63,7 +63,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 14. Product and Price Intelligence | 5 | 0 | 0 | 0 | 3 | 2 | 0 |
 | 15. Dashboards and Analytics | 19 | 6 | 5 | 1 | 7 | 0 | 0 |
 | 16. Offline, Synchronization and Security | 22 | 16 | 3 | 0 | 3 | 0 | 0 |
-| 17. Settings and User Experience | 13 | 9 | 3 | 0 | 1 | 0 | 0 |
+| 17. Settings and User Experience | 13 | 10 | 2 | 0 | 1 | 0 | 0 |
 | 18. Other Proposals | 3 | 0 | 0 | 0 | 1 | 0 | 2 |
 | 19. Design System and User Experience | 15 | 4 | 10 | 0 | 1 | 0 | 0 |
 
@@ -168,7 +168,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-04.08 | 4 | Upcoming recurring transactions | Implemented | Accepted | P1 | R1 | ADR-016 | EP-032 | F-04.04 |
 | F-04.09 | 4 | Template integration | Implemented | Accepted | P1 | R1 | ADR-016, ADR-027 | EP-032, EP-018 | F-04.01, F-03.01 |
 | F-04.10 | 4 | Duplicate prevention across devices | Partial | Accepted | P0 | R1 | ADR-016, ADR-027, ADR-007 | EP-018, EP-019, EP-021 | F-04.04, F-16.08, F-16.10 |
-| F-04.11 | 4 | Reminders, calendar and pause until a date | Partial (open PR #74, EP-033; not on `main`) | Accepted | P2 | R2 | ADR-027, ADR-043 | EP-033 | F-04.08, F-16.07 |
+| F-04.11 | 4 | Reminders, calendar and pause until a date | Implemented | Accepted | P2 | R2 | ADR-027, ADR-043 | EP-033 | F-04.08, F-16.07 |
 
 ### Matrix: 5. Banking and Cards
 
@@ -331,7 +331,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-16.13 | 16 | CSV export and import | Implemented | Accepted | P0 | R1 | ADR-018 | EP-027, EP-024 | F-01.15, F-01.14, F-01.16 |
 | F-16.14 | 16 | Excel export | Planned | Accepted | P2 | R2 | None | EP-066 | F-16.13 |
 | F-16.15 | 16 | Encrypted backup and restore | Implemented | Accepted | P0 | R1 | ADR-008, ADR-018 | EP-028, EP-026 | F-01.15, F-01.14, F-01.16, F-16.05 |
-| F-16.16 | 16 | Backup to the user's own cloud drive | Planned | Accepted | P2 | R2 | None | EP-067 | F-16.15 |
+| F-16.16 | 16 | Backup to the user's own cloud drive | Planned | Accepted | P2 | R2 | ADR-044 (proposed) | EP-067 | F-16.15 |
 | F-16.17 | 16 | Web storage health and export reminders | Implemented | Accepted | P0 | R1 | ADR-010 | EP-005, EP-008, EP-024, EP-027 | F-16.02 |
 | F-16.18 | 16 | Privacy controls | Partial | Accepted | P0 | R1 | ADR-008 | EP-008, EP-024 | None |
 | F-16.19 | 16 | App lock | Implemented | Accepted | P2 | R2 | None | EP-029 | None |
@@ -349,7 +349,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-17.04 | 17 | Currency preferences | Implemented | Accepted | P0 | R1 | ADR-001 | EP-008, EP-024 | F-17.01 |
 | F-17.05 | 17 | Financial settings | Implemented | Accepted | P0 | R1 | ADR-002, ADR-006 | EP-024 | F-01.08, F-02.06 |
 | F-17.06 | 17 | Themes and design system | Implemented | Accepted | P0 | R1 | ADR-012 | EP-004, EP-024, EP-088 | None |
-| F-17.07 | 17 | Notifications | Partial (open PR #74, EP-033; not on `main`) | Accepted | P2 | R2 | ADR-030 | EP-033 | F-16.07 |
+| F-17.07 | 17 | Notifications | Implemented | Accepted | P2 | R2 | ADR-030 | EP-033 | F-16.07 |
 | F-17.08 | 17 | Navigation | Implemented | Accepted | P0 | R1 | ADR-024 | EP-004 | None |
 | F-17.09 | 17 | Search and filters | Implemented | Accepted | P0 | R1 | ADR-017 | EP-011 | F-01.12 |
 | F-17.10 | 17 | Accessibility | Partial | Accepted | P0 | R1 | ADR-012 | EP-004, EP-025 | None |
@@ -464,15 +464,15 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 188 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 77 |
-| Partially implemented | 34 |
-| In progress (local branch or open PR) | 2 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 79 |
+| Partially implemented | 32 |
+| In progress (local branch or open PR) | 0 |
 | Approved but not started | 55 |
 | Proposed | 19 |
 | Pending decision | 4 |
 | Blocked | 7 |
 | R1 completion | 72 of 100 features; 61 of 65 backlog items Done |
-| R2 completion | 5 of 86 features; 4 of 35 backlog items Done |
+| R2 completion | 7 of 86 features; 5 of 35 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
 | Outstanding decisions | 28 |
@@ -486,7 +486,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| #74 | EP-033: reminders, calendar view and pause until a date | Draft |
+| None | | |
 
 ### Critical defects
 
@@ -1512,7 +1512,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A reminder only reminds: it never posts and never shows an amount. No reminder for skipped, cancelled or posted occurrences, or a stopped rule; a paused rule reminds only from its date to resume. No overdue notices (D4). `expo-notifications` 58.1.10 approved (D9). The device switch is a device setting.
 - **Financial Impact:** None.
 - **Dependencies:** F-04.08, F-16.07
-- **Implementation Status:** Partial (open PR #74, EP-033; not on `main`)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
@@ -3709,9 +3709,9 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
-- **Related References:** ADRs: None. Backlog: EP-067. Other: S16
+- **Related References:** ADRs: ADR-044 (proposed). Backlog: EP-067. Other: S16
 - **Acceptance Criteria:** A restore matches the source, and turning it off stops uploads.
-- **Open Questions:** Needs an ADR: scope, sign-in, privacy, iOS availability.
+- **Open Questions:** ADR-044 is proposed with the EP-067 plan (docs/architecture/ep-067-plan.md, waiting for the owner): Android through the system file picker, no Google sign-in; iCloud with EP-086; web keeps manual backups.
 
 #### F-16.17 Web storage health and export reminders
 
@@ -3981,7 +3981,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Device-local, no server. No amount in a notification. Permission is asked when a reminder is first turned on. Settings, Reminders turns them off on this device.
 - **Financial Impact:** None.
 - **Dependencies:** F-16.07
-- **Implementation Status:** Partial (open PR #74, EP-033; not on `main`)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
@@ -4885,6 +4885,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.6 | 2026-11-29 | PR #74 | EP-033 merged (dc7ebd3): reminders, the S20 calendar and pause until a date on web and Android; F-04.11 and F-17.07 Implemented (iOS not tested); EP-033 Done |
 | 1.6 | 2026-11-29 | PR #74, open | EP-033 built (reminders, S20 calendar, pause until a date; ADR-043 accepted): F-04.11 and F-17.07 Partial (open PR). Requirement change approved by the owner (D1): on web a reminder shows only while a tab is open, not on installed web apps with every tab closed. OD-14 settled (D3, D4) |
 | 1.5 | 2026-11-29 | PR #73 | EP-100 merged: cloud people, debts and payments sync with several rows per account; a debt made before linking no longer blocks the first upload; a refused first upload pauses sync instead of hiding data; critical defects D7 and D8 closed; EP-100 Done |
 | 1.5 | 2026-11-29 | PR #73, open | EP-100 built, in review: cloud indexes fixed (D7) and two first-upload defects found and fixed (D8); local stack only |
@@ -4947,7 +4948,7 @@ Generated from the repository each time the catalog is built.
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
 | Backlog items | 100 | EP-079, EP-080, EP-081, EP-082, EP-083, EP-100 |
-| ADRs | 43 | ADR-036, ADR-037 |
+| ADRs | 44 | ADR-036, ADR-037 |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 22 | appLock.ts, attachment.ts, cloudLink.ts, debt.ts, goal.ts, recurring.ts, refund.ts, reminder.ts |
@@ -5105,6 +5106,7 @@ Generated from the repository each time the catalog is built.
 | ADR-041 | F-02.09 |
 | ADR-042 | F-12.01, F-12.02, F-12.07 |
 | ADR-043 | F-04.11 |
+| ADR-044 | F-16.16 |
 
 ### Screens to features
 

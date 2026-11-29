@@ -896,7 +896,8 @@ export const en = {
   'home.checklist.export': 'Export a backup (optional)',
   'export.title': 'Export and import',
   'export.csv': 'Export CSV',
-  'export.hint': 'Every record in one file: CSV to import into this or another app, Excel to read, sort and print.',
+  'export.hint':
+    'Every record in one file: CSV to import into this or another app, Excel to read, sort and print.',
   'export.done': 'Rows exported: {count}',
   'export.xlsx': 'Export Excel',
   'export.sheet': 'Transactions',

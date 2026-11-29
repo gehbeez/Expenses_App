@@ -881,7 +881,8 @@ export const ar: Record<MessageKey, string> = {
   'home.checklist.export': 'صدّر نسخة احتياطية (اختياري)',
   'export.title': 'التصدير والاستيراد',
   'export.csv': 'تصدير CSV',
-  'export.hint': 'كل السجلات في ملف واحد: CSV للاستيراد في هذا التطبيق أو غيره، وExcel للقراءة والفرز والطباعة.',
+  'export.hint':
+    'كل السجلات في ملف واحد: CSV للاستيراد في هذا التطبيق أو غيره، وExcel للقراءة والفرز والطباعة.',
   'export.done': 'الصفوف المصدّرة: {count}',
   'export.xlsx': 'تصدير Excel',
   'export.sheet': 'المعاملات',

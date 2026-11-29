@@ -17,6 +17,7 @@ import { BackLink } from '../components/ListRows.tsx';
 import { CategoryIcon, EmptyState } from '../components/premium.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { editorHref } from '../transactions/parts.ts';
 
 export const REVIEW_PATH = '/more/sync/review/';
@@ -89,10 +90,14 @@ export function ConflictCard({ view }: { view: ConflictView }) {
   const { deps, active } = useServices();
   const { t, language } = useLanguage();
   const lookups = useLookups();
+  const dates = useDates();
   const [busy, setBusy] = useState<ConflictChoice | null>(null);
   const [failed, setFailed] = useState(false);
   const rows = view.records.flatMap((r) =>
-    conflictRows(r.synced ?? r.mine, r.fields, language, lookups),
+    conflictRows(r.synced ?? r.mine, r.fields, language, {
+      ...lookups,
+      hijri: dates.hijri === true,
+    }),
   );
   const choose = (choice: ConflictChoice) => {
     setBusy(choice);

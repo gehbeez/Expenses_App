@@ -27,6 +27,7 @@ import { detailHref, editorHref } from '../transactions/parts.ts';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import {
   AmountField,
   FIELD_MESSAGES,
@@ -88,6 +89,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
   const toast = useToast();
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
+  const dates = useDates();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { wallet, balanceMinor, openingMinor, history, inUse } = detail;
@@ -417,7 +419,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
                 title={label}
                 meta={
                   <>
-                    <span>{formatLocalDate(entry.occurredLocalDate, language)}</span>
+                    <span>{formatLocalDate(entry.occurredLocalDate, language, dates)}</span>
                     <span>
                       {t('wallet.balanceAfter')}: <AmountText money={money(runningMinor)} />
                     </span>

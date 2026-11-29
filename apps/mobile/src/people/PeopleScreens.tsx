@@ -36,6 +36,7 @@ import { DebtList } from '../debts/DebtScreens.tsx';
 import { debtEditRoute, personEditRoute, personMessageOf, personRoute } from '../debts/parts.ts';
 import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import { detailRoute } from '../transactions/parts.ts';
 
@@ -175,6 +176,7 @@ export function PersonDetailScreen({ id }: { id: string }) {
 function PersonDetailView({ detail }: { detail: PersonDetail }) {
   const { deps, active } = useServices();
   const { t, language } = useLanguage();
+  const dates = useDates();
   const colors = useTheme();
   const router = useRouter();
   const [problem, setProblem] = useState<PersonIssue | null>(null);
@@ -268,7 +270,7 @@ function PersonDetailView({ detail }: { detail: PersonDetail }) {
                 />
               </View>
               <Text style={[styles.caption, { color: colors.textMuted }]}>
-                {formatLocalDate(tx.occurredLocalDate, language)}
+                {formatLocalDate(tx.occurredLocalDate, language, dates)}
               </Text>
             </Pressable>
           ))

@@ -299,6 +299,7 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
         />
       )}
       <DateField
+        hijri
         label={t('rec.start')}
         value={form.startDate}
         // The weekday, day and month follow a new start date.
@@ -330,6 +331,7 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
       {form.endKind === 'until' && (
         <>
           <DateField
+            hijri
             label={t('rec.endDate')}
             value={form.endDate}
             onChange={(endDate) => set({ endDate })}
@@ -371,6 +373,7 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
       {editor.rule && (
         <>
           <DateField
+            hijri
             label={t('rec.effectiveFrom')}
             value={form.effectiveFrom}
             onChange={(effectiveFrom) => set({ effectiveFrom })}

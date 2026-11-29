@@ -2,6 +2,7 @@ import {
   APPROACHING_PERCENTS,
   WEEK_STARTS,
   changeBaseCurrency,
+  changeHijriDates,
   changeReportSetting,
   ratesView,
   settingsView,
@@ -27,6 +28,7 @@ import { ListControlRow, ListGroup, ListLinkRow, Segments } from '../components/
 import { Screen } from '../components/Screen.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { useAppLock } from '../lock/AppLock.tsx';
 import { photoMegabytes, usePhotoStorage } from '../photos/Photos.tsx';
 import { useTheme } from '../theme/useTheme.ts';
@@ -66,6 +68,20 @@ export function SettingsScreen() {
     },
   });
   const shown = view.data ? { ...view.data, ...pending } : null;
+  // EP-096 (D3): Hijri dates beside Gregorian ones; display only.
+  const [hijriPending, setHijriPending] = useState<boolean | null>(null);
+  const hijriChange = useMutation({
+    mutationFn: (on: boolean) => changeHijriDates(deps, active, on),
+    onMutate: (on) => {
+      setFailed(false);
+      setHijriPending(on);
+    },
+    onError: () => {
+      setFailed(true);
+      setHijriPending(null);
+    },
+  });
+  const hijri = hijriPending ?? shown?.hijri ?? false;
 
   return (
     <Screen title={t('screen.S16')} testID="screen-S16">
@@ -87,6 +103,20 @@ export function SettingsScreen() {
                 onChange={(v) => setTheme(v as ThemeChoice)}
                 testID="theme"
               />
+            </ListControlRow>
+            <ListControlRow icon="calendar" hint={t('settings.hijri.hint')}>
+              <View style={styles.switchRow}>
+                <Text style={[styles.body, { color: colors.text, flex: 1 }]}>
+                  {t('settings.hijri')}
+                </Text>
+                <Switch
+                  testID="settings-hijri"
+                  accessibilityLabel={t('settings.hijri')}
+                  accessibilityHint={t('settings.hijri.hint')}
+                  value={hijri}
+                  onValueChange={(on) => hijriChange.mutate(on)}
+                />
+              </View>
             </ListControlRow>
             <ListLinkRow
               icon="money"
@@ -309,6 +339,7 @@ export function LockSettings() {
 export function CsvSettings() {
   const { active } = useServices();
   const { t, language } = useLanguage();
+  const dates = useDates();
   const colors = useTheme();
   const view = useQuery({ queryKey: ['settings', 'view'], queryFn: () => settingsView(active) });
   return (
@@ -319,7 +350,7 @@ export function CsvSettings() {
           {t('settings.lastExport')}:{' '}
           {view.data.lastExportAt === null
             ? t('settings.lastExport.never')
-            : formatDateTime(view.data.lastExportAt, active.profile.timeZone, language)}
+            : formatDateTime(view.data.lastExportAt, active.profile.timeZone, language, dates)}
         </Text>
       )}
     </Screen>

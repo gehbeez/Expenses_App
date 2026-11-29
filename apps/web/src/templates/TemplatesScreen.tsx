@@ -19,6 +19,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { useCategoryLooks } from '../components/categoryLooks.ts';
 import { CategoryIcon, EmptyState } from '../components/premium.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { editorHref } from '../transactions/parts.ts';
 import { ruleEditorHref } from '../recurring/parts.ts';
 
@@ -136,6 +137,7 @@ export function TemplatesScreen() {
 function TemplateRow({ summary }: { summary: TemplateSummary }) {
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
+  const dates = useDates();
   const [problem, setProblem] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const looks = useCategoryLooks();
@@ -170,7 +172,7 @@ function TemplateRow({ summary }: { summary: TemplateSummary }) {
         <p>
           {template.lastUsedAt
             ? t('tpl.lastUsed', {
-                date: formatDateTime(template.lastUsedAt, active.profile.timeZone, language),
+                date: formatDateTime(template.lastUsedAt, active.profile.timeZone, language, dates),
               })
             : t('tpl.never')}
         </p>

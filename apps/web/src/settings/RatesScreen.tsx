@@ -18,6 +18,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 
 type Problem = RateProblem | 'generic';
 
@@ -37,6 +38,7 @@ const problemOf = (error: unknown): Problem =>
 export function RatesScreen() {
   const { deps, active } = useServices();
   const { t, language } = useLanguage();
+  const dates = useDates();
   const view = useQuery({ queryKey: ['rates', 'view'], queryFn: () => ratesView(active) });
   const options = useMemo(() => currencyOptions(language), [language]);
   const [editing, setEditing] = useState<ExchangeRate | null>(null);
@@ -62,7 +64,9 @@ export function RatesScreen() {
             {t('rates.row', { currency: r.currency, rate: r.rate, base: r.quoteCurrency })}
           </bdi>
         </p>
-        <p className="hint">{t('rates.setOn', { date: formatLocalDate(r.setOn, language) })}</p>
+        <p className="hint">
+          {t('rates.setOn', { date: formatLocalDate(r.setOn, language, dates) })}
+        </p>
       </div>
       <div className="actions">
         {usable && (

@@ -19,6 +19,7 @@ import { Card } from '../components/Card.tsx';
 import { CheckList } from '../components/CheckList.tsx';
 import { Field } from '../components/Field.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { pickSource, saveAndSharePieces } from '../services/files.ts';
 import { nativeCipher, nativePbkdf2 } from '../services/pbkdf2.ts';
 import { useTheme } from '../theme/useTheme.ts';
@@ -134,6 +135,7 @@ export function BackupCard() {
 export function RestoreForm({ replacing }: { replacing: boolean }) {
   const { restoreApp } = useApp();
   const { t, language } = useLanguage();
+  const dates = useDates();
   const colors = useTheme();
   const [text, setText] = useState<BackupSource | null>(null);
   const [passphrase, setPassphrase] = useState('');
@@ -201,6 +203,7 @@ export function RestoreForm({ replacing }: { replacing: boolean }) {
                 opened.createdAt,
                 Intl.DateTimeFormat().resolvedOptions().timeZone,
                 language,
+                dates,
               ),
               wallets: String(opened.wallets),
               entries: String(opened.ledgerEntries),

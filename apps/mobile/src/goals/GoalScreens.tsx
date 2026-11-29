@@ -42,6 +42,7 @@ import { useToast } from '../components/Toast.tsx';
 import { useEntrance } from '../components/motion.ts';
 import { CategoryIcon, EmptyState } from '../components/premium.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import {
   GOAL_FIELDS,
@@ -65,6 +66,7 @@ export function GoalProgress({
 }) {
   const colors = useTheme();
   const { t, language } = useLanguage();
+  const dates = useDates();
   const fill = useEntrance();
   const { goal, progress, need } = summary;
   const text = (amountMinor: number) =>
@@ -121,13 +123,13 @@ export function GoalProgress({
         <Text style={[styles.caption, { color: colors.text }]} testID="goal-need">
           {t('goal.perMonth', {
             amount: text(need.amountMinor),
-            date: formatLocalDate(goal.targetDate, language),
+            date: formatLocalDate(goal.targetDate, language, dates),
           })}
         </Text>
       )}
       {!compact && need.kind === 'passed' && goal.targetDate && (
         <Text style={[styles.caption, { color: colors.warning }]} testID="goal-need">
-          {t('goal.passed', { date: formatLocalDate(goal.targetDate, language) })}
+          {t('goal.passed', { date: formatLocalDate(goal.targetDate, language, dates) })}
         </Text>
       )}
       {!compact && progress.savedMinor < 0 && (
@@ -141,13 +143,16 @@ export function GoalProgress({
 
 function GoalRow({ summary }: { summary: GoalSummary }) {
   const { t, language } = useLanguage();
+  const dates = useDates();
   const router = useRouter();
   const { goal } = summary;
   const when =
     goal.completedAt !== null
-      ? t('goal.completedOn', { date: formatLocalDate(goal.completedAt.slice(0, 10), language) })
+      ? t('goal.completedOn', {
+          date: formatLocalDate(goal.completedAt.slice(0, 10), language, dates),
+        })
       : goal.targetDate
-        ? t('goal.by', { date: formatLocalDate(goal.targetDate, language) })
+        ? t('goal.by', { date: formatLocalDate(goal.targetDate, language, dates) })
         : null;
   return (
     <RecordRow
@@ -252,6 +257,7 @@ export function GoalDetailScreen({ id }: { id: string }) {
 function GoalDetailView({ detail }: { detail: GoalDetail }) {
   const { deps, active } = useServices();
   const { t, language } = useLanguage();
+  const dates = useDates();
   const colors = useTheme();
   const router = useRouter();
   const [problem, setProblem] = useState<GoalIssue | null>(null);
@@ -278,11 +284,16 @@ function GoalDetailView({ detail }: { detail: GoalDetail }) {
         )}
         {fact(
           t('goal.targetDate.label'),
-          goal.targetDate ? formatLocalDate(goal.targetDate, language) : t('goal.targetDate.clear'),
+          goal.targetDate
+            ? formatLocalDate(goal.targetDate, language, dates)
+            : t('goal.targetDate.clear'),
         )}
         {fact(t('goal.source'), t(`goal.source.${goal.source}`))}
         {completed &&
-          fact(t('goal.completed'), formatLocalDate(goal.completedAt!.slice(0, 10), language))}
+          fact(
+            t('goal.completed'),
+            formatLocalDate(goal.completedAt!.slice(0, 10), language, dates),
+          )}
         <GoalProgress summary={detail} />
       </Card>
       {problem !== null && (
@@ -360,7 +371,7 @@ function GoalDetailView({ detail }: { detail: GoalDetail }) {
                   />
                 </View>
                 <Text style={[styles.caption, { color: colors.textMuted }]}>
-                  {formatLocalDate(entry.date, language)}
+                  {formatLocalDate(entry.date, language, dates)}
                 </Text>
                 {!completed && (
                   <Button
@@ -418,6 +429,7 @@ function GoalEntryFormView({ detail }: { detail: GoalDetail }) {
         testID="goal-entry-amount"
       />
       <DateField
+        hijri
         label={t('goal.entry.date')}
         value={form.date}
         onChange={(date) => set({ date })}
@@ -580,6 +592,7 @@ function GoalEditorForm({ id, editor }: { id: string; editor: GoalEditor }) {
       ) : (
         <>
           <DateField
+            hijri
             label={t('goal.targetDate')}
             value={form.targetDate}
             onChange={(targetDate) => set({ targetDate })}

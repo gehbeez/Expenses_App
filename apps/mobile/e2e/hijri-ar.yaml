@@ -1,0 +1,32 @@
+# EP-096 (ar): Hijri dates on an Arabic profile: S16, S03 day headings and the S04 date field.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '100'
+- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '25' } }
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- tapOn: 'المزيد'
+- tapOn:
+    id: 'more-S16'
+- assertVisible: 'التاريخ الهجري'
+- tapOn:
+    id: 'settings-hijri'
+- takeScreenshot: docs/ep-096/android-settings-ar
+- tapOn:
+    id: 'tab-transactions'
+- assertVisible: '.* · \d+ .+ 14\d\d هـ'
+- takeScreenshot: docs/ep-096/android-history-ar
+- tapOn: 'إضافة'
+- scrollUntilVisible:
+    element:
+      id: 'date-hijri'
+- assertVisible: '\d+ .+ 14\d\d هـ'
+- takeScreenshot: docs/ep-096/android-add-ar

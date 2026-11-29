@@ -26,6 +26,7 @@ import { Screen } from '../components/Screen.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useAnnounce } from '../components/useAnnounce.ts';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import { editorRoute } from '../transactions/parts.ts';
 
@@ -107,10 +108,14 @@ export function ConflictCard({ view }: { view: ConflictView }) {
   const colors = useTheme();
   const { t, language } = useLanguage();
   const lookups = useLookups();
+  const dates = useDates();
   const [busy, setBusy] = useState<ConflictChoice | null>(null);
   const [failed, setFailed] = useState(false);
   const rows = view.records.flatMap((r) =>
-    conflictRows(r.synced ?? r.mine, r.fields, language, lookups),
+    conflictRows(r.synced ?? r.mine, r.fields, language, {
+      ...lookups,
+      hijri: dates.hijri === true,
+    }),
   );
   const choose = (choice: ConflictChoice) => {
     setBusy(choice);

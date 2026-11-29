@@ -18,6 +18,7 @@ import { Icon } from '../components/Icon.tsx';
 import { WalletCard } from '../components/selectors.tsx';
 import { EmptyState } from '../components/premium.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { ProblemText, problemOf, type Problem } from './parts.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 
@@ -188,6 +189,7 @@ export function WalletsScreen() {
 /** EP-030: the totals combined at the user's rates, always labelled as an estimate (ADR-001). */
 function Estimate({ estimate }: { estimate: CombinedEstimate }) {
   const { t, language } = useLanguage();
+  const dates = useDates();
   if (estimate.status === 'notNeeded') return null;
   if (estimate.status === 'missingRates') {
     return (
@@ -210,7 +212,7 @@ function Estimate({ estimate }: { estimate: CombinedEstimate }) {
             {t('wallets.estimate.line', {
               currency: line.currency,
               rate: line.rate,
-              date: formatLocalDate(line.setOn, language),
+              date: formatLocalDate(line.setOn, language, dates),
             })}
           </li>
         ))}

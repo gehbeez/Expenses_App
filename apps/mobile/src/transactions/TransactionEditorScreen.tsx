@@ -50,6 +50,7 @@ import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import { ErrorText } from '../wallets/parts.tsx';
 import { TX_MESSAGES, detailRoute, refundRoute, txProblemOf, type TxProblem } from './parts.ts';
@@ -126,6 +127,7 @@ function EditorForm({
   const toast = useToast();
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
+  const dates = useDates();
   const colors = useTheme();
   // At large text sizes the four type choices take two rows, so no label breaks mid-word
   // (EP-025, font scale 2.0).
@@ -470,7 +472,7 @@ function EditorForm({
                       ? {
                           hint: t('tx.rateSuggested', {
                             rate: suggested.rate,
-                            date: formatLocalDate(suggested.setOn, language),
+                            date: formatLocalDate(suggested.setOn, language, dates),
                           }),
                         }
                       : {})}
@@ -529,10 +531,13 @@ function EditorForm({
       )}
 
       <DateTimeField
+        hijri
         label={t('tx.dateTime')}
         value={form.localDateTime}
         onChange={(localDateTime) => set({ localDateTime })}
-        display={instant ? formatDateTime(instant, editor.timeZone, language) : form.localDateTime}
+        display={
+          instant ? formatDateTime(instant, editor.timeZone, language, dates) : form.localDateTime
+        }
         error={message('date')}
       />
 

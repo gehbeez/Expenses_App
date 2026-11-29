@@ -23,6 +23,7 @@ import { ScreenError } from '../components/ScreenError.tsx';
 import { Text } from '../components/Text.tsx';
 import { debtRoute } from '../debts/parts.ts';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import { recMessage, recProblemOf, ruleRoute } from './parts.ts';
 
@@ -45,6 +46,7 @@ const shift = (at: { year: number; month: number }, by: number) => {
 export function CalendarPanel() {
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
+  const dates = useDates();
   const colors = useTheme();
   const [at, setAt] = useState(() => calendarToday(deps, active));
   const [chosen, setChosen] = useState<string | null>(null);
@@ -138,7 +140,7 @@ export function CalendarPanel() {
                   accessibilityRole="button"
                   accessibilityState={{ selected: isSelected }}
                   accessibilityLabel={t('cal.day', {
-                    date: formatLocalDate(date, language),
+                    date: formatLocalDate(date, language, dates),
                     count: String(count),
                   })}
                   onPress={() => setChosen(date)}
@@ -178,7 +180,7 @@ export function CalendarPanel() {
         <Text style={[styles.caption, { color: colors.textMuted }]}>{t('cal.hint')}</Text>
       ) : (
         <View testID="cal-day">
-          <Card title={formatLocalDate(selected, language)}>
+          <Card title={formatLocalDate(selected, language, dates)}>
             {items.length === 0 ? (
               <Text style={{ color: colors.textMuted }}>{t('cal.empty')}</Text>
             ) : (

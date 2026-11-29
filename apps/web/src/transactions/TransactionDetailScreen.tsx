@@ -20,6 +20,7 @@ import { debtHref, personHref } from '../debts/parts.ts';
 import { ruleEditorHref } from '../recurring/parts.ts';
 import { RecordConflicts } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { RefundDetailScreen } from '../refunds/RefundScreens.tsx';
 import {
   TX_MESSAGES,
@@ -76,12 +77,13 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef }) {
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
+  const dates = useDates();
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
   const [problem, setProblem] = useState<TxProblem | null>(null);
   const [busy, setBusy] = useState(false);
   const [key, setKey] = useState(() => deps.ids.newId());
-  const when = (instant: string, tz: string) => formatDateTime(instant, tz, language);
+  const when = (instant: string, tz: string) => formatDateTime(instant, tz, language, dates);
 
   const record = detail.type === 'transfer' ? detail.transfer : detail.transaction;
   // ADR-025: the user confirms that the fee's refunds are deleted with the transfer.
@@ -253,7 +255,7 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
                   <AmountText money={{ currency: r.currency, amountMinor: r.amountMinor }} />
                 </span>
                 <span className="hint">
-                  {formatLocalDate(r.occurredLocalDate, language)}
+                  {formatLocalDate(r.occurredLocalDate, language, dates)}
                   {r.status === 'void' && (
                     <>
                       {' '}

@@ -20,6 +20,7 @@ import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { useTheme } from '../theme/useTheme.ts';
 
 type Problem = RateProblem | 'generic';
@@ -40,6 +41,7 @@ const problemOf = (error: unknown): Problem =>
 export function RatesScreen() {
   const { deps, active } = useServices();
   const { t, language } = useLanguage();
+  const dates = useDates();
   const colors = useTheme();
   const view = useQuery({ queryKey: ['rates', 'view'], queryFn: () => ratesView(active) });
   const [editing, setEditing] = useState<ExchangeRate | null>(null);
@@ -77,7 +79,7 @@ export function RatesScreen() {
         {t('rates.row', { currency: r.currency, rate: r.rate, base: r.quoteCurrency })}
       </Text>
       <Text style={[styles.caption, { color: colors.textMuted }]}>
-        {t('rates.setOn', { date: formatLocalDate(r.setOn, language) })}
+        {t('rates.setOn', { date: formatLocalDate(r.setOn, language, dates) })}
       </Text>
       {usable && (
         <Button

@@ -24,6 +24,8 @@ import { CategoryIcon } from '../components/premium.tsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { Sheet } from '../components/selectors.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { HijriHint } from '../language/HijriHint.tsx';
+import { useDates } from '../language/useDates.ts';
 import { detailHref } from '../transactions/parts.ts';
 import {
   RECURRING_HREF,
@@ -63,6 +65,7 @@ export function RuleDetailScreen() {
 function Detail({ detail }: { detail: RecurringRuleDetail }) {
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
+  const dates = useDates();
   const router = useRouter();
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [confirming, setConfirming] = useState<'stop' | 'delete' | null>(null);
@@ -84,7 +87,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
   };
   const live = summary.status === 'active' || summary.status === 'paused';
   const dateOf = (o: unknown) =>
-    formatLocalDate((o as RecurringOccurrence).scheduledDate, language);
+    formatLocalDate((o as RecurringOccurrence).scheduledDate, language, dates);
   return (
     <section className="screen" data-screen-id="S20" aria-labelledby="screen-title">
       <BackLink href={RECURRING_HREF} label={t('screen.S20')} />
@@ -130,7 +133,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
           <dt>{t('rec.status')}</dt>
           <dd data-testid="rule-status">
             {summary.status === 'paused' && rule.pausedUntil
-              ? t('rec.pausedUntil', { date: formatLocalDate(rule.pausedUntil, language) })
+              ? t('rec.pausedUntil', { date: formatLocalDate(rule.pausedUntil, language, dates) })
               : t(`rec.status.${summary.status}`)}
           </dd>
           <dt>{t('reminder.label')}</dt>
@@ -139,7 +142,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
           </dd>
           <dt>{t('rec.sort.next')}</dt>
           <dd data-testid="rule-next">
-            {summary.next ? formatLocalDate(summary.next, language) : t('rec.noNext')}
+            {summary.next ? formatLocalDate(summary.next, language, dates) : t('rec.noNext')}
           </dd>
           {d.note && (
             <>
@@ -181,6 +184,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
               aria-describedby="pause-until-hint"
               onChange={(e) => setUntil(e.target.value)}
             />
+            <HijriHint value={until} />
             <p id="pause-until-hint" className="hint">
               {t('rec.pauseUntil.hint')}
             </p>
@@ -337,6 +341,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
 
 function HistoryRow({ occurrence: o }: { occurrence: RecurringOccurrence }) {
   const { language, t } = useLanguage();
+  const dates = useDates();
   const posted =
     o.transferId !== null
       ? ({ type: 'transfer', id: o.transferId } as const)
@@ -345,7 +350,7 @@ function HistoryRow({ occurrence: o }: { occurrence: RecurringOccurrence }) {
         : null;
   return (
     <li className="history-item" data-testid="occurrence-row" data-status={o.status}>
-      <span className="history-label">{formatLocalDate(o.scheduledDate, language)}</span>
+      <span className="history-label">{formatLocalDate(o.scheduledDate, language, dates)}</span>
       <span className="badge">{t(`rec.occ.${o.status}`)}</span>
       {posted && <Link href={detailHref(posted)}>{t('rec.openEntry')}</Link>}
       {o.status === 'pending' && <Link href={confirmHref(o.id)}>{t('rec.review')}</Link>}

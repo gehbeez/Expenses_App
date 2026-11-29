@@ -6,6 +6,7 @@ import {
   APPROACHING_PERCENTS,
   WEEK_STARTS,
   changeBaseCurrency,
+  changeHijriDates,
   changeReportSetting,
   ratesView,
   settingsView,
@@ -24,6 +25,7 @@ import { BackLink, ListControlRow, ListGroup, ListLinkRow } from '../components/
 import { ScreenError } from '../components/ScreenError.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { useAppLock } from '../lock/AppLock.tsx';
 import { installState, promptInstall, subscribePwa } from '../pwa/pwa.ts';
 import { BackupCard, RestoreCard } from './BackupCard.tsx';
@@ -60,6 +62,20 @@ export function SettingsScreen() {
     },
   });
   const shown = view.data ? { ...view.data, ...pending } : undefined;
+  // EP-096 (D3): Hijri dates beside Gregorian ones; display only.
+  const [hijriPending, setHijriPending] = useState<boolean | null>(null);
+  const hijriChange = useMutation({
+    mutationFn: (on: boolean) => changeHijriDates(deps, active, on),
+    onMutate: (on) => {
+      setFailed(false);
+      setHijriPending(on);
+    },
+    onError: () => {
+      setFailed(true);
+      setHijriPending(null);
+    },
+  });
+  const hijri = hijriPending ?? shown?.hijri ?? false;
   const currency = useMutation({
     mutationFn: (code: CurrencyCode) => changeBaseCurrency(deps, active, code),
     onMutate: () => setFailed(false),
@@ -103,6 +119,22 @@ export function SettingsScreen() {
                 }))}
               />
             </ListControlRow>
+            <ListControlRow
+              icon="calendar"
+              label={
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={hijri}
+                    aria-describedby="hijri-hint"
+                    data-testid="settings-hijri"
+                    onChange={(e) => hijriChange.mutate(e.target.checked)}
+                  />
+                  <span>{t('settings.hijri')}</span>
+                </label>
+              }
+              hint={<span id="hijri-hint">{t('settings.hijri.hint')}</span>}
+            />
             <ListControlRow
               icon="theme"
               label={
@@ -320,6 +352,7 @@ export function CsvSettings() {
 function LastExport() {
   const { active } = useServices();
   const { t, language } = useLanguage();
+  const dates = useDates();
   const view = useQuery({ queryKey: ['settings', 'view'], queryFn: () => settingsView(active) });
   if (!view.data) return null;
   return (
@@ -328,7 +361,7 @@ function LastExport() {
       <span data-testid="last-export">
         {view.data.lastExportAt === null
           ? t('settings.lastExport.never')
-          : formatDateTime(view.data.lastExportAt, active.profile.timeZone, language)}
+          : formatDateTime(view.data.lastExportAt, active.profile.timeZone, language, dates)}
       </span>
     </p>
   );

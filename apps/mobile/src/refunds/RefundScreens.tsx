@@ -49,6 +49,7 @@ import { Screen } from '../components/Screen.tsx';
 import { RecordConflicts } from '../sync/ConflictReview.tsx';
 import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import { detailRoute, refundEditRoute, refundMessageOf } from '../transactions/parts.ts';
 import { ErrorText } from '../wallets/parts.tsx';
@@ -94,6 +95,7 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
   const toast = useToast();
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
+  const dates = useDates();
   const colors = useTheme();
   const router = useRouter();
   const [form, setForm] = useState<RefundForm>(editor.form);
@@ -195,6 +197,7 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
               {`${original.categoryName ?? t('txlist.noCategory')} · ${formatLocalDate(
                 original.transaction.occurredLocalDate,
                 language,
+                dates,
               )}`}
             </Text>
             <AmountText
@@ -300,10 +303,13 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
       )}
 
       <DateTimeField
+        hijri
         label={t('tx.dateTime')}
         value={form.localDateTime}
         onChange={(localDateTime) => set({ localDateTime })}
-        display={instant ? formatDateTime(instant, editor.timeZone, language) : form.localDateTime}
+        display={
+          instant ? formatDateTime(instant, editor.timeZone, language, dates) : form.localDateTime
+        }
         error={message('date')}
       />
 
@@ -350,6 +356,7 @@ export function RefundDetailScreen({ id }: { id: string }) {
 function RefundDetailView({ detail }: { detail: RefundDetail }) {
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
+  const dates = useDates();
   const colors = useTheme();
   // At large text the amount takes the amount size, so its currency never splits.
   const large = useWindowDimensions().fontScale >= 1.3;
@@ -359,7 +366,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
   const [issue, setIssue] = useState<RefundIssue | null>(null);
   const [linking, setLinking] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false);
-  const when = (instant: string) => formatDateTime(instant, refund.occurredTz, language);
+  const when = (instant: string) => formatDateTime(instant, refund.occurredTz, language, dates);
   const cross = refund.currency !== refund.appliedCurrency;
   const fact = (label: string, value: React.ReactNode, testID?: string) => (
     <View style={styles.fact} key={label} {...(testID ? { testID } : {})}>
@@ -440,7 +447,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
               from: refund.currency,
               rate: refund.rate,
               to: refund.appliedCurrency,
-              date: refund.rateDate ? formatLocalDate(refund.rateDate, language) : '',
+              date: refund.rateDate ? formatLocalDate(refund.rateDate, language, dates) : '',
             })}
           </Text>
         )}
@@ -546,6 +553,7 @@ function LinkPanel({
 }) {
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
+  const dates = useDates();
   const colors = useTheme();
   const { refund } = detail;
   const options = useQuery({
@@ -572,7 +580,7 @@ function LinkPanel({
               choices={(options.data ?? []).map((o) => ({
                 value: o.transaction.id,
                 label: t('refund.linkOption', {
-                  date: formatLocalDate(o.transaction.occurredLocalDate, language),
+                  date: formatLocalDate(o.transaction.occurredLocalDate, language, dates),
                   category: o.categoryName ?? t('txlist.noCategory'),
                   wallet: o.walletName,
                   refundable: toIsolatedText(

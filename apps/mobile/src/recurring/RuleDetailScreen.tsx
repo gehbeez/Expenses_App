@@ -30,6 +30,7 @@ import { CategoryIcon } from '../components/premium.tsx';
 import { Card } from '../components/Card.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import { detailRoute } from '../transactions/parts.ts';
 import {
@@ -70,6 +71,7 @@ export function RuleDetailScreen({ id }: { id: string }) {
 function Detail({ detail }: { detail: RecurringRuleDetail }) {
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
+  const dates = useDates();
   const colors = useTheme();
   const router = useRouter();
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
@@ -91,7 +93,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
     );
   };
   const dateOf = (o: unknown) =>
-    formatLocalDate((o as RecurringOccurrence).scheduledDate, language);
+    formatLocalDate((o as RecurringOccurrence).scheduledDate, language, dates);
   const confirm = (title: string, action: string, onPress: () => void) =>
     Alert.alert(title, undefined, [
       { text: t('common.cancel'), style: 'cancel' },
@@ -136,7 +138,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
         {line(
           t('rec.status'),
           summary.status === 'paused' && rule.pausedUntil
-            ? t('rec.pausedUntil', { date: formatLocalDate(rule.pausedUntil, language) })
+            ? t('rec.pausedUntil', { date: formatLocalDate(rule.pausedUntil, language, dates) })
             : t(`rec.status.${summary.status}`),
           'rule-status',
         )}
@@ -147,7 +149,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
         )}
         {line(
           t('rec.sort.next'),
-          summary.next ? formatLocalDate(summary.next, language) : t('rec.noNext'),
+          summary.next ? formatLocalDate(summary.next, language, dates) : t('rec.noNext'),
           'rule-next',
         )}
         {line(t('tx.note'), d.note)}
@@ -197,6 +199,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
         ) : (
           <>
             <DateField
+              hijri
               label={t('rec.pauseUntil')}
               value={until}
               onChange={setUntil}
@@ -344,6 +347,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
 
 function HistoryRow({ occurrence: o }: { occurrence: RecurringOccurrence }) {
   const { language, t } = useLanguage();
+  const dates = useDates();
   const colors = useTheme();
   const router = useRouter();
   const posted =
@@ -355,7 +359,7 @@ function HistoryRow({ occurrence: o }: { occurrence: RecurringOccurrence }) {
   return (
     <View testID={`occurrence-${o.scheduledDate}`} style={styles.history}>
       <Text style={{ color: colors.text, flex: 1 }}>
-        {formatLocalDate(o.scheduledDate, language)} · {t(`rec.occ.${o.status}`)}
+        {formatLocalDate(o.scheduledDate, language, dates)} · {t(`rec.occ.${o.status}`)}
       </Text>
       {posted && (
         <Button

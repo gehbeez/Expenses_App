@@ -168,7 +168,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-04.08 | 4 | Upcoming recurring transactions | Implemented | Accepted | P1 | R1 | ADR-016 | EP-032 | F-04.04 |
 | F-04.09 | 4 | Template integration | Implemented | Accepted | P1 | R1 | ADR-016, ADR-027 | EP-032, EP-018 | F-04.01, F-03.01 |
 | F-04.10 | 4 | Duplicate prevention across devices | Partial | Accepted | P0 | R1 | ADR-016, ADR-027, ADR-007 | EP-018, EP-019, EP-021 | F-04.04, F-16.08, F-16.10 |
-| F-04.11 | 4 | Reminders, calendar and pause until a date | Partial (open PR, EP-033; not on `main`) | Accepted | P2 | R2 | ADR-027, ADR-043 | EP-033 | F-04.08, F-16.07 |
+| F-04.11 | 4 | Reminders, calendar and pause until a date | Partial (open PR #74, EP-033; not on `main`) | Accepted | P2 | R2 | ADR-027, ADR-043 | EP-033 | F-04.08, F-16.07 |
 
 ### Matrix: 5. Banking and Cards
 
@@ -349,7 +349,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-17.04 | 17 | Currency preferences | Implemented | Accepted | P0 | R1 | ADR-001 | EP-008, EP-024 | F-17.01 |
 | F-17.05 | 17 | Financial settings | Implemented | Accepted | P0 | R1 | ADR-002, ADR-006 | EP-024 | F-01.08, F-02.06 |
 | F-17.06 | 17 | Themes and design system | Implemented | Accepted | P0 | R1 | ADR-012 | EP-004, EP-024, EP-088 | None |
-| F-17.07 | 17 | Notifications | Partial (open PR, EP-033; not on `main`) | Accepted | P2 | R2 | ADR-030 | EP-033 | F-16.07 |
+| F-17.07 | 17 | Notifications | Partial (open PR #74, EP-033; not on `main`) | Accepted | P2 | R2 | ADR-030 | EP-033 | F-16.07 |
 | F-17.08 | 17 | Navigation | Implemented | Accepted | P0 | R1 | ADR-024 | EP-004 | None |
 | F-17.09 | 17 | Search and filters | Implemented | Accepted | P0 | R1 | ADR-017 | EP-011 | F-01.12 |
 | F-17.10 | 17 | Accessibility | Partial | Accepted | P0 | R1 | ADR-012 | EP-004, EP-025 | None |
@@ -486,7 +486,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| None | | |
+| #74 | EP-033: reminders, calendar view and pause until a date | Draft |
 
 ### Critical defects
 
@@ -1512,7 +1512,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A reminder only reminds: it never posts and never shows an amount. No reminder for skipped, cancelled or posted occurrences, or a stopped rule; a paused rule reminds only from its date to resume. No overdue notices (D4). `expo-notifications` 58.1.10 approved (D9). The device switch is a device setting.
 - **Financial Impact:** None.
 - **Dependencies:** F-04.08, F-16.07
-- **Implementation Status:** Partial (open PR, EP-033; not on `main`)
+- **Implementation Status:** Partial (open PR #74, EP-033; not on `main`)
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
@@ -3981,7 +3981,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Device-local, no server. No amount in a notification. Permission is asked when a reminder is first turned on. Settings, Reminders turns them off on this device.
 - **Financial Impact:** None.
 - **Dependencies:** F-16.07
-- **Implementation Status:** Partial (open PR, EP-033; not on `main`)
+- **Implementation Status:** Partial (open PR #74, EP-033; not on `main`)
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
@@ -4885,7 +4885,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
-| 1.6 | 2026-11-29 | EP-033 PR, open | EP-033 built (reminders, S20 calendar, pause until a date; ADR-043 accepted): F-04.11 and F-17.07 Partial (open PR). Requirement change approved by the owner (D1): on web a reminder shows only while a tab is open, not on installed web apps with every tab closed. OD-14 settled (D3, D4) |
+| 1.6 | 2026-11-29 | PR #74, open | EP-033 built (reminders, S20 calendar, pause until a date; ADR-043 accepted): F-04.11 and F-17.07 Partial (open PR). Requirement change approved by the owner (D1): on web a reminder shows only while a tab is open, not on installed web apps with every tab closed. OD-14 settled (D3, D4) |
 | 1.5 | 2026-11-29 | PR #73 | EP-100 merged: cloud people, debts and payments sync with several rows per account; a debt made before linking no longer blocks the first upload; a refused first upload pauses sync instead of hiding data; critical defects D7 and D8 closed; EP-100 Done |
 | 1.5 | 2026-11-29 | PR #73, open | EP-100 built, in review: cloud indexes fixed (D7) and two first-upload defects found and fixed (D8); local stack only |
 | 1.5 | 2026-11-28 | PR #70 | EP-100 added (P0, R1, first after EP-095): cloud people, debts and payments limited to one live row per account; critical defect D7 recorded; no feature status change |

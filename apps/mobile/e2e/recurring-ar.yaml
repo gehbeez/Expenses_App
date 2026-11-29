@@ -29,6 +29,11 @@ appId: dev.expenseplanner.app
 - tapOn: 'إنشاء المحفظة'
 - tapOn: 'المزيد'
 - tapOn: 'المعاملات المتكررة'
+# A swipe that starts on a text field does not scroll on Android, and with the Calendar tab
+# (EP-033) the search field sits where Maestro's own swipe starts; this swipe starts below it.
+- swipe:
+    start: '50%, 85%'
+    end: '50%, 35%'
 - scrollUntilVisible:
     element:
       text: 'لا توجد قواعد متكررة بعد.*'
@@ -58,6 +63,10 @@ appId: dev.expenseplanner.app
 - takeScreenshot: docs/ep-018/android-ar-rule-detail
 # The rule detail replaced the editor above the tabs; Back returns to S20.
 - back
+# Below the search field, as above.
+- swipe:
+    start: '50%, 85%'
+    end: '50%, 35%'
 - scrollUntilVisible:
     element:
       id: 'rule-Rent'

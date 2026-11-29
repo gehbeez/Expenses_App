@@ -85,6 +85,11 @@ appId: dev.expenseplanner.app
       id: 'more-S20'
 - tapOn:
     id: 'more-S20'
+# A swipe that starts on a text field does not scroll on Android, and with the Calendar tab
+# (EP-033) the search field sits where Maestro's own swipe starts; this swipe starts below it.
+- swipe:
+    start: '50%, 85%'
+    end: '50%, 35%'
 - scrollUntilVisible:
     element:
       id: 'rules-empty'

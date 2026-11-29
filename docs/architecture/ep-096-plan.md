@@ -3,7 +3,7 @@
 - Backlog: EP-096 (P2, R2), F-18.02. Roadmap R10 (2026-11-15): display only, beside the Gregorian date, as a setting; stored dates do not change. ADR-005 (Gregorian calendar in v1) stays: nothing about stored dates, periods or reports changes.
 - Acceptance (F-18.02): every date shown can show its Hijri date in English and Arabic; stored dates, filters and monthly reports are unchanged.
 - Order: after EP-066 (PR #75, waiting for the owner's hands-on test). EP-067 waits for its spike S1.
-- Status: proposed, waiting for the owner's approval. No application code is written before it.
+- Status: approved by the owner on 2026-11-30 with D1 to D7 as recommended.
 
 ## 1. Scope
 

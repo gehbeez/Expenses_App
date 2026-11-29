@@ -818,6 +818,14 @@ The plan in docs/architecture/ep-066-plan.md is approved with D1 to D7 as recomm
 - Only the affected web specs and Maestro flows run, unless the owner asks for the full suites.
 - Owner, 2026-11-30, at review: an Excel export of 50,000 entries taking about 9 s on the Android emulator (p50 8,989 ms, p95 9,206 ms; docs/ep-066/verification.md) is acceptable; no faster writer or `fflate` is needed.
 
+## EP-096 plan: Hijri dates (product owner, 2026-11-30)
+The plan in docs/architecture/ep-096-plan.md is approved with D1 to D7 as recommended, in one PR. ADR-005 is unchanged: display only.
+- D1: a Umm al-Qura month table (1356 to 1500 AH) in `packages/ui`, generated from Node's ICU by a script in the repository and checked day by day against it; no dependency, no reliance on Hermes `Intl` calendars.
+- D2: Umm al-Qura, no day adjustment. D3: the switch is in S16 General, off by default.
+- D4: month labels, chart axis labels, the S20 calendar grid's day numbers and date inputs stay Gregorian; the S20 selected day and the S04 date field show the Hijri date too.
+- D5: Gregorian first, then " · " and the Hijri date with ICU's month names and "AH" / "هـ".
+- D6: a profile setting (`display.hijri`) that syncs like the start of week. D7: one PR, committed in steps.
+
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.
 - The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".

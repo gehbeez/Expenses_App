@@ -1,0 +1,28 @@
+# EP-066 in airplane mode: Export Excel on S16 opens the share sheet with the .xlsx file, and the
+# export is recorded, in English.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '100'
+- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '25' } }
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S16'
+- runFlow: { file: subflows/open-setting.yaml, env: { ROW: 'settings-csv' } }
+- scrollUntilVisible:
+    element:
+      id: 'export-xlsx'
+- assertVisible: 'Export Excel'
+- takeScreenshot: docs/ep-066/android-export-en
+- tapOn:
+    id: 'export-xlsx'
+# The system share sheet opens with the workbook.
+- waitForAnimationToEnd
+- assertVisible: 'expense-planner-.*\.xlsx'
+- takeScreenshot: docs/ep-066/android-share-sheet-en
+- back
+- scrollUntilVisible:
+    element:
+      text: 'Rows exported: 2'

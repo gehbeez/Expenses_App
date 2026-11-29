@@ -22,11 +22,13 @@ jest.mock('@expense-planner/application', () => ({
   deleteExchangeRate: jest.fn(),
   walletOverview: jest.fn(),
   exportCsv: jest.fn(),
+  exportXlsx: jest.fn(),
   planImport: jest.fn(),
   applyImport: jest.fn(),
 }));
 jest.mock('../src/services/files.ts', () => ({
   saveAndShare: jest.fn(() => Promise.resolve()),
+  saveAndSharePieces: jest.fn(() => Promise.resolve()),
   pickText: jest.fn(() => Promise.resolve('type,wallet,currency,amount\n')),
 }));
 const mockPush = jest.fn();
@@ -251,6 +253,27 @@ describe('S16 export and import (EP-027)', () => {
       'x',
       'text/csv',
     );
+  });
+
+  it('exports and shares the Excel workbook in pieces, with headers in the profile language (EP-066)', async () => {
+    const parts = [new Uint8Array([0x50, 0x4b]), new Uint8Array([3, 4])];
+    mocked.exportXlsx.mockResolvedValue({
+      fileName: 'expense-planner-2026-11-29.xlsx',
+      parts,
+      size: 4,
+      rows: 3,
+    });
+    await renderScreen(<DataCard />);
+    await fireEvent.press(screen.getByTestId('export-xlsx'));
+    expect(await screen.findByText('Rows exported: 3')).toBeTruthy();
+    expect(jest.mocked(files.saveAndSharePieces)).toHaveBeenCalledWith(
+      'expense-planner-2026-11-29.xlsx',
+      parts,
+      application.XLSX_MIME,
+    );
+    const labelsFor = mocked.exportXlsx.mock.calls[0]![2];
+    expect(labelsFor('ar').sheet).toBe('المعاملات');
+    expect(labelsFor('en').columns.amount).toBe('Amount');
   });
 
   it('previews a picked file, then imports the new rows and ticked duplicates', async () => {

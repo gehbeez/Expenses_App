@@ -1,7 +1,9 @@
 import {
   ImportFileError,
   applyImport,
+  XLSX_MIME,
   exportCsv,
+  exportXlsx,
   planImport,
   type ImportLine,
   type ImportPlan,
@@ -17,8 +19,9 @@ import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import { CheckList } from '../components/CheckList.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
-import { pickText, saveAndShare } from '../services/files.ts';
+import { pickText, saveAndShare, saveAndSharePieces } from '../services/files.ts';
 import { useTheme } from '../theme/useTheme.ts';
+import { xlsxLabels } from './xlsxLabels.ts';
 
 /** Exports the CSV and opens the share sheet; resolves to the number of rows. */
 export function useExportCsv(): () => Promise<number> {
@@ -27,6 +30,16 @@ export function useExportCsv(): () => Promise<number> {
     const file = await exportCsv(deps, active);
     await saveAndShare(file.fileName, file.text, 'text/csv');
     return file.rows;
+  };
+}
+
+/** Exports the Excel workbook and opens the share sheet (EP-066); resolves to the row count. */
+function useExportXlsx(): () => Promise<number> {
+  const { deps, active } = useServices();
+  return async () => {
+    const book = await exportXlsx(deps, active, xlsxLabels);
+    await saveAndSharePieces(book.fileName, book.parts, XLSX_MIME);
+    return book.rows;
   };
 }
 
@@ -43,7 +56,8 @@ export function DataCard() {
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const colors = useTheme();
-  const exportNow = useExportCsv();
+  const exportCsvNow = useExportCsv();
+  const exportXlsxNow = useExportXlsx();
   const [exported, setExported] = useState<number | null>(null);
   const [plan, setPlan] = useState<ImportPlan | null>(null);
   const [anyway, setAnyway] = useState<string[]>([]);
@@ -64,20 +78,24 @@ export function DataCard() {
   return (
     <Card>
       <Text style={muted}>{t('export.hint')}</Text>
-      <Button
-        kind="primary"
-        label={t('export.csv')}
-        disabled={busy}
-        testID="export-csv"
-        onPress={() => {
-          setBusy(true);
-          setProblem(null);
-          exportNow()
-            .then(setExported)
-            .catch(() => setProblem(t('error.generic')))
-            .finally(() => setBusy(false));
-        }}
-      />
+      {(['csv', 'xlsx'] as const).map((format) => (
+        <Button
+          key={format}
+          kind={format === 'csv' ? 'primary' : 'secondary'}
+          label={t(format === 'csv' ? 'export.csv' : 'export.xlsx')}
+          disabled={busy}
+          testID={`export-${format}`}
+          onPress={() => {
+            setBusy(true);
+            setProblem(null);
+            setExported(null);
+            (format === 'csv' ? exportCsvNow : exportXlsxNow)()
+              .then(setExported)
+              .catch(() => setProblem(t('error.generic')))
+              .finally(() => setBusy(false));
+          }}
+        />
+      ))}
       {exported !== null && (
         <Text style={body} accessibilityLiveRegion="polite" testID="export-done">
           {t('export.done', { count: String(exported) })}

@@ -15,6 +15,7 @@ import type {
   Wallet,
 } from '@expense-planner/contracts';
 import { encodeCsv } from './csv.ts';
+import { encodeXlsx, type XlsxCell, type XlsxSheet } from './xlsx.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import { amountText, categoryOptionOf } from './transactions.ts';
 
@@ -273,4 +274,90 @@ export async function exportCsv(deps: AppDeps, open: OpenProfile): Promise<Expor
   await open.session.settings.markExported(now);
   deps.events.emit(['settings']);
   return { fileName: `expense-planner-${now.slice(0, 10)}.csv`, text, rows: rows.length };
+}
+
+/** EP-066: columns written as number cells (D3); every other column is text. */
+const NUMBER_COLUMNS: ReadonlySet<CsvColumn> = new Set([
+  'amount',
+  'to_amount',
+  'fee',
+  'applied_amount',
+]);
+
+/** Column widths in the workbook, in characters; ids are long, notes longer. */
+const XLSX_WIDTHS: Partial<Record<CsvColumn, number>> = {
+  id: 38,
+  original_id: 38,
+  debt_id: 38,
+  date_utc: 26,
+  local_date: 12,
+  time_zone: 16,
+  wallet: 20,
+  to_wallet: 20,
+  category: 28,
+  note: 40,
+  counterparty: 20,
+};
+
+/** The header labels and sheet name of a workbook, in the profile's language (D4). */
+export interface XlsxLabels {
+  sheet: string;
+  columns: Record<CsvColumn, string>;
+}
+
+/** One cell of the workbook, from the CSV's text for the same field (D3, D5). */
+export function xlsxCell(column: CsvColumn, value: string): XlsxCell {
+  if (value === '') return null;
+  if (NUMBER_COLUMNS.has(column)) {
+    const decimals = value.split('.')[1]?.length ?? 0;
+    return { kind: 'number', value, decimals };
+  }
+  if (column === 'local_date') return { kind: 'date', value };
+  return { kind: 'text', value };
+}
+
+/** The export's rows as one sheet, with exactly the CSV's columns and rows (D2). */
+export function xlsxSheetOf(
+  rows: readonly CsvRow[],
+  labels: XlsxLabels,
+  locale: 'en' | 'ar',
+): XlsxSheet {
+  return {
+    name: labels.sheet,
+    rightToLeft: locale === 'ar',
+    header: CSV_COLUMNS.map((c) => labels.columns[c]),
+    rows: rows.map((r) => CSV_COLUMNS.map((c) => xlsxCell(c, r[c] ?? ''))),
+    widths: CSV_COLUMNS.map((c) => XLSX_WIDTHS[c] ?? 14),
+  };
+}
+
+export interface ExportWorkbook {
+  fileName: string;
+  /** The file's bytes in pieces, in order (EP-094: never one string). */
+  parts: Uint8Array[];
+  size: number;
+  rows: number;
+}
+
+/**
+ * S16 "Export Excel" (EP-066): the same rows as `exportCsv`, as an .xlsx workbook, and the
+ * export recorded as `exportCsv` records it (D6).
+ */
+export async function exportXlsx(
+  deps: AppDeps,
+  open: OpenProfile,
+  labelsFor: (locale: 'en' | 'ar') => XlsxLabels,
+): Promise<ExportWorkbook> {
+  const profile = (await open.session.profiles.get()) ?? open.profile;
+  const rows = exportRows(await readExportData(open), profile.locale);
+  const parts = encodeXlsx(xlsxSheetOf(rows, labelsFor(profile.locale), profile.locale));
+  const now = deps.clock.now();
+  await open.session.settings.markExported(now);
+  deps.events.emit(['settings']);
+  return {
+    fileName: `expense-planner-${now.slice(0, 10)}.xlsx`,
+    parts,
+    size: parts.reduce((n, p) => n + p.length, 0),
+    rows: rows.length,
+  };
 }

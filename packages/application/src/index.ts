@@ -24,6 +24,7 @@ export * from './appLock.ts';
 export * from './rates.ts';
 export * from './csv.ts';
 export * from './dataExport.ts';
+export * from './xlsx.ts';
 export * from './dataImport.ts';
 export * from './backup.ts';
 export * from './photos.ts';

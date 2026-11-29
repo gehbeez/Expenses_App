@@ -16,6 +16,8 @@ export const SETTING_KEYS = Object.freeze({
   includeBalanceExcluded: 'report.includeBalanceExcluded',
   approachingPercent: 'budget.approachingPercent',
   weekStart: 'week.start',
+  /** EP-096 (D6): "on" shows Hijri dates beside Gregorian ones; anything else is off. */
+  hijri: 'display.hijri',
 });
 
 /** D4: only the "approaching" threshold changes, from 50% to 95% in steps of 5. */
@@ -73,6 +75,8 @@ export interface SettingsView {
   includeBalanceExcluded: boolean;
   approachingPercent: number;
   weekStart: WeekStart;
+  /** EP-096: Hijri dates shown beside Gregorian ones. */
+  hijri: boolean;
   /** The last CSV export (EP-027), or null. */
   lastExportAt: string | null;
 }
@@ -99,8 +103,24 @@ export async function settingsView(open: OpenProfile): Promise<SettingsView> {
     includeBalanceExcluded: report.reporting.includeBalanceExcluded,
     approachingPercent: report.thresholds.warnBp / 100,
     weekStart: report.weekStart,
+    hijri: await hijriDates(open.session),
     lastExportAt: (await open.session.settings.exportStatus()).lastExportAt,
   };
+}
+
+/** EP-096: whether dates also show their Hijri date (display only, ADR-005 unchanged). */
+export async function hijriDates(session: Pick<ProfileSession, 'settings'>): Promise<boolean> {
+  return (await session.settings.get(SETTING_KEYS.hijri)) === 'on';
+}
+
+/** EP-096 (D3, D6): turns Hijri dates on or off for the profile. Changes no stored date. */
+export async function changeHijriDates(
+  deps: AppDeps,
+  { session }: OpenProfile,
+  on: boolean,
+): Promise<void> {
+  await session.settings.set(SETTING_KEYS.hijri, on ? 'on' : 'off');
+  deps.events.emit(['settings']);
 }
 
 export type ReportSettingChange =

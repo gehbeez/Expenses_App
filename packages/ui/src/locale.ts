@@ -1,3 +1,5 @@
+import { withHijri, type DateOptions } from './hijri.ts';
+
 // Interface languages and their direction (ADR-011, ADR-013). Display only: stored values
 // stay locale-independent.
 
@@ -54,22 +56,45 @@ export function planLanguageChange(
  * A calendar date (YYYY-MM-DD, ADR-005) for display, e.g. "4 Nov 2026" / "4 نوفمبر 2026",
  * with Western digits on Arabic screens (ADR-011). Formatted in UTC so the date never shifts.
  */
-export function formatLocalDate(localDate: string, language: Language): string {
+export function formatLocalDate(
+  localDate: string,
+  language: Language,
+  options?: DateOptions,
+): string {
   const [y, m, d] = localDate.split('-').map(Number) as [number, number, number];
-  return new Intl.DateTimeFormat(intlLocaleOf(language), {
+  const text = new Intl.DateTimeFormat(intlLocaleOf(language), {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
     timeZone: 'UTC',
   }).format(new Date(Date.UTC(y, m - 1, d)));
+  return withHijri(text, localDate, language, options);
+}
+
+/** The local date (YYYY-MM-DD) of an instant in a time zone, Gregorian with Western digits. */
+function localDateIn(instant: string, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat('en-US-u-nu-latn-ca-gregory', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date(instant));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? '';
+  return `${part('year')}-${part('month')}-${part('day')}`;
 }
 
 /**
  * An instant shown in its recorded time zone (ADR-005), e.g. "Nov 4, 2026, 12:30 AM", with
  * Western digits on Arabic screens (ADR-011).
  */
-export function formatDateTime(instant: string, timeZone: string, language: Language): string {
-  return new Intl.DateTimeFormat(intlLocaleOf(language), {
+export function formatDateTime(
+  instant: string,
+  timeZone: string,
+  language: Language,
+  options?: DateOptions,
+): string {
+  const text = new Intl.DateTimeFormat(intlLocaleOf(language), {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -77,18 +102,24 @@ export function formatDateTime(instant: string, timeZone: string, language: Lang
     minute: '2-digit',
     timeZone,
   }).format(new Date(instant));
+  return options?.hijri ? withHijri(text, localDateIn(instant, timeZone), language, options) : text;
 }
 
 /** S03 day heading with the weekday, e.g. "Wed, Nov 4, 2026" (Western digits in Arabic). */
-export function formatDayHeading(localDate: string, language: Language): string {
+export function formatDayHeading(
+  localDate: string,
+  language: Language,
+  options?: DateOptions,
+): string {
   const [y, m, d] = localDate.split('-').map(Number) as [number, number, number];
-  return new Intl.DateTimeFormat(intlLocaleOf(language), {
+  const text = new Intl.DateTimeFormat(intlLocaleOf(language), {
     weekday: 'short',
     year: 'numeric',
     month: 'short',
     day: 'numeric',
     timeZone: 'UTC',
   }).format(new Date(Date.UTC(y, m - 1, d)));
+  return withHijri(text, localDate, language, options);
 }
 
 /** Time of an instant in its recorded zone (ADR-005), e.g. "12:30 AM". */

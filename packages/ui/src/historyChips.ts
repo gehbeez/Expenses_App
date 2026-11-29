@@ -1,6 +1,7 @@
 // Phase 2E (EP-091): S03 shows each active filter as a chip that removes only itself. Shared
 // by web and Android so both list the same chips in the same order.
 import type { HistoryFilter } from '@expense-planner/contracts';
+import type { DateOptions } from './hijri.ts';
 import { formatLocalDate, type Language } from './locale.ts';
 import { translate, type MessageKey } from './messages/index.ts';
 
@@ -24,9 +25,10 @@ export function historyChips(
   filter: HistoryFilter,
   names: HistoryChipNames,
   language: Language,
+  dates?: DateOptions,
 ): HistoryChip[] {
   const t = (key: MessageKey, params?: Record<string, string>) => translate(language, key, params);
-  const date = (d: string) => formatLocalDate(d, language);
+  const date = (d: string) => formatLocalDate(d, language, dates);
   const chips: HistoryChip[] = [];
   if (filter.text) {
     chips.push({

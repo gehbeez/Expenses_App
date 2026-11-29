@@ -21,6 +21,8 @@ export interface ConflictLookups {
   walletName(id: string): string | null;
   categoryName(id: string): string | null;
   timeZone: string;
+  /** EP-096: dates also show their Hijri date. */
+  hijri?: boolean;
 }
 
 /** Fields the user never edits directly, or that another row already shows. */
@@ -111,7 +113,8 @@ export function conflictRows(
     if (typeof v === 'string') {
       if (WALLET_FIELDS.has(field)) return lookups.walletName(v) ?? none;
       if (CATEGORY_FIELDS.has(field)) return lookups.categoryName(v) ?? none;
-      if (DATE_FIELDS.has(field)) return formatDateTime(v, lookups.timeZone, language);
+      if (DATE_FIELDS.has(field))
+        return formatDateTime(v, lookups.timeZone, language, { hijri: lookups.hijri === true });
       if (field === 'status') return t(`conflict.status.${v}` as MessageKey);
       if (field === 'priority') return t(`priority.${v}` as MessageKey);
       if (field === 'kind') return t(`tx.type.${v}` as MessageKey);

@@ -784,6 +784,9 @@ export const ar: Record<MessageKey, string> = {
   'settings.approaching.hint':
     'تظهر الميزانية "يقترب من الحد" ابتداءً من هذه النسبة من حدها، و"تم بلوغ الحد" من 100%.',
   'settings.percent': '{value}%',
+  'settings.hijri': 'التاريخ الهجري',
+  'settings.hijri.hint':
+    'اعرض التاريخ الهجري (أم القرى) بجانب كل تاريخ. تبقى الفترات والتقارير بالتقويم الميلادي.',
   'settings.weekStart': 'يبدأ الأسبوع يوم',
   'settings.weekStart.hint': 'يُستخدم لـ"هذا الأسبوع" في الرئيسية.',
   'settings.storage': 'التخزين في هذا المتصفح',

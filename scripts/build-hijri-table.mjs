@@ -54,15 +54,20 @@ export const HIJRI_FIRST_YEAR = ${String(FIRST_YEAR)};
 /** 1 Muharram ${String(FIRST_YEAR)} (${iso(start)}), in days since 1970-01-01. */
 export const HIJRI_START_DAY = ${String(start)};
 /** Month lengths per year, as 12-bit masks in hexadecimal. */
-export const HIJRI_MONTHS = '${years.join('')}';
+export const HIJRI_MONTHS =
+  '${years.join('')}';
 `;
 
 if (process.argv.includes('--check')) {
   if (readFileSync(OUT, 'utf8') !== text) {
-    console.error('packages/ui/src/hijriTable.ts differs from ICU; run node scripts/build-hijri-table.mjs');
+    console.error(
+      'packages/ui/src/hijriTable.ts differs from ICU; run node scripts/build-hijri-table.mjs',
+    );
     process.exit(1);
   }
-  console.log(`Hijri table is current: ${String(years.length)} years, ${iso(start)} to ${iso(end - 1)}.`);
+  console.log(
+    `Hijri table is current: ${String(years.length)} years, ${iso(start)} to ${iso(end - 1)}.`,
+  );
 } else {
   writeFileSync(OUT, text);
   console.log(`Wrote ${String(years.length)} years, ${iso(start)} to ${iso(end - 1)}.`);

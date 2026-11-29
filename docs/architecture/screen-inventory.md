@@ -23,7 +23,7 @@ The full specification of every screen is in [docs/design/SCREEN-INVENTORY.md](.
 | S13 | Edit template | EP-015 | Delivered; Premium Fintech layout (Batch 2, PR #67) |
 | S14 | People | EP-016 | Built; Premium Fintech layout (Batch 2, PR #67) |
 | S15 | Debts | EP-016, EP-033 | Built; Premium Fintech layout (Batch 2, PR #67); due-date reminder (EP-033, PR #74) |
-| S16 | Settings | EP-024, EP-030, EP-031, EP-029, EP-033, EP-066 | Done (PR #44; app lock PR #58); Premium Fintech layout (Batch 2, PR #67); Reminders sub-page (EP-033, PR #74); Export Excel (EP-066, draft PR #75) |
+| S16 | Settings | EP-024, EP-030, EP-031, EP-029, EP-033, EP-066, EP-096 | Done (PR #44; app lock PR #58); Premium Fintech layout (Batch 2, PR #67); Reminders sub-page (EP-033, PR #74); Export Excel (EP-066, PR #75); Hijri dates (EP-096, draft PR #76) |
 | S17 | Cloud and sync | EP-020, EP-021, EP-022 | Built (PR #48, PR #50); changes to review (PR #53); Premium Fintech layout (Batch 2, PR #67) |
 | S18 | Receipts | EP-017 | Not started |
 | S19 | Search and filters | EP-011 | Delivered |

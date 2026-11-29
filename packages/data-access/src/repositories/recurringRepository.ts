@@ -21,7 +21,8 @@ import type { RepositoryContext } from './context.ts';
 export type RecurringRuleInput = Pick<
   RecurringRule,
   'title' | 'postingMode' | 'timeZone' | 'sourceTemplateId'
->;
+> &
+  Partial<Pick<RecurringRule, 'reminderDaysBefore'>>;
 
 export interface RecurringVersionInput {
   effectiveFrom: LocalDate;
@@ -45,7 +46,15 @@ export type OccurrencePosting =
 type RuleChange = Partial<
   Pick<
     RecurringRule,
-    'title' | 'postingMode' | 'status' | 'pausedAt' | 'resumedAt' | 'autoSwitchedAt' | 'deletedAt'
+    | 'title'
+    | 'postingMode'
+    | 'status'
+    | 'pausedAt'
+    | 'resumedAt'
+    | 'autoSwitchedAt'
+    | 'deletedAt'
+    | 'pausedUntil'
+    | 'reminderDaysBefore'
   >
 >;
 

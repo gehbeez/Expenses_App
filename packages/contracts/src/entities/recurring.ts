@@ -9,6 +9,7 @@ import {
 } from '../primitives.ts';
 import { HistoryTypeSchema } from '../history.ts';
 import { NoteSchema, PrioritySchema } from './transaction.ts';
+import { ReminderDaysSchema } from './reminder.ts';
 
 // Recurring transactions (S20, EP-018): rules, their versions and their occurrences (ADR-016,
 // ADR-027). A rule never posts by itself: an occurrence posts an ordinary transaction or
@@ -135,6 +136,10 @@ export const RecurringRuleSchema = z.strictObject({
   sourceTemplateId: UuidSchema.nullable(),
   /** Set when a catch-up reached 50 postings and switched the rule to confirm-first. */
   autoSwitchedAt: UtcTimestampSchema.nullable(),
+  /** EP-033: days before each occurrence to remind; absent or null means none (ADR-043). */
+  reminderDaysBefore: ReminderDaysSchema.nullable().optional(),
+  /** EP-033: a paused rule resumes by itself on this local date (ADR-027); absent or null: no date. */
+  pausedUntil: LocalDateSchema.nullable().optional(),
 });
 
 /**

@@ -102,7 +102,14 @@ const SYSTEM = new Set([
 
 const MOVEMENT_METADATA = new Set(['note']);
 /** EP-016: who, when it is due and the note change nothing in the ledger (`debt.annotate`). */
-const DEBT_METADATA = new Set(['personId', 'counterpartyName', 'dueDate', 'note']);
+const DEBT_METADATA = new Set([
+  'personId',
+  'counterpartyName',
+  'dueDate',
+  // EP-033: a reminder posts nothing (ADR-043).
+  'reminderDaysBefore',
+  'note',
+]);
 
 function classOf(table: SyncTable, field: string): FieldClass {
   if (field === 'status') return 'ledger';
@@ -429,6 +436,7 @@ async function applyMine(deps: AppDeps, open: OpenProfile, view: ConflictView): 
             personId: d.personId,
             counterpartyName: d.counterpartyName,
             dueDate: d.dueDate,
+            reminderDaysBefore: d.reminderDaysBefore ?? null,
             note: d.note,
           },
           current.version,

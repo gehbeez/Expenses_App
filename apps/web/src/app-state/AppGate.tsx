@@ -2,6 +2,7 @@
 
 import { AppShell } from '../components/AppShell.tsx';
 import { CatchUpProvider } from '../recurring/CatchUp.tsx';
+import { RemindersProvider } from '../reminders/RemindersProvider.tsx';
 import { SyncProvider } from '../sync/SyncProvider.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { LockGate } from '../lock/AppLock.tsx';
@@ -53,10 +54,13 @@ export function AppGate({ children }: { children: React.ReactNode }) {
       return (
         <CatchUpProvider>
           <SyncProvider>
-            {/* EP-029: sync keeps running while the lock covers the app. */}
-            <LockGate>
-              <AppShell>{children}</AppShell>
-            </LockGate>
+            {/* EP-033: reminders name no amount, so they show while the lock is on too. */}
+            <RemindersProvider>
+              {/* EP-029: sync keeps running while the lock covers the app. */}
+              <LockGate>
+                <AppShell>{children}</AppShell>
+              </LockGate>
+            </RemindersProvider>
           </SyncProvider>
         </CatchUpProvider>
       );

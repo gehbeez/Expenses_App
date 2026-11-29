@@ -20,7 +20,9 @@ import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { CalendarPanel } from './CalendarPanel.tsx';
 import {
+  CALENDAR_HREF,
   RECURRING_HREF,
   UPCOMING_HREF,
   confirmHref,
@@ -33,13 +35,20 @@ import { CategoryIcon, EmptyState } from '../components/premium.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 
+const TAB_HREFS = {
+  rules: RECURRING_HREF,
+  upcoming: UPCOMING_HREF,
+  calendar: CALENDAR_HREF,
+} as const;
+
 const STATUSES: readonly RuleStatusFilter[] = ['all', 'active', 'paused', 'completed', 'cancelled'];
 
 /** S20 recurring transactions (EP-018): rules and pending dates; Upcoming (EP-032) as a tab. */
 export function RecurringScreen() {
   const { t } = useLanguage();
   const router = useRouter();
-  const tab = useSearchParams().get('tab') === 'upcoming' ? 'upcoming' : 'rules';
+  const param = useSearchParams().get('tab');
+  const tab = param === 'upcoming' || param === 'calendar' ? param : 'rules';
   return (
     <section className="screen" data-screen-id="S20" aria-labelledby="screen-title">
       <div className="screen-header">
@@ -51,20 +60,27 @@ export function RecurringScreen() {
         </Link>
       </div>
       <div className="segmented" role="tablist">
-        {(['rules', 'upcoming'] as const).map((id) => (
+        {(['rules', 'upcoming', 'calendar'] as const).map((id) => (
           <button
             key={id}
             type="button"
             role="tab"
+            data-tab={id}
             className="segment"
             aria-selected={tab === id}
-            onClick={() => router.replace(id === 'rules' ? RECURRING_HREF : UPCOMING_HREF)}
+            onClick={() => router.replace(TAB_HREFS[id])}
           >
-            {t(id === 'rules' ? 'rec.tab.rules' : 'rec.tab.upcoming')}
+            {t(`rec.tab.${id}`)}
           </button>
         ))}
       </div>
-      {tab === 'rules' ? <RulesPanel /> : <UpcomingPanel />}
+      {tab === 'rules' ? (
+        <RulesPanel />
+      ) : tab === 'upcoming' ? (
+        <UpcomingPanel />
+      ) : (
+        <CalendarPanel />
+      )}
     </section>
   );
 }

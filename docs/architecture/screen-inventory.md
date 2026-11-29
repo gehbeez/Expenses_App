@@ -22,12 +22,12 @@ The full specification of every screen is in [docs/design/SCREEN-INVENTORY.md](.
 | S12 | Templates | EP-015 | Delivered; Premium Fintech layout (Batch 2, PR #67) |
 | S13 | Edit template | EP-015 | Delivered; Premium Fintech layout (Batch 2, PR #67) |
 | S14 | People | EP-016 | Built; Premium Fintech layout (Batch 2, PR #67) |
-| S15 | Debts | EP-016 | Built; Premium Fintech layout (Batch 2, PR #67) |
-| S16 | Settings | EP-024, EP-030, EP-031, EP-029 | Done (PR #44; app lock PR #58); Premium Fintech layout (Batch 2, PR #67) |
+| S15 | Debts | EP-016, EP-033 | Built; Premium Fintech layout (Batch 2, PR #67); due-date reminder (EP-033, open PR #74) |
+| S16 | Settings | EP-024, EP-030, EP-031, EP-029, EP-033 | Done (PR #44; app lock PR #58); Premium Fintech layout (Batch 2, PR #67); Reminders sub-page (EP-033, open PR #74) |
 | S17 | Cloud and sync | EP-020, EP-021, EP-022 | Built (PR #48, PR #50); changes to review (PR #53); Premium Fintech layout (Batch 2, PR #67) |
 | S18 | Receipts | EP-017 | Not started |
 | S19 | Search and filters | EP-011 | Delivered |
-| S20 | Recurring transactions | EP-018, EP-032 | Done (PR #41); Premium Fintech layout (Batch 2, PR #67) |
+| S20 | Recurring transactions | EP-018, EP-032, EP-033 | Done (PR #41); Premium Fintech layout (Batch 2, PR #67); reminders, Calendar tab and pause until a date (EP-033, open PR #74) |
 | S28 | Savings goals | EP-095 | Built (open PR); S21 to S27 stay reserved for dashboards |
 
 ## Reserved dashboard screens

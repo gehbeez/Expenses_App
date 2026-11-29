@@ -12,6 +12,7 @@ import {
   type RecurringRule,
   type RecurringRuleVersion,
   type RecurringSchedule,
+  type ReminderDays,
   type TransferInput,
   type UtcTimestamp,
   type Uuid,
@@ -26,6 +27,8 @@ import {
   nextScheduledDate,
   occurrenceIdOf,
   postingIdsOf,
+  resumeInstantOf,
+  resumeIsDue,
   scheduledInstant,
   versionOn,
   type ScanInput,
@@ -74,7 +77,9 @@ export type RecurringProblem =
   | 'endDate'
   | 'endCount'
   /** Upcoming (EP-032): a custom range ends on or after its start, at most 366 days later. */
-  | 'range';
+  | 'range'
+  /** EP-033: a pause ends on a valid date after today (ADR-027). */
+  | 'pauseUntil';
 
 export class RecurringError extends Error {
   constructor(
@@ -113,6 +118,8 @@ export interface RecurringRuleDraft {
   /** `anchorDate` is the start date. */
   schedule: RecurringSchedule;
   sourceTemplateId?: Uuid | null;
+  /** EP-033: days before each occurrence to remind; null for none (ADR-043). */
+  reminderDaysBefore?: ReminderDays | null;
 }
 
 /** Wallets and categories, read once for checks and postings. */
@@ -219,6 +226,10 @@ export async function createRecurringRule(
         postingMode: checked.postingMode,
         timeZone: open.profile.timeZone,
         sourceTemplateId: checked.sourceTemplateId ?? null,
+        // Left out when not set, so a rule without a reminder is stored as before (ADR-018).
+        ...(checked.reminderDaysBefore == null
+          ? {}
+          : { reminderDaysBefore: checked.reminderDaysBefore }),
       },
       {
         effectiveFrom: checked.schedule.anchorDate,
@@ -259,18 +270,29 @@ export async function editRecurringRule(
     { ...draft, schedule: { ...draft.schedule, anchorDate } },
     await lookups(open),
   );
+  // A save that changes only the title, mode or reminder adds no version (EP-033).
+  const unchanged =
+    JSON.stringify(current.defaults) === JSON.stringify(checked.defaults) &&
+    JSON.stringify(current.schedule) === JSON.stringify(checked.schedule);
+  const reminder =
+    draft.reminderDaysBefore === undefined ||
+    (draft.reminderDaysBefore ?? null) === (rule.reminderDaysBefore ?? null)
+      ? {}
+      : { reminderDaysBefore: draft.reminderDaysBefore };
   const next = await guarded(() =>
     open.session.recurring.updateRule(
       ruleId,
       expectedVersion,
-      { title: checked.title, postingMode: checked.postingMode },
-      {
-        version: {
-          effectiveFrom: fromDate,
-          defaults: checked.defaults,
-          schedule: checked.schedule,
-        },
-      },
+      { title: checked.title, postingMode: checked.postingMode, ...reminder },
+      unchanged
+        ? {}
+        : {
+            version: {
+              effectiveFrom: fromDate,
+              defaults: checked.defaults,
+              schedule: checked.schedule,
+            },
+          },
     ),
   );
   deps.events.emit(['recurring']);
@@ -493,7 +515,12 @@ async function switchToConfirm(
  */
 export async function catchUpRecurring(deps: AppDeps, open: OpenProfile): Promise<CatchUpSummary> {
   const now = deps.clock.now();
-  const rules = (await open.session.recurring.listRules()).filter((r) => r.status === 'active');
+  const all = await open.session.recurring.listRules();
+  const resumed = await resumeDue(open, all, now);
+  if (resumed > 0) deps.events.emit(['recurring']);
+  const rules = (resumed > 0 ? await open.session.recurring.listRules() : all).filter(
+    (r) => r.status === 'active',
+  );
   const summary: CatchUpSummary = { rules: [], posted: 0, pending: 0 };
   if (rules.length === 0) return summary;
   const versions = await open.session.recurring.allVersions();
@@ -512,6 +539,34 @@ export async function catchUpRecurring(deps: AppDeps, open: OpenProfile): Promis
   return summary;
 }
 
+/**
+ * Resumes each paused rule whose date to resume has come (ADR-027, EP-033). The values come only
+ * from the rule and its date, so another device or tab resuming it makes the same change; a
+ * version conflict means it was resumed already.
+ */
+async function resumeDue(
+  { session }: OpenProfile,
+  rules: readonly RecurringRule[],
+  now: UtcTimestamp,
+): Promise<number> {
+  let resumed = 0;
+  for (const rule of rules) {
+    if (!resumeIsDue(rule, now)) continue;
+    try {
+      await session.recurring.updateRule(rule.id, rule.version, {
+        status: 'active',
+        pausedAt: null,
+        pausedUntil: null,
+        resumedAt: resumeInstantOf(rule.pausedUntil as LocalDate, rule.timeZone),
+      });
+      resumed += 1;
+    } catch (error) {
+      if (codeOf(error) !== 'VERSION_CONFLICT') throw error;
+    }
+  }
+  return resumed;
+}
+
 /** Catches up one rule before an action that depends on what it already generated. */
 async function catchUpOne(deps: AppDeps, open: OpenProfile, ruleId: Uuid) {
   const { rule, versions } = await ruleWithVersions(open, ruleId);
@@ -523,20 +578,39 @@ async function catchUpOne(deps: AppDeps, open: OpenProfile, ruleId: Uuid) {
   return ruleWithVersions(open, ruleId);
 }
 
-/** Pauses a rule after catching it up: dates that pass while paused are never generated. */
+/**
+ * Pauses a rule after catching it up: dates that pass while paused are never generated. With
+ * `until`, a local date after today, it resumes by itself on that date (ADR-027, EP-033).
+ */
 export async function pauseRecurringRule(
   deps: AppDeps,
   open: OpenProfile,
   ruleId: Uuid,
+  until: LocalDate | null = null,
 ): Promise<RecurringRule> {
   const { rule } = await catchUpOne(deps, open, ruleId);
   if (rule.status !== 'active') fail('notActive');
   const now = deps.clock.now();
+  if (until !== null && !(isLocalDate(until) && until > localDateOf(now, rule.timeZone))) {
+    fail('pauseUntil');
+  }
   const next = await guarded(() =>
-    open.session.recurring.updateRule(rule.id, rule.version, { status: 'paused', pausedAt: now }),
+    open.session.recurring.updateRule(rule.id, rule.version, {
+      status: 'paused',
+      pausedAt: now,
+      ...(until === null ? {} : { pausedUntil: until }),
+    }),
   );
   deps.events.emit(['recurring']);
   return next;
+}
+
+function isLocalDate(text: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (!match) return false;
+  const [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
 }
 
 /** Resumes a paused rule from its next scheduled date after now (ADR-016). */
@@ -552,6 +626,7 @@ export async function resumeRecurringRule(
     open.session.recurring.updateRule(rule.id, expectedVersion, {
       status: 'active',
       pausedAt: null,
+      pausedUntil: null,
       resumedAt: deps.clock.now(),
     }),
   );
@@ -615,6 +690,7 @@ export async function duplicateRecurringRule(
     defaults: latest.defaults,
     schedule: { ...latest.schedule, anchorDate },
     sourceTemplateId: rule.sourceTemplateId,
+    reminderDaysBefore: rule.reminderDaysBefore ?? null,
   });
 }
 

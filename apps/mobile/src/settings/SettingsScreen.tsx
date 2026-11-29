@@ -13,7 +13,7 @@ import { MIN_TOUCH_TARGET, SCREENS, SPACE, TYPE, formatDateTime } from '@expense
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { Text } from '../components/Text.tsx';
 import { useApp, useServices } from '../app-state/AppProvider.tsx';
 import { AlertText } from '../components/AlertText.tsx';
@@ -32,6 +32,8 @@ import { photoMegabytes, usePhotoStorage } from '../photos/Photos.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { DataCard, useExportCsv } from './DataCard.tsx';
 import { SecurityCard } from './SecurityCard.tsx';
+import { REMINDERS_ROUTE } from '../reminders/ReminderField.tsx';
+import { useReminders } from '../reminders/RemindersProvider.tsx';
 
 const THEMES: readonly ThemeChoice[] = ['system', 'light', 'dark'];
 
@@ -43,6 +45,7 @@ export function SettingsScreen() {
   const { deps, active } = useServices();
   const { theme, setTheme } = useApp();
   const { lock } = useAppLock();
+  const reminders = useReminders();
   const { t } = useLanguage();
   const colors = useTheme();
   const router = useRouter();
@@ -102,6 +105,13 @@ export function SettingsScreen() {
               }
               onPress={() => router.push('/more/rates')}
               testID="settings-rates"
+            />
+            <ListLinkRow
+              icon="bell"
+              label={t('settings.reminders')}
+              value={t(reminders.on ? 'settings.reminders.on' : 'settings.reminders.off')}
+              onPress={() => router.push(REMINDERS_ROUTE)}
+              testID="settings-reminders"
             />
           </ListGroup>
 
@@ -232,6 +242,57 @@ export function CurrencySettings() {
           onChange={(code) => currency.mutate(code)}
         />
       )}
+    </Screen>
+  );
+}
+
+/** EP-033 (ADR-043): whether this device shows reminders, and the notification permission. */
+export function ReminderSettings() {
+  const { t } = useLanguage();
+  const colors = useTheme();
+  const { on, permission, setOn, allow, refreshPermission } = useReminders();
+  return (
+    <Screen title={t('settings.reminders')} testID="screen-S16-reminders">
+      <Card>
+        <Text style={[styles.body, { color: colors.text }]}>{t('settings.reminders.intro')}</Text>
+        <View style={styles.switchRow}>
+          <Text style={[styles.body, { color: colors.text, flex: 1 }]}>
+            {t('settings.reminders.switch')}
+          </Text>
+          <Switch
+            testID="reminders-switch"
+            accessibilityLabel={t('settings.reminders.switch')}
+            value={on}
+            onValueChange={(next) => void setOn(next)}
+          />
+        </View>
+        <Text style={[styles.body, { color: colors.text }]} testID="reminders-permission">
+          {t('settings.reminders.permission', {
+            state: t(`settings.reminders.permission.${permission}`),
+          })}
+        </Text>
+        {on && permission === 'default' && (
+          <Button
+            kind="secondary"
+            label={t('settings.reminders.allow')}
+            testID="reminders-allow"
+            onPress={() => void allow()}
+          />
+        )}
+        {permission === 'denied' && (
+          <Button
+            kind="secondary"
+            label={t('settings.reminders.systemSettings')}
+            testID="reminders-system-settings"
+            onPress={() => {
+              void Linking.openSettings().then(refreshPermission);
+            }}
+          />
+        )}
+        <Text style={[styles.caption, { color: colors.textMuted }]}>
+          {t('settings.reminders.android')}
+        </Text>
+      </Card>
     </Screen>
   );
 }

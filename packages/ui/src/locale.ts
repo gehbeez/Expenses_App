@@ -119,3 +119,12 @@ export function formatShortDate(localDate: string, language: Language): string {
     timeZone: 'UTC',
   }).format(new Date(Date.UTC(y, m - 1, d)));
 }
+
+/** Short weekday name, 0 for Sunday ("Sun", "الأحد"), for calendar headings (EP-033). */
+export function formatWeekdayShort(weekday: number, language: Language): string {
+  // 4 January 1970 was a Sunday.
+  return new Intl.DateTimeFormat(intlLocaleOf(language), {
+    weekday: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(1970, 0, 4 + weekday)));
+}

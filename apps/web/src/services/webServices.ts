@@ -11,6 +11,7 @@ import {
   LocaleSchema,
   ThemeChoiceSchema,
   AppLockSchema,
+  RemindersSwitchSchema,
   UuidSchema,
   type UtcTimestamp,
 } from '@expense-planner/contracts';
@@ -54,6 +55,7 @@ export const REGISTRY_KEYS = {
   language: 'ep.language',
   theme: 'ep.theme',
   appLock: 'ep.appLock',
+  reminders: 'ep.reminders',
 } as const satisfies Record<keyof RegistryState, string>;
 
 function read(key: string): string | null {
@@ -105,6 +107,7 @@ export const webRegistry: AppRegistry = {
       language: parsed(LocaleSchema, read(REGISTRY_KEYS.language)),
       theme: parsed(ThemeChoiceSchema, read(REGISTRY_KEYS.theme)),
       appLock: parsed(AppLockSchema, json(read(REGISTRY_KEYS.appLock))),
+      reminders: parsed(RemindersSwitchSchema, read(REGISTRY_KEYS.reminders)),
     });
   },
   update(patch) {

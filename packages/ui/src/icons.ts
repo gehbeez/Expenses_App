@@ -53,6 +53,8 @@ export const ICON_NAMES = [
   'zoomOut',
   // Savings goals (EP-095)
   'target',
+  // Reminders (EP-033)
+  'bell',
   // Wallet types
   'cash',
   'bank',

@@ -11,6 +11,7 @@ import {
   LocaleSchema,
   ThemeChoiceSchema,
   AppLockSchema,
+  RemindersSwitchSchema,
   UuidSchema,
   type UtcTimestamp,
   type Uuid,
@@ -58,6 +59,7 @@ const REGISTRY_KEYS: Record<keyof RegistryState, string> = {
   language: 'language',
   theme: 'theme',
   appLock: 'appLock',
+  reminders: 'reminders',
 };
 
 let registryDb: Promise<SQLiteDatabase> | undefined;
@@ -104,6 +106,7 @@ export const nativeRegistry: AppRegistry = {
       language: parsed(LocaleSchema, get('language')),
       theme: parsed(ThemeChoiceSchema, get('theme')),
       appLock: parsed(AppLockSchema, json(get('appLock'))),
+      reminders: parsed(RemindersSwitchSchema, get('reminders')),
     };
   },
   async update(patch) {

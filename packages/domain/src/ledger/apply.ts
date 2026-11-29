@@ -1008,6 +1008,8 @@ function openDebt(p: Posting, state: LedgerState, c: OpenDebtCommand): void {
     walletId: input.cash?.walletId ?? null,
     movementId: input.cash?.movementId ?? null,
     dueDate: input.dueDate,
+    // EP-033: left out when not set, so a debt without a reminder is stored as before.
+    ...(input.reminderDaysBefore == null ? {} : { reminderDaysBefore: input.reminderDaysBefore }),
     note: input.note,
     writeOff: null,
     status: 'posted',
@@ -1093,11 +1095,17 @@ function annotateDebt(p: Posting, state: LedgerState, c: AnnotateDebtCommand): v
   p.checkVersion(existing.version);
   checkCounterparty(c.payload);
   const { personId, counterpartyName, dueDate, note } = c.payload;
+  const reminder =
+    c.payload.reminderDaysBefore === undefined ||
+    (c.payload.reminderDaysBefore ?? null) === (existing.reminderDaysBefore ?? null)
+      ? {}
+      : { reminderDaysBefore: c.payload.reminderDaysBefore };
   if (
     existing.personId === personId &&
     existing.counterpartyName === counterpartyName &&
     existing.dueDate === dueDate &&
-    existing.note === note
+    existing.note === note &&
+    !('reminderDaysBefore' in reminder)
   ) {
     return;
   }
@@ -1106,6 +1114,7 @@ function annotateDebt(p: Posting, state: LedgerState, c: AnnotateDebtCommand): v
     personId,
     counterpartyName,
     dueDate,
+    ...reminder,
     note,
     version: existing.version + 1,
     updatedAt: c.issuedAt,

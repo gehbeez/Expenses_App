@@ -17,6 +17,8 @@ export const APP_ROUTES: readonly string[] = [
   '/recurring/edit',
   '/more/settings/rates',
   '/more/settings/lock',
+  // EP-033: reminders on this device.
+  '/more/settings/reminders',
   '/more/settings/data',
   '/more/settings/backup',
   '/more/settings/storage',

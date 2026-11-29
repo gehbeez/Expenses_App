@@ -10,7 +10,14 @@ import {
   type RecurringRuleDetail,
 } from '@expense-planner/application';
 import type { RecurringOccurrence } from '@expense-planner/contracts';
-import { SPACE, TYPE, describeSchedule, formatLocalDate } from '@expense-planner/ui';
+import { addDays, localDateOf } from '@expense-planner/domain';
+import {
+  SPACE,
+  TYPE,
+  describeSchedule,
+  formatLocalDate,
+  reminderChoiceLabel,
+} from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -34,6 +41,9 @@ import {
   ruleRoute,
 } from './parts.ts';
 import { ScreenError } from '../components/ScreenError.tsx';
+import { AlertText } from '../components/AlertText.tsx';
+import { DateField } from '../components/DateField.tsx';
+import { Sheet } from '../components/selectors.tsx';
 
 /** S20 rule detail: schedule, actions and the history of its dates. */
 export function RuleDetailScreen({ id }: { id: string }) {
@@ -63,6 +73,9 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
   const colors = useTheme();
   const router = useRouter();
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  const [pausing, setPausing] = useState(false);
+  const [until, setUntil] = useState('');
+  const [untilError, setUntilError] = useState<string | null>(null);
   const { summary } = detail;
   const { rule, version } = summary;
   const d = version.defaults;
@@ -120,7 +133,18 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
           : line(t('tx.category'), summary.categoryName)}
         {line(t('rec.schedule'), describeSchedule(version.schedule, language), 'rule-schedule')}
         {line(t('rec.mode'), t(`rec.mode.${rule.postingMode}`))}
-        {line(t('rec.status'), t(`rec.status.${summary.status}`), 'rule-status')}
+        {line(
+          t('rec.status'),
+          summary.status === 'paused' && rule.pausedUntil
+            ? t('rec.pausedUntil', { date: formatLocalDate(rule.pausedUntil, language) })
+            : t(`rec.status.${summary.status}`),
+          'rule-status',
+        )}
+        {line(
+          t('reminder.label'),
+          reminderChoiceLabel(rule.reminderDaysBefore, language),
+          'rule-reminder',
+        )}
         {line(
           t('rec.sort.next'),
           summary.next ? formatLocalDate(summary.next, language) : t('rec.noNext'),
@@ -136,6 +160,66 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
           <Text style={[styles.caption, { color: colors.textMuted }]}>{t('rec.autoSwitched')}</Text>
         )}
       </Card>
+      <Sheet
+        open={pausing}
+        title={t('rec.pause.title', { title: rule.title })}
+        onClose={() => setPausing(false)}
+        testID="pause-sheet"
+        footer={
+          <View style={styles.actions}>
+            <Button
+              kind="secondary"
+              label={t('common.cancel')}
+              testID="pause-cancel"
+              onPress={() => setPausing(false)}
+            />
+            <Button
+              label={t('rec.pause')}
+              testID="pause-confirm"
+              onPress={() => {
+                setUntilError(null);
+                pauseRecurringRule(deps, active, rule.id, until === '' ? null : until).then(
+                  () => setPausing(false),
+                  (e: unknown) => setUntilError(t(recMessage(recProblemOf(e)))),
+                );
+              }}
+            />
+          </View>
+        }
+      >
+        {until === '' ? (
+          <Button
+            kind="secondary"
+            label={t('rec.pauseUntil')}
+            testID="pause-until-add"
+            onPress={() => setUntil(addDays(localDateOf(deps.clock.now(), rule.timeZone), 1))}
+          />
+        ) : (
+          <>
+            <DateField
+              label={t('rec.pauseUntil')}
+              value={until}
+              onChange={setUntil}
+              testID="pause-until"
+            />
+            <Button
+              kind="secondary"
+              size="compact"
+              label={t('rec.pauseUntil.clear')}
+              testID="pause-until-clear"
+              onPress={() => setUntil('')}
+            />
+          </>
+        )}
+        <Text style={[styles.caption, { color: colors.textMuted }]}>
+          {t('rec.pauseUntil.hint')}
+        </Text>
+        {untilError && (
+          <AlertText style={{ color: colors.expense }} testID="pause-until-error">
+            {untilError}
+          </AlertText>
+        )}
+      </Sheet>
       <View style={styles.actions}>
         {live && (
           <Button
@@ -153,7 +237,11 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
               kind="secondary"
               label={t('rec.pause')}
               testID="rule-pause"
-              onPress={() => run(() => pauseRecurringRule(deps, active, rule.id))}
+              onPress={() => {
+                setUntil('');
+                setUntilError(null);
+                setPausing(true);
+              }}
             />
             <Button
               size="compact"

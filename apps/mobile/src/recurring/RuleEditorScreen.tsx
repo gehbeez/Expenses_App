@@ -8,6 +8,7 @@ import {
   type RecurringEndKind,
   type RecurringForm,
 } from '@expense-planner/application';
+import { ReminderField } from '../reminders/ReminderField.tsx';
 import type { Priority, RecurringFrequency } from '@expense-planner/contracts';
 import { normalizeSearchText } from '@expense-planner/domain';
 import { SPACE, categoryLook, type MessageKey } from '@expense-planner/ui';
@@ -362,6 +363,11 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
         testID="rec-mode"
       />
       <Text style={{ color: colors.textMuted }}>{t('rec.mode.hint')}</Text>
+      <ReminderField
+        value={form.reminderDaysBefore}
+        onChange={(reminderDaysBefore) => set({ reminderDaysBefore })}
+        testID="rec-reminder"
+      />
       {editor.rule && (
         <>
           <DateField

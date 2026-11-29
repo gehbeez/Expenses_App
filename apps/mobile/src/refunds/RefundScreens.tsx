@@ -307,9 +307,7 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
         label={t('tx.dateTime')}
         value={form.localDateTime}
         onChange={(localDateTime) => set({ localDateTime })}
-        display={
-          instant ? formatDateTime(instant, editor.timeZone, language, dates) : form.localDateTime
-        }
+        display={instant ? formatDateTime(instant, editor.timeZone, language) : form.localDateTime}
         error={message('date')}
       />
 

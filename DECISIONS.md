@@ -808,6 +808,15 @@ The plan in docs/architecture/ep-067-plan.md is approved with D1 to D10 as recom
 - D7: "Include photos" on by default. D8: problems show on S16; Home shows a notice after 7 days without a successful backup.
 - D9: no new dependency. D10: one PR, committed in steps; the F-16.16 scope change raises the catalog version.
 
+## EP-066 plan: Excel export (product owner, 2026-11-29)
+The plan in docs/architecture/ep-066-plan.md is approved with D1 to D7 as recommended, in one PR. EP-067 waits for its spike S1 meanwhile.
+- D1 (OD-30): no new dependency; a small `.xlsx` writer in `packages/application` (XML parts in a zip with stored entries). `fflate` comes back to the owner only if size or speed at 50,000 rows is a problem.
+- D2: one sheet, exactly the CSV export's rows and columns; no summary sheet.
+- D3: amounts are number cells with the currency's decimals, text above 15 significant digits; the local date is a date cell; all else text.
+- D4: headers in the profile's language; the sheet right to left for Arabic.
+- D5: values keep the CSV's codes. D6: an Excel export counts as an export for the web reminder. D7: one PR, committed in steps.
+- Only the affected web specs and Maestro flows run, unless the owner asks for the full suites.
+
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.
 - The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".

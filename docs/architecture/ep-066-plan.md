@@ -3,7 +3,7 @@
 - Backlog: EP-066 (P2, R2), F-16.14. Roadmap R1 (2026-11-15) order: EP-067, EP-066, EP-096, EP-097. EP-067 waits for its spike S1 (the owner signs the emulator's Drive app in later), so EP-066 is planned now.
 - Acceptance (F-16.14, BACKLOG): the workbook matches the CSV export figure for figure; export stays local.
 - Settles OD-30 (library for Excel export).
-- Status: proposed, waiting for the owner's approval. No application code is written before it.
+- Status: approved by the owner on 2026-11-29 with D1 to D7 as recommended.
 
 ## 1. Scope
 

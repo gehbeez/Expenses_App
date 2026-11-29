@@ -1,0 +1,55 @@
+# EP-033 (ADR-043) on the emulator: a daily rule at ${TIME} today with an "On the day" reminder,
+# in airplane mode. The script scripts/ep033-reminder-fire.sh then closes the app (without force
+# stop, which would cancel its alarms) and reads the system's notification list after ${TIME}.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1000'
+- tapOn: 'More'
+- tapOn: 'Recurring transactions'
+- scrollUntilVisible:
+    element:
+      id: 'rec-add'
+    direction: UP
+- tapOn:
+    id: 'rec-add'
+- tapOn:
+    id: 'rec-title'
+- inputText: 'Rent'
+- pressKey: Enter
+- tapOn:
+    id: 'rec-amount'
+- inputText: '300'
+- pressKey: Enter
+- runFlow:
+    { file: subflows/pick-category-in.yaml, env: { FIELD: 'rec-category', NAME: 'Groceries' } }
+- scrollUntilVisible:
+    element:
+      id: 'rec-frequency-daily'
+- tapOn:
+    id: 'rec-frequency-daily'
+- scrollUntilVisible:
+    element:
+      id: 'rec-time'
+- tapOn:
+    id: 'rec-time'
+- eraseText: 10
+- inputText: ${TIME}
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'rec-reminder-0'
+- tapOn:
+    id: 'rec-reminder-0'
+- tapOn:
+    text: 'Allow'
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: 'rec-save'
+- tapOn:
+    id: 'rec-save'
+- assertVisible: 'On the day'
+- pressKey: Home

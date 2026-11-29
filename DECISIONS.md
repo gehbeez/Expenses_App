@@ -781,6 +781,22 @@ The plan in docs/architecture/ep-033-plan.md is approved with D1 to D10 as recom
 - D9: new Android dependency approved: `expo-notifications`, the Expo SDK 58 version, pinned.
 - D10: one PR, committed in steps.
 
+## EP-033 implementation notes (2026-11-29)
+Choices made within the approved plan; the owner reviews them with the PR.
+- A paused rule with a date to resume reminds of its dates from that date on, as they are not in the pause. ADR-043's "no reminder for a paused rule" is read as no reminder for dates inside the pause.
+- The resume of a dated pause is set just before the date starts in the rule's zone, so an occurrence on that date is generated (ADR-027, "on or after it"); it comes only from the rule and its date, so a second device or tab makes the same change.
+- Resuming by hand clears the date. A pause date must be a real date after today in the rule's zone.
+- A save in the S20 editor that changes only the title, mode or reminder adds no rule version; any save whose values equal the version in force adds none either.
+- Duplicate keeps the reminder with the title, mode and source template.
+- A debt's reminder is part of `debt.open` and `debt.annotate` (optional field, metadata in conflicts), so it posts nothing and the server replays it like the due date. It is dropped when the due date is removed.
+- The device switch is on by default; each rule and debt is off until the user picks a choice. Reset data clears the switch.
+- A reminder's id names what it is about and the choice of days, so changing the choice gives a new reminder.
+- Android schedules the next 30 days, at most 50, and replaces them on open, return to the foreground, every change to rules, debts or people (sync pulls included) and a change of language. A reminder whose time has already passed when it is set is not shown.
+- Web looks every minute while a tab is open, and on open and return. A reminder whose time came while no tab was open shows when one opens, if its date has not passed. Shown ids are kept in `localStorage` (`ep.remindersShown`) with a Web Lock, so two tabs show it once; ids are forgotten once their date passes.
+- Reminders are scheduled and shown while the app lock is on, as they name no amount; opening one leads to its record behind the lock.
+- The calendar shows active rules' dates still to come, their pending, posted and skipped dates, and debts' due dates with what is still owed. A paused rule's future dates are not shown.
+- Web tests replace `Notification` with a recorder in all three browsers, as Playwright grants the permission in Chromium only; the service worker's `notificationclick` is not covered by E2E, as the specs block service workers.
+
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.
 - The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".

@@ -1,6 +1,6 @@
 # Expense Planner — Master Feature Catalog & Product Requirements
 
-<!-- meta: version=1.5; updated=2026-11-18; baseline=v1.0, approved by the product owner on 2026-11-05 -->
+<!-- meta: version=1.6; updated=2026-11-29; baseline=v1.0, approved by the product owner on 2026-11-05 -->
 
 **Status: approved as the initial requirements baseline, version 1.0, on 2026-11-05.** Baseline approval does not mark anything as built and does not accept unresolved designs: each feature keeps its real implementation status, and open items stay listed below. See Baseline and Change Control.
 
@@ -8,14 +8,14 @@
 
 | Report | Value |
 |---|---|
-| Catalog version | 1.5 |
-| Last updated | 2026-11-18 |
-| Source Git commit | `ba45715` on `main` |
+| Catalog version | 1.6 |
+| Last updated | 2026-11-29 |
+| Source Git commit | `0433218` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
 | Implemented | 77 |
-| Partially implemented | 32 |
-| Planned | 56 |
+| Partially implemented | 34 |
+| Planned | 54 |
 | Proposed | 19 |
 | Open decisions | 28 |
 
@@ -33,9 +33,9 @@ Core finance, categories, budgets, templates, local storage and the two-language
 |---|---:|
 | Total features documented | 188 |
 | Implemented, merged into `main` | 77 |
-| Partially implemented | 32 |
+| Partially implemented | 34 |
 | of which built only on a local branch | 0 |
-| Approved but not implemented | 57 |
+| Approved but not implemented | 55 |
 | Proposed (rules await ADR acceptance) | 19 |
 | Pending decision, not implemented | 4 |
 | of which missing requirements (no rule or backlog item) | 2 |
@@ -50,7 +50,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 1. Core Financial Management | 22 | 15 | 3 | 4 | 0 | 0 | 0 |
 | 2. Categories and Budgets | 9 | 9 | 0 | 0 | 0 | 0 | 0 |
 | 3. Transaction Templates | 6 | 5 | 0 | 0 | 1 | 0 | 0 |
-| 4. Recurring Transactions | 11 | 9 | 1 | 0 | 1 | 0 | 0 |
+| 4. Recurring Transactions | 11 | 9 | 2 | 0 | 0 | 0 | 0 |
 | 5. Banking and Cards | 6 | 1 | 1 | 0 | 0 | 4 | 0 |
 | 6. Family and People | 7 | 0 | 2 | 2 | 3 | 0 | 0 |
 | 7. Assets | 10 | 0 | 0 | 6 | 0 | 4 | 0 |
@@ -63,7 +63,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 14. Product and Price Intelligence | 5 | 0 | 0 | 0 | 3 | 2 | 0 |
 | 15. Dashboards and Analytics | 19 | 6 | 5 | 1 | 7 | 0 | 0 |
 | 16. Offline, Synchronization and Security | 22 | 16 | 3 | 0 | 3 | 0 | 0 |
-| 17. Settings and User Experience | 13 | 9 | 2 | 0 | 2 | 0 | 0 |
+| 17. Settings and User Experience | 13 | 9 | 3 | 0 | 1 | 0 | 0 |
 | 18. Other Proposals | 3 | 0 | 0 | 0 | 1 | 0 | 2 |
 | 19. Design System and User Experience | 15 | 4 | 10 | 0 | 1 | 0 | 0 |
 
@@ -168,7 +168,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-04.08 | 4 | Upcoming recurring transactions | Implemented | Accepted | P1 | R1 | ADR-016 | EP-032 | F-04.04 |
 | F-04.09 | 4 | Template integration | Implemented | Accepted | P1 | R1 | ADR-016, ADR-027 | EP-032, EP-018 | F-04.01, F-03.01 |
 | F-04.10 | 4 | Duplicate prevention across devices | Partial | Accepted | P0 | R1 | ADR-016, ADR-027, ADR-007 | EP-018, EP-019, EP-021 | F-04.04, F-16.08, F-16.10 |
-| F-04.11 | 4 | Reminders, calendar and pause until a date | Planned | Accepted | P2 | R2 | ADR-027 | EP-033 | F-04.08, F-16.07 |
+| F-04.11 | 4 | Reminders, calendar and pause until a date | Partial (open PR, EP-033; not on `main`) | Accepted | P2 | R2 | ADR-027, ADR-043 | EP-033 | F-04.08, F-16.07 |
 
 ### Matrix: 5. Banking and Cards
 
@@ -349,7 +349,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-17.04 | 17 | Currency preferences | Implemented | Accepted | P0 | R1 | ADR-001 | EP-008, EP-024 | F-17.01 |
 | F-17.05 | 17 | Financial settings | Implemented | Accepted | P0 | R1 | ADR-002, ADR-006 | EP-024 | F-01.08, F-02.06 |
 | F-17.06 | 17 | Themes and design system | Implemented | Accepted | P0 | R1 | ADR-012 | EP-004, EP-024, EP-088 | None |
-| F-17.07 | 17 | Notifications | Planned | Accepted | P2 | R2 | ADR-030 | EP-033 | F-16.07 |
+| F-17.07 | 17 | Notifications | Partial (open PR, EP-033; not on `main`) | Accepted | P2 | R2 | ADR-030 | EP-033 | F-16.07 |
 | F-17.08 | 17 | Navigation | Implemented | Accepted | P0 | R1 | ADR-024 | EP-004 | None |
 | F-17.09 | 17 | Search and filters | Implemented | Accepted | P0 | R1 | ADR-017 | EP-011 | F-01.12 |
 | F-17.10 | 17 | Accessibility | Partial | Accepted | P0 | R1 | ADR-012 | EP-004, EP-025 | None |
@@ -465,9 +465,9 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 |---|---|
 | Total documented features | 188 |
 | Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 77 |
-| Partially implemented | 32 |
-| In progress (local branch or open PR) | 0 |
-| Approved but not started | 57 |
+| Partially implemented | 34 |
+| In progress (local branch or open PR) | 2 |
+| Approved but not started | 55 |
 | Proposed | 19 |
 | Pending decision | 4 |
 | Blocked | 7 |
@@ -1508,17 +1508,17 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Reminders; Calendar view; Pause until a date
 - **Business Value:** A nudge before a bill is due.
 - **User Scenario:** A reminder arrives two days before rent. A user pauses a subscription until 1 March.
-- **Functional Requirements:** Local notifications on mobile and on installed web apps. Calendar view. A pause with a date resumes from the next scheduled date on or after it.
-- **Business Rules:** No reminder for skipped, paused or stopped occurrences. `expo-notifications` needs approval. Web needs the service worker.
+- **Functional Requirements:** Local notifications on Android; on web, shown while a tab of the app is open (ADR-043, D1, 2026-11-29). A reminder per rule, off by default: on the day, or 1, 2, 3 or 7 days before, at the rule's time. A calendar tab on S20, 12 months back to 366 days ahead, following the start-of-week setting. A pause with a date resumes from the next scheduled date on or after it.
+- **Business Rules:** A reminder only reminds: it never posts and never shows an amount. No reminder for skipped, cancelled or posted occurrences, or a stopped rule; a paused rule reminds only from its date to resume. No overdue notices (D4). `expo-notifications` 58.1.10 approved (D9). The device switch is a device setting.
 - **Financial Impact:** None.
 - **Dependencies:** F-04.08, F-16.07
-- **Implementation Status:** Planned
+- **Implementation Status:** Partial (open PR, EP-033; not on `main`)
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
-- **Related References:** ADRs: ADR-027. Backlog: EP-033. Other: S20
-- **Acceptance Criteria:** Reminders fire offline. A dated pause resumes correctly with no missed dates generated.
-- **Open Questions:** Default reminder timing.
+- **Related References:** ADRs: ADR-027, ADR-043. Backlog: EP-033. Other: S20, S15, S16
+- **Acceptance Criteria:** Reminders fire offline on Android, and on web while a tab is open. A dated pause resumes correctly with no missed dates generated.
+- **Open Questions:** None. Default timing settled by D3 (off, "1 day before" preselected) and overdue notices by D4 (none), 2026-11-29.
 
 ### Module 5: Banking and Cards
 
@@ -3977,17 +3977,17 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Notifications
 - **Business Value:** Timely nudges, with no server.
 - **User Scenario:** A bill reminder arrives offline.
-- **Functional Requirements:** None exists today. EP-033 builds the engine, used by recurring and debt reminders.
-- **Business Rules:** Web needs the service worker. `expo-notifications` needs approval.
+- **Functional Requirements:** EP-033 builds the engine (ADR-043): a pure reminder list from the data, scheduled on Android by `expo-notifications` and shown on web while a tab is open. Used by recurring rules and by a debt's due date (D2); schedules and overdue notices stay with EP-038.
+- **Business Rules:** Device-local, no server. No amount in a notification. Permission is asked when a reminder is first turned on. Settings, Reminders turns them off on this device.
 - **Financial Impact:** None.
 - **Dependencies:** F-16.07
-- **Implementation Status:** Planned
+- **Implementation Status:** Partial (open PR, EP-033; not on `main`)
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
 - **Related References:** ADRs: ADR-030. Backlog: EP-033. Other: None yet
-- **Acceptance Criteria:** Reminders fire offline, on mobile and installed web apps.
-- **Open Questions:** Default timing.
+- **Acceptance Criteria:** Reminders fire offline on Android, and on web while a tab of the app is open (ADR-043).
+- **Open Questions:** None (D3, D4, 2026-11-29).
 
 #### F-17.08 Navigation
 
@@ -4698,7 +4698,7 @@ These stay open. Baseline approval does not decide them.
 | OD-11 | Profitability: actual cash or attributable share? | F-07.06 | Needs your input |
 | OD-12 | Do gains and losses ever count as income or expense? | F-07.08, F-09.05 | ADR-023 says shown only; decide when planning EP-042 and EP-043 |
 | OD-13 | Depreciation method | F-07.07 | Decide when planning EP-042 |
-| OD-14 | Reminder timing, and how often overdue notices repeat | F-04.11, F-08.06 | Decide when planning EP-033 |
+| OD-14 | Reminder timing, and how often overdue notices repeat | F-04.11, F-08.06 | Settled 2026-11-29 (EP-033 D3, D4): off by default, "1 day before" preselected; no overdue notices |
 | OD-15 | Can a schedule change raise a debt's total? | F-08.04 | No; corrections change principal |
 | OD-16 | How does the write-off flag appear in reports? | F-08.09 | Decide when planning EP-016 |
 | OD-17 | Default karats, splitting a holding, resale of making charges | F-09.01, F-09.02 | Decide when planning EP-043 |
@@ -4885,6 +4885,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.6 | 2026-11-29 | EP-033 PR, open | EP-033 built (reminders, S20 calendar, pause until a date; ADR-043 accepted): F-04.11 and F-17.07 Partial (open PR). Requirement change approved by the owner (D1): on web a reminder shows only while a tab is open, not on installed web apps with every tab closed. OD-14 settled (D3, D4) |
 | 1.5 | 2026-11-29 | PR #73 | EP-100 merged: cloud people, debts and payments sync with several rows per account; a debt made before linking no longer blocks the first upload; a refused first upload pauses sync instead of hiding data; critical defects D7 and D8 closed; EP-100 Done |
 | 1.5 | 2026-11-29 | PR #73, open | EP-100 built, in review: cloud indexes fixed (D7) and two first-upload defects found and fixed (D8); local stack only |
 | 1.5 | 2026-11-28 | PR #70 | EP-100 added (P0, R1, first after EP-095): cloud people, debts and payments limited to one live row per account; critical defect D7 recorded; no feature status change |
@@ -4946,11 +4947,11 @@ Generated from the repository each time the catalog is built.
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
 | Backlog items | 100 | EP-079, EP-080, EP-081, EP-082, EP-083, EP-100 |
-| ADRs | 42 | ADR-036, ADR-037 |
+| ADRs | 43 | ADR-036, ADR-037 |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
-| Stored data models | 21 | appLock.ts, attachment.ts, cloudLink.ts, debt.ts, goal.ts, recurring.ts, refund.ts |
-| Test files | 215 | apps/mobile/e2e/b1-text200.yaml, apps/mobile/e2e/b2-text200.yaml, apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/cloud-sync.yaml, apps/mobile/e2e/conflict-review.yaml, apps/mobile/e2e/design-review-094.yaml, apps/mobile/e2e/design-review-2a.yaml, apps/mobile/e2e/design-review-2b.yaml, apps/mobile/e2e/design-review-2c.yaml, apps/mobile/e2e/design-review-2d.yaml, apps/mobile/e2e/design-review-2e.yaml, apps/mobile/e2e/design-review-b1.yaml, apps/mobile/e2e/design-review-b2.yaml, apps/mobile/e2e/design-review.yaml, apps/mobile/e2e/ep094-text200.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/goals-ar.yaml, apps/mobile/e2e/goals.yaml, apps/mobile/e2e/home-text200.yaml, apps/mobile/e2e/photos.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/s04-text200.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/transactions-text200.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/conflicts.test.tsx, apps/mobile/test/designGalleryRoute.test.tsx, apps/mobile/test/goals.test.tsx, apps/mobile/test/motion.test.tsx, apps/mobile/test/photos.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/selectors.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/sync.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/add-layout.spec.ts, apps/web/test/backup.spec.ts, apps/web/test/batch1-layout.spec.ts, apps/web/test/data.spec.ts, apps/web/test/design-components.spec.ts, apps/web/test/design-review.spec.ts, apps/web/test/goals.spec.ts, apps/web/test/home-layout.spec.ts, apps/web/test/motion.spec.ts, apps/web/test/photos.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/transactions-layout.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/account.test.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryPicker.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/goals.test.ts, packages/application/test/photos.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/settings.test.ts, packages/application/test/sync.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/heldOut.test.ts, packages/data-access/test/scopedCommit.test.ts, packages/data-access/test/supabase-account.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/goals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/sync.test.ts, packages/domain/test/wallets.test.ts, packages/sync/test/conflicts.supabase.test.ts, packages/sync/test/engine.test.ts, packages/sync/test/sync.supabase.test.ts, packages/sync/test/uploadRefused.test.ts, packages/ui/test/categoryAppearance.test.ts, packages/ui/test/conflicts.test.ts, packages/ui/test/historyChips.test.ts, packages/ui/test/icons.test.ts, packages/ui/test/recurring.test.ts, packages/ui/test/tree.test.ts |
+| Stored data models | 22 | appLock.ts, attachment.ts, cloudLink.ts, debt.ts, goal.ts, recurring.ts, refund.ts, reminder.ts |
+| Test files | 223 | apps/mobile/e2e/b1-text200.yaml, apps/mobile/e2e/b2-text200.yaml, apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/cloud-sync.yaml, apps/mobile/e2e/conflict-review.yaml, apps/mobile/e2e/design-review-094.yaml, apps/mobile/e2e/design-review-2a.yaml, apps/mobile/e2e/design-review-2b.yaml, apps/mobile/e2e/design-review-2c.yaml, apps/mobile/e2e/design-review-2d.yaml, apps/mobile/e2e/design-review-2e.yaml, apps/mobile/e2e/design-review-b1.yaml, apps/mobile/e2e/design-review-b2.yaml, apps/mobile/e2e/design-review.yaml, apps/mobile/e2e/ep094-text200.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/goals-ar.yaml, apps/mobile/e2e/goals.yaml, apps/mobile/e2e/home-text200.yaml, apps/mobile/e2e/photos.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/reminders-ar.yaml, apps/mobile/e2e/reminders-fire.yaml, apps/mobile/e2e/reminders.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/s04-text200.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/transactions-text200.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/conflicts.test.tsx, apps/mobile/test/designGalleryRoute.test.tsx, apps/mobile/test/goals.test.tsx, apps/mobile/test/motion.test.tsx, apps/mobile/test/photos.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/reminders.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/selectors.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/sync.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/add-layout.spec.ts, apps/web/test/backup.spec.ts, apps/web/test/batch1-layout.spec.ts, apps/web/test/data.spec.ts, apps/web/test/design-components.spec.ts, apps/web/test/design-review.spec.ts, apps/web/test/goals.spec.ts, apps/web/test/home-layout.spec.ts, apps/web/test/motion.spec.ts, apps/web/test/photos.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/reminders.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/transactions-layout.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/account.test.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryPicker.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/goals.test.ts, packages/application/test/photos.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/reminders.test.ts, packages/application/test/settings.test.ts, packages/application/test/sync.test.ts, packages/contracts/test/recurring.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/heldOut.test.ts, packages/data-access/test/scopedCommit.test.ts, packages/data-access/test/supabase-account.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/goals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/reminders.test.ts, packages/domain/test/sync.test.ts, packages/domain/test/wallets.test.ts, packages/sync/test/conflicts.supabase.test.ts, packages/sync/test/engine.test.ts, packages/sync/test/sync.supabase.test.ts, packages/sync/test/uploadRefused.test.ts, packages/ui/test/categoryAppearance.test.ts, packages/ui/test/conflicts.test.ts, packages/ui/test/historyChips.test.ts, packages/ui/test/icons.test.ts, packages/ui/test/recurring.test.ts, packages/ui/test/reminders.test.ts, packages/ui/test/tree.test.ts |
 
 ### Backlog items to features
 
@@ -5103,6 +5104,7 @@ Generated from the repository each time the catalog is built.
 | ADR-040 | F-19.14 |
 | ADR-041 | F-02.09 |
 | ADR-042 | F-12.01, F-12.02, F-12.07 |
+| ADR-043 | F-04.11 |
 
 ### Screens to features
 
@@ -5122,8 +5124,8 @@ Generated from the repository each time the catalog is built.
 | S12 | F-03.03, F-03.04, F-03.05, F-03.06, F-04.09 |
 | S13 | F-03.01, F-03.04, F-19.09 |
 | S14 | F-06.01, F-06.02, F-06.03 |
-| S15 | F-08.01, F-08.02, F-08.03, F-08.04, F-08.05, F-08.06, F-08.07, F-08.08, F-08.09 |
-| S16 | F-01.11, F-13.07, F-16.13, F-16.14, F-16.15, F-16.16, F-16.17, F-16.18, F-16.19, F-17.03, F-17.04, F-17.05, F-17.12, F-19.02, F-19.12 |
+| S15 | F-04.11, F-08.01, F-08.02, F-08.03, F-08.04, F-08.05, F-08.06, F-08.07, F-08.08, F-08.09 |
+| S16 | F-01.11, F-04.11, F-13.07, F-16.13, F-16.14, F-16.15, F-16.16, F-16.17, F-16.18, F-16.19, F-17.03, F-17.04, F-17.05, F-17.12, F-19.02, F-19.12 |
 | S17 | F-16.08, F-16.09 |
 | S18 | F-07.10, F-12.01, F-12.02, F-12.03, F-12.06, F-12.07, F-13.01, F-13.02 |
 | S19 | F-06.03, F-11.02, F-15.15, F-17.09 |
@@ -5172,6 +5174,7 @@ Generated from the repository each time the catalog is built.
 | recordRevision.ts | F-01.14 |
 | recurring.ts | **None** |
 | refund.ts | **None** |
+| reminder.ts | **None** |
 | template.ts | F-03.01 |
 | transaction.ts | F-01.07 |
 | transfer.ts | F-01.09 |
@@ -5227,6 +5230,9 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/recurring.yaml` | **None** |
 | `apps/mobile/e2e/refunds-ar.yaml` | **None** |
 | `apps/mobile/e2e/refunds.yaml` | **None** |
+| `apps/mobile/e2e/reminders-ar.yaml` | **None** |
+| `apps/mobile/e2e/reminders-fire.yaml` | **None** |
+| `apps/mobile/e2e/reminders.yaml` | **None** |
 | `apps/mobile/e2e/s04-arabic.yaml` | **None** |
 | `apps/mobile/e2e/s04-keyboard.yaml` | **None** |
 | `apps/mobile/e2e/s04-text200.yaml` | **None** |
@@ -5262,6 +5268,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/test/photos.test.tsx` | **None** |
 | `apps/mobile/test/recurring.test.tsx` | **None** |
 | `apps/mobile/test/refunds.test.tsx` | **None** |
+| `apps/mobile/test/reminders.test.tsx` | **None** |
 | `apps/mobile/test/screenKeyboard.test.tsx` | **None** |
 | `apps/mobile/test/screens.test.tsx` | F-17.08 |
 | `apps/mobile/test/selectors.test.tsx` | **None** |
@@ -5295,6 +5302,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/pwa.spec.ts` | **None** |
 | `apps/web/test/recurring.spec.ts` | **None** |
 | `apps/web/test/refunds.spec.ts` | **None** |
+| `apps/web/test/reminders.spec.ts` | **None** |
 | `apps/web/test/settings.spec.ts` | **None** |
 | `apps/web/test/shell.spec.ts` | F-17.08, F-17.11, F-19.02 |
 | `apps/web/test/statistics.spec.ts` | F-15.02 |
@@ -5329,6 +5337,7 @@ Generated from the repository each time the catalog is built.
 | `packages/application/test/recurring.test.ts` | **None** |
 | `packages/application/test/recurringScreens.test.ts` | **None** |
 | `packages/application/test/refunds.test.ts` | **None** |
+| `packages/application/test/reminders.test.ts` | **None** |
 | `packages/application/test/settings.test.ts` | **None** |
 | `packages/application/test/statistics.test.ts` | F-15.02 |
 | `packages/application/test/sync.test.ts` | **None** |
@@ -5370,6 +5379,7 @@ Generated from the repository each time the catalog is built.
 | `packages/domain/test/recordLinks.test.ts` | F-01.14 |
 | `packages/domain/test/recurrence.test.ts` | **None** |
 | `packages/domain/test/refunds.test.ts` | **None** |
+| `packages/domain/test/reminders.test.ts` | **None** |
 | `packages/domain/test/statistics.test.ts` | F-02.07, F-15.02 |
 | `packages/domain/test/sync.test.ts` | **None** |
 | `packages/domain/test/time.test.ts` | F-01.07 |
@@ -5390,6 +5400,7 @@ Generated from the repository each time the catalog is built.
 | `packages/ui/test/messages.test.ts` | F-16.20 |
 | `packages/ui/test/navigation.test.ts` | F-17.08 |
 | `packages/ui/test/recurring.test.ts` | **None** |
+| `packages/ui/test/reminders.test.ts` | **None** |
 | `packages/ui/test/tokens.test.ts` | F-17.06, F-19.01, F-19.06 |
 | `packages/ui/test/tree.test.ts` | **None** |
 | `spikes/portable-core/browser/probes.spec.ts` | F-16.22 |

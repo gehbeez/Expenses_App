@@ -1,0 +1,84 @@
+# EP-033 (ADR-043) in airplane mode: a reminder on a rule (asks for notifications once), the
+# rule detail, pause until a date and resume, the S20 calendar, and Settings, Reminders.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1000'
+- tapOn: 'More'
+- tapOn: 'Recurring transactions'
+- scrollUntilVisible:
+    element:
+      id: 'rec-add'
+    direction: UP
+- tapOn:
+    id: 'rec-add'
+- tapOn:
+    id: 'rec-title'
+- inputText: 'Rent'
+- pressKey: Enter
+- tapOn:
+    id: 'rec-amount'
+- inputText: '300'
+- pressKey: Enter
+- runFlow:
+    { file: subflows/pick-category-in.yaml, env: { FIELD: 'rec-category', NAME: 'Groceries' } }
+- scrollUntilVisible:
+    element:
+      id: 'rec-reminder-1'
+- tapOn:
+    id: 'rec-reminder-1'
+# Android 13 and later ask once, when the first reminder is turned on.
+- tapOn:
+    text: 'Allow'
+    optional: true
+- takeScreenshot: docs/ep-033/android-editor-reminder
+- scrollUntilVisible:
+    element:
+      id: 'rec-save'
+- tapOn:
+    id: 'rec-save'
+- assertVisible: '1 day before'
+- takeScreenshot: docs/ep-033/android-rule-detail
+# Pause until a date: the date defaults to tomorrow.
+- scrollUntilVisible:
+    element:
+      id: 'rule-pause'
+- tapOn:
+    id: 'rule-pause'
+- tapOn:
+    id: 'pause-until-add'
+- assertVisible:
+    id: 'pause-until'
+- takeScreenshot: docs/ep-033/android-pause-sheet
+- tapOn:
+    id: 'pause-confirm'
+- scrollUntilVisible:
+    element:
+      text: 'Paused until.*'
+    direction: UP
+- tapOn:
+    id: 'rule-resume'
+- assertVisible: 'Active'
+# The calendar.
+- back
+- scrollUntilVisible:
+    element:
+      id: 'rec-tab-calendar'
+    direction: UP
+- tapOn:
+    id: 'rec-tab-calendar'
+- assertVisible:
+    id: 'calendar'
+- assertVisible:
+    id: 'cal-month'
+- takeScreenshot: docs/ep-033/android-calendar
+# Settings, Reminders.
+- tapOn: 'More'
+- tapOn: 'More'
+- tapOn: 'Settings'
+- runFlow: { file: subflows/open-setting.yaml, env: { ROW: 'settings-reminders' } }
+- assertVisible: 'Notifications: allowed'
+- takeScreenshot: docs/ep-033/android-settings
+- setAirplaneMode: disabled

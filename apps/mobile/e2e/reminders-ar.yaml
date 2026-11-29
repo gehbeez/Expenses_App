@@ -1,0 +1,78 @@
+# EP-033 in Arabic: the reminder choice, the calendar right to left, and Settings, Reminders.
+appId: dev.expenseplanner.app
+---
+- setAirplaneMode: enabled
+- clearState
+- launchApp
+- tapOn:
+    id: 'onboarding-language-ar'
+- tapOn: 'Restart'
+- scrollUntilVisible:
+    element:
+      text: 'متابعة'
+- tapOn: 'متابعة'
+- scrollUntilVisible:
+    element:
+      text: 'متابعة'
+- tapOn: 'متابعة'
+- scrollUntilVisible:
+    element:
+      text: 'المتابعة دون اتصال'
+- tapOn: 'المتابعة دون اتصال'
+- tapOn:
+    id: 'wallet-opening'
+- inputText: '1000'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'إنشاء المحفظة'
+- tapOn: 'إنشاء المحفظة'
+- tapOn: 'المزيد'
+- tapOn: 'المعاملات المتكررة'
+- scrollUntilVisible:
+    element:
+      id: 'rec-add'
+    direction: UP
+- tapOn:
+    id: 'rec-add'
+- tapOn:
+    id: 'rec-title'
+- inputText: 'Rent'
+- pressKey: Enter
+- tapOn:
+    id: 'rec-amount'
+- inputText: '3000'
+- pressKey: Enter
+- runFlow: { file: subflows/pick-category-in.yaml, env: { FIELD: 'rec-category', NAME: 'البقالة' } }
+- scrollUntilVisible:
+    element:
+      id: 'rec-reminder-7'
+- tapOn:
+    id: 'rec-reminder-7'
+- tapOn:
+    text: 'Allow|السماح'
+    optional: true
+- takeScreenshot: docs/ep-033/android-ar-editor-reminder
+- scrollUntilVisible:
+    element:
+      id: 'rec-save'
+- tapOn:
+    id: 'rec-save'
+- assertVisible: 'قبل أسبوع'
+- back
+- scrollUntilVisible:
+    element:
+      id: 'rec-tab-calendar'
+    direction: UP
+- tapOn:
+    id: 'rec-tab-calendar'
+- assertVisible:
+    id: 'calendar'
+- takeScreenshot: docs/ep-033/android-ar-calendar
+- tapOn: 'المزيد'
+- tapOn: 'المزيد'
+- tapOn: 'الإعدادات'
+- runFlow: { file: subflows/open-setting.yaml, env: { ROW: 'settings-reminders' } }
+- assertVisible: 'الإشعارات: مسموح بها'
+- takeScreenshot: docs/ep-033/android-ar-settings
+- setAirplaneMode: disabled

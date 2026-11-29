@@ -41,6 +41,7 @@ import {
   occurrenceIdOf,
   outstandingOf,
   postingIdsOf,
+  resumeInstantOf,
   walletBalance,
 } from '@expense-planner/domain';
 import { nodeSqliteDriver } from '../../data-access/test/nodeSqliteDriver.ts';
@@ -1084,6 +1085,112 @@ describe('EP-021 sync against the local stack', () => {
       expect(walletBalance(server, w.id)).toBe(105_800);
     },
   );
+
+  it('20. EP-033: reminders and a dated pause sync; two devices resuming one rule converge', async () => {
+    const cloud = await signedIn('reminders');
+    const d1 = await newProfileDevice(cloud);
+    const w = await wallet(d1);
+    const category = await expenseCategory(d1);
+    const { rule } = await d1.recurring.createRule(
+      {
+        title: 'Rent',
+        postingMode: 'confirm',
+        timeZone: TZ,
+        sourceTemplateId: null,
+        reminderDaysBefore: 1,
+      },
+      {
+        effectiveFrom: '2026-11-01',
+        defaults: {
+          type: 'expense',
+          amountMinor: 3000,
+          walletId: w.id,
+          destinationWalletId: null,
+          destinationAmountMinor: null,
+          categoryId: category,
+          priority: null,
+          note: null,
+          excludeFromBalance: false,
+          feeMinor: null,
+        },
+        schedule: {
+          frequency: 'monthly',
+          interval: 1,
+          weekdays: [],
+          dayOfMonth: 1,
+          month: null,
+          anchorDate: '2026-11-01',
+          localTime: '09:00',
+          end: { kind: 'none' },
+        },
+      },
+    );
+    const paused = await d1.recurring.updateRule(rule.id, rule.version, {
+      status: 'paused',
+      pausedAt: '2026-11-02T06:00:00.000Z',
+      pausedUntil: '2026-12-15',
+    });
+    const debt = await d1.debts.open(
+      {
+        debtId: ids.newId(),
+        direction: 'payable',
+        personId: null,
+        counterpartyName: 'Amal',
+        principalMinor: 20_000,
+        currency: 'SAR',
+        cash: null,
+        dueDate: '2026-12-10',
+        reminderDaysBefore: 3,
+        note: null,
+        ...when(3),
+      },
+      ids.newId(),
+    );
+    await linkNew(d1, cloud);
+    expect((await d1.engine.sync()).status).toBe('synced');
+    const d2 = await adopt(cloud, d1.profileId);
+    expect((await d2.engine.sync()).status).toBe('synced');
+    expect(await d2.recurring.getRule(rule.id)).toMatchObject({
+      reminderDaysBefore: 1,
+      pausedUntil: '2026-12-15',
+      status: 'paused',
+    });
+    expect(await d2.debts.get(debt.id)).toMatchObject({ reminderDaysBefore: 3 });
+
+    // After linking: device 2 changes the debt's reminder (debt.annotate, replayed on the server).
+    const changed = await d2.debts.annotate(
+      {
+        debtId: debt.id,
+        personId: null,
+        counterpartyName: 'Amal',
+        dueDate: '2026-12-10',
+        reminderDaysBefore: 7,
+        note: null,
+      },
+      debt.version,
+      ids.newId(),
+    );
+    expect(changed.reminderDaysBefore).toBe(7);
+    // Both devices reach the date to resume offline and resume the rule with the same values.
+    const resume = {
+      status: 'active' as const,
+      pausedAt: null,
+      pausedUntil: null,
+      resumedAt: resumeInstantOf('2026-12-15', TZ),
+    };
+    await d1.recurring.updateRule(rule.id, paused.version, resume);
+    await d2.recurring.updateRule(rule.id, paused.version, resume);
+    for (const d of [d1, d2, d1, d2]) expect((await d.engine.sync()).status).toBe('synced');
+    for (const d of [d1, d2]) {
+      expect(await d.outbox()).toEqual([]);
+      expect((await d.engine.status()).needsReview).toBe(0);
+      expect(await d.recurring.getRule(rule.id)).toMatchObject(resume);
+      expect(await d.debts.get(debt.id)).toMatchObject({ reminderDaysBefore: 7 });
+      expect(walletBalance(await d.entries(), w.id)).toBe(100_000);
+    }
+    const server = await serverEntries(cloud.user.id);
+    expect(sortedIds(server)).toEqual(sortedIds(await d1.entries()));
+  });
 
   it("14. one account's push cannot touch another account's rows", async () => {
     const a = await signedIn('rls-a');

@@ -1,9 +1,9 @@
 # EP-067 plan: automatic backup to the user's own Google Drive
 
 - Backlog: EP-067 (P2, R2), F-16.16 (OD-29: "an ADR for backup to the user's own cloud drive, written when planning EP-067"). Next in the approved order after EP-033 (DECISIONS.md, 2026-11-15, R1).
-- ADR-044 (backup to the user's own drive) is proposed with this plan and holds the rules; this plan holds the work.
+- ADR-044 (backup to the user's own drive, accepted with this plan) holds the rules; this plan holds the work.
 - Builds on EP-028 (encrypted backup, format 4 since EP-095) and EP-094 (photos in backups). No change to the backup format.
-- Status: proposed, waiting for the owner's approval. No code before it.
+- Status: approved by the owner on 2026-11-29 with D1 to D10 as recommended; ADR-044 accepted. Spike S1 comes before any app code.
 
 ## 1. The main choice: how the file reaches Google Drive (D2)
 

@@ -1,6 +1,6 @@
 # Expense Planner - implementation backlog (v1.1, 2026-10-25)
 
-Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-028, ADR-035 to ADR-038, ADR-040 to ADR-043 are accepted and ADR-029 to ADR-034, ADR-039 and ADR-044 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
+Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-028, ADR-035 to ADR-038, ADR-040 to ADR-044 are accepted and ADR-029 to ADR-034 and ADR-039 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
 
 
 ## Foundation
@@ -146,7 +146,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 - [x] **EP-064** (P0, R1) Credit wallet display per ADR-026: "Amount owed" instead of the negative-balance warning, and the S06 total labelled, on web and mobile. Dependencies: EP-009. **Done when:** A credit wallet below zero shows the amount owed with no warning; other wallets still warn; no stored value changes; English and Arabic tested. **Status:** Done (PR #35 merged 2026-11-06; iOS not tested).
 - [ ] **EP-065** (P2, R2) Template archive and favourites for quick access. Dependencies: EP-015. **Done when:** An archived template is hidden from S04 and can be restored; favourites sort first; no transaction changes.
 - [ ] **EP-066** (P2, R2) Excel export, as well as CSV (needs dependency approval). Dependencies: EP-027. **Done when:** An exported workbook matches the CSV export figure for figure; export stays local.
-- [ ] **EP-067** (P2, R2) Automatic encrypted backup to the user's own Google Drive or iCloud (needs its own ADR, privacy review and sign-in approval). Dependencies: EP-028. **Done when:** Backups are encrypted before leaving the device; a restore matches the source; turning it off stops uploads; no data reaches our servers.
+- [ ] **EP-067** (P2, R2) Automatic encrypted backup to the user's own Google Drive or iCloud (needs its own ADR, privacy review and sign-in approval). Dependencies: EP-028. **Done when:** Backups are encrypted before leaving the device; a restore matches the source; turning it off stops uploads; no data reaches our servers. **Status:** In progress (plan approved 2026-11-29, D1 to D10: docs/architecture/ep-067-plan.md; ADR-044 accepted; Android only, through the system file picker; spike S1 first; iCloud with EP-086; web unchanged).
 - [ ] **EP-068** (P2, R2) AI category suggestions and factual spending insights, with no advice (ADR-034). Dependencies: EP-046,EP-047,EP-049. **Done when:** A suggestion can always be changed; every figure in an insight matches its source dashboard; no insight gives personalized investment advice.
 
 ## Added by the UI audit (2026-11-05)

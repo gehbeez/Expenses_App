@@ -331,7 +331,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-16.13 | 16 | CSV export and import | Implemented | Accepted | P0 | R1 | ADR-018 | EP-027, EP-024 | F-01.15, F-01.14, F-01.16 |
 | F-16.14 | 16 | Excel export | Planned | Accepted | P2 | R2 | None | EP-066 | F-16.13 |
 | F-16.15 | 16 | Encrypted backup and restore | Implemented | Accepted | P0 | R1 | ADR-008, ADR-018 | EP-028, EP-026 | F-01.15, F-01.14, F-01.16, F-16.05 |
-| F-16.16 | 16 | Backup to the user's own cloud drive | Planned | Accepted | P2 | R2 | ADR-044 (proposed) | EP-067 | F-16.15 |
+| F-16.16 | 16 | Backup to the user's own cloud drive | Planned | Accepted | P2 | R2 | ADR-044 | EP-067 | F-16.15 |
 | F-16.17 | 16 | Web storage health and export reminders | Implemented | Accepted | P0 | R1 | ADR-010 | EP-005, EP-008, EP-024, EP-027 | F-16.02 |
 | F-16.18 | 16 | Privacy controls | Partial | Accepted | P0 | R1 | ADR-008 | EP-008, EP-024 | None |
 | F-16.19 | 16 | App lock | Implemented | Accepted | P2 | R2 | None | EP-029 | None |
@@ -3709,9 +3709,9 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
-- **Related References:** ADRs: ADR-044 (proposed). Backlog: EP-067. Other: S16
+- **Related References:** ADRs: ADR-044. Backlog: EP-067. Other: S16
 - **Acceptance Criteria:** A restore matches the source, and turning it off stops uploads.
-- **Open Questions:** ADR-044 is proposed with the EP-067 plan (docs/architecture/ep-067-plan.md, waiting for the owner): Android through the system file picker, no Google sign-in; iCloud with EP-086; web keeps manual backups.
+- **Open Questions:** ADR-044 accepted with the EP-067 plan (2026-11-29, D1 to D10: docs/architecture/ep-067-plan.md): Android through the system file picker, no Google sign-in, after spike S1; iCloud with EP-086; web keeps manual backups. OD-29 settled.
 
 #### F-16.17 Web storage health and export reminders
 

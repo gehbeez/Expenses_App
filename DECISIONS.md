@@ -797,6 +797,17 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - The calendar shows active rules' dates still to come, their pending, posted and skipped dates, and debts' due dates with what is still owed. A paused rule's future dates are not shown.
 - Web tests replace `Notification` with a recorder in all three browsers, as Playwright grants the permission in Chromium only; the service worker's `notificationclick` is not covered by E2E, as the specs block service workers.
 
+## EP-067 plan: automatic backup to the user's own drive (product owner, 2026-11-29)
+The plan in docs/architecture/ep-067-plan.md is approved with D1 to D10 as recommended, in one PR.
+- D1: ADR-044 (backup to the user's own drive) accepted.
+- D2: Android's system file picker: the user picks a folder once (Google Drive through its app), no Google sign-in and no Google Cloud project. Spike S1 comes first; if the Drive app does not offer folders, stop and bring the Google Drive API option back to the owner.
+- D3: Android only. iCloud waits for the iOS app (EP-086); web keeps manual backups and the export reminder.
+- D4: backups run while the app is open (open, return, every 5 minutes), daily by default or weekly, only after a change; none with the app closed.
+- D5: the key derived from the passphrase is kept in the Keystore, never the passphrase; same rules and loss warning as EP-028.
+- D6: the newest 3 automatic files are kept; each file is checked after it is written; the app touches only its own files.
+- D7: "Include photos" on by default. D8: problems show on S16; Home shows a notice after 7 days without a successful backup.
+- D9: no new dependency. D10: one PR, committed in steps; the F-16.16 scope change raises the catalog version.
+
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.
 - The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".

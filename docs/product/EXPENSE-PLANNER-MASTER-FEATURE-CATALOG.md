@@ -10,7 +10,7 @@
 |---|---|
 | Catalog version | 1.6 |
 | Last updated | 2026-11-29 |
-| Source Git commit | `638dfd9` on `main` |
+| Source Git commit | `8ea82cd` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
 | Implemented | 82 |
@@ -3712,7 +3712,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R2
 - **Related References:** ADRs: ADR-044. Backlog: EP-067. Other: S16
 - **Acceptance Criteria:** A restore matches the source, and turning it off stops uploads.
-- **Open Questions:** ADR-044 accepted with the EP-067 plan (2026-11-29, D1 to D10: docs/architecture/ep-067-plan.md): Android through the system file picker, no Google sign-in, after spike S1; iCloud with EP-086; web keeps manual backups. OD-29 settled.
+- **Open Questions:** On hold (owner, 2026-11-30): spikes S1 and S1b failed (docs/ep-067/spike.md); Android's folder picker does not offer Drive, and a picked Drive file stopped uploading after a restart. Resumes with the Google Drive API after release readiness and the ADR-008 legal review, with a superseding ADR for ADR-044 and a new plan. ADR-044 had been accepted with the EP-067 plan (2026-11-29). OD-29 settled.
 
 #### F-16.17 Web storage health and export reminders
 
@@ -4886,6 +4886,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.6 | 2026-11-30 | branch `ep-067-plan` | EP-067 on hold by the owner after spikes S1 and S1b failed; F-16.16 stays Planned, to resume with the Google Drive API after release readiness |
 | 1.6 | 2026-11-30 | PR #79, open | EP-048 PR B built: split lines on S04, S05 and S03 on web and Android; F-12.04 stays Partial (open PRs) |
 | 1.6 | 2026-11-30 | PR #78 | EP-048 PR A merged (638dfd9): split transactions in the ledger, reports, CSV, Excel and sync; F-12.04 Partial until the screens (PR #79) merge |
 | 1.6 | 2026-11-30 | PR #78, open | EP-048 PR A built (plan approved, D1 to D10): F-12.04 Partial (open PR; screens in PR B). Transaction groups (F-12.05) move from EP-048 to EP-017 (D1); no requirement change |

@@ -15,7 +15,7 @@ Plan: docs/architecture/ep-097-plan.md (approved 2026-11-30, D1 to D8). Run on 2
 | Maestro, existing flows: `transactions-at01`, `s04-arabic`, `s04-keyboard`, `app-lock`, `onboarding-offline`, `onboarding-arabic`, `dashboard` | all 7 passed |
 | `pnpm -s turbo run lint typecheck test --force` | pass, 36 of 36 tasks. Tests: domain 384, application 369, ui 199, mobile (Jest) 175, contracts 46, data-access 23, config 19, sync 9, spike-portable-core 6 |
 | `pnpm -s format:check` | pass |
-| `node scripts/build-catalog.mjs --pdf`, then `--check` | see the PR |
+| `node scripts/build-catalog.mjs --pdf`, then `--check` | current: 188 features, all references resolve |
 
 ## Launcher checks (by hand)
 

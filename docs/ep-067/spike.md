@@ -24,3 +24,36 @@ The plan says to stop here and bring the alternative back to the owner (section 
 | **Keep the folder picker for local folders only** | Automatic backups go to a folder on the phone (or a provider that does offer folders); Drive is not covered | Nothing new | Does not meet "your own Google Drive" |
 
 Recommended: spike **C** first (about an hour, nothing to approve but this choice). Then B only if C fails.
+
+## Spike S1b: one Drive file, picked once and overwritten (option C), 2026-11-30
+
+The owner approved running S1b. Same emulator and Google account.
+
+**Setup**
+- A 1 KB test file, `ep067-s1b-test.bin`, was uploaded to My Drive with the Drive app.
+- The spike then picked it with `File.pickFileAsync()` (Android's single-file picker, where Drive is listed). expo-file-system's picker takes a persistable read and write permission on the result.
+- Each overwrite opened the file with `FileMode.Truncate`, wrote it, and read back its size and first bytes.
+
+| Step | Result |
+|---|---|
+| Overwrite with 5 MB | ok, 5,242,880 bytes read back, 0.45 s |
+| Force-stop the app, reopen, overwrite with 60 MB | ok, 62,914,560 bytes, 2.2 s: the permission survives an app restart |
+| Restart the emulator, overwrite with 5 MB | ok on the phone, 13 s (Drive was still starting): the permission survives a restart |
+| Did Drive upload the overwrites? (checked by the owner on drive.google.com) | Partly. The 60 MB version reached Drive, finishing at 22:22, just after the restart. The 5 MB version written after the restart never did |
+| Drive app, from then on | The file shows "Uploading", then "Waiting to upload", for over 25 minutes. The same happened after force-stopping Drive and reopening it, and after a fresh overwrite at 22:41. Wi-Fi was unmetered and validated. Drive's log shows its sync engine failing on that file on every retry ("Sync failed", an `IllegalArgumentException` on the file's stored metadata) |
+
+**Result: fails as a backup path.**
+- Writing through the picked file works and keeps its permission across restarts.
+- But once an upload was interrupted by a restart, Drive stopped uploading that file, and every later backup stayed on the phone.
+- Nothing the app can read shows this: the write succeeds and reads back correctly, and only the Drive app knows the file is stuck.
+- A backup that silently never leaves the phone fails the done-when ("a restore matches the source", ADR-044's verify-after-write).
+
+Not checked: whether clearing the Drive app's data, or picking the file again, clears the stuck state. Either would be a step users would never think to take.
+
+**Recommendation:** option B, the Google Drive API (the app uploads itself and gets the server's answer for each backup). It needs the owner's approval for:
+- a Google Cloud project with an OAuth client;
+- a Google sign-in dependency;
+- Google's app verification before release;
+- a superseding ADR for ADR-044 and an updated privacy review.
+
+The other choice is to keep EP-067 to a folder on the phone, or to the manual backup to Drive that exists today.

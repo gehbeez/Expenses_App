@@ -849,6 +849,15 @@ The plan in docs/architecture/ep-048-plan.md is approved with D1 to D10 as recom
 - D7: CSV keeps one row per transaction, with a `split` column read back on import; Excel follows once EP-066 is merged.
 - D8: a changed amount is never rescaled; Save waits until the lines add up. D9: with a category filter, S03 shows the matching amount beside the full payment; day totals stay full.
 
+## EP-048 PR A implementation notes (2026-11-30)
+Choices made within the approved plan; the owner reviews them with the PR.
+- Earlier split lines are not kept in `record_revisions`, unlike the plan said. An older app checks every revision row it pulls against its own strict shape, and stops syncing on a row with a field it does not know; the stored-schema test caught this. A change between one category and a split keeps the earlier single category, as before; a change only to the lines adds no revision row, as `refund.link` adds none.
+- A split stays one record at schema version 3; turning it back into one category returns it to version 2, so an older app can edit it again.
+- With a category filter, S10's totals and charts count only a split's matching lines, as the S03 rows do (D9), and as "spending on that category" means; without one they count the full payment.
+- S03 shows a split row under its first line's category, with the number of lines; a refund of a split expense counts under every line's category for the S19 filter.
+- On CSV, a refund linked to a split expense keeps an empty `category`, as its category comes from the original's lines.
+- `annotate` checks each new line's category (exists, active, same kind) as it checks a new single category; a line already on the record is not checked again.
+
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.
 - The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".

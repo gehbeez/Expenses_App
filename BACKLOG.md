@@ -49,7 +49,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Attachments
 
-- [ ] **EP-017** (P1, R2) S18 receipts with manually entered line items, building on EP-094's photos (split 2026-11-15, R6); asset attachments, quantities, unit prices and duplicate receipt warnings (ADR-033). Dependencies: EP-010,EP-036,EP-048,EP-094. **Done when:** A confirmed receipt matches its payment's total; safe deletion supported.
+- [ ] **EP-017** (P1, R2) S18 receipts with manually entered line items, building on EP-094's photos (split 2026-11-15, R6); transaction groups, one purchase paid from several wallets (ADR-022, moved from EP-048 on 2026-11-30, D1); asset attachments, quantities, unit prices and duplicate receipt warnings (ADR-033). Dependencies: EP-010,EP-036,EP-048,EP-094. **Done when:** A confirmed receipt matches its payment's total; safe deletion supported.
 
 ## Recurrence
 
@@ -118,7 +118,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 - [ ] **EP-045** (P2, R2) Merchants, products, price history and ratings (ADR-020); merchant notes and spending history, lowest price, price trends, unit normalization (ADR-033). Dependencies: EP-017,EP-037. **Done when:** Price comparisons are per currency and unit, with no inferred conversion.
 - [ ] **EP-046** (P2, R2) Receipt text extraction: spike, then feature; merchant and product extraction (ADR-034). Dependencies: EP-017,EP-048, legal review, provider approval. **Done when:** Extracted data is only a draft until the user confirms it.
 - [ ] **EP-047** (P2, R2) Voice and chat transaction drafts; privacy and provider controls (ADR-034). Dependencies: EP-036, legal review, provider approval. **Done when:** Drafts open S04 and never post without confirmation; manual entry works offline without them.
-- [ ] **EP-048** (P1, R2) Transaction groups and category allocations (ADR-022). Dependencies: EP-036,EP-013,EP-014. **Done when:** Allocations sum exactly to the payment, one ledger entry is posted per payment, and category totals and budgets count each line once. **Status:** In progress (plan approved 2026-11-30, D1 to D10: docs/architecture/ep-048-plan.md; transaction groups moved to EP-017).
+- [ ] **EP-048** (P1, R2) Category allocations: one payment split across categories (ADR-022); transaction groups moved to EP-017 (D1, 2026-11-30). Dependencies: EP-036,EP-013,EP-014. **Done when:** Allocations sum exactly to the payment, one ledger entry is posted per payment, and category totals and budgets count each line once. **Status:** In progress (plan approved 2026-11-30, D1 to D10: docs/architecture/ep-048-plan.md; transaction groups moved to EP-017). PR A (core) in draft PR #78, not merged; PR B (S04, S05, S03 screens) follows.
 
 ## Dashboard foundation for R1 (approved in principle 2026-11-05; see docs/architecture/dashboard-architecture.md; ADR-024 accepted)
 

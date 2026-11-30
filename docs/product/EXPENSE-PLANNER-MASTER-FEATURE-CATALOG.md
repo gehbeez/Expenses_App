@@ -13,8 +13,8 @@
 | Source Git commit | `e46b2e3` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
-| Implemented | 79 |
-| Partially implemented | 34 |
+| Implemented | 80 |
+| Partially implemented | 33 |
 | Planned | 52 |
 | Proposed | 19 |
 | Open decisions | 28 |
@@ -32,8 +32,8 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 188 |
-| Implemented, merged into `main` | 79 |
-| Partially implemented | 34 |
+| Implemented, merged into `main` | 80 |
+| Partially implemented | 33 |
 | of which built only on a local branch | 0 |
 | Approved but not implemented | 53 |
 | Proposed (rules await ADR acceptance) | 19 |
@@ -62,7 +62,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
 | 14. Product and Price Intelligence | 5 | 0 | 0 | 0 | 3 | 2 | 0 |
 | 15. Dashboards and Analytics | 19 | 6 | 5 | 1 | 7 | 0 | 0 |
-| 16. Offline, Synchronization and Security | 22 | 16 | 4 | 0 | 2 | 0 | 0 |
+| 16. Offline, Synchronization and Security | 22 | 17 | 3 | 0 | 2 | 0 | 0 |
 | 17. Settings and User Experience | 13 | 10 | 2 | 0 | 1 | 0 | 0 |
 | 18. Other Proposals | 3 | 0 | 1 | 0 | 0 | 0 | 2 |
 | 19. Design System and User Experience | 15 | 4 | 10 | 0 | 1 | 0 | 0 |
@@ -329,7 +329,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-16.11 | 16 | Device conflict resolution | Implemented | Accepted | P0 | R1 | ADR-007, ADR-020, ADR-025, ADR-039 | EP-022, EP-084 | F-16.10 |
 | F-16.12 | 16 | Admin portal and audit logging | Planned | Accepted | P2 | R1 | ADR-008 | EP-023 | F-16.08 |
 | F-16.13 | 16 | CSV export and import | Implemented | Accepted | P0 | R1 | ADR-018 | EP-027, EP-024 | F-01.15, F-01.14, F-01.16 |
-| F-16.14 | 16 | Excel export | Partial (open PR #75, EP-066; not on `main`) | Accepted | P2 | R2 | None | EP-066 | F-16.13 |
+| F-16.14 | 16 | Excel export | Implemented | Accepted | P2 | R2 | None | EP-066 | F-16.13 |
 | F-16.15 | 16 | Encrypted backup and restore | Implemented | Accepted | P0 | R1 | ADR-008, ADR-018 | EP-028, EP-026 | F-01.15, F-01.14, F-01.16, F-16.05 |
 | F-16.16 | 16 | Backup to the user's own cloud drive | Planned | Accepted | P2 | R2 | ADR-044 | EP-067 | F-16.15 |
 | F-16.17 | 16 | Web storage health and export reminders | Implemented | Accepted | P0 | R1 | ADR-010 | EP-005, EP-008, EP-024, EP-027 | F-16.02 |
@@ -464,17 +464,17 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 188 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 79 |
-| Partially implemented | 34 |
-| In progress (local branch or open PR) | 2 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 80 |
+| Partially implemented | 33 |
+| In progress (local branch or open PR) | 1 |
 | Approved but not started | 53 |
 | Proposed | 19 |
 | Pending decision | 4 |
 | Blocked | 7 |
 | R1 completion | 72 of 100 features; 61 of 65 backlog items Done |
-| R2 completion | 7 of 86 features; 5 of 35 backlog items Done |
+| R2 completion | 8 of 86 features; 6 of 35 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
-| Open PRs | 2 |
+| Open PRs | 1 |
 | Outstanding decisions | 28 |
 | Critical defects | 0 |
 
@@ -486,8 +486,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| [#75](https://github.com/gehbeez/Expenses_App/pull/75) | EP-066: Excel export (and the EP-067 plan) | Ready for review |
-| [#76](https://github.com/gehbeez/Expenses_App/pull/76) | EP-096: Hijri dates, display only (stacked on #75) | Draft |
+| [#76](https://github.com/gehbeez/Expenses_App/pull/76) | EP-096: Hijri dates, display only | Ready for review |
 
 ### Critical defects
 
@@ -3664,7 +3663,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Local only. Values keep the CSV's codes. An Excel export counts as an export for the web reminder (D6). Never imported.
 - **Financial Impact:** None.
 - **Dependencies:** F-16.13
-- **Implementation Status:** Partial (open PR #75, EP-066; not on `main`)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
@@ -4886,6 +4885,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.6 | 2026-11-30 | PR #75 | EP-066 merged (e46b2e3): Excel export on web and Android; F-16.14 Implemented (iOS not tested); EP-066 Done. The owner accepted about 9 s for a 50,000-entry export. OD-29 settled by ADR-044 |
 | 1.6 | 2026-11-30 | PR #76, open | EP-096 built (Hijri dates, display only, no new dependency): F-18.02 Partial (open PR) |
 | 1.6 | 2026-11-29 | PR #75, open | EP-066 built (Excel export on web and Android, no new dependency): F-16.14 Partial (open PR); OD-30 settled (D1) |
 | 1.6 | 2026-11-29 | PR #74 | EP-033 merged (dc7ebd3): reminders, the S20 calendar and pause until a date on web and Android; F-04.11 and F-17.07 Implemented (iOS not tested); EP-033 Done |

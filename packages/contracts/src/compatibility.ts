@@ -16,7 +16,8 @@ export const KNOWN_SCHEMA_VERSIONS = {
   wallets: 2,
   // Version 3 adds the starter subcategory seed keys (ADR-036).
   categories: 3,
-  transactions: 2,
+  // Version 3: a split transaction, with `allocations` (ADR-022, EP-048).
+  transactions: 3,
   transfers: 1,
   templates: 1,
   budgets: 1,

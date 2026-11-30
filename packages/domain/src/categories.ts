@@ -6,6 +6,7 @@ import type {
   Transaction,
   Uuid,
 } from '@expense-planner/contracts';
+import { categoryLines } from './allocations.ts';
 import { DEFAULT_REPORTING, countsInReports, type ReportingOptions } from './history.ts';
 import type { RefundLine } from './refunds.ts';
 import { checkedAdd, checkedSubtract } from './money.ts';
@@ -111,8 +112,8 @@ export function rollUpByCategory(
     totals.set(key, total);
   };
   for (const t of transactions) {
-    if (t.kind !== kind || t.categoryId === null || !countsInReports(t, options)) continue;
-    add(t.categoryId, t.currency, t.amountMinor);
+    if (t.kind !== kind || !countsInReports(t, options)) continue;
+    for (const line of categoryLines(t)) add(line.categoryId, t.currency, line.amountMinor);
   }
   if (kind === 'expense') {
     for (const r of refunds) add(r.categoryId, r.currency, checkedSubtract(0, r.amountMinor));

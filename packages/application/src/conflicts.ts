@@ -264,6 +264,9 @@ async function applyMine(deps: AppDeps, open: OpenProfile, view: ConflictView): 
   switch (primary.table) {
     case 'transactions': {
       const t = mine as unknown as Transaction;
+      // EP-048: a merged copy holds null for lines neither side has; absent means not split.
+      const lines = t.allocations ?? undefined;
+      const split = lines === undefined ? {} : { allocations: lines };
       if (minedVoid) {
         await session.transactions.void(t.id, version, newKey(deps));
       } else if (ledger) {
@@ -273,6 +276,7 @@ async function applyMine(deps: AppDeps, open: OpenProfile, view: ConflictView): 
             kind: t.kind,
             walletId: t.walletId,
             categoryId: t.categoryId,
+            ...split,
             amountMinor: t.amountMinor,
             note: t.note,
             priority: t.priority,
@@ -287,7 +291,13 @@ async function applyMine(deps: AppDeps, open: OpenProfile, view: ConflictView): 
         );
       } else {
         await session.transactions.annotate(
-          { transactionId: t.id, categoryId: t.categoryId, note: t.note, priority: t.priority },
+          {
+            transactionId: t.id,
+            categoryId: t.categoryId,
+            ...split,
+            note: t.note,
+            priority: t.priority,
+          },
           version,
           newKey(deps),
         );

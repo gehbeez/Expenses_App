@@ -840,6 +840,23 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - D8 also applies to Home's quick actions on Android, as they open the same route: tapping one while the Add tab holds typed values keeps them and changes only the type. A link that names a wallet, a template or an occurrence still opens a fresh form.
 - D5: Expo Router kept a link that started the app during onboarding and opened S04 after it. The app now opens Home once onboarding (or a restore from S01) ends.
 - The widget's colours follow the phone's dark mode, not the app's theme choice, which is stored inside the app and can't be read by the launcher.
+## EP-048 plan: split a transaction across categories (product owner, 2026-11-30)
+The plan in docs/architecture/ep-048-plan.md is approved with D1 to D10 as recommended: two PRs in turn, the core (PR A) and then the screens (PR B), with a stop after each.
+- D1: allocations only; transaction groups (one purchase paid from several wallets) move to EP-017.
+- D3: a linked refund of a split expense is spread across its lines in proportion to their amounts (largest remainder, in line order), worked out on read.
+- D4: lines are entered as amounts, with what is left shown. D5: one line per category.
+- D6: templates, recurring rules, refunds, transfer fees and debt interest (D10) keep one category.
+- D7: CSV keeps one row per transaction, with a `split` column read back on import; Excel follows once EP-066 is merged.
+- D8: a changed amount is never rescaled; Save waits until the lines add up. D9: with a category filter, S03 shows the matching amount beside the full payment; day totals stay full.
+
+## EP-048 PR A implementation notes (2026-11-30)
+Choices made within the approved plan; the owner reviews them with the PR.
+- Earlier split lines are not kept in `record_revisions`, unlike the plan said. An older app checks every revision row it pulls against its own strict shape, and stops syncing on a row with a field it does not know; the stored-schema test caught this. A change between one category and a split keeps the earlier single category, as before; a change only to the lines adds no revision row, as `refund.link` adds none.
+- A split stays one record at schema version 3; turning it back into one category returns it to version 2, so an older app can edit it again.
+- With a category filter, S10's totals and charts count only a split's matching lines, as the S03 rows do (D9), and as "spending on that category" means; without one they count the full payment. The owner confirmed this on 2026-11-30 (option A): S03 day totals keep the full payment (D9), so under a category filter they can differ from S10 when a split is in the period, and the S03 row shows the matching part beside the full payment.
+- S03 shows a split row under its first line's category, with the number of lines; a refund of a split expense counts under every line's category for the S19 filter.
+- On CSV, a refund linked to a split expense keeps an empty `category`, as its category comes from the original's lines.
+- `annotate` checks each new line's category (exists, active, same kind) as it checks a new single category; a line already on the record is not checked again.
 
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.

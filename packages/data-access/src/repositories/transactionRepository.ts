@@ -9,7 +9,7 @@ import type {
   TransferInput,
   Uuid,
 } from '@expense-planner/contracts';
-import { isCategoryArchived, type LedgerSuccess } from '@expense-planner/domain';
+import { categoryLines, isCategoryArchived, type LedgerSuccess } from '@expense-planner/domain';
 import { commitOnce, type LedgerStore } from '../ledgerStore.ts';
 import { StoreError, readAll, type LocalStore, type OccurredRange, type Page } from '../store.ts';
 import type { RepositoryContext } from './context.ts';
@@ -170,21 +170,31 @@ export class TransactionRepository {
   }
 
   /**
-   * A new category must exist, be active and match the kind. The category the record already has
-   * is not checked again, so a note can still change on a record whose category was archived.
+   * A new category must exist, be active and match the kind; for a split, each line's (EP-048). A
+   * category the record already has is not checked again, so a note can still change on a record
+   * whose category was archived.
    */
   private async checkNewCategory(input: TransactionAnnotation): Promise<void> {
     await this.store.transaction(async (tx) => {
       const existing = await tx.get('transactions', input.transactionId);
-      if (!existing || existing.categoryId === input.categoryId) return;
+      if (!existing) return;
+      const had = new Set(categoryLines(existing).map((l) => l.categoryId));
+      const wanted =
+        input.allocations?.map((l) => l.categoryId) ??
+        (input.categoryId === null ? [] : [input.categoryId]);
+      // A categorised record cannot lose its category, as before splits.
+      if (wanted.length === 0 && had.size > 0) {
+        throw new StoreError('VALIDATION_ERROR', 'a category is required');
+      }
+      const added = wanted.filter((id) => !had.has(id));
+      if (added.length === 0) return;
       const categories = await readAll(tx, 'categories', this.ctx.ownerId);
-      const category = categories.find((c) => c.id === input.categoryId);
-      if (
-        !category ||
-        category.kind !== existing.kind ||
-        isCategoryArchived(category.id, new Map(categories.map((c) => [c.id, c])))
-      ) {
-        throw new StoreError('VALIDATION_ERROR', `category ${String(input.categoryId)} not usable`);
+      const byId = new Map(categories.map((c) => [c.id, c]));
+      for (const id of added) {
+        const category = byId.get(id);
+        if (!category || category.kind !== existing.kind || isCategoryArchived(category.id, byId)) {
+          throw new StoreError('VALIDATION_ERROR', `category ${id} not usable`);
+        }
       }
     });
   }

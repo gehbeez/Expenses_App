@@ -4,6 +4,7 @@
 import {
   DecimalRateSchema,
   FEES_CATEGORY_KEY,
+  MAX_ALLOCATIONS,
   currencyInfo,
   defaultCategoryLabel,
   type Category,
@@ -12,6 +13,7 @@ import {
   type DecimalRate,
   type IanaTimeZone,
   type Locale,
+  type Allocation,
   type OccurrenceBlock,
   type Person,
   type Priority,
@@ -27,6 +29,7 @@ import {
 import {
   DomainError,
   amountAtRate,
+  categoryLines,
   categoryTree,
   changeClass,
   isCategoryArchived,
@@ -88,6 +91,18 @@ export interface TransactionForm {
    * record's person as it is. Never posts anything (ADR-020).
    */
   personId?: string | undefined;
+  /**
+   * EP-048 (ADR-022): the lines of a split income or expense, in place of `categoryId`. Absent
+   * means not split. Amounts are unsigned text in the wallet's currency, like `amount`.
+   */
+  split?: SplitLineForm[] | undefined;
+}
+
+/** One line of a split on S04 (EP-048). */
+export interface SplitLineForm {
+  categoryId: string;
+  amount: string;
+  note: string;
 }
 
 export type TransactionField =
@@ -99,7 +114,9 @@ export type TransactionField =
   | 'date'
   | 'note'
   | 'fee'
-  | 'rate';
+  | 'rate'
+  /** EP-048: a split line is incomplete, repeats a category, or the lines do not add up. */
+  | 'split';
 
 /**
  * Why a transaction action did not happen. `conflict`: it changed elsewhere since the screen
@@ -311,6 +328,15 @@ function formOfTransaction(t: Transaction, localDateTime: string): TransactionFo
     priority: t.kind === 'expense' ? t.priority : null,
     note: t.note ?? '',
     excludeFromBalance: !t.affectsBalance,
+    ...(t.allocations === undefined
+      ? {}
+      : {
+          split: t.allocations.map((l) => ({
+            categoryId: l.categoryId,
+            amount: amountText(l.amountMinor, t.currency),
+            note: l.note ?? '',
+          })),
+        }),
   };
 }
 
@@ -353,7 +379,8 @@ interface Loaded {
   occurredAt: string;
   occurredTz: IanaTimeZone;
   walletIds: Uuid[];
-  categoryId: Uuid | null;
+  /** The record's categories: its one category, or every line's (EP-048). */
+  categoryIds: Uuid[];
   feeId: Uuid | null;
   voided: boolean;
   ref: EntryRef;
@@ -372,7 +399,7 @@ async function loadRecord(open: OpenProfile, ref: EntryRef): Promise<Loaded> {
       occurredAt: t.occurredAt,
       occurredTz: t.occurredTz,
       walletIds: [t.walletId],
-      categoryId: t.categoryId,
+      categoryIds: categoryLines(t).map((l) => l.categoryId),
       feeId: null,
       voided: t.status === 'void',
       ref,
@@ -387,7 +414,7 @@ async function loadRecord(open: OpenProfile, ref: EntryRef): Promise<Loaded> {
     occurredAt: t.occurredAt,
     occurredTz: t.occurredTz,
     walletIds: [t.sourceWalletId, t.destinationWalletId],
-    categoryId: null,
+    categoryIds: [],
     feeId: found.fee?.id ?? null,
     voided: t.status === 'void',
     ref,
@@ -436,14 +463,17 @@ export async function openTransactionEditor(
   );
   // ADR-017: archived categories (or subcategories of archived mains) are not offered for new
   // use; an edited record keeps its own category and that category's main category.
-  const keptId = editing ? (loaded?.categoryId ?? null) : null;
-  const keptMainId = keptId === null ? null : mainCategoryOf(keptId, byId);
+  const kept = new Set<Uuid>();
+  for (const id of editing ? (loaded?.categoryIds ?? []) : []) {
+    kept.add(id);
+    kept.add(mainCategoryOf(id, byId));
+  }
   const options = (kind: CategoryKind): CategoryOption[] =>
     categoryOptionsInTreeOrder(
       all,
       kind,
       profile.locale,
-      (c) => !isCategoryArchived(c.id, byId) || c.id === keptId || c.id === keptMainId,
+      (c) => !isCategoryArchived(c.id, byId) || kept.has(c.id),
     );
 
   let form: TransactionForm;
@@ -506,6 +536,14 @@ export async function openTransactionEditor(
         !options(form.type).some((o) => o.category.id === form.categoryId)
       ) {
         form = { ...form, categoryId: '' };
+      }
+      // A copied split keeps its lines; a line whose category is archived is left to choose.
+      if (form.type !== 'transfer' && form.split !== undefined) {
+        const offered = new Set(options(form.type).map((o) => o.category.id));
+        form = {
+          ...form,
+          split: form.split.map((l) => (offered.has(l.categoryId) ? l : { ...l, categoryId: '' })),
+        };
       }
     }
   } else {
@@ -801,14 +839,24 @@ function build(editor: TransactionEditor, form: TransactionForm, now: string | n
   }
 
   const kind = form.type;
-  if (!editor.categories[kind].some((o) => o.category.id === form.categoryId)) fail('category');
+  let categoryId: Uuid | null = null;
+  let allocations: Allocation[] | undefined;
+  if (form.split !== undefined) {
+    // D6: an occurrence's rule keeps one category, so its confirmation is not split.
+    if (editor.occurrence) fail('split');
+    allocations = splitLinesOf(editor, form, kind, wallet.currency, amountMinor) ?? fail('split');
+  } else {
+    if (!editor.categories[kind].some((o) => o.category.id === form.categoryId)) fail('category');
+    categoryId = form.categoryId;
+  }
   return {
     type: 'transaction',
     input: {
       transactionId: editor.ids.transaction,
       kind,
       walletId: wallet.id,
-      categoryId: form.categoryId,
+      categoryId,
+      ...(allocations === undefined ? {} : { allocations }),
       amountMinor,
       note,
       priority: kind === 'expense' ? form.priority : null,
@@ -817,6 +865,88 @@ function build(editor: TransactionEditor, form: TransactionForm, now: string | n
       ...when,
     },
   };
+}
+
+/**
+ * The stored lines of a split form, or null when any line is incomplete, repeats a category, has a
+ * note too long, or the lines do not add up to the amount (EP-048, D5, D8).
+ */
+function splitLinesOf(
+  editor: TransactionEditor,
+  form: TransactionForm,
+  kind: CategoryKind,
+  currency: CurrencyCode,
+  amountMinor: number,
+): Allocation[] | null {
+  const lines = form.split ?? [];
+  if (lines.length < 2 || lines.length > MAX_ALLOCATIONS) return null;
+  const offered = new Set(editor.categories[kind].map((o) => o.category.id));
+  const seen = new Set<string>();
+  const result: Allocation[] = [];
+  let sum = 0;
+  for (const line of lines) {
+    if (!offered.has(line.categoryId) || seen.has(line.categoryId)) return null;
+    seen.add(line.categoryId);
+    const minor = parsePositiveAmount(line.amount, currency);
+    if (minor === null) return null;
+    const trimmed = line.note.trim();
+    if (trimmed.length > NOTE_MAX_LENGTH) return null;
+    sum += minor;
+    result.push({ categoryId: line.categoryId, amountMinor: minor, note: trimmed || null });
+  }
+  return Number.isSafeInteger(sum) && sum === amountMinor ? result : null;
+}
+
+/**
+ * S04's "left to allocate" for a split (D4): the amount minus the lines typed so far, in minor
+ * units of the wallet's currency, or null while the amount or a line amount is not a number. A
+ * negative value means the lines are over the amount.
+ */
+export function splitRemainderMinor(
+  editor: TransactionEditor,
+  form: TransactionForm,
+): number | null {
+  const wallet = editor.wallets.find((w) => w.id === form.walletId);
+  if (!wallet || form.split === undefined) return null;
+  const amountMinor = parsePositiveAmount(form.amount, wallet.currency);
+  if (amountMinor === null) return null;
+  let left = amountMinor;
+  for (const line of form.split) {
+    if (line.amount.trim() === '') continue;
+    const minor = parsePositiveAmount(line.amount, wallet.currency);
+    if (minor === null) return null;
+    left -= minor;
+  }
+  return left;
+}
+
+/**
+ * EP-048 (D6): a split form cannot become a template or a recurring rule, which keep one category,
+ * so S04 hides "Save as template" and "Make recurring" while this is true.
+ */
+export function isSplitForm(form: TransactionForm): boolean {
+  return form.type !== 'transfer' && form.split !== undefined;
+}
+
+/**
+ * Turns Split on (EP-048): the current category becomes the first line with the whole amount, and
+ * an empty second line follows. Turning it off keeps the first line's category, or none.
+ */
+export function withSplit(form: TransactionForm, on: boolean): TransactionForm {
+  if (on) {
+    if (form.split !== undefined) return form;
+    return {
+      ...form,
+      categoryId: '',
+      split: [
+        { categoryId: form.categoryId, amount: form.amount, note: '' },
+        { categoryId: '', amount: '', note: '' },
+      ],
+    };
+  }
+  if (form.split === undefined) return form;
+  const { split, ...rest } = form;
+  return { ...rest, categoryId: split[0]?.categoryId ?? '' };
 }
 
 /** First problem in the S04 form, or null. */
@@ -895,7 +1025,7 @@ async function saveEdit(
     }
     return true;
   }
-  const { transactionId, categoryId, note, priority } = built.input;
+  const { transactionId, categoryId, allocations, note, priority } = built.input;
   const found = await transactions.get(transactionId);
   if (!found) throw new TransactionError('notFound', `transaction ${transactionId} not found`);
   if (found.status === 'void') throw new TransactionError('voided', 'already voided');
@@ -903,7 +1033,13 @@ async function saveEdit(
   if (change === 'none') return false;
   if (change === 'metadata') {
     await transactions.annotate(
-      { transactionId, categoryId, note, priority },
+      {
+        transactionId,
+        categoryId,
+        ...(allocations === undefined ? {} : { allocations }),
+        note,
+        priority,
+      },
       version,
       idempotencyKey,
     );
@@ -1070,6 +1206,8 @@ export interface TransactionDetail extends DetailCommon {
   transaction: Transaction;
   wallet: Wallet | null;
   category: CategoryOption | null;
+  /** EP-048: the lines of a split, in order; null when not split. */
+  split: SplitLineDetail[] | null;
   /** Set when this expense is a transfer's fee (ADR-003): edit and delete go through it. */
   feeOfTransferId: Uuid | null;
   /** What has come back on an expense; null for income, which cannot be refunded. */
@@ -1081,6 +1219,13 @@ export interface TransactionDetail extends DetailCommon {
   interestOfDebtId: Uuid | null;
   /** EP-016 (D5): who the income or expense was with. */
   person: Person | null;
+}
+
+/** One line of a split on S05. The category is null when it is no longer in this profile. */
+export interface SplitLineDetail {
+  category: CategoryOption | null;
+  amountMinor: number;
+  note: string | null;
 }
 
 export interface TransferDetail extends DetailCommon {
@@ -1133,20 +1278,24 @@ export async function entryDetail(open: OpenProfile, ref: EntryRef): Promise<Ent
   if (ref.type === 'transaction') {
     const t = await session.transactions.get(ref.id);
     if (!t) throw new TransactionError('notFound', `transaction ${ref.id} not found`);
-    const category = t.categoryId ? await session.categories.get(t.categoryId) : null;
+    const byId = new Map(
+      (await session.categories.list({ includeArchived: true })).map((c) => [c.id, c]),
+    );
+    const optionOf = (id: Uuid | null) => {
+      const c = id === null ? undefined : byId.get(id);
+      return c ? categoryOptionOf(c, byId, profile.locale) : null;
+    };
     return {
       type: 'transaction',
       transaction: t,
       wallet: await walletOf(open, t.walletId),
-      category: category
-        ? categoryOptionOf(
-            category,
-            new Map(
-              (await session.categories.list({ includeArchived: true })).map((c) => [c.id, c]),
-            ),
-            profile.locale,
-          )
-        : null,
+      category: optionOf(t.categoryId),
+      split:
+        t.allocations?.map((l) => ({
+          category: optionOf(l.categoryId),
+          amountMinor: l.amountMinor,
+          note: l.note,
+        })) ?? null,
       feeOfTransferId: t.transferId,
       refunds: t.kind === 'expense' ? await refundSummary(open, t) : null,
       interestOfDebtId:

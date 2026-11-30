@@ -54,6 +54,7 @@ import type {
   VoidTransferCommand,
   Wallet,
 } from '@expense-planner/contracts';
+import { checkAllocations, sameAllocations, transactionSchemaVersion } from '../allocations.ts';
 import { outstandingOf } from '../debts.ts';
 import { DomainError } from '../errors.ts';
 import { checkedAdd, checkedSubtract } from '../money.ts';
@@ -64,8 +65,8 @@ import { fingerprint } from './fingerprint.ts';
 import type { ApplyResult, LedgerState, LedgerSuccess, NegativeBalanceWarning } from './state.ts';
 
 const SCHEMA_VERSION = 1;
-/** Transaction records are version 2 from EP-010 (priority added). */
-const TRANSACTION_SCHEMA_VERSION = 2;
+// Transaction records are version 2 from EP-010 (priority), 3 when split (EP-048): see
+// `transactionSchemaVersion`.
 /** Ledger entries with a movement type are version 2 (ADR-018); older entries stay version 1. */
 const MOVEMENT_ENTRY_SCHEMA_VERSION = 2;
 
@@ -197,6 +198,7 @@ class Posting {
     if (input.priority !== null && input.kind !== 'expense') {
       throw new DomainError('VALIDATION_ERROR', 'only expenses have a priority (FR-003)');
     }
+    checkAllocations(input);
     // Set once at creation, then kept through every change (ADR-020).
     const origin = previous ? previous.origin : input.origin;
     return {
@@ -204,7 +206,7 @@ class Posting {
       ownerId: wallet.ownerId,
       createdAt: previous?.createdAt ?? this.command.issuedAt,
       updatedAt: this.command.issuedAt,
-      schemaVersion: TRANSACTION_SCHEMA_VERSION,
+      schemaVersion: transactionSchemaVersion(input),
       version: previous ? previous.version + 1 : 0,
       deletedAt: null,
       deviceId: this.command.deviceId,
@@ -223,6 +225,7 @@ class Posting {
       status: 'posted',
       transferId,
       ...(origin === undefined ? {} : { origin }),
+      ...(input.allocations === undefined ? {} : { allocations: input.allocations }),
     };
   }
 
@@ -665,17 +668,25 @@ function annotateTransaction(p: Posting, state: LedgerState, c: AnnotateTransact
   if (c.payload.priority !== null && existing.kind !== 'expense') {
     throw new DomainError('VALIDATION_ERROR', 'only expenses have a priority (FR-003)');
   }
+  if (c.payload.allocations !== undefined && existing.settlementId !== undefined) {
+    throw debtError('interestProtected');
+  }
+  checkAllocations({ ...c.payload, amountMinor: existing.amountMinor });
   const earlier = earlierTransactionValues(existing, c.payload);
-  if (Object.keys(earlier).length === 0) return;
+  const sameLines = sameAllocations(existing.allocations, c.payload.allocations);
+  if (Object.keys(earlier).length === 0 && sameLines) return;
   const updated: Transaction = {
     ...existing,
     categoryId: c.payload.categoryId,
     note: c.payload.note,
     priority: c.payload.priority,
+    ...(c.payload.allocations === undefined ? {} : { allocations: c.payload.allocations }),
+    schemaVersion: transactionSchemaVersion(c.payload),
     version: existing.version + 1,
     updatedAt: c.issuedAt,
     deviceId: c.deviceId,
   };
+  if (c.payload.allocations === undefined) delete updated.allocations;
   p.draft.transactions.push(updated);
   p.revision('transaction', updated, earlier);
 }

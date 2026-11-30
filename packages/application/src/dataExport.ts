@@ -17,6 +17,7 @@ import type {
 import { encodeCsv } from './csv.ts';
 import { encodeXlsx, type XlsxCell, type XlsxSheet } from './xlsx.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
+import { splitToText } from './splitText.ts';
 import { amountText, categoryOptionOf } from './transactions.ts';
 
 /** Column names, in order. Never rename one: older files must keep importing. */
@@ -49,6 +50,8 @@ export const CSV_COLUMNS = [
   // EP-016 (D10): the debt a movement belongs to, and who it is with.
   'debt_id',
   'counterparty',
+  // EP-048 (D7): the lines of a split income or expense; `category` is then empty.
+  'split',
 ] as const;
 
 export type CsvColumn = (typeof CSV_COLUMNS)[number];
@@ -185,6 +188,17 @@ export function exportRows(data: ExportData, locale: 'en' | 'ar'): CsvRow[] {
       currency: t.currency,
       amount: amountText(t.amountMinor, t.currency),
       category: categoryPath(t.categoryId),
+      ...(t.allocations === undefined
+        ? {}
+        : {
+            split: splitToText(
+              t.allocations.map((l) => ({
+                path: categoryPath(l.categoryId),
+                amount: amountText(l.amountMinor, t.currency),
+                note: l.note ?? '',
+              })),
+            ),
+          }),
       priority: t.priority ?? '',
       note: t.note ?? '',
       excluded_from_balance: yesNo(!t.affectsBalance),
@@ -297,6 +311,8 @@ const XLSX_WIDTHS: Partial<Record<CsvColumn, number>> = {
   category: 28,
   note: 40,
   counterparty: 20,
+  // EP-048: a split's lines, `path=amount` pairs.
+  split: 40,
 };
 
 /** The header labels and sheet name of a workbook, in the profile's language (D4). */

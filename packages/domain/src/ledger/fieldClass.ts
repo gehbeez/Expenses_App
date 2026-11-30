@@ -10,6 +10,7 @@ import type {
   TransferAnnotation,
   TransferInput,
 } from '@expense-planner/contracts';
+import { sameAllocations } from '../allocations.ts';
 
 /** `system` fields are not edited: the engine sets them. */
 export type FieldClass = 'ledger' | 'category' | 'metadata' | 'system';
@@ -41,6 +42,8 @@ export const TRANSACTION_FIELD_CLASSES: Record<keyof Transaction, FieldClass> = 
   affectsBalance: 'ledger',
   inReports: 'ledger',
   categoryId: 'category',
+  // EP-048: compared line by line in `changeClass`, not by reference.
+  allocations: 'category',
   note: 'metadata',
   priority: 'metadata',
 };
@@ -105,7 +108,8 @@ function classOf(
   const now = input as Record<string, unknown>;
   let result: ChangeClass = 'none';
   for (const [field, fieldClass] of Object.entries(classes)) {
-    if (fieldClass === 'system' || !(field in now) || was[field] === now[field]) continue;
+    if (fieldClass === 'system' || field === 'allocations') continue;
+    if (!(field in now) || was[field] === now[field]) continue;
     if (fieldClass === 'ledger') return 'ledger';
     result = 'metadata';
   }
@@ -114,7 +118,11 @@ function classOf(
 
 /** What an edit of a transaction changes: nothing, only category or metadata, or the ledger. */
 export function changeClass(before: Transaction, input: TransactionInput): ChangeClass {
-  return classOf(TRANSACTION_FIELD_CLASSES, before, input);
+  const result = classOf(TRANSACTION_FIELD_CLASSES, before, input);
+  if (result === 'none' && !sameAllocations(before.allocations, input.allocations)) {
+    return 'metadata';
+  }
+  return result;
 }
 
 /** The same for a transfer. Its fee is a ledger field (ADR-020), held on its own record. */
@@ -142,7 +150,11 @@ export function refundChangeClass(before: Refund, input: RefundInput): ChangeCla
   return classOf(REFUND_FIELD_CLASSES, before, now);
 }
 
-/** The earlier values of the category and metadata fields an edit changes (OD-40). */
+/**
+ * The earlier values of the category and metadata fields an edit changes (OD-40). Earlier split
+ * lines are not kept (EP-048): an older app could not read a revision holding them, and stops
+ * syncing on a row it cannot read. A change between single and split keeps the single category.
+ */
 export function earlierTransactionValues(
   before: Transaction,
   after: Pick<TransactionAnnotation, 'categoryId' | 'note' | 'priority'>,

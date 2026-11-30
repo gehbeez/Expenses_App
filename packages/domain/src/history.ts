@@ -12,6 +12,7 @@ import type {
   UtcTimestamp,
   Uuid,
 } from '@expense-planner/contracts';
+import { categoryLines } from './allocations.ts';
 import { checkedAdd } from './money.ts';
 
 /**
@@ -23,6 +24,11 @@ export interface HistoryRefund {
   refund: Refund;
   categoryId: Uuid | null;
   priority: Priority | null;
+  /**
+   * EP-048: every category the refund counts under, when its original is split (D3); `categoryId`
+   * is then the first of them. Absent otherwise.
+   */
+  categoryIds?: readonly Uuid[];
 }
 
 export type HistoryRecord =
@@ -197,9 +203,11 @@ export function matchesHistoryFilter(
   if (item.type === 'refund') {
     const r = item.refund;
     if (filter.walletIds.length > 0 && !filter.walletIds.includes(r.walletId)) return false;
+    const refundCategories =
+      item.categoryIds ?? (item.categoryId === null ? [] : [item.categoryId]);
     if (
       filter.categoryIds.length > 0 &&
-      (item.categoryId === null || !filter.categoryIds.includes(item.categoryId))
+      !refundCategories.some((id) => filter.categoryIds.includes(id))
     )
       return false;
     if (filter.priorities.length > 0 && !filter.priorities.includes(item.priority ?? 'none')) {
@@ -207,18 +215,19 @@ export function matchesHistoryFilter(
     }
     if (!withinAmount(r.amountMinor, r.currency, filter, ctx)) return false;
     if (query === '') return true;
-    const label = item.categoryId === null ? null : ctx.categoryLabel(item.categoryId);
     return (
       normalizeSearchText(r.note ?? '').includes(query) ||
-      (label !== null && normalizeSearchText(label).includes(query))
+      refundCategories.some((id) => labelMatches(ctx, id, query))
     );
   }
 
   const t = item.transaction;
   if (filter.walletIds.length > 0 && !filter.walletIds.includes(t.walletId)) return false;
+  // A split matches when any of its lines does (ADR-022).
+  const lines = categoryLines(t);
   if (
     filter.categoryIds.length > 0 &&
-    (t.categoryId === null || !filter.categoryIds.includes(t.categoryId))
+    !lines.some((l) => filter.categoryIds.includes(l.categoryId))
   )
     return false;
   if (filter.priorities.length > 0) {
@@ -226,11 +235,16 @@ export function matchesHistoryFilter(
   }
   if (!withinAmount(t.amountMinor, t.currency, filter, ctx)) return false;
   if (query === '') return true;
-  const label = t.categoryId === null ? null : ctx.categoryLabel(t.categoryId);
   return (
     normalizeSearchText(t.note ?? '').includes(query) ||
-    (label !== null && normalizeSearchText(label).includes(query))
+    lines.some((l) => labelMatches(ctx, l.categoryId, query)) ||
+    (t.allocations ?? []).some((l) => normalizeSearchText(l.note ?? '').includes(query))
   );
+}
+
+function labelMatches(ctx: FilterContext, categoryId: Uuid, query: string): boolean {
+  const label = ctx.categoryLabel(categoryId);
+  return label !== null && normalizeSearchText(label).includes(query);
 }
 
 const REPORTED_KINDS: ReadonlySet<string> = new Set(['income', 'expense']);

@@ -1,0 +1,35 @@
+# EP-097 in Arabic: the quick add links open S04 with their type chosen, and keep typed values.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '300'
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- openLink: expenseplanner://add?type=income
+- assertVisible:
+    id: 'tx-type-income'
+    checked: true
+- tapOn:
+    id: 'tx-amount'
+- inputText: '12'
+- pressKey: Enter
+- openLink: expenseplanner://add?type=expense
+- assertVisible:
+    id: 'tx-type-expense'
+    checked: true
+- assertVisible:
+    id: 'tx-amount'
+    text: '.*12.*'
+- takeScreenshot: docs/ep-097/android-link-expense-ar
+- openLink: expenseplanner://add?type=transfer
+- assertVisible:
+    id: 'tx-type-transfer'
+    checked: true
+- setAirplaneMode: disabled

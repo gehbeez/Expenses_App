@@ -825,6 +825,21 @@ The plan in docs/architecture/ep-096-plan.md is approved with D1 to D7 as recomm
 - D4: month labels, chart axis labels, the S20 calendar grid's day numbers and date inputs stay Gregorian; the S20 selected day and the S04 date field show the Hijri date too.
 - D5: Gregorian first, then " · " and the Hijri date with ICU's month names and "AH" / "هـ".
 - D6: a profile setting (`display.hijri`) that syncs like the start of week. D7: one PR, committed in steps.
+## EP-097 plan: Android quick add (product owner, 2026-11-30)
+The plan in docs/architecture/ep-097-plan.md is approved with D1 to D8 as recommended, in one PR.
+- D1: our own config plugin (Kotlin and XML) for the app shortcuts and the widget; no new dependency.
+- D2: shortcut and widget labels follow the phone's language (English or Arabic, English otherwise).
+- D3: opened from the widget or a shortcut, the app lock follows its own "when to lock" setting.
+- D4: Expense, Income and Transfer on both. D5: before onboarding, S01 as usual, then Home.
+- D6: web unchanged. D7: one PR, committed in steps.
+- D8: typed values already on S04 are kept when a link arrives; only the type changes.
+
+## EP-097 implementation notes (2026-11-30)
+Choices made within the approved plan; the owner reviews them with the PR.
+- The widget is 3 × 1 by default with a label under each icon. Narrowed to 2 cells it shows icons only, each still named for TalkBack; the plan's 2 × 1 default would have cut the labels.
+- D8 also applies to Home's quick actions on Android, as they open the same route: tapping one while the Add tab holds typed values keeps them and changes only the type. A link that names a wallet, a template or an occurrence still opens a fresh form.
+- D5: Expo Router kept a link that started the app during onboarding and opened S04 after it. The app now opens Home once onboarding (or a restore from S01) ends.
+- The widget's colours follow the phone's dark mode, not the app's theme choice, which is stored inside the app and can't be read by the launcher.
 
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.

@@ -1,0 +1,52 @@
+// EP-097: the Quick add widget. Each button opens S04 through the app's own link with its
+// type chosen. It reads no app data and shows none, so nothing leaks with the app lock on.
+package __PACKAGE__
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.widget.RemoteViews
+
+class QuickAddWidget : AppWidgetProvider() {
+  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+    for (id in ids) draw(context, manager, id)
+  }
+
+  override fun onAppWidgetOptionsChanged(
+    context: Context,
+    manager: AppWidgetManager,
+    id: Int,
+    options: Bundle,
+  ) {
+    draw(context, manager, id)
+  }
+
+  private fun draw(context: Context, manager: AppWidgetManager, id: Int) {
+    // Below 3 cells the labels do not fit: icons only, each still named for TalkBack.
+    val width = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180)
+    val layout = if (width < 170) R.layout.quick_add_widget_compact else R.layout.quick_add_widget
+    val views = RemoteViews(context.packageName, layout)
+    views.setOnClickPendingIntent(R.id.quick_add_expense, open(context, "expense", 1))
+    views.setOnClickPendingIntent(R.id.quick_add_income, open(context, "income", 2))
+    views.setOnClickPendingIntent(R.id.quick_add_transfer, open(context, "transfer", 3))
+    manager.updateAppWidget(id, views)
+  }
+
+  private fun open(context: Context, type: String, code: Int): PendingIntent {
+    val intent =
+      Intent(Intent.ACTION_VIEW, Uri.parse("__SCHEME__://add?type=$type")).apply {
+        setClassName(context, "__PACKAGE__.MainActivity")
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+      }
+    return PendingIntent.getActivity(
+      context,
+      code,
+      intent,
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+  }
+}

@@ -1,0 +1,106 @@
+# EP-097 in airplane mode: the quick add links (the widget's buttons and the app shortcuts use
+# them) open S04 with their type chosen; a later link keeps typed values and changes only the
+# type (D8); with the app lock on, the lock comes first (D3); before onboarding, S01 shows and
+# then Home (D5).
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '300'
+- openLink: expenseplanner://add?type=income
+- assertVisible:
+    id: 'tx-type-income'
+    checked: true
+- takeScreenshot: docs/ep-097/android-link-income-en
+- tapOn:
+    id: 'tx-amount'
+- inputText: '12'
+- pressKey: Enter
+- openLink: expenseplanner://add?type=expense
+- assertVisible:
+    id: 'tx-type-expense'
+    checked: true
+- assertVisible:
+    id: 'tx-amount'
+    text: '.*12.*'
+- openLink: expenseplanner://add?type=transfer
+- assertVisible:
+    id: 'tx-type-transfer'
+    checked: true
+- assertVisible:
+    id: 'tx-amount'
+    text: '.*12.*'
+# The app lock, "Immediately": a link from the home screen shows the lock first.
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S16'
+- runFlow: { file: subflows/open-setting.yaml, env: { ROW: 'settings-lock' } }
+- scrollUntilVisible:
+    element:
+      id: 'security-new-pin'
+- tapOn: 'Immediately'
+- tapOn:
+    id: 'security-new-pin'
+- inputText: '2468'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'security-confirm-pin'
+- tapOn:
+    id: 'security-confirm-pin'
+- inputText: '2468'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'security-turn-on'
+- tapOn:
+    id: 'security-turn-on'
+- scrollUntilVisible:
+    element:
+      text: 'The lock is on.'
+- pressKey: Home
+- openLink: expenseplanner://add?type=expense
+- assertVisible: 'Expense Planner is locked'
+- assertNotVisible:
+    id: 'tx-type-expense'
+- takeScreenshot: docs/ep-097/android-link-locked-en
+- tapOn:
+    id: 'lock-pin'
+- inputText: '2468'
+- tapOn:
+    id: 'lock-unlock'
+- assertVisible:
+    id: 'tx-type-expense'
+    checked: true
+# A cold start from a link: the lock before anything.
+- stopApp
+- openLink: expenseplanner://add?type=income
+- assertVisible: 'Expense Planner is locked'
+- tapOn:
+    id: 'lock-pin'
+- inputText: '2468'
+- tapOn:
+    id: 'lock-unlock'
+- assertVisible:
+    id: 'tx-type-income'
+    checked: true
+# Before onboarding: S01, then Home (D5).
+- clearState
+- openLink: expenseplanner://add?type=expense
+- assertVisible: 'Choose your language'
+- tapOn: 'Continue'
+- scrollUntilVisible:
+    element:
+      text: 'Continue'
+- tapOn: 'Continue'
+- scrollUntilVisible:
+    element:
+      text: 'Continue offline'
+- tapOn: 'Continue offline'
+- scrollUntilVisible:
+    element:
+      text: 'Create wallet'
+- tapOn: 'Create wallet'
+- assertVisible: 'Getting started'
+- setAirplaneMode: disabled

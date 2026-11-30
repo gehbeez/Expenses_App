@@ -86,7 +86,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 - **Purpose:** record income, an expense or a transfer.
 - **Main actions:** save, cancel, save as template, add from template, make recurring.
 - **Components:** segmented type, large amount field and preview, wallet picker and category tree picker (sheet on phones, dialog on desktop), recent category chips, date and time, note, "More details" (priority, person, exclude toggle), fee; Cancel and Save fixed at the bottom on phones (Phase 2D).
-- **Navigation:** Add tab, S05 Edit or Duplicate, S12 Use. Save opens S05.
+- **Navigation:** Add tab, S05 Edit or Duplicate, S12 Use. Save opens S05. On Android also the app shortcuts (Add expense, Add income, Add transfer) and the Quick add home-screen widget, which open the Add tab with the type chosen; values already typed are kept and only the type changes (EP-097, open PR #77).
 - **Data:** the form, and the wallet's currency.
 - **Rules:** amount above 0 within the currency's decimals; category matches type; note up to 2,000 characters; different wallets for a transfer. A save posts by what changed: a ledger field posts a reversal and a replacement; a category, note or priority posts nothing; no change does nothing and S05 opens (ADR-020).
 - **States:** field errors, version conflict with reload, loading.

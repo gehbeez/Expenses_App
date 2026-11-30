@@ -6,7 +6,15 @@ import { AppProvider } from '../src/app-state/AppProvider.tsx';
 import { fakeDeps } from './fakeDeps.ts';
 import { METRICS, fakeHost } from './helpers.tsx';
 
-afterEach(() => jest.restoreAllMocks());
+const mockReplace = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ replace: mockReplace, push: jest.fn(), back: jest.fn() }),
+}));
+
+afterEach(() => {
+  jest.restoreAllMocks();
+  mockReplace.mockClear();
+});
 
 const PROFILE = '00000000-0000-4000-8000-0000000000aa';
 
@@ -83,6 +91,8 @@ describe('S01 onboarding (EP-008)', () => {
     await press('Create wallet');
 
     expect(await screen.findByText('APP READY')).toBeTruthy();
+    // EP-097 (D5): a link that started the app before onboarding is not followed; Home opens.
+    expect(mockReplace).toHaveBeenCalledWith('/');
     const [db] = [...databases.values()];
     expect(db?.profile).toMatchObject({ name: 'Sara', baseCurrency: 'KWD', locale: 'en' });
     expect(db?.wallets).toEqual([

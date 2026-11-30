@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EP-097 (D2): shortcut and widget labels follow the phone's language. -->
+<resources>
+  <string name="quick_add_widget_name">إضافة سريعة</string>
+  <string name="quick_add_widget_description">تفتح الإضافة مع اختيار مصروف أو دخل أو تحويل. لا تعرض أي رصيد.</string>
+  <string name="quick_add_expense">مصروف</string>
+  <string name="quick_add_income">دخل</string>
+  <string name="quick_add_transfer">تحويل</string>
+  <string name="quick_add_add_expense">إضافة مصروف</string>
+  <string name="quick_add_add_income">إضافة دخل</string>
+  <string name="quick_add_add_transfer">إضافة تحويل</string>
+</resources>

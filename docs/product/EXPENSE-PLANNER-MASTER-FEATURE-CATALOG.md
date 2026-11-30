@@ -4710,7 +4710,7 @@ These stay open. Baseline approval does not decide them.
 | OD-24 | Legal review: Saudi data protection, cloud region, retention, family, property, investment and AI data | F-16.08, F-16.18, F-13.07 | Needed before production sync; outside input |
 | OD-25 | Small-business or project workspaces | F-18.01 | Decide; it needs an ADR if approved |
 | OD-27 | Custom keypad and recent transactions on the dashboard | F-18.03 | Decide |
-| OD-29 | ADR for backup to the user's own cloud drive | F-16.16 | Write when planning EP-067 |
+| OD-29 | ADR for backup to the user's own cloud drive | F-16.16 | Settled 2026-11-29: ADR-044, accepted with the EP-067 plan |
 | OD-30 | Library for Excel export | F-16.14 | Settled 2026-11-29 (EP-066, D1): no library; a small writer in `packages/application` |
 | OD-31 | How will iOS be tested? | F-16.21 | Needs a Mac; release blocker |
 | OD-33 | Supply the Technical Specification v1.1? | Reference only | Optional; see the gap report |

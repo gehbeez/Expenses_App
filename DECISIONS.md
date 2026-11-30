@@ -816,6 +816,7 @@ The plan in docs/architecture/ep-066-plan.md is approved with D1 to D7 as recomm
 - D4: headers in the profile's language; the sheet right to left for Arabic.
 - D5: values keep the CSV's codes. D6: an Excel export counts as an export for the web reminder. D7: one PR, committed in steps.
 - Only the affected web specs and Maestro flows run, unless the owner asks for the full suites.
+- Owner, 2026-11-30, at review: an Excel export of 50,000 entries taking about 9 s on the Android emulator (p50 8,989 ms, p95 9,206 ms; docs/ep-066/verification.md) is acceptable; no faster writer or `fflate` is needed.
 
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.

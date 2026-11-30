@@ -35,6 +35,7 @@ import { EmptyState, SearchBar, TransactionListItem } from '../components/premiu
 import { usePhotoCounts } from '../photos/Photos.tsx';
 import { ConflictBanner, useConflictedIds } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import { detailRoute, editorRoute } from '../transactions/parts.ts';
 import { FilterSheet } from './FilterSheet.tsx';
@@ -90,6 +91,7 @@ export function HistoryScreen() {
   );
   const { active } = useServices();
   const { language, t } = useLanguage();
+  const dates = useDates();
   const colors = useTheme();
   const router = useRouter();
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -122,8 +124,9 @@ export function HistoryScreen() {
         person: (id) => find(data?.people, id),
       },
       language,
+      dates,
     );
-  }, [filter, options.data, language]);
+  }, [filter, options.data, language, dates]);
   const days = history.data ? historyDays(history.data.pages) : [];
   const sections = days.map((day) => ({ day, key: day.date, data: day.rows }));
   const muted = { color: colors.textMuted };
@@ -300,6 +303,7 @@ export function HistoryScreen() {
 
 function DayHeading({ day }: { day: HistoryDayView }) {
   const { language, t } = useLanguage();
+  const dates = useDates();
   const colors = useTheme();
   const total = (label: string, money: Money, testID?: string) => (
     <View style={styles.total} {...(testID ? { testID } : {})}>
@@ -313,7 +317,7 @@ function DayHeading({ day }: { day: HistoryDayView }) {
       testID={`day-${day.date}`}
     >
       <Text accessibilityRole="header" style={[styles.dayTitle, { color: colors.text }]}>
-        {formatDayHeading(day.date, language)}
+        {formatDayHeading(day.date, language, dates)}
       </Text>
       {day.totals.map((d) => (
         <View key={d.currency} style={styles.totals}>

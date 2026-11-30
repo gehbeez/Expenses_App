@@ -1,4 +1,5 @@
 export * from './locale.ts';
+export * from './hijri.ts';
 export * from './tokens.ts';
 export * from './messages/index.ts';
 export * from './amount.ts';

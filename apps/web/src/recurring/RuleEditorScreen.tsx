@@ -20,6 +20,7 @@ import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { HijriHint } from '../language/HijriHint.tsx';
 import { AmountField } from '../wallets/parts.tsx';
 import { CurrencyAmountInput } from '../components/premium.tsx';
 import { CategorySelector, WalletSelector, type WalletChoice } from '../components/selectors.tsx';
@@ -384,6 +385,7 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
                 })
               }
             />
+            <HijriHint value={form.startDate} />
             {error('startDate')}
           </div>
           <div className="field">
@@ -434,6 +436,7 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
               aria-invalid={problem === 'endDate'}
               onChange={(e) => set({ endDate: e.target.value })}
             />
+            <HijriHint value={form.endDate} />
             {error('endDate')}
           </div>
         )}
@@ -490,6 +493,7 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
               aria-invalid={problem === 'effectiveDate'}
               onChange={(e) => set({ effectiveFrom: e.target.value })}
             />
+            <HijriHint value={form.effectiveFrom} />
             <p className="hint">{t('rec.effectiveFrom.hint')}</p>
             {error('effectiveDate')}
           </div>

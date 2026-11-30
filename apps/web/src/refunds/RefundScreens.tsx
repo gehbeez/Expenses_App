@@ -39,6 +39,8 @@ import { CategorySelector, WalletSelector, type WalletChoice } from '../componen
 import { RecordConflicts } from '../sync/ConflictReview.tsx';
 import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { HijriHint } from '../language/HijriHint.tsx';
+import { useDates } from '../language/useDates.ts';
 import { detailHref, editorHref, refundEditHref, refundMessageOf } from '../transactions/parts.ts';
 import { AmountField } from '../wallets/parts.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
@@ -86,6 +88,7 @@ export function RefundEditorScreen({ request }: { request: RefundEditorRequest }
 function RefundFormView({ editor }: { editor: RefundEditor }) {
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
+  const dates = useDates();
   const router = useRouter();
   const [form, setForm] = useState<RefundForm>(editor.form);
   const toast = useToast();
@@ -175,7 +178,7 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
                 amountMinor: original.transaction.amountMinor,
               }}
             />{' '}
-            · {formatLocalDate(original.transaction.occurredLocalDate, language)}
+            · {formatLocalDate(original.transaction.occurredLocalDate, language, dates)}
           </p>
           <p className="hint" data-testid="refund-refundable">
             {t('refund.refundable')}:{' '}
@@ -342,6 +345,7 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
             aria-invalid={issue === 'date' || issue === 'beforeOriginal'}
             onChange={(e) => set({ localDateTime: e.target.value })}
           />
+          <HijriHint value={form.localDateTime} />
           {error('date')}
         </div>
 
@@ -422,13 +426,14 @@ export function RefundDetailScreen({ id }: { id: string }) {
 function RefundDetailView({ detail }: { detail: RefundDetail }) {
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
+  const dates = useDates();
   const queryClient = useQueryClient();
   const { refund, wallet, categoryName, original } = detail;
   const [panel, setPanel] = useState<'delete' | 'link' | null>(null);
   const [issue, setIssue] = useState<RefundIssue | null>(null);
   const [busy, setBusy] = useState(false);
   const [key, setKey] = useState(() => deps.ids.newId());
-  const when = (instant: string) => formatDateTime(instant, refund.occurredTz, language);
+  const when = (instant: string) => formatDateTime(instant, refund.occurredTz, language, dates);
   const openPanel = (next: 'delete' | 'link') => {
     setPanel(next);
     setIssue(null);
@@ -488,7 +493,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
                   from: refund.currency,
                   rate: refund.rate,
                   to: refund.appliedCurrency,
-                  date: refund.rateDate ? formatLocalDate(refund.rateDate, language) : '',
+                  date: refund.rateDate ? formatLocalDate(refund.rateDate, language, dates) : '',
                 })}
               </span>
             </Fact>
@@ -626,6 +631,7 @@ function LinkPanel({
 }) {
   const { active } = useServices();
   const { language, t } = useLanguage();
+  const dates = useDates();
   const { refund } = detail;
   const options = useQuery({
     queryKey: ['transactions', 'refundLinkOptions', refund.id, refund.version],
@@ -658,7 +664,7 @@ function LinkPanel({
               {options.data?.map((o) => (
                 <option key={o.transaction.id} value={o.transaction.id}>
                   {t('refund.linkOption', {
-                    date: formatLocalDate(o.transaction.occurredLocalDate, language),
+                    date: formatLocalDate(o.transaction.occurredLocalDate, language, dates),
                     category: o.categoryName ?? t('txlist.noCategory'),
                     wallet: o.walletName,
                     refundable: toIsolatedText(

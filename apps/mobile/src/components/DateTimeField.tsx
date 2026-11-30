@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { Text } from './Text.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { HijriHint } from '../language/HijriHint.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { Button } from './Button.tsx';
 import { AlertText } from './AlertText.tsx';
@@ -33,6 +34,7 @@ export function DateTimeField({
   onChange,
   display,
   error,
+  hijri = false,
 }: {
   label: string;
   value: string;
@@ -40,6 +42,8 @@ export function DateTimeField({
   /** Formatted value shown to the user. */
   display: string;
   error?: string | null;
+  /** EP-096: a record's date, which also shows its Hijri date when the setting is on. */
+  hijri?: boolean;
 }) {
   const { t } = useLanguage();
   const colors = useTheme();
@@ -83,6 +87,7 @@ export function DateTimeField({
           onChange={(_, picked) => picked && onChange(toLocal(picked))}
         />
       )}
+      {hijri && <HijriHint value={value} testID="date-hijri" />}
       {error && <AlertText style={{ color: colors.expense }}>{error}</AlertText>}
     </View>
   );

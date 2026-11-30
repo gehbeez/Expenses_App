@@ -27,6 +27,7 @@ import { DateField } from '../components/DateField.tsx';
 import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import { CalendarPanel } from './CalendarPanel.tsx';
 import { confirmRoute, recMessage, recProblemOf, ruleEditorRoute, ruleRoute } from './parts.ts';
@@ -138,6 +139,7 @@ function RulesPanel() {
 
 function RuleRow({ row }: { row: RecurringRuleRow }) {
   const { language, t } = useLanguage();
+  const dates = useDates();
   const colors = useTheme();
   const router = useRouter();
   const d = row.version.defaults;
@@ -168,7 +170,7 @@ function RuleRow({ row }: { row: RecurringRuleRow }) {
         >
           {badges.join(' · ')}
         </Text>,
-        `${row.next ? t('rec.next', { date: formatLocalDate(row.next, language) }) : t('rec.noNext')}${
+        `${row.next ? t('rec.next', { date: formatLocalDate(row.next, language, dates) }) : t('rec.noNext')}${
           row.remaining !== null ? ` · ${t('rec.remaining', { count: String(row.remaining) })}` : ''
         }`,
       ]}
@@ -180,10 +182,11 @@ function RuleRow({ row }: { row: RecurringRuleRow }) {
 function PendingRow({ item }: { item: PendingItem }) {
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
+  const dates = useDates();
   const colors = useTheme();
   const router = useRouter();
   const [problem, setProblem] = useState<string | null>(null);
-  const date = formatLocalDate(item.occurrence.scheduledDate, language);
+  const date = formatLocalDate(item.occurrence.scheduledDate, language, dates);
   const key = `${item.title}-${item.occurrence.scheduledDate}`;
   return (
     <RecordRow
@@ -336,6 +339,7 @@ function UpcomingPanel() {
 
 function UpcomingRow({ item }: { item: UpcomingItem }) {
   const { language, t } = useLanguage();
+  const dates = useDates();
   return (
     <RecordRow
       testID={`upcoming-${item.title}-${item.date}`}
@@ -351,7 +355,7 @@ function UpcomingRow({ item }: { item: UpcomingItem }) {
         ) : undefined
       }
       meta={[
-        [formatLocalDate(item.date, language), item.walletName, item.categoryName]
+        [formatLocalDate(item.date, language, dates), item.walletName, item.categoryName]
           .filter(Boolean)
           .join(' · '),
         `${

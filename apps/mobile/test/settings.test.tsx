@@ -17,6 +17,7 @@ jest.mock('@expense-planner/application', () => ({
   settingsView: jest.fn(),
   ratesView: jest.fn(),
   changeReportSetting: jest.fn(),
+  changeHijriDates: jest.fn(() => Promise.resolve()),
   changeBaseCurrency: jest.fn(),
   saveExchangeRate: jest.fn(),
   deleteExchangeRate: jest.fn(),
@@ -101,6 +102,7 @@ beforeEach(() => {
     includeBalanceExcluded: true,
     approachingPercent: 80,
     weekStart: 0,
+    hijri: false,
     lastExportAt: null,
   });
   mocked.ratesView.mockResolvedValue(ratesOf([rate()]));
@@ -116,6 +118,15 @@ describe('S16 settings (EP-024)', () => {
     expect(screen.getByRole('link', { name: 'App lock, Off' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'English', checked: true })).toBeTruthy();
     expect(screen.getByText('Rates set: 1')).toBeTruthy();
+    // EP-096: Hijri dates, off by default, in the General group.
+    expect(screen.getByTestId('settings-hijri').props.value).toBe(false);
+    await fireEvent(screen.getByTestId('settings-hijri'), 'valueChange', true);
+    expect(mocked.changeHijriDates).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      true,
+    );
+    expect(screen.getByTestId('settings-hijri').props.value).toBe(true);
     await fireEvent(screen.getByTestId('include-excluded'), 'valueChange', false);
     expect(mocked.changeReportSetting).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
       includeBalanceExcluded: false,

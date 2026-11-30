@@ -31,6 +31,7 @@ import { Sheet } from '../components/selectors.tsx';
 import { PhotoMark, usePhotoCounts } from '../photos/Photos.tsx';
 import { ConflictBanner, useConflictedIds } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { detailHref, editorHref } from '../transactions/parts.ts';
 import { FilterSheet } from './FilterSheet.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
@@ -56,6 +57,7 @@ export function HistoryScreen() {
   );
   const { active } = useServices();
   const { language, t } = useLanguage();
+  const dates = useDates();
   const router = useRouter();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [text, setText] = useState(filter.text);
@@ -93,8 +95,9 @@ export function HistoryScreen() {
         person: (id) => find(data?.people, id),
       },
       language,
+      dates,
     );
-  }, [filter, options.data, language]);
+  }, [filter, options.data, language, dates]);
   const days = history.data ? historyDays(history.data.pages) : [];
 
   return (
@@ -263,12 +266,13 @@ const CLEARED = {
 
 function Day({ day, looks }: { day: HistoryDayView; looks: ReadonlyMap<string, CategoryLook> }) {
   const { language, t } = useLanguage();
+  const dates = useDates();
   const headingId = `day-${day.date}`;
   return (
     <section className="history-day card" aria-labelledby={headingId} data-date={day.date}>
       <div className="day-heading">
         <h2 id={headingId} className="section-title">
-          {formatDayHeading(day.date, language)}
+          {formatDayHeading(day.date, language, dates)}
         </h2>
         {day.totals.map((total) => (
           <p key={total.currency} className="day-totals">

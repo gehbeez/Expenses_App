@@ -24,6 +24,7 @@ import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { ruleEditorRoute } from '../recurring/parts.ts';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import { editorRoute } from '../transactions/parts.ts';
 import { AlertText } from '../components/AlertText.tsx';
@@ -105,6 +106,7 @@ export function TemplatesScreen() {
 function TemplateRow({ summary }: { summary: TemplateSummary }) {
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
+  const dates = useDates();
   const colors = useTheme();
   const router = useRouter();
   const [problem, setProblem] = useState<string | null>(null);
@@ -143,7 +145,7 @@ function TemplateRow({ summary }: { summary: TemplateSummary }) {
         details.join(' · '),
         template.lastUsedAt
           ? t('tpl.lastUsed', {
-              date: formatDateTime(template.lastUsedAt, active.profile.timeZone, language),
+              date: formatDateTime(template.lastUsedAt, active.profile.timeZone, language, dates),
             })
           : t('tpl.never'),
       ]}

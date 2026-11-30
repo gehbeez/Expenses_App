@@ -31,6 +31,7 @@ import { debtRoute } from '../debts/parts.ts';
 import { ruleEditorRoute } from '../recurring/parts.ts';
 import { RecordConflicts } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import { ErrorText } from '../wallets/parts.tsx';
 import {
@@ -69,6 +70,7 @@ export function TransactionDetailScreen({ entry }: { entry: EntryRef }) {
 function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef }) {
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
+  const dates = useDates();
   const colors = useTheme();
   // At large text the amount takes the amount size, so its currency never splits.
   const large = useWindowDimensions().fontScale >= 1.3;
@@ -77,7 +79,7 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
   const [problem, setProblem] = useState<TxProblem | null>(null);
   const [auditOpen, setAuditOpen] = useState(false);
   const record = detail.type === 'transfer' ? detail.transfer : detail.transaction;
-  const when = (instant: string) => formatDateTime(instant, record.occurredTz, language);
+  const when = (instant: string) => formatDateTime(instant, record.occurredTz, language, dates);
   const isFee = detail.type === 'transaction' && detail.feeOfTransferId !== null;
   // EP-016: a debt payment's interest changes only through its payment (ADR-021).
   const interestDebtId = detail.type === 'transaction' ? detail.interestOfDebtId : null;
@@ -278,7 +280,7 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
                 style={styles.auditToggle}
               >
                 <Text style={{ color: colors.text }}>
-                  {`${t('tx.type.refund')} · ${formatLocalDate(r.occurredLocalDate, language)}${
+                  {`${t('tx.type.refund')} · ${formatLocalDate(r.occurredLocalDate, language, dates)}${
                     r.status === 'void' ? ` · ${t('tx.voided')}` : ''
                   }`}
                 </Text>

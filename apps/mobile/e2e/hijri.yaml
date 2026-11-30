@@ -1,0 +1,26 @@
+# EP-096: Hijri dates on, in English. The expense is dated today, so the check matches any Hijri
+# date ("· <day> <month> <year> AH"); the exact days are covered by the ui tests.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '100'
+- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '25' } }
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S16'
+- assertVisible: 'Hijri dates'
+- tapOn:
+    id: 'settings-hijri'
+- takeScreenshot: docs/ep-096/android-settings-en
+- tapOn:
+    id: 'tab-transactions'
+- assertVisible: '.* · \d+ .+ 14\d\d AH'
+- takeScreenshot: docs/ep-096/android-history-en
+- tapOn: 'Add'
+- scrollUntilVisible:
+    element:
+      id: 'date-hijri'
+- assertVisible: '\d+ .+ 14\d\d AH'
+- takeScreenshot: docs/ep-096/android-add-en

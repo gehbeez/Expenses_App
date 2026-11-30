@@ -796,6 +796,9 @@ export const en = {
   'settings.approaching.hint':
     'A budget shows "Approaching the limit" from this share of its limit, and "Limit reached" from 100%.',
   'settings.percent': '{value}%',
+  'settings.hijri': 'Hijri dates',
+  'settings.hijri.hint':
+    'Show the Hijri (Umm al-Qura) date beside every date. Periods and reports stay Gregorian.',
   'settings.weekStart': 'Week starts on',
   'settings.weekStart.hint': 'Used for "This week" on Home.',
   'settings.storage': 'Storage in this browser',

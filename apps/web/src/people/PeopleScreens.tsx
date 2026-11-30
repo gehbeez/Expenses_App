@@ -32,6 +32,7 @@ import { DebtList } from '../debts/DebtScreens.tsx';
 import { debtEditHref, personEditHref, personHref, personMessageOf } from '../debts/parts.ts';
 import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { detailHref } from '../transactions/parts.ts';
 
 const BUILT_IN_GROUPS = ['family', 'relatives', 'friends'] as const;
@@ -201,6 +202,7 @@ export function PersonDetailScreen() {
 function PersonDetailView({ detail }: { detail: PersonDetail }) {
   const { deps, active } = useServices();
   const { t, language } = useLanguage();
+  const dates = useDates();
   const [confirming, setConfirming] = useState(false);
   const [problem, setProblem] = useState<PersonIssue | null>(null);
   const { person } = detail;
@@ -239,7 +241,7 @@ function PersonDetailView({ detail }: { detail: PersonDetail }) {
           {archived && (
             <div className="fact">
               <dt className="hint">{t('people.archived')}</dt>
-              <dd>{formatLocalDate(person.archivedAt!.slice(0, 10), language)}</dd>
+              <dd>{formatLocalDate(person.archivedAt!.slice(0, 10), language, dates)}</dd>
             </div>
           )}
         </dl>
@@ -301,7 +303,9 @@ function PersonDetailView({ detail }: { detail: PersonDetail }) {
                     kind={tx.kind}
                   />
                 </span>
-                <span className="hint">{formatLocalDate(tx.occurredLocalDate, language)}</span>
+                <span className="hint">
+                  {formatLocalDate(tx.occurredLocalDate, language, dates)}
+                </span>
               </li>
             ))}
           </ul>

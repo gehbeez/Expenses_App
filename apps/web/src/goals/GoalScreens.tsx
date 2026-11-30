@@ -36,6 +36,8 @@ import { useToast } from '../components/Toast.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
 import { CategoryIcon, CurrencyAmountInput, EmptyState } from '../components/premium.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { HijriHint } from '../language/HijriHint.tsx';
+import { useDates } from '../language/useDates.ts';
 import { GOAL_FIELDS, goalEditHref, goalHref, goalMessageOf, goalsHref, todayOf } from './parts.ts';
 
 /**
@@ -50,6 +52,7 @@ export function GoalProgress({
   compact?: boolean;
 }) {
   const { t, language } = useLanguage();
+  const dates = useDates();
   const { goal, progress, need } = summary;
   const money = (amountMinor: number) => ({ currency: goal.currency, amountMinor });
   const text = (amountMinor: number) => formatAmount(money(amountMinor), language).text;
@@ -92,13 +95,13 @@ export function GoalProgress({
         <p className="goal-need" data-testid="goal-need">
           {t('goal.perMonth', {
             amount: text(need.amountMinor),
-            date: formatLocalDate(goal.targetDate, language),
+            date: formatLocalDate(goal.targetDate, language, dates),
           })}
         </p>
       )}
       {!compact && need.kind === 'passed' && goal.targetDate && (
         <p className="goal-need goal-passed" data-testid="goal-need">
-          {t('goal.passed', { date: formatLocalDate(goal.targetDate, language) })}
+          {t('goal.passed', { date: formatLocalDate(goal.targetDate, language, dates) })}
         </p>
       )}
       {!compact && progress.savedMinor < 0 && (
@@ -112,12 +115,15 @@ export function GoalProgress({
 
 function GoalRow({ summary }: { summary: GoalSummary }) {
   const { t, language } = useLanguage();
+  const dates = useDates();
   const { goal } = summary;
   const when =
     goal.completedAt !== null
-      ? t('goal.completedOn', { date: formatLocalDate(goal.completedAt.slice(0, 10), language) })
+      ? t('goal.completedOn', {
+          date: formatLocalDate(goal.completedAt.slice(0, 10), language, dates),
+        })
       : goal.targetDate
-        ? t('goal.by', { date: formatLocalDate(goal.targetDate, language) })
+        ? t('goal.by', { date: formatLocalDate(goal.targetDate, language, dates) })
         : null;
   return (
     <li className="card goal-card" data-testid="goal-row" data-goal={goal.name}>
@@ -223,6 +229,7 @@ export function GoalDetailScreen() {
 function GoalDetailView({ detail }: { detail: GoalDetail }) {
   const { deps, active } = useServices();
   const { t, language } = useLanguage();
+  const dates = useDates();
   const router = useRouter();
   const [confirming, setConfirming] = useState<'goal' | GoalEntry | null>(null);
   const [problem, setProblem] = useState<GoalIssue | null>(null);
@@ -249,7 +256,7 @@ function GoalDetailView({ detail }: { detail: GoalDetail }) {
             <dt className="hint">{t('goal.targetDate.label')}</dt>
             <dd>
               {goal.targetDate
-                ? formatLocalDate(goal.targetDate, language)
+                ? formatLocalDate(goal.targetDate, language, dates)
                 : t('goal.targetDate.clear')}
             </dd>
           </div>
@@ -260,7 +267,7 @@ function GoalDetailView({ detail }: { detail: GoalDetail }) {
           {completed && (
             <div className="fact">
               <dt className="hint">{t('goal.completed')}</dt>
-              <dd>{formatLocalDate(goal.completedAt!.slice(0, 10), language)}</dd>
+              <dd>{formatLocalDate(goal.completedAt!.slice(0, 10), language, dates)}</dd>
             </div>
           )}
         </dl>
@@ -340,7 +347,7 @@ function GoalDetailView({ detail }: { detail: GoalDetail }) {
                       money={{ currency: goal.currency, amountMinor: Math.abs(entry.amountMinor) }}
                     />
                   </span>
-                  <span className="hint">{formatLocalDate(entry.date, language)}</span>
+                  <span className="hint">{formatLocalDate(entry.date, language, dates)}</span>
                   {!completed && (
                     <button
                       type="button"
@@ -446,6 +453,7 @@ function GoalEntryFormView({ detail }: { detail: GoalDetail }) {
             aria-invalid={problem === 'targetDate' || undefined}
             onChange={(e) => set({ date: e.target.value })}
           />
+          <HijriHint value={form.date} />
         </div>
       </div>
       <div className="field">
@@ -605,6 +613,7 @@ function GoalEditorForm({ id, editor }: { id: string; editor: GoalEditor }) {
             aria-invalid={problem === 'targetDate' || undefined}
             onChange={(e) => set({ targetDate: e.target.value })}
           />
+          <HijriHint value={form.targetDate} />
           {error('targetDate')}
         </div>
         <fieldset className="field" disabled={editing}>

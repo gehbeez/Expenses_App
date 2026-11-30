@@ -20,6 +20,7 @@ import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { CalendarPanel } from './CalendarPanel.tsx';
 import {
   CALENDAR_HREF,
@@ -183,6 +184,7 @@ function RulesPanel() {
 
 function RuleRow({ row }: { row: RecurringRuleRow }) {
   const { language, t } = useLanguage();
+  const dates = useDates();
   const d = row.version.defaults;
   const details = [
     t(`tx.type.${d.type}`),
@@ -221,7 +223,7 @@ function RuleRow({ row }: { row: RecurringRuleRow }) {
         </p>
         <p>
           {row.next
-            ? t('rec.next', { date: formatLocalDate(row.next, language) })
+            ? t('rec.next', { date: formatLocalDate(row.next, language, dates) })
             : t('rec.noNext')}
           {row.remaining !== null && ` · ${t('rec.remaining', { count: String(row.remaining) })}`}
         </p>
@@ -234,8 +236,9 @@ function RuleRow({ row }: { row: RecurringRuleRow }) {
 export function PendingRow({ item }: { item: PendingItem }) {
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
+  const dates = useDates();
   const [problem, setProblem] = useState<string | null>(null);
-  const date = formatLocalDate(item.occurrence.scheduledDate, language);
+  const date = formatLocalDate(item.occurrence.scheduledDate, language, dates);
   return (
     <li className="record-item" data-testid="pending-row" data-rule={item.title}>
       <CategoryIcon icon="recurring" size="md" />
@@ -427,6 +430,7 @@ function UpcomingPanel() {
 
 function UpcomingRow({ item }: { item: UpcomingItem }) {
   const { language, t } = useLanguage();
+  const dates = useDates();
   return (
     <li className="record-item" data-testid="upcoming-row" data-rule={item.title}>
       <CategoryIcon icon="calendar" size="md" />
@@ -443,7 +447,7 @@ function UpcomingRow({ item }: { item: UpcomingItem }) {
       </span>
       <div className="record-meta">
         <p>
-          {[formatLocalDate(item.date, language), item.walletName, item.categoryName]
+          {[formatLocalDate(item.date, language, dates), item.walletName, item.categoryName]
             .filter(Boolean)
             .join(' · ')}
         </p>

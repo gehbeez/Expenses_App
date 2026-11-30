@@ -34,6 +34,7 @@ import {
 import { QuickActions, WalletCard } from '../components/selectors.tsx';
 import { historyRowParts } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { RefundLines } from '../refunds/RefundLines.tsx';
 import { detailHref } from '../transactions/parts.ts';
 
@@ -222,6 +223,7 @@ export const HOME_RECENT = 5;
 /** The newest rows of the S03 list that "See transactions" opens (D2), so they match it. */
 export function RecentSection({ rows, ctx }: { rows: readonly HistoryRow[]; ctx: WidgetContext }) {
   const { language, t } = useLanguage();
+  const dates = useDates();
   if (rows.length === 0) return null;
   return (
     <section className="card home-section" data-testid="home-recent" aria-labelledby="home-recent">
@@ -238,7 +240,7 @@ export function RecentSection({ rows, ctx }: { rows: readonly HistoryRow[]; ctx:
                 icon={look?.icon ?? categoryIconName(null)}
                 colorKey={look?.key}
                 title={p.title}
-                meta={`${p.where} · ${formatDateTime(p.at.occurredAt, p.at.occurredTz, language)}`}
+                meta={`${p.where} · ${formatDateTime(p.at.occurredAt, p.at.occurredTz, language, dates)}`}
                 money={p.money}
                 {...(p.kind ? { kind: p.kind } : {})}
                 href={detailHref(row.ref)}

@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { Text } from './Text.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
+import { HijriHint } from '../language/HijriHint.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { Button } from './Button.tsx';
 
@@ -25,13 +27,17 @@ export function DateField({
   value,
   onChange,
   testID,
+  hijri = false,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   testID: string;
+  /** EP-096: a record's date, which also shows its Hijri date when the setting is on. */
+  hijri?: boolean;
 }) {
   const { language, t } = useLanguage();
+  const dates = useDates();
   const colors = useTheme();
   const [iosOpen, setIosOpen] = useState(false);
   const change = () => {
@@ -52,7 +58,7 @@ export function DateField({
       <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
       <View style={styles.row}>
         <Text style={[styles.value, { color: colors.text }]} testID={testID}>
-          {value === '' ? '—' : formatLocalDate(value, language)}
+          {value === '' ? '—' : formatLocalDate(value, language, dates)}
         </Text>
         <Button
           kind="secondary"
@@ -69,6 +75,7 @@ export function DateField({
           />
         )}
       </View>
+      {hijri && <HijriHint value={value} testID={`${testID}-hijri`} />}
       {iosOpen && Platform.OS === 'ios' && (
         <DateTimePicker
           value={toDate(value)}

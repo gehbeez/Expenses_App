@@ -45,6 +45,7 @@ import { useActiveProfile, useServices } from '../app-state/AppProvider.tsx';
 import { RecurringNotice } from '../recurring/CatchUp.tsx';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { RefundLines } from '../refunds/RefundLines.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { AmountText } from './AmountText.tsx';
@@ -566,6 +567,7 @@ function WalletsSection({ overview }: { overview: WalletOverview }) {
 /** The newest rows of the S03 list that "See transactions" opens (D2), so they match it. */
 function RecentSection({ rows, ctx }: { rows: readonly HistoryRow[]; ctx: WidgetContext }) {
   const { language, t } = useLanguage();
+  const dates = useDates();
   const router = useRouter();
   if (rows.length === 0) return null;
   return (
@@ -580,7 +582,7 @@ function RecentSection({ rows, ctx }: { rows: readonly HistoryRow[]; ctx: Widget
               icon={look?.icon ?? categoryIconName(null)}
               colorKey={look?.key}
               title={p.title}
-              meta={`${p.where} · ${formatDateTime(p.at.occurredAt, p.at.occurredTz, language)}`}
+              meta={`${p.where} · ${formatDateTime(p.at.occurredAt, p.at.occurredTz, language, dates)}`}
               money={p.money}
               {...(p.kind ? { kind: p.kind } : {})}
               onPress={() => router.push(detailRoute(row.ref))}

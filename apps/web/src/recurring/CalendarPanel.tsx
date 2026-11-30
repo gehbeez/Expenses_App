@@ -16,6 +16,7 @@ import { CategoryIcon } from '../components/premium.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { debtHref } from '../debts/parts.ts';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { recMessage, recProblemOf, ruleHref } from './parts.ts';
 
 // S20 Calendar (EP-033): a month grid of scheduled, generated and due items. It shows what falls
@@ -37,6 +38,7 @@ const shift = (at: { year: number; month: number }, by: number) => {
 export function CalendarPanel() {
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
+  const dates = useDates();
   const [at, setAt] = useState(() => calendarToday(deps, active));
   const [chosen, setChosen] = useState<string | null>(null);
   const view = useQuery({
@@ -132,7 +134,7 @@ export function CalendarPanel() {
                       aria-pressed={selected === date}
                       aria-current={date === data.today ? 'date' : undefined}
                       aria-label={t('cal.day', {
-                        date: formatLocalDate(date, language),
+                        date: formatLocalDate(date, language, dates),
                         count: String(count),
                       })}
                       data-date={date}
@@ -153,7 +155,7 @@ export function CalendarPanel() {
         <p className="hint">{t('cal.hint')}</p>
       ) : (
         <div className="card" data-testid="cal-day">
-          <h3 className="card-title">{formatLocalDate(selected, language)}</h3>
+          <h3 className="card-title">{formatLocalDate(selected, language, dates)}</h3>
           {items.length === 0 ? (
             <p className="hint">{t('cal.empty')}</p>
           ) : (

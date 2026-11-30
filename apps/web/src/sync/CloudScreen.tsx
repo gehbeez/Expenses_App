@@ -33,6 +33,7 @@ import { Button } from '../components/Button.tsx';
 import { CategoryIcon, EmptyState } from '../components/premium.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { webCipher, webPbkdf2 } from '../services/pbkdf2.ts';
 import { download, randomBytes } from '../settings/BackupCard.tsx';
 import { REVIEW_PATH } from './ConflictReview.tsx';
@@ -256,6 +257,7 @@ function CardHead({ icon, title }: { icon: IconName; title: string }) {
 function SyncCard() {
   const { active } = useServices();
   const { t, language } = useLanguage();
+  const dates = useDates();
   const sync = useSyncController();
   const view = useSyncView();
   const status = view.status;
@@ -277,7 +279,7 @@ function SyncCard() {
       <p data-testid="sync-last">
         {status?.lastSyncedAt
           ? t('sync.last', {
-              date: formatDateTime(status.lastSyncedAt, active.profile.timeZone, language),
+              date: formatDateTime(status.lastSyncedAt, active.profile.timeZone, language, dates),
             })
           : t('sync.never')}
       </p>
@@ -421,6 +423,7 @@ function Decision({
   const { deps, active } = useServices();
   const { adoptedApp } = useApp();
   const { t, language } = useLanguage();
+  const dates = useDates();
   const [problem, setProblem] = useState<AccountProblem | null>(null);
   const [busy, setBusy] = useState(false);
   const run = (work: () => Promise<void>) => {
@@ -459,7 +462,12 @@ function Decision({
           <p>{t('cloud.linkedAs', { email: decision.link.email })}</p>
           <p className="hint">
             {t('cloud.linkedAt', {
-              date: formatDateTime(decision.link.linkedAt, active.profile.timeZone, language),
+              date: formatDateTime(
+                decision.link.linkedAt,
+                active.profile.timeZone,
+                language,
+                dates,
+              ),
             })}
           </p>
         </div>
@@ -542,6 +550,7 @@ function ReplacePanel({
 }) {
   const { deps, active } = useServices();
   const { t, language } = useLanguage();
+  const dates = useDates();
   const [replacing, setReplacing] = useState(false);
   const [passphrase, setPassphrase] = useState('');
   const [proof, setProof] = useState<ReplaceProof | null>(null);
@@ -631,7 +640,12 @@ function ReplacePanel({
             <>
               <p role="status" data-testid="replace-verified">
                 {t('cloud.replace.verified', {
-                  date: formatDateTime(proof.backupCreatedAt, active.profile.timeZone, language),
+                  date: formatDateTime(
+                    proof.backupCreatedAt,
+                    active.profile.timeZone,
+                    language,
+                    dates,
+                  ),
                 })}
               </p>
               <label className="check">

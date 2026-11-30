@@ -45,6 +45,8 @@ import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
 import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { HijriHint } from '../language/HijriHint.tsx';
+import { useDates } from '../language/useDates.ts';
 import {
   debtEditHref,
   debtHref,
@@ -184,6 +186,7 @@ export function DebtsScreen() {
 
 export function DebtList({ debts }: { debts: readonly DebtSummary[] }) {
   const { t, language } = useLanguage();
+  const dates = useDates();
   if (debts.length === 0) {
     return (
       <p className="empty card" data-testid="debts-none">
@@ -211,7 +214,7 @@ export function DebtList({ debts }: { debts: readonly DebtSummary[] }) {
             <p>
               {t(`debt.direction.${s.debt.direction}`)} · <StatusBadge summary={s} />
               {s.debt.dueDate && (
-                <> · {t('debt.due', { date: formatLocalDate(s.debt.dueDate, language) })}</>
+                <> · {t('debt.due', { date: formatLocalDate(s.debt.dueDate, language, dates) })}</>
               )}
             </p>
           </div>
@@ -252,6 +255,7 @@ type Pending =
 function DebtDetailView({ detail }: { detail: DebtDetail }) {
   const { deps, active } = useServices();
   const { t, language } = useLanguage();
+  const dates = useDates();
   const router = useRouter();
   const [pending, setPending] = useState<Pending | null>(null);
   const [problem, setProblem] = useState<DebtIssue | null>(null);
@@ -303,9 +307,11 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
               <Link href={personHref(detail.person.id)}>{detail.person.name}</Link>
             </Fact>
           )}
-          <Fact label={t('debt.date')}>{formatLocalDate(debt.occurredLocalDate, language)}</Fact>
+          <Fact label={t('debt.date')}>
+            {formatLocalDate(debt.occurredLocalDate, language, dates)}
+          </Fact>
           {debt.dueDate && (
-            <Fact label={t('debt.dueDate')}>{formatLocalDate(debt.dueDate, language)}</Fact>
+            <Fact label={t('debt.dueDate')}>{formatLocalDate(debt.dueDate, language, dates)}</Fact>
           )}
           {debt.dueDate && debt.reminderDaysBefore != null && (
             <Fact label={t('reminder.label')}>
@@ -390,7 +396,7 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
                     <AmountText money={money(settlement.principalMinor)} />
                   </span>
                   <span className="hint">
-                    {formatDateTime(settlement.occurredAt, settlement.occurredTz, language)}
+                    {formatDateTime(settlement.occurredAt, settlement.occurredTz, language, dates)}
                     {settlement.interestMinor !== null && (
                       <>
                         {' · '}
@@ -704,6 +710,7 @@ function DebtEditorForm({ editor }: { editor: DebtEditor }) {
               aria-invalid={problem === 'date' || undefined}
               onChange={(e) => set({ localDateTime: e.target.value })}
             />
+            <HijriHint value={form.localDateTime} />
           </div>
           <div className="field">
             <label className="label" htmlFor="debt-due">
@@ -717,6 +724,7 @@ function DebtEditorForm({ editor }: { editor: DebtEditor }) {
               aria-invalid={problem === 'dueDate' || undefined}
               onChange={(e) => set({ dueDate: e.target.value })}
             />
+            <HijriHint value={form.dueDate} />
           </div>
         </div>
         {form.dueDate === '' ? (
@@ -940,6 +948,7 @@ function PaymentFormView({ editor }: { editor: PaymentEditor }) {
             aria-invalid={problem === 'date' || undefined}
             onChange={(e) => set({ localDateTime: e.target.value })}
           />
+          <HijriHint value={form.localDateTime} />
           {fieldError('date')}
         </div>
         <div className="field">

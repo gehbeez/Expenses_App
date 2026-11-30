@@ -7,7 +7,9 @@ import {
   changeReportSetting,
   changeTheme,
   createWallet,
+  changeHijriDates,
   dashboard,
+  hijriDates,
   historyDays,
   openTransactionEditor,
   reportSettings,
@@ -68,6 +70,7 @@ describe('S16 report settings (EP-024)', () => {
       includeBalanceExcluded: true,
       approachingPercent: 80,
       weekStart: 0,
+      hijri: false,
       lastExportAt: null,
     });
   });
@@ -155,6 +158,33 @@ describe('S16 report settings (EP-024)', () => {
   it('emits a settings change, so screens refresh', async () => {
     const { deps, active, emitted } = await onboardedProfile();
     await changeReportSetting(deps, active, { weekStart: 1 });
+    expect(emitted).toEqual([['settings']]);
+  });
+});
+
+describe('Hijri dates (EP-096)', () => {
+  it('is off by default, turns on and off, and changes no figure or stored date', async () => {
+    const { deps, active, add } = await setup();
+    await add({ amount: '40' });
+    const before = {
+      month: await dashboard(deps, active, { kind: 'month' }, 'SAR'),
+      history: await transactionHistory(active, EMPTY_HISTORY_FILTER),
+    };
+    expect(await hijriDates(active.session)).toBe(false);
+    await changeHijriDates(deps, active, true);
+    expect(await hijriDates(active.session)).toBe(true);
+    expect((await settingsView(active)).hijri).toBe(true);
+    expect(await dashboard(deps, active, { kind: 'month' }, 'SAR')).toEqual(before.month);
+    expect(await transactionHistory(active, EMPTY_HISTORY_FILTER)).toEqual(before.history);
+    await changeHijriDates(deps, active, false);
+    expect(await hijriDates(active.session)).toBe(false);
+  });
+
+  it('reads an unknown value as off, and emits a settings change', async () => {
+    const { deps, active, emitted } = await onboardedProfile();
+    await active.session.settings.set('display.hijri', 'maybe');
+    expect(await hijriDates(active.session)).toBe(false);
+    await changeHijriDates(deps, active, true);
     expect(emitted).toEqual([['settings']]);
   });
 });

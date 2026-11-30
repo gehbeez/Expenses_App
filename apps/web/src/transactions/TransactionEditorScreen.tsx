@@ -38,6 +38,8 @@ import { useToast } from '../components/Toast.tsx';
 import { PhotoField, PhotosNotSaved, usePendingPhotos } from '../photos/Photos.tsx';
 import type { PhotoProblem } from '@expense-planner/application';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { HijriHint } from '../language/HijriHint.tsx';
+import { useDates } from '../language/useDates.ts';
 import { RefundEditorScreen } from '../refunds/RefundScreens.tsx';
 import { AmountField } from '../wallets/parts.tsx';
 import {
@@ -96,6 +98,7 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
   const toast = useToast();
   const { deps, active } = useServices();
   const { t, language } = useLanguage();
+  const dates = useDates();
   const router = useRouter();
   const [form, setForm] = useState<TransactionForm>(editor.form);
   const [problem, setProblem] = useState<TxProblem | null>(null);
@@ -404,7 +407,7 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
                       <p className="hint" id="tx-rate-hint" data-testid="rate-suggested">
                         {t('tx.rateSuggested', {
                           rate: suggested.rate,
-                          date: formatLocalDate(suggested.setOn, language),
+                          date: formatLocalDate(suggested.setOn, language, dates),
                         })}
                       </p>
                     )}
@@ -467,6 +470,7 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
             aria-invalid={problem === 'date'}
             onChange={(e) => set({ localDateTime: e.target.value })}
           />
+          <HijriHint value={form.localDateTime} testId="tx-date-hijri" />
           {error('date')}
         </div>
 

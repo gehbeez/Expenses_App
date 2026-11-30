@@ -38,6 +38,7 @@ import { detailRoute, editorRoute } from '../transactions/parts.ts';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDates } from '../language/useDates.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import { ErrorText, TypeChoice, problemOf, useProblemText, type Problem } from './parts.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
@@ -91,6 +92,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
   const toast = useToast();
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
+  const dates = useDates();
   const colors = useTheme();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -395,7 +397,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
               <TransactionListItem
                 icon={historyIcon(kind, entry.deltaMinor)}
                 title={link?.type === 'transfer' ? t('history.transfer') : t(`history.${kind}`)}
-                meta={formatLocalDate(entry.occurredLocalDate, language)}
+                meta={formatLocalDate(entry.occurredLocalDate, language, dates)}
                 money={money(entry.deltaMinor)}
                 testID={`history-${kind}`}
                 role="link"

@@ -385,6 +385,7 @@ describe('S05 detail', () => {
       mainId: 'c1',
       fullName: 'Groceries',
     },
+    split: null,
     feeOfTransferId: null,
     refunds: null,
     interestOfDebtId: null,

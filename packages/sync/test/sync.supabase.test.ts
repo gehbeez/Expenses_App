@@ -1192,6 +1192,64 @@ describe('EP-021 sync against the local stack', () => {
     expect(sortedIds(server)).toEqual(sortedIds(await d1.entries()));
   });
 
+  it('21. EP-048: a split syncs; a line edit converges; different line edits go to review', async () => {
+    const cloud = await signedIn('splits');
+    const d1 = await newProfileDevice(cloud);
+    const w = await wallet(d1);
+    const [a, b, c] = (await d1.categories.list({ kind: 'expense' })).map((x) => x.id);
+    const lines = (x: number, y: number, z?: number) => [
+      { categoryId: a!, amountMinor: x, note: null },
+      { categoryId: b!, amountMinor: y, note: 'second' },
+      ...(z === undefined ? [] : [{ categoryId: c!, amountMinor: z, note: null }]),
+    ];
+    // Made before linking: it goes up with the history upload.
+    const t = await d1.transactions.record(
+      {
+        transactionId: ids.newId(),
+        kind: 'expense',
+        walletId: w.id,
+        categoryId: null,
+        allocations: lines(3000, 1200),
+        amountMinor: 4200,
+        note: null,
+        priority: null,
+        affectsBalance: true,
+        inReports: true,
+        ...when(2),
+      },
+      ids.newId(),
+    );
+    expect(t.schemaVersion).toBe(3);
+    await linkNew(d1, cloud);
+    expect((await d1.engine.sync()).status).toBe('synced');
+    const d2 = await adopt(cloud, d1.profileId);
+    expect((await d2.engine.sync()).status).toBe('synced');
+    expect((await d2.transactions.get(t.id))?.allocations).toEqual(t.allocations);
+
+    // A line edit after linking (annotate, replayed on the server) reaches the other device.
+    const annotate = (d: Device, version: number, allocations: ReturnType<typeof lines>) =>
+      d.transactions.annotate(
+        { transactionId: t.id, categoryId: null, allocations, note: null, priority: null },
+        version,
+        ids.newId(),
+      );
+    await annotate(d2, 0, lines(2000, 2200));
+    expect((await d2.engine.sync()).status).toBe('synced');
+    expect((await d1.engine.sync()).status).toBe('synced');
+    expect((await d1.transactions.get(t.id))?.allocations?.map((l) => l.amountMinor)).toEqual([
+      2000, 2200,
+    ]);
+
+    // Both devices change the lines differently while offline: kept for review, money unchanged.
+    await annotate(d1, 1, lines(1000, 3200));
+    await annotate(d2, 1, lines(1000, 1000, 2200));
+    for (const d of [d1, d2, d1]) await d.engine.sync();
+    expect((await d2.engine.status()).needsReview).toBe(1);
+    for (const d of [d1, d2]) expect(walletBalance(await d.entries(), w.id)).toBe(100_000 - 4200);
+    const server = await serverEntries(cloud.user.id);
+    expect(sortedIds(server)).toEqual(sortedIds(await d1.entries()));
+  });
+
   it("14. one account's push cannot touch another account's rows", async () => {
     const a = await signedIn('rls-a');
     const da = await newProfileDevice(a);

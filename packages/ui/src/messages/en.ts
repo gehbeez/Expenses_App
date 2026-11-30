@@ -239,6 +239,8 @@ export const en = {
   'tx.error.destinationWallet': 'Choose a different wallet to transfer to.',
   'tx.error.destinationAmount': 'Enter the amount received in the other currency.',
   'tx.error.category': 'Choose a category.',
+  'tx.error.split':
+    'Give each line a category and an amount, one line per category, adding up to the amount.',
   'tx.error.date': 'Enter a valid date and time.',
   'tx.error.note': 'Use 2,000 characters or fewer.',
   'tx.error.fee': 'Enter a fee above zero, or leave it empty.',
@@ -966,6 +968,7 @@ export const en = {
   'import.problem.rate': 'Invalid rate',
   'import.problem.fee': 'Invalid fee',
   'import.problem.category': 'Missing category',
+  'import.problem.split': 'Split lines that are incomplete or do not add up to the amount',
   'import.problem.priority': 'Unknown priority',
   'import.problem.original': 'Invalid original entry',
   'import.problem.applied': 'Invalid refunded amount',

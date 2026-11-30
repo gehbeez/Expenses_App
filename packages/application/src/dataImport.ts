@@ -5,6 +5,7 @@ import {
   CURRENCY_CODES,
   DecimalRateSchema,
   FEES_CATEGORY_KEY,
+  MAX_ALLOCATIONS,
   IanaTimeZoneSchema,
   LocalDateSchema,
   MovementPurposeSchema,
@@ -13,6 +14,7 @@ import {
   UuidSchema,
   WalletTypeSchema,
   currencyInfo,
+  type Allocation,
   type Category,
   type CategoryKind,
   type CurrencyCode,
@@ -32,6 +34,7 @@ import { parseSignedAmountInput } from './amountInput.ts';
 import { CsvSyntaxError, decodeCsv } from './csv.ts';
 import { CSV_COLUMNS, exportRows, readExportData, type CsvRow } from './dataExport.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
+import { splitFromText } from './splitText.ts';
 import { categoryName, CATEGORY_PATH_SEPARATOR } from './transactions.ts';
 import { walletDetail } from './wallets.ts';
 
@@ -67,6 +70,8 @@ export type ImportRowProblem =
   | 'rate'
   | 'fee'
   | 'category'
+  /** EP-048: the `split` cell is not in its form, or its lines do not add up to the amount. */
+  | 'split'
   | 'priority'
   | 'original'
   | 'applied'
@@ -97,6 +102,8 @@ type Op =
       walletKey: string;
       amountMinor: number;
       category: string;
+      /** EP-048: the lines of a split, with `category` empty; null when not split. */
+      split: { category: string; amountMinor: number; note: string | null }[] | null;
       priority: Priority | null;
       note: string | null;
       affectsBalance: boolean;
@@ -393,18 +400,37 @@ export async function planImport(open: OpenProfile, text: string): Promise<Impor
     if (amountMinor === null) return fail('amount');
     if (type === 'income' || type === 'expense') {
       const category = (row.category ?? '').trim();
-      if (category === '') return fail('category');
+      const splitCell = (row.split ?? '').trim();
+      let split: { category: string; amountMinor: number; note: string | null }[] | null = null;
+      if (splitCell !== '') {
+        if (category !== '') return fail('split');
+        split = [];
+        const seen = new Set<string>();
+        let sum = 0;
+        for (const line of splitFromText(splitCell) ?? []) {
+          const lineMinor = positive(line.amount, currency);
+          if (lineMinor === null || seen.has(norm(line.path))) return fail('split');
+          seen.add(norm(line.path));
+          sum += lineMinor;
+          split.push({ category: line.path, amountMinor: lineMinor, note: line.note || null });
+        }
+        if (split.length < 2 || split.length > MAX_ALLOCATIONS || sum !== amountMinor) {
+          return fail('split');
+        }
+      } else if (category === '') return fail('category');
       const priorityText = norm(row.priority ?? '');
       const priority = priorityText === '' ? null : PrioritySchema.safeParse(priorityText);
       if (priority !== null && !priority.success) return fail('priority');
       ensureWallet(0, 'cash');
-      wanted(type, category);
+      if (split === null) wanted(type, category);
+      else for (const line of split) wanted(type, line.category);
       return done({
         type,
         id,
         walletKey,
         amountMinor,
         category,
+        split,
         priority: type === 'expense' ? (priority?.data ?? 'normal') : null,
         note: note === '' ? null : note,
         affectsBalance: !yes(row.excluded_from_balance, false),
@@ -659,12 +685,25 @@ export async function applyImport(
         }
       } else if (op.type === 'income' || op.type === 'expense') {
         const id = idOf(l, op.id);
+        // One at a time, so a category the file needs is created once.
+        let allocations: Allocation[] | null = null;
+        if (op.split !== null) {
+          allocations = [];
+          for (const line of op.split) {
+            allocations.push({
+              categoryId: await categoryId(op.type, line.category),
+              amountMinor: line.amountMinor,
+              note: line.note,
+            });
+          }
+        }
         await session.transactions.record(
           {
             transactionId: id,
             kind: op.type,
             walletId: await walletId(op.walletKey, op.when),
-            categoryId: await categoryId(op.type, op.category),
+            categoryId: op.split === null ? await categoryId(op.type, op.category) : null,
+            ...(allocations === null ? {} : { allocations }),
             amountMinor: op.amountMinor,
             note: op.note,
             priority: op.priority,

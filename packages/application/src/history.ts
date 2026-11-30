@@ -16,6 +16,7 @@ import {
   DEFAULT_REPORTING,
   compareNewestFirst,
   expandCategoryIds,
+  matchingAmount,
   groupByDay,
   historyDateOf,
   historyIdOf,
@@ -58,6 +59,16 @@ export interface HistoryRow {
   categoryName: string | null;
   /** The fee expense of a transfer (ADR-003). */
   isFee: boolean;
+  /**
+   * EP-048: a split income or expense, with its number of lines; `categoryName` is then the first
+   * line's. Absent when not split.
+   */
+  split?: { lineCount: number };
+  /**
+   * EP-048 (D9): with a category filter on, the part of a split that falls in the chosen
+   * categories, shown beside the full payment. Absent otherwise.
+   */
+  matchingMinor?: number;
 }
 
 export interface HistoryDayView {
@@ -120,14 +131,17 @@ async function refundRecords({ session }: OpenProfile): Promise<HistoryRefund[]>
     .map((refund): HistoryRefund => {
       const original =
         refund.originalTransactionId === null ? null : originals.get(refund.originalTransactionId);
+      // D3: a refund of a split expense counts under every line's category.
+      const split = original?.allocations?.map((l) => l.categoryId);
       return {
         type: 'refund',
         refund,
         categoryId:
           refund.originalTransactionId === null
             ? refund.categoryId
-            : (original?.categoryId ?? null),
+            : (split?.[0] ?? original?.categoryId ?? null),
         priority: original?.priority ?? null,
+        ...(split === undefined ? {} : { categoryIds: split }),
       };
     })
     .sort(compareNewestFirst);
@@ -199,6 +213,7 @@ export async function transactionHistory(
   // ADR-017: a main category in the filter includes its subcategories; labels are
   // "Main › Sub", so a search for the main category's name finds its subcategories too.
   filter = { ...filter, categoryIds: expandCategoryIds(filter.categoryIds, allCategories) };
+  const filtered = new Set(filter.categoryIds);
   const personTransactions = new Set<Uuid>();
   for (const personId of filter.personIds) {
     for (const link of await session.links.listByTarget(personId)) {
@@ -242,13 +257,20 @@ export async function transactionHistory(
       };
     }
     const t = record.transaction;
+    const first = t.allocations?.[0]?.categoryId ?? t.categoryId;
     return {
       record,
       ref: { type: 'transaction', id: t.id },
       walletName: walletNames.get(t.walletId) ?? '',
       destinationName: null,
-      categoryName: t.categoryId === null ? null : ctx.categoryLabel(t.categoryId),
+      categoryName: first === null ? null : ctx.categoryLabel(first),
       isFee: t.transferId !== null,
+      ...(t.allocations === undefined
+        ? {}
+        : {
+            split: { lineCount: t.allocations.length },
+            ...(filtered.size === 0 ? {} : { matchingMinor: matchingAmount(t, filtered) }),
+          }),
     };
   };
   const { reporting } = await reportSettings(session);

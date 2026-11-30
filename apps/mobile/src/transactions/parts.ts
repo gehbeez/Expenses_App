@@ -21,6 +21,7 @@ export const TX_MESSAGES: Record<TxProblem, MessageKey> = {
   destinationAmount: 'tx.error.destinationAmount',
   rate: 'tx.error.rate',
   category: 'tx.error.category',
+  split: 'tx.error.split',
   date: 'tx.error.date',
   note: 'tx.error.note',
   fee: 'tx.error.fee',

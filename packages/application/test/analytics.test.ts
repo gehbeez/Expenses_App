@@ -137,9 +137,9 @@ describe('loadAnalyticsData (EP-049)', () => {
     const { open } = fakeProfile(
       [
         tx(1),
-        tx(2, { schemaVersion: 3 }), // e.g. an allocated receipt (ADR-022)
+        tx(2, { schemaVersion: 4 }), // written by a newer app (ADR-018)
         tx(3, { kind: 'loanPayment' as Transaction['kind'] }),
-        tx(4, { schemaVersion: 3, occurredLocalDate: '2026-12-01' }), // outside the period
+        tx(4, { schemaVersion: 4, occurredLocalDate: '2026-12-01' }), // outside the period
       ],
       [refund(5), refund(6, { schemaVersion: 2 })],
     );

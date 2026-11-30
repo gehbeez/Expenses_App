@@ -493,7 +493,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | #76 | EP-096: Hijri dates, display only (stacked on #75) | Ready for review |
 | #77 | EP-097: Android quick add | Ready for review |
 | #78 | EP-048: split a transaction across categories (PR A: core) | Ready for review |
-| #79 | EP-048: split screens on web and Android (PR B, stacked on #78) | Draft |
+| #79 | EP-048: split screens on web and Android (PR B, stacked on #78) | Ready for review |
 
 ### Critical defects
 

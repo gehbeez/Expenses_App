@@ -311,6 +311,8 @@ const XLSX_WIDTHS: Partial<Record<CsvColumn, number>> = {
   category: 28,
   note: 40,
   counterparty: 20,
+  // EP-048: a split's lines, `path=amount` pairs.
+  split: 40,
 };
 
 /** The header labels and sheet name of a workbook, in the profile's language (D4). */

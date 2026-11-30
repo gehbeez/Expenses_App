@@ -933,6 +933,7 @@ export const en = {
   'export.column.purpose': 'Purpose',
   'export.column.debt_id': 'Debt ID',
   'export.column.counterparty': 'With',
+  'export.column.split': 'Split',
   'import.csv': 'Import CSV',
   'import.hint': 'You see what will be added before anything is saved.',
   'import.choose': 'Choose a CSV file',

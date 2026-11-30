@@ -917,6 +917,7 @@ export const ar: Record<MessageKey, string> = {
   'export.column.purpose': 'الغرض',
   'export.column.debt_id': 'معرّف الدين',
   'export.column.counterparty': 'مع',
+  'export.column.split': 'التقسيم',
   'import.csv': 'استيراد CSV',
   'import.hint': 'ترى ما سيُضاف قبل حفظ أي شيء.',
   'import.choose': 'اختر ملف CSV',

@@ -7,7 +7,9 @@ import {
   createCategory,
   createWallet,
   entryDetail,
+  CSV_COLUMNS,
   exportCsv,
+  xlsxSheetOf,
   isSplitForm,
   openBudgetEditor,
   openTransactionEditor,
@@ -297,5 +299,21 @@ describe('CSV (EP-048, D7)', () => {
       { kind: 'error', problem: 'split' },
       { kind: 'error', problem: 'split' },
     ]);
+  });
+});
+
+describe('Excel (EP-048, D7, after EP-066)', () => {
+  it('carries the split column as text, like the CSV', () => {
+    const sheet = xlsxSheetOf(
+      [{ id: 'x', type: 'expense', amount: '42.00', split: 'Food=30.00; Home=12.00' }],
+      {
+        sheet: 'Export',
+        columns: Object.fromEntries(CSV_COLUMNS.map((c) => [c, c])) as never,
+      },
+      'en',
+    );
+    const at = CSV_COLUMNS.indexOf('split');
+    expect(sheet.header[at]).toBe('split');
+    expect(sheet.rows[0]?.[at]).toEqual({ kind: 'text', value: 'Food=30.00; Home=12.00' });
   });
 });

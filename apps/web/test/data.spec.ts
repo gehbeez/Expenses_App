@@ -53,6 +53,40 @@ test('exports a CSV, ticks the web checklist step and shows the last export', as
   await expect(page.getByTestId('checklist')).toHaveCount(0);
 });
 
+// EP-066: the same rows as an Excel workbook (stored zip entries, so its XML can be read here).
+async function exportWorkbook(page: Page, name: string): Promise<string> {
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^expense-planner-\d{4}-\d{2}-\d{2}\.xlsx$/);
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(chunk as Buffer);
+  const bytes = Buffer.concat(chunks);
+  expect(bytes.subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
+  return bytes.toString('utf8');
+}
+
+test('exports an Excel workbook with the CSV rows and records the export (EP-066)', async ({
+  page,
+}) => {
+  await onboard(page, { opening: '100' });
+  await addExpense(page, '12.5', 'bread, "fresh"');
+  await openSettings(page, 'csv');
+  await expect(page.getByTestId('last-export')).toHaveText('Never');
+  const xml = await exportWorkbook(page, 'Export Excel');
+  expect(xml).toContain('xl/sharedStrings.xml');
+  expect(xml).toContain('<t>Amount</t>');
+  expect(xml).toContain('<t>bread, &quot;fresh&quot;</t>');
+  expect(xml).toContain('<v>12.50</v>');
+  expect(xml).not.toContain('rightToLeft');
+  await expect(page.getByTestId('export-done')).toHaveText('Rows exported: 2');
+  await expect(page.getByTestId('last-export')).not.toHaveText('Never');
+  const results = await new AxeBuilder({ page }).include('[data-testid="data"]').analyze();
+  expect(results.violations).toEqual([]);
+});
+
 test('imports a CSV after a preview; the same file again shows duplicates only', async ({
   page,
 }) => {
@@ -93,6 +127,13 @@ test('S16 export and import in Arabic', async ({ page }) => {
   await openSettings(page, 'csv');
   await expect(page.getByRole('heading', { name: tr('ar', 'export.title') })).toBeVisible();
   await expect(page.getByRole('button', { name: tr('ar', 'export.csv') })).toBeVisible();
+  const xml = await exportWorkbook(page, tr('ar', 'export.xlsx'));
+  expect(xml).toContain('rightToLeft="1"');
+  expect(xml).toContain(`name="${tr('ar', 'export.sheet')}"`);
+  expect(xml).toContain(`<t>${tr('ar', 'export.column.amount')}</t>`);
+  await expect(page.getByTestId('export-done')).toHaveText(
+    tr('ar', 'export.done').replace('{count}', '1'),
+  );
   await page.getByLabel(tr('ar', 'import.csv')).setInputFiles({
     name: 'empty.csv',
     mimeType: 'text/csv',

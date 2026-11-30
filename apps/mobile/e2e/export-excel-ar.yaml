@@ -1,0 +1,31 @@
+# EP-066 (ar): Export Excel on an Arabic profile opens the share sheet and is recorded.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '100'
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- tapOn: 'المزيد'
+- tapOn:
+    id: 'more-S16'
+- runFlow: { file: subflows/open-setting.yaml, env: { ROW: 'settings-csv' } }
+- scrollUntilVisible:
+    element:
+      id: 'export-xlsx'
+- assertVisible: 'تصدير Excel'
+- takeScreenshot: docs/ep-066/android-export-ar
+- tapOn:
+    id: 'export-xlsx'
+- waitForAnimationToEnd
+- assertVisible: 'expense-planner-.*\.xlsx'
+- back
+- scrollUntilVisible:
+    element:
+      text: 'الصفوف المصدّرة: 1'

@@ -3,7 +3,9 @@
 import {
   ImportFileError,
   applyImport,
+  XLSX_MIME,
   exportCsv,
+  exportXlsx,
   exportStatusOf,
   planImport,
   type ImportLine,
@@ -18,10 +20,11 @@ import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { Button } from '../components/Button.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { xlsxLabels } from './xlsxLabels.ts';
 
-/** Hands a text file to the browser as a download (EP-027). */
-function download(fileName: string, text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+/** Hands a file to the browser as a download (EP-027, EP-066). */
+function download(fileName: string, blob: Blob): void {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
   link.download = fileName;
@@ -36,8 +39,18 @@ export function useExportCsv(): () => Promise<number> {
   const { deps, active } = useServices();
   return async () => {
     const file = await exportCsv(deps, active);
-    download(file.fileName, file.text);
+    download(file.fileName, new Blob([file.text], { type: 'text/csv;charset=utf-8' }));
     return file.rows;
+  };
+}
+
+/** Exports and downloads the Excel workbook (EP-066); resolves to the number of rows. */
+function useExportXlsx(): () => Promise<number> {
+  const { deps, active } = useServices();
+  return async () => {
+    const book = await exportXlsx(deps, active, xlsxLabels);
+    download(book.fileName, new Blob(book.parts as BlobPart[], { type: XLSX_MIME }));
+    return book.rows;
   };
 }
 
@@ -53,13 +66,15 @@ function outcomeKey(line: ImportLine): MessageKey {
 export function DataCard() {
   const { deps, active } = useServices();
   const { t } = useLanguage();
-  const exportNow = useExportCsv();
+  const exportCsvNow = useExportCsv();
+  const exportXlsxNow = useExportXlsx();
   const [exported, setExported] = useState<number | null>(null);
   const [plan, setPlan] = useState<ImportPlan | null>(null);
   const [anyway, setAnyway] = useState<Set<number>>(new Set());
   const [result, setResult] = useState<ImportResult | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState<'csv' | 'xlsx' | null>(null);
 
   const fail = (error: unknown) => {
     if (error instanceof ImportFileError) {
@@ -73,20 +88,26 @@ export function DataCard() {
     <div className="card" data-testid="data">
       <p className="hint">{t('export.hint')}</p>
       <div className="actions">
-        <Button
-          kind="primary"
-          busy={busy}
-          onClick={() => {
-            setBusy(true);
-            setProblem(null);
-            exportNow()
-              .then(setExported)
-              .catch(() => setProblem(t('error.generic')))
-              .finally(() => setBusy(false));
-          }}
-        >
-          {t('export.csv')}
-        </Button>
+        {(['csv', 'xlsx'] as const).map((format) => (
+          <Button
+            key={format}
+            kind={format === 'csv' ? 'primary' : 'secondary'}
+            busy={exporting === format}
+            disabled={exporting !== null && exporting !== format}
+            data-testid={`export-${format}`}
+            onClick={() => {
+              setExporting(format);
+              setProblem(null);
+              setExported(null);
+              (format === 'csv' ? exportCsvNow : exportXlsxNow)()
+                .then(setExported)
+                .catch(() => setProblem(t('error.generic')))
+                .finally(() => setExporting(null));
+            }}
+          >
+            {t(format === 'csv' ? 'export.csv' : 'export.xlsx')}
+          </Button>
+        ))}
       </div>
       {exported !== null && (
         <p role="status" data-testid="export-done">

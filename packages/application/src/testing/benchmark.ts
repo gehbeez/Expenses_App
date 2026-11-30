@@ -3,6 +3,7 @@
 import type { Category, Uuid, Wallet } from '@expense-planner/contracts';
 import { budgetMonth, currentMonth, openBudgetEditor, saveBudget } from '../budgets.ts';
 import { dashboard } from '../dashboard.ts';
+import { CSV_COLUMNS, exportRows, readExportData, xlsxSheetOf } from '../dataExport.ts';
 import { ChangeEvents } from '../events.ts';
 import { EMPTY_HISTORY_FILTER, transactionHistory } from '../history.ts';
 import { createLocalProfile, startApp, type AppDeps, type OpenProfile } from '../onboarding.ts';
@@ -11,6 +12,7 @@ import { openRefundEditor, saveRefund } from '../refunds.ts';
 import { statisticsView } from '../statistics.ts';
 import { openTransactionEditor, saveTransaction } from '../transactions.ts';
 import { createWallet, walletDetail, walletOverview } from '../wallets.ts';
+import { encodeXlsx } from '../xlsx.ts';
 
 export interface BenchmarkRow {
   op: string;
@@ -318,6 +320,29 @@ export async function runBenchmark(host: BenchmarkHost): Promise<BenchmarkReport
     null,
     loads(() => session.categories.affectsRecords(groceries.id)),
   );
+
+  // EP-066: the whole Excel export (read, rows, workbook), without saving or sharing the file.
+  const labels = {
+    sheet: 'Transactions',
+    columns: Object.fromEntries(CSV_COLUMNS.map((c) => [c, c])) as Record<
+      (typeof CSV_COLUMNS)[number],
+      string
+    >,
+  };
+  let workbookBytes = 0;
+  let workbookRows = 0;
+  await time(
+    'Export Excel (build file)',
+    3,
+    null,
+    loads(async () => {
+      const rows = exportRows(await readExportData(open), 'en');
+      const parts = encodeXlsx(xlsxSheetOf(rows, labels, 'en'));
+      workbookRows = rows.length;
+      workbookBytes = parts.reduce((n, p) => n + p.length, 0);
+    }),
+  );
+  host.log?.(`Export Excel: ${String(workbookRows)} rows, ${(workbookBytes / 1e6).toFixed(1)} MB`);
 
   const overview = await walletOverview(open);
   let balancesMatchLedger = true;

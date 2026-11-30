@@ -840,6 +840,14 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - D8 also applies to Home's quick actions on Android, as they open the same route: tapping one while the Add tab holds typed values keeps them and changes only the type. A link that names a wallet, a template or an occurrence still opens a fresh form.
 - D5: Expo Router kept a link that started the app during onboarding and opened S04 after it. The app now opens Home once onboarding (or a restore from S01) ends.
 - The widget's colours follow the phone's dark mode, not the app's theme choice, which is stored inside the app and can't be read by the launcher.
+## EP-048 plan: split a transaction across categories (product owner, 2026-11-30)
+The plan in docs/architecture/ep-048-plan.md is approved with D1 to D10 as recommended: two PRs in turn, the core (PR A) and then the screens (PR B), with a stop after each.
+- D1: allocations only; transaction groups (one purchase paid from several wallets) move to EP-017.
+- D3: a linked refund of a split expense is spread across its lines in proportion to their amounts (largest remainder, in line order), worked out on read.
+- D4: lines are entered as amounts, with what is left shown. D5: one line per category.
+- D6: templates, recurring rules, refunds, transfer fees and debt interest (D10) keep one category.
+- D7: CSV keeps one row per transaction, with a `split` column read back on import; Excel follows once EP-066 is merged.
+- D8: a changed amount is never rescaled; Save waits until the lines add up. D9: with a category filter, S03 shows the matching amount beside the full payment; day totals stay full.
 
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.

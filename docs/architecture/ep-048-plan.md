@@ -3,7 +3,7 @@
 - Backlog: EP-048 (P1, R2). ADR-022 (accepted 2026-11-05) holds the model; this plan only applies it.
 - Dependencies: EP-036, EP-013, EP-014 (all done). EP-049's "incomplete report" warning, which older apps need, is already on `main`.
 - It unblocks EP-017 (receipt line items), and through it EP-042 and EP-045.
-- Status: draft, waiting for the owner's approval of D1 to D10.
+- Status: approved by the owner on 2026-11-30 with D1 to D10 as recommended.
 
 ## 1. Scope
 

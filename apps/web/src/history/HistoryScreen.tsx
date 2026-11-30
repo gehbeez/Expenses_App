@@ -13,9 +13,11 @@ import {
 import type { HistoryFilter, Money } from '@expense-planner/contracts';
 import {
   categoryIconName,
+  formatAmount,
   formatDayHeading,
   formatTime,
   historyChips,
+  toIsolatedText,
   type CategoryLook,
 } from '@expense-planner/ui';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
@@ -322,7 +324,9 @@ export function historyRowParts(row: HistoryRow, t: ReturnType<typeof useLanguag
         ? t('txlist.refundRow', { category: row.categoryName ?? t('txlist.noCategory') })
         : row.isFee
           ? t('txlist.fee')
-          : (row.categoryName ?? t('txlist.noCategory'));
+          : row.split
+            ? t('txlist.split')
+            : (row.categoryName ?? t('txlist.noCategory'));
   const where =
     record.type === 'transfer'
       ? t('txlist.transferRow', { from: row.walletName, to: row.destinationName ?? '' })
@@ -339,7 +343,7 @@ export function historyRowParts(row: HistoryRow, t: ReturnType<typeof useLanguag
       ? null
       : record.type === 'refund'
         ? record.refund.categoryId
-        : record.transaction.categoryId;
+        : (record.transaction.allocations?.[0]?.categoryId ?? record.transaction.categoryId);
   return { at, title, where, money, kind, categoryId, voided: at.status === 'void' };
 }
 
@@ -357,6 +361,7 @@ function Row({ row, looks }: { row: HistoryRow; looks: ReadonlyMap<string, Categ
     record.type === 'transfer' ? t('tx.type.transfer') : null,
     record.type === 'refund' ? t('tx.type.refund') : null,
   ].filter((m): m is string => m !== null);
+  if (row.split) marks.push(t('txlist.splitCount', { count: String(row.split.lineCount) }));
   const marked = marks.length > 0 || recurring || voided || conflicted || photos > 0;
   return (
     <li
@@ -377,6 +382,19 @@ function Row({ row, looks }: { row: HistoryRow; looks: ReadonlyMap<string, Categ
               {formatTime(at.occurredAt, at.occurredTz, language)}
             </span>
             {at.note && <span className="tx-col-note note-preview">{at.note}</span>}
+            {row.matchingMinor !== undefined && (
+              <span className="tx-col-note" data-testid="split-part">
+                {t('txlist.splitPart', {
+                  part: toIsolatedText(
+                    formatAmount(
+                      { currency: money.currency, amountMinor: row.matchingMinor },
+                      language,
+                    ),
+                  ),
+                  total: toIsolatedText(formatAmount(money, language)),
+                })}
+              </span>
+            )}
           </>
         }
         money={money}

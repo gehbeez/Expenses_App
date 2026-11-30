@@ -8,6 +8,8 @@ import {
   previewTransferRate,
   suggestedTransferRate,
   saveTransaction,
+  isSplitForm,
+  withSplit,
   type EntryType,
   type TransactionEditor,
   categoryPickerTree,
@@ -41,6 +43,7 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { HijriHint } from '../language/HijriHint.tsx';
 import { useDates } from '../language/useDates.ts';
 import { RefundEditorScreen } from '../refunds/RefundScreens.tsx';
+import { SplitLines } from './SplitLines.tsx';
 import { AmountField } from '../wallets/parts.tsx';
 import {
   TX_MESSAGES,
@@ -120,6 +123,9 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
   const wallet = editor.wallets.find((w) => w.id === form.walletId);
   const destination = editor.wallets.find((w) => w.id === form.destinationWalletId);
   const isTransfer = form.type === 'transfer';
+  // EP-048: a split replaces the one category with lines; an occurrence keeps one (D6).
+  const split = isSplitForm(form);
+  const canSplit = !isTransfer && editor.occurrence === null;
   const crossCurrency = isCrossCurrency(editor, form);
   const rate = previewTransferRate(editor, form);
   // EP-030 "Enter rate": the form holds a typed rate only in this mode.
@@ -269,7 +275,17 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
                   (editor.mode === 'edit' && (type === 'transfer') !== isTransfer) ||
                   (editor.occurrence !== null && type !== form.type)
                 }
-                onClick={() => set({ type, categoryId: '' })}
+                onClick={() =>
+                  set({
+                    type,
+                    categoryId: '',
+                    // The lines' categories belong to the old type; a transfer is never split.
+                    split:
+                      type === 'transfer'
+                        ? undefined
+                        : form.split?.map((l) => ({ ...l, categoryId: '' })),
+                  })
+                }
               >
                 {t(`tx.type.${type}`)}
               </button>
@@ -311,7 +327,7 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
             onChange={(walletId) => set({ walletId })}
             error={errorText('wallet')}
           />
-          {!isTransfer && (
+          {!isTransfer && !split && (
             <CategorySelector
               id="tx-category"
               label={t('tx.category')}
@@ -325,7 +341,29 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
             />
           )}
         </div>
-        {recentOptions.length > 0 && (
+        {canSplit && (
+          <button
+            type="button"
+            className="button-secondary button-compact"
+            data-testid="split-toggle"
+            aria-expanded={split}
+            onClick={() => setForm((f) => withSplit(f, !isSplitForm(f)))}
+          >
+            {t(split ? 'tx.split.stop' : 'tx.split.start')}
+          </button>
+        )}
+        {split && (
+          <SplitLines
+            editor={editor}
+            form={form}
+            categories={categories}
+            lookOf={lookOf}
+            recentIds={recentIds}
+            invalid={problem === 'split'}
+            onChange={(lines) => set({ split: lines })}
+          />
+        )}
+        {!split && recentOptions.length > 0 && (
           <div
             className="recent-categories"
             role="group"
@@ -350,7 +388,7 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
             })}
           </div>
         )}
-        {!isTransfer && selected && selected.mainId !== selected.category.id && (
+        {!isTransfer && !split && selected && selected.mainId !== selected.category.id && (
           <p className="hint" data-testid="category-path">
             {t('tx.category.selected', { path: selected.fullName })}
           </p>
@@ -567,24 +605,25 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
 
         {photosFailed && <PhotosNotSaved problem={photosFailed.problem} href={photosFailed.href} />}
 
-        {problem !== null &&
-          ![
-            'amount',
-            'wallet',
-            'destinationWallet',
-            'destinationAmount',
-            'category',
-            'date',
-            'note',
-            'fee',
-          ].includes(problem) && (
-            <p className="field-error" role="alert">
-              {t(TX_MESSAGES[problem])}
-            </p>
-          )}
-
         {/* Phase 2D (D3): Cancel and Save stay at the bottom of the screen on phones. */}
+        {/* A refused save is said in the bar, in view however long the form is (EP-048). */}
         <div className="actions form-bar">
+          {problem !== null &&
+            ![
+              'amount',
+              'wallet',
+              'destinationWallet',
+              'destinationAmount',
+              'category',
+              'date',
+              'note',
+              'fee',
+              'split',
+            ].includes(problem) && (
+              <p className="field-error form-bar-message" role="alert">
+                {t(TX_MESSAGES[problem])}
+              </p>
+            )}
           <button type="button" className="button-secondary" onClick={() => router.back()}>
             {t('common.cancel')}
           </button>
@@ -599,7 +638,7 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
             {t('tpl.addFrom')}
           </Link>
         )}
-        {!editor.occurrence && (
+        {!editor.occurrence && !split && (
           <button
             type="button"
             className="button-secondary button-compact"
@@ -613,7 +652,12 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
           </button>
         )}
       </div>
-      {!editor.occurrence && <SaveAsTemplate editor={editor} form={form} />}
+      {split && (
+        <p className="hint" data-testid="split-no-template">
+          {t('tx.split.noTemplate')}
+        </p>
+      )}
+      {!editor.occurrence && !split && <SaveAsTemplate editor={editor} form={form} />}
     </section>
   );
 }

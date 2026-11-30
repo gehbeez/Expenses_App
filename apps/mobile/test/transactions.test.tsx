@@ -1,7 +1,8 @@
 import * as application from '@expense-planner/application';
 import type { Category, Transaction, Wallet } from '@expense-planner/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { useState } from 'react';
 import { Alert, type AlertButton } from 'react-native';
 import { AppContext, type AppContextValue } from '../src/app-state/AppProvider.tsx';
 import { TransactionDetailScreen } from '../src/transactions/TransactionDetailScreen.tsx';
@@ -216,6 +217,25 @@ describe('S04 editor', () => {
     await fireEvent.press(screen.getByTestId('tx-save'));
     await waitFor(() => expect(mocked.saveTransaction).toHaveBeenCalledTimes(2));
     expect(mocked.saveTransaction.mock.calls[1]?.[4]).not.toBe(first?.[4]);
+  });
+
+  it('on the Add tab, a link naming a type keeps typed values and changes only the type (EP-097, D8)', async () => {
+    mocked.openTransactionEditor.mockResolvedValue(editor());
+    let link: (type: 'expense' | 'income' | 'transfer') => void = () => undefined;
+    function Host() {
+      const [type, setType] = useState<'expense' | 'income' | 'transfer'>('income');
+      link = setType;
+      return <TransactionEditorScreen request={{ action: 'create', type }} inTab />;
+    }
+    await renderScreen(<Host />);
+    expect(await screen.findByTestId('tx-type-income')).toBeChecked();
+    // The type is applied to the form: the editor is opened without it, once.
+    expect(mocked.openTransactionEditor.mock.calls[0]?.[2]).toEqual({ action: 'create' });
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '42');
+    await act(() => link('expense'));
+    expect(screen.getByTestId('tx-type-expense')).toBeChecked();
+    expect(screen.getByLabelText(`SAR${NBSP}42.00`)).toBeTruthy();
+    expect(mocked.openTransactionEditor).toHaveBeenCalledTimes(1);
   });
 
   it('after an edit, returns to the S05 it came from', async () => {

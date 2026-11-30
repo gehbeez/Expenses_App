@@ -32,7 +32,7 @@ import {
 } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
 import { Text } from '../components/Text.tsx';
 import { recurringFormOfTransaction } from '@expense-planner/application';
@@ -88,9 +88,21 @@ export function TransactionEditorScreen({
   // The Add tab stays mounted: each save starts a new round, so the next entry gets a fresh
   // editor (new record ids) and a new idempotency key instead of replaying the last save.
   const [round, setRound] = useState(0);
+  // EP-097 (D8): on the Add tab a link that only names a type (a widget button, an app
+  // shortcut, a Home quick action) changes the type of the open form instead of starting a
+  // new one, so values already typed are kept.
+  const typeOnly =
+    inTab &&
+    request.action === 'create' &&
+    request.type !== undefined &&
+    request.walletId === undefined &&
+    request.templateId === undefined &&
+    request.occurrenceId === undefined;
+  const base: EditorRequest = typeOnly ? { action: 'create' } : request;
+  const linkType = typeOnly && request.action === 'create' ? request.type : undefined;
   const editor = useQuery({
-    queryKey: ['transactions', 'editor', JSON.stringify(request), round],
-    queryFn: () => openTransactionEditor(deps, active, request),
+    queryKey: ['transactions', 'editor', JSON.stringify(base), round],
+    queryFn: () => openTransactionEditor(deps, active, base),
     staleTime: Infinity,
     gcTime: 0,
   });
@@ -107,9 +119,10 @@ export function TransactionEditorScreen({
   }
   return (
     <EditorForm
-      key={`${JSON.stringify(request)}:${String(round)}`}
+      key={`${JSON.stringify(base)}:${String(round)}`}
       editor={editor.data}
       inTab={inTab}
+      linkType={linkType}
       onSaved={() => setRound((r) => r + 1)}
     />
   );
@@ -118,10 +131,13 @@ export function TransactionEditorScreen({
 function EditorForm({
   editor,
   inTab,
+  linkType,
   onSaved,
 }: {
   editor: TransactionEditor;
   inTab: boolean;
+  /** EP-097: the type a link asked for, applied to the open form (D8). */
+  linkType?: EntryType | undefined;
   onSaved: () => void;
 }) {
   const toast = useToast();
@@ -135,7 +151,16 @@ function EditorForm({
   // At large text the wallet and category pickers stack (EP-025).
   const large = twoRows;
   const router = useRouter();
-  const [form, setForm] = useState<TransactionForm>(editor.form);
+  const [form, setForm] = useState<TransactionForm>(() =>
+    linkType && linkType !== editor.form.type
+      ? { ...editor.form, type: linkType, categoryId: '' }
+      : editor.form,
+  );
+  // EP-097 (D8): a later link changes only the type, as tapping a type choice does.
+  useEffect(() => {
+    if (!linkType) return;
+    setForm((f) => (f.type === linkType ? f : { ...f, type: linkType, categoryId: '' }));
+  }, [linkType]);
   // "More details" opens by itself when one of its fields has a value (an edit, a template).
   const [moreOpen, setMoreOpen] = useState(
     () => editor.form.priority !== null || !!editor.form.personId || editor.form.excludeFromBalance,

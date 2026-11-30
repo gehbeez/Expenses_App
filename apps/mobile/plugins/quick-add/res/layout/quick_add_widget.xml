@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EP-097: the Quick add widget. Static buttons only: it reads and shows no app data. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/quick_add_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/quick_add_bg"
+    android:gravity="center"
+    android:layoutDirection="locale"
+    android:orientation="horizontal"
+    android:padding="6dp">
+  <LinearLayout
+      android:id="@+id/quick_add_expense"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:layout_marginStart="4dp"
+      android:layout_marginEnd="4dp"
+      android:minHeight="48dp"
+      android:minWidth="48dp"
+      android:background="@drawable/quick_add_button_accent"
+      android:contentDescription="@string/quick_add_add_expense"
+      android:focusable="true"
+      android:gravity="center"
+      android:orientation="vertical">
+    <ImageView
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/quick_add_ic_expense" />
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:importantForAccessibility="no"
+        android:maxLines="1"
+        android:ellipsize="none"
+        android:text="@string/quick_add_expense"
+        android:textColor="@color/quick_add_on_accent"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+  </LinearLayout>
+  <LinearLayout
+      android:id="@+id/quick_add_income"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:layout_marginStart="4dp"
+      android:layout_marginEnd="4dp"
+      android:minHeight="48dp"
+      android:minWidth="48dp"
+      android:background="@drawable/quick_add_button"
+      android:contentDescription="@string/quick_add_add_income"
+      android:focusable="true"
+      android:gravity="center"
+      android:orientation="vertical">
+    <ImageView
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/quick_add_ic_income" />
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:importantForAccessibility="no"
+        android:maxLines="1"
+        android:ellipsize="none"
+        android:text="@string/quick_add_income"
+        android:textColor="@color/quick_add_text"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+  </LinearLayout>
+  <LinearLayout
+      android:id="@+id/quick_add_transfer"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:layout_marginStart="4dp"
+      android:layout_marginEnd="4dp"
+      android:minHeight="48dp"
+      android:minWidth="48dp"
+      android:background="@drawable/quick_add_button"
+      android:contentDescription="@string/quick_add_add_transfer"
+      android:focusable="true"
+      android:gravity="center"
+      android:orientation="vertical">
+    <ImageView
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/quick_add_ic_transfer" />
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:importantForAccessibility="no"
+        android:maxLines="1"
+        android:ellipsize="none"
+        android:text="@string/quick_add_transfer"
+        android:textColor="@color/quick_add_text"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+  </LinearLayout>
+</LinearLayout>

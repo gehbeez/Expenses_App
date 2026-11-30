@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EP-097: static app shortcuts; each opens S04 with its type chosen. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut
+      android:shortcutId="add_expense"
+      android:enabled="true"
+      android:icon="@drawable/quick_add_shortcut_expense"
+      android:shortcutShortLabel="@string/quick_add_add_expense">
+    <intent
+        android:action="android.intent.action.VIEW"
+        android:data="__SCHEME__://add?type=expense"
+        android:targetPackage="__PACKAGE__"
+        android:targetClass="__PACKAGE__.MainActivity" />
+  </shortcut>
+  <shortcut
+      android:shortcutId="add_income"
+      android:enabled="true"
+      android:icon="@drawable/quick_add_shortcut_income"
+      android:shortcutShortLabel="@string/quick_add_add_income">
+    <intent
+        android:action="android.intent.action.VIEW"
+        android:data="__SCHEME__://add?type=income"
+        android:targetPackage="__PACKAGE__"
+        android:targetClass="__PACKAGE__.MainActivity" />
+  </shortcut>
+  <shortcut
+      android:shortcutId="add_transfer"
+      android:enabled="true"
+      android:icon="@drawable/quick_add_shortcut_transfer"
+      android:shortcutShortLabel="@string/quick_add_add_transfer">
+    <intent
+        android:action="android.intent.action.VIEW"
+        android:data="__SCHEME__://add?type=transfer"
+        android:targetPackage="__PACKAGE__"
+        android:targetClass="__PACKAGE__.MainActivity" />
+  </shortcut>
+</shortcuts>

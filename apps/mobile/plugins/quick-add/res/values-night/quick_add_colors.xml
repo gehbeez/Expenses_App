@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EP-097: Premium Fintech tokens (packages/ui/src/tokens.ts), dark theme. -->
+<resources>
+  <color name="quick_add_surface">#101F33</color>
+  <color name="quick_add_surface_alt">#182A40</color>
+  <color name="quick_add_border">#3A4D66</color>
+  <color name="quick_add_text">#F8FAFC</color>
+  <color name="quick_add_accent">#D4AF37</color>
+  <color name="quick_add_on_accent">#071221</color>
+</resources>

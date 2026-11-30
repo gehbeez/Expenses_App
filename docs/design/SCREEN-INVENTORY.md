@@ -10,9 +10,9 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 |---|---|---|---|---|---|
 | S01 | Welcome and onboarding | Delivered | `/` (first run) | `entry` | EP-008 |
 | S02 | Home | Delivered | `/` | `(tabs)/index` | EP-012, EP-050, EP-051, EP-089 |
-| S03 | Transactions | Delivered; a tab since Phase 2B (R4) | `/more/transactions` | `transactions` (tab), `more/transactions` | EP-011, EP-091, EP-048 (split rows, in review) |
-| S04 | New or edit transaction | Delivered | `/add`, `/transaction` | `(tabs)/add`, `transaction` | EP-010, EP-015, EP-090, EP-048 (split lines, in review) |
-| S05 | Transaction details | Delivered | `/transaction` | `transaction` | EP-010, EP-048 (split lines, in review) |
+| S03 | Transactions | Delivered; a tab since Phase 2B (R4) | `/more/transactions` | `transactions` (tab), `more/transactions` | EP-011, EP-091, EP-048 (split rows) |
+| S04 | New or edit transaction | Delivered | `/add`, `/transaction` | `(tabs)/add`, `transaction` | EP-010, EP-015, EP-090, EP-097 (opened by the Android shortcuts and widget), EP-048 (split lines) |
+| S05 | Transaction details | Delivered | `/transaction` | `transaction` | EP-010, EP-048 (split lines) |
 | S06 | Batch 1: [wallets](screenshots/premium-batch1/web-wallets-en-light-phone.png), [Arabic dark](screenshots/premium-batch1/web-wallets-ar-dark-phone.png); Wallets | Batch 1: [wallets](screenshots/premium-batch1/android-wallets-en-light.png); Delivered; listed first in More since Phase 2B (R4) | `/wallets` | `wallets/index` | EP-009 |
 | S07 | Batch 1: [detail](screenshots/premium-batch1/web-wallet-detail-en-light-desktop.png); Wallet details and new wallet | Batch 1: [detail](screenshots/premium-batch1/android-wallet-detail-en-light.png); Delivered | `/wallets/detail`, `/wallets/new` | `wallets/[id]`, `wallets/new` | EP-009 |
 | S08 | Batch 1: [budgets](screenshots/premium-batch1/web-budgets-en-light-phone.png), [Arabic dark](screenshots/premium-batch1/web-budgets-ar-dark-phone.png); Budgets | Batch 1: [budgets](screenshots/premium-batch1/android-budgets-en-light.png); Delivered | `/budget` | `(tabs)/budget` | EP-013 |

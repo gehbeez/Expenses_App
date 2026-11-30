@@ -13,6 +13,9 @@ The full specification of every screen is in [docs/design/SCREEN-INVENTORY.md](.
 | S03 | Transactions | EP-011, EP-091 | Delivered; Premium Fintech layout (Phase 2E, Batch 1, PR #66) |
 | S04 | New transaction | EP-010, EP-015, EP-090, EP-094, EP-097 | Delivered; Premium Fintech layout (Phase 2D, PR #65); bill photos (EP-094) in review; Android app shortcuts and Quick add widget open it (EP-097, open PR #77) |
 | S05 | Transaction details | EP-010, EP-094 | Delivered; Premium Fintech layout (Batch 2, PR #67); photos and viewer (EP-094) in review |
+| S03 | Transactions | EP-011, EP-091, EP-048 | Delivered; Premium Fintech layout (Phase 2E, Batch 1, PR #66); split rows and matching part under a category filter (EP-048) in review |
+| S04 | New transaction | EP-010, EP-015, EP-090, EP-094, EP-048 | Delivered; Premium Fintech layout (Phase 2D, PR #65); split across categories (EP-048) in review |
+| S05 | Transaction details | EP-010, EP-094, EP-048 | Delivered; Premium Fintech layout (Batch 2, PR #67); split lines (EP-048) in review |
 | S06 | Wallets | EP-009 | Delivered; Premium Fintech layout (Batch 1, PR #66) |
 | S07 | Wallet | EP-009 | Delivered; Premium Fintech layout (Batch 1, PR #66) |
 | S08 | Budgets (Budget dashboard) | EP-013; EP-055 | Delivered; moves to the framework in R2; Premium Fintech layout (Batch 1, PR #66) |

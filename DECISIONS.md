@@ -858,6 +858,15 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - On CSV, a refund linked to a split expense keeps an empty `category`, as its category comes from the original's lines.
 - `annotate` checks each new line's category (exists, active, same kind) as it checks a new single category; a line already on the record is not checked again.
 
+## EP-048 PR B implementation notes (2026-11-30)
+Choices made within the approved plan; the owner reviews them with the PR.
+- S04: a "Split across categories" button under the wallet turns the category into lines; the chosen category becomes line 1 with the whole amount, and an empty line 2 follows. "Don't split" returns to one category, keeping line 1's. Changing the type empties the lines' categories, and a transfer is never split.
+- Each line is a card: category picker, amount and an optional note, with "Put the rest here" while something is left and Remove from the third line on. What is left, or how far the lines are over the amount, is announced as it changes.
+- A refused split is said in the fixed Cancel and Save bar. On web, every refused save on S04 now shows there too: with the split button the form grew past the screen at phone width, and the existing test for a refused currency move caught the message out of view (EP-094 had moved it into Android's bar for the same reason).
+- S05 lists the lines under "Split" with their amounts and notes; the title card says "Split" where the category was. "Make recurring" is hidden on S05 and S04 for a split, and S04 says why under its actions (D6). Duplicate keeps the lines.
+- S03 and Home's recent rows show a split as "Split" with the first line's icon and a "Categories: n" mark; under a category filter they add "x of y in this filter" (D9).
+- The refund form and refund detail name a split original's categories joined by " · ", as the refund is spread across them (D3).
+
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.
 - The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".

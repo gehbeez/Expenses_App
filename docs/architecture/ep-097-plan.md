@@ -2,7 +2,7 @@
 
 - Backlog: EP-097 (P2, R2), F-17.13. Next in the approved order after EP-067, EP-066 and EP-096 (DECISIONS.md, 2026-11-15, R1 and R11).
 - Dependencies: EP-090 (S04 redesign, done) and EP-029 (app lock, done).
-- Status: draft, waiting for the owner's approval of D1 to D8.
+- Status: approved by the owner on 2026-11-30 with D1 to D8 as recommended.
 
 ## 1. Scope
 

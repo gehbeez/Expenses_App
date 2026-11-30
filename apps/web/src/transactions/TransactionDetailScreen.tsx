@@ -106,10 +106,14 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
       : detail.transaction.kind === 'income'
         ? 'income'
         : 'expense');
+  // EP-048: a split shows "Split" under its type, and its lines below.
+  const split = detail.type === 'transaction' ? detail.split : null;
   const subtitle =
     detail.type === 'transfer'
       ? `${detail.source?.name ?? '—'} → ${detail.destination?.name ?? '—'}`
-      : (detail.category?.fullName ?? null);
+      : split
+        ? t('txlist.split')
+        : (detail.category?.fullName ?? null);
 
   return (
     <section className="screen" data-screen-id="S05" aria-labelledby="screen-title">
@@ -190,7 +194,26 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
           ) : (
             <>
               <Fact label={t('tx.wallet')}>{detail.wallet?.name ?? '—'}</Fact>
-              <Fact label={t('tx.category')}>{detail.category?.fullName ?? '—'}</Fact>
+              {split ? (
+                <Fact label={t('tx.split.facts')}>
+                  <ul className="split-facts" data-testid="split-facts">
+                    {split.map((line, i) => (
+                      <li key={i}>
+                        <span>{line.category?.fullName ?? t('txlist.noCategory')}</span>{' '}
+                        <AmountText
+                          money={{
+                            currency: detail.transaction.currency,
+                            amountMinor: line.amountMinor,
+                          }}
+                        />
+                        {line.note && <span className="note-preview">{line.note}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </Fact>
+              ) : (
+                <Fact label={t('tx.category')}>{detail.category?.fullName ?? '—'}</Fact>
+              )}
               {detail.transaction.priority && (
                 <Fact label={t('tx.priority')}>{t(`priority.${detail.transaction.priority}`)}</Fact>
               )}
@@ -325,9 +348,10 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         >
           {t('tx.duplicate')}
         </Link>
+        {/* EP-048 (D6): a split cannot become a recurring rule, which keeps one category. */}
         {!(
           detail.type === 'transaction' &&
-          (detail.feeOfTransferId || detail.interestOfDebtId)
+          (detail.feeOfTransferId || detail.interestOfDebtId || detail.split)
         ) && (
           <Link
             className="button-secondary button-compact link-button"

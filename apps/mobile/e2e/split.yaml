@@ -1,0 +1,78 @@
+# EP-048 PR B (en): split a 42 SAR expense into Groceries 30 and Housing & rent 12 on S04,
+# offline. S05 lists the lines, S03 marks the row, and a Groceries budget counts only its 30.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '500'
+- tapOn:
+    id: 'tab-budget'
+- tapOn:
+    id: 'budget-add'
+- tapOn:
+    id: 'budget-name'
+- inputText: 'Food'
+- pressKey: Enter
+- tapOn:
+    id: 'budget-amount'
+- inputText: '500'
+- pressKey: Enter
+- runFlow: { file: subflows/pick-budget-category.yaml, env: { NAME: 'Groceries' } }
+- scrollUntilVisible:
+    element:
+      id: 'budget-save'
+- tapOn:
+    id: 'budget-save'
+- tapOn: 'Add'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '42'
+- pressKey: Enter
+- runFlow: { file: subflows/pick-category.yaml, env: { NAME: 'Groceries' } }
+- tapOn:
+    id: 'split-toggle'
+- assertVisible:
+    id: 'split-lines'
+- tapOn:
+    id: 'split-amount-0'
+- eraseText: 10
+- inputText: '30'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'split-left'
+- assertVisible: 'Left to allocate: .*12\.00.*'
+- runFlow:
+    {
+      file: subflows/pick-category-in.yaml,
+      env: { FIELD: 'split-category-1', NAME: 'Housing & rent' },
+    }
+- scrollUntilVisible:
+    element:
+      id: 'split-rest-1'
+- tapOn:
+    id: 'split-rest-1'
+- scrollUntilVisible:
+    element:
+      text: 'The whole amount is allocated.'
+- assertNotVisible:
+    id: 'tx-make-recurring'
+- takeScreenshot: docs/ep-048/android-split-en
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'Audit information'
+- assertVisible:
+    id: 'split-facts'
+- assertVisible: '.*Housing & rent.*'
+- takeScreenshot: docs/ep-048/android-detail-en
+- back
+- tapOn:
+    id: 'tab-transactions'
+- assertVisible: 'Categories: 2'
+- assertVisible: 'Split'
+- takeScreenshot: docs/ep-048/android-history-en
+- tapOn:
+    id: 'tab-budget'
+- assertVisible: '.*30\.00.*'
+- setAirplaneMode: disabled

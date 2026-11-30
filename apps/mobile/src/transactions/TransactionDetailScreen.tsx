@@ -105,10 +105,14 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
       : detail.transaction.kind === 'income'
         ? 'income'
         : 'expense');
+  // EP-048: a split shows "Split" under its type, and its lines below.
+  const split = detail.type === 'transaction' ? detail.split : null;
   const subtitle =
     detail.type === 'transfer'
       ? `${detail.source?.name ?? '—'} → ${detail.destination?.name ?? '—'}`
-      : (detail.category?.fullName ?? null);
+      : split
+        ? t('txlist.split')
+        : (detail.category?.fullName ?? null);
 
   const fact = (label: string, value: React.ReactNode, testID?: string) => (
     <View style={styles.fact} key={label} {...(testID ? { testID } : {})}>
@@ -223,7 +227,33 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         ) : (
           <>
             {fact(t('tx.wallet'), detail.wallet?.name ?? '—')}
-            {fact(t('tx.category'), detail.category?.fullName ?? '—')}
+            {split
+              ? fact(
+                  t('tx.split.facts'),
+                  <View style={styles.splitLines}>
+                    {split.map((line, i) => (
+                      <View key={i} testID={`split-fact-${i}`} style={styles.splitLine}>
+                        <View style={styles.splitRow}>
+                          <Text style={[styles.splitName, { color: colors.text }]}>
+                            {line.category?.fullName ?? t('txlist.noCategory')}
+                          </Text>
+                          <AmountText
+                            money={{
+                              currency: detail.transaction.currency,
+                              amountMinor: line.amountMinor,
+                            }}
+                            size="body"
+                          />
+                        </View>
+                        {line.note !== null && (
+                          <Text style={{ color: colors.textMuted }}>{line.note}</Text>
+                        )}
+                      </View>
+                    ))}
+                  </View>,
+                  'split-facts',
+                )
+              : fact(t('tx.category'), detail.category?.fullName ?? '—')}
             {detail.transaction.priority &&
               fact(t('tx.priority'), t(`priority.${detail.transaction.priority}`))}
             {!detail.transaction.affectsBalance && fact(t('tx.exclude'), t('tx.excluded'))}
@@ -349,15 +379,17 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
           label={t('tx.duplicate')}
           onPress={() => router.push(editorRoute({ action: 'duplicate', ref: entry }))}
         />
-        {!(detail.type === 'transaction' && detail.feeOfTransferId) && interestDebtId === null && (
-          <Button
-            kind="secondary"
-            size="compact"
-            label={t('rec.make')}
-            testID="tx-make-recurring"
-            onPress={() => router.push(ruleEditorRoute({ entry }))}
-          />
-        )}
+        {/* EP-048 (D6): a split cannot become a recurring rule, which keeps one category. */}
+        {!(detail.type === 'transaction' && (detail.feeOfTransferId || detail.split)) &&
+          interestDebtId === null && (
+            <Button
+              kind="secondary"
+              size="compact"
+              label={t('rec.make')}
+              testID="tx-make-recurring"
+              onPress={() => router.push(ruleEditorRoute({ entry }))}
+            />
+          )}
         {refunds && !detail.voided && refunds.refundableMinor > 0 && (
           <Button
             kind="secondary"
@@ -376,6 +408,17 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
 }
 
 const styles = StyleSheet.create({
+  // The lines wrap below the label and take the full width.
+  splitLines: { gap: 8, flexBasis: '100%' },
+  splitLine: { gap: 2 },
+  splitRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    columnGap: 12,
+  },
+  splitName: { flexShrink: 1 },
   auditToggle: {
     minHeight: MIN_TOUCH_TARGET,
     flexDirection: 'row',

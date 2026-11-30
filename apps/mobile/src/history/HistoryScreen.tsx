@@ -14,9 +14,11 @@ import {
   SPACE,
   TYPE,
   categoryIconName,
+  formatAmount,
   formatDayHeading,
   formatTime,
   historyChips,
+  toIsolatedText,
   type CategoryLook,
 } from '@expense-planner/ui';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
@@ -353,7 +355,9 @@ export function historyRowParts(row: HistoryRow, t: ReturnType<typeof useLanguag
         ? t('txlist.refundRow', { category: row.categoryName ?? t('txlist.noCategory') })
         : row.isFee
           ? t('txlist.fee')
-          : (row.categoryName ?? t('txlist.noCategory'));
+          : row.split
+            ? t('txlist.split')
+            : (row.categoryName ?? t('txlist.noCategory'));
   const where =
     record.type === 'transfer'
       ? t('txlist.transferRow', { from: row.walletName, to: row.destinationName ?? '' })
@@ -370,7 +374,7 @@ export function historyRowParts(row: HistoryRow, t: ReturnType<typeof useLanguag
       ? null
       : record.type === 'refund'
         ? record.refund.categoryId
-        : record.transaction.categoryId;
+        : (record.transaction.allocations?.[0]?.categoryId ?? record.transaction.categoryId);
   return { at, title, where, money, kind, categoryId, voided: at.status === 'void' };
 }
 
@@ -401,6 +405,31 @@ function Row({
       : []),
     ...(conflicted
       ? [{ label: t('conflict.mark'), testID: 'conflict-mark', tone: 'warning' as const }]
+      : []),
+    // EP-048: a split, with its number of lines, and the part matching a category filter (D9).
+    ...(row.split
+      ? [
+          {
+            label: t('txlist.splitCount', { count: String(row.split.lineCount) }),
+            testID: 'split-mark',
+          },
+        ]
+      : []),
+    ...(row.matchingMinor !== undefined
+      ? [
+          {
+            label: t('txlist.splitPart', {
+              part: toIsolatedText(
+                formatAmount(
+                  { currency: money.currency, amountMinor: row.matchingMinor },
+                  language,
+                ),
+              ),
+              total: toIsolatedText(formatAmount(money, language)),
+            }),
+            testID: 'split-part',
+          },
+        ]
       : []),
     // EP-094: written out, as the other marks are.
     ...(photoCount > 0

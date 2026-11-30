@@ -1563,6 +1563,74 @@ button.category-main {
   inset: -6px 0;
 }
 
+/* EP-048: S04 split lines. Logical properties only, so Arabic mirrors. */
+.split-lines {
+  border: 0;
+  padding: 0;
+  margin-block: var(--space-md);
+  min-inline-size: 0;
+}
+
+.split-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.split-line {
+  padding: var(--space-md);
+  min-inline-size: 0;
+}
+
+.split-line-title {
+  margin: 0 0 var(--space-xs);
+  font-weight: 600;
+}
+
+.split-line-actions {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.split-facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-xs);
+  text-align: start;
+}
+
+/* The lines take the fact's full width, each as category, then its amount at the end. */
+.fact:has(.split-facts) {
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.split-facts li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 var(--space-md);
+}
+
+.split-facts .amount-value {
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.split-facts .note-preview {
+  flex-basis: 100%;
+  color: var(--color-text-muted);
+}
+
+[data-testid='split-toggle'] {
+  margin-block: var(--space-xs);
+}
+
 .amount-input + .preview {
   margin-block: var(--space-xs) var(--space-md);
   color: var(--color-text-muted);
@@ -1630,6 +1698,11 @@ form:has(.segmented-type) {
 
 .form-bar > * {
   flex: 1 1 0;
+}
+
+.form-bar > .form-bar-message {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 @media (min-width: 1024px) {

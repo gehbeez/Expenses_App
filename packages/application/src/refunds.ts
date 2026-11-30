@@ -2,10 +2,12 @@
 import {
   DecimalRateSchema,
   currencyInfo,
+  type Category,
   type CurrencyCode,
   type DecimalRate,
   type IanaTimeZone,
   type LocalDate,
+  type Locale,
   type Refund,
   type RefundAnnotation,
   type RefundInput,
@@ -303,10 +305,9 @@ export async function openRefundEditor(
   if (transaction) {
     const refunds = await session.refunds.listForOriginal(transaction.id);
     const others = refunds.filter((r) => r.id !== existing?.id);
-    const category = transaction.categoryId ? byId.get(transaction.categoryId) : undefined;
     original = {
       transaction,
-      categoryName: category ? categoryOptionOf(category, byId, profile.locale).fullName : null,
+      categoryName: categoryNamesOf(transaction, byId, profile.locale),
       refundableMinor: refundsOutstanding(transaction, others).refundableMinor,
     };
   }
@@ -527,12 +528,15 @@ export async function refundDetail(open: OpenProfile, id: Uuid): Promise<RefundD
     : null;
   const categories = await session.categories.list({ includeArchived: true });
   const byId = new Map(categories.map((c) => [c.id, c]));
-  const categoryId = refund.originalTransactionId ? original?.categoryId : refund.categoryId;
-  const category = categoryId ? byId.get(categoryId) : undefined;
+  const categoryName = refund.originalTransactionId
+    ? original
+      ? categoryNamesOf(original, byId, profile.locale)
+      : null
+    : categoryNamesOf({ categoryId: refund.categoryId }, byId, profile.locale);
   return {
     refund,
     wallet: await session.wallets.get(refund.walletId),
-    categoryName: category ? categoryOptionOf(category, byId, profile.locale).fullName : null,
+    categoryName,
     original,
     edited: refund.version > 0 && refund.status === 'posted',
     voided: refund.status === 'void',
@@ -583,10 +587,9 @@ export async function refundLinkOptions(
       );
       const needed = t.currency === refund.currency ? refund.amountMinor : 1;
       if (refundableMinor < needed) continue;
-      const category = t.categoryId ? byId.get(t.categoryId) : undefined;
       options.push({
         transaction: t,
-        categoryName: category ? categoryOptionOf(category, byId, profile.locale).fullName : null,
+        categoryName: categoryNamesOf(t, byId, profile.locale),
         walletName: wallets.get(t.walletId)?.name ?? '',
         refundableMinor,
       });
@@ -630,4 +633,21 @@ export async function linkRefundTo(
     refund.version,
     idempotencyKey,
   );
+}
+
+/**
+ * The category a refund form or detail names for a record: its one category, or for a split
+ * expense its lines' categories joined by " · " (EP-048), which it is refunded across (D3).
+ */
+function categoryNamesOf(
+  t: Pick<Transaction, 'categoryId'> & Partial<Pick<Transaction, 'allocations'>>,
+  byId: ReadonlyMap<Uuid, Category>,
+  locale: Locale,
+): string | null {
+  const ids = t.allocations?.map((l) => l.categoryId) ?? (t.categoryId ? [t.categoryId] : []);
+  const names = ids.flatMap((id) => {
+    const c = byId.get(id);
+    return c ? [categoryOptionOf(c, byId, locale).fullName] : [];
+  });
+  return names.length === 0 ? null : names.join(' · ');
 }

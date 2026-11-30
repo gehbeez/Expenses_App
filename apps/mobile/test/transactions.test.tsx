@@ -38,6 +38,8 @@ const mocked = jest.mocked(application);
 afterEach(() => jest.clearAllMocks());
 
 const NBSP = ' ';
+/** Text without its bidi isolates and marks. */
+const plain = (text: unknown) => String(text).replace(/[\u200e\u200f\u2066-\u2069]/g, '');
 const meta = {
   ownerId: 'p',
   createdAt: '2026-11-04T09:00:00.000Z',
@@ -187,6 +189,51 @@ describe('S04 editor', () => {
     await fireEvent.press(screen.getByTestId('tx-save'));
     await waitFor(() => expect(mocked.saveTransaction).toHaveBeenCalled());
     expect(mocked.saveTransaction.mock.calls[0]?.[3]).toMatchObject({ categoryId: 'c3' });
+  });
+
+  it('splits an expense into lines that add up, and hides template and recurring (EP-048)', async () => {
+    mocked.openTransactionEditor.mockResolvedValue(editor());
+    mocked.saveTransaction.mockResolvedValue({ type: 'transaction', id: 't1' });
+    await renderScreen(<TransactionEditorScreen request={create} />);
+    await fireEvent.changeText(await screen.findByLabelText('Amount'), '42');
+    await pickCategory('c1');
+    await fireEvent.press(screen.getByTestId('split-toggle'));
+    // The chosen category becomes the first line, with the whole amount.
+    expect(screen.queryByTestId('tx-category')).toBeNull();
+    // Amount fields show a left-to-right mark; parsing ignores it.
+    expect(plain(screen.getByTestId('split-amount-0').props.value)).toBe('42');
+    await fireEvent.changeText(screen.getByTestId('split-amount-0'), '30');
+    expect(plain(screen.getByTestId('split-left').props.children)).toBe(
+      `Left to allocate: SAR${NBSP}12.00`,
+    );
+    await fireEvent.press(screen.getByTestId('split-category-1'));
+    await fireEvent.changeText(await screen.findByTestId('tree-search'), 'Coffee');
+    await fireEvent.press(await screen.findByTestId('tree-c3'));
+    await fireEvent.press(screen.getByTestId('split-rest-1'));
+    expect(plain(screen.getByTestId('split-amount-1').props.value)).toBe('12.00');
+    expect(screen.getByTestId('split-left').props.children).toBe('The whole amount is allocated.');
+    expect(screen.queryByTestId('tx-make-recurring')).toBeNull();
+    expect(screen.getByTestId('split-no-template')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('tx-save'));
+    await waitFor(() => expect(mocked.saveTransaction).toHaveBeenCalled());
+    expect(mocked.saveTransaction.mock.calls[0]?.[3]).toMatchObject({
+      categoryId: '',
+      split: [
+        { categoryId: 'c1', amount: '30', note: '' },
+        { categoryId: 'c3', amount: '12.00', note: '' },
+      ],
+    });
+  });
+
+  it('says a refused split next to Save (EP-048)', async () => {
+    mocked.openTransactionEditor.mockResolvedValue(editor());
+    mocked.saveTransaction.mockRejectedValue(
+      new application.TransactionError('split', 'the lines do not add up'),
+    );
+    await renderScreen(<TransactionEditorScreen request={create} />, 'ar');
+    await fireEvent.press(await screen.findByTestId('split-toggle'));
+    await fireEvent.press(screen.getByTestId('tx-save'));
+    expect(await screen.findByText(/ومجموعها يساوي المبلغ/)).toBeTruthy();
   });
 
   it('on the Add tab: opens S05 on top, then starts a fresh form with a new key', async () => {
@@ -427,6 +474,34 @@ describe('S05 detail', () => {
     buttons.find((b) => b.style === 'destructive')?.onPress?.();
     await waitFor(() => expect(mocked.voidEntry).toHaveBeenCalledTimes(1));
     alert.mockRestore();
+  });
+
+  it('lists the lines of a split (EP-048)', async () => {
+    mocked.entryDetail.mockResolvedValue(
+      detail({
+        category: null,
+        split: [
+          {
+            category: {
+              category: category('c1', 'expense', 'groceries'),
+              name: 'Groceries',
+              mainId: 'c1',
+              fullName: 'Groceries',
+            },
+            amountMinor: 3000,
+            note: 'veg',
+          },
+          { category: null, amountMinor: 1200, note: null },
+        ],
+      }),
+    );
+    await renderScreen(<TransactionDetailScreen entry={{ type: 'transaction', id: 't1' }} />);
+    expect(await screen.findByTestId('split-facts')).toBeTruthy();
+    expect(screen.getAllByText('Split').length).toBeGreaterThan(0);
+    expect(screen.getByText('veg')).toBeTruthy();
+    expect(screen.getByText('No category')).toBeTruthy();
+    // D6: a split cannot become a recurring rule.
+    expect(screen.queryByText('Make recurring')).toBeNull();
   });
 
   it('offers no edit or delete for a voided entry or a fee, and links a fee to its transfer', async () => {

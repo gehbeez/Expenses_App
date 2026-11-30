@@ -12,6 +12,8 @@ import {
   previewTransferRate,
   suggestedTransferRate,
   saveTransaction,
+  isSplitForm,
+  withSplit,
   type EditorRequest,
   type EntryType,
   type TransactionEditor,
@@ -58,6 +60,7 @@ import { PhotoField, photosNotSaved, usePendingPhotos } from '../photos/Photos.t
 import { ScreenError } from '../components/ScreenError.tsx';
 import { AlertText } from '../components/AlertText.tsx';
 import { AwaitingDataNotice } from '../sync/CloudScreen.tsx';
+import { SplitLines } from './SplitLines.tsx';
 
 const TYPES: readonly EntryType[] = ['expense', 'income', 'transfer'];
 const PRIORITIES: readonly Priority[] = ['essential', 'normal', 'discretionary'];
@@ -176,6 +179,9 @@ function EditorForm({
   const wallet = editor.wallets.find((w) => w.id === form.walletId);
   const destination = editor.wallets.find((w) => w.id === form.destinationWalletId);
   const isTransfer = form.type === 'transfer';
+  // EP-048: a split replaces the one category with lines; an occurrence keeps one (D6).
+  const split = isSplitForm(form);
+  const canSplit = !isTransfer && editor.occurrence === null;
   const rate = previewTransferRate(editor, form);
   // EP-030 "Enter rate": the form holds a typed rate only in this mode.
   const rateMode = isCrossCurrency(editor, form) && form.rate !== undefined;
@@ -341,7 +347,17 @@ function EditorForm({
               accessibilityRole="radio"
               accessibilityState={{ checked: selected, disabled }}
               disabled={disabled}
-              onPress={() => set({ type, categoryId: '' })}
+              onPress={() =>
+                set({
+                  type,
+                  categoryId: '',
+                  // The lines' categories belong to the old type; a transfer is never split.
+                  split:
+                    type === 'transfer'
+                      ? undefined
+                      : form.split?.map((l) => ({ ...l, categoryId: '' })),
+                })
+              }
               style={[
                 styles.segment,
                 twoRows && styles.segmentHalf,
@@ -406,7 +422,7 @@ function EditorForm({
             {...(message('wallet') ? { error: message('wallet')! } : {})}
           />
         </View>
-        {!isTransfer && (
+        {!isTransfer && !split && (
           <View style={[styles.picker, large && styles.full]}>
             <CategorySelector
               label={t('tx.category')}
@@ -422,7 +438,28 @@ function EditorForm({
           </View>
         )}
       </View>
-      {recentOptions.length > 0 && (
+      {canSplit && (
+        <View style={styles.actions}>
+          <Button
+            kind="secondary"
+            size="compact"
+            label={t(split ? 'tx.split.stop' : 'tx.split.start')}
+            onPress={() => setForm((f) => withSplit(f, !isSplitForm(f)))}
+            testID="split-toggle"
+          />
+        </View>
+      )}
+      {split && (
+        <SplitLines
+          editor={editor}
+          form={form}
+          categories={typeOptions}
+          lookOf={lookOf}
+          recentIds={recentIds}
+          onChange={(lines) => set({ split: lines })}
+        />
+      )}
+      {!split && recentOptions.length > 0 && (
         <View
           style={styles.chips}
           accessibilityLabel={t('tx.recentCategories')}
@@ -453,11 +490,14 @@ function EditorForm({
           })}
         </View>
       )}
-      {!isTransfer && selectedOption && selectedOption.mainId !== selectedOption.category.id && (
-        <Text testID="category-path" style={{ color: colors.textMuted }}>
-          {t('tx.category.selected', { path: selectedOption.fullName })}
-        </Text>
-      )}
+      {!isTransfer &&
+        !split &&
+        selectedOption &&
+        selectedOption.mainId !== selectedOption.category.id && (
+          <Text testID="category-path" style={{ color: colors.textMuted }}>
+            {t('tx.category.selected', { path: selectedOption.fullName })}
+          </Text>
+        )}
 
       {isTransfer && (
         <>
@@ -670,7 +710,7 @@ function EditorForm({
             testID="tx-from-template"
           />
         )}
-        {!editor.occurrence && (
+        {!editor.occurrence && !split && (
           <Button
             kind="secondary"
             size="compact"
@@ -684,7 +724,12 @@ function EditorForm({
           />
         )}
       </View>
-      {!editor.occurrence && <SaveAsTemplate editor={editor} form={form} />}
+      {split && (
+        <Text style={[styles.hint, { color: colors.textMuted }]} testID="split-no-template">
+          {t('tx.split.noTemplate')}
+        </Text>
+      )}
+      {!editor.occurrence && !split && <SaveAsTemplate editor={editor} form={form} />}
     </Screen>
   );
 }

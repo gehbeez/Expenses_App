@@ -1,0 +1,53 @@
+# EP-048 PR B (ar): the same split in Arabic, offline: lines, S05 and S03.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '500'
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- tapOn: 'إضافة'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '42'
+- pressKey: Enter
+- runFlow: { file: subflows/pick-category.yaml, env: { NAME: 'البقالة' } }
+- tapOn:
+    id: 'split-toggle'
+- tapOn:
+    id: 'split-amount-0'
+- eraseText: 10
+- inputText: '30'
+- pressKey: Enter
+- runFlow:
+    {
+      file: subflows/pick-category-in.yaml,
+      env: { FIELD: 'split-category-1', NAME: 'السكن والإيجار' },
+    }
+- scrollUntilVisible:
+    element:
+      id: 'split-rest-1'
+- tapOn:
+    id: 'split-rest-1'
+- scrollUntilVisible:
+    element:
+      text: 'تم توزيع المبلغ كاملًا.'
+- takeScreenshot: docs/ep-048/android-split-ar
+- tapOn:
+    id: 'tx-save'
+- assertVisible:
+    id: 'split-facts'
+- assertVisible: '.*السكن والإيجار.*'
+- takeScreenshot: docs/ep-048/android-detail-ar
+- back
+- tapOn:
+    id: 'tab-transactions'
+- assertVisible: 'الفئات: 2'
+- takeScreenshot: docs/ep-048/android-history-ar
+- setAirplaneMode: disabled

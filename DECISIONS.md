@@ -834,6 +834,13 @@ The plan in docs/architecture/ep-097-plan.md is approved with D1 to D8 as recomm
 - D6: web unchanged. D7: one PR, committed in steps.
 - D8: typed values already on S04 are kept when a link arrives; only the type changes.
 
+## EP-097 implementation notes (2026-11-30)
+Choices made within the approved plan; the owner reviews them with the PR.
+- The widget is 3 × 1 by default with a label under each icon. Narrowed to 2 cells it shows icons only, each still named for TalkBack; the plan's 2 × 1 default would have cut the labels.
+- D8 also applies to Home's quick actions on Android, as they open the same route: tapping one while the Add tab holds typed values keeps them and changes only the type. A link that names a wallet, a template or an occurrence still opens a fresh form.
+- D5: Expo Router kept a link that started the app during onboarding and opened S04 after it. The app now opens Home once onboarding (or a restore from S01) ends.
+- The widget's colours follow the phone's dark mode, not the app's theme choice, which is stored inside the app and can't be read by the launcher.
+
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.
 - The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".

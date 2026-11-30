@@ -117,6 +117,7 @@ function commandFor(item: BaselineRecord): LedgerCommand {
           walletId: t.walletId,
           categoryId: t.categoryId,
           amountMinor: t.amountMinor,
+          ...(t.allocations === undefined ? {} : { allocations: t.allocations }),
           note: t.note,
           priority: t.priority,
           affectsBalance: t.affectsBalance,

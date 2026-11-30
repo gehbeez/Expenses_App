@@ -6,6 +6,7 @@ import type {
   Transaction,
   Uuid,
 } from '@expense-planner/contracts';
+import { matchingAmount, narrowToCategories } from './allocations.ts';
 import { rollUpByCategory, type MainCategoryTotal } from './categories.ts';
 import { periodOf, type FlowBucket, type Period } from './dashboard.ts';
 import { DEFAULT_REPORTING, countsInReports, type ReportingOptions } from './history.ts';
@@ -125,15 +126,18 @@ export function statistics(input: StatisticsInput): Statistics {
   const options = input.options ?? DEFAULT_REPORTING;
   const wallets = new Set(input.walletIds);
   const categories = new Set(input.categoryIds);
-  const selected = input.transactions.filter(
-    (t) =>
-      t.currency === currency &&
-      t.occurredLocalDate >= period.from &&
-      t.occurredLocalDate <= period.to &&
-      (wallets.size === 0 || wallets.has(t.walletId)) &&
-      (categories.size === 0 || (t.categoryId !== null && categories.has(t.categoryId))) &&
-      countsInReports(t, options),
-  );
+  // A split counts only its lines in the chosen categories (ADR-022, EP-048).
+  const selected = input.transactions
+    .filter(
+      (t) =>
+        t.currency === currency &&
+        t.occurredLocalDate >= period.from &&
+        t.occurredLocalDate <= period.to &&
+        (wallets.size === 0 || wallets.has(t.walletId)) &&
+        (categories.size === 0 || matchingAmount(t, categories) > 0) &&
+        countsInReports(t, options),
+    )
+    .map((t) => (categories.size === 0 ? t : narrowToCategories(t, categories)));
   let incomeMinor = 0;
   let expenseMinor = 0;
   for (const t of selected) {

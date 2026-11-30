@@ -87,7 +87,7 @@ describe('field classes (ADR-020)', () => {
       Object.keys(classes)
         .filter((f) => classes[f] === wanted)
         .sort();
-    expect(fields(TRANSACTION_FIELD_CLASSES, 'category')).toEqual(['categoryId']);
+    expect(fields(TRANSACTION_FIELD_CLASSES, 'category')).toEqual(['allocations', 'categoryId']);
     expect(fields(TRANSACTION_FIELD_CLASSES, 'metadata')).toEqual(['note', 'priority']);
     expect(fields(TRANSFER_FIELD_CLASSES, 'metadata')).toEqual(['note']);
     expect(fields(TRANSFER_FIELD_CLASSES, 'category')).toEqual([]);

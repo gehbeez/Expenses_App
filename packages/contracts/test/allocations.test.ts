@@ -1,0 +1,59 @@
+// EP-048 (ADR-022): the stored shape of a split transaction.
+import { describe, expect, it } from 'vitest';
+import {
+  AllocationsSchema,
+  MAX_ALLOCATIONS,
+  SPLIT_TRANSACTION_SCHEMA_VERSION,
+  TransactionSchema,
+} from '../src/index.ts';
+import { MAX_SPLIT_LINES, SPLIT_SCHEMA_VERSION } from '../../domain/src/allocations.ts';
+
+const id = (n: number) => `00000000-0000-7000-8000-${n.toString(16).padStart(12, '0')}`;
+const line = (n: number, amountMinor: number) => ({ categoryId: id(n), amountMinor, note: null });
+const base = {
+  id: id(1),
+  ownerId: id(2),
+  createdAt: '2026-11-30T09:00:00.000Z',
+  updatedAt: '2026-11-30T09:00:00.000Z',
+  schemaVersion: 3,
+  version: 0,
+  deletedAt: null,
+  deviceId: id(3),
+  occurredAt: '2026-11-30T09:00:00.000Z',
+  occurredTz: 'Asia/Riyadh',
+  occurredLocalDate: '2026-11-30',
+  kind: 'expense',
+  walletId: id(4),
+  categoryId: null,
+  amountMinor: 4200,
+  currency: 'SAR',
+  note: null,
+  priority: null,
+  affectsBalance: true,
+  inReports: true,
+  status: 'posted',
+  transferId: null,
+  allocations: [line(10, 3000), line(11, 1200)],
+};
+
+describe('split transactions (ADR-022)', () => {
+  it('accepts lines that add up, with no single category', () => {
+    expect(TransactionSchema.safeParse(base).success).toBe(true);
+  });
+
+  it('refuses a split with a category, lines that do not add up, or one line', () => {
+    expect(TransactionSchema.safeParse({ ...base, categoryId: id(10) }).success).toBe(false);
+    expect(TransactionSchema.safeParse({ ...base, amountMinor: 4201 }).success).toBe(false);
+    expect(AllocationsSchema.safeParse([line(10, 1)]).success).toBe(false);
+    expect(AllocationsSchema.safeParse([line(10, 1), line(10, 2)]).success).toBe(false);
+    expect(AllocationsSchema.safeParse([line(10, 0), line(11, 2)]).success).toBe(false);
+    const many = Array.from({ length: MAX_ALLOCATIONS + 1 }, (_, i) => line(100 + i, 1));
+    expect(AllocationsSchema.safeParse(many).success).toBe(false);
+    expect(AllocationsSchema.safeParse(many.slice(1)).success).toBe(true);
+  });
+
+  it('domain uses the same limits (it may import only types from contracts)', () => {
+    expect(MAX_SPLIT_LINES).toBe(MAX_ALLOCATIONS);
+    expect(SPLIT_SCHEMA_VERSION).toBe(SPLIT_TRANSACTION_SCHEMA_VERSION);
+  });
+});

@@ -1,6 +1,7 @@
 // Budget rules (EP-013, ADR-006, ADR-017): spent, utilization and status per calendar month,
 // and totals that never count a nested budget twice.
 import type { Budget, Category, CurrencyCode, Transaction, Uuid } from '@expense-planner/contracts';
+import { categoryLines, type CategoryLine } from './allocations.ts';
 import { expandCategoryIds, mainCategoryOf } from './categories.ts';
 import type { Period } from './dashboard.ts';
 import { DEFAULT_REPORTING, countsInReports, type ReportingOptions } from './history.ts';
@@ -71,25 +72,26 @@ export function budgetScope(budget: Budget, categories: readonly Category[]): Se
   return new Set(expandCategoryIds(budget.categoryIds, categories));
 }
 
-/** Expenses of one currency and period whose category is in `scope` (ADR-002 rule). */
+/**
+ * The category lines of expenses of one currency and period that fall in `scope` (ADR-002 rule).
+ * A split expense gives only its lines in scope (ADR-022), each once.
+ */
 function* spendingIn(
   scope: ReadonlySet<Uuid>,
   currency: CurrencyCode,
   period: Period,
   transactions: readonly Transaction[],
   options: ReportingOptions,
-): Generator<Transaction & { categoryId: Uuid }> {
+): Generator<CategoryLine> {
   for (const t of transactions) {
     if (
       t.kind === 'expense' &&
       t.currency === currency &&
-      t.categoryId !== null &&
-      scope.has(t.categoryId) &&
       t.occurredLocalDate >= period.from &&
       t.occurredLocalDate <= period.to &&
       countsInReports(t, options)
     ) {
-      yield t as Transaction & { categoryId: Uuid };
+      for (const line of categoryLines(t)) if (scope.has(line.categoryId)) yield line;
     }
   }
 }
@@ -119,8 +121,8 @@ function spentIn(
   refunds: readonly RefundLine[],
 ): number {
   let spent = 0;
-  for (const t of spendingIn(scope, currency, period, transactions, options)) {
-    spent = checkedAdd(spent, t.amountMinor);
+  for (const line of spendingIn(scope, currency, period, transactions, options)) {
+    spent = checkedAdd(spent, line.amountMinor);
   }
   for (const r of refundsIn(scope, currency, period, refunds)) {
     spent = checkedSubtract(spent, r.amountMinor);
@@ -150,8 +152,8 @@ export function budgetBreakdown(
   const byId = new Map(categories.map((c) => [c.id, c]));
   const scope = budgetScope(budget, categories);
   const lines = new Map<Uuid, number>();
-  for (const t of spendingIn(scope, budget.currency, period, transactions, options)) {
-    lines.set(t.categoryId, checkedAdd(lines.get(t.categoryId) ?? 0, t.amountMinor));
+  for (const line of spendingIn(scope, budget.currency, period, transactions, options)) {
+    lines.set(line.categoryId, checkedAdd(lines.get(line.categoryId) ?? 0, line.amountMinor));
   }
   for (const r of refundsIn(scope, budget.currency, period, refunds)) {
     lines.set(r.categoryId, checkedSubtract(lines.get(r.categoryId) ?? 0, r.amountMinor));

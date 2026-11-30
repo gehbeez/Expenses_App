@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { commandSchema } from './commands.ts';
 import {
+  AllocationsSchema,
   NoteSchema,
   PrioritySchema,
   TransactionKindSchema,
@@ -30,6 +31,8 @@ const transactionFields = {
   walletId: UuidSchema,
   categoryId: UuidSchema.nullable(),
   amountMinor: PositiveMinorAmountSchema,
+  /** EP-048: the lines of a split transaction, with `categoryId` null (ADR-022). */
+  allocations: AllocationsSchema.optional(),
   note: NoteSchema,
   /** Expenses only (FR-003); the ledger rejects a priority on income. */
   priority: PrioritySchema.nullable(),
@@ -105,13 +108,15 @@ export const ReviseTransactionCommandSchema = commandSchema(
 
 /**
  * Changes a transaction's category or metadata (ADR-020). Updates the record and its version, and
- * never posts a ledger entry. Sends the full values of the three fields.
+ * never posts a ledger entry. Sends the full values of its fields, the split lines included.
  */
 export const AnnotateTransactionCommandSchema = commandSchema(
   'transaction.annotate',
   z.strictObject({
     transactionId: UuidSchema,
     categoryId: UuidSchema.nullable(),
+    /** EP-048: the full set of lines; absent means the transaction is not split. */
+    allocations: AllocationsSchema.optional(),
     note: NoteSchema,
     priority: PrioritySchema.nullable(),
   }),

@@ -150,6 +150,8 @@ export function fakeDeps(initial: Partial<RegistryState> = {}) {
           create: unused,
           update: unused,
           markUsed: unused,
+          setArchived: unused,
+          setFavourite: unused,
           delete: unused,
         },
         settings: { get: unused, set: unused, exportStatus: unused, markExported: unused },

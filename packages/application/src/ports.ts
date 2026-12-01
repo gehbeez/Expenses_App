@@ -367,6 +367,8 @@ export type TemplateInputPort = Omit<
   | 'deviceId'
   | 'lastUsedAt'
   | 'useCount'
+  | 'archivedAt'
+  | 'favourite'
 >;
 
 /** Transaction templates (EP-015): defaults only, never postings. */
@@ -376,6 +378,10 @@ export interface TemplateRepositoryPort {
   create(input: TemplateInputPort): Promise<Template>;
   update(id: Uuid, input: TemplateInputPort, expectedVersion: number): Promise<Template>;
   markUsed(id: Uuid): Promise<Template>;
+  /** EP-065: archive (true) or restore (false); an unchanged value writes nothing. */
+  setArchived(id: Uuid, archived: boolean, expectedVersion: number): Promise<Template>;
+  /** EP-065: mark or unmark a favourite; an unchanged value writes nothing. */
+  setFavourite(id: Uuid, favourite: boolean, expectedVersion: number): Promise<Template>;
   delete(id: Uuid, expectedVersion: number): Promise<void>;
 }
 

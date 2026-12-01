@@ -32,6 +32,14 @@ export const TemplateSchema = z
     feeMinor: PositiveMinorAmountSchema.nullable(),
     lastUsedAt: UtcTimestampSchema.nullable(),
     useCount: z.int().nonnegative(),
+    /**
+     * EP-065: set while the template is archived, hidden from S12's list and so from "Add from
+     * template". Optional, absent meaning active, so no migration or schema version change
+     * (ADR-018). It never posts or changes a transaction or rule.
+     */
+    archivedAt: UtcTimestampSchema.nullable().optional(),
+    /** EP-065: listed first on S12. Optional, absent meaning not a favourite (ADR-018). */
+    favourite: z.boolean().optional(),
   })
   .refine((t) => t.type === 'transfer' || t.destinationWalletId === null, {
     message: 'only a transfer has a destination wallet',

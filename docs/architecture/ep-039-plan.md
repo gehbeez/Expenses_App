@@ -3,7 +3,7 @@
 - Backlog: EP-039 (P1, R2). Tags follow ADR-020 (accepted). Events follow the events section of ADR-033 (proposed), which this plan moves into a new ADR-045, proposed with it (D1).
 - Dependencies: EP-036 (record links, annotate) and EP-037 (indexed lookups), both done. `record_links` already lists `tagged → tag` and `forEvent → event`, and `event hasParticipant → person` (contracts, `recordLink.ts`).
 - It unblocks EP-061 (Events & Trips dashboard, S25) and the tag facet that EP-045 and EP-017 later reuse.
-- Status: approved by the owner on 2026-12-01 with D1 to D11 as recommended. ADR-045 is written (docs/adr/ADR-045.md) and stays proposed until the owner accepts its text.
+- Status: approved by the owner on 2026-12-01 with D1 to D11 as recommended. ADR-045 (docs/adr/ADR-045.md) accepted the same day.
 
 ## 0. Why EP-039 first (comparison of the three R2 candidates)
 

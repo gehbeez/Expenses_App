@@ -9,6 +9,9 @@ import type { MessageKey } from '@expense-planner/ui';
 
 export const RECURRING_ROUTE = '/more/recurring' as const;
 
+/** S20 opened on its Upcoming tab (Home's "Coming up", EP-056). */
+export const UPCOMING_ROUTE = { pathname: RECURRING_ROUTE, params: { tab: 'upcoming' } } as const;
+
 export const ruleRoute = (id: string) => ({ pathname: '/recurring-rule' as const, params: { id } });
 
 /** S20 editor: new, edit, or "Make recurring" from a template, an entry or the S04 form. */

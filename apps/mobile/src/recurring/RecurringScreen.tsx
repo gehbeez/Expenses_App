@@ -12,7 +12,7 @@ import {
 } from '@expense-planner/application';
 import { RADIUS, SPACE, TYPE, describeSchedule, formatLocalDate } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text.tsx';
@@ -40,7 +40,11 @@ const STATUSES: readonly RuleStatusFilter[] = ['all', 'active', 'paused', 'compl
 export function RecurringScreen() {
   const { t } = useLanguage();
   const router = useRouter();
-  const [tab, setTab] = useState<'rules' | 'upcoming' | 'calendar'>('rules');
+  // Home's "Coming up" opens the Upcoming tab (EP-056).
+  const { tab: asked } = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<'rules' | 'upcoming' | 'calendar'>(
+    asked === 'upcoming' || asked === 'calendar' ? asked : 'rules',
+  );
   return (
     <Screen title={t('screen.S20')} testID="screen-S20">
       <View style={styles.actions}>

@@ -10,7 +10,7 @@
 |---|---|
 | Catalog version | 1.6 |
 | Last updated | 2026-11-29 |
-| Source Git commit | `8ea82cd` on `main` |
+| Source Git commit | `99b51c2` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
 | Implemented | 83 |
@@ -472,7 +472,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Pending decision | 4 |
 | Blocked | 7 |
 | R1 completion | 72 of 100 features; 61 of 65 backlog items Done |
-| R2 completion | 11 of 86 features; 9 of 35 backlog items Done |
+| R2 completion | 11 of 86 features; 9 of 36 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 1 |
 | Outstanding decisions | 28 |
@@ -4957,7 +4957,7 @@ Generated from the repository each time the catalog is built.
 
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
-| Backlog items | 100 | EP-079, EP-080, EP-081, EP-082, EP-083, EP-100 |
+| Backlog items | 101 | EP-079, EP-080, EP-081, EP-082, EP-083, EP-100, EP-101 |
 | ADRs | 44 | ADR-036, ADR-037 |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
@@ -5068,6 +5068,7 @@ Generated from the repository each time the catalog is built.
 | EP-096 | F-18.02 |
 | EP-097 | F-17.13 |
 | EP-100 | **None** |
+| EP-101 | **None** |
 
 ### ADRs to features
 

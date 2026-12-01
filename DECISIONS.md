@@ -873,6 +873,16 @@ Spike S1 failed: on the emulator, with the owner's Google account signed in to t
 - Meanwhile the manual encrypted backup (EP-028), which can be saved to Drive through the share sheet, and cloud sync (EP-021) remain the ways to keep a copy off the phone.
 - ADR-044 stays as accepted; resuming with option B needs a superseding ADR, a new plan, and the owner's approval of a Google Cloud project with an OAuth client and a Google sign-in dependency.
 
+## Batch 7 plan: EP-065 and EP-101 (product owner, 2026-12-01)
+The plan in docs/architecture/batch-7-plan.md is approved with D1 to D6 as recommended, in one PR.
+- D1: one PR for both items, committed in steps.
+- D2: EP-101 is recorded, not fixed: only a very quick flick (about 40 ms) that starts on a text field is lost on Android, because React Native's text field holds the touch until its first move, and the app uses React Native's Android code prebuilt. The owner checks by hand; a native fix comes back as its own plan only if it can be felt.
+- D3: a favourite star on each S12 row.
+- D4: archived templates in a closed "Archived (n)" section at the end of S12, with Restore and Delete.
+- D5: Delete stays available for active and archived templates.
+- D6: favourites first, then the chosen sort within each group.
+- The review page republish is left for later, at the owner's request.
+
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.
 - The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".

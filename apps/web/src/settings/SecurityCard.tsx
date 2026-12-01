@@ -12,6 +12,7 @@ import { LOCK_AFTER_SECONDS, type LockAfterSeconds } from '@expense-planner/cont
 import { useState } from 'react';
 import { useApp } from '../app-state/AppProvider.tsx';
 import { Button } from '../components/Button.tsx';
+import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useAppLock, webLockCrypto } from '../lock/AppLock.tsx';
 
@@ -64,6 +65,10 @@ export function SecurityCard() {
   const [problem, setProblem] = useState<AppLockProblem | 'generic' | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // EP-071: focus moves to the first field marked invalid as soon as the error shows, as on
+  // every other form. It used to wait for the next frame, so typing that began in between
+  // could land in the wrong field (EP-102).
+  useFocusFirstInvalid(problem, busy);
 
   const clear = () => {
     setCurrent('');
@@ -82,10 +87,6 @@ export function SecurityCard() {
       setDone(doneKey);
     } catch (e) {
       setProblem(e instanceof AppLockError ? e.problem : 'generic');
-      // EP-071: focus moves to the first field marked invalid.
-      requestAnimationFrame(() =>
-        document.querySelector<HTMLElement>('[data-testid="security"] [aria-invalid]')?.focus(),
-      );
     } finally {
       setBusy(false);
     }

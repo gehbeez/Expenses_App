@@ -883,6 +883,17 @@ The plan in docs/architecture/batch-7-plan.md is approved with D1 to D6 as recom
 - D6: favourites first, then the chosen sort within each group.
 - The review page republish is left for later, at the owner's request.
 
+## EP-102 plan: a trustworthy web E2E job on CI (product owner, 2026-12-01)
+The plan in docs/architecture/ep-102-plan.md is approved with D1 to D3 as recommended.
+- D1: on CI only, a failing test keeps a trace and a screenshot, uploaded as an artifact only when the job fails, kept 7 days.
+- D2: about 60 to 75 CI minutes (3 to 4 `e2e-web` runs).
+- D3: one PR, which also carries the EP-065 Done docs.
+- If the cause is in the app lock (EP-029), work stops for the owner before any change; the timeout is not raised to hide it.
+
+## EP-102 cause and fix (product owner, 2026-12-01)
+- Cause: after "The two PINs don't match", the S16 app-lock card moved focus to New PIN one animation frame later; every other form moves it as soon as the error shows (`useFocusFirstInvalid`, EP-071). When that late frame came between the test focusing "Enter the PIN again" and typing, the digits went into New PIN, so the PINs never matched. A busy CI machine made it likely; reproduced locally by running the frame at that moment.
+- The owner chose option B: the card uses the shared hook, and the test waits for the focus. The test runs with animation frames switched off, so focus on an error can never depend on one again; on the old card it fails every time. PIN checks, hashing, locking and stored data are unchanged.
+
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.
 - The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".

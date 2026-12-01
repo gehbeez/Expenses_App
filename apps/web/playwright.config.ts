@@ -8,7 +8,13 @@ export default defineConfig({
   reporter: 'list',
   // Service workers are blocked except in the PWA spec (EP-031), so the other specs keep being
   // served by test/fixtures.ts routing.
-  use: { baseURL: 'http://localhost', serviceWorkers: 'block' },
+  // EP-102 D1: on CI only, a failing test keeps its trace and a screenshot, uploaded by the
+  // workflow when the job fails, so a failure seen only on CI can be read.
+  use: {
+    baseURL: 'http://localhost',
+    serviceWorkers: 'block',
+    ...(process.env['CI'] ? { trace: 'retain-on-failure', screenshot: 'only-on-failure' } : {}),
+  },
   projects: [
     {
       name: 'chromium',

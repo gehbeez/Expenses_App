@@ -36,6 +36,12 @@ async function away(page: Page, seconds: number) {
 
 for (const language of ['en', 'ar'] as const) {
   test(`EP-029 (${language}): set a PIN, lock on return, unlock, axe`, async ({ page }) => {
+    // EP-102: animation frames never run here, so focus on an error must not wait for one.
+    // When it did, a late frame on a busy CI machine moved focus to New PIN while the test
+    // typed in Enter the PIN again, and the PINs never matched.
+    await page.addInitScript(() => {
+      window.requestAnimationFrame = () => 0;
+    });
     await onboard(page, { language, opening: '500' });
     await openSettings(page, 'lock');
     const card = page.getByTestId('security');
@@ -51,6 +57,7 @@ for (const language of ['en', 'ar'] as const) {
     await card.getByLabel(tr(language, 'security.confirmPin')).fill('2469');
     await card.getByRole('button', { name: tr(language, 'security.turnOn') }).click();
     await expect(card.getByRole('alert')).toHaveText(tr(language, 'security.error.pinMismatch'));
+    await expect(card.getByLabel(tr(language, 'security.newPin'))).toBeFocused();
     await card.getByLabel(tr(language, 'security.confirmPin')).fill('2468');
     await card.getByRole('button', { name: tr(language, 'security.turnOn') }).click();
     await expect(card.getByTestId('security-on')).toBeVisible();

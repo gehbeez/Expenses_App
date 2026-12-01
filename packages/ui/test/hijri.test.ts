@@ -39,7 +39,9 @@ describe('hijriOf', () => {
     }
     expect(checked).toBe(last - first + 1);
     expect(checked).toBeGreaterThan(51_000);
-  });
+    // About 1 s alone, but over 5 s (the default limit) while the whole repository's tests run
+    // in parallel; it failed that way now and then since EP-096.
+  }, 60_000);
 
   it('gives known dates', () => {
     expect(hijriOf('2026-02-18')).toEqual({ year: 1447, month: 9, day: 1 });

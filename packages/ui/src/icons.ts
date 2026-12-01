@@ -55,6 +55,8 @@ export const ICON_NAMES = [
   'target',
   // Reminders (EP-033)
   'bell',
+  // Template favourites (EP-065)
+  'star',
   // Wallet types
   'cash',
   'bank',

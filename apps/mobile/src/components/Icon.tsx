@@ -71,6 +71,7 @@ import {
   Wallet,
   X,
   Zap,
+  Star,
 } from 'lucide-react-native';
 import { I18nManager } from 'react-native';
 
@@ -121,6 +122,7 @@ const ICONS: Record<IconName, LucideIcon> = {
   zoomIn: ZoomIn,
   zoomOut: ZoomOut,
   target: Target,
+  star: Star,
   cash: Banknote,
   bank: Landmark,
   card: CreditCard,
@@ -161,11 +163,14 @@ export function Icon({
   size = 20,
   color,
   label,
+  filled = false,
 }: {
   name: IconName;
   size?: number;
   color: string;
   label?: string | undefined;
+  /** Fills the drawing with its colour, as a set star (EP-065). */
+  filled?: boolean;
 }) {
   const Drawing = ICONS[name];
   const mirror = I18nManager.isRTL && DIRECTIONAL_ICONS.has(name);
@@ -181,6 +186,7 @@ export function Icon({
     <Drawing
       size={size}
       color={color}
+      fill={filled ? color : 'none'}
       strokeWidth={1.8}
       {...a11y}
       {...(mirror ? { style: { transform: [{ scaleX: -1 }] } } : {})}

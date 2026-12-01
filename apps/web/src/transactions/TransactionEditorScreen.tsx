@@ -27,7 +27,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { recurringFormOfTransaction } from '@expense-planner/application';
+import { recurringFormOfTransaction, restoreTemplateById } from '@expense-planner/application';
 import { localDateOf, normalizeSearchText } from '@expense-planner/domain';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { handOffDraft, ruleEditorHref } from '../recurring/parts.ts';
@@ -224,6 +224,7 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
       ) : editor.template ? (
         <div className="card notice" role="note" data-testid="from-template">
           <p>{t('tpl.from', { title: editor.template.title })}</p>
+          {editor.template.archived && <ArchivedTemplateNote id={editor.template.id} />}
           {editor.template.replaced.map((what) => (
             <p key={what} className="field-error">
               {t(`tpl.replace.${what}`)}
@@ -734,6 +735,39 @@ function SaveAsTemplate({ editor, form }: { editor: TransactionEditor; form: Tra
         </form>
       )}
       {status === 'saved' && <p role="status">{t('tpl.saved')}</p>}
+    </div>
+  );
+}
+
+/**
+ * EP-065: S04 opened from an old link to an archived template. The form is filled as usual;
+ * Restore brings the template back to S12. Nothing posts either way.
+ */
+function ArchivedTemplateNote({ id }: { id: string }) {
+  const { deps, active } = useServices();
+  const { t } = useLanguage();
+  const [state, setState] = useState<'archived' | 'restored' | 'failed'>('archived');
+  if (state === 'restored') return <p role="status">{t('tpl.restoredNotice')}</p>;
+  return (
+    <div className="actions actions-start" data-testid="template-archived-note">
+      <p>{t('tpl.archivedNotice')}</p>
+      <button
+        type="button"
+        className="button-secondary button-compact"
+        onClick={() => {
+          void restoreTemplateById(deps, active, id).then(
+            () => setState('restored'),
+            () => setState('failed'),
+          );
+        }}
+      >
+        {t('tpl.restore')}
+      </button>
+      {state === 'failed' && (
+        <p className="field-error" role="alert">
+          {t('error.generic')}
+        </p>
+      )}
     </div>
   );
 }

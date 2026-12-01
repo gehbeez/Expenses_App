@@ -1,7 +1,11 @@
 import {
   TemplateError,
+  archivedTemplateList,
   deleteTemplate,
   duplicateTemplate,
+  isTemplateArchived,
+  setTemplateArchived,
+  setTemplateFavourite,
   templateList,
   type TemplateSort,
   type TemplateSummary,
@@ -11,7 +15,8 @@ import { RADIUS, SPACE, TYPE, formatDateTime } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Icon } from '../components/Icon.tsx';
 import { Text } from '../components/Text.tsx';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
@@ -29,7 +34,10 @@ import { useTheme } from '../theme/useTheme.ts';
 import { editorRoute } from '../transactions/parts.ts';
 import { AlertText } from '../components/AlertText.tsx';
 
-/** S12 template list (EP-015); "Use" opens S04 filled in, nothing posts until Save. */
+/**
+ * S12 template list (EP-015); "Use" opens S04 filled in, nothing posts until Save. Favourites
+ * come first; archived templates sit in a closed section at the end (EP-065, D3 to D6).
+ */
 export function TemplatesScreen() {
   const { active } = useServices();
   const { t } = useLanguage();
@@ -42,6 +50,11 @@ export function TemplatesScreen() {
     queryKey: ['templates', 'list', text, sort, type],
     queryFn: () => templateList(active, { text, sort, type: type === '' ? null : type }),
   });
+  const archived = useQuery({
+    queryKey: ['templates', 'archived', text, sort, type],
+    queryFn: () => archivedTemplateList(active, { text, sort, type: type === '' ? null : type }),
+  });
+  const [showArchived, setShowArchived] = useState(false);
   const searching = text.trim() !== '' || type !== '';
   // An empty list offers its one action in the empty state (EP-093), not twice.
   const empty = !searching && list.data?.length === 0;
@@ -99,6 +112,26 @@ export function TemplatesScreen() {
       ) : (
         list.data?.map((summary) => <TemplateRow key={summary.template.id} summary={summary} />)
       )}
+      {archived.data && archived.data.length > 0 && (
+        <>
+          <Button
+            kind="secondary"
+            label={`${showArchived ? '▾' : '▸'} ${t('tpl.archivedSection', {
+              count: String(archived.data.length),
+            })}`}
+            onPress={() => setShowArchived(!showArchived)}
+            testID="templates-archived"
+          />
+          {showArchived && (
+            <>
+              <Text style={{ color: colors.textMuted }}>{t('tpl.archivedHint')}</Text>
+              {archived.data.map((summary) => (
+                <TemplateRow key={summary.template.id} summary={summary} />
+              ))}
+            </>
+          )}
+        </>
+      )}
     </Screen>
   );
 }
@@ -127,9 +160,30 @@ function TemplateRow({ summary }: { summary: TemplateSummary }) {
     (d): d is string => Boolean(d),
   );
   const look = template.categoryId ? looks.get(template.categoryId) : undefined;
+  const archived = isTemplateArchived(template);
+  const favourite = template.favourite === true;
   return (
     <RecordRow
       testID={`template-${template.title}`}
+      titleAccessory={
+        archived ? undefined : (
+          <Pressable
+            accessibilityRole="togglebutton"
+            accessibilityLabel={t('tpl.favouriteFor', { title: template.title })}
+            accessibilityState={{ checked: favourite }}
+            testID={`tpl-star-${template.title}`}
+            hitSlop={8}
+            style={styles.star}
+            onPress={() => run(() => setTemplateFavourite(deps, active, template, !favourite))}
+          >
+            <Icon
+              name="star"
+              filled={favourite}
+              color={favourite ? colors.accentText : colors.textMuted}
+            />
+          </Pressable>
+        )
+      }
       icon={<CategoryIcon icon={look?.icon ?? TYPE_ICONS[template.type]} colorKey={look?.key} />}
       title={template.title}
       amount={
@@ -151,42 +205,62 @@ function TemplateRow({ summary }: { summary: TemplateSummary }) {
       ]}
     >
       <RecordActions>
-        <Button
-          size="compact"
-          label={t('tpl.use')}
-          testID={`tpl-use-${template.title}`}
-          onPress={() => router.push(editorRoute({ action: 'create', templateId: template.id }))}
-        />
-        <Button
-          size="compact"
-          kind="secondary"
-          label={t('tpl.edit')}
-          testID={`tpl-edit-${template.title}`}
-          onPress={() => router.push({ pathname: '/template', params: { id: template.id } })}
-        />
-        <Button
-          size="compact"
-          kind="secondary"
-          label={t('tpl.duplicate')}
-          testID={`tpl-duplicate-${template.title}`}
-          onPress={() =>
-            run(() =>
-              duplicateTemplate(
-                deps,
-                active,
-                template,
-                t('tpl.copyTitle', { title: template.title }),
-              ),
-            )
-          }
-        />
-        <Button
-          size="compact"
-          kind="secondary"
-          label={t('rec.make')}
-          testID={`tpl-recurring-${template.title}`}
-          onPress={() => router.push(ruleEditorRoute({ templateId: template.id }))}
-        />
+        {archived ? (
+          <Button
+            size="compact"
+            label={t('tpl.restore')}
+            testID={`tpl-restore-${template.title}`}
+            onPress={() => run(() => setTemplateArchived(deps, active, template, false))}
+          />
+        ) : (
+          <>
+            <Button
+              size="compact"
+              label={t('tpl.use')}
+              testID={`tpl-use-${template.title}`}
+              onPress={() =>
+                router.push(editorRoute({ action: 'create', templateId: template.id }))
+              }
+            />
+            <Button
+              size="compact"
+              kind="secondary"
+              label={t('tpl.edit')}
+              testID={`tpl-edit-${template.title}`}
+              onPress={() => router.push({ pathname: '/template', params: { id: template.id } })}
+            />
+            <Button
+              size="compact"
+              kind="secondary"
+              label={t('tpl.duplicate')}
+              testID={`tpl-duplicate-${template.title}`}
+              onPress={() =>
+                run(() =>
+                  duplicateTemplate(
+                    deps,
+                    active,
+                    template,
+                    t('tpl.copyTitle', { title: template.title }),
+                  ),
+                )
+              }
+            />
+            <Button
+              size="compact"
+              kind="secondary"
+              label={t('rec.make')}
+              testID={`tpl-recurring-${template.title}`}
+              onPress={() => router.push(ruleEditorRoute({ templateId: template.id }))}
+            />
+            <Button
+              size="compact"
+              kind="secondary"
+              label={t('tpl.archive')}
+              testID={`tpl-archive-${template.title}`}
+              onPress={() => run(() => setTemplateArchived(deps, active, template, true))}
+            />
+          </>
+        )}
         <Button
           size="compact"
           kind="secondary"
@@ -230,4 +304,6 @@ const styles = StyleSheet.create({
   caption: { fontSize: TYPE.caption.size, lineHeight: TYPE.caption.lineHeight },
   empty: { marginTop: SPACE.lg, fontSize: TYPE.body.size },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.sm },
+  // A 40 dp drawing; hitSlop takes the target to 56 dp (P2-7).
+  star: { minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
 });

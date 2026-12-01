@@ -188,6 +188,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   recordAmount: { flexShrink: 0, maxWidth: '50%' },
+  titleLine: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs },
+  titleText: { flexShrink: 1 },
   recordActions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
   segments: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.xs },
   segmentsRow: { flexWrap: 'nowrap' },
@@ -226,9 +228,12 @@ export function RecordRow({
   onPress,
   testID,
   children,
+  titleAccessory,
 }: {
   icon: ReactNode;
   title: string;
+  /** A control beside the title, such as the S12 favourite star (EP-065). */
+  titleAccessory?: ReactNode;
   amount?: ReactNode;
   meta?: readonly (string | ReactNode)[];
   /** Opens the record: the title row becomes a link. */
@@ -242,7 +247,16 @@ export function RecordRow({
     <View style={styles.recordHead}>
       {icon}
       <View style={styles.recordText}>
-        <Text style={[styles.recordTitle, { color: colors.text }]}>{title}</Text>
+        {titleAccessory ? (
+          <View style={styles.titleLine}>
+            <Text style={[styles.recordTitle, styles.titleText, { color: colors.text }]}>
+              {title}
+            </Text>
+            {titleAccessory}
+          </View>
+        ) : (
+          <Text style={[styles.recordTitle, { color: colors.text }]}>{title}</Text>
+        )}
         {meta.map((line, i) =>
           typeof line === 'string' ? (
             <Text key={i} style={[styles.hint, { color: colors.textMuted }]}>

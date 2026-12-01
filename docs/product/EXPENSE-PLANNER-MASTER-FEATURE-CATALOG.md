@@ -10,11 +10,11 @@
 |---|---|
 | Catalog version | 1.6 |
 | Last updated | 2026-11-29 |
-| Source Git commit | `638dfd9` on `main` |
+| Source Git commit | `8ea82cd` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
-| Implemented | 82 |
-| Partially implemented | 33 |
+| Implemented | 83 |
+| Partially implemented | 32 |
 | Planned | 50 |
 | Proposed | 19 |
 | Open decisions | 28 |
@@ -32,8 +32,8 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 188 |
-| Implemented, merged into `main` | 82 |
-| Partially implemented | 33 |
+| Implemented, merged into `main` | 83 |
+| Partially implemented | 32 |
 | of which built only on a local branch | 0 |
 | Approved but not implemented | 51 |
 | Proposed (rules await ADR acceptance) | 19 |
@@ -58,7 +58,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 9. Investments | 7 | 0 | 0 | 5 | 0 | 2 | 0 |
 | 10. Events and Trips | 5 | 0 | 0 | 1 | 2 | 2 | 0 |
 | 11. Tags and Merchants | 5 | 0 | 0 | 3 | 1 | 1 | 0 |
-| 12. Receipts and Attachments | 7 | 0 | 4 | 1 | 0 | 2 | 0 |
+| 12. Receipts and Attachments | 7 | 1 | 3 | 1 | 0 | 2 | 0 |
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
 | 14. Product and Price Intelligence | 5 | 0 | 0 | 0 | 3 | 2 | 0 |
 | 15. Dashboards and Analytics | 19 | 6 | 5 | 1 | 7 | 0 | 0 |
@@ -261,7 +261,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-12.01 | 12 | Transaction photos, receipt capture and camera | Partial | Accepted | P1 | R2 | ADR-033, ADR-042 | EP-094, EP-017 | F-01.14 |
 | F-12.02 | 12 | Receipt attachments and viewer | Partial | Accepted | P1 | R2 | ADR-033, ADR-042 | EP-094, EP-017 | F-12.01 |
 | F-12.03 | 12 | Receipt line items, quantities and unit prices | Proposed | Proposed | P1 | R2 | ADR-033 | EP-017 | F-12.02, F-12.04 |
-| F-12.04 | 12 | Multiple category allocations | Partial (core on `main` from PR #78, 638dfd9; the S04, S05 and S03 screens on web and Android in open PR #79) | Accepted | P1 | R2 | ADR-022 | EP-048 | F-01.14, F-02.05 |
+| F-12.04 | 12 | Multiple category allocations | Implemented | Accepted | P1 | R2 | ADR-022 | EP-048 | F-01.14, F-02.05 |
 | F-12.05 | 12 | Transaction groups | Designed | Accepted | P1 | R2 | ADR-022 | EP-017 (moved from EP-048, owner 2026-11-30, D1) | F-12.04 |
 | F-12.06 | 12 | Duplicate receipt detection | Proposed | Proposed | P1 | R2 | ADR-033 | EP-017 | F-12.01 |
 | F-12.07 | 12 | Attachment storage, privacy and asset attachments | Partial | Proposed | P1 | R2 | ADR-033, ADR-042, ADR-008 | EP-017, EP-019 | F-16.08 |
@@ -464,17 +464,17 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 188 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 82 |
-| Partially implemented | 33 |
-| In progress (local branch or open PR) | 1 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 83 |
+| Partially implemented | 32 |
+| In progress (local branch or open PR) | 0 |
 | Approved but not started | 51 |
 | Proposed | 19 |
 | Pending decision | 4 |
 | Blocked | 7 |
 | R1 completion | 72 of 100 features; 61 of 65 backlog items Done |
-| R2 completion | 10 of 86 features; 8 of 35 backlog items Done |
+| R2 completion | 11 of 86 features; 9 of 35 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
-| Open PRs | 2 |
+| Open PRs | 1 |
 | Outstanding decisions | 28 |
 | Critical defects | 0 |
 
@@ -486,8 +486,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| [#79](https://github.com/gehbeez/Expenses_App/pull/79) | EP-048: split screens on web and Android (PR B) | Ready for review |
-| [#80](https://github.com/gehbeez/Expenses_App/pull/80) | EP-067 on hold: spike S1 and S1b results (docs only) | Draft |
+| [#80](https://github.com/gehbeez/Expenses_App/pull/80) | EP-067 on hold: spike S1 and S1b results (docs only) | Ready for review |
 
 ### Critical defects
 
@@ -2642,7 +2641,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A transaction has one `categoryId` or allocations, never both. They sum exactly to the amount. Older apps treat it as read-only, and reports warn. Priority stays on the transaction.
 - **Financial Impact:** One ledger entry. Category totals and budgets count each line once.
 - **Dependencies:** F-01.14, F-02.05
-- **Implementation Status:** Partial (core on `main` from PR #78, 638dfd9; the S04, S05 and S03 screens on web and Android in open PR #79)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
@@ -3712,7 +3711,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R2
 - **Related References:** ADRs: ADR-044. Backlog: EP-067. Other: S16
 - **Acceptance Criteria:** A restore matches the source, and turning it off stops uploads.
-- **Open Questions:** ADR-044 accepted with the EP-067 plan (2026-11-29, D1 to D10: docs/architecture/ep-067-plan.md): Android through the system file picker, no Google sign-in, after spike S1; iCloud with EP-086; web keeps manual backups. OD-29 settled.
+- **Open Questions:** On hold (owner, 2026-11-30): spikes S1 and S1b failed (docs/ep-067/spike.md); Android's folder picker does not offer Drive, and a picked Drive file stopped uploading after a restart. Resumes with the Google Drive API after release readiness and the ADR-008 legal review, with a superseding ADR for ADR-044 and a new plan. ADR-044 had been accepted with the EP-067 plan (2026-11-29). OD-29 settled.
 
 #### F-16.17 Web storage health and export reminders
 
@@ -4886,7 +4885,8 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
-| 1.6 | 2026-11-30 | PR #79, open | EP-048 PR B built: split lines on S04, S05 and S03 on web and Android; F-12.04 stays Partial (open PRs) |
+| 1.6 | 2026-11-30 | branch `ep-067-plan` | EP-067 on hold by the owner after spikes S1 and S1b failed; F-16.16 stays Planned, to resume with the Google Drive API after release readiness |
+| 1.6 | 2026-11-30 | PR #79 | EP-048 PR B merged (8ea82cd): split lines on S04, S05 and S03 on web and Android; F-12.04 Implemented, EP-048 Done |
 | 1.6 | 2026-11-30 | PR #78 | EP-048 PR A merged (638dfd9): split transactions in the ledger, reports, CSV, Excel and sync; F-12.04 Partial until the screens (PR #79) merge |
 | 1.6 | 2026-11-30 | PR #78, open | EP-048 PR A built (plan approved, D1 to D10): F-12.04 Partial (open PR; screens in PR B). Transaction groups (F-12.05) move from EP-048 to EP-017 (D1); no requirement change |
 | 1.6 | 2026-11-30 | PR #77 | EP-097 merged (1f44f67): Android app shortcuts and the Quick add widget; F-17.13 Implemented (Pixel launcher on the emulator only); EP-097 Done |

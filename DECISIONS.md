@@ -866,6 +866,12 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - S05 lists the lines under "Split" with their amounts and notes; the title card says "Split" where the category was. "Make recurring" is hidden on S05 and S04 for a split, and S04 says why under its actions (D6). Duplicate keeps the lines.
 - S03 and Home's recent rows show a split as "Split" with the first line's icon and a "Categories: n" mark; under a category filter they add "x of y in this filter" (D9).
 - The refund form and refund detail name a split original's categories joined by " · ", as the refund is spread across them (D3).
+## EP-067 on hold (product owner, 2026-11-30)
+Spike S1 failed: on the emulator, with the owner's Google account signed in to the Drive app, Android's folder picker offers only the phone's own storage, not Drive, so the approved design (ADR-044: one Drive folder picked through the system picker) cannot work. Spike S1b tried one Drive file picked through the file picker and overwritten: writes and the permission survived restarts, but after a restart interrupted an upload, Drive stopped uploading the file and every later backup stayed on the phone, with nothing the app can read to show it (docs/ep-067/spike.md).
+- EP-067 is on hold. It resumes with the Google Drive API (option B) once release readiness (EP-026) and the ADR-008 legal review are under way, as Google's app verification needs the privacy policy and branding those bring.
+- A phone-only backup folder is not built: it does not protect against losing the phone.
+- Meanwhile the manual encrypted backup (EP-028), which can be saved to Drive through the share sheet, and cloud sync (EP-021) remain the ways to keep a copy off the phone.
+- ADR-044 stays as accepted; resuming with option B needs a superseding ADR, a new plan, and the owner's approval of a Google Cloud project with an OAuth client and a Google sign-in dependency.
 
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.

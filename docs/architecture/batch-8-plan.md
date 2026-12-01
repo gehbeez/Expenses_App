@@ -1,6 +1,6 @@
 # Batch 8 plan: EP-056 commitments on Home, and EP-053 Home preferences
 
-Status: approved by the owner on 2026-12-01, D1 to D7 as recommended.
+Status: approved by the owner on 2026-12-01, D1 to D7 as recommended. Built on branch `batch-8`; see Implementation notes below.
 
 The owner chose this batch on 2026-12-01. One PR, committed in steps. Neither item posts anything or changes a balance, budget or report: both are display only.
 
@@ -97,3 +97,17 @@ The approved design (F-15.16) keeps preferences **per form factor**: a phone and
 - **D5:** on a clash the newer change wins, with no review entry. *Recommended.*
 - **D6:** preferences go into backups (format 5). *Recommended.* Alternative: leave them out, so no new backup format.
 - **D7:** correct the Hijri sync note, and add EP-103 (sync profile settings) as its own later item. *Recommended.*
+
+## Implementation notes (2026-12-01)
+
+Choices made within the approved plan; the owner reviews them with the PR.
+
+- Coming up orders by date, so overdue rows come first; within a day, waiting confirmations, then scheduled dates, then debts. A waiting confirmation due today is not marked "Overdue"; only an earlier date is. "See all (n)" gives how many rows there are in the Home currency.
+- A rule saved today whose 09:00 has passed shows once catch-up runs (on open, return, or every 5 minutes, EP-018 D8), as on S20.
+- A debt row shows what is still owed, as "Due to you" or "You owe", never as income or expense (ADR-004).
+- Home preferences store Quick actions, Wallets and Recent transactions as sections too, so all eleven can be hidden and ordered. A section a newer app adds, and the record does not name yet, appears in its default place.
+- The Customize switches show the saved value: a change applies once it is saved and read back (a few milliseconds). A change made meanwhile on another tab or device is refused with a message, and the sheet shows the current choices.
+- Restore default keeps sections stored by a newer app (ADR-018).
+- Sync: the newer side is decided by each change's `updatedAt`; fields only one side changed still merge. When this device's change loses, its queued changes to the record are dropped.
+- Android S20 now takes a `tab` link parameter, so See all opens Upcoming even when S20 is already open in the More stack (found by the Maestro flow).
+- Web screenshots: `DESIGN_SCREENSHOTS=1` design-review spec, "Batch 8"; Android: `home-b8.yaml` and `home-b8-ar.yaml`. All in docs/design/screenshots/batch-8/.

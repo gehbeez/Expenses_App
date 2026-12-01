@@ -34,7 +34,8 @@ env:
     id: 'rec-amount'
 - inputText: '120'
 - pressKey: Enter
-- runFlow: { file: subflows/pick-category-in.yaml, env: { FIELD: 'rec-category', NAME: 'Groceries' } }
+- runFlow:
+    { file: subflows/pick-category-in.yaml, env: { FIELD: 'rec-category', NAME: 'Groceries' } }
 - scrollUntilVisible:
     element:
       id: 'rec-frequency-daily'

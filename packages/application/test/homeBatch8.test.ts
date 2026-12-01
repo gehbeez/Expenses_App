@@ -99,7 +99,7 @@ const view = (
 
 function commitments(v: DashboardView): CommitmentsWidgetView | null {
   const w = v.widgets.find((x) => x.id === 'commitments');
-  return w ? (w.data) : null;
+  return w ? w.data : null;
 }
 
 /** Ensures Home shows its summary rather than the checklist's empty state. */

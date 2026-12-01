@@ -825,6 +825,7 @@ The plan in docs/architecture/ep-096-plan.md is approved with D1 to D7 as recomm
 - D4: month labels, chart axis labels, the S20 calendar grid's day numbers and date inputs stay Gregorian; the S20 selected day and the S04 date field show the Hijri date too.
 - D5: Gregorian first, then " · " and the Hijri date with ICU's month names and "AH" / "هـ".
 - D6: a profile setting (`display.hijri`) that syncs like the start of week. D7: one PR, committed in steps.
+- Correction (Batch 8, D7, 2026-12-01): like the start of week, the setting stays on each device; profile settings do not sync in R1 (EP-021 D6). Syncing them is EP-103.
 ## EP-097 plan: Android quick add (product owner, 2026-11-30)
 The plan in docs/architecture/ep-097-plan.md is approved with D1 to D8 as recommended, in one PR.
 - D1: our own config plugin (Kotlin and XML) for the app shortcuts and the widget; no new dependency.

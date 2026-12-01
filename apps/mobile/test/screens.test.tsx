@@ -421,7 +421,8 @@ describe('Home (S02)', () => {
     await fireEvent.press(screen.getByTestId('commitment-row-debt'));
     expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/debt', params: { id: 'd1' } });
     await fireEvent.press(screen.getByText('See all (2)'));
-    expect(mockPush).toHaveBeenLastCalledWith({
+    const [seeAll] = mockPush.mock.lastCall as [unknown];
+    expect(seeAll).toMatchObject({
       pathname: '/more/recurring',
       params: { tab: 'upcoming' },
     });

@@ -13,7 +13,7 @@ import {
 import { RADIUS, SPACE, TYPE, describeSchedule, formatLocalDate } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text.tsx';
 import { useServices } from '../app-state/AppProvider.tsx';
@@ -41,10 +41,14 @@ export function RecurringScreen() {
   const { t } = useLanguage();
   const router = useRouter();
   // Home's "Coming up" opens the Upcoming tab (EP-056).
-  const { tab: asked } = useLocalSearchParams<{ tab?: string }>();
+  const { tab: asked, at } = useLocalSearchParams<{ tab?: string; at?: string }>();
   const [tab, setTab] = useState<'rules' | 'upcoming' | 'calendar'>(
     asked === 'upcoming' || asked === 'calendar' ? asked : 'rules',
   );
+  // S20 may already be open in the More stack: a new link still chooses its tab.
+  useEffect(() => {
+    if (asked === 'upcoming' || asked === 'calendar') setTab(asked);
+  }, [asked, at]);
   return (
     <Screen title={t('screen.S20')} testID="screen-S20">
       <View style={styles.actions}>

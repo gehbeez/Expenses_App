@@ -22,7 +22,7 @@ import { useServices } from '../app-state/AppProvider.tsx';
 import { debtRoute } from '../debts/parts.ts';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useDates } from '../language/useDates.ts';
-import { UPCOMING_ROUTE, confirmRoute, ruleRoute } from '../recurring/parts.ts';
+import { confirmRoute, ruleRoute, upcomingRoute } from '../recurring/parts.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import { AlertText } from './AlertText.tsx';
 import { Button } from './Button.tsx';
@@ -92,7 +92,7 @@ export function CommitmentsWidget({ data }: { data: WidgetData['commitments'] })
         <Button
           kind="secondary"
           label={t('home.commitments.seeAll', { n: String(data.count) })}
-          onPress={() => router.push(UPCOMING_ROUTE)}
+          onPress={() => router.push(upcomingRoute())}
           testID="commitments-all"
         />
       </Card>

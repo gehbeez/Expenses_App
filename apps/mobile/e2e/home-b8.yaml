@@ -1,0 +1,95 @@
+# Batch 8 (EP-056, EP-053), offline: a daily rule shows on Home's Coming up card, after the
+# quick actions; See all opens S20 Upcoming. Customize Home hides the card and Restore default
+# brings it back; nothing changes the balance. SCHEME names the screenshots (light or dark).
+appId: dev.expenseplanner.app
+env:
+  SCHEME: light
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1000'
+- runFlow:
+    file: subflows/expense.yaml
+    env:
+      AMOUNT: '40'
+- tapOn: 'More'
+- tapOn: 'More'
+- tapOn: 'Recurring transactions'
+# Below the search field: a swipe that starts on a text field does not scroll (EP-101).
+- swipe:
+    start: '50%, 85%'
+    end: '50%, 35%'
+- scrollUntilVisible:
+    element:
+      id: 'rec-add'
+    direction: UP
+- tapOn:
+    id: 'rec-add'
+- tapOn:
+    id: 'rec-title'
+- inputText: 'Internet'
+- pressKey: Enter
+- tapOn:
+    id: 'rec-amount'
+- inputText: '120'
+- pressKey: Enter
+- runFlow: { file: subflows/pick-category-in.yaml, env: { FIELD: 'rec-category', NAME: 'Groceries' } }
+- scrollUntilVisible:
+    element:
+      id: 'rec-frequency-daily'
+- tapOn:
+    id: 'rec-frequency-daily'
+- scrollUntilVisible:
+    element:
+      id: 'rec-save'
+- tapOn:
+    id: 'rec-save'
+- assertVisible: 'Every day, at 09:00'
+- back
+- tapOn:
+    id: 'tab-home'
+- scrollUntilVisible:
+    element:
+      id: 'widget-commitments'
+- assertVisible: 'Coming up'
+- assertVisible: 'Expected, not yet in your balance'
+- assertVisible: 'Internet'
+- takeScreenshot: docs/design/screenshots/batch-8/android-home-coming-up-en-${SCHEME}
+- scrollUntilVisible:
+    element:
+      id: 'commitments-all'
+- tapOn:
+    id: 'commitments-all'
+- assertVisible:
+    id: 'upcoming'
+- tapOn:
+    id: 'tab-home'
+- scrollUntilVisible:
+    element:
+      id: 'customize-home'
+- tapOn:
+    id: 'customize-home'
+- assertVisible: 'These choices apply on phones and narrow windows.'
+- takeScreenshot: docs/design/screenshots/batch-8/android-customize-en-${SCHEME}
+- tapOn:
+    id: 'customize-show-commitments'
+- tapOn:
+    id: 'customize-done'
+- assertNotVisible:
+    id: 'widget-commitments'
+# Restore default brings the card back.
+- scrollUntilVisible:
+    element:
+      id: 'customize-home'
+- tapOn:
+    id: 'customize-home'
+- tapOn:
+    id: 'customize-restore'
+- tapOn:
+    id: 'customize-done'
+- scrollUntilVisible:
+    element:
+      id: 'widget-commitments'
+    direction: UP
+- assertVisible: 'Internet'

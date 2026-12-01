@@ -20,6 +20,8 @@ describe('HistoryFilterSchema (S19, EP-011)', () => {
       priorities: [],
       currencies: [],
       personIds: [],
+      tagIds: [],
+      eventIds: [],
     });
     expect(isEmptyHistoryFilter(EMPTY_HISTORY_FILTER)).toBe(true);
     expect(isEmptyHistoryFilter(HistoryFilterSchema.parse({ currencies: ['SAR'] }))).toBe(false);

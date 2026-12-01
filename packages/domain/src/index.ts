@@ -9,6 +9,8 @@ export * from './categories.ts';
 export * from './dashboard.ts';
 export * from './budgets.ts';
 export * from './goals.ts';
+export * from './tags.ts';
+export * from './events.ts';
 export * from './statistics.ts';
 export * from './uuidV5.ts';
 export * from './recordLinks.ts';

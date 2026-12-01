@@ -29,4 +29,6 @@ export * from './entities/exchangeRate.ts';
 export * from './entities/cloudLink.ts';
 export * from './entities/attachment.ts';
 export * from './entities/goal.ts';
+export * from './entities/tag.ts';
+export * from './entities/event.ts';
 export * from './sync.ts';

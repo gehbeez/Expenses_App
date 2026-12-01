@@ -9,6 +9,8 @@ import {
   AttachmentSchema,
   GoalEntrySchema,
   GoalSchema,
+  TagSchema,
+  EventSchema,
   PersonSchema,
   DATA_FORMAT,
   KNOWN_SCHEMA_VERSIONS,
@@ -83,6 +85,8 @@ const current: Shapes = {
   attachments: shapeOf(AttachmentSchema, KNOWN_SCHEMA_VERSIONS.attachments),
   goals: shapeOf(GoalSchema, KNOWN_SCHEMA_VERSIONS.goals),
   goal_entries: shapeOf(GoalEntrySchema, KNOWN_SCHEMA_VERSIONS.goal_entries),
+  tags: shapeOf(TagSchema, KNOWN_SCHEMA_VERSIONS.tags),
+  events: shapeOf(EventSchema, KNOWN_SCHEMA_VERSIONS.events),
   // Old entries cannot be rewritten, so a raised version applies only to new entries. Version 2
   // adds the movement types (EP-035), and version 3 the refund type and source (EP-063).
   ledgerEntries: shapeOf(LedgerEntrySchema, 3),

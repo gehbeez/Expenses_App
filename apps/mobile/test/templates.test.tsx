@@ -10,6 +10,9 @@ import { renderIn } from './helpers.tsx';
 jest.mock('@expense-planner/application', () => ({
   ...jest.requireActual<typeof application>('@expense-planner/application'),
   templateList: jest.fn(),
+  archivedTemplateList: jest.fn(),
+  setTemplateArchived: jest.fn(),
+  setTemplateFavourite: jest.fn(),
   duplicateTemplate: jest.fn(),
   openTemplateEditor: jest.fn(),
   saveTemplate: jest.fn(),
@@ -20,6 +23,7 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mock
 
 const mocked = jest.mocked(application);
 afterEach(() => jest.clearAllMocks());
+beforeEach(() => mocked.archivedTemplateList.mockResolvedValue([]));
 
 const template: Template = {
   id: 't1',
@@ -121,6 +125,81 @@ describe('S12 templates (EP-015)', () => {
       template,
       'Weekly groceries (copy)',
     );
+  });
+});
+
+describe('S12 favourites and archive (EP-065)', () => {
+  it('stars a template, archives it, and lists archived ones in a closed section', async () => {
+    mocked.templateList.mockResolvedValue([
+      { template, walletName: null, categoryName: null, currency: null },
+    ]);
+    const old = {
+      ...template,
+      id: 't3',
+      title: 'Old rent',
+      archivedAt: '2026-11-30T09:00:00.000Z',
+    };
+    mocked.archivedTemplateList.mockResolvedValue([
+      { template: old, walletName: null, categoryName: null, currency: null },
+    ]);
+    mocked.setTemplateFavourite.mockResolvedValue({ ...template, favourite: true });
+    mocked.setTemplateArchived.mockResolvedValue(old);
+    await renderScreen(<TemplatesScreen />);
+    const star = await screen.findByTestId('tpl-star-Weekly groceries');
+    expect(star.props.accessibilityLabel).toBe('Favourite: Weekly groceries');
+    expect(star.props.accessibilityState).toMatchObject({ checked: false });
+    await fireEvent.press(star);
+    expect(mocked.setTemplateFavourite).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      template,
+      true,
+    );
+    await fireEvent.press(screen.getByTestId('tpl-archive-Weekly groceries'));
+    expect(mocked.setTemplateArchived).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      template,
+      true,
+    );
+    // Closed at first (D4); open, it offers Restore and no Use or star.
+    expect(await screen.findByText('▸ Archived (1)')).toBeTruthy();
+    expect(screen.queryByTestId('tpl-restore-Old rent')).toBeNull();
+    await fireEvent.press(screen.getByTestId('templates-archived'));
+    await fireEvent.press(await screen.findByTestId('tpl-restore-Old rent'));
+    expect(mocked.setTemplateArchived).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.anything(),
+      old,
+      false,
+    );
+    expect(screen.queryByTestId('tpl-use-Old rent')).toBeNull();
+    expect(screen.queryByTestId('tpl-star-Old rent')).toBeNull();
+    expect(screen.getByTestId('tpl-delete-Old rent')).toBeTruthy();
+  });
+
+  it('labels the star and the section in Arabic', async () => {
+    mocked.templateList.mockResolvedValue([
+      {
+        template: { ...template, favourite: true },
+        walletName: null,
+        categoryName: null,
+        currency: null,
+      },
+    ]);
+    mocked.archivedTemplateList.mockResolvedValue([
+      {
+        template: { ...template, id: 't3', title: 'قديم', archivedAt: '2026-11-30T09:00:00.000Z' },
+        walletName: null,
+        categoryName: null,
+        currency: null,
+      },
+    ]);
+    await renderScreen(<TemplatesScreen />, 'ar');
+    const star = await screen.findByTestId('tpl-star-Weekly groceries');
+    expect(star.props.accessibilityLabel).toBe('مفضّل: Weekly groceries');
+    expect(star.props.accessibilityState).toMatchObject({ checked: true });
+    expect(await screen.findByText('▸ المؤرشفة (1)')).toBeTruthy();
   });
 });
 

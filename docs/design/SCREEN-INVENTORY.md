@@ -19,7 +19,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | S09 | Batch 1: [category sheet](screenshots/premium-batch1/web-budget-editor-sheet-en-light-phone.png); Edit budget | Batch 1: [category sheet](screenshots/premium-batch1/android-budget-editor-sheet-en-light.png); Delivered | `/budget/edit` | `budget-edit` | EP-013 |
 | S10 | Batch 1: [charts](screenshots/premium-batch1/web-statistics-en-light-desktop.png); Statistics | Batch 1: [charts](screenshots/premium-batch1/android-statistics-en-light.png); Delivered | `/more/statistics` | `more/statistics` | EP-014 |
 | S11 | Categories | Delivered | `/more/categories` | `more/categories` | EP-015 |
-| S12 | Templates | Delivered | `/more/templates` | `more/templates` | EP-015 |
+| S12 | Templates | Delivered | `/more/templates` | `more/templates` | EP-015, EP-065 (favourites, archive) |
 | S13 | Edit template | Delivered | `/template` | `template` | EP-015 |
 | None | More menu | Delivered | `/more` | `more/index` | EP-004 |
 | S14 | People | Built (web and Android, EP-016) | `/more/people`, `/person`, `/person/edit` | `more/people`, `person`, `person-edit` | EP-016, EP-040 |
@@ -186,9 +186,9 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 
 ### S12
 
-**Templates.** Features F-03.03 to F-03.05.
+**Templates.** Features F-03.03 to F-03.06.
 - **Purpose:** reuse common entries.
-- **Main actions:** use, add, edit, duplicate, delete, search, filter, sort.
+- **Main actions:** use, add, edit, duplicate, delete, search, filter, sort; star a favourite (listed first) and archive (EP-065). Archived templates sit in a closed "Archived (n)" section at the end, with Restore and Delete only, so "Add from template" never offers them.
 - **Components:** template card, search, filters.
 - **Navigation:** More, and S04 Add from template.
 - **Data:** title, type, amount, wallet, category.

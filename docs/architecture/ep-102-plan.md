@@ -1,6 +1,6 @@
 # EP-102 plan: make CI's web end-to-end job trustworthy again
 
-Status: approved by the owner on 2026-12-01, D1 to D3 as recommended.
+Status: approved by the owner on 2026-12-01, D1 to D3 as recommended. Done: PR #82 merged 2026-12-01 (ce39800).
 
 ## Problem
 

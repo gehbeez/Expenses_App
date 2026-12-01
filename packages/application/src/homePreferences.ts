@@ -133,6 +133,19 @@ export function resetHomePreferences(
   });
 }
 
+/**
+ * Whether a save failed because the preferences changed meanwhile (another tab, a sync); the
+ * screen reads them again. Application does not import data-access (ADR-014).
+ */
+export function isHomeConflict(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    error.code === 'VERSION_CONFLICT'
+  );
+}
+
 /** Whether the preferences equal the defaults, so "Restore default" has nothing to do. */
 export function isDefaultHome(prefs: HomePreferences): boolean {
   return (

@@ -23,6 +23,7 @@ import {
   GoalRepository,
   TagRepository,
   EventRepository,
+  RecordLinkRepository,
   CategoryRepository,
   DebtRepository,
   LedgerStore,
@@ -176,6 +177,7 @@ async function device(profileId: Uuid, cloud: Account, options: DeviceOptions = 
     goals: new GoalRepository(store, ctx),
     tags: new TagRepository(store, ctx),
     events: new EventRepository(store, ctx),
+    links: new RecordLinkRepository(store, ctx),
     people: new PersonRepository(store, ctx),
     debts: new DebtRepository(store, ledger, ctx),
     cloud: new CloudStateRepository(store, ids),
@@ -1296,5 +1298,80 @@ describe('EP-021 sync against the local stack', () => {
       `select=data&id=eq.${wa.id}`,
     );
     expect(stored!.data.name).toBe('Cash');
+  });
+
+  it('22. EP-039: the same tag made on two devices is one record; links sync; a missing target is refused', async () => {
+    const cloud = await signedIn('labels');
+    const d1 = await newProfileDevice(cloud);
+    const w = await wallet(d1);
+    const t1 = await expense(d1, w.id, await expenseCategory(d1), 4_000);
+    await linkNew(d1, cloud);
+    await d1.engine.sync();
+    const d2 = await adopt(cloud, d1.profileId);
+    await d2.engine.sync();
+    const entriesBefore = sortedIds(await d2.entries());
+
+    // Both devices make "Travel" before either syncs: its id comes from the name (D4).
+    const travel = await d1.tags.create('Travel');
+    expect((await d2.tags.create('Travel')).id).toBe(travel.id);
+    const trip = await d1.events.create(ids.newId(), {
+      name: 'Summer trip',
+      startDate: '2026-11-01',
+      endDate: '2026-11-10',
+      note: null,
+      budgetMinor: 300_000,
+      budgetCurrency: 'SAR',
+    });
+    const link = (type: 'tagged' | 'forEvent', targetType: 'tag' | 'event', targetId: Uuid) =>
+      d1.links.link({
+        sourceType: 'transaction',
+        sourceId: t1.id,
+        linkType: type,
+        targetType,
+        targetId,
+        shareBp: null,
+        shareMinor: null,
+      });
+    await link('tagged', 'tag', travel.id);
+    await link('forEvent', 'event', trip.id);
+    await d1.engine.sync();
+    await d2.engine.sync();
+    for (const d of [d1, d2]) {
+      expect((await d.tags.list()).map((t) => t.id)).toEqual([travel.id]);
+      expect(await d.outbox()).toEqual([]);
+      expect((await d.engine.status()).needsReview).toBe(0);
+    }
+    expect((await d2.events.get(trip.id))?.budgetMinor).toBe(300_000);
+    const linked = await d2.links.listBySource(t1.id);
+    expect(linked.map((l) => l.linkType).sort()).toEqual(['forEvent', 'tagged']);
+    // Labels post nothing (ADR-020).
+    expect(sortedIds(await d2.entries())).toEqual(entriesBefore);
+
+    // A rename keeps the id and reaches the other device.
+    await d2.tags.rename(travel.id, 'Trips', 0);
+    await d2.engine.sync();
+    await d1.engine.sync();
+    expect((await d1.tags.get(travel.id))?.name).toBe('Trips');
+
+    // A link whose tag never reached the server is refused, and nothing of it is written.
+    const ghost = await d1.tags.create('Ghost');
+    const orphan = await link('tagged', 'tag', ghost.id);
+    d1.transport.tamper = (request) => ({
+      ...request,
+      changes: request.changes.map((c) => ({
+        ...c,
+        records: c.records.filter((r) => r.table !== 'tags'),
+      })),
+    });
+    await d1.engine.sync();
+    d1.transport.tamper = null;
+    for (const [table, id] of [
+      ['record_links', orphan.id],
+      ['tags', ghost.id],
+    ] as const) {
+      const rows = await service.select<{ id: string }>(table, `select=id&id=eq.${id}`);
+      expect(rows, table).toEqual([]);
+    }
+    expect((await d1.engine.status()).needsReview).toBeGreaterThan(0);
   });
 });

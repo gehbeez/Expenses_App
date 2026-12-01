@@ -34,7 +34,7 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Total features documented | 188 |
 | Implemented, merged into `main` | 83 |
 | Partially implemented | 33 |
-| of which built only on a local branch | 1 |
+| of which built only on a local branch | 0 |
 | Approved but not implemented | 50 |
 | Proposed (rules await ADR acceptance) | 19 |
 | Pending decision, not implemented | 4 |
@@ -152,7 +152,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-03.03 | 3 | Add a transaction from a template | Implemented | Accepted | P0 | R1 | ADR-017 | EP-015 | F-03.01 |
 | F-03.04 | 3 | Edit, duplicate and delete templates | Implemented | Accepted | P0 | R1 | None | EP-015 | F-03.01 |
 | F-03.05 | 3 | Template search, sort and type filter | Implemented | Accepted | P0 | R1 | None | EP-015 | F-03.01 |
-| F-03.06 | 3 | Template archive and favourites | Partial (local branch `batch-7-plan`) | Accepted | P2 | R2 | None | EP-065 | F-03.05 |
+| F-03.06 | 3 | Template archive and favourites | Partial (open PR #81) | Accepted | P2 | R2 | None | EP-065 | F-03.05 |
 
 ### Matrix: 4. Recurring Transactions
 
@@ -474,7 +474,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | R1 completion | 72 of 100 features; 61 of 65 backlog items Done |
 | R2 completion | 11 of 86 features; 9 of 36 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
-| Open PRs | 0 |
+| Open PRs | 1 |
 | Outstanding decisions | 28 |
 | Critical defects | 0 |
 
@@ -486,7 +486,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| None | | |
+| [#81](https://github.com/gehbeez/Expenses_App/pull/81) | Batch 7: EP-065 template archive and favourites; EP-101 recorded | Ready for review |
 
 ### Critical defects
 
@@ -1279,7 +1279,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Archived templates are hidden from S04. No transaction changes.
 - **Financial Impact:** None.
 - **Dependencies:** F-03.05
-- **Implementation Status:** Partial (local branch `batch-7-plan`)
+- **Implementation Status:** Partial (open PR #81)
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
@@ -4886,7 +4886,7 @@ This is a standing project rule, also in `AGENTS.md`.
 | Version | Date | Commit | Change |
 |---|---|---|---|
 | 1.6 | 2026-11-30 | branch `ep-067-plan` | EP-067 on hold by the owner after spikes S1 and S1b failed; F-16.16 stays Planned, to resume with the Google Drive API after release readiness |
-| 1.6 | 2026-12-01 | `batch-7-plan`, local | Batch 7: EP-065 template archive and favourites built (F-03.06 Partial until merged); EP-101 recorded, no fix (D2) |
+| 1.6 | 2026-12-01 | PR #81, open | Batch 7: EP-065 template archive and favourites built (F-03.06 Partial until merged); EP-101 recorded, no fix (D2) |
 | 1.6 | 2026-11-30 | PR #79 | EP-048 PR B merged (8ea82cd): split lines on S04, S05 and S03 on web and Android; F-12.04 Implemented, EP-048 Done |
 | 1.6 | 2026-11-30 | PR #78 | EP-048 PR A merged (638dfd9): split transactions in the ledger, reports, CSV, Excel and sync; F-12.04 Partial until the screens (PR #79) merge |
 | 1.6 | 2026-11-30 | PR #78, open | EP-048 PR A built (plan approved, D1 to D10): F-12.04 Partial (open PR; screens in PR B). Transaction groups (F-12.05) move from EP-048 to EP-017 (D1); no requirement change |

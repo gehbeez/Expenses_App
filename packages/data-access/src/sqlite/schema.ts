@@ -351,4 +351,28 @@ CREATE INDEX IF NOT EXISTS goal_entries_owner ON goal_entries (owner_id, id);
 CREATE INDEX IF NOT EXISTS goal_entries_goal ON goal_entries (goal_id);
 `,
   },
+  {
+    // EP-039: tags and events (ADR-045). New tables; existing data is untouched. Their links
+    // are rows of record_links, which already has its indexes (EP-036).
+    version: 17,
+    sql: `
+CREATE TABLE IF NOT EXISTS tags (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS tags_owner ON tags (owner_id, id);
+
+CREATE TABLE IF NOT EXISTS events (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS events_owner ON events (owner_id, id);
+`,
+  },
 ];

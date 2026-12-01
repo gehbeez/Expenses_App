@@ -15,6 +15,8 @@ export type TemplateInput = Omit<
   | 'deviceId'
   | 'lastUsedAt'
   | 'useCount'
+  | 'archivedAt'
+  | 'favourite'
 >;
 
 /**
@@ -76,6 +78,25 @@ export class TemplateRepository {
     });
   }
 
+  /**
+   * EP-065: archive (true) or restore (false). A template already in that state is returned as
+   * it is, with nothing written. Usage (`lastUsedAt`, `useCount`) is untouched.
+   */
+  setArchived(id: Uuid, archived: boolean, expectedVersion: number): Promise<Template> {
+    return this.flag(id, expectedVersion, (t) =>
+      ((t.archivedAt ?? null) !== null) === archived
+        ? null
+        : { ...t, archivedAt: archived ? this.ctx.now() : null },
+    );
+  }
+
+  /** EP-065: mark or unmark a favourite; an unchanged value writes nothing. */
+  setFavourite(id: Uuid, favourite: boolean, expectedVersion: number): Promise<Template> {
+    return this.flag(id, expectedVersion, (t) =>
+      (t.favourite ?? false) === favourite ? null : { ...t, favourite },
+    );
+  }
+
   async delete(id: Uuid, expectedVersion: number): Promise<void> {
     await this.write(id, expectedVersion, (t) => ({ ...t, deletedAt: this.ctx.now() }));
   }
@@ -87,6 +108,22 @@ export class TemplateRepository {
   ): Promise<Template> {
     return this.store.transaction(async (tx) => {
       const next = this.touched(change(await this.existing(tx, id)));
+      await tx.put('templates', next, expectedVersion);
+      return next;
+    });
+  }
+
+  /** A write whose change may be nothing (null): then the stored template is returned. */
+  private flag(
+    id: Uuid,
+    expectedVersion: number,
+    change: (t: Template) => Template | null,
+  ): Promise<Template> {
+    return this.store.transaction(async (tx) => {
+      const current = await this.existing(tx, id);
+      const changed = change(current);
+      if (changed === null) return current;
+      const next = this.touched(changed);
       await tx.put('templates', next, expectedVersion);
       return next;
     });

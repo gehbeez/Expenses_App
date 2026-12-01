@@ -2,7 +2,15 @@ import { translate, type Language } from '@expense-planner/ui';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
-import { expect, onboard, tab, test, pickCategory, chooseBudgetCategories } from './fixtures.ts';
+import {
+  expect,
+  onboard,
+  tab,
+  test,
+  pickCategory,
+  pickWallet,
+  chooseBudgetCategories,
+} from './fixtures.ts';
 
 // Screenshots show screens at rest: bars and charts drawn in full, not mid-animation (EP-099).
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
@@ -779,5 +787,59 @@ for (const language of ['en', 'ar'] as const) {
       path: `${OUT_095}web-goal-manual-${language}-light-phone-text200-full.png`,
       fullPage: true,
     });
+  });
+}
+
+// Batch 7 (EP-065): S12 with a favourite and the archived section open, for the owner's review.
+const OUT_B7 = fileURLToPath(new URL('../../../docs/ep-065/', import.meta.url));
+
+for (const language of ['en', 'ar'] as const) {
+  test(`design review screenshots, Batch 7 (${language})`, async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Screenshots are taken in Chromium only');
+    test.setTimeout(300_000);
+    mkdirSync(OUT_B7, { recursive: true });
+    const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
+    const name = (en: string, ar: string) => (language === 'en' ? en : ar);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await onboard(page, { language, opening: '1000' });
+    await tab(page, 'more');
+    await page.locator('[data-more="S12"]').click();
+    await expect(page.locator('[data-screen-id="S12"]')).toBeVisible();
+    const templates: [string, string][] = [
+      [name('Rent', 'الإيجار'), '3000'],
+      [name('Weekly groceries', 'بقالة الأسبوع'), '250'],
+      [name('Coffee', 'قهوة'), '18'],
+    ];
+    for (const [title, amount] of templates) {
+      await page
+        .getByRole('link', { name: t('tpl.add') })
+        .first()
+        .click();
+      await page.getByLabel(t('tpl.title')).fill(title);
+      await pickWallet(page, t('onboarding.wallet.defaultName'), 'template-wallet');
+      await page.getByLabel(t('tpl.amount')).fill(amount);
+      await page.getByRole('button', { name: t('common.save'), exact: true }).click();
+      await expect(page.locator(`[data-template="${title}"]`)).toBeVisible();
+    }
+    await page
+      .getByRole('button', { name: t('tpl.favouriteFor').replace('{title}', templates[0]![0]) })
+      .click();
+    await page
+      .locator(`[data-template="${templates[2]![0]}"]`)
+      .getByRole('button', { name: t('tpl.archive') })
+      .click();
+    await page.getByTestId('templates-archived').locator('summary').click();
+    await expect(page.getByTestId('toast')).toHaveText('', { timeout: 6000 });
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const size of SIZES) {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({
+          path: `${OUT_B7}web-s12-${language}-${scheme}-${size.name}.png`,
+          fullPage: true,
+        });
+      }
+    }
   });
 }

@@ -220,7 +220,13 @@ export interface TransactionEditor {
    * Set when the form was filled from a template (EP-015). `replaced` lists defaults that
    * point at an archived or deleted wallet or category and were left empty to be chosen again.
    */
-  template: { id: Uuid; title: string; replaced: TemplateReplacement[] } | null;
+  template: {
+    id: Uuid;
+    title: string;
+    replaced: TemplateReplacement[];
+    /** EP-065: opened from an old link to an archived template; S04 offers Restore. */
+    archived?: boolean;
+  } | null;
   /**
    * Set when the form confirms a pending recurring occurrence (S20, EP-018). Saving posts it with
    * the ids derived from the occurrence (ADR-027); its type cannot change. `replaced` lists values
@@ -589,7 +595,12 @@ export async function openTransactionEditor(
         fee: t.type === 'transfer' ? text(t.feeMinor, source) : '',
         excludeFromBalance: t.excludeFromBalance,
       };
-      fromTemplate = { id: t.id, title: t.title, replaced };
+      fromTemplate = {
+        id: t.id,
+        title: t.title,
+        replaced,
+        ...(t.archivedAt ? { archived: true } : {}),
+      };
     }
   }
 

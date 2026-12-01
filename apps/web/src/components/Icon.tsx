@@ -73,6 +73,7 @@ import {
   Wallet,
   X,
   Zap,
+  Star,
 } from 'lucide-react';
 
 /** The Lucide drawing for each icon name (packages/ui/src/icons.ts). */
@@ -122,6 +123,7 @@ const ICONS: Record<IconName, LucideIcon> = {
   zoomIn: ZoomIn,
   zoomOut: ZoomOut,
   target: Target,
+  star: Star,
   cash: Banknote,
   bank: Landmark,
   card: CreditCard,
@@ -162,11 +164,14 @@ export function Icon({
   size = 20,
   label,
   className,
+  filled = false,
 }: {
   name: IconName;
   size?: number;
   label?: string | undefined;
   className?: string | undefined;
+  /** Fills the drawing with its stroke colour, as a set star (EP-065). */
+  filled?: boolean;
 }) {
   const Drawing = ICONS[name];
   const classes = ['icon', DIRECTIONAL_ICONS.has(name) ? 'icon-mirror' : null, className]
@@ -176,6 +181,7 @@ export function Icon({
     <Drawing
       size={size}
       strokeWidth={1.8}
+      fill={filled ? 'currentColor' : 'none'}
       className={classes}
       aria-hidden={label ? undefined : true}
       aria-label={label}

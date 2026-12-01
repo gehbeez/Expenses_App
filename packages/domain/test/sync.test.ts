@@ -257,6 +257,16 @@ describe('mergeFields (D5, ADR-007)', () => {
     expect(result).toEqual({ ok: false, fields: ['name'] });
   });
 
+  it('merges a template archived on one device and starred on another (EP-065)', () => {
+    const t = { id: 't', title: 'Rent', version: 3, updatedAt: 'a', deviceId: 'd1' };
+    const archived = { ...t, archivedAt: '2026-12-01T09:00:00.000Z', version: 4, updatedAt: 'b' };
+    const starred = { ...t, favourite: true, version: 4, updatedAt: 'c', deviceId: 'd2' };
+    expect(mergeFields(t, archived, starred)).toEqual({
+      ok: true,
+      merged: { ...starred, archivedAt: '2026-12-01T09:00:00.000Z' },
+    });
+  });
+
   it('accepts the same change on both sides, and an optional field one side removed', () => {
     const withFlag = { ...base, isRestricted: true };
     expect(mergeFields(withFlag, { ...base, name: 'X' }, { ...withFlag, name: 'X' })).toEqual({

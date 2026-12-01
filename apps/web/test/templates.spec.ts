@@ -111,3 +111,111 @@ for (const language of ['en', 'ar'] as const) {
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
 }
+
+// EP-065 (Batch 7, D3 to D6): favourites first, archive hides a template from S12 and so from
+// "Add from template", Restore and Delete in the archived section; nothing posts.
+async function addTemplate(page: Page, title: string, amount: string) {
+  await page.getByRole('link', { name: 'Add template' }).first().click();
+  await page.getByLabel('Title').fill(title);
+  await pickWallet(page, 'Cash', 'template-wallet');
+  await page.getByLabel('Default amount (optional)').fill(amount);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator(`[data-template="${title}"]`)).toBeVisible();
+}
+
+test('S12 favourites sort first; archive, restore and delete post nothing', async ({ page }) => {
+  await onboard(page, { opening: '1000' });
+  await openTemplates(page);
+  await goOffline(page);
+  await addTemplate(page, 'Coffee', '15');
+  await addTemplate(page, 'Rent', '3000');
+  await page.getByLabel('Sort by').selectOption('name');
+  const titles = page.locator('[data-testid="templates"] [data-testid="template-row"]');
+  await expect(titles.first()).toHaveAttribute('data-template', 'Coffee');
+
+  const star = page.getByRole('button', { name: 'Favourite: Rent' });
+  await expect(star).toHaveAttribute('aria-pressed', 'false');
+  await star.click();
+  await expect(star).toHaveAttribute('aria-pressed', 'true');
+  await expect(titles.first()).toHaveAttribute('data-template', 'Rent');
+
+  await page.locator('[data-template="Coffee"]').getByRole('button', { name: 'Archive' }).click();
+  await expect(titles).toHaveCount(1);
+  const archived = page.getByTestId('templates-archived');
+  await expect(archived.locator('summary')).toHaveText('Archived (1)');
+  // Closed by default (D4); its rows offer Restore and Delete, not Use.
+  await expect(archived.getByRole('button', { name: 'Restore' })).toBeHidden();
+  await archived.locator('summary').click();
+  const coffee = archived.locator('[data-template="Coffee"]');
+  await expect(coffee.getByRole('link', { name: /Use/ })).toHaveCount(0);
+  await coffee.getByRole('button', { name: 'Restore' }).click();
+  await expect(titles).toHaveCount(2);
+  await expect(page.getByTestId('templates-archived')).toHaveCount(0);
+
+  // Delete stays available for an archived template (D5).
+  await page.locator('[data-template="Coffee"]').getByRole('button', { name: 'Archive' }).click();
+  await page.getByTestId('templates-archived').locator('summary').click();
+  await page
+    .getByTestId('templates-archived')
+    .locator('[data-template="Coffee"]')
+    .getByRole('button', { name: 'Delete' })
+    .click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByTestId('templates-archived')).toHaveCount(0);
+  await expect(page.locator('[data-template="Rent"]')).toHaveAttribute('data-favourite', 'true');
+  await expect(await historyRows(page)).toHaveCount(0);
+});
+
+test('an old link to an archived template fills S04 and offers Restore', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', 'WebKit here drops storage on a full page load');
+  await onboard(page, { opening: '1000' });
+  await openTemplates(page);
+  await addTemplate(page, 'Rent', '3000');
+  const href = await page.getByRole('link', { name: 'Use template Rent' }).getAttribute('href');
+  await page.locator('[data-template="Rent"]').getByRole('button', { name: 'Archive' }).click();
+  await expect(page.getByTestId('templates-archived')).toBeVisible();
+  await expect(page.getByTestId('templates-empty')).toContainText(
+    'All your templates are archived.',
+  );
+  await page.goto(href!);
+  await expect(page.getByTestId('from-template')).toContainText('Rent');
+  await expect(page.getByLabel('Amount')).toHaveValue('3000.00');
+  const note = page.getByTestId('template-archived-note');
+  await expect(note).toContainText('This template is archived');
+  await note.getByRole('button', { name: 'Restore' }).click();
+  await expect(page.getByText('Template restored.')).toBeVisible();
+  await openTemplates(page);
+  await expect(page.locator('[data-template="Rent"]')).toBeVisible();
+  await expect(page.getByTestId('templates-archived')).toHaveCount(0);
+});
+
+for (const language of ['en', 'ar'] as const) {
+  test(`S12 with a favourite and an archived template has no axe violations (${language})`, async ({
+    page,
+  }) => {
+    const en = language === 'en';
+    await onboard(page, { language, opening: '100' });
+    await openTemplates(page, en ? 'Templates' : 'القوالب');
+    for (const title of ['A', 'B']) {
+      await page
+        .getByRole('link', { name: en ? 'Add template' : 'إضافة قالب' })
+        .first()
+        .click();
+      await page.getByLabel(en ? 'Title' : 'العنوان').fill(title);
+      await page.getByRole('button', { name: en ? 'Save' : 'حفظ', exact: true }).click();
+      await expect(page.locator(`[data-template="${title}"]`)).toBeVisible();
+    }
+    await page.getByRole('button', { name: en ? 'Favourite: A' : 'مفضّل: A' }).click();
+    await page
+      .locator('[data-template="B"]')
+      .getByRole('button', { name: en ? 'Archive' : 'أرشفة' })
+      .click();
+    const section = page.getByTestId('templates-archived');
+    await expect(section.locator('summary')).toHaveText(en ? 'Archived (1)' : 'المؤرشفة (1)');
+    await section.locator('summary').click();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+}

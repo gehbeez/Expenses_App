@@ -3455,6 +3455,44 @@ form:has(.segmented-type) {
   overflow-wrap: anywhere;
 }
 
+/* S12 (EP-065): the title with its favourite star, a 48 px target drawn compact. */
+.template-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.template-star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-inline-size: var(--touch-target);
+  min-block-size: var(--touch-target);
+  /* Drawn 24 px wide: the rest of the 48 px target overlaps the gap and padding around it. */
+  margin-block: calc((var(--touch-target) - 1.5rem) / -2);
+  margin-inline: calc((var(--touch-target) - 1.5rem) / -2);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.template-title > span {
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+}
+
+.template-star[aria-pressed='true'] {
+  color: var(--color-accent-text);
+}
+
+.template-archived > .record-list {
+  margin-block-start: var(--space-sm);
+}
+
 a.record-title {
   display: inline-flex;
   align-items: center;

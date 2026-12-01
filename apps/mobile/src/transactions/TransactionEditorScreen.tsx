@@ -37,7 +37,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
 import { Text } from '../components/Text.tsx';
-import { recurringFormOfTransaction } from '@expense-planner/application';
+import { recurringFormOfTransaction, restoreTemplateById } from '@expense-planner/application';
 import { localDateOf, normalizeSearchText } from '@expense-planner/domain';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { handOffDraft, ruleEditorRoute } from '../recurring/parts.ts';
@@ -320,6 +320,7 @@ function EditorForm({
             <Text style={{ color: colors.text }}>
               {t('tpl.from', { title: editor.template.title })}
             </Text>
+            {editor.template.archived && <ArchivedTemplateNote id={editor.template.id} />}
             {editor.template.replaced.map((what) => (
               <Text key={what} style={{ color: colors.expense }}>
                 {t(`tpl.replace.${what}`)}
@@ -850,3 +851,40 @@ const styles = StyleSheet.create({
   details: { marginTop: SPACE.lg, borderTopWidth: 1, borderBottomWidth: 1 },
   detailsHead: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
 });
+
+/**
+ * EP-065: S04 opened from an old link to an archived template. The form is filled as usual;
+ * Restore brings the template back to S12. Nothing posts either way.
+ */
+function ArchivedTemplateNote({ id }: { id: string }) {
+  const { deps, active } = useServices();
+  const { t } = useLanguage();
+  const colors = useTheme();
+  const [state, setState] = useState<'archived' | 'restored' | 'failed'>('archived');
+  if (state === 'restored')
+    return (
+      <AlertText style={{ color: colors.text }} testID="template-restored">
+        {t('tpl.restoredNotice')}
+      </AlertText>
+    );
+  return (
+    <View testID="template-archived-note" style={{ gap: 8 }}>
+      <Text style={{ color: colors.text }}>{t('tpl.archivedNotice')}</Text>
+      <Button
+        size="compact"
+        kind="secondary"
+        label={t('tpl.restore')}
+        testID="template-restore"
+        onPress={() => {
+          void restoreTemplateById(deps, active, id).then(
+            () => setState('restored'),
+            () => setState('failed'),
+          );
+        }}
+      />
+      {state === 'failed' && (
+        <AlertText style={{ color: colors.expense }}>{t('error.generic')}</AlertText>
+      )}
+    </View>
+  );
+}

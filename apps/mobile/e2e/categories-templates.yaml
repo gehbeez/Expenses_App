@@ -103,4 +103,44 @@ appId: dev.expenseplanner.app
     id: 'tab-transactions'
 - assertVisible: '.*SAR.36\.00.*'
 - takeScreenshot: docs/ep-015/android-history
+# EP-065 (Batch 7): star a favourite, archive and restore; nothing posts.
+- tapOn: 'More'
+- tapOn: 'More'
+- tapOn: 'Templates'
+- tapOn:
+    id: 'tpl-star-Coffee'
+- assertVisible:
+    id: 'tpl-star-Coffee'
+    checked: true
+- scrollUntilVisible:
+    element:
+      id: 'tpl-archive-Coffee'
+- tapOn:
+    id: 'tpl-archive-Coffee'
+- assertNotVisible:
+    id: 'tpl-use-Coffee'
+- assertVisible: 'All your templates are archived.*'
+- scrollUntilVisible:
+    element:
+      id: 'templates-archived'
+- assertVisible: '.*Archived \(1\).*'
+- tapOn:
+    id: 'templates-archived'
+- assertVisible: "Archived templates aren't offered when you add a transaction."
+- takeScreenshot: docs/ep-065/android-s12-archived
+- scrollUntilVisible:
+    element:
+      id: 'tpl-restore-Coffee'
+- tapOn:
+    id: 'tpl-restore-Coffee'
+- assertNotVisible:
+    id: 'templates-archived'
+- scrollUntilVisible:
+    direction: UP
+    element:
+      id: 'tpl-star-Coffee'
+- assertVisible:
+    id: 'tpl-star-Coffee'
+    checked: true
+- takeScreenshot: docs/ep-065/android-s12-favourite
 - setAirplaneMode: disabled

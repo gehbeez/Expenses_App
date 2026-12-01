@@ -1322,7 +1322,37 @@ const CASES: [string, Case][] = [
       );
       await rejectsWith(() => templates.create({ ...input, title: '  ' }), 'VALIDATION_ERROR');
       assert((await templates.list()).length === 1, 'one template listed');
-      await templates.delete(created.id, 2);
+      // EP-065: a template made before EP-065 has neither field (absent = active, not a favourite).
+      assert(
+        created.archivedAt === undefined && created.favourite === undefined,
+        'new fields stay absent until used',
+      );
+      const archived = await templates.setArchived(created.id, true, 2);
+      assert(
+        typeof archived.archivedAt === 'string' &&
+          archived.version === 3 &&
+          archived.useCount === 1 &&
+          archived.lastUsedAt === used.lastUsedAt,
+        'archive keeps usage',
+      );
+      assert(
+        (await templates.setArchived(created.id, true, 3)).version === 3,
+        'archiving again writes nothing',
+      );
+      const favourite = await templates.setFavourite(created.id, true, 3);
+      assert(
+        favourite.favourite === true && favourite.archivedAt === archived.archivedAt,
+        'favourite keeps the archive date',
+      );
+      await rejectsWith(() => templates.setFavourite(created.id, false, 3), 'VERSION_CONFLICT');
+      const restored = await templates.setArchived(created.id, false, 4);
+      assert(restored.archivedAt === null && restored.version === 5, 'restored');
+      const reread = await templates.get(created.id);
+      assert(reread?.favourite === true && reread.archivedAt === null, 'flags stored');
+      const kept = await templates.update(created.id, input, 5);
+      assert(kept.favourite === true && kept.archivedAt === null, 'an S13 edit keeps the flags');
+      assert((await templates.list()).length === 1, 'archive and restore keep the template');
+      await templates.delete(created.id, 6);
       assert(
         (await templates.list()).length === 0 && (await templates.get(created.id)) === null,
         'deleted',

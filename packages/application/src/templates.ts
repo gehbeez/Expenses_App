@@ -177,12 +177,28 @@ export interface TemplateQuery {
 }
 
 /**
- * S12: templates matching the search (title and note) and type, sorted by recent use (never
- * used last, then by name) or by name.
+ * S12: active templates matching the search (title and note) and type. Favourites come first
+ * (EP-065, D6); within each group, sorted by recent use (never used last, then by name) or by
+ * name. Archived templates are left out, so "Add from template" never offers them.
  */
-export async function templateList(
+export function templateList(open: OpenProfile, query: TemplateQuery): Promise<TemplateSummary[]> {
+  return summaries(open, query, false);
+}
+
+/** S12 "Archived (n)" (EP-065, D4): archived templates, with the same search, type and sort. */
+export function archivedTemplateList(
+  open: OpenProfile,
+  query: TemplateQuery,
+): Promise<TemplateSummary[]> {
+  return summaries(open, query, true);
+}
+
+export const isTemplateArchived = (t: Template): boolean => (t.archivedAt ?? null) !== null;
+
+async function summaries(
   { session, profile }: OpenProfile,
   query: TemplateQuery,
+  archived: boolean,
 ): Promise<TemplateSummary[]> {
   const [templates, wallets, categories] = await Promise.all([
     session.templates.list(),
@@ -193,7 +209,9 @@ export async function templateList(
   const q = normalizeSearchText(query.text);
   const collator = new Intl.Collator(profile.locale);
   const byName = (a: Template, b: Template) => collator.compare(a.title, b.title);
+  const rank = (t: Template) => (t.favourite === true ? 0 : 1);
   return templates
+    .filter((t) => isTemplateArchived(t) === archived)
     .filter((t) => query.type === null || t.type === query.type)
     .filter(
       (t) =>
@@ -202,6 +220,7 @@ export async function templateList(
         normalizeSearchText(t.note ?? '').includes(q),
     )
     .sort((a, b) => {
+      if (rank(a) !== rank(b)) return rank(a) - rank(b);
       if (query.sort === 'name') return byName(a, b);
       if (a.lastUsedAt !== b.lastUsedAt) {
         if (a.lastUsedAt === null) return 1;
@@ -302,6 +321,44 @@ export async function duplicateTemplate(
   );
   deps.events.emit(['templates']);
   return copy;
+}
+
+/**
+ * EP-065: archive (true) or restore (false) from S12 or S13. Posts nothing and changes no
+ * transaction or rule; a rule made from the template keeps its copied defaults.
+ */
+export async function setTemplateArchived(
+  deps: AppDeps,
+  { session }: OpenProfile,
+  t: Template,
+  archived: boolean,
+): Promise<Template> {
+  const saved = await guarded(() => session.templates.setArchived(t.id, archived, t.version));
+  if (saved.version !== t.version) deps.events.emit(['templates']);
+  return saved;
+}
+
+/** EP-065: Restore from the S04 notice, which holds only the template's id. */
+export async function restoreTemplateById(
+  deps: AppDeps,
+  open: OpenProfile,
+  id: Uuid,
+): Promise<Template> {
+  const t = await open.session.templates.get(id);
+  if (!t) throw new TemplateError('notFound', 'no template');
+  return setTemplateArchived(deps, open, t, false);
+}
+
+/** EP-065 (D3): the S12 star. */
+export async function setTemplateFavourite(
+  deps: AppDeps,
+  { session }: OpenProfile,
+  t: Template,
+  favourite: boolean,
+): Promise<Template> {
+  const saved = await guarded(() => session.templates.setFavourite(t.id, favourite, t.version));
+  if (saved.version !== t.version) deps.events.emit(['templates']);
+  return saved;
 }
 
 export async function deleteTemplate(deps: AppDeps, { session }: OpenProfile, t: Template) {

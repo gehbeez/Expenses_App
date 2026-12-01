@@ -205,6 +205,10 @@ The redesign changes how screens look and where things sit; it removes no featur
 
 - [ ] **EP-101** (P2, R2) Android: a very quick flick that starts on a text field does not scroll the screen (React Native holds the touch until the field's first move; the app takes React Native's Android code prebuilt). Dependencies: none. **Done when:** a quick flick from any field scrolls like one from the background, on Android. **Status:** Recorded; no fix (platform), by the owner's decision on 2026-12-01 (Batch 7, D2). A fix (React Native from source, or an own native text field) needs its own plan, only if the flick is noticeable by hand.
 
+## Added with EP-102 (2026-12-01)
+
+- [ ] **EP-102** (P1, R1) CI's web E2E job (`e2e-web`, EP-025 D8) fails on every PR since about #75, on one test only: "EP-029: set a PIN, lock on return, unlock, axe" never shows "Lock is on"; it does not fail locally. Keep failure evidence on CI, find the cause, fix it. Dependencies: EP-025,EP-029. **Done when:** `e2e-web` passes twice in a row; the cause is recorded with a test that would have caught it. **Status:** In progress (plan approved 2026-12-01, D1 to D3: docs/architecture/ep-102-plan.md).
+
 ## First agent prompt
 
 > Read AGENTS.md, docs/adr/, DECISIONS.md and the master blueprint. Implement EP-001 only, then EP-003a, reporting commands run and actual results.

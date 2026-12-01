@@ -1,6 +1,6 @@
 # EP-102 plan: make CI's web end-to-end job trustworthy again
 
-Status: proposed, 2026-12-01. Needs the owner's approval before any change.
+Status: approved by the owner on 2026-12-01, D1 to D3 as recommended.
 
 ## Problem
 

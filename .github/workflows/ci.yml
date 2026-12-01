@@ -56,3 +56,10 @@ jobs:
         env:
           NEXT_PUBLIC_DESIGN_GALLERY: '1'
       - run: pnpm --filter @expense-planner/web exec playwright test --project=chromium --grep-invert "Visual regression"
+      # EP-102 D1: traces and screenshots of failing tests, kept 7 days, only when the job fails.
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-web-failures
+          path: apps/web/test-results/
+          retention-days: 7

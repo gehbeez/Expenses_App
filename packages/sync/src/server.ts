@@ -360,11 +360,12 @@ async function checkChange(
       if (labelTable === null || typeof id !== 'string') continue;
       const key = keyOf(labelTable, id);
       const found =
-        pending.records.get(key) ??
-        overlay.records.get(key) ??
-        (await reader.get(labelTable, id));
+        pending.records.get(key) ?? overlay.records.get(key) ?? (await reader.get(labelTable, id));
       if (!found)
-        throw new Rejection('VALIDATION_ERROR', `link ${record.id}: ${String(type)} ${id} is missing`);
+        throw new Rejection(
+          'VALIDATION_ERROR',
+          `link ${record.id}: ${String(type)} ${id} is missing`,
+        );
     }
   }
 

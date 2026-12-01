@@ -99,10 +99,7 @@ export class RecordLinkRepository {
   }
 
   /** Links from a record, including any of a type this app does not know; tombstones on request. */
-  listBySource(
-    sourceId: Uuid,
-    options: { includeDeleted?: boolean } = {},
-  ): Promise<RecordLink[]> {
+  listBySource(sourceId: Uuid, options: { includeDeleted?: boolean } = {}): Promise<RecordLink[]> {
     return this.store.transaction((tx) =>
       tx.listLinks({
         ownerId: this.ctx.ownerId,

@@ -223,9 +223,17 @@ describe('S12 archive and favourites (EP-065, Batch 7 D3 to D6)', () => {
     });
     await setTemplateFavourite(deps, active, water, true);
     await setTemplateFavourite(deps, active, rent, true);
-    expect(titles(await templateList(active, q()))).toEqual(['Rent', 'Water bill', 'Coffee', 'Lunch']);
+    expect(titles(await templateList(active, q()))).toEqual([
+      'Rent',
+      'Water bill',
+      'Coffee',
+      'Lunch',
+    ]);
     // Recent use within each group: Lunch used, so it leads the others.
-    const editor = await openTransactionEditor(deps, active, { action: 'create', templateId: lunch.id });
+    const editor = await openTransactionEditor(deps, active, {
+      action: 'create',
+      templateId: lunch.id,
+    });
     await saveTransaction(deps, active, editor, editor.form, key());
     expect(titles(await templateList(active, q({ sort: 'recent' })))).toEqual([
       'Rent',
@@ -237,15 +245,16 @@ describe('S12 archive and favourites (EP-065, Batch 7 D3 to D6)', () => {
     expect(titles(await templateList(active, q()))).toEqual(['Rent', 'Water bill', 'Lunch']);
     expect(titles(await archivedTemplateList(active, q()))).toEqual(['Coffee']);
     expect(titles(await archivedTemplateList(active, q({ text: 'rent' })))).toEqual([]);
-    expect(
-      titles(await archivedTemplateList(active, { ...q(), type: 'income' })),
-    ).toEqual([]);
+    expect(titles(await archivedTemplateList(active, { ...q(), type: 'income' }))).toEqual([]);
   });
 
   it('archives, restores and stars without posting or changing usage; repeats write nothing', async () => {
     const { deps, active, make, cash } = await setup();
     const t = await make();
-    const editor = await openTransactionEditor(deps, active, { action: 'create', templateId: t.id });
+    const editor = await openTransactionEditor(deps, active, {
+      action: 'create',
+      templateId: t.id,
+    });
     await saveTransaction(deps, active, editor, editor.form, key());
     const entries = await ledgerSize(active, cash.id);
     const used = (await templateList(active, { text: '', sort: 'name', type: null }))[0]!.template;
@@ -270,7 +279,10 @@ describe('S12 archive and favourites (EP-065, Batch 7 D3 to D6)', () => {
   it('an old link to an archived template still fills S04, and says it is archived', async () => {
     const { deps, active, make } = await setup();
     const t = await setTemplateArchived(deps, active, await make(), true);
-    const editor = await openTransactionEditor(deps, active, { action: 'create', templateId: t.id });
+    const editor = await openTransactionEditor(deps, active, {
+      action: 'create',
+      templateId: t.id,
+    });
     expect(editor.template).toMatchObject({ id: t.id, archived: true });
     expect(editor.form.amount).toBe('250.00');
     await restoreTemplateById(deps, active, t.id);

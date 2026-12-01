@@ -35,3 +35,8 @@ CI keeps no trace, screenshot or page log when a test fails, so the cause can't 
 - **D1:** capture traces and screenshots on failure in CI only, kept 7 days. *Recommended.*
 - **D2:** spend about 60 to 75 CI minutes on this. *Recommended.*
 - **D3:** one PR. It also carries the EP-065 Done docs, which are already committed on this branch.
+
+## Result (2026-12-01)
+
+- Two CI runs with evidence capture passed (the race is occasional), so the cause was found by reading the code and reproduced locally: a probe that ran the card's late focus frame just as the test focused "Enter the PIN again" failed in English and Arabic at the same step as CI, with New PIN holding "24682468" and the confirmation "2469".
+- Fix (owner, option B): `SecurityCard.tsx` uses `useFocusFirstInvalid` instead of `requestAnimationFrame`; the test waits for focus after the mismatch and runs with animation frames switched off. With the old card the test fails every time; with the fix the spec passes 60 of 60 runs (3 repeats in Chromium, Firefox and WebKit).

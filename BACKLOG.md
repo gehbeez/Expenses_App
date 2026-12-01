@@ -207,7 +207,7 @@ The redesign changes how screens look and where things sit; it removes no featur
 
 ## Added with EP-102 (2026-12-01)
 
-- [ ] **EP-102** (P1, R1) CI's web E2E job (`e2e-web`, EP-025 D8) fails on every PR since about #75, on one test only: "EP-029: set a PIN, lock on return, unlock, axe" never shows "Lock is on"; it does not fail locally. Keep failure evidence on CI, find the cause, fix it. Dependencies: EP-025,EP-029. **Done when:** `e2e-web` passes twice in a row; the cause is recorded with a test that would have caught it. **Status:** In progress (plan approved 2026-12-01, D1 to D3: docs/architecture/ep-102-plan.md).
+- [ ] **EP-102** (P1, R1) CI's web E2E job (`e2e-web`, EP-025 D8) fails on every PR since about #75, on one test only: "EP-029: set a PIN, lock on return, unlock, axe" never shows "Lock is on"; it does not fail locally. Keep failure evidence on CI, find the cause, fix it. Dependencies: EP-025,EP-029. **Done when:** `e2e-web` passes twice in a row; the cause is recorded with a test that would have caught it. **Status:** In review (PR #82; plan approved 2026-12-01, D1 to D3: docs/architecture/ep-102-plan.md). Cause: the S16 app-lock card moved focus to an error one frame late, and typing could land in the wrong field; fixed with option B (DECISIONS.md, 2026-12-01).
 
 ## First agent prompt
 

@@ -238,18 +238,18 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
-| F-10.01 | 10 | Events, vacations and trips | Planned | Accepted | P1 | R2 | ADR-020, ADR-033 | EP-039 | F-01.14 |
-| F-10.02 | 10 | Event budgets and budget versus actual | Planned | Accepted | P1 | R2 | ADR-033, ADR-006 | EP-039, EP-061 | F-10.01 |
-| F-10.03 | 10 | Linked transactions | Designed | Accepted | P1 | R2 | ADR-020, ADR-024 | EP-039 | F-10.01, F-01.14 |
-| F-10.04 | 10 | Spending by participant | Proposed | Proposed | P2 | R2 | ADR-033, ADR-028 | EP-039, EP-061 | F-10.03, F-06.04 |
-| F-10.05 | 10 | Event categories and history | Proposed | Proposed | P2 | R2 | ADR-033 | EP-039, EP-061 | F-10.03 |
+| F-10.01 | 10 | Events, vacations and trips | Planned | Accepted | P1 | R2 | ADR-020, ADR-045 | EP-039 | F-01.14 |
+| F-10.02 | 10 | Event budgets and budget versus actual | Planned | Accepted | P1 | R2 | ADR-045, ADR-006 | EP-039, EP-061 | F-10.01 |
+| F-10.03 | 10 | Linked transactions | Designed | Accepted | P1 | R2 | ADR-020, ADR-024, ADR-045 | EP-039 | F-10.01, F-01.14 |
+| F-10.04 | 10 | Spending by participant | Proposed | Proposed | P2 | R2 | ADR-045, ADR-028 | EP-039, EP-061 | F-10.03, F-06.04 |
+| F-10.05 | 10 | Event categories and history | Proposed | Proposed | P2 | R2 | ADR-045 | EP-039, EP-061 | F-10.03 |
 
 ### Matrix: 11. Tags and Merchants
 
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
-| F-11.01 | 11 | Custom tags | Designed | Accepted | P1 | R2 | ADR-020 | EP-039 | F-01.14 |
-| F-11.02 | 11 | Tag filtering and reports | Designed | Accepted | P1 | R2 | ADR-024 | EP-039, EP-052 | F-11.01, F-15.15 |
+| F-11.01 | 11 | Custom tags | Designed | Accepted | P1 | R2 | ADR-020, ADR-045 | EP-039 | F-01.14 |
+| F-11.02 | 11 | Tag filtering and reports | Designed | Accepted | P1 | R2 | ADR-024, ADR-045 | EP-039, EP-052 | F-11.01, F-15.15 |
 | F-11.03 | 11 | Merchant records and notes | Designed | Accepted | P2 | R2 | ADR-020, ADR-033 | EP-045 | F-01.14 |
 | F-11.04 | 11 | Restaurant ratings | Proposed | Proposed | P2 | R2 | ADR-033 | EP-045 | F-11.03 |
 | F-11.05 | 11 | Merchant history and analytics | Planned | Accepted | P2 | R2 | ADR-024, ADR-033 | EP-045, EP-062 | F-11.03 |
@@ -2361,14 +2361,14 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Value:** "What did the wedding cost?" gets an answer.
 - **User Scenario:** A user creates "Dubai trip, 1 to 5 Dec" and links expenses to it.
 - **Functional Requirements:** Name, dates, optional budget, participants.
-- **Business Rules:** Proposed rules in ADR-033. No ledger effect.
+- **Business Rules:** Proposed rules in ADR-045. No ledger effect.
 - **Financial Impact:** None.
 - **Dependencies:** F-01.14
 - **Implementation Status:** Planned
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
-- **Related References:** ADRs: ADR-020, ADR-033. Backlog: EP-039. Other: S25
+- **Related References:** ADRs: ADR-020, ADR-045. Backlog: EP-039. Other: S25
 - **Acceptance Criteria:** Events can be created and edited offline.
 - **Open Questions:** None beyond ADR-033's acceptance.
 
@@ -2389,7 +2389,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
-- **Related References:** ADRs: ADR-033, ADR-006. Backlog: EP-039, EP-061. Other: S25
+- **Related References:** ADRs: ADR-045, ADR-006. Backlog: EP-039, EP-061. Other: S25
 - **Acceptance Criteria:** Event budgets never join total budgeted, and actual reconciles with linked transactions.
 - **Open Questions:** Is event budget spend gross or net of refunds? Proposed: net.
 
@@ -2410,7 +2410,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
-- **Related References:** ADRs: ADR-020, ADR-024. Backlog: EP-039. Other: S04, S25; INV-D6
+- **Related References:** ADRs: ADR-020, ADR-024, ADR-045. Backlog: EP-039. Other: S04, S25; INV-D6
 - **Acceptance Criteria:** Event totals reconcile with linked transactions.
 - **Open Questions:** None
 
@@ -2431,7 +2431,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Approval Status:** Proposed
 - **Priority:** P2
 - **Release:** R2
-- **Related References:** ADRs: ADR-033, ADR-028. Backlog: EP-039, EP-061. Other: S25
+- **Related References:** ADRs: ADR-045, ADR-028. Backlog: EP-039, EP-061. Other: S25
 - **Acceptance Criteria:** Participant totals plus unassigned equal the event total.
 - **Open Questions:** None beyond ADR-033's acceptance.
 
@@ -2452,7 +2452,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Approval Status:** Proposed
 - **Priority:** P2
 - **Release:** R2
-- **Related References:** ADRs: ADR-033. Backlog: EP-039, EP-061. Other: S25
+- **Related References:** ADRs: ADR-045. Backlog: EP-039, EP-061. Other: S25
 - **Acceptance Criteria:** Category totals reconcile with S03 for the event.
 - **Open Questions:** None beyond ADR-033's acceptance.
 
@@ -2475,7 +2475,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
-- **Related References:** ADRs: ADR-020. Backlog: EP-039. Other: S04; INV-D6
+- **Related References:** ADRs: ADR-020, ADR-045. Backlog: EP-039. Other: S04; INV-D6
 - **Acceptance Criteria:** Tags are idempotent across retries and do not change totals.
 - **Open Questions:** None
 
@@ -2496,7 +2496,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
-- **Related References:** ADRs: ADR-024. Backlog: EP-039, EP-052. Other: S03, S19
+- **Related References:** ADRs: ADR-024, ADR-045. Backlog: EP-039, EP-052. Other: S03, S19
 - **Acceptance Criteria:** Tag totals reconcile with transaction queries.
 - **Open Questions:** None
 
@@ -4959,7 +4959,7 @@ Generated from the repository each time the catalog is built.
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
 | Backlog items | 102 | EP-079, EP-080, EP-081, EP-082, EP-083, EP-100, EP-101, EP-102 |
-| ADRs | 44 | ADR-036, ADR-037 |
+| ADRs | 45 | ADR-036, ADR-037 |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 22 | appLock.ts, attachment.ts, cloudLink.ts, debt.ts, goal.ts, recurring.ts, refund.ts, reminder.ts |
@@ -5108,7 +5108,7 @@ Generated from the repository each time the catalog is built.
 | ADR-030 | F-08.04, F-08.05, F-08.06, F-17.07 |
 | ADR-031 | F-09.02, F-09.07 |
 | ADR-032 | F-05.01, F-05.02, F-05.03, F-05.04, F-05.06 |
-| ADR-033 | F-07.10, F-10.01, F-10.02, F-10.04, F-10.05, F-11.03, F-11.04, F-11.05, F-12.01, F-12.02, F-12.03, F-12.06, F-12.07, F-14.01, F-14.02, F-14.03, F-14.04, F-14.05 |
+| ADR-033 | F-07.10, F-11.03, F-11.04, F-11.05, F-12.01, F-12.02, F-12.03, F-12.06, F-12.07, F-14.01, F-14.02, F-14.03, F-14.04, F-14.05 |
 | ADR-034 | F-13.01, F-13.02, F-13.03, F-13.04, F-13.05, F-13.06, F-13.07 |
 | ADR-035 | F-19.01, F-19.03, F-19.04, F-19.05, F-19.06, F-19.08, F-19.09, F-19.10, F-19.11, F-19.13, F-19.14 |
 | ADR-036 | **None** |
@@ -5120,6 +5120,7 @@ Generated from the repository each time the catalog is built.
 | ADR-042 | F-12.01, F-12.02, F-12.07 |
 | ADR-043 | F-04.11 |
 | ADR-044 | F-16.16 |
+| ADR-045 | F-10.01, F-10.02, F-10.03, F-10.04, F-10.05, F-11.01, F-11.02 |
 
 ### Screens to features
 

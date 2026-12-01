@@ -471,7 +471,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Proposed | 19 |
 | Pending decision | 4 |
 | Blocked | 7 |
-| R1 completion | 72 of 100 features; 61 of 66 backlog items Done |
+| R1 completion | 72 of 100 features; 62 of 66 backlog items Done |
 | R2 completion | 12 of 86 features; 10 of 36 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |

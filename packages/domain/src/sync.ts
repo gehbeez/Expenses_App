@@ -270,6 +270,8 @@ export function mergeFields(
   base: Record<string, unknown>,
   local: Record<string, unknown>,
   server: Record<string, unknown>,
+  /** Settles a clash instead of failing: which side's value the field takes (Batch 8, D5). */
+  onClash?: (field: string) => 'local' | 'server',
 ): FieldMerge {
   const merged: Record<string, unknown> = { ...server };
   const clashes: string[] = [];
@@ -285,6 +287,12 @@ export function mergeFields(
       else merged[field] = local[field];
       continue;
     }
+    if (onClash?.(field) === 'local') {
+      if (local[field] === undefined) delete merged[field];
+      else merged[field] = local[field];
+      continue;
+    }
+    if (onClash) continue;
     clashes.push(field);
   }
   return clashes.length > 0 ? { ok: false, fields: clashes.sort() } : { ok: true, merged };

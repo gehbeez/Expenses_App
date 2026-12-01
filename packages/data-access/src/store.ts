@@ -2,6 +2,7 @@ import {
   AttachmentSchema,
   GoalEntrySchema,
   GoalSchema,
+  DashboardPreferencesSchema,
   CategorySchema,
   DebtSchema,
   DebtSettlementSchema,
@@ -26,6 +27,7 @@ import {
   type Attachment,
   type Goal,
   type GoalEntry,
+  type DashboardPreferences,
   type Category,
   type Debt,
   type DebtSettlement,
@@ -75,6 +77,8 @@ export interface TableRecords {
   /** EP-095: savings goals and amounts set aside for them (ADR-041). */
   goals: Goal;
   goal_entries: GoalEntry;
+  /** EP-053: Home preferences per form factor (Batch 8, D4). */
+  dashboard_preferences: DashboardPreferences;
 }
 
 export type TableName = keyof TableRecords;
@@ -100,6 +104,7 @@ export const TABLE_NAMES = [
   'attachments',
   'goals',
   'goal_entries',
+  'dashboard_preferences',
 ] as const satisfies readonly TableName[];
 
 /** Every write is validated against its contract schema before it reaches storage. */
@@ -124,6 +129,7 @@ export const TABLE_SCHEMAS = {
   attachments: AttachmentSchema,
   goals: GoalSchema,
   goal_entries: GoalEntrySchema,
+  dashboard_preferences: DashboardPreferencesSchema,
 } as const;
 
 export interface Page<T> {

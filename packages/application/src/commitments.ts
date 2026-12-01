@@ -1,0 +1,129 @@
+// EP-056: commitments on Home (Batch 8, D2). What is coming up: recurring entries waiting for
+// confirmation, recurring dates in the next 7 days and debts due within 7 days or overdue. A
+// projection only: nothing here posts, and no amount counts in any balance, budget or report
+// (EP-032). Installments (EP-038) join when that module exists.
+import type { CurrencyCode, DebtDirection, LocalDate, Uuid } from '@expense-planner/contracts';
+import { addDays, localDateOf } from '@expense-planner/domain';
+import { OPEN_STATUSES, debtSummariesOf } from './debts.ts';
+import type { AppDeps, OpenProfile } from './onboarding.ts';
+import { upcomingOccurrences } from './recurringScreens.ts';
+import type { EntryType } from './transactions.ts';
+
+/** D2: recurring dates and debts due in the next 7 days, today included. */
+export const COMMITMENT_DAYS = 7;
+/** D2: at most this many rows on the Home card; "See all" opens S20 Upcoming. */
+export const HOME_COMMITMENTS = 5;
+
+export type CommitmentKind = 'waiting' | 'scheduled' | 'debt';
+
+export interface CommitmentRow {
+  /** Stable across reads, for list keys. */
+  key: string;
+  kind: CommitmentKind;
+  date: LocalDate;
+  /** The rule's title, or the debt's counterparty. */
+  title: string;
+  /** Its date has passed: a confirmation waiting, or a debt past its due date. */
+  overdue: boolean;
+  currency: CurrencyCode;
+  /** The rule's amount (a transfer's leaving amount), or what a debt still owes. */
+  amountMinor: number;
+  /** Recurring rows only. */
+  type: EntryType | null;
+  /** Debt rows only. */
+  direction: DebtDirection | null;
+  ruleId: Uuid | null;
+  /** A pending occurrence: "waiting" rows, and dates held early ("Edit next"). */
+  occurrenceId: Uuid | null;
+  debtId: Uuid | null;
+  /** A transfer between currencies: only its leaving amount is known (Batch 1). */
+  crossCurrency: boolean;
+}
+
+export interface Commitments {
+  today: LocalDate;
+  /** Every currency, overdue first, then by date. */
+  rows: CommitmentRow[];
+}
+
+const KIND_ORDER: Record<CommitmentKind, number> = { waiting: 0, scheduled: 1, debt: 2 };
+
+/** What is coming up, in every currency; the Home card keeps its own currency's rows. */
+export async function commitmentsOf(deps: AppDeps, open: OpenProfile): Promise<Commitments> {
+  const today = localDateOf(deps.clock.now(), open.profile.timeZone);
+  const last = addDays(today, COMMITMENT_DAYS - 1);
+  const rows: CommitmentRow[] = [];
+  const upcoming = await upcomingOccurrences(deps, open, { days: COMMITMENT_DAYS });
+  for (const p of upcoming.overdue) {
+    if (p.currency === null) continue;
+    rows.push({
+      key: `waiting:${p.occurrence.id}`,
+      kind: 'waiting',
+      date: p.occurrence.scheduledDate,
+      title: p.title,
+      overdue: true,
+      currency: p.currency,
+      amountMinor: p.amountMinor,
+      type: p.type,
+      direction: null,
+      ruleId: p.ruleId,
+      occurrenceId: p.occurrence.id,
+      debtId: null,
+      crossCurrency: p.crossCurrency,
+    });
+  }
+  for (const item of upcoming.items) {
+    if (item.currency === null) continue;
+    rows.push({
+      key: `scheduled:${item.ruleId}:${item.date}`,
+      kind: 'scheduled',
+      date: item.date,
+      title: item.title,
+      overdue: false,
+      currency: item.currency,
+      amountMinor: item.amountMinor,
+      type: item.type,
+      direction: null,
+      ruleId: item.ruleId,
+      occurrenceId: item.pending?.id ?? null,
+      debtId: null,
+      crossCurrency: item.crossCurrency,
+    });
+  }
+  const { session } = open;
+  const [debts, settlements, people] = await Promise.all([
+    session.debts.list(),
+    session.debts.listSettlements(),
+    session.people.list(),
+  ]);
+  for (const s of debtSummariesOf(debts, settlements, people, today)) {
+    const due = s.debt.dueDate;
+    if (!OPEN_STATUSES.has(s.status) || due === null || due > last || s.outstandingMinor <= 0) {
+      continue;
+    }
+    rows.push({
+      key: `debt:${s.debt.id}`,
+      kind: 'debt',
+      date: due,
+      title: s.counterparty,
+      overdue: due < today,
+      currency: s.debt.currency,
+      amountMinor: s.outstandingMinor,
+      type: null,
+      direction: s.debt.direction,
+      ruleId: null,
+      occurrenceId: null,
+      debtId: s.debt.id,
+      crossCurrency: false,
+    });
+  }
+  const collator = new Intl.Collator(open.profile.locale);
+  rows.sort(
+    (a, b) =>
+      Number(b.overdue) - Number(a.overdue) ||
+      (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) ||
+      KIND_ORDER[a.kind] - KIND_ORDER[b.kind] ||
+      collator.compare(a.title, b.title),
+  );
+  return { today, rows };
+}

@@ -38,6 +38,8 @@ const SETTINGS = [
   // EP-095 (ADR-041): goals are settings-class records.
   'goals',
   'goal_entries',
+  // EP-053 (Batch 8, D4): Home preferences are settings-class records.
+  'dashboard_preferences',
 ] as const;
 const FINANCIAL = [
   'transactions',

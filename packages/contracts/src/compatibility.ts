@@ -39,6 +39,8 @@ export const KNOWN_SCHEMA_VERSIONS = {
   // EP-095: savings goals and amounts set aside for them (ADR-041).
   goals: 1,
   goal_entries: 1,
+  // EP-053: Home preferences per form factor (Batch 8, D4).
+  dashboard_preferences: 1,
 } as const;
 
 export type SyncCompatibility = 'ok' | 'upgradeRequired';

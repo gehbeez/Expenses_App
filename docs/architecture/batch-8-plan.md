@@ -1,6 +1,6 @@
 # Batch 8 plan: EP-056 commitments on Home, and EP-053 Home preferences
 
-Status: proposed, 2026-12-01. Needs the owner's approval before any code.
+Status: approved by the owner on 2026-12-01, D1 to D7 as recommended.
 
 The owner chose this batch on 2026-12-01. One PR, committed in steps. Neither item posts anything or changes a balance, budget or report: both are display only.
 

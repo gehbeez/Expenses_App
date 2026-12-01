@@ -15,6 +15,7 @@ import {
   balanceFromDayTotals,
   entryIdsOf,
   occurrenceIdOf,
+  dashboardPreferencesId,
   postingIdsOf,
   recordLinkId,
   uuidV5,
@@ -30,6 +31,7 @@ import {
   DebtRepository,
   PersonRepository,
   GoalRepository,
+  DashboardPreferencesRepository,
   GoalRuleError,
   ProfileRepository,
   BudgetRepository,
@@ -183,6 +185,7 @@ function repos(store: LocalStore, start: number) {
     people: new PersonRepository(store, ctx),
     debts: new DebtRepository(store, ledger, ctx),
     goals: new GoalRepository(store, ctx),
+    dashboardPreferences: new DashboardPreferencesRepository(store, ctx),
   };
 }
 
@@ -2771,6 +2774,47 @@ const CASES: [string, Case][] = [
         'a goal changed a balance',
       );
       await store.close();
+    },
+  ],
+  [
+    'dashboard preferences: one record per form factor, derived id, kept on reopen (EP-053)',
+    async (open, db) => {
+      const store = await open(db);
+      const r = repos(store, 0x740000);
+      const prefs = r.dashboardPreferences;
+      assert((await prefs.get('main', 'phone')) === null, 'a record exists before any change');
+      const input = {
+        dashboardId: 'main',
+        formFactor: 'phone' as const,
+        sections: [
+          { id: 'goals', visible: true, order: 0 },
+          { id: 'fromANewerApp', visible: false, order: 1 },
+        ],
+        defaultPeriod: 'week' as const,
+        defaultCurrency: 'USD' as const,
+      };
+      const saved = await prefs.set(input, null);
+      assert(saved.version === 0, 'the first save is not version 0');
+      assert(
+        saved.id === dashboardPreferencesId(saved.ownerId, 'main', 'phone'),
+        'the id is not derived from profile, dashboard and form factor',
+      );
+      await rejectsWith(() => prefs.set(input, null), 'VERSION_CONFLICT');
+      const desktop = await prefs.set({ ...input, formFactor: 'desktop' }, null);
+      assert(desktop.id !== saved.id, 'phone and desktop share a record');
+      await rejectsWith(
+        () => prefs.set({ ...input, sections: [input.sections[0]!, input.sections[0]!] }, 0),
+        'VALIDATION_ERROR',
+      );
+      await prefs.set({ ...input, defaultPeriod: 'month' }, 0);
+      await store.close();
+      const reopened = repos(await open(db), 0x740000);
+      const read = await reopened.dashboardPreferences.get('main', 'phone');
+      assert(read?.version === 1 && read.defaultPeriod === 'month', 'the change was not kept');
+      assert(
+        read.sections.some((s) => s.id === 'fromANewerApp'),
+        'a section from a newer app was dropped',
+      );
     },
   ],
 ];

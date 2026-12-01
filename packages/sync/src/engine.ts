@@ -450,6 +450,14 @@ async function applyRecord(
     (r) => r.table === table && r.record.id === id,
   );
   if (sent && sent.baseVersion !== null && Number(server['version']) <= sent.baseVersion) return;
+  if (
+    NEWER_WINS_TABLES.has(table) &&
+    local !== null &&
+    waiting.every((w) => outboxOf(w).touches.length === 1)
+  ) {
+    await newerWins(tx, table, server, row, waiting, local);
+    return;
+  }
   const [only] = waiting;
   const item = only && waiting.length === 1 ? outboxOf(only) : null;
   const base = item?.bases[key];
@@ -488,6 +496,73 @@ async function applyRecord(
   // EP-022, D1 and D2: the synced copy counts; this device's change is set aside for review.
   await setAside(tx, waiting[0]!.key, 'VERSION_CONFLICT', null, clock);
   if (!(await putPulled(tx, table, server))) await hold(tx, row);
+}
+
+/**
+ * Tables where a clash never waits for review: Home preferences hold no money and are easy to set
+ * again (Batch 8, D5).
+ */
+const NEWER_WINS_TABLES: ReadonlySet<SyncTable> = new Set(['dashboard_preferences']);
+
+/**
+ * D5: fields only one side changed keep that change; a field both changed takes the newer side's
+ * value (by `updatedAt`). When the result is the server's copy, the waiting changes are dropped;
+ * otherwise this device's record is rebased on the server's version and sent as one change.
+ */
+async function newerWins(
+  tx: StoreTx,
+  table: SyncTable,
+  server: Record<string, unknown>,
+  row: PullRow,
+  waiting: readonly SyncItem[],
+  local: Record<string, unknown>,
+): Promise<void> {
+  const id = String(server['id']);
+  const key = recordKey(table, id);
+  const localNewer = String(local['updatedAt']) > String(server['updatedAt']);
+  const [first, ...rest] = waiting as [SyncItem, ...SyncItem[]];
+  const item = outboxOf(first);
+  // Without the copy the change started from, the newer side keeps every field it holds.
+  const base = item.bases[key] ?? (localNewer ? server : local);
+  const merge = mergeFields(base, local, server, () => (localNewer ? 'local' : 'server'));
+  const merged = merge.ok ? merge.merged : server;
+  for (const later of rest) await tx.putSyncItem('outbox', later.key, null);
+  await tx.putSyncItem('conflict', key, null);
+  if (fingerprint({ ...merged, version: 0 }) === fingerprint({ ...server, version: 0 })) {
+    await tx.putSyncItem('outbox', first.key, null);
+    try {
+      await tx.put(table, server as never, Number(local['version']));
+    } catch (error) {
+      if (!(error instanceof StoreError)) throw error;
+      await hold(tx, row);
+    }
+    return;
+  }
+  const next = {
+    ...merged,
+    version: Number(server['version']) + 1,
+    updatedAt: localNewer ? local['updatedAt'] : server['updatedAt'],
+    deviceId: local['deviceId'],
+  };
+  await tx.put(table, next as never, Number(local['version']));
+  const stored = (await tx.get(table, id)) as Record<string, unknown>;
+  const rebased: OutboxItem = {
+    ...item,
+    status: 'pending',
+    change: {
+      ...item.change,
+      records: item.change.records.map((r) =>
+        r.table === table && r.record.id === id
+          ? { table, baseVersion: Number(server['version']), record: stored as never }
+          : r,
+      ),
+    },
+    bases: { ...item.bases, [key]: server },
+  };
+  delete rebased.code;
+  delete rebased.ledgerCode;
+  delete rebased.message;
+  await tx.putSyncItem('outbox', first.key, rebased);
 }
 
 function isGroup(data: unknown): data is ConflictGroup {

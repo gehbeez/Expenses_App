@@ -1,5 +1,5 @@
 // S02 home dashboard (EP-012) and the "Getting started" checklist (DECISIONS.md 2026-11-03).
-import type { CurrencyCode, Transaction, Uuid } from '@expense-planner/contracts';
+import type { CurrencyCode, FormFactor, Transaction, Uuid } from '@expense-planner/contracts';
 import {
   dashboardSummary,
   localDateOf,
@@ -14,6 +14,8 @@ import { loadAnalyticsData } from './analytics.ts';
 import { reportSettings } from './settings.ts';
 import { computeWidgets, dashboardWidgets, needsOf, type DashboardWidget } from './widgets.ts';
 import { categoryOptionOf } from './transactions.ts';
+import { commitmentsOf } from './commitments.ts';
+import { homePreferences, widgetPreferencesOf, type HomePreferences } from './homePreferences.ts';
 
 const CHECKLIST_DISMISSED = 'checklistDismissed';
 
@@ -41,6 +43,10 @@ export interface DashboardView {
   unreadable: number;
   /** The visible widgets with data, in display order (EP-050); empty without a summary. */
   widgets: DashboardWidget[];
+  /** The period shown: the one asked for, or the preferred default (EP-053). */
+  period: DashboardPeriod;
+  /** This form factor's Home preferences (EP-053). */
+  preferences: HomePreferences;
 }
 
 export type DashboardPeriod =
@@ -68,11 +74,14 @@ async function hasPostedTransaction({ session }: OpenProfile): Promise<boolean> 
 export async function dashboard(
   deps: AppDeps,
   open: OpenProfile,
-  period: DashboardPeriod,
+  asked: DashboardPeriod | null,
   currency: CurrencyCode | null,
-  options: { exportStep?: boolean } = {},
+  options: { exportStep?: boolean; formFactor?: FormFactor } = {},
 ): Promise<DashboardView> {
   const { session, profile } = open;
+  // EP-053: null period or currency means the preferred one for this form factor.
+  const preferences = await homePreferences(open, options.formFactor ?? 'phone');
+  const period: DashboardPeriod = asked ?? { kind: preferences.defaultPeriod };
   const wallets = (await loadAnalyticsData(open, ['wallets'])).wallets;
   const currencies = [...new Set(wallets.map((w) => w.currency))].sort((a, b) =>
     a === profile.baseCurrency ? -1 : b === profile.baseCurrency ? 1 : a < b ? -1 : 1,
@@ -103,17 +112,28 @@ export async function dashboard(
     visible: !dismissed && steps.some((s) => !s.optional && !s.done),
   };
 
-  const chosen = currency !== null && currencies.includes(currency) ? currency : currencies[0];
+  const preferred = currency ?? preferences.defaultCurrency;
+  const chosen = preferred !== null && currencies.includes(preferred) ? preferred : currencies[0];
   if (chosen === undefined) {
-    return { currencies, summary: null, categoryNames: {}, checklist, unreadable: 0, widgets: [] };
+    return {
+      currencies,
+      summary: null,
+      categoryNames: {},
+      checklist,
+      unreadable: 0,
+      widgets: [],
+      period,
+      preferences,
+    };
   }
   const today = localDateOf(deps.clock.now(), profile.timeZone);
   const { weekStart } = await reportSettings(session);
   const range = period.kind === 'custom' ? period.period : periodOf(period.kind, today, weekStart);
-  const widgets = dashboardWidgets('main');
+  const widgets = dashboardWidgets('main', widgetPreferencesOf(preferences));
   const needs = needsOf(widgets);
   const data = await loadAnalyticsData(open, needs, range);
   data.wallets = wallets;
+  if (needs.has('commitments')) data.commitments = await commitmentsOf(deps, open);
   // The budget widget always shows the current month (EP-051, D2).
   const thisMonth = periodOf('month', today);
   const sameMonth = range.from === thisMonth.from && range.to === thisMonth.to;
@@ -144,6 +164,8 @@ export async function dashboard(
     checklist,
     unreadable: data.unreadable,
     widgets: computeWidgets(widgets, { currency: chosen, summary, data, month }),
+    period,
+    preferences,
   };
 }
 

@@ -894,6 +894,16 @@ The plan in docs/architecture/ep-102-plan.md is approved with D1 to D3 as recomm
 - Cause: after "The two PINs don't match", the S16 app-lock card moved focus to New PIN one animation frame later; every other form moves it as soon as the error shows (`useFocusFirstInvalid`, EP-071). When that late frame came between the test focusing "Enter the PIN again" and typing, the digits went into New PIN, so the PINs never matched. A busy CI machine made it likely; reproduced locally by running the frame at that moment.
 - The owner chose option B: the card uses the shared hook, and the test waits for the focus. The test runs with animation frames switched off, so focus on an error can never depend on one again; on the old card it fails every time. PIN checks, hashing, locking and stored data are unchanged.
 
+## Batch 8 plan: EP-056 and EP-053 (product owner, 2026-12-01)
+The plan in docs/architecture/batch-8-plan.md is approved with D1 to D7 as recommended, in one PR.
+- D1: one PR for both items, committed in steps.
+- D2: Home's "Coming up" card lists recurring entries waiting for confirmation, recurring dates in the next 7 days and debts due within 7 days or overdue: at most 5 rows, in the Home currency, never counted in any figure.
+- D3: Home preferences per form factor (phone: Android and web below 1,024 px; desktop: web from 1,024 px); desktop keeps its two columns and the order applies within each.
+- D4: a synced `dashboard_preferences` record with a derived id (UUID v5 of profile, dashboard and form factor), with a local migration and a cloud table with RLS.
+- D5: when two devices change the same preferences before syncing, the newer change wins, with no review entry.
+- D6: preferences go into backups (format 5, format 4 layout); older formats restore with defaults.
+- D7: the EP-096 note and F-18.02 are corrected: the Hijri setting, like the start of week, stays on each device (EP-021 D6). New backlog item EP-103 (P2, R2): sync profile settings.
+
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.
 - The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".

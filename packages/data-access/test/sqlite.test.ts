@@ -23,7 +23,7 @@ describe('SQLite adapter on node:sqlite', () => {
       (name, records) => writeSqliteV1Records(nodeSqliteDriver(file(name)), records),
     );
     expect(results.filter((r) => !r.ok)).toEqual([]);
-    expect(results.length).toBe(53);
+    expect(results.length).toBe(54);
     // The whole suite runs in one test, and slow CI runners passed the 5 s default.
   }, 60_000);
 
@@ -39,8 +39,8 @@ describe('SQLite adapter on node:sqlite', () => {
 
   it('migrates to the latest schema once and records it in user_version', async () => {
     const driver = nodeSqliteDriver(file('migrate'));
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 0, to: 16 });
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 16, to: 16 });
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 0, to: 17 });
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 17, to: 17 });
     await driver.close();
   });
 
@@ -50,12 +50,12 @@ describe('SQLite adapter on node:sqlite', () => {
     await store.transaction((tx) => tx.setMeta('kept', 'yes'));
     await store.close();
 
-    const next = { version: 16, sql: 'ALTER TABLE wallets ADD COLUMN color TEXT;' };
-    const broken = { version: 17, sql: 'CREATE TABLE extra (x); SELECT no_such_function();' };
+    const next = { version: 18, sql: 'ALTER TABLE wallets ADD COLUMN color TEXT;' };
+    const broken = { version: 19, sql: 'CREATE TABLE extra (x); SELECT no_such_function();' };
     const driver = nodeSqliteDriver(path);
     await expect(migrate(driver, [...SQLITE_MIGRATIONS, next, broken])).rejects.toThrow();
     const [row] = await driver.all<{ user_version: number }>('PRAGMA user_version');
-    expect(row?.user_version).toBe(16);
+    expect(row?.user_version).toBe(18);
     expect(await driver.all("SELECT name FROM sqlite_master WHERE name = 'extra'")).toEqual([]);
     expect(await driver.all("SELECT value FROM meta WHERE key = 'kept'")).toEqual([
       { value: 'yes' },
@@ -154,7 +154,12 @@ describe('SQLite adapter on node:sqlite', () => {
     const tables = () => driver.all("SELECT name FROM sqlite_master WHERE type = 'table'");
     const before = await dump();
     const known = (await tables()) as { name: string }[];
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 15, to: 16 });
+    expect(
+      await migrate(
+        driver,
+        SQLITE_MIGRATIONS.filter((m) => m.version <= 16),
+      ),
+    ).toEqual({ from: 15, to: 16 });
     expect(await dump()).toEqual(before);
     const added = ((await tables()) as { name: string }[])
       .map((t) => t.name)
@@ -162,6 +167,29 @@ describe('SQLite adapter on node:sqlite', () => {
     expect(added).toEqual(['goals', 'goal_entries']);
     expect(await driver.all('SELECT * FROM goals')).toEqual([]);
     expect(await driver.all('SELECT * FROM goal_entries')).toEqual([]);
+    await driver.close();
+  });
+
+  it('migration 17 adds only the empty Home preferences table (EP-053)', async () => {
+    const driver = nodeSqliteDriver(file('from-16'));
+    await migrate(
+      driver,
+      SQLITE_MIGRATIONS.filter((m) => m.version <= 16),
+    );
+    await driver.run(
+      "INSERT INTO ledger_entries (id, owner_id, wallet_id, source_id, occurred_at, data) VALUES ('e1', 'o', 'w', 's', '2026-01-01T00:00:00.000Z', '{}')",
+    );
+    const dump = () => driver.all('SELECT * FROM ledger_entries');
+    const tables = () => driver.all("SELECT name FROM sqlite_master WHERE type = 'table'");
+    const before = await dump();
+    const known = (await tables()) as { name: string }[];
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 16, to: 17 });
+    expect(await dump()).toEqual(before);
+    const added = ((await tables()) as { name: string }[])
+      .map((t) => t.name)
+      .filter((name) => !known.some((k) => k.name === name));
+    expect(added).toEqual(['dashboard_preferences']);
+    expect(await driver.all('SELECT * FROM dashboard_preferences')).toEqual([]);
     await driver.close();
   });
 

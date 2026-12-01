@@ -28,6 +28,8 @@ export const SYNC_TABLES = [
   // EP-095: settings-class records (ADR-041); never financial.
   'goals',
   'goal_entries',
+  // EP-053: settings-class; on a clash the newer change wins (Batch 8, D5).
+  'dashboard_preferences',
 ] as const;
 
 export type SyncTable = (typeof SYNC_TABLES)[number];

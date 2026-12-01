@@ -351,4 +351,19 @@ CREATE INDEX IF NOT EXISTS goal_entries_owner ON goal_entries (owner_id, id);
 CREATE INDEX IF NOT EXISTS goal_entries_goal ON goal_entries (goal_id);
 `,
   },
+  {
+    // EP-053: Home preferences, one record per dashboard and form factor (Batch 8, D4). A new
+    // table; existing data is untouched.
+    version: 17,
+    sql: `
+CREATE TABLE IF NOT EXISTS dashboard_preferences (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS dashboard_preferences_owner ON dashboard_preferences (owner_id, id);
+`,
+  },
 ];

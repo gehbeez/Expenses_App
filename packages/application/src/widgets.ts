@@ -1,7 +1,7 @@
 // EP-050: dashboard and widget registries (ADR-024, dashboard-architecture.md §3, §5 and §7).
 // A widget declares what it reads and computes its own view data; `null` means it has no
 // data and is not shown. Each platform renders a widget id with its own component.
-import type { CurrencyCode } from '@expense-planner/contracts';
+import type { CurrencyCode, LocalDate } from '@expense-planner/contracts';
 import {
   budgetOverview,
   budgetStatus,
@@ -18,6 +18,7 @@ import {
   type WalletHoldings,
 } from '@expense-planner/domain';
 import type { AnalyticsData, DataNeed } from './analytics.ts';
+import { HOME_COMMITMENTS, type CommitmentRow } from './commitments.ts';
 import type { ChangedEntity } from './events.ts';
 import type { GoalSummary } from './goals.ts';
 
@@ -34,6 +35,7 @@ export const WIDGET_IDS = [
   'budgetsMonth',
   'debts',
   'goals',
+  'commitments',
 ] as const;
 export type WidgetId = (typeof WIDGET_IDS)[number];
 
@@ -84,6 +86,14 @@ export interface GoalsWidgetView {
   count: number;
 }
 
+/** EP-056 (D2): the Home currency's commitments, at most five, with how many there are. */
+export interface CommitmentsWidgetView {
+  currency: CurrencyCode;
+  today: LocalDate;
+  rows: CommitmentRow[];
+  count: number;
+}
+
 /** At most this many goals on the Home card; "All goals" opens S28. */
 export const HOME_GOALS = 3;
 
@@ -98,6 +108,7 @@ export interface WidgetData {
   budgetsMonth: BudgetsMonthView;
   debts: DebtsWidgetView;
   goals: GoalsWidgetView;
+  commitments: CommitmentsWidgetView;
 }
 
 export interface WidgetDefinition<Id extends WidgetId = WidgetId> {
@@ -276,6 +287,27 @@ export const WIDGETS: { readonly [Id in WidgetId]: WidgetDefinition<Id> } = {
       return { currency, goals: own.slice(0, HOME_GOALS), count: own.length };
     },
   },
+  commitments: {
+    id: 'commitments',
+    titleKey: 'home.commitments',
+    dashboards: ['main'],
+    needs: ['commitments'],
+    filters: ['currency'],
+    defaultOrder: 100,
+    sizes: ['compact', 'wide'],
+    // Shown only when something is coming up (EP-056); expected amounts, never actual (EP-032).
+    compute: ({ currency, data }) => {
+      if (data.commitments === null) return null;
+      const own = data.commitments.rows.filter((r) => r.currency === currency);
+      if (own.length === 0) return null;
+      return {
+        currency,
+        today: data.commitments.today,
+        rows: own.slice(0, HOME_COMMITMENTS),
+        count: own.length,
+      };
+    },
+  },
 };
 
 /** Where each widget's figure drills down to (dashboard-architecture.md §7). */
@@ -285,6 +317,7 @@ export const WIDGET_SCREENS: Readonly<Partial<Record<WidgetId, `S${number}`>>> =
   budgetsMonth: 'S08',
   debts: 'S15',
   goals: 'S28',
+  commitments: 'S20',
 };
 
 /** A stored widget preference (EP-053); ids this app does not know are kept, not shown. */
@@ -326,6 +359,7 @@ const NEED_ENTITIES: Readonly<Record<DataNeed, readonly ChangedEntity[]>> = {
   categories: ['categories'],
   debts: ['debts', 'people'],
   goals: ['goals', 'wallets', 'ledger'],
+  commitments: ['recurring', 'debts', 'people', 'wallets', 'categories', 'ledger'],
 };
 
 /**

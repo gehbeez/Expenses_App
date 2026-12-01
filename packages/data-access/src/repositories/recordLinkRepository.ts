@@ -4,6 +4,7 @@ import {
   isKnownLinkRelationship,
   type RecordLink,
   type RecordLinkInput,
+  type UtcTimestamp,
   type Uuid,
 } from '@expense-planner/contracts';
 import { recordLinkId } from '@expense-planner/domain';
@@ -22,7 +23,7 @@ export class RecordLinkRepository {
   ) {}
 
   /** Adds a link, or changes its share. Rejects a relationship the registry does not list. */
-  link(input: RecordLinkInput): Promise<RecordLink> {
+  link(input: RecordLinkInput, options: { at?: UtcTimestamp } = {}): Promise<RecordLink> {
     const parsed = RecordLinkInputSchema.safeParse(input);
     if (!parsed.success) {
       throw new StoreError('VALIDATION_ERROR', `invalid link: ${parsed.error.issues[0]?.message}`);
@@ -57,8 +58,9 @@ export class RecordLinkRepository {
             ...parsed.data,
             id,
             ownerId: this.ctx.ownerId,
-            createdAt: now,
-            updatedAt: now,
+            // EP-039: a link saved with its record carries the record's creation time.
+            createdAt: options.at ?? now,
+            updatedAt: options.at ?? now,
             schemaVersion: RECORD_LINK_SCHEMA_VERSION,
             version: 0,
             deletedAt: null,
@@ -96,10 +98,17 @@ export class RecordLinkRepository {
     });
   }
 
-  /** Links from a record, including any of a type this app does not know. */
-  listBySource(sourceId: Uuid): Promise<RecordLink[]> {
+  /** Links from a record, including any of a type this app does not know; tombstones on request. */
+  listBySource(
+    sourceId: Uuid,
+    options: { includeDeleted?: boolean } = {},
+  ): Promise<RecordLink[]> {
     return this.store.transaction((tx) =>
-      tx.listLinks({ ownerId: this.ctx.ownerId, by: { sourceId } }),
+      tx.listLinks({
+        ownerId: this.ctx.ownerId,
+        by: { sourceId },
+        includeDeleted: options.includeDeleted ?? false,
+      }),
     );
   }
 

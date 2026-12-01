@@ -21,6 +21,8 @@ import {
 import {
   CloudStateRepository,
   GoalRepository,
+  TagRepository,
+  EventRepository,
   CategoryRepository,
   DebtRepository,
   LedgerStore,
@@ -172,6 +174,8 @@ async function device(profileId: Uuid, cloud: Account, options: DeviceOptions = 
     categories: new CategoryRepository(store, ctx),
     recurring: new RecurringRepository(store, ledger, ctx),
     goals: new GoalRepository(store, ctx),
+    tags: new TagRepository(store, ctx),
+    events: new EventRepository(store, ctx),
     people: new PersonRepository(store, ctx),
     debts: new DebtRepository(store, ledger, ctx),
     cloud: new CloudStateRepository(store, ids),

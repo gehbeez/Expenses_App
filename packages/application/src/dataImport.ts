@@ -8,6 +8,7 @@ import {
   MAX_ALLOCATIONS,
   IanaTimeZoneSchema,
   LocalDateSchema,
+  type LocalDate,
   MovementPurposeSchema,
   PrioritySchema,
   UtcTimestampSchema,
@@ -29,12 +30,16 @@ import {
   instantOf,
   localDateOf,
   uuidV5,
+  MAX_TAG_NAME,
+  cleanTagName,
+  normalizeTagName,
 } from '@expense-planner/domain';
 import { parseSignedAmountInput } from './amountInput.ts';
 import { CsvSyntaxError, decodeCsv } from './csv.ts';
 import { CSV_COLUMNS, exportRows, readExportData, type CsvRow } from './dataExport.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
-import { splitFromText } from './splitText.ts';
+import { setTransactionLabels } from './labels.ts';
+import { splitFromText, tagsFromText } from './splitText.ts';
 import { categoryName, CATEGORY_PATH_SEPARATOR } from './transactions.ts';
 import { walletDetail } from './wallets.ts';
 
@@ -72,6 +77,10 @@ export type ImportRowProblem =
   | 'category'
   /** EP-048: the `split` cell is not in its form, or its lines do not add up to the amount. */
   | 'split'
+  /** EP-039 (D7): the `tags` cell is not in its form, or a name is longer than 40 characters. */
+  | 'tags'
+  /** EP-039: the event's name is longer than 80 characters. */
+  | 'event'
   | 'priority'
   | 'original'
   | 'applied'
@@ -108,6 +117,9 @@ type Op =
       note: string | null;
       affectsBalance: boolean;
       inReports: boolean;
+      /** EP-039 (D7): tag names and the event's name, as in the file. */
+      tags: string[];
+      event: string | null;
       when: When;
     }
   | {
@@ -173,6 +185,13 @@ export interface ImportPlan {
   }[];
   /** Categories the import creates, as "Main › Sub" paths. */
   newCategories: { kind: CategoryKind; path: string }[];
+  /** EP-039 (D7): tags the import creates, by name. */
+  newTags: string[];
+  /**
+   * EP-039 (D7): events the import creates, by name, dated from the first to the last row that
+   * names them (no end date when that is one day).
+   */
+  newEvents: { name: string; startDate: LocalDate; endDate: LocalDate | null }[];
   counts: { new: number; duplicate: number; skipped: number; error: number };
   /**
    * EP-016 (D10): new debt payments and loans in the file. They import as plain movements, so
@@ -284,6 +303,10 @@ export async function planImport(open: OpenProfile, text: string): Promise<Impor
 
   const newWallets = new Map<string, ImportPlan['newWallets'][number]>();
   const newCategories = new Map<string, { kind: CategoryKind; path: string }>();
+  const tagKeys = new Set((data.tags ?? []).map((t) => normalizeTagName(t.name)));
+  const eventKeys = new Set((data.events ?? []).map((e) => norm(e.name)));
+  const newTags = new Map<string, string>();
+  const newEvents = new Map<string, ImportPlan['newEvents'][number]>();
   const seenIds = new Set<string>();
   /** A wallet name the file already uses with another currency. */
   const plannedOtherCurrency = (name: string, currency: CurrencyCode) =>
@@ -421,7 +444,33 @@ export async function planImport(open: OpenProfile, text: string): Promise<Impor
       const priorityText = norm(row.priority ?? '');
       const priority = priorityText === '' ? null : PrioritySchema.safeParse(priorityText);
       if (priority !== null && !priority.success) return fail('priority');
+      const tags = tagsFromText(row.tags ?? '');
+      if (tags === null || tags.some((t) => cleanTagName(t).length > MAX_TAG_NAME)) {
+        return fail('tags');
+      }
+      const eventName = (row.event ?? '').trim();
+      if (eventName.length > 80) return fail('event');
       ensureWallet(0, 'cash');
+      for (const tag of tags) {
+        const k = normalizeTagName(tag);
+        if (!tagKeys.has(k) && !newTags.has(k)) newTags.set(k, cleanTagName(tag));
+      }
+      if (eventName !== '' && !eventKeys.has(norm(eventName))) {
+        const date = when.occurredLocalDate;
+        const planned = newEvents.get(norm(eventName));
+        if (!planned) {
+          newEvents.set(norm(eventName), { name: eventName, startDate: date, endDate: null });
+        } else {
+          const end = planned.endDate ?? planned.startDate;
+          const start = date < planned.startDate ? date : planned.startDate;
+          const last = date > end ? date : end;
+          newEvents.set(norm(eventName), {
+            name: planned.name,
+            startDate: start,
+            endDate: last === start ? null : last,
+          });
+        }
+      }
       if (split === null) wanted(type, category);
       else for (const line of split) wanted(type, line.category);
       return done({
@@ -435,6 +484,8 @@ export async function planImport(open: OpenProfile, text: string): Promise<Impor
         note: note === '' ? null : note,
         affectsBalance: !yes(row.excluded_from_balance, false),
         inReports: yes(row.in_reports, true),
+        tags,
+        event: eventName === '' ? null : eventName,
         when,
       });
     }
@@ -540,6 +591,8 @@ export async function planImport(open: OpenProfile, text: string): Promise<Impor
     lines,
     newWallets: [...newWallets.values()],
     newCategories: [...newCategories.values()],
+    newTags: [...newTags.values()],
+    newEvents: [...newEvents.values()],
     counts,
     debtMovements: lines.filter(
       (l) =>
@@ -660,6 +713,30 @@ export async function applyImport(
     return child.id;
   };
   const feeCategoryId = categories.find((c) => c.seedKey === FEES_CATEGORY_KEY)?.id ?? null;
+  // EP-039 (D7): tags by name, made when missing (D4: the same name gives the same tag), and
+  // events by name, the planned ones made once with an id from the file.
+  const tagIdOf = async (name: string): Promise<Uuid> => (await session.tags.create(name)).id;
+  const eventsByName = new Map(
+    (await session.events.list()).map((e) => [norm(e.name), e.id] as const),
+  );
+  const eventIdOf = async (name: string): Promise<Uuid> => {
+    const found = eventsByName.get(norm(name));
+    if (found) return found;
+    const planned = plan.newEvents.find((e) => norm(e.name) === norm(name));
+    const event = await session.events.create(
+      uuidV5(IMPORT_NAMESPACE, `event/${plan.fileId}/${norm(name)}`),
+      {
+        name: planned?.name ?? name,
+        startDate: planned?.startDate ?? '1970-01-01',
+        endDate: planned?.endDate ?? null,
+        note: null,
+        budgetMinor: null,
+        budgetCurrency: null,
+      },
+    );
+    eventsByName.set(norm(name), event.id);
+    return event.id;
+  };
 
   for (const l of chosen) {
     const op = l.op as Op;
@@ -697,7 +774,7 @@ export async function applyImport(
             });
           }
         }
-        await session.transactions.record(
+        const recorded = await session.transactions.record(
           {
             transactionId: id,
             kind: op.type,
@@ -713,6 +790,17 @@ export async function applyImport(
           },
           key(id),
         );
+        if (op.tags.length > 0 || op.event !== null) {
+          const tagIds: Uuid[] = [];
+          for (const name of op.tags) tagIds.push(await tagIdOf(name));
+          await setTransactionLabels(
+            deps,
+            open,
+            id,
+            { tagIds, eventId: op.event === null ? null : await eventIdOf(op.event) },
+            { at: recorded.createdAt },
+          );
+        }
       } else if (op.type === 'transfer') {
         const id = idOf(l, op.id);
         const sourceWalletId = await walletId(op.walletKey, op.when);
@@ -795,6 +883,6 @@ export async function applyImport(
       }
     }
   }
-  deps.events.emit(['wallets', 'ledger', 'transactions', 'categories']);
+  deps.events.emit(['wallets', 'ledger', 'transactions', 'categories', 'tags', 'events']);
   return { imported, failed };
 }

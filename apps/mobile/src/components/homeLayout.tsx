@@ -77,7 +77,7 @@ export function CommitmentsWidget({ data }: { data: WidgetData['commitments'] })
           return (
             <TransactionListItem
               key={row.key}
-              icon={row.kind === 'debt' ? 'people' : 'recurring'}
+              icon={row.kind === 'debt' ? 'people' : 'calendar'}
               title={row.title}
               meta={meta}
               money={{ currency: row.currency, amountMinor: row.amountMinor }}

@@ -23,7 +23,7 @@ export interface CommitmentRow {
   date: LocalDate;
   /** The rule's title, or the debt's counterparty. */
   title: string;
-  /** Its date has passed: a confirmation waiting, or a debt past its due date. */
+  /** Its date is before today: a confirmation still waiting, or a debt past its due date. */
   overdue: boolean;
   currency: CurrencyCode;
   /** The rule's amount (a transfer's leaving amount), or what a debt still owes. */
@@ -61,7 +61,8 @@ export async function commitmentsOf(deps: AppDeps, open: OpenProfile): Promise<C
       kind: 'waiting',
       date: p.occurrence.scheduledDate,
       title: p.title,
-      overdue: true,
+      // Due today is waiting, not overdue; an earlier date is both.
+      overdue: p.occurrence.scheduledDate < today,
       currency: p.currency,
       amountMinor: p.amountMinor,
       type: p.type,

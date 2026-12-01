@@ -151,7 +151,7 @@ describe('Coming up on Home (EP-056, D2)', () => {
     expect(card.today).toBe('2026-11-04');
     expect(card.rows.map((r) => [r.kind, r.date, r.title, r.overdue])).toEqual([
       ['debt', '2026-11-02', 'Khalid', true],
-      ['waiting', '2026-11-04', 'Coffee', true],
+      ['waiting', '2026-11-04', 'Coffee', false],
       ['debt', '2026-11-06', 'Sara', false],
       ['scheduled', '2026-11-08', 'Coffee', false],
       ['scheduled', '2026-11-09', 'Salary', false],

@@ -319,7 +319,7 @@ describe('Home (S02)', () => {
         kind: 'waiting',
         date: '2026-11-04',
         title: 'Internet',
-        overdue: true,
+        overdue: false,
         currency: 'SAR',
         amountMinor: 12000,
         type: 'expense',

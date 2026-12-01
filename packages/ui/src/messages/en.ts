@@ -493,6 +493,7 @@ export const en = {
   'tpl.archive': 'Archive',
   'tpl.restore': 'Restore',
   'tpl.archivedSection': 'Archived ({count})',
+  'tpl.allArchived': 'All your templates are archived. Restore one below, or add a new one.',
   'tpl.archivedHint': "Archived templates aren't offered when you add a transaction.",
   'tpl.archivedNotice': 'This template is archived, so it is not offered on Templates.',
   'tpl.restoredNotice': 'Template restored.',

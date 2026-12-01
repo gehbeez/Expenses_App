@@ -487,6 +487,7 @@ export const ar: Record<MessageKey, string> = {
   'tpl.archive': 'أرشفة',
   'tpl.restore': 'استعادة',
   'tpl.archivedSection': 'المؤرشفة ({count})',
+  'tpl.allArchived': 'كل القوالب مؤرشفة. استعد أحدها من الأسفل أو أضف قالبًا جديدًا.',
   'tpl.archivedHint': 'القوالب المؤرشفة لا تظهر عند إضافة معاملة.',
   'tpl.archivedNotice': 'هذا القالب مؤرشف، لذلك لا يظهر في القوالب.',
   'tpl.restoredNotice': 'تمت استعادة القالب.',

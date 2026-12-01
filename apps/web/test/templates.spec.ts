@@ -177,6 +177,9 @@ test('an old link to an archived template fills S04 and offers Restore', async (
   const href = await page.getByRole('link', { name: 'Use template Rent' }).getAttribute('href');
   await page.locator('[data-template="Rent"]').getByRole('button', { name: 'Archive' }).click();
   await expect(page.getByTestId('templates-archived')).toBeVisible();
+  await expect(page.getByTestId('templates-empty')).toContainText(
+    'All your templates are archived.',
+  );
   await page.goto(href!);
   await expect(page.getByTestId('from-template')).toContainText('Rent');
   await expect(page.getByLabel('Amount')).toHaveValue('3000.00');

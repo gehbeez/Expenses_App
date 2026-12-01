@@ -98,7 +98,7 @@ export function TemplatesScreen() {
           ) : (
             <EmptyState
               icon="template"
-              title={t('tpl.empty')}
+              title={t(archived.data?.length ? 'tpl.allArchived' : 'tpl.empty')}
               action={
                 <Button
                   label={t('tpl.add')}

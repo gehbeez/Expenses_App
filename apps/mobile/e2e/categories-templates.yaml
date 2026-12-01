@@ -119,6 +119,7 @@ appId: dev.expenseplanner.app
     id: 'tpl-archive-Coffee'
 - assertNotVisible:
     id: 'tpl-use-Coffee'
+- assertVisible: 'All your templates are archived.*'
 - scrollUntilVisible:
     element:
       id: 'templates-archived'

@@ -124,7 +124,7 @@ export function TemplatesScreen() {
           ) : (
             <EmptyState
               icon="template"
-              title={t('tpl.empty')}
+              title={t(archived.data?.length ? 'tpl.allArchived' : 'tpl.empty')}
               action={
                 <Link className="button-primary link-button" href={templateEditorHref()}>
                   {t('tpl.add')}

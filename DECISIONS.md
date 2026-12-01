@@ -894,6 +894,16 @@ The plan in docs/architecture/ep-102-plan.md is approved with D1 to D3 as recomm
 - Cause: after "The two PINs don't match", the S16 app-lock card moved focus to New PIN one animation frame later; every other form moves it as soon as the error shows (`useFocusFirstInvalid`, EP-071). When that late frame came between the test focusing "Enter the PIN again" and typing, the digits went into New PIN, so the PINs never matched. A busy CI machine made it likely; reproduced locally by running the frame at that moment.
 - The owner chose option B: the card uses the shared hook, and the test waits for the focus. The test runs with animation frames switched off, so focus on an error can never depend on one again; on the old card it fails every time. PIN checks, hashing, locking and stored data are unchanged.
 
+## EP-039 plan: tags and events (product owner, 2026-12-01)
+R2 order after the comparison in docs/architecture/ep-039-plan.md (section 0): EP-039, then EP-038, then EP-017. The EP-039 plan is approved with D1 to D11 as recommended: two PRs in turn, the core (PR A) and then the screens (PR B), with a stop after each.
+- D1: ADR-045 (tags and events) is proposed, taking those rules out of ADR-033, which stays proposed for attachments, receipts, merchants and products.
+- D3: tags and events on income and expenses (split ones and debt interest included); a refund follows its original's links; transfers and movements later.
+- D4: a tag's id is derived from its normalized name, so the same tag made on two devices is one record; a rename onto a name in use is refused.
+- D5: at most one event per transaction. D6: event spending is net of refunds, with gross and refunds shown apart.
+- D7: CSV and Excel gain `tags` and `event` columns; import creates missing ones by name.
+- D8: templates and recurring rules carry no tags or events. D9: spending by participant waits for EP-040.
+- D10: S29 Events and S30 Tags under More. D11: the S04 event picker lists events covering the transaction's date first, and never links one by itself.
+
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.
 - The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".

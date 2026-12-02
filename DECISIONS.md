@@ -919,6 +919,14 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - Backups move to format 5 (format 3 layout) with the two tables; formats 1 to 4 still restore, with none.
 - The owner approved PR A and these notes on 2026-12-02.
 
+## EP-039 PR B plan (product owner, 2026-12-02)
+PR #86 (PR A) merged. The plan in docs/architecture/ep-039-pr-b-plan.md is approved with B1 to B5 as recommended, in one PR.
+- B1: tags are chosen in the shared picker sheet with search and check boxes; "Add tag" comes from the search; chosen tags show as chips.
+- B2: S29 detail shows a balance card and category rows, with no chart.
+- B3: S29 detail lists the newest 5 linked transactions, then "See all (n)" to S03 filtered.
+- B4: Firefox, WebKit and the Android build, Maestro flows and screenshots run on the owner's computer through Remote Control; this container has Chromium only.
+- B5: only the new and affected web specs and Maestro flows run, unless the owner asks for the full suites.
+
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.
 - The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".

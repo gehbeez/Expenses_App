@@ -927,6 +927,15 @@ PR #86 (PR A) merged. The plan in docs/architecture/ep-039-pr-b-plan.md is appro
 - B4: Firefox, WebKit and the Android build, Maestro flows and screenshots run on the owner's computer through Remote Control; this container has Chromium only.
 - B5: only the new and affected web specs and Maestro flows run, unless the owner asks for the full suites.
 
+## EP-039 PR B implementation notes (2026-12-02)
+Choices made within the approved plan; the owner reviews them with the PR.
+- A tag typed in the S04 sheet is made at once (as on S30), not when the record is saved, so it stays if the form is cancelled. A name in use gives that tag (D4).
+- The S03 filter chips list tags and events after people and before priority.
+- The S03 event mark also shows on a refund, naming its original's event, as the S19 event filter lists it.
+- A new event's budget currency defaults to the base currency; the budget stays optional.
+- S30 on Android shows Rename and Delete as compact buttons under each row instead of a menu, as S12 and the goal entries do there; web keeps the row menu as on S11.
+- On the S29 balance card, what is left or over is in the card's own text colour, not the muted hint colour, which failed contrast on the navy card.
+
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.
 - The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".

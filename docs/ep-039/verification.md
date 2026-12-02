@@ -30,3 +30,30 @@ Plan: docs/architecture/ep-039-plan.md (approved 2026-12-01, D1 to D11; ADR-045 
 - **The full web E2E run in three browsers and the full Maestro suite:** with the screens (PR B).
 - **An older app receiving tags and events:** not run against a real older build. Its pull keeps rows of tables it does not know (ADR-018), as with goals (EP-095).
 - **iOS.**
+
+# EP-039 verification: tags and events (PR B, screens)
+
+Plan: docs/architecture/ep-039-pr-b-plan.md (approved 2026-12-02, B1 to B5). Run on 2026-12-02 in this container, branch `claude/project-thread-rwoi16`. This container has Chromium only and no Android emulator: Firefox, WebKit, the Android release build, the Maestro flows and the Android screenshots run on the owner's computer (B4) and are added below when done.
+
+## Commands and results (this container)
+
+| Command | Result |
+|---|---|
+| `pnpm -C packages/ui exec vitest run` | 206 passed. Navigation lists 23 screens (S29, S30); tag and event chips |
+| `pnpm -C packages/application exec vitest run` | 411 passed, 1 skipped. New: S03 rows name their event, and a refund its original's |
+| `pnpm -C apps/mobile exec jest` | 190 passed, 30 suites. New `events.test.tsx` (9): S29 list, detail (Gross and Refunds only with refunds), form; S30 counts, a rename onto a name in use refused, a tap opening S03 filtered; the S04 tag sheet (tick, add from search, chips) and the event sheet ("On this date" first, nothing preselected) |
+| typecheck (`tsc --noEmit`) in application, ui, apps/web, apps/mobile; lint in apps/web and apps/mobile | pass |
+| `pnpm -C apps/web build` | pass |
+| Playwright, Chromium, `events.spec.ts` and `tags.spec.ts` (English and Arabic) | 4 passed. Offline: an event with a 100.00 budget and three expenses, two linked: S29 shows 75.00 net, 25.00 left and 75%; "See all" opens S03 with the same two rows, each marked; archive and delete (the count named) keep the transactions. Tags: add, tick on S04, count, a rename onto a name in use refused, rename, S03 filtered, delete. axe on S29 list, form and detail and on S30 |
+| Playwright, Chromium, affected specs: `transactions`, `history`, `statistics`, `refunds`, `shell`, `a11y`, `layout` | 72 passed, 3 failed. The axe check on S03 and S19 (English) and the keyboard check on More and S04 also fail on the PR A merge commit (584b620) built in this container, so they are not caused by this PR. The visual baseline check fails because More has two new items; baselines are made on the owner's computer (EP-025) |
+| `pnpm -s exec prettier --check` on the changed files | pass |
+
+## On the owner's computer (B4)
+
+To run: `events.spec.ts`, `tags.spec.ts` and the affected specs in Firefox and WebKit; `pnpm -C apps/mobile run android:release`; Maestro `events.yaml`, `events-ar.yaml`, `tags.yaml`, then `transactions-at01`, `s04-keyboard`, `s04-arabic`, `history`, `refunds`; the Android screenshots into `docs/design/screenshots/ep-039`; the web visual baselines for More.
+
+## Not tested yet
+
+- Firefox, WebKit, Android on a device or emulator, and the Maestro flows: waiting for the run above.
+- 200% text on web and font scale 1.3 on Android for the new screens: with the run above.
+- iOS.

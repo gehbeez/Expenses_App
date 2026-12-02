@@ -30,6 +30,7 @@ import {
 } from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
+import { LabelFacts } from '../tags/LabelFacts.tsx';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
@@ -498,6 +499,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
               </span>
             </Fact>
           )}
+          <LabelFacts tags={detail.tags} event={detail.event} fromOriginal />
           <Fact label={t('tx.dateTime')}>{when(refund.occurredAt)}</Fact>
           {refund.note && <Fact label={t('tx.note')}>{refund.note}</Fact>}
         </dl>

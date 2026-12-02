@@ -75,6 +75,8 @@ export function StatisticsScreen() {
           ...drillDownFilter(s.period, s.currency),
           walletIds: query.walletIds,
           categoryIds: query.categoryIds,
+          tagIds: query.tagIds ?? [],
+          eventIds: query.eventIds ?? [],
           ...f,
         })
       : '/more/transactions/';
@@ -317,6 +319,38 @@ export function StatisticsScreen() {
               ))}
             </div>
           </fieldset>
+          {/* EP-039: only once a tag or an event exists. */}
+          {(
+            [
+              ['tagIds', t('filter.tags'), view.data.tags],
+              ['eventIds', t('filter.events'), view.data.events],
+            ] as const
+          ).map(([key, legend, items]) => {
+            const chosen = query[key] ?? [];
+            return items.length === 0 && chosen.length === 0 ? null : (
+              <fieldset key={key} className="field">
+                <legend className="label">{legend}</legend>
+                <div className="check-grid">
+                  {items.map((item) => (
+                    <label key={item.id} className="check">
+                      <input
+                        type="checkbox"
+                        checked={chosen.includes(item.id)}
+                        onChange={() =>
+                          set({
+                            [key]: chosen.includes(item.id)
+                              ? chosen.filter((x) => x !== item.id)
+                              : [...chosen, item.id],
+                          })
+                        }
+                      />
+                      <span>{item.name}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            );
+          })}
         </details>
       )}
 

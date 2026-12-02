@@ -237,7 +237,7 @@ export function CategoryTreeSelector<T>({
 }
 
 /** The trigger of a picker field: label, current value or placeholder, hint and error. */
-function PickerField({
+export function PickerField({
   id,
   label,
   hint,
@@ -376,7 +376,7 @@ export function CategorySelector<T>({
 }
 
 /** The empty choice of an optional picker, as a row above the list. */
-function NoneChoice({
+export function NoneChoice({
   label,
   current,
   onPick,

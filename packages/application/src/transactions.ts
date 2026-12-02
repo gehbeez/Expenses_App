@@ -1346,7 +1346,8 @@ async function personOf(open: OpenProfile, transactionId: Uuid): Promise<Person 
   return id === null ? null : await open.session.people.get(id);
 }
 
-async function labelsDetailOf(
+/** EP-039: a transaction's tags (by name) and event, for S05 and a refund's detail. */
+export async function labelsDetailOf(
   open: OpenProfile,
   transactionId: Uuid,
 ): Promise<{ tags: Tag[]; event: Event | null }> {

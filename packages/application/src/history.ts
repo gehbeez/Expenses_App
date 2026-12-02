@@ -69,6 +69,11 @@ export interface HistoryRow {
    * categories, shown beside the full payment. Absent otherwise.
    */
   matchingMinor?: number;
+  /**
+   * EP-039 (PR B): the event of an income or expense, or of a refund's original (ADR-045, D3),
+   * shown as a mark on S03. Absent when there is none.
+   */
+  eventName?: string;
 }
 
 export interface HistoryDayView {
@@ -210,6 +215,19 @@ export async function linkedTransactions(
   return ids;
 }
 
+/** EP-039: each linked transaction's event name, from the events that are not deleted. */
+async function eventNamesOf(session: OpenProfile['session']): Promise<Map<Uuid, string>> {
+  const names = new Map<Uuid, string>();
+  for (const event of await session.events.list()) {
+    for (const link of await session.links.listByTarget(event.id)) {
+      if (link.linkType === 'forEvent' && link.sourceType === 'transaction') {
+        names.set(link.sourceId, event.name);
+      }
+    }
+  }
+  return names;
+}
+
 /**
  * S03: one page of history, newest first, transactions and transfers merged, filtered with
  * the S19 predicates (domain `matchesHistoryFilter`). A page holds at least
@@ -251,6 +269,11 @@ export async function transactionHistory(
       ...(await session.wallets.listDeleted()),
     ].map((w) => [w.id, w.name]),
   );
+  const eventNames = await eventNamesOf(session);
+  const eventOf = (transactionId: Uuid | null) => {
+    const name = transactionId === null ? undefined : eventNames.get(transactionId);
+    return name === undefined ? {} : { eventName: name };
+  };
   const rowOf = (record: HistoryRecord): HistoryRow => {
     if (record.type === 'refund') {
       return {
@@ -260,6 +283,7 @@ export async function transactionHistory(
         destinationName: null,
         categoryName: record.categoryId === null ? null : ctx.categoryLabel(record.categoryId),
         isFee: false,
+        ...eventOf(record.refund.originalTransactionId),
       };
     }
     if (record.type === 'transfer') {
@@ -282,6 +306,7 @@ export async function transactionHistory(
       destinationName: null,
       categoryName: first === null ? null : ctx.categoryLabel(first),
       isFee: t.transferId !== null,
+      ...eventOf(t.id),
       ...(t.allocations === undefined
         ? {}
         : {

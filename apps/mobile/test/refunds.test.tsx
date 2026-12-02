@@ -120,6 +120,8 @@ const editor: application.RefundEditor = {
 const detail = (over: Partial<application.RefundDetail> = {}): application.RefundDetail => ({
   refund,
   wallet,
+  tags: [],
+  event: null,
   categoryName: 'Transport',
   original: null,
   edited: false,

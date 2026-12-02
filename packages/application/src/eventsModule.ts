@@ -346,3 +346,41 @@ export async function eventChoices(
         a.event.name.localeCompare(b.event.name),
     );
 }
+
+/** The S29 form and what it offers to choose from (PR B). */
+export interface EventEditor {
+  /** Null for a new event. */
+  event: Event | null;
+  form: EventForm;
+  /** People that can take part: active ones by name, plus any already taking part. */
+  people: Person[];
+  /** Budget currencies: the base currency, then the wallets' (as savings goals do). */
+  currencies: CurrencyCode[];
+}
+
+export async function openEventEditor(
+  deps: AppDeps,
+  open: OpenProfile,
+  id: Uuid | null,
+): Promise<EventEditor> {
+  const { session, profile } = open;
+  const event = id === null ? null : await session.events.get(id);
+  if (id !== null && !event) throw new EventError('notFound', `event ${id} not found`);
+  const participantIds = event ? await participantsOf(open, event.id) : [];
+  const today = localDateOf(deps.clock.now(), profile.timeZone);
+  const people = (await session.people.list())
+    .filter((p) => p.archivedAt === null || participantIds.includes(p.id))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const wallets = await session.wallets.list();
+  const currencies = [
+    ...new Set([
+      profile.baseCurrency,
+      ...wallets.map((w) => w.currency),
+      ...(event?.budgetCurrency ? [event.budgetCurrency] : []),
+    ]),
+  ];
+  const form = eventFormOf(event, participantIds, today);
+  // The currency is ready for a budget; with no budget typed, none is saved.
+  if (form.budgetCurrency === '') form.budgetCurrency = profile.baseCurrency;
+  return { event, form, people, currencies };
+}

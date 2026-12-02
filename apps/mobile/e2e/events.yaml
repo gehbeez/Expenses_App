@@ -56,7 +56,17 @@ appId: dev.expenseplanner.app
     id: 'event-see-all'
 - assertVisible: 'Event: Trip'
 - takeScreenshot: docs/design/screenshots/ep-039/android-s03-event-en
-- back
+# S03 is the Transactions tab, so Back from it goes to Home. Opening it from the event leaves
+# the More tab on its list, so the event is opened again from S29.
+- tapOn: 'More'
+- runFlow:
+    when:
+      visible:
+        id: 'more-S29'
+    commands:
+      - tapOn:
+          id: 'more-S29'
+- tapOn: 'Trip'
 - scrollUntilVisible:
     element:
       id: 'event-archive'

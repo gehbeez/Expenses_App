@@ -1,5 +1,7 @@
 # EP-039: records a Groceries expense of ${AMOUNT} linked to the event ${EVENT}, with the tag
 # ${TAG} (typed in the tag sheet: ticked if it exists, else added), checks S05, and goes back.
+# The tick step comes first: adding ticks the new tag and clears the search, so a tick step
+# after it would untick the tag again.
 appId: dev.expenseplanner.app
 ---
 - tapOn: 'Add'
@@ -27,18 +29,18 @@ appId: dev.expenseplanner.app
 - inputText: ${TAG}
 - runFlow:
     when:
-      visible:
-        id: 'tag-add'
-    commands:
-      - tapOn:
-          id: 'tag-add'
-- runFlow:
-    when:
       notVisible:
         id: 'tag-add'
     commands:
       - tapOn:
           id: 'tag-choice-${TAG}'
+- runFlow:
+    when:
+      visible:
+        id: 'tag-add'
+    commands:
+      - tapOn:
+          id: 'tag-add'
 - tapOn:
     id: 'tag-done'
 - scrollUntilVisible:

@@ -1,10 +1,9 @@
 # EP-039 PR B (ar): events on an Arabic profile. The event and its two linked expenses are made
 # in English, then the language changes: S29 list and detail, the S04 event and tag fields and
 # the S03 mark in Arabic. SCHEME names the screenshots (light or dark); set the theme with
-# `adb shell cmd uimode night yes|no` before the run.
+# `adb shell cmd uimode night yes|no` before the run, and pass `-e SCHEME=light` or `-e SCHEME=dark`
+# (a default in the flow's own env would win over -e).
 appId: dev.expenseplanner.app
-env:
-  SCHEME: light
 ---
 - runFlow:
     file: subflows/onboard.yaml

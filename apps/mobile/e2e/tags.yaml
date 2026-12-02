@@ -86,11 +86,15 @@ appId: dev.expenseplanner.app
 - tapOn: 'Trips'
 - assertVisible: '.*25\.00.*'
 - assertNotVisible: '.*40\.00.*'
-- back
+# S03 is the Transactions tab, so Back from it goes to Home; the More tab keeps its stack.
+- tapOn: 'More'
 - tapOn:
     id: 'tag-delete-Trips'
 - tapOn: 'Delete'
 - assertNotVisible: 'Trips'
 - tapOn: 'Transactions'
+# The Transactions tab keeps the filter of the deleted tag; clear it to see every expense.
+- tapOn:
+    id: 'history-clear'
 - assertVisible: '.*25\.00.*'
 - assertVisible: '.*40\.00.*'

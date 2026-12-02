@@ -10,11 +10,11 @@
 |---|---|
 | Catalog version | 1.7 |
 | Last updated | 2026-12-01 |
-| Source Git commit | `584b620` on `main` |
+| Source Git commit | `9c69a00` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
-| Implemented | 84 |
-| Partially implemented | 39 |
+| Implemented | 89 |
+| Partially implemented | 34 |
 | Planned | 42 |
 | Proposed | 19 |
 | Open decisions | 28 |
@@ -32,8 +32,8 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 188 |
-| Implemented, merged into `main` | 84 |
-| Partially implemented | 39 |
+| Implemented, merged into `main` | 89 |
+| Partially implemented | 34 |
 | of which built only on a local branch | 0 |
 | Approved but not implemented | 43 |
 | Proposed (rules await ADR acceptance) | 19 |
@@ -56,8 +56,8 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 7. Assets | 10 | 0 | 0 | 6 | 0 | 4 | 0 |
 | 8. Loans, Debts and Installments | 9 | 3 | 2 | 3 | 0 | 1 | 0 |
 | 9. Investments | 7 | 0 | 0 | 5 | 0 | 2 | 0 |
-| 10. Events and Trips | 5 | 0 | 3 | 0 | 0 | 2 | 0 |
-| 11. Tags and Merchants | 5 | 0 | 2 | 1 | 1 | 1 | 0 |
+| 10. Events and Trips | 5 | 3 | 0 | 0 | 0 | 2 | 0 |
+| 11. Tags and Merchants | 5 | 2 | 0 | 1 | 1 | 1 | 0 |
 | 12. Receipts and Attachments | 7 | 1 | 3 | 1 | 0 | 2 | 0 |
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
 | 14. Product and Price Intelligence | 5 | 0 | 0 | 0 | 3 | 2 | 0 |
@@ -238,9 +238,9 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
-| F-10.01 | 10 | Events, vacations and trips | Partial (PR #86 merged to `main` 2026-12-02, EP-039 PR A: event records, links, figures, filters, CSV, backup and sync; S29 and the S04 picker in open PR #88, EP-039 PR B, web and Android) | Accepted | P1 | R2 | ADR-020, ADR-045 | EP-039 | F-01.14 |
-| F-10.02 | 10 | Event budgets and budget versus actual | Partial (PR #86 merged to `main` 2026-12-02, EP-039 PR A: event budget and budget versus actual, net of refunds; screens in open PR #88, EP-039 PR B, web and Android) | Accepted | P1 | R2 | ADR-045, ADR-006 | EP-039, EP-061 | F-10.01 |
-| F-10.03 | 10 | Linked transactions | Partial (PR #86 merged to `main` 2026-12-02, EP-039 PR A: `forEvent` links that post nothing, followed by refunds; screens in open PR #88, EP-039 PR B, web and Android) | Accepted | P1 | R2 | ADR-020, ADR-024, ADR-045 | EP-039 | F-10.01, F-01.14 |
+| F-10.01 | 10 | Events, vacations and trips | Implemented | Accepted | P1 | R2 | ADR-020, ADR-045 | EP-039 | F-01.14 |
+| F-10.02 | 10 | Event budgets and budget versus actual | Implemented | Accepted | P1 | R2 | ADR-045, ADR-006 | EP-039, EP-061 | F-10.01 |
+| F-10.03 | 10 | Linked transactions | Implemented | Accepted | P1 | R2 | ADR-020, ADR-024, ADR-045 | EP-039 | F-10.01, F-01.14 |
 | F-10.04 | 10 | Spending by participant | Proposed | Proposed | P2 | R2 | ADR-045, ADR-028 | EP-039, EP-061 | F-10.03, F-06.04 |
 | F-10.05 | 10 | Event categories and history | Proposed | Proposed | P2 | R2 | ADR-045 | EP-039, EP-061 | F-10.03 |
 
@@ -248,8 +248,8 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
-| F-11.01 | 11 | Custom tags | Partial (PR #86 merged to `main` 2026-12-02, EP-039 PR A: tag records, one id per name, `tagged` links, CSV, backup and sync; S30 and the S04 picker in open PR #88, EP-039 PR B, web and Android) | Accepted | P1 | R2 | ADR-020, ADR-045 | EP-039 | F-01.14 |
-| F-11.02 | 11 | Tag filtering and reports | Partial (PR #86 merged to `main` 2026-12-02, EP-039 PR A: `tagIds` and `eventIds` facets on S03 and S10 queries; screens in open PR #88, EP-039 PR B, web and Android) | Accepted | P1 | R2 | ADR-024, ADR-045 | EP-039, EP-052 | F-11.01, F-15.15 |
+| F-11.01 | 11 | Custom tags | Implemented | Accepted | P1 | R2 | ADR-020, ADR-045 | EP-039 | F-01.14 |
+| F-11.02 | 11 | Tag filtering and reports | Implemented | Accepted | P1 | R2 | ADR-024, ADR-045 | EP-039, EP-052 | F-11.01, F-15.15 |
 | F-11.03 | 11 | Merchant records and notes | Designed | Accepted | P2 | R2 | ADR-020, ADR-033 | EP-045 | F-01.14 |
 | F-11.04 | 11 | Restaurant ratings | Proposed | Proposed | P2 | R2 | ADR-033 | EP-045 | F-11.03 |
 | F-11.05 | 11 | Merchant history and analytics | Planned | Accepted | P2 | R2 | ADR-024, ADR-033 | EP-045, EP-062 | F-11.03 |
@@ -464,15 +464,15 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 188 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 84 |
-| Partially implemented | 39 |
-| In progress (local branch or open PR) | 5 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 89 |
+| Partially implemented | 34 |
+| In progress (local branch or open PR) | 0 |
 | Approved but not started | 43 |
 | Proposed | 19 |
 | Pending decision | 4 |
 | Blocked | 7 |
 | R1 completion | 72 of 100 features; 62 of 66 backlog items Done |
-| R2 completion | 12 of 86 features; 10 of 37 backlog items Done |
+| R2 completion | 17 of 86 features; 11 of 37 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
 | Outstanding decisions | 28 |
@@ -2364,7 +2364,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Proposed rules in ADR-045. No ledger effect.
 - **Financial Impact:** None.
 - **Dependencies:** F-01.14
-- **Implementation Status:** Partial (PR #86 merged to `main` 2026-12-02, EP-039 PR A: event records, links, figures, filters, CSV, backup and sync; S29 and the S04 picker in open PR #88, EP-039 PR B, web and Android)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
@@ -2385,7 +2385,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Event budgets never join "total budgeted". This extends ADR-006's scope.
 - **Financial Impact:** None on money.
 - **Dependencies:** F-10.01
-- **Implementation Status:** Partial (PR #86 merged to `main` 2026-12-02, EP-039 PR A: event budget and budget versus actual, net of refunds; screens in open PR #88, EP-039 PR B, web and Android)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
@@ -2406,7 +2406,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A link never reverses or reposts. An expense in two events does not inflate total spending.
 - **Financial Impact:** None.
 - **Dependencies:** F-10.01, F-01.14
-- **Implementation Status:** Partial (PR #86 merged to `main` 2026-12-02, EP-039 PR A: `forEvent` links that post nothing, followed by refunds; screens in open PR #88, EP-039 PR B, web and Android)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
@@ -2471,7 +2471,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Unique per owner, ignoring case. Adding a tag never posts. Two devices adding the same tag create one link.
 - **Financial Impact:** None. A transaction with several tags counts once.
 - **Dependencies:** F-01.14
-- **Implementation Status:** Partial (PR #86 merged to `main` 2026-12-02, EP-039 PR A: tag records, one id per name, `tagged` links, CSV, backup and sync; S30 and the S04 picker in open PR #88, EP-039 PR B, web and Android)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
@@ -2492,7 +2492,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Breakdown screens state that rows can overlap.
 - **Financial Impact:** None.
 - **Dependencies:** F-11.01, F-15.15
-- **Implementation Status:** Partial (PR #86 merged to `main` 2026-12-02, EP-039 PR A: `tagIds` and `eventIds` facets on S03 and S10 queries; screens in open PR #88, EP-039 PR B, web and Android)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
@@ -4886,6 +4886,7 @@ This is a standing project rule, also in `AGENTS.md`.
 | Version | Date | Commit | Change |
 |---|---|---|---|
 | 1.7 | 2026-12-02 | PR #87, open | Batch 8 approved (D1 to D7) and built: EP-056 "Coming up" on Home (F-15.18) and EP-053 Home preferences (F-15.16, F-19.12 Partial, not yet on `main`). F-18.02 corrected: the Hijri setting stays on each device, like other profile settings (D7); EP-103 added |
+| 1.6 | 2026-12-02 | PR #88 (9c69a00) | EP-039 PR B merged (plan approved, B1 to B5): S29 Events, S30 Tags, the S04 tag and event fields, S03, S05 and S10 on web and Android; F-10.01, F-10.02, F-10.03, F-11.01 and F-11.02 Implemented, EP-039 Done; no requirement change |
 | 1.6 | 2026-12-02 | PR #86 (584b620) | EP-039 PR A merged (plan approved, D1 to D11; ADR-045 accepted): F-10.01, F-10.02, F-10.03, F-11.01 and F-11.02 Partial (on `main`; screens in PR B); backup format 5; no requirement change |
 | 1.6 | 2026-11-30 | branch `ep-067-plan` | EP-067 on hold by the owner after spikes S1 and S1b failed; F-16.16 stays Planned, to resume with the Google Drive API after release readiness |
 | 1.6 | 2026-12-01 | PR #81 | Batch 7 merged (505fa0f): EP-065 template archive and favourites, F-03.06 Implemented, EP-065 Done; EP-101 recorded, no fix (D2) |

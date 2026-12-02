@@ -347,6 +347,28 @@ async function checkChange(
     if (!isFinancialTable(table)) pending.records.set(keyOf(table, record.id), record);
   }
 
+  // EP-039 (ADR-045): a live link to a tag or an event needs that tag or event in this account,
+  // in this change or already synced; a deleted one still counts, as links follow its delete.
+  for (const { table, record } of change.records) {
+    if (table !== 'record_links' || record['deletedAt'] != null) continue;
+    const ends: [unknown, unknown][] = [
+      [record['sourceType'], record['sourceId']],
+      [record['targetType'], record['targetId']],
+    ];
+    for (const [type, id] of ends) {
+      const labelTable = type === 'tag' ? 'tags' : type === 'event' ? 'events' : null;
+      if (labelTable === null || typeof id !== 'string') continue;
+      const key = keyOf(labelTable, id);
+      const found =
+        pending.records.get(key) ?? overlay.records.get(key) ?? (await reader.get(labelTable, id));
+      if (!found)
+        throw new Rejection(
+          'VALIDATION_ERROR',
+          `link ${record.id}: ${String(type)} ${id} is missing`,
+        );
+    }
+  }
+
   if (change.command) {
     const command = change.command;
     const state = await loadScopedState(

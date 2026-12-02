@@ -18,6 +18,7 @@ import {
   dashboardPreferencesId,
   postingIdsOf,
   recordLinkId,
+  tagId,
   uuidV5,
   walletBalance,
   walletDayTotalsOf,
@@ -33,6 +34,9 @@ import {
   GoalRepository,
   DashboardPreferencesRepository,
   GoalRuleError,
+  TagRepository,
+  TagNameInUseError,
+  EventRepository,
   ProfileRepository,
   BudgetRepository,
   MovementRepository,
@@ -185,6 +189,8 @@ function repos(store: LocalStore, start: number) {
     people: new PersonRepository(store, ctx),
     debts: new DebtRepository(store, ledger, ctx),
     goals: new GoalRepository(store, ctx),
+    tags: new TagRepository(store, ctx),
+    events: new EventRepository(store, ctx),
     dashboardPreferences: new DashboardPreferencesRepository(store, ctx),
   };
 }
@@ -2773,6 +2779,163 @@ const CASES: [string, Case][] = [
         walletBalance(await r.wallets.entries(trip.id), trip.id) === 300000,
         'a goal changed a balance',
       );
+      await store.close();
+    },
+  ],
+  [
+    'tags: one tag per name, renames keep the id, delete removes its links; no money moves (EP-039)',
+    async (open, db) => {
+      const store = await open(db);
+      const r = repos(store, 0x740000);
+      const cash = await r.wallets.create(newWallet('Cash', 50000));
+      const spent = await r.transactions.record(expenseInput(0x7401, cash.id, 1200), uuid(0x7409));
+      const revisionBefore = await ledgerRevision(store);
+      // D4: the same name in any case or spacing is one tag, with a derived id.
+      const travel = await r.tags.create('  Travel ');
+      assert(travel.name === 'Travel' && travel.id === tagId(OWNER, 'travel'), 'tag id is wrong');
+      const again = await r.tags.create('TRAVEL');
+      assert(again.id === travel.id && again.version === 0, 'the same name made a second tag');
+      const arabic = await r.tags.create('سفر   العائلة');
+      assert(arabic.name === 'سفر العائلة', 'an Arabic name was not cleaned');
+      await rejectsWith(() => r.tags.create(' '), 'VALIDATION_ERROR');
+      await rejectsWith(() => r.tags.create('x'.repeat(41)), 'VALIDATION_ERROR');
+      // A rename keeps the id and is refused onto a name in use; a case change is allowed.
+      const work = await r.tags.create('Work');
+      try {
+        await r.tags.rename(work.id, 'travel', 0);
+        throw new Error('a rename onto a name in use succeeded');
+      } catch (error) {
+        assert(
+          error instanceof TagNameInUseError && error.existingId === travel.id,
+          'the rename was not refused with the tag in use',
+        );
+      }
+      const lower = await r.tags.rename(travel.id, 'travel', 0);
+      assert(lower.id === travel.id && lower.version === 1, 'a case change failed');
+      const renamed = await r.tags.rename(travel.id, 'Trips', 1);
+      assert(renamed.id === travel.id && renamed.name === 'Trips', 'a rename changed the id');
+      // The renamed tag holds Travel's derived id: a new Travel takes the next one.
+      const newTravel = await r.tags.create('Travel');
+      assert(newTravel.id !== travel.id && newTravel.name === 'Travel', 'new Travel is wrong');
+      assert(
+        (await r.tags.list()).map((t) => t.name).join() === 'Travel,Trips,Work,سفر العائلة',
+        'list is wrong',
+      );
+      // Delete tombstones the tag and its links in one write; the transaction stays as it was.
+      const link = {
+        sourceType: 'transaction',
+        sourceId: spent.id,
+        linkType: 'tagged',
+        targetType: 'tag',
+        shareBp: null,
+        shareMinor: null,
+      };
+      await r.links.link({ ...link, targetId: travel.id });
+      await r.links.link({ ...link, targetId: work.id });
+      await rejectsWith(() => r.tags.delete(travel.id, 0), 'VERSION_CONFLICT');
+      await r.tags.delete(travel.id, 2);
+      assert((await r.tags.get(travel.id)) === null, 'a deleted tag is still read');
+      const live = (await r.links.listBySource(spent.id)).filter((l) => l.deletedAt === null);
+      assert(live.length === 1 && live[0]?.targetId === work.id, 'the wrong links were removed');
+      // Making a deleted tag's name again brings it back under its id.
+      await r.tags.delete(work.id, 0);
+      const back = await r.tags.create('WORK');
+      assert(back.id === work.id && back.version === 2, 'a deleted tag did not come back');
+      assert(back.name === 'WORK', 'a returning tag kept its old name');
+      const after = await r.transactions.get(spent.id);
+      assert(after?.version === 0 && after.amountMinor === 1200, 'a tag changed the transaction');
+      assert((await ledgerRevision(store)) === revisionBefore, 'a tag action touched the ledger');
+      await store.close();
+    },
+  ],
+  [
+    'events: create, edit, archive and delete with links and participants; no money moves (EP-039)',
+    async (open, db) => {
+      const store = await open(db);
+      const r = repos(store, 0x750000);
+      const cash = await r.wallets.create(newWallet('Cash', 50000));
+      const spent = await r.transactions.record(expenseInput(0x7501, cash.id, 900), uuid(0x7509));
+      const friend = await r.people.create(uuid(0x7502), {
+        name: 'Friend',
+        phone: null,
+        note: null,
+        groupKey: null,
+        customGroup: null,
+      });
+      const revisionBefore = await ledgerRevision(store);
+      const input = {
+        name: 'Summer trip',
+        startDate: '2027-07-01',
+        endDate: '2027-07-10',
+        note: null,
+        budgetMinor: 500000,
+        budgetCurrency: 'SAR' as const,
+      };
+      const trip = await r.events.create(uuid(0x7510), input);
+      const again = await r.events.create(uuid(0x7510), { ...input, name: 'Other' });
+      assert(again.name === 'Summer trip' && again.version === 0, 'a retried create changed it');
+      await rejectsWith(
+        () => r.events.create(uuid(0x7511), { ...input, endDate: '2027-06-30' }),
+        'VALIDATION_ERROR',
+      );
+      await rejectsWith(
+        () => r.events.create(uuid(0x7512), { ...input, budgetCurrency: null }),
+        'VALIDATION_ERROR',
+      );
+      const same = await r.events.update(trip.id, input, 0);
+      assert(same.version === 0, 'a save with no change wrote a version');
+      const edited = await r.events.update(trip.id, { ...input, endDate: null }, 0);
+      assert(edited.version === 1 && edited.endDate === null, 'an edit failed');
+      await rejectsWith(() => r.events.update(trip.id, input, 0), 'VERSION_CONFLICT');
+      const archived = await r.events.archive(trip.id, 1);
+      assert(archived.archivedAt !== null, 'archive did not set archivedAt');
+      const restored = await r.events.restore(trip.id, 2);
+      assert(restored.archivedAt === null, 'restore did not clear archivedAt');
+      const party = await r.events.create(uuid(0x7520), {
+        ...input,
+        name: 'Party',
+        startDate: '2027-08-01',
+        endDate: null,
+        budgetMinor: null,
+        budgetCurrency: null,
+      });
+      assert(
+        (await r.events.list()).map((e) => e.name).join() === 'Party,Summer trip',
+        'list is wrong',
+      );
+      // Delete tombstones the event, the links to it and its participants.
+      await r.links.link({
+        sourceType: 'transaction',
+        sourceId: spent.id,
+        linkType: 'forEvent',
+        targetType: 'event',
+        targetId: trip.id,
+        shareBp: null,
+        shareMinor: null,
+      });
+      await r.links.link({
+        sourceType: 'event',
+        sourceId: trip.id,
+        linkType: 'hasParticipant',
+        targetType: 'person',
+        targetId: friend.id,
+        shareBp: null,
+        shareMinor: null,
+      });
+      await r.events.delete(trip.id, 3);
+      assert((await r.events.get(trip.id)) === null, 'a deleted event is still read');
+      const links = [
+        ...(await r.links.listBySource(spent.id)),
+        ...(await r.links.listBySource(trip.id)),
+      ];
+      assert(links.length === 0, 'a link to or from the event stayed');
+      const rows = await store.transaction((tx) => readAll(tx, 'record_links', OWNER));
+      assert(rows.length === 2 && rows.every((l) => l.deletedAt !== null), 'no link tombstones');
+      assert((await r.events.get(party.id)) !== null, 'another event was touched');
+      assert((await r.people.get(friend.id))?.archivedAt === null, 'the person was touched');
+      const after = await r.transactions.get(spent.id);
+      assert(after?.version === 0 && after.amountMinor === 900, 'an event changed a transaction');
+      assert((await ledgerRevision(store)) === revisionBefore, 'an event touched the ledger');
       await store.close();
     },
   ],

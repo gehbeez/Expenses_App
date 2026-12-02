@@ -24,6 +24,9 @@ export const SYNC_TABLES = [
   'debts',
   'debt_settlements',
   'recurring_occurrences',
+  // EP-039: settings-class records (ADR-045), before the links that name them.
+  'tags',
+  'events',
   'record_links',
   // EP-095: settings-class records (ADR-041); never financial.
   'goals',

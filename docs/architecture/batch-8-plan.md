@@ -2,6 +2,8 @@
 
 Status: approved by the owner on 2026-12-01, D1 to D7 as recommended. Built on branch `batch-8`; see Implementation notes below.
 
+Numbering (2026-12-02): EP-039 (PR #86) reached `main` first and took SQLite migration 17, IndexedDB version 17, backup format 5 and cloud migration 20261201000000. Batch 8 therefore uses SQLite migration 18, IndexedDB version 18, backup format 6 (formats 1 to 5 still restore) and `20261202000000_dashboard_preferences.sql`. Where this plan says format 5 or migration 17, read those numbers.
+
 The owner chose this batch on 2026-12-01. One PR, committed in steps. Neither item posts anything or changes a balance, budget or report: both are display only.
 
 ## Found while planning: profile settings do not sync

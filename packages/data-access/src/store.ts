@@ -2,6 +2,8 @@ import {
   AttachmentSchema,
   GoalEntrySchema,
   GoalSchema,
+  TagSchema,
+  EventSchema,
   DashboardPreferencesSchema,
   CategorySchema,
   DebtSchema,
@@ -27,6 +29,8 @@ import {
   type Attachment,
   type Goal,
   type GoalEntry,
+  type Tag,
+  type Event,
   type DashboardPreferences,
   type Category,
   type Debt,
@@ -77,6 +81,9 @@ export interface TableRecords {
   /** EP-095: savings goals and amounts set aside for them (ADR-041). */
   goals: Goal;
   goal_entries: GoalEntry;
+  /** EP-039: tags and events (ADR-045). */
+  tags: Tag;
+  events: Event;
   /** EP-053: Home preferences per form factor (Batch 8, D4). */
   dashboard_preferences: DashboardPreferences;
 }
@@ -104,6 +111,8 @@ export const TABLE_NAMES = [
   'attachments',
   'goals',
   'goal_entries',
+  'tags',
+  'events',
   'dashboard_preferences',
 ] as const satisfies readonly TableName[];
 
@@ -129,6 +138,8 @@ export const TABLE_SCHEMAS = {
   attachments: AttachmentSchema,
   goals: GoalSchema,
   goal_entries: GoalEntrySchema,
+  tags: TagSchema,
+  events: EventSchema,
   dashboard_preferences: DashboardPreferencesSchema,
 } as const;
 

@@ -364,6 +364,8 @@ describe('reports count each line once (ADR-022)', () => {
       currencies: [],
       priorities: [],
       personIds: [],
+      tagIds: [],
+      eventIds: [],
       minAmount: null,
       maxAmount: null,
     };

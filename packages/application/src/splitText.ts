@@ -54,3 +54,32 @@ export function splitFromText(text: string): SplitTextLine[] | null {
   if (!finishLine()) return null;
   return lines;
 }
+
+/**
+ * EP-039 (D7): the `tags` column, tag names joined by `; `. A backslash escapes `\` and `;` in a
+ * name, so any name survives the round trip.
+ */
+export function tagsToText(names: readonly string[]): string {
+  return names.map((n) => n.replace(/[\\;]/g, (c) => `\\${c}`)).join('; ');
+}
+
+/** The names of a `tags` cell, trimmed, empty ones left out; null for a dangling backslash. */
+export function tagsFromText(text: string): string[] | null {
+  const names: string[] = [];
+  let current = '';
+  for (let i = 0; i < text.length; i += 1) {
+    const c = text.charAt(i);
+    if (c === '\\') {
+      if (i + 1 >= text.length) return null;
+      i += 1;
+      current += text.charAt(i);
+    } else if (c === ';') {
+      names.push(current.trim());
+      current = '';
+    } else {
+      current += c;
+    }
+  }
+  names.push(current.trim());
+  return names.filter((n) => n !== '');
+}

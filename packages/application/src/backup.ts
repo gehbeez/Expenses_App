@@ -17,14 +17,16 @@ import type { BackupSnapshot } from './ports.ts';
 /**
  * Version of the backup file itself; an app refuses a file with a higher one (ADR-018). Format 4
  * (EP-095) keeps the format 3 layout and adds the savings goal tables (ADR-041); format 5
- * (EP-053, Batch 8 D6) keeps that layout and adds Home preferences.
+ * (EP-039) adds the tag and event tables (ADR-045); format 6 (EP-053, Batch 8 D6) keeps that
+ * layout and adds Home preferences.
  */
-export const BACKUP_FORMAT = 5;
+export const BACKUP_FORMAT = 6;
 
 /**
  * Tables added after format 1: people and debts (format 2, EP-016), photos (format 3, EP-094),
- * savings goals (format 4, EP-095) and Home preferences (format 5, EP-053). An earlier backup has
- * none of them, and restores them empty: Home then shows its defaults.
+ * savings goals (format 4, EP-095), tags and events (format 5, EP-039) and Home preferences
+ * (format 6, EP-053). An earlier backup has none of them, and restores them empty: Home then shows
+ * its defaults.
  */
 const TABLES_ADDED_LATER: ReadonlySet<string> = new Set([
   'people',
@@ -33,6 +35,8 @@ const TABLES_ADDED_LATER: ReadonlySet<string> = new Set([
   'attachments',
   'goals',
   'goal_entries',
+  'tags',
+  'events',
   'dashboard_preferences',
 ]);
 export const BACKUP_FILE_MARKER = 'expense-planner-backup';
@@ -721,6 +725,8 @@ export const ALL_ENTITIES = [
   'debts',
   'photos',
   'goals',
+  'tags',
+  'events',
 ] as const;
 
 /**

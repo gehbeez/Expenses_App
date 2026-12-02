@@ -195,6 +195,21 @@ class Stream {
   }
 }
 
+/** EP-039: the transactions linked to any of `targets` by `linkType` (the S19 tag and event facets). */
+export async function linkedTransactions(
+  session: OpenProfile['session'],
+  targets: readonly Uuid[],
+  linkType: 'tagged' | 'forEvent',
+): Promise<Set<Uuid>> {
+  const ids = new Set<Uuid>();
+  for (const target of targets) {
+    for (const link of await session.links.listByTarget(target)) {
+      if (link.linkType === linkType && link.sourceType === 'transaction') ids.add(link.sourceId);
+    }
+  }
+  return ids;
+}
+
 /**
  * S03: one page of history, newest first, transactions and transfers merged, filtered with
  * the S19 predicates (domain `matchesHistoryFilter`). A page holds at least
@@ -222,6 +237,8 @@ export async function transactionHistory(
   }
   const ctx: FilterContext = {
     personTransactions,
+    tagTransactions: await linkedTransactions(session, filter.tagIds, 'tagged'),
+    eventTransactions: await linkedTransactions(session, filter.eventIds, 'forEvent'),
     exponentOf: (currency) => currencyInfo(currency).exponent,
     categoryLabel: (id) => {
       const category = categories.get(id);
@@ -375,6 +392,10 @@ export interface HistoryFilterOptions {
   categories: Record<CategoryKind, FilterOption[]>;
   /** EP-016: people, archived ones included, by name. Empty until a person exists. */
   people: FilterOption[];
+  /** EP-039: tags, by name. Empty until a tag exists. */
+  tags: FilterOption[];
+  /** EP-039: events, archived ones included, latest start first. Empty until an event exists. */
+  events: FilterOption[];
 }
 
 /** S19 choices: wallets (archived included) and categories in list order. */
@@ -397,6 +418,8 @@ export async function historyFilterOptions({
     ),
     categories: { expense: of('expense'), income: of('income') },
     people: people.map((p) => ({ id: p.id, name: p.name })),
+    tags: (await session.tags.list()).map((t) => ({ id: t.id, name: t.name })),
+    events: (await session.events.list()).map((e) => ({ id: e.id, name: e.name })),
   };
 }
 
@@ -409,6 +432,8 @@ const LIST_PARAMS = {
   priority: 'priorities',
   currency: 'currencies',
   person: 'personIds',
+  tag: 'tagIds',
+  event: 'eventIds',
 } as const;
 const VALUE_PARAMS = {
   q: 'text',

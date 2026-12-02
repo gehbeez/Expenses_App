@@ -264,6 +264,8 @@ const CLEARED = {
   priorities: [],
   currencies: [],
   personIds: [],
+  tagIds: [],
+  eventIds: [],
 } satisfies HistoryFilter;
 
 function Day({ day, looks }: { day: HistoryDayView; looks: ReadonlyMap<string, CategoryLook> }) {

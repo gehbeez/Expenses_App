@@ -43,6 +43,10 @@ export const HistoryFilterSchema = z
     currencies: z.array(CurrencyCodeSchema).default([]),
     /** EP-016 (FR-006): incomes and expenses linked to these people (`withPerson`). */
     personIds: z.array(UuidSchema).default([]),
+    /** EP-039: incomes and expenses tagged with any of these tags (`tagged`, ADR-045). */
+    tagIds: z.array(UuidSchema).default([]),
+    /** EP-039: incomes and expenses linked to any of these events (`forEvent`, ADR-045). */
+    eventIds: z.array(UuidSchema).default([]),
   })
   .refine((f) => f.from === null || f.to === null || f.from <= f.to, {
     message: 'start date is after end date',
@@ -85,6 +89,8 @@ export function isEmptyHistoryFilter(f: HistoryFilter): boolean {
     f.categoryIds.length === 0 &&
     f.priorities.length === 0 &&
     f.currencies.length === 0 &&
-    f.personIds.length === 0
+    f.personIds.length === 0 &&
+    f.tagIds.length === 0 &&
+    f.eventIds.length === 0
   );
 }

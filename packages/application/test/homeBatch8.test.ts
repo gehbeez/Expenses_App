@@ -348,13 +348,13 @@ describe('Home preferences (EP-053, D3 to D6)', () => {
   });
 });
 
-describe('Home preferences in backups (D6, format 5)', () => {
+describe('Home preferences in backups (D6, format 6)', () => {
   const PASS = 'correct horse battery';
   const crypto = { randomBytes: (k: number) => new Uint8Array(randomBytes(k)), iterations: 10_000 };
 
   it('a restore gives back the Home of each form factor', async () => {
     const a = await setup();
-    expect(BACKUP_FORMAT).toBe(5);
+    expect(BACKUP_FORMAT).toBe(6);
     const phone = await homePreferences(a.active, 'phone');
     await saveHomePreferences(a.deps, a.active, phone, {
       sections: moveHomeSection(phone, 'goals', -1)!,
@@ -380,9 +380,16 @@ describe('Home preferences in backups (D6, format 5)', () => {
     const snapshot = await a.active.session.snapshot();
     const records: Record<string, unknown> = { ...snapshot.records };
     const versions: Record<string, number> = { ...KNOWN_SCHEMA_VERSIONS };
-    // A format 2 file (one sealed body), as `sealBackup` writes; formats 3 and 4 differ only in
-    // their segments, and none of them holds the table.
-    for (const table of ['dashboard_preferences', 'goals', 'goal_entries', 'attachments']) {
+    // A format 2 file (one sealed body), as `sealBackup` writes; formats 3 to 5 differ only in
+    // their segments and tables, and none of them holds the table.
+    for (const table of [
+      'dashboard_preferences',
+      'tags',
+      'events',
+      'goals',
+      'goal_entries',
+      'attachments',
+    ]) {
       delete records[table];
       delete versions[table];
     }

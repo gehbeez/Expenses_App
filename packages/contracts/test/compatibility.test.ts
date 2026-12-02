@@ -10,6 +10,8 @@ import {
   GoalEntrySchema,
   DashboardPreferencesSchema,
   GoalSchema,
+  TagSchema,
+  EventSchema,
   PersonSchema,
   DATA_FORMAT,
   KNOWN_SCHEMA_VERSIONS,
@@ -84,6 +86,8 @@ const current: Shapes = {
   attachments: shapeOf(AttachmentSchema, KNOWN_SCHEMA_VERSIONS.attachments),
   goals: shapeOf(GoalSchema, KNOWN_SCHEMA_VERSIONS.goals),
   goal_entries: shapeOf(GoalEntrySchema, KNOWN_SCHEMA_VERSIONS.goal_entries),
+  tags: shapeOf(TagSchema, KNOWN_SCHEMA_VERSIONS.tags),
+  events: shapeOf(EventSchema, KNOWN_SCHEMA_VERSIONS.events),
   dashboard_preferences: shapeOf(
     DashboardPreferencesSchema,
     KNOWN_SCHEMA_VERSIONS.dashboard_preferences,

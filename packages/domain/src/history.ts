@@ -53,6 +53,24 @@ export interface FilterContext {
   categoryLabel(categoryId: Uuid): string | null;
   /** EP-016: transactions linked to the filter's people (`withPerson`), when it names any. */
   personTransactions?: ReadonlySet<Uuid>;
+  /** EP-039: incomes and expenses tagged with any of the filter's tags (`tagged`). */
+  tagTransactions?: ReadonlySet<Uuid>;
+  /** EP-039: incomes and expenses linked to any of the filter's events (`forEvent`). */
+  eventTransactions?: ReadonlySet<Uuid>;
+}
+
+/**
+ * EP-039 (ADR-045): whether a record carries one of a facet's links. Only incomes and expenses
+ * carry tags and events; a linked refund follows its original's, an unlinked one has none.
+ */
+function linkedThrough(item: HistoryRecord, linked: ReadonlySet<Uuid> | undefined): boolean {
+  if (!linked) return false;
+  if (item.type === 'transaction') return linked.has(item.transaction.id);
+  if (item.type === 'refund') {
+    const original = item.refund.originalTransactionId;
+    return original !== null && linked.has(original);
+  }
+  return false;
 }
 
 /** ADR-002 reporting option (DECISIONS.md 2026-11-03): default include. */
@@ -187,6 +205,8 @@ export function matchesHistoryFilter(
   ) {
     return false;
   }
+  if (filter.tagIds.length > 0 && !linkedThrough(item, ctx.tagTransactions)) return false;
+  if (filter.eventIds.length > 0 && !linkedThrough(item, ctx.eventTransactions)) return false;
   if (item.type === 'transfer') {
     const t = item.transfer;
     if (filter.categoryIds.length > 0 || filter.priorities.length > 0) return false;

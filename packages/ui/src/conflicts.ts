@@ -61,6 +61,11 @@ const ORDER = [
   'targetDate',
   'walletIds',
   'completedAt',
+  // EP-039: events.
+  'startDate',
+  'endDate',
+  'budgetMinor',
+  'budgetCurrency',
   'icon',
   'affectsBalance',
   'inReports',
@@ -81,6 +86,7 @@ function currencyFor(field: string, record: Record<string, unknown>): CurrencyCo
   if (field.startsWith('source')) return pick('sourceCurrency');
   if (field.startsWith('destination')) return pick('destinationCurrency');
   if (field.startsWith('applied')) return pick('appliedCurrency');
+  if (field.startsWith('budget')) return pick('budgetCurrency');
   return pick('currency') ?? pick('sourceCurrency');
 }
 

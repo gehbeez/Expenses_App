@@ -16,4 +16,6 @@ export * from './exchangeRateRepository.ts';
 export * from './cloudStateRepository.ts';
 export * from './attachmentRepository.ts';
 export * from './goalRepository.ts';
+export * from './tagRepository.ts';
+export * from './eventRepository.ts';
 export * from './dashboardPreferencesRepository.ts';

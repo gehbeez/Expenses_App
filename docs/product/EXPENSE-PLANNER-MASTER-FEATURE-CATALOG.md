@@ -1,6 +1,6 @@
 # Expense Planner — Master Feature Catalog & Product Requirements
 
-<!-- meta: version=1.7; updated=2026-12-01; baseline=v1.0, approved by the product owner on 2026-11-05 -->
+<!-- meta: version=1.7; updated=2026-12-02; baseline=v1.0, approved by the product owner on 2026-11-05 -->
 
 **Status: approved as the initial requirements baseline, version 1.0, on 2026-11-05.** Baseline approval does not mark anything as built and does not accept unresolved designs: each feature keeps its real implementation status, and open items stay listed below. See Baseline and Change Control.
 
@@ -9,12 +9,12 @@
 | Report | Value |
 |---|---|
 | Catalog version | 1.7 |
-| Last updated | 2026-12-01 |
-| Source Git commit | `9c69a00` on `main` |
+| Last updated | 2026-12-02 |
+| Source Git commit | `0f48a8c` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
-| Implemented | 89 |
-| Partially implemented | 34 |
+| Implemented | 90 |
+| Partially implemented | 33 |
 | Planned | 42 |
 | Proposed | 19 |
 | Open decisions | 28 |
@@ -32,8 +32,8 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 188 |
-| Implemented, merged into `main` | 89 |
-| Partially implemented | 34 |
+| Implemented, merged into `main` | 90 |
+| Partially implemented | 33 |
 | of which built only on a local branch | 0 |
 | Approved but not implemented | 43 |
 | Proposed (rules await ADR acceptance) | 19 |
@@ -65,7 +65,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 16. Offline, Synchronization and Security | 22 | 17 | 3 | 0 | 2 | 0 | 0 |
 | 17. Settings and User Experience | 13 | 11 | 2 | 0 | 0 | 0 | 0 |
 | 18. Other Proposals | 3 | 1 | 0 | 0 | 0 | 0 | 2 |
-| 19. Design System and User Experience | 15 | 4 | 11 | 0 | 0 | 0 | 0 |
+| 19. Design System and User Experience | 15 | 5 | 10 | 0 | 0 | 0 | 0 |
 
 <!-- /generated:summary -->
 
@@ -307,7 +307,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-15.13 | 15 | Reusable KPI cards and charts | Partial | Accepted | P1 | R1 | ADR-024, ADR-012 | EP-050 | F-15.12 |
 | F-15.14 | 15 | Drill-down navigation | Partial | Accepted | P1 | R1 | ADR-024 | EP-012, EP-050 | F-15.12 |
 | F-15.15 | 15 | Unified filters | Implemented | Accepted | P1 | R1 | ADR-024 | EP-052 | F-15.11, F-16.06 |
-| F-15.16 | 15 | Widget preferences and ordering | Partial (built in Batch 8, branch `batch-8`, not yet on `main`) | Accepted | P2 | R2 | ADR-024 | EP-053 | F-15.12 |
+| F-15.16 | 15 | Widget preferences and ordering | Partial (Home preferences on `main`, PR #87; preferred dashboard waits for a second dashboard) | Accepted | P2 | R2 | ADR-024 | EP-053 | F-15.12 |
 | F-15.17 | 15 | Offline analytics | Implemented | Accepted | P0 | R1 | ADR-024, ADR-015 | EP-012, EP-013, EP-014, EP-031 | F-16.03 |
 | F-15.18 | 15 | Main dashboard indicators | Partial | Accepted | P1 | R1 | ADR-024, ADR-026 | EP-051, EP-056 | F-15.13, F-01.04, F-01.22 |
 | F-15.19 | 15 | Incomplete-report warning | Implemented | Accepted | P1 | R1 | ADR-022, ADR-024, ADR-025 | EP-049 | F-15.11, F-16.05 |
@@ -380,7 +380,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-19.09 | 19 | Web UI defect fixes and layout guards | Implemented | Accepted | P0 | R1 | ADR-035 | EP-069 | None |
 | F-19.10 | 19 | Iconography | Partial | Accepted | P1 | R1 | ADR-035, ADR-012 | EP-073, EP-088 | F-19.01 |
 | F-19.11 | 19 | Navigation architecture | Partial | Accepted | P1 | R1 | ADR-024, ADR-035 | EP-004, EP-050 | F-17.08 |
-| F-19.12 | 19 | Customization | Partial (Home widgets and defaults in Batch 8, branch `batch-8`; theme on `main`) | Accepted | P2 | R2 | ADR-024 | EP-053, EP-024 | F-15.16, F-19.02 |
+| F-19.12 | 19 | Customization | Implemented | Accepted | P2 | R2 | ADR-024 | EP-053, EP-024 | F-15.16, F-19.02 |
 | F-19.13 | 19 | Design documentation and screen inventory | Partial | Accepted | P1 | R1 | ADR-035 | EP-070 | None |
 | F-19.14 | 19 | Visual redesign | Implemented | Accepted | P1 | R1 | ADR-012, ADR-035, ADR-040 | EP-088, EP-089, EP-090, EP-091, EP-092, EP-093, EP-098 | F-19.01, F-19.03 |
 | F-19.15 | 19 | Motion and feedback | Implemented | Accepted | P1 | R1 | None | EP-099 | F-19.14 |
@@ -464,15 +464,15 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 188 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 89 |
-| Partially implemented | 34 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 90 |
+| Partially implemented | 33 |
 | In progress (local branch or open PR) | 0 |
 | Approved but not started | 43 |
 | Proposed | 19 |
 | Pending decision | 4 |
 | Blocked | 7 |
 | R1 completion | 72 of 100 features; 62 of 66 backlog items Done |
-| R2 completion | 17 of 86 features; 11 of 37 backlog items Done |
+| R2 completion | 18 of 86 features; 13 of 37 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
 | Outstanding decisions | 28 |
@@ -3304,7 +3304,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Unknown widget ids are kept, not dropped. Derived ids prevent duplicates: UUID v5 of profile, dashboard and form factor (D4). A synced settings-class record; when two devices change the same field, the newer change wins with no review entry (D5). In backups from format 5 (D6).
 - **Financial Impact:** None.
 - **Dependencies:** F-15.12
-- **Implementation Status:** Partial (built in Batch 8, branch `batch-8`, not yet on `main`)
+- **Implementation Status:** Partial (Home preferences on `main`, PR #87; preferred dashboard waits for a second dashboard)
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
@@ -3342,7 +3342,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Available cash; Operating savings; Net cash flow; Financial commitments
 - **Business Value:** Clear, separately named figures.
 - **User Scenario:** Available cash 12,000; operating savings 2,000; net cash flow -500.
-- **Functional Requirements:** EP-051 adds wallet, income, expense, savings, cash-flow and budget indicators. EP-056 adds upcoming and overdue commitments (R2). `netMovement` exists in the domain and is unused.
+- **Functional Requirements:** EP-051 adds wallet, income, expense, savings, cash-flow and budget indicators. EP-056 adds upcoming and overdue commitments (R2): Home's "Coming up" card (PR #87) lists recurring entries waiting for confirmation, recurring dates in the next 7 days and debts due; installments join it with EP-038. `netMovement` exists in the domain and is unused.
 - **Business Rules:** Available cash: active cash and bank wallets, plus `other` only when classified, never credit, investment, restricted or archived. Terms are never combined into one savings figure.
 - **Financial Impact:** Read only.
 - **Dependencies:** F-15.13, F-01.04, F-01.22
@@ -4427,7 +4427,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Preferences never change financial values.
 - **Financial Impact:** None.
 - **Dependencies:** F-15.16, F-19.02
-- **Implementation Status:** Partial (Home widgets and defaults in Batch 8, branch `batch-8`; theme on `main`)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
@@ -4885,6 +4885,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.7 | 2026-12-02 | PR #87 (0f48a8c) | Batch 8 merged: EP-053 and EP-056 Done; F-19.12 Implemented; F-15.16 Partial on `main` (preferred dashboard waits for a second dashboard); F-15.18 Partial (installments with EP-038) |
 | 1.7 | 2026-12-02 | PR #87, open | Batch 8 approved (D1 to D7) and built: EP-056 "Coming up" on Home (F-15.18) and EP-053 Home preferences (F-15.16, F-19.12 Partial, not yet on `main`). F-18.02 corrected: the Hijri setting stays on each device, like other profile settings (D7); EP-103 added |
 | 1.6 | 2026-12-02 | PR #88 (9c69a00) | EP-039 PR B merged (plan approved, B1 to B5): S29 Events, S30 Tags, the S04 tag and event fields, S03, S05 and S10 on web and Android; F-10.01, F-10.02, F-10.03, F-11.01 and F-11.02 Implemented, EP-039 Done; no requirement change |
 | 1.6 | 2026-12-02 | PR #86 (584b620) | EP-039 PR A merged (plan approved, D1 to D11; ADR-045 accepted): F-10.01, F-10.02, F-10.03, F-11.01 and F-11.02 Partial (on `main`; screens in PR B); backup format 5; no requirement change |

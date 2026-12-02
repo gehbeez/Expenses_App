@@ -50,10 +50,28 @@ Plan: docs/architecture/ep-039-pr-b-plan.md (approved 2026-12-02, B1 to B5). Run
 
 ## On the owner's computer (B4)
 
-To run: `events.spec.ts`, `tags.spec.ts` and the affected specs in Firefox and WebKit; `pnpm -C apps/mobile run android:release`; Maestro `events.yaml`, `events-ar.yaml`, `tags.yaml`, then `transactions-at01`, `s04-keyboard`, `s04-arabic`, `history`, `refunds`; the Android screenshots into `docs/design/screenshots/ep-039`; the web visual baselines for More.
+Run on 2026-12-02 through Remote Control, in a separate worktree of this branch.
 
-## Not tested yet
+| Command | Result |
+|---|---|
+| `events.spec.ts`, `tags.spec.ts` and the affected specs, Firefox and WebKit | WebKit: no failures. Firefox: 13 timeouts under parallel load; all 13 passed rerun with `--workers=1`. 139 passed in the first run |
+| Web visual baselines (More, 400 px) | only the two new rows changed; baseline updated |
+| `pnpm -C apps/mobile run android:release` | BUILD SUCCESSFUL, installed (rebuilt after the fix below) |
+| Maestro `tags.yaml` | failed first: S03 showed every transaction after a tap on a tag. Cause: Android S03 dropped the `person`, `tag` and `event` route parameters (fixed in 2e241ed, with a Jest test). After the fix: **pass**; the list shows only the tagged SAR 25.00 |
+| Maestro `events.yaml` | failed first on the same cause; **pass** after the fix |
+| Maestro `events-ar.yaml`, light and dark | **pass**, on the rebuilt app |
+| Maestro `transactions-at01`, `s04-keyboard`, `s04-arabic`, `history`, `refunds` | **pass**, on the build before the fix (not rerun; the fix only adds three parameter names to S03) |
+| Font scale 1.3: S29 list and detail, S30, the S04 event and tag sheets, English and Arabic | no label cut; long event names and Arabic buttons wrap |
 
-- Firefox, WebKit, Android on a device or emulator, and the Maestro flows: waiting for the run above.
-- 200% text on web and font scale 1.3 on Android for the new screens: with the run above.
+Flow fixes (tests only, 6980156): `subflows/event-expense.yaml` ticks an existing tag before adding one (it had unticked the new one); `events.yaml` and `tags.yaml` return through the More tab, since Back from the Transactions tab goes to Home, and `tags.yaml` clears the deleted tag's filter at the end; `events-ar.yaml` no longer sets `SCHEME: light`, which overrode `-e SCHEME=dark` in this Maestro. The emulator was cold-booted twice (System UI not responding), not an app fault.
+
+Screenshots: 27 in `docs/design/screenshots/ep-039` (English 7, Arabic 5 light and 5 dark, large text 10).
+
+Seen in the run, not changed (for the owner):
+- After "See all" on an event, or a tap on a tag, Back from Transactions goes to Home, and More then shows the list, not the event detail. Transactions is a tab, as for every drill-down since PR 2B.
+- Transactions keeps a filter on a tag after the tag is deleted, until it is cleared.
+
+## Not tested
+
+- 200% text on web for the new screens.
 - iOS.

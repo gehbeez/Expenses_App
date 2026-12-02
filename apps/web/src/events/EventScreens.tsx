@@ -103,7 +103,7 @@ function BudgetBar({ name, summary }: { name: string; summary: EventSummary }) {
         </span>
         <span className="goal-percent">{t('event.percent', { percent: String(percent) })}</span>
       </p>
-      <p className="hint" data-testid="event-left">
+      <p className="goal-status" data-testid="event-left">
         {over ? (
           <>
             <Icon name="alert" size={14} />{' '}

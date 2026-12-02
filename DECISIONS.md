@@ -935,6 +935,7 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - A new event's budget currency defaults to the base currency; the budget stays optional.
 - S30 on Android shows Rename and Delete as compact buttons under each row instead of a menu, as S12 and the goal entries do there; web keeps the row menu as on S11.
 - On the S29 balance card, what is left or over is in the card's own text colour, not the muted hint colour, which failed contrast on the navy card.
+- Android S03 kept only the route parameters it listed, which left out person, tag and event, so a link or S19 choice filtering by them showed every transaction (found by the Maestro run). The list now has all three. The person filter (EP-016) was dropped on `main` the same way; this fixes it too.
 
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.

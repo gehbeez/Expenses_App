@@ -54,6 +54,9 @@ const PARAM_KEYS = [
   'category',
   'priority',
   'currency',
+  'person',
+  'tag',
+  'event',
 ];
 
 /** Route parameters for a filter; every key is set so that cleared ones are removed. */

@@ -917,6 +917,7 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - `sync-push` refuses a live link to a tag or event that is neither in the push nor in the account. A deleted tag or event still counts, as its links are deleted with it.
 - Each S03 row's event mark and labels on a confirmed recurring occurrence come with the screens (PR B).
 - Backups move to format 5 (format 3 layout) with the two tables; formats 1 to 4 still restore, with none.
+- The owner approved PR A and these notes on 2026-12-02.
 
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.

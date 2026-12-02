@@ -11,7 +11,8 @@ import {
 } from '@expense-planner/domain';
 import { shiftMonth } from './budgets.ts';
 import { loadAnalyticsData } from './analytics.ts';
-import type { FilterOption } from './history.ts';
+import { linkedTransactions, type FilterOption } from './history.ts';
+import { refundsInPeriod } from './refunds.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import { categoryOptionOf, categoryOptionsInTreeOrder } from './transactions.ts';
 
@@ -24,6 +25,10 @@ export interface StatisticsQuery {
   walletIds: Uuid[];
   /** Main categories include their subcategories (ADR-017). */
   categoryIds: Uuid[];
+  /** EP-039: incomes and expenses with any of these tags, and the refunds that follow them. */
+  tagIds?: Uuid[];
+  /** EP-039: incomes and expenses of any of these events, and the refunds that follow them. */
+  eventIds?: Uuid[];
   unit: TrendUnit;
 }
 
@@ -91,10 +96,31 @@ export async function statisticsView(
   const today = localDateOf(deps.clock.now(), profile.timeZone);
   const period = rangePeriod(query.range, today);
   const data = await loadAnalyticsData(open, ['transactions', 'refunds'], period);
+  // EP-039 (ADR-045): a tag or event facet narrows the records first; a refund follows its
+  // original's links, so the net figures stay consistent. Each transaction counts once.
+  let { transactions, refunds } = data;
+  const facets = [
+    [query.tagIds ?? [], 'tagged'],
+    [query.eventIds ?? [], 'forEvent'],
+  ] as const;
+  if (facets.some(([ids]) => ids.length > 0)) {
+    const originalOf = new Map(
+      (await refundsInPeriod(open.session, period)).map((r) => [r.id, r.originalTransactionId]),
+    );
+    for (const [ids, linkType] of facets) {
+      if (ids.length === 0) continue;
+      const linked = await linkedTransactions(open.session, ids, linkType);
+      transactions = transactions.filter((t) => linked.has(t.id));
+      refunds = refunds.filter((r) => {
+        const original = originalOf.get(r.refundId);
+        return original !== undefined && original !== null && linked.has(original);
+      });
+    }
+  }
   const stats = statistics({
     currency,
     period,
-    transactions: data.transactions,
+    transactions,
     categories: allCategories,
     walletIds: query.walletIds,
     categoryIds:
@@ -102,7 +128,7 @@ export async function statisticsView(
     firstDate,
     today,
     unit: query.unit,
-    refunds: data.refunds,
+    refunds,
     options: data.settings.reporting,
   });
   const categoryNames: Record<Uuid, string> = {};

@@ -232,6 +232,8 @@ export function FilterSheet({
                 priorities: [],
                 currencies: [],
                 personIds: [],
+                tagIds: [],
+                eventIds: [],
               });
               setFrom('');
               setTo('');

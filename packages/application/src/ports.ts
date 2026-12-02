@@ -58,6 +58,8 @@ import type {
   Uuid,
   Wallet,
   WalletType,
+  Tag,
+  Event,
 } from '@expense-planner/contracts';
 import type { WalletDayTotal } from '@expense-planner/domain';
 
@@ -273,6 +275,42 @@ export interface GoalRepositoryPort {
   deleteEntry(id: Uuid, expectedVersion: number): Promise<void>;
 }
 
+/** Tags (ADR-045, EP-039). Nothing here posts or changes a transaction. */
+export interface TagRepositoryPort {
+  get(id: Uuid): Promise<Tag | null>;
+  /** By name. */
+  list(): Promise<Tag[]>;
+  /** The tag with this name, made if there is none (D4). */
+  create(name: string): Promise<Tag>;
+  /** Refused onto a name another tag has (`TagNameInUseError`). */
+  rename(id: Uuid, name: string, expectedVersion: number): Promise<Tag>;
+  /** Tombstones the tag and its links in one write. */
+  delete(id: Uuid, expectedVersion: number): Promise<void>;
+}
+
+/** What S29 edits on an event (ADR-045). */
+export interface EventInputPort {
+  name: string;
+  startDate: LocalDate;
+  endDate: LocalDate | null;
+  note: string | null;
+  budgetMinor: number | null;
+  budgetCurrency: CurrencyCode | null;
+}
+
+/** Events and trips (ADR-045, EP-039). Nothing here posts or changes a transaction. */
+export interface EventRepositoryPort {
+  get(id: Uuid): Promise<Event | null>;
+  /** Archived events included, latest start first. */
+  list(): Promise<Event[]>;
+  create(id: Uuid, input: EventInputPort): Promise<Event>;
+  update(id: Uuid, input: EventInputPort, expectedVersion: number): Promise<Event>;
+  archive(id: Uuid, expectedVersion: number): Promise<Event>;
+  restore(id: Uuid, expectedVersion: number): Promise<Event>;
+  /** Tombstones the event, the links to it and its participants in one write. */
+  delete(id: Uuid, expectedVersion: number): Promise<void>;
+}
+
 /** Debts and payments (ADR-004, ADR-021). Each write takes the user action's idempotency key. */
 export interface DebtRepositoryPort {
   get(id: Uuid): Promise<Debt | null>;
@@ -316,9 +354,14 @@ export interface DebtRepositoryPort {
 
 /** Links between records (ADR-020). They never touch money. */
 export interface RecordLinkRepositoryPort {
-  link(input: RecordLinkInput): Promise<RecordLink>;
+  /**
+   * `at` dates a new link (EP-039): a link written by the save that created its record carries
+   * the record's creation time, so a later link shows the record as Edited.
+   */
+  link(input: RecordLinkInput, options?: { at?: UtcTimestamp }): Promise<RecordLink>;
   unlink(id: Uuid): Promise<RecordLink>;
-  listBySource(sourceId: Uuid): Promise<RecordLink[]>;
+  /** Live links, or tombstones too with `includeDeleted`. */
+  listBySource(sourceId: Uuid, options?: { includeDeleted?: boolean }): Promise<RecordLink[]>;
   listByTarget(targetId: Uuid): Promise<RecordLink[]>;
 }
 
@@ -681,6 +724,9 @@ export interface ProfileSession {
   readonly debts: DebtRepositoryPort;
   /** EP-095: savings goals and their set-aside entries. */
   readonly goals: GoalRepositoryPort;
+  /** EP-039: tags and events (ADR-045). */
+  readonly tags: TagRepositoryPort;
+  readonly events: EventRepositoryPort;
   readonly links: RecordLinkRepositoryPort;
   /** EP-094: bill photo rows and their files. */
   readonly attachments: AttachmentRepositoryPort;

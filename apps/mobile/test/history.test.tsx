@@ -230,6 +230,8 @@ describe('S03 history (EP-011)', () => {
       people: [],
       currencies: ['SAR'],
       categories: { expense: [], income: [] },
+      tags: [],
+      events: [],
     });
     await renderScreen();
     await fireEvent.press(await screen.findByTestId('history-filters'));

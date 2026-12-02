@@ -16,6 +16,8 @@ import {
   type Allocation,
   type OccurrenceBlock,
   type Person,
+  type Tag,
+  type Event,
   type Priority,
   type RecurringOccurrence,
   type Refund,
@@ -44,11 +46,13 @@ import {
   transferChangeClass,
   type PairRate,
   type RateQuote,
+  eventCovers,
 } from '@expense-planner/domain';
 import { recentCategoryIds } from './categories.ts';
 import { conflictCopySource } from './conflicts.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import { personOfTransaction, setTransactionPerson } from './personLinks.ts';
+import { NO_LABELS, labelsEdited, labelsOfTransaction, setTransactionLabels } from './labels.ts';
 import type { TransferWithFeePort } from './ports.ts';
 import {
   RecurringError,
@@ -96,6 +100,13 @@ export interface TransactionForm {
    * means not split. Amounts are unsigned text in the wallet's currency, like `amount`.
    */
   split?: SplitLineForm[] | undefined;
+  /**
+   * EP-039 (ADR-045): the tags of an income or expense. Absent leaves the record's tags as they
+   * are. Never posts anything (ADR-020).
+   */
+  tagIds?: Uuid[] | undefined;
+  /** EP-039: the event of an income or expense (D5: one), an event's id or ''. Absent: unchanged. */
+  eventId?: string | undefined;
 }
 
 /** One line of a split on S04 (EP-048). */
@@ -242,6 +253,13 @@ export interface TransactionEditor {
    * form offers are listed.
    */
   recentCategoryIds?: Record<CategoryKind, Uuid[]>;
+  /** EP-039: every tag, by name. */
+  tags?: Tag[];
+  /**
+   * EP-039 (D11): events to choose from, active ones plus the record's own, those covering the
+   * form's date first (`sortEventChoices` again when the date changes).
+   */
+  events?: Event[];
   occurrence: {
     id: Uuid;
     ruleTitle: string;
@@ -467,6 +485,11 @@ export async function openTransactionEditor(
   const people = (await session.people.list()).filter(
     (p) => p.archivedAt === null || p.id === personId,
   );
+  // EP-039: an edited or copied income or expense keeps its tags and event (ADR-045).
+  const labels =
+    personSource?.type === 'transaction'
+      ? await labelsOfTransaction(open, personSource.id)
+      : NO_LABELS;
   // ADR-017: archived categories (or subcategories of archived mains) are not offered for new
   // use; an edited record keeps its own category and that category's main category.
   const kept = new Set<Uuid>();
@@ -636,8 +659,31 @@ export async function openTransactionEditor(
       expense: options('expense'),
       income: options('income'),
     }),
-    form: { ...form, personId: personId ?? '' },
+    tags: await session.tags.list(),
+    events: sortEventChoices(
+      (await session.events.list()).filter((e) => e.archivedAt === null || e.id === labels.eventId),
+      form.localDateTime.slice(0, 10),
+    ),
+    form: {
+      ...form,
+      personId: personId ?? '',
+      tagIds: [...labels.tagIds],
+      eventId: labels.eventId ?? '',
+    },
   };
+}
+
+/**
+ * EP-039 (D11): events whose dates cover `date` first, then the latest start; nothing is chosen
+ * for the user.
+ */
+export function sortEventChoices(events: readonly Event[], date: string): Event[] {
+  return [...events].sort(
+    (a, b) =>
+      Number(eventCovers(b, date)) - Number(eventCovers(a, date)) ||
+      b.startDate.localeCompare(a.startDate) ||
+      a.name.localeCompare(b.name),
+  );
 }
 
 /** The latest posted, non-fee transactions' categories per kind, among the offered options. */
@@ -1107,6 +1153,23 @@ export async function saveTransaction(
     // EP-016 (D5): a link, saved after the record; it posts nothing and a retry changes nothing.
     await setTransactionPerson(deps, open, ref.id, form.personId === '' ? null : form.personId);
   }
+  if (built.type === 'transaction' && (form.tagIds !== undefined || form.eventId !== undefined)) {
+    // EP-039 (ADR-045): links saved after the record, as the person is. A new record's links
+    // carry its creation time, so they do not show it as Edited.
+    const saved = editing ? null : await session.transactions.get(ref.id);
+    await setTransactionLabels(
+      deps,
+      open,
+      ref.id,
+      {
+        ...(form.tagIds === undefined ? {} : { tagIds: form.tagIds }),
+        ...(form.eventId === undefined
+          ? {}
+          : { eventId: form.eventId === '' ? null : form.eventId }),
+      },
+      saved ? { at: saved.createdAt } : {},
+    );
+  }
   if (editor.conflictKey !== null && !editing) {
     // EP-022, D4: the user's version now lives on as a new record.
     await session.sync.dismiss(editor.conflictKey);
@@ -1230,6 +1293,10 @@ export interface TransactionDetail extends DetailCommon {
   interestOfDebtId: Uuid | null;
   /** EP-016 (D5): who the income or expense was with. */
   person: Person | null;
+  /** EP-039 (ADR-045): its tags, by name; a deleted tag is left out. */
+  tags: Tag[];
+  /** EP-039: its event, or null; an archived event is shown, a deleted one is not. */
+  event: Event | null;
 }
 
 /** One line of a split on S05. The category is null when it is no longer in this profile. */
@@ -1279,6 +1346,18 @@ async function personOf(open: OpenProfile, transactionId: Uuid): Promise<Person 
   return id === null ? null : await open.session.people.get(id);
 }
 
+async function labelsDetailOf(
+  open: OpenProfile,
+  transactionId: Uuid,
+): Promise<{ tags: Tag[]; event: Event | null }> {
+  const labels = await labelsOfTransaction(open, transactionId);
+  const tags = (await Promise.all(labels.tagIds.map((id) => open.session.tags.get(id))))
+    .filter((t): t is Tag => t !== null)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const event = labels.eventId === null ? null : await open.session.events.get(labels.eventId);
+  return { tags, event };
+}
+
 async function walletOf(open: OpenProfile, id: Uuid): Promise<Wallet | null> {
   return (await open.session.wallets.get(id)) ?? null;
 }
@@ -1314,7 +1393,8 @@ export async function entryDetail(open: OpenProfile, ref: EntryRef): Promise<Ent
           ? null
           : ((await session.debts.getSettlement(t.settlementId))?.debtId ?? null),
       person: await personOf(open, t.id),
-      edited: t.version > 0 && t.status === 'posted',
+      ...(await labelsDetailOf(open, t.id)),
+      edited: t.status === 'posted' && (t.version > 0 || (await labelsEdited(open, t))),
       voided: t.status === 'void',
       createdAt: t.createdAt,
       updatedAt: t.updatedAt,

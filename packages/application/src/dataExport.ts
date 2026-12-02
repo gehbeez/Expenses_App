@@ -6,6 +6,9 @@ import type {
   Debt,
   Person,
   CurrencyCode,
+  Event,
+  RecordLink,
+  Tag,
   LedgerEntry,
   Movement,
   Refund,
@@ -17,7 +20,7 @@ import type {
 import { encodeCsv } from './csv.ts';
 import { encodeXlsx, type XlsxCell, type XlsxSheet } from './xlsx.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
-import { splitToText } from './splitText.ts';
+import { splitToText, tagsToText } from './splitText.ts';
 import { amountText, categoryOptionOf } from './transactions.ts';
 
 /** Column names, in order. Never rename one: older files must keep importing. */
@@ -52,6 +55,9 @@ export const CSV_COLUMNS = [
   'counterparty',
   // EP-048 (D7): the lines of a split income or expense; `category` is then empty.
   'split',
+  // EP-039 (D7): an income or expense's tags (names joined by "; ") and its event's name.
+  'tags',
+  'event',
 ] as const;
 
 export type CsvColumn = (typeof CSV_COLUMNS)[number];
@@ -101,6 +107,11 @@ export interface ExportData {
   /** EP-016: names the debt movements' counterparty. Absent in older callers. */
   debts?: Debt[];
   people?: Person[];
+  /** EP-039: tags and events, and which transactions carry them. Absent in older callers. */
+  tags?: Tag[];
+  events?: Event[];
+  /** Live `tagged` and `forEvent` links. */
+  labelLinks?: RecordLink[];
 }
 
 /** Everything an export writes, read once. */
@@ -122,6 +133,16 @@ export async function readExportData({ session }: OpenProfile): Promise<ExportDa
     movements.push(...(await session.movements.listForWallet(wallet.id)));
   }
   const [debts, people] = await Promise.all([session.debts.list(), session.people.list()]);
+  const [tags, events] = await Promise.all([session.tags.list(), session.events.list()]);
+  const labelLinks: RecordLink[] = [];
+  for (const target of [...tags, ...events]) {
+    labelLinks.push(
+      ...(await session.links.listByTarget(target.id)).filter(
+        (l) =>
+          l.sourceType === 'transaction' && (l.linkType === 'tagged' || l.linkType === 'forEvent'),
+      ),
+    );
+  }
   return {
     wallets,
     entries,
@@ -132,6 +153,9 @@ export async function readExportData({ session }: OpenProfile): Promise<ExportDa
     categories,
     debts,
     people,
+    tags,
+    events,
+    labelLinks,
   };
 }
 
@@ -152,6 +176,28 @@ export function exportRows(data: ExportData, locale: 'en' | 'ar'): CsvRow[] {
     return debt.personId === null
       ? (debt.counterpartyName ?? '')
       : (personName.get(debt.personId) ?? '');
+  };
+  // EP-039 (D7): tag names by name order, and the event's name, per transaction.
+  const tagName = new Map((data.tags ?? []).map((t) => [t.id, t.name]));
+  const eventName = new Map((data.events ?? []).map((e) => [e.id, e.name]));
+  const tagsOf = new Map<Uuid, string[]>();
+  const eventOf = new Map<Uuid, string>();
+  for (const l of data.labelLinks ?? []) {
+    if (l.linkType === 'tagged') {
+      const name = tagName.get(l.targetId);
+      if (name !== undefined) tagsOf.set(l.sourceId, [...(tagsOf.get(l.sourceId) ?? []), name]);
+    } else {
+      const name = eventName.get(l.targetId);
+      if (name !== undefined) eventOf.set(l.sourceId, name);
+    }
+  }
+  const labelsOf = (id: Uuid): CsvRow => {
+    const names = [...(tagsOf.get(id) ?? [])].sort((a, b) => a.localeCompare(b));
+    const event = eventOf.get(id);
+    return {
+      ...(names.length > 0 ? { tags: tagsToText(names) } : {}),
+      ...(event === undefined ? {} : { event }),
+    };
   };
   const rows: { at: string; order: number; id: string; row: CsvRow }[] = [];
   const add = (at: string, order: number, id: string, row: CsvRow) =>
@@ -203,6 +249,7 @@ export function exportRows(data: ExportData, locale: 'en' | 'ar'): CsvRow[] {
       note: t.note ?? '',
       excluded_from_balance: yesNo(!t.affectsBalance),
       in_reports: yesNo(t.inReports),
+      ...labelsOf(t.id),
     });
   }
   for (const t of data.transfers) {
@@ -313,6 +360,8 @@ const XLSX_WIDTHS: Partial<Record<CsvColumn, number>> = {
   counterparty: 20,
   // EP-048: a split's lines, `path=amount` pairs.
   split: 40,
+  tags: 28,
+  event: 24,
 };
 
 /** The header labels and sheet name of a workbook, in the profile's language (D4). */

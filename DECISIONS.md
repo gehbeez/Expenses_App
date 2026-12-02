@@ -905,6 +905,20 @@ R2 order after the comparison in docs/architecture/ep-039-plan.md (section 0): E
 - D10: S29 Events and S30 Tags under More. D11: the S04 event picker lists events covering the transaction's date first, and never links one by itself.
 - ADR-045 accepted by the owner the same day.
 
+## EP-039 PR A implementation notes (2026-12-01)
+Choices made within the approved plan; the owner reviews them with the PR.
+- Tags and events go on income and expenses only. A transfer's fee carries none, like other transfers (D3).
+- A record's tags and event are saved right after it, as its person is (EP-016). Links saved with a new record carry its creation time, so the record does not show Edited; a later change of tags or event does, and posts nothing.
+- A tag's id comes from the owner and the normalized name (D4). After a rename, a new tag with the old name gets the next id in a fixed sequence, so two devices still make the same one.
+- An event with no end date covers every day from its start, for the S04 list (D11).
+- CSV import dates an event it creates from the first to the last date of the file's rows that name it.
+- With a tag or event filter, S10 counts only the matching records, as with a category filter.
+- The tag list counts posted transactions only; voided ones keep their links but are not counted.
+- `sync-push` refuses a live link to a tag or event that is neither in the push nor in the account. A deleted tag or event still counts, as its links are deleted with it.
+- Each S03 row's event mark and labels on a confirmed recurring occurrence come with the screens (PR B).
+- Backups move to format 5 (format 3 layout) with the two tables; formats 1 to 4 still restore, with none.
+- The owner approved PR A and these notes on 2026-12-02.
+
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.
 - The chips come from one shared function in `packages/ui` (`historyChips`), so web and Android list the same chips in the same order: search text, dates, amounts, then each type, wallet, currency, category, person and priority. A name the app cannot find shows "From a newer version".

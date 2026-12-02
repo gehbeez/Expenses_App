@@ -39,6 +39,9 @@ export const KNOWN_SCHEMA_VERSIONS = {
   // EP-095: savings goals and amounts set aside for them (ADR-041).
   goals: 1,
   goal_entries: 1,
+  // EP-039: tags and events (ADR-045).
+  tags: 1,
+  events: 1,
 } as const;
 
 export type SyncCompatibility = 'ok' | 'upgradeRequired';

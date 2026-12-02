@@ -310,6 +310,8 @@ describe('S16 export and import (EP-027)', () => {
       newCategories: [],
       counts: { new: 1, duplicate: 1, skipped: 0, error: 1 },
       debtMovements: 0,
+      newTags: [],
+      newEvents: [],
     });
     mocked.applyImport.mockResolvedValue({ imported: 2, failed: [] });
     await renderScreen(<DataCard />);

@@ -4063,6 +4063,65 @@ a.record-title {
   background: currentColor;
 }
 
+/* EP-039: tags and events (S04, S05, S29, S30). The event bar reuses the budget bar. */
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  max-inline-size: 100%;
+  padding: 2px var(--space-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  overflow-wrap: anywhere;
+}
+
+.event-budget {
+  display: grid;
+  gap: var(--space-xs);
+  margin-block-start: var(--space-sm);
+}
+
+.event-budget.budget-exceeded .goal-figures {
+  color: var(--color-expense);
+}
+
+.event-currency + .event-currency {
+  margin-block-start: var(--space-md);
+  padding-block-start: var(--space-md);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.tag-row {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.tag-row-main {
+  display: flex;
+  flex: 1;
+  gap: var(--space-sm);
+  align-items: center;
+  min-block-size: var(--touch-target);
+  min-inline-size: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.tag-row-text {
+  display: grid;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
 /* Batch 8 (EP-053): Customize Home. One row per section: a switch with its name, and Move up and
    Move down. Rows keep 48 px targets and wrap at large text. */
 .home-customize {

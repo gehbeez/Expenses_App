@@ -38,6 +38,8 @@ const view: application.StatisticsView = {
   unreadable: 0,
   wallets: [{ id: 'w1', name: 'Cash (SAR)' }],
   categories: [{ id: 'c1', name: 'Food' }],
+  tags: [],
+  events: [],
   categoryNames: { c1: 'Food' },
   stats: {
     currency: 'SAR',

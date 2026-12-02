@@ -17,6 +17,9 @@ export interface HistoryChipNames {
   wallet(id: string): string | null;
   category(id: string): string | null;
   person(id: string): string | null;
+  /** EP-039: optional, so callers without tags or events need not pass them. */
+  tag?(id: string): string | null;
+  event?(id: string): string | null;
 }
 
 const without = <T>(list: readonly T[], value: T): T[] => list.filter((v) => v !== value);
@@ -92,6 +95,20 @@ export function historyChips(
       key: `person-${id}`,
       label: names.person(id) ?? t('common.newerValue'),
       remove: (f) => ({ ...f, personIds: without(f.personIds, id) }),
+    });
+  }
+  for (const id of filter.tagIds) {
+    chips.push({
+      key: `tag-${id}`,
+      label: names.tag?.(id) ?? t('common.newerValue'),
+      remove: (f) => ({ ...f, tagIds: without(f.tagIds, id) }),
+    });
+  }
+  for (const id of filter.eventIds) {
+    chips.push({
+      key: `event-${id}`,
+      label: names.event?.(id) ?? t('common.newerValue'),
+      remove: (f) => ({ ...f, eventIds: without(f.eventIds, id) }),
     });
   }
   for (const priority of filter.priorities) {

@@ -84,7 +84,8 @@ export function HistoryScreen() {
     filter.minAmount !== null ||
     filter.maxAmount !== null ||
     filter.types.length + filter.walletIds.length + filter.categoryIds.length > 0 ||
-    filter.priorities.length + filter.currencies.length + filter.personIds.length > 0;
+    filter.priorities.length + filter.currencies.length + filter.personIds.length > 0 ||
+    filter.tagIds.length + filter.eventIds.length > 0;
   const chips = useMemo(() => {
     const find = (list: readonly { id: string; name: string }[] | undefined, id: string) =>
       list?.find((o) => o.id === id)?.name ?? null;
@@ -95,6 +96,8 @@ export function HistoryScreen() {
         wallet: (id) => find(data?.wallets, id),
         category: (id) => find(data?.categories.expense, id) ?? find(data?.categories.income, id),
         person: (id) => find(data?.people, id),
+        tag: (id) => find(data?.tags, id),
+        event: (id) => find(data?.events, id),
       },
       language,
       dates,
@@ -364,7 +367,8 @@ function Row({ row, looks }: { row: HistoryRow; looks: ReadonlyMap<string, Categ
     record.type === 'refund' ? t('tx.type.refund') : null,
   ].filter((m): m is string => m !== null);
   if (row.split) marks.push(t('txlist.splitCount', { count: String(row.split.lineCount) }));
-  const marked = marks.length > 0 || recurring || voided || conflicted || photos > 0;
+  const marked =
+    marks.length > 0 || recurring || voided || conflicted || photos > 0 || !!row.eventName;
   return (
     <li
       className="history-row"
@@ -411,6 +415,12 @@ function Row({ row, looks }: { row: HistoryRow; looks: ReadonlyMap<string, Categ
                   {marks.map((m) => (
                     <span key={m}>{m}</span>
                   ))}
+                  {row.eventName && (
+                    <span className="tx-item-flag" data-testid="event-mark">
+                      <Icon name="event" size={12} />
+                      {t('txlist.event', { name: row.eventName })}
+                    </span>
+                  )}
                   {recurring && (
                     <span className="tx-item-flag">
                       <Icon name="recurring" size={12} />

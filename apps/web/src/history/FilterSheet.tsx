@@ -203,6 +203,17 @@ export function FilterSheet({
           checks(t('filter.people'), options.data.people, draft.personIds, (id) =>
             setDraft({ ...draft, personIds: toggle(draft.personIds, id) }),
           )}
+        {/* EP-039: only once a tag or an event exists. */}
+        {options.data &&
+          (options.data.tags.length > 0 || draft.tagIds.length > 0) &&
+          checks(t('filter.tags'), options.data.tags, draft.tagIds, (id) =>
+            setDraft({ ...draft, tagIds: toggle(draft.tagIds, id) }),
+          )}
+        {options.data &&
+          (options.data.events.length > 0 || draft.eventIds.length > 0) &&
+          checks(t('filter.events'), options.data.events, draft.eventIds, (id) =>
+            setDraft({ ...draft, eventIds: toggle(draft.eventIds, id) }),
+          )}
         {checks(
           t('filter.priorities'),
           PRIORITIES.map((p) => ({

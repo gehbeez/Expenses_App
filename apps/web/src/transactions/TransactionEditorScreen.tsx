@@ -27,7 +27,11 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { recurringFormOfTransaction, restoreTemplateById } from '@expense-planner/application';
+import {
+  createTag,
+  recurringFormOfTransaction,
+  restoreTemplateById,
+} from '@expense-planner/application';
 import { localDateOf, normalizeSearchText } from '@expense-planner/domain';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { handOffDraft, ruleEditorHref } from '../recurring/parts.ts';
@@ -44,6 +48,7 @@ import { HijriHint } from '../language/HijriHint.tsx';
 import { useDates } from '../language/useDates.ts';
 import { RefundEditorScreen } from '../refunds/RefundScreens.tsx';
 import { SplitLines } from './SplitLines.tsx';
+import { EventSelector, TagSelector } from '../tags/LabelFields.tsx';
 import { AmountField } from '../wallets/parts.tsx';
 import {
   TX_MESSAGES,
@@ -111,8 +116,15 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
   const [key] = useState(() => deps.ids.newId());
   // "More details" opens by itself when one of its fields has a value (an edit, a template).
   const [moreOpen, setMoreOpen] = useState(
-    () => editor.form.priority !== null || !!editor.form.personId || editor.form.excludeFromBalance,
+    () =>
+      editor.form.priority !== null ||
+      !!editor.form.personId ||
+      editor.form.excludeFromBalance ||
+      (editor.form.tagIds?.length ?? 0) > 0 ||
+      !!editor.form.eventId,
   );
+  // EP-039 (B1): tags added from the S04 sheet join the editor's list until it reloads.
+  const [tags, setTags] = useState(editor.tags ?? []);
   const set = (changes: Partial<TransactionForm>) => setForm((f) => ({ ...f, ...changes }));
   // EP-094: photos chosen here are added once the record is saved.
   const photos = usePendingPhotos(editor.editing?.ref.id ?? null);
@@ -581,6 +593,32 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
                   ))}
                 </select>
               </div>
+            )}
+            {(form.type === 'income' || form.type === 'expense') && (
+              <>
+                <TagSelector
+                  id="tx-tags"
+                  tags={tags}
+                  value={form.tagIds ?? []}
+                  onChange={(tagIds) => set({ tagIds })}
+                  onCreate={async (name) => {
+                    const tag = await createTag(deps, active, name);
+                    setTags((list) =>
+                      list.some((x) => x.id === tag.id)
+                        ? list
+                        : [...list, tag].sort((a, b) => a.name.localeCompare(b.name)),
+                    );
+                    return tag;
+                  }}
+                />
+                <EventSelector
+                  id="tx-event"
+                  events={editor.events ?? []}
+                  date={form.localDateTime.slice(0, 10)}
+                  value={form.eventId ?? ''}
+                  onChange={(eventId) => set({ eventId })}
+                />
+              </>
             )}
             {!isTransfer && (
               <div className="field">

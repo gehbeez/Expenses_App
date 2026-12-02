@@ -37,6 +37,8 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | S26 | Merchant & Product Price dashboard | Not built | None | None | EP-062 |
 | S27 | Net Worth dashboard | Not built | None | None | EP-044 |
 | S28 | Savings goals | Built (web and Android, EP-095) | `/more/goals`, `/goal`, `/goal/edit` | `more/goals`, `goal`, `goal-edit` | EP-095 |
+| S29 | Events | Built (web and Android, EP-039 PR B, open PR) | `/more/events`, `/event`, `/event/edit` | `more/events`, `event`, `event-edit` | EP-039, EP-061 |
+| S30 | Tags | Built (web and Android, EP-039 PR B, open PR) | `/more/tags` | `more/tags` | EP-039 |
 
 ## Delivered screens
 
@@ -277,6 +279,27 @@ Not built. For each, English and Arabic, web and mobile, and every UX state in t
 - **Rules:** one source per goal, fixed once saved; wallets in the goal's currency only; a wallet backs one active goal; the set-aside total never goes below zero; an archived wallet counts, a deleted one counts as zero.
 - **States:** loading, error with Retry, empty with one action, field errors, a rule refused next to Save, completed.
 - **Web and mobile:** the same; Android uses the native confirmation dialog for deletes.
+- **Arabic and English:** yes.
+
+### S29
+
+**Events.** Features F-10.01 to F-10.03. EP-039, ADR-045. Built in EP-039 PR B.
+- **Purpose:** group incomes and expenses under an event or trip, with an optional budget; linking posts nothing.
+- **Main actions:** add, edit, archive or restore, delete (asks first, naming how many transactions lose the link).
+- **Components:** list in Current and upcoming, Past and a closed Archived (n) section, each row with dates, net spent and a budget bar; detail with a balance card (net spent, Gross and Refunds only when refunds exist, income), budget used, left or over, other currencies on their own card (never converted), spending by category, participants, the newest 5 transactions and "See all (n)" to S03 filtered.
+- **Navigation:** More (after Savings goals); S05 links an event to it.
+- **States:** loading, error with Retry, empty with one action, field errors, archived.
+- **Web and mobile:** the same; Android uses the native confirmation dialog.
+- **Arabic and English:** yes.
+
+### S30
+
+**Tags.** Feature F-11.01 and F-11.02. EP-039, ADR-045. Built in EP-039 PR B.
+- **Purpose:** the user's own labels; a tag never changes an amount or a balance.
+- **Main actions:** add, rename (a name in use is refused), delete (asks first, naming the count); a tap opens S03 filtered to the tag.
+- **Components:** rows with the count of posted transactions; a search when there are more than 10. S04 picks tags in a sheet with a search, check boxes and "Add tag" from the search, the chosen ones as removable chips.
+- **Navigation:** More (after Events); S05 tag chips open S03 filtered.
+- **Web and mobile:** web keeps Rename and Delete in a row menu; Android shows them as compact buttons under the row.
 - **Arabic and English:** yes.
 
 ### S21

@@ -223,6 +223,21 @@ describe('S03 history (EP-011)', () => {
     });
   });
 
+  it('keeps person, tag and event filters from route parameters (EP-039 PR B)', async () => {
+    const P = '01890000-0000-7000-8000-000000000001';
+    const T = '01890000-0000-7000-8000-000000000002';
+    const E = '01890000-0000-7000-8000-000000000003';
+    mockParams = { person: P, tag: T, event: E };
+    mocked.transactionHistory.mockResolvedValue(page([]));
+    await renderScreen();
+    await waitFor(() => expect(mocked.transactionHistory).toHaveBeenCalled());
+    expect(mocked.transactionHistory.mock.calls[0]?.[1]).toMatchObject({
+      personIds: [P],
+      tagIds: [T],
+      eventIds: [E],
+    });
+  });
+
   it('applies S19 facets and amount bounds, rejecting a bad amount', async () => {
     mocked.transactionHistory.mockResolvedValue(page([]));
     mocked.historyFilterOptions.mockResolvedValue({

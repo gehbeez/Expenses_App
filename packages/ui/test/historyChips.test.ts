@@ -42,6 +42,37 @@ describe('historyChips (Phase 2E)', () => {
     expect(dates?.remove(filter)).toEqual({ ...filter, from: null, to: null });
   });
 
+  it('lists tag and event chips (EP-039), each removing only itself', () => {
+    const filter: HistoryFilter = {
+      ...EMPTY_HISTORY_FILTER,
+      tagIds: ['t1', 't2'],
+      eventIds: ['e1'],
+      priorities: ['essential'],
+    };
+    const withNames = {
+      ...names,
+      tag: (id: string) => (id === 't1' ? 'Travel' : null),
+      event: (id: string) => (id === 'e1' ? 'Umrah 2026' : null),
+    };
+    const chips = historyChips(filter, withNames, 'en');
+    expect(chips.map((c) => c.label)).toEqual([
+      'Travel',
+      'From a newer version',
+      'Umrah 2026',
+      'Essential',
+    ]);
+    expect(chips.find((c) => c.key === 'tag-t1')?.remove(filter)).toEqual({
+      ...filter,
+      tagIds: ['t2'],
+    });
+    expect(chips.find((c) => c.key === 'event-e1')?.remove(filter)).toEqual({
+      ...filter,
+      eventIds: [],
+    });
+    // Callers that pass no tag or event names still get chips, never a crash.
+    expect(historyChips(filter, names, 'en')[0]?.label).toBe('From a newer version');
+  });
+
   it('is written in Arabic', () => {
     const chips = historyChips({ ...EMPTY_HISTORY_FILTER, maxAmount: '9' }, names, 'ar');
     expect(chips[0]?.label).toBe('المبلغ 9 على الأكثر');

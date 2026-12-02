@@ -17,6 +17,7 @@ import { AmountText } from '../components/AmountText.tsx';
 import { useCategoryLooks } from '../components/categoryLooks.ts';
 import { CategoryIcon } from '../components/premium.tsx';
 import { debtHref, personHref } from '../debts/parts.ts';
+import { LabelFacts } from '../tags/LabelFacts.tsx';
 import { ruleEditorHref } from '../recurring/parts.ts';
 import { RecordConflicts } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -225,6 +226,7 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
                   <Link href={personHref(detail.person.id)}>{detail.person.name}</Link>
                 </Fact>
               )}
+              <LabelFacts tags={detail.tags} event={detail.event} />
             </>
           )}
           <Fact label={t('tx.dateTime')}>{when(record.occurredAt, record.occurredTz)}</Fact>

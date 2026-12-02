@@ -920,6 +920,24 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - Backups move to format 5 (format 3 layout) with the two tables; formats 1 to 4 still restore, with none.
 - The owner approved PR A and these notes on 2026-12-02.
 
+## EP-039 PR B plan (product owner, 2026-12-02)
+PR #86 (PR A) merged. The plan in docs/architecture/ep-039-pr-b-plan.md is approved with B1 to B5 as recommended, in one PR.
+- B1: tags are chosen in the shared picker sheet with search and check boxes; "Add tag" comes from the search; chosen tags show as chips.
+- B2: S29 detail shows a balance card and category rows, with no chart.
+- B3: S29 detail lists the newest 5 linked transactions, then "See all (n)" to S03 filtered.
+- B4: Firefox, WebKit and the Android build, Maestro flows and screenshots run on the owner's computer through Remote Control; this container has Chromium only.
+- B5: only the new and affected web specs and Maestro flows run, unless the owner asks for the full suites.
+
+## EP-039 PR B implementation notes (2026-12-02)
+Choices made within the approved plan; the owner reviews them with the PR.
+- A tag typed in the S04 sheet is made at once (as on S30), not when the record is saved, so it stays if the form is cancelled. A name in use gives that tag (D4).
+- The S03 filter chips list tags and events after people and before priority.
+- The S03 event mark also shows on a refund, naming its original's event, as the S19 event filter lists it.
+- A new event's budget currency defaults to the base currency; the budget stays optional.
+- S30 on Android shows Rename and Delete as compact buttons under each row instead of a menu, as S12 and the goal entries do there; web keeps the row menu as on S11.
+- On the S29 balance card, what is left or over is in the card's own text colour, not the muted hint colour, which failed contrast on the navy card.
+- Android S03 kept only the route parameters it listed, which left out person, tag and event, so a link or S19 choice filtering by them showed every transaction (found by the Maestro run). The list now has all three. The person filter (EP-016) was dropped on `main` the same way; this fixes it too.
+
 ## Batch 8 plan: EP-056 and EP-053 (product owner, 2026-12-01)
 The plan in docs/architecture/batch-8-plan.md is approved with D1 to D7 as recommended, in one PR.
 - D1: one PR for both items, committed in steps.

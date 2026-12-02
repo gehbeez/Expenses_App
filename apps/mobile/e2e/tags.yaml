@@ -1,0 +1,100 @@
+# EP-039 PR B (ADR-045) tags, offline: add two tags on S30, tag an expense from S04, see the
+# count, refuse a rename onto a name in use, rename, open S03 filtered, then delete; the
+# expense stays.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '3000'
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S30'
+- assertVisible:
+    id: 'tags-empty'
+- tapOn:
+    id: 'tag-add'
+- tapOn:
+    id: 'tag-new-name'
+- inputText: 'Travel'
+- tapOn:
+    id: 'tag-new-save'
+- tapOn:
+    id: 'tag-add'
+- tapOn:
+    id: 'tag-new-name'
+- inputText: 'Work'
+- tapOn:
+    id: 'tag-new-save'
+- assertVisible: 'Travel'
+- assertVisible: 'Work'
+- takeScreenshot: docs/design/screenshots/ep-039/android-tags-en
+- back
+- runFlow:
+    file: subflows/expense.yaml
+    env: { AMOUNT: '40' }
+- tapOn: 'Add'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '25'
+- pressKey: Enter
+- runFlow: { file: subflows/pick-category.yaml, env: { NAME: 'Groceries' } }
+- scrollUntilVisible:
+    element:
+      id: 'tx-more-details'
+- tapOn:
+    id: 'tx-more-details'
+- scrollUntilVisible:
+    element:
+      id: 'tx-tags'
+- tapOn:
+    id: 'tx-tags'
+- tapOn:
+    id: 'tag-choice-Travel'
+- tapOn:
+    id: 'tag-done'
+- assertVisible:
+    id: 'tx-tag-chips'
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- scrollUntilVisible:
+    element:
+      id: 'detail-tags'
+- back
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S30'
+- assertVisible: 'Transactions: 1'
+- tapOn:
+    id: 'tag-rename-Travel'
+- tapOn:
+    id: 'tag-rename-name'
+- eraseText
+- inputText: 'work'
+- tapOn:
+    id: 'tag-rename-save'
+- assertVisible: 'Another tag already has this name.'
+- tapOn:
+    id: 'tag-rename-name'
+- eraseText
+- inputText: 'Trips'
+- tapOn:
+    id: 'tag-rename-save'
+- tapOn: 'Trips'
+- assertVisible: '.*25\.00.*'
+- assertNotVisible: '.*40\.00.*'
+# S03 is the Transactions tab, so Back from it goes to Home; the More tab keeps its stack.
+- tapOn: 'More'
+- tapOn:
+    id: 'tag-delete-Trips'
+- tapOn: 'Delete'
+- assertNotVisible: 'Trips'
+- tapOn: 'Transactions'
+# The Transactions tab keeps the filter of the deleted tag; clear it to see every expense.
+- tapOn:
+    id: 'history-clear'
+- assertVisible: '.*25\.00.*'
+- assertVisible: '.*40\.00.*'

@@ -173,6 +173,25 @@ export function FilterSheet({
             testID="filter-category"
           />
         )}
+        {/* EP-039: only once a tag or an event exists. */}
+        {options.data && (options.data.tags.length > 0 || draft.tagIds.length > 0) && (
+          <CheckList
+            label={t('filter.tags')}
+            items={options.data.tags.map((o) => ({ value: o.id, label: o.name }))}
+            selected={draft.tagIds}
+            onToggle={(v) => setDraft({ ...draft, tagIds: toggle(draft.tagIds, v) })}
+            testID="filter-tag"
+          />
+        )}
+        {options.data && (options.data.events.length > 0 || draft.eventIds.length > 0) && (
+          <CheckList
+            label={t('filter.events')}
+            items={options.data.events.map((o) => ({ value: o.id, label: o.name }))}
+            selected={draft.eventIds}
+            onToggle={(v) => setDraft({ ...draft, eventIds: toggle(draft.eventIds, v) })}
+            testID="filter-event"
+          />
+        )}
         {/* EP-016: only once a person exists. */}
         {options.data && (options.data.people.length > 0 || draft.personIds.length > 0) && (
           <CheckList

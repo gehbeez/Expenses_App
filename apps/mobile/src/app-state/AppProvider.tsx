@@ -120,6 +120,11 @@ export function AppProvider({
           void queryClient.invalidateQueries({ queryKey: [entity] });
           // Balances are derived from the ledger, so wallet views refresh with it.
           if (entity === 'ledger') void queryClient.invalidateQueries({ queryKey: ['wallets'] });
+          // EP-039: tag and event names show on S03 rows, chips and filter lists.
+          if (entity === 'tags' || entity === 'events') {
+            void queryClient.invalidateQueries({ queryKey: ['transactions'] });
+            void queryClient.invalidateQueries({ queryKey: ['categories', 'filter-options'] });
+          }
         }
         // The dashboard refreshes only when what its widgets read changed (EP-050).
         if (dashboardRefreshesOn('main', entities)) {

@@ -26,6 +26,9 @@ export const SCREEN_IDS = [
   'S20',
   // EP-095: savings goals. S21 to S27 stay reserved for dashboards.
   'S28',
+  // EP-039: events and tags.
+  'S29',
+  'S30',
 ] as const;
 export type ScreenId = (typeof SCREEN_IDS)[number];
 
@@ -59,6 +62,8 @@ const SCREEN_BACKLOG: Record<ScreenId, [string, ScreenInfo['release']]> = {
   S19: ['EP-011', 'MVP'],
   S20: ['EP-018', 'MVP'],
   S28: ['EP-095', 'MVP'],
+  S29: ['EP-039', 'MVP'],
+  S30: ['EP-039', 'MVP'],
 };
 
 export const SCREENS: Record<ScreenId, ScreenInfo> = Object.fromEntries(
@@ -150,6 +155,8 @@ export function tabOfPath(pathname: string): TabInfo['id'] | null {
 export const MORE_ITEMS: readonly { screen: ScreenId; path: string; icon: IconName }[] = [
   { screen: 'S06', path: '/wallets', icon: 'wallets' },
   { screen: 'S28', path: '/more/goals', icon: 'target' },
+  { screen: 'S29', path: '/more/events', icon: 'event' },
+  { screen: 'S30', path: '/more/tags', icon: 'tag' },
   { screen: 'S10', path: '/more/statistics', icon: 'reports' },
   { screen: 'S11', path: '/more/categories', icon: 'folder' },
   { screen: 'S12', path: '/more/templates', icon: 'template' },

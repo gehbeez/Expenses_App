@@ -1,0 +1,77 @@
+# EP-039 PR B (ar): events on an Arabic profile. The event and its two linked expenses are made
+# in English, then the language changes: S29 list and detail, the S04 event and tag fields and
+# the S03 mark in Arabic. SCHEME names the screenshots (light or dark); set the theme with
+# `adb shell cmd uimode night yes|no` before the run.
+appId: dev.expenseplanner.app
+env:
+  SCHEME: light
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '3000'
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S29'
+- tapOn:
+    id: 'event-add'
+- tapOn:
+    id: 'event-name'
+- inputText: 'Trip'
+- pressKey: Enter
+- tapOn:
+    id: 'event-budget'
+- inputText: '100'
+- pressKey: Enter
+- tapOn:
+    id: 'event-save'
+- back
+- back
+- runFlow:
+    file: subflows/event-expense.yaml
+    env: { AMOUNT: '60', EVENT: 'Trip', TAG: 'Travel' }
+- runFlow:
+    file: subflows/event-expense.yaml
+    env: { AMOUNT: '15', EVENT: 'Trip', TAG: 'Travel' }
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- tapOn: 'المزيد'
+- tapOn:
+    id: 'more-S29'
+- assertVisible: 'المناسبات'
+- assertVisible: '.*75\.00.*'
+- takeScreenshot: docs/design/screenshots/ep-039/android-events-list-ar-${SCHEME}
+- tapOn: 'Trip'
+- assertVisible: '.*المتبقي.*25\.00.*'
+- takeScreenshot: docs/design/screenshots/ep-039/android-event-detail-ar-${SCHEME}
+- scrollUntilVisible:
+    element:
+      id: 'event-see-all'
+- tapOn:
+    id: 'event-see-all'
+- assertVisible: '.*Trip.*'
+- takeScreenshot: docs/design/screenshots/ep-039/android-s03-event-ar-${SCHEME}
+- tapOn: 'إضافة'
+- scrollUntilVisible:
+    element:
+      id: 'tx-more-details'
+- tapOn:
+    id: 'tx-more-details'
+- scrollUntilVisible:
+    element:
+      id: 'tx-event'
+- tapOn:
+    id: 'tx-event'
+- assertVisible: 'في هذا التاريخ'
+- takeScreenshot: docs/design/screenshots/ep-039/android-s04-event-sheet-ar-${SCHEME}
+- back
+- tapOn:
+    id: 'tx-tags'
+- takeScreenshot: docs/design/screenshots/ep-039/android-s04-tag-sheet-ar-${SCHEME}
+- tapOn:
+    id: 'tag-done'

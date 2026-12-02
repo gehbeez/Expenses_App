@@ -42,6 +42,8 @@ export const KNOWN_SCHEMA_VERSIONS = {
   // EP-039: tags and events (ADR-045).
   tags: 1,
   events: 1,
+  // EP-053: Home preferences per form factor (Batch 8, D4).
+  dashboard_preferences: 1,
 } as const;
 
 export type SyncCompatibility = 'ok' | 'upgradeRequired';

@@ -843,3 +843,56 @@ for (const language of ['en', 'ar'] as const) {
     }
   });
 }
+
+// Batch 8 (EP-056, EP-053): Home with Coming up, and the Customize Home sheet, for the owner's
+// review. The clock is fixed on Wednesday 4 Nov 2026 in Riyadh, as in the Batch 8 spec.
+const OUT_B8 = fileURLToPath(new URL('../../../docs/design/screenshots/batch-8/', import.meta.url));
+
+for (const language of ['en', 'ar'] as const) {
+  test(`design review screenshots, Batch 8 (${language})`, async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Screenshots are taken in Chromium only');
+    test.setTimeout(300_000);
+    mkdirSync(OUT_B8, { recursive: true });
+    await page.clock.install({ time: new Date('2026-11-04T10:00:00+03:00') });
+    const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await onboard(page, { language, opening: '1000' });
+    await addExpense(page, language, '40', language === 'en' ? 'Groceries' : 'البقالة');
+    for (const [title, amount, start] of [
+      ['Internet', '120', '2026-11-04'],
+      ['Gym', '90', '2026-11-07'],
+    ] as const) {
+      await tab(page, 'more');
+      await page.locator('a[data-more][href^="/more/recurring"]').click();
+      await page.getByRole('link', { name: t('rec.add') }).click();
+      await page.getByLabel(t('rec.title'), { exact: true }).fill(title);
+      await page.getByLabel(t('tx.amount')).fill(amount);
+      await pickCategory(page, language === 'en' ? 'Groceries' : 'البقالة', 'rule-category');
+      await page.getByLabel(t('rec.start')).fill(start);
+      await page.getByRole('button', { name: t('common.save'), exact: true }).click();
+      await expect(page.getByTestId('rule-detail')).toBeVisible();
+    }
+    // Catch-up runs on open: today's date then waits for the user.
+    await page.reload();
+    await tab(page, 'home');
+    await expect(page.getByTestId('widget-commitments')).toBeVisible();
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const size of SIZES) {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await expect(page.getByTestId('widget-commitments')).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({
+          path: `${OUT_B8}web-home-${language}-${scheme}-${size.name}.png`,
+          fullPage: true,
+        });
+        await page.getByTestId('customize-home').click();
+        await expect(page.getByTestId('customize-panel')).toBeVisible();
+        await page.screenshot({
+          path: `${OUT_B8}web-customize-${language}-${scheme}-${size.name}.png`,
+        });
+        await page.getByRole('button', { name: t('home.customize.done') }).click();
+      }
+    }
+  });
+}

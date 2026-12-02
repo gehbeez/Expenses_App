@@ -24,6 +24,7 @@ import {
   TagRepository,
   EventRepository,
   RecordLinkRepository,
+  DashboardPreferencesRepository,
   CategoryRepository,
   DebtRepository,
   LedgerStore,
@@ -178,6 +179,7 @@ async function device(profileId: Uuid, cloud: Account, options: DeviceOptions = 
     tags: new TagRepository(store, ctx),
     events: new EventRepository(store, ctx),
     links: new RecordLinkRepository(store, ctx),
+    dashboardPreferences: new DashboardPreferencesRepository(store, ctx),
     people: new PersonRepository(store, ctx),
     debts: new DebtRepository(store, ledger, ctx),
     cloud: new CloudStateRepository(store, ids),
@@ -1373,5 +1375,88 @@ describe('EP-021 sync against the local stack', () => {
       expect(rows, table).toEqual([]);
     }
     expect((await d1.engine.status()).needsReview).toBeGreaterThan(0);
+  });
+
+  it('23. EP-053: Home preferences converge on one record; the newer change wins, no review', async () => {
+    const cloud = await signedIn('homeprefs');
+    const d1 = await newProfileDevice(cloud);
+    await wallet(d1);
+    await linkNew(d1, cloud);
+    await d1.engine.sync();
+    const d2 = await adopt(cloud, d1.profileId);
+    await d2.engine.sync();
+    const entriesBefore = (await d1.entries()).length;
+    const input = (over: Partial<Parameters<Device['dashboardPreferences']['set']>[0]> = {}) => ({
+      dashboardId: 'main',
+      formFactor: 'phone' as const,
+      sections: [{ id: 'goals', visible: true, order: 0 }],
+      defaultPeriod: null,
+      defaultCurrency: null,
+      ...over,
+    });
+    const pause = () => new Promise((r) => setTimeout(r, 5));
+    // Both devices create the phone record before either syncs: one record, with the derived
+    // id, and the later change's values (D4, D5).
+    await d1.dashboardPreferences.set(input({ defaultPeriod: 'week' }), null);
+    await pause();
+    await d2.dashboardPreferences.set(input({ defaultPeriod: 'month' }), null);
+    for (const d of [d1, d2, d2, d1]) await d.engine.sync();
+    for (const d of [d1, d2]) {
+      expect(await d.dashboardPreferences.get('main', 'phone')).toMatchObject({
+        defaultPeriod: 'month',
+      });
+      expect(await d.outbox()).toEqual([]);
+      expect((await d.engine.status()).needsReview).toBe(0);
+    }
+    const id = (await d1.dashboardPreferences.get('main', 'phone'))!.id;
+    const rows = await service.select<{ id: string }>(
+      'dashboard_preferences',
+      `select=id&owner_id=eq.${cloud.user.id}`,
+    );
+    expect(rows).toEqual([{ id }]);
+    // Different fields on two devices both apply.
+    let v = (await d1.dashboardPreferences.get('main', 'phone'))!.version;
+    await d1.dashboardPreferences.set(input({ defaultPeriod: 'month', defaultCurrency: 'USD' }), v);
+    await d2.dashboardPreferences.set(
+      input({ defaultPeriod: 'month', sections: [{ id: 'goals', visible: false, order: 0 }] }),
+      v,
+    );
+    for (const d of [d1, d2, d2, d1]) await d.engine.sync();
+    for (const d of [d1, d2]) {
+      expect(await d.dashboardPreferences.get('main', 'phone')).toMatchObject({
+        defaultCurrency: 'USD',
+        sections: [{ id: 'goals', visible: false, order: 0 }],
+      });
+    }
+    // The same field on both, twice on the older device: the newer change wins, nothing is set
+    // aside for review, and the older device's queued changes are dropped.
+    v = (await d1.dashboardPreferences.get('main', 'phone'))!.version;
+    const merged = {
+      defaultCurrency: 'USD' as const,
+      sections: [{ id: 'goals', visible: false, order: 0 }],
+    };
+    await d2.dashboardPreferences.set(input({ ...merged, defaultPeriod: 'week' }), v);
+    await d2.dashboardPreferences.set(input({ ...merged, defaultPeriod: 'month' }), v + 1);
+    await pause();
+    await d1.dashboardPreferences.set(input({ ...merged, defaultPeriod: 'week' }), v);
+    // d1's change is the newer: it is rebased on d2's and sent again on its next sync.
+    for (const d of [d2, d1, d1, d2]) await d.engine.sync();
+    for (const d of [d1, d2]) {
+      expect((await d.dashboardPreferences.get('main', 'phone'))!.defaultPeriod).toBe('week');
+      expect(await d.outbox()).toEqual([]);
+      expect((await d.engine.status()).needsReview).toBe(0);
+    }
+    // An older change arriving after a newer one gives way to it.
+    v = (await d1.dashboardPreferences.get('main', 'phone'))!.version;
+    await d1.dashboardPreferences.set(input({ ...merged, defaultPeriod: 'month' }), v);
+    await pause();
+    await d2.dashboardPreferences.set(input({ ...merged, defaultPeriod: null }), v);
+    for (const d of [d2, d1, d2, d2, d1]) await d.engine.sync();
+    for (const d of [d1, d2]) {
+      expect((await d.dashboardPreferences.get('main', 'phone'))!.defaultPeriod).toBeNull();
+      expect((await d.engine.status()).needsReview).toBe(0);
+    }
+    // Preferences post nothing.
+    expect((await d1.entries()).length).toBe(entriesBefore);
   });
 });

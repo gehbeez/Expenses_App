@@ -1,0 +1,76 @@
+# Batch 8 in Arabic, offline: Home's Coming up card (القادم) right to left, and Customize Home.
+# SCHEME names the screenshots (light or dark); set the theme with
+# `adb shell cmd uimode night yes|no` before the run.
+appId: dev.expenseplanner.app
+env:
+  SCHEME: light
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1000'
+- runFlow:
+    file: subflows/expense.yaml
+    env:
+      AMOUNT: '40'
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- tapOn: 'المزيد'
+- tapOn: 'المعاملات المتكررة'
+- swipe:
+    start: '50%, 85%'
+    end: '50%, 35%'
+- scrollUntilVisible:
+    element:
+      id: 'rec-add'
+    direction: UP
+- tapOn:
+    id: 'rec-add'
+- tapOn:
+    id: 'rec-title'
+- inputText: 'Internet'
+- pressKey: Enter
+- tapOn:
+    id: 'rec-amount'
+- inputText: '120'
+- pressKey: Enter
+- runFlow: { file: subflows/pick-category-in.yaml, env: { FIELD: 'rec-category', NAME: 'البقالة' } }
+- scrollUntilVisible:
+    element:
+      id: 'rec-frequency-daily'
+- tapOn:
+    id: 'rec-frequency-daily'
+- scrollUntilVisible:
+    element:
+      id: 'rec-save'
+- tapOn:
+    id: 'rec-save'
+- assertVisible: 'كل يوم.*'
+- back
+- tapOn:
+    id: 'tab-home'
+- scrollUntilVisible:
+    element:
+      id: 'widget-commitments'
+- assertVisible: 'القادم'
+- assertVisible: 'متوقع، ولم يدخل رصيدك بعد'
+- assertVisible: 'Internet'
+- takeScreenshot: docs/design/screenshots/batch-8/android-home-coming-up-ar-${SCHEME}
+- scrollUntilVisible:
+    element:
+      id: 'customize-home'
+- tapOn:
+    id: 'customize-home'
+- assertVisible: 'تنطبق هذه الاختيارات على الهواتف والنوافذ الضيقة.'
+- takeScreenshot: docs/design/screenshots/batch-8/android-customize-ar-${SCHEME}
+- tapOn:
+    id: 'customize-show-commitments'
+- tapOn:
+    id: 'customize-done'
+- assertNotVisible:
+    id: 'widget-commitments'

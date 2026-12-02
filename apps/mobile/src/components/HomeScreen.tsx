@@ -5,6 +5,7 @@ import {
   dashboard,
   dismissChecklist,
   historyFilterToParams,
+  homeLayout,
   transactionHistory,
   walletBalanceView,
   walletOverview,
@@ -14,6 +15,7 @@ import {
   type DashboardPeriod,
   type DashboardView,
   type DashboardWidget,
+  type HomeSectionId,
   type WidgetData,
   type WidgetId,
 } from '@expense-planner/application';
@@ -38,7 +40,7 @@ import {
 } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from './Text.tsx';
 import { useActiveProfile, useServices } from '../app-state/AppProvider.tsx';
@@ -70,6 +72,7 @@ import { useCategoryLooks } from './categoryLooks.ts';
 import { AlertText } from './AlertText.tsx';
 import { IncompleteNotice } from './IncompleteNotice.tsx';
 import { AwaitingDataNotice } from '../sync/CloudScreen.tsx';
+import { CommitmentsWidget, CustomizeHome } from './homeLayout.tsx';
 
 /** S02 home dashboard (EP-012); same use case and rules as the web. */
 export function HomeScreen() {
@@ -78,11 +81,12 @@ export function HomeScreen() {
   const colors = useTheme();
   const { session } = useActiveProfile();
   const profile = useQuery({ queryKey: ['profile'], queryFn: () => session.profiles.get() });
-  const [period, setPeriod] = useState<DashboardPeriod>({ kind: 'month' });
+  // Null: the period and currency the phone preferences open with (EP-053; Android is a phone).
+  const [period, setPeriod] = useState<DashboardPeriod | null>(null);
   const [currency, setCurrency] = useState<CurrencyCode | null>(null);
   const view = useQuery({
-    queryKey: ['dashboard', period, currency],
-    queryFn: () => dashboard(deps, active, period, currency),
+    queryKey: ['dashboard', period, currency, 'phone'],
+    queryFn: () => dashboard(deps, active, period, currency, { formFactor: 'phone' }),
     // Keep the previous summary on screen while another period or currency loads.
     placeholderData: (previous) => previous,
   });
@@ -107,7 +111,12 @@ export function HomeScreen() {
       ) : view.data.summary === null ? (
         <Text style={{ color: colors.textMuted }}>{t('home.empty')}</Text>
       ) : (
-        <Summary view={view.data} period={period} onPeriod={setPeriod} onCurrency={setCurrency} />
+        <Summary
+          view={view.data}
+          period={view.data.period}
+          onPeriod={setPeriod}
+          onCurrency={setCurrency}
+        />
       )}
     </Screen>
   );
@@ -228,6 +237,64 @@ function Summary({
     money,
     expenseTypes: expenseHistoryTypes(s.refundsMinor),
   };
+  /** One Home section, in the order the phone preferences give (EP-053, D3). */
+  const section = (id: HomeSectionId): ReactNode => {
+    switch (id) {
+      case 'quickActions':
+        return (
+          <QuickActions
+            actions={[
+              {
+                id: 'expense',
+                icon: 'expense',
+                label: t('ds.quick.expense'),
+                onPress: () => router.push({ pathname: '/add', params: { type: 'expense' } }),
+              },
+              {
+                id: 'income',
+                icon: 'income',
+                label: t('ds.quick.income'),
+                onPress: () => router.push({ pathname: '/add', params: { type: 'income' } }),
+              },
+              {
+                id: 'transfer',
+                icon: 'transfer',
+                label: t('ds.quick.transfer'),
+                onPress: () => router.push({ pathname: '/add', params: { type: 'transfer' } }),
+              },
+              {
+                id: 'template',
+                icon: 'template',
+                label: t('ds.quick.template'),
+                onPress: () => router.push('/more/templates'),
+              },
+            ]}
+          />
+        );
+      case 'wallets':
+        return wallets.data && <WalletsSection overview={wallets.data} />;
+      case 'recent':
+        return recent.data && <RecentSection rows={recent.data.rows} ctx={ctx} />;
+      case 'commitments':
+        return widgets.commitments && <CommitmentsWidget data={widgets.commitments} />;
+      case 'categories':
+        return widgets.categories && <CategoriesWidget data={widgets.categories} ctx={ctx} />;
+      case 'trend':
+        return widgets.trend && <TrendWidget data={widgets.trend} ctx={ctx} />;
+      case 'budgetsMonth':
+        return widgets.budgetsMonth && <BudgetsMonthWidget data={widgets.budgetsMonth} />;
+      case 'savings':
+        return widgets.savings && <SavingsWidget data={widgets.savings} ctx={ctx} />;
+      case 'priorities':
+        return widgets.priorities && <PrioritiesWidget data={widgets.priorities} ctx={ctx} />;
+      case 'debts':
+        return widgets.debts && <DebtsWidget data={widgets.debts} />;
+      case 'goals':
+        return (
+          widgets.goals && <GoalsCard summaries={widgets.goals.goals} count={widgets.goals.count} />
+        );
+    }
+  };
   const periods = [
     { value: 'week', label: t('home.period.week') },
     { value: 'month', label: t('home.period.month') },
@@ -312,48 +379,20 @@ function Summary({
 
       <HeroCard ctx={ctx} widgets={widgets} />
       <FigureNotes ctx={ctx} widgets={widgets} />
-      <QuickActions
-        actions={[
-          {
-            id: 'expense',
-            icon: 'expense',
-            label: t('ds.quick.expense'),
-            onPress: () => router.push({ pathname: '/add', params: { type: 'expense' } }),
-          },
-          {
-            id: 'income',
-            icon: 'income',
-            label: t('ds.quick.income'),
-            onPress: () => router.push({ pathname: '/add', params: { type: 'income' } }),
-          },
-          {
-            id: 'transfer',
-            icon: 'transfer',
-            label: t('ds.quick.transfer'),
-            onPress: () => router.push({ pathname: '/add', params: { type: 'transfer' } }),
-          },
-          {
-            id: 'template',
-            icon: 'template',
-            label: t('ds.quick.template'),
-            onPress: () => router.push('/more/templates'),
-          },
-        ]}
-      />
-      {wallets.data && <WalletsSection overview={wallets.data} />}
       {empty && (
         <Card>
           <Text style={muted}>{t('home.noData')}</Text>
         </Card>
       )}
-      {widgets.categories && <CategoriesWidget data={widgets.categories} ctx={ctx} />}
-      {widgets.trend && <TrendWidget data={widgets.trend} ctx={ctx} />}
-      {recent.data && <RecentSection rows={recent.data.rows} ctx={ctx} />}
-      {widgets.budgetsMonth && <BudgetsMonthWidget data={widgets.budgetsMonth} />}
-      {widgets.savings && <SavingsWidget data={widgets.savings} ctx={ctx} />}
-      {widgets.priorities && <PrioritiesWidget data={widgets.priorities} ctx={ctx} />}
-      {widgets.debts && <DebtsWidget data={widgets.debts} />}
-      {widgets.goals && <GoalsCard summaries={widgets.goals.goals} count={widgets.goals.count} />}
+      {homeLayout(view.preferences).map((id) => {
+        const node = section(id);
+        return node ? <Fragment key={id}>{node}</Fragment> : null;
+      })}
+      <CustomizeHome
+        prefs={view.preferences}
+        currencies={view.currencies}
+        baseCurrency={active.profile.baseCurrency}
+      />
     </View>
   );
 }

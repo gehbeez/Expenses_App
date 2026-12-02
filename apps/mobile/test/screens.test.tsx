@@ -40,13 +40,28 @@ const EMPTY_DATA: application.AnalyticsData = {
   categories: [],
   unreadable: 0,
   settings: application.DEFAULT_REPORT_SETTINGS,
+  commitments: null,
+};
+
+/** EP-053: the default phone Home (no stored preferences). */
+const PREFERENCES: application.HomePreferences = {
+  formFactor: 'phone',
+  sections: application.HOME_SECTIONS.map((id) => ({ id, visible: true })),
+  defaultPeriod: 'month',
+  defaultCurrency: null,
+  version: null,
+  stored: [],
 };
 
 /** The widgets the real registry computes from a summary (EP-050). */
-function withWidgets(view: Omit<application.DashboardView, 'widgets'>): application.DashboardView {
+function withWidgets(
+  view: Omit<application.DashboardView, 'widgets' | 'period' | 'preferences'>,
+): application.DashboardView {
   const summary = view.summary;
   return {
     ...view,
+    period: { kind: 'month' },
+    preferences: PREFERENCES,
     widgets: summary
       ? application.computeWidgets(application.dashboardWidgets('main'), {
           currency: summary.currency,
@@ -60,6 +75,8 @@ function withWidgets(view: Omit<application.DashboardView, 'widgets'>): applicat
 
 const checklistView: application.DashboardView = {
   widgets: [],
+  period: { kind: 'month' },
+  preferences: PREFERENCES,
   currencies: [],
   unreadable: 0,
   summary: null,
@@ -278,6 +295,140 @@ describe('Home (S02)', () => {
       pathname: '/transaction',
       params: { type: 'transaction', id: 't1' },
     });
+  });
+
+  it('follows the phone preferences and shows Coming up, which opens Upcoming (Batch 8)', async () => {
+    const rows: application.CommitmentRow[] = [
+      {
+        key: 'debt:d1',
+        kind: 'debt',
+        date: '2026-11-02',
+        title: 'Khalid',
+        overdue: true,
+        currency: 'SAR',
+        amountMinor: 25000,
+        type: null,
+        direction: 'receivable',
+        ruleId: null,
+        occurrenceId: null,
+        debtId: 'd1',
+        crossCurrency: false,
+      },
+      {
+        key: 'waiting:o1',
+        kind: 'waiting',
+        date: '2026-11-04',
+        title: 'Internet',
+        overdue: false,
+        currency: 'SAR',
+        amountMinor: 12000,
+        type: 'expense',
+        direction: null,
+        ruleId: 'r1',
+        occurrenceId: 'o1',
+        debtId: null,
+        crossCurrency: false,
+      },
+    ];
+    const view = withWidgets({
+      currencies: ['SAR'],
+      unreadable: 0,
+      categoryNames: {},
+      checklist: { visible: false, steps: [] },
+      summary: {
+        currency: 'SAR',
+        period: { from: '2026-11-01', to: '2026-11-30' },
+        openingMinor: 0,
+        closingMinor: 0,
+        incomeMinor: 0,
+        expenseMinor: 0,
+        grossExpenseMinor: 0,
+        refundsMinor: 0,
+        priorities: [],
+        expenseCategories: [],
+        buckets: [],
+      },
+    });
+    mockedDashboard.mockResolvedValue({
+      ...view,
+      widgets: [
+        ...view.widgets,
+        { id: 'commitments', data: { currency: 'SAR', today: '2026-11-04', rows, count: 2 } },
+      ],
+      preferences: {
+        ...PREFERENCES,
+        // Quick actions hidden: Home leaves them out (EP-053).
+        sections: PREFERENCES.sections.map((s) =>
+          s.id === 'quickActions' ? { ...s, visible: false } : s,
+        ),
+      },
+    });
+    mockedWallets.mockResolvedValue({
+      active: [],
+      archived: [],
+      deleted: [],
+      totals: [],
+      estimate: null,
+    } as never);
+    mockedHistory.mockResolvedValue({ items: [], next: null, reporting: {}, rows: [] } as never);
+    const value = {
+      app: {
+        status: 'ready' as const,
+        deviceId: 'd',
+        active: {
+          profile: { baseCurrency: 'SAR' } as never,
+          session: { profileId: 'p', profiles: { get: () => Promise.resolve(null) } } as never,
+        },
+      },
+      deps: {} as never,
+      createProfile: jest.fn(),
+      createWallet: jest.fn(),
+      finishOnboarding: jest.fn(),
+      theme: 'system' as const,
+      setTheme: jest.fn(),
+      profileChanged: jest.fn(),
+      resetApp: jest.fn(),
+      restoreApp: jest.fn(),
+      adoptedApp: jest.fn(),
+    };
+    await renderIn(
+      'en',
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } })}
+      >
+        <AppContext value={value}>
+          <HomeScreen />
+        </AppContext>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByTestId('widget-commitments')).toBeTruthy();
+    expect(screen.getByText('Expected, not yet in your balance')).toBeTruthy();
+    expect(screen.queryByTestId('quick-expense')).toBeNull();
+    expect(mockedDashboard).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.anything(),
+      null,
+      null,
+      {
+        formFactor: 'phone',
+      },
+    );
+    await fireEvent.press(screen.getByTestId('commitment-row-waiting'));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/entry',
+      params: { action: 'occurrence', id: 'o1' },
+    });
+    await fireEvent.press(screen.getByTestId('commitment-row-debt'));
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/debt', params: { id: 'd1' } });
+    await fireEvent.press(screen.getByText('See all (2)'));
+    const [seeAll] = mockPush.mock.lastCall as [unknown];
+    expect(seeAll).toMatchObject({
+      pathname: '/more/recurring',
+      params: { tab: 'upcoming' },
+    });
+    await fireEvent.press(screen.getByTestId('customize-home'));
+    expect(await screen.findByLabelText('Show Quick actions')).toBeTruthy();
+    expect(screen.getByLabelText('Move Coming up up')).toBeTruthy();
   });
 
   it('greets the profile by name and shows the Getting started checklist', async () => {

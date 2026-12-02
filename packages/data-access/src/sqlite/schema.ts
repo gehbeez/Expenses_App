@@ -375,4 +375,19 @@ CREATE TABLE IF NOT EXISTS events (
 CREATE INDEX IF NOT EXISTS events_owner ON events (owner_id, id);
 `,
   },
+  {
+    // EP-053: Home preferences, one record per dashboard and form factor (Batch 8, D4). A new
+    // table; existing data is untouched.
+    version: 18,
+    sql: `
+CREATE TABLE IF NOT EXISTS dashboard_preferences (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS dashboard_preferences_owner ON dashboard_preferences (owner_id, id);
+`,
+  },
 ];

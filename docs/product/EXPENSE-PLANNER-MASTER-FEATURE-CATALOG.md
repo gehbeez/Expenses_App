@@ -1,6 +1,6 @@
 # Expense Planner — Master Feature Catalog & Product Requirements
 
-<!-- meta: version=1.6; updated=2026-11-29; baseline=v1.0, approved by the product owner on 2026-11-05 -->
+<!-- meta: version=1.7; updated=2026-12-01; baseline=v1.0, approved by the product owner on 2026-11-05 -->
 
 **Status: approved as the initial requirements baseline, version 1.0, on 2026-11-05.** Baseline approval does not mark anything as built and does not accept unresolved designs: each feature keeps its real implementation status, and open items stay listed below. See Baseline and Change Control.
 
@@ -8,14 +8,14 @@
 
 | Report | Value |
 |---|---|
-| Catalog version | 1.6 |
-| Last updated | 2026-11-29 |
+| Catalog version | 1.7 |
+| Last updated | 2026-12-01 |
 | Source Git commit | `9c69a00` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
 | Implemented | 89 |
-| Partially implemented | 32 |
-| Planned | 44 |
+| Partially implemented | 34 |
+| Planned | 42 |
 | Proposed | 19 |
 | Open decisions | 28 |
 
@@ -33,9 +33,9 @@ Core finance, categories, budgets, templates, local storage and the two-language
 |---|---:|
 | Total features documented | 188 |
 | Implemented, merged into `main` | 89 |
-| Partially implemented | 32 |
+| Partially implemented | 34 |
 | of which built only on a local branch | 0 |
-| Approved but not implemented | 45 |
+| Approved but not implemented | 43 |
 | Proposed (rules await ADR acceptance) | 19 |
 | Pending decision, not implemented | 4 |
 | of which missing requirements (no rule or backlog item) | 2 |
@@ -61,11 +61,11 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 12. Receipts and Attachments | 7 | 1 | 3 | 1 | 0 | 2 | 0 |
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
 | 14. Product and Price Intelligence | 5 | 0 | 0 | 0 | 3 | 2 | 0 |
-| 15. Dashboards and Analytics | 19 | 6 | 5 | 1 | 7 | 0 | 0 |
+| 15. Dashboards and Analytics | 19 | 6 | 6 | 0 | 7 | 0 | 0 |
 | 16. Offline, Synchronization and Security | 22 | 17 | 3 | 0 | 2 | 0 | 0 |
 | 17. Settings and User Experience | 13 | 11 | 2 | 0 | 0 | 0 | 0 |
 | 18. Other Proposals | 3 | 1 | 0 | 0 | 0 | 0 | 2 |
-| 19. Design System and User Experience | 15 | 4 | 10 | 0 | 1 | 0 | 0 |
+| 19. Design System and User Experience | 15 | 4 | 11 | 0 | 0 | 0 | 0 |
 
 <!-- /generated:summary -->
 
@@ -307,7 +307,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-15.13 | 15 | Reusable KPI cards and charts | Partial | Accepted | P1 | R1 | ADR-024, ADR-012 | EP-050 | F-15.12 |
 | F-15.14 | 15 | Drill-down navigation | Partial | Accepted | P1 | R1 | ADR-024 | EP-012, EP-050 | F-15.12 |
 | F-15.15 | 15 | Unified filters | Implemented | Accepted | P1 | R1 | ADR-024 | EP-052 | F-15.11, F-16.06 |
-| F-15.16 | 15 | Widget preferences and ordering | Designed | Accepted | P2 | R2 | ADR-024 | EP-053 | F-15.12 |
+| F-15.16 | 15 | Widget preferences and ordering | Partial (built in Batch 8, branch `batch-8`, not yet on `main`) | Accepted | P2 | R2 | ADR-024 | EP-053 | F-15.12 |
 | F-15.17 | 15 | Offline analytics | Implemented | Accepted | P0 | R1 | ADR-024, ADR-015 | EP-012, EP-013, EP-014, EP-031 | F-16.03 |
 | F-15.18 | 15 | Main dashboard indicators | Partial | Accepted | P1 | R1 | ADR-024, ADR-026 | EP-051, EP-056 | F-15.13, F-01.04, F-01.22 |
 | F-15.19 | 15 | Incomplete-report warning | Implemented | Accepted | P1 | R1 | ADR-022, ADR-024, ADR-025 | EP-049 | F-15.11, F-16.05 |
@@ -380,7 +380,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-19.09 | 19 | Web UI defect fixes and layout guards | Implemented | Accepted | P0 | R1 | ADR-035 | EP-069 | None |
 | F-19.10 | 19 | Iconography | Partial | Accepted | P1 | R1 | ADR-035, ADR-012 | EP-073, EP-088 | F-19.01 |
 | F-19.11 | 19 | Navigation architecture | Partial | Accepted | P1 | R1 | ADR-024, ADR-035 | EP-004, EP-050 | F-17.08 |
-| F-19.12 | 19 | Customization | Planned | Accepted | P2 | R2 | ADR-024 | EP-053, EP-024 | F-15.16, F-19.02 |
+| F-19.12 | 19 | Customization | Partial (Home widgets and defaults in Batch 8, branch `batch-8`; theme on `main`) | Accepted | P2 | R2 | ADR-024 | EP-053, EP-024 | F-15.16, F-19.02 |
 | F-19.13 | 19 | Design documentation and screen inventory | Partial | Accepted | P1 | R1 | ADR-035 | EP-070 | None |
 | F-19.14 | 19 | Visual redesign | Implemented | Accepted | P1 | R1 | ADR-012, ADR-035, ADR-040 | EP-088, EP-089, EP-090, EP-091, EP-092, EP-093, EP-098 | F-19.01, F-19.03 |
 | F-19.15 | 19 | Motion and feedback | Implemented | Accepted | P1 | R1 | None | EP-099 | F-19.14 |
@@ -465,14 +465,14 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 |---|---|
 | Total documented features | 188 |
 | Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 89 |
-| Partially implemented | 32 |
+| Partially implemented | 34 |
 | In progress (local branch or open PR) | 0 |
-| Approved but not started | 45 |
+| Approved but not started | 43 |
 | Proposed | 19 |
 | Pending decision | 4 |
 | Blocked | 7 |
 | R1 completion | 72 of 100 features; 62 of 66 backlog items Done |
-| R2 completion | 17 of 86 features; 11 of 36 backlog items Done |
+| R2 completion | 17 of 86 features; 11 of 37 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
 | Outstanding decisions | 28 |
@@ -3300,11 +3300,11 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Widget preferences; Widget ordering; Customizable widgets
 - **Business Value:** Each person sees what matters to them.
 - **User Scenario:** A user hides "Priorities" on their phone only.
-- **Functional Requirements:** Stored per form factor, syncing when EP-021 allows. One table and migration.
-- **Business Rules:** Unknown widget ids are kept, not dropped. Derived ids prevent duplicates.
+- **Functional Requirements:** Stored per form factor, syncing when EP-021 allows. One table and migration. Batch 8 (D3 to D6): "Customize Home" shows or hides each Home section and moves it up or down, and sets the period (week or month) and currency Home opens with; Restore default. Phone (Android, web below 1,024 px) and desktop (web from 1,024 px) each have their own record; desktop keeps two columns and the order applies within each. The balance card is always first. "Preferred dashboard" waits for a second dashboard.
+- **Business Rules:** Unknown widget ids are kept, not dropped. Derived ids prevent duplicates: UUID v5 of profile, dashboard and form factor (D4). A synced settings-class record; when two devices change the same field, the newer change wins with no review entry (D5). In backups from format 5 (D6).
 - **Financial Impact:** None.
 - **Dependencies:** F-15.12
-- **Implementation Status:** Designed
+- **Implementation Status:** Partial (built in Batch 8, branch `batch-8`, not yet on `main`)
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
@@ -3352,7 +3352,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-024, ADR-026. Backlog: EP-051, EP-056. Other: S02; INV-D3, INV-D18; `packages/application/test/widgets.test.ts`; `apps/web/test/indicators.spec.ts`
 - **Acceptance Criteria:** Each indicator reconciles with its source screen, in both languages, on web and mobile. No placeholder appears.
-- **Open Questions:** Batch 3 (PR #43, on `main`) adds the R1 indicators: balances, savings, net cash flow and budget utilization. Commitments (EP-056) are R2.
+- **Open Questions:** Batch 3 (PR #43, on `main`) adds the R1 indicators: balances, savings, net cash flow and budget utilization. Commitments (EP-056) are R2: built in Batch 8 (branch `batch-8`, not yet on `main`) as Home's "Coming up" card: recurring entries waiting for confirmation, recurring dates in the next 7 days and debts due within 7 days or overdue, at most 5 rows in the Home currency, never counted in a figure (D2). Installments join with EP-038.
 
 #### F-15.19 Incomplete-report warning
 
@@ -4148,7 +4148,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Value:** Relevant to many Saudi users.
 - **User Scenario:** A date shows both calendars.
 - **Functional Requirements:** A "Hijri dates" switch in S16 General, off by default. With it on, dates on record screens show the Umm al-Qura date after the Gregorian one, and record date fields show it under them (EP-096, D3 to D5). Month labels, period ranges, chart axes, the S20 calendar grid and filter dates stay Gregorian (D4).
-- **Business Rules:** Display only (ADR-005 unchanged): stored dates, periods, filters, budgets and reports stay Gregorian. Umm al-Qura with no day adjustment (D2), 1356 to 1500 AH from a table in `packages/ui` (D1). A profile setting that syncs (D6).
+- **Business Rules:** Display only (ADR-005 unchanged): stored dates, periods, filters, budgets and reports stay Gregorian. Umm al-Qura with no day adjustment (D2), 1356 to 1500 AH from a table in `packages/ui` (D1). A profile setting kept on each device, like the start of week: profile settings do not sync in R1 (EP-021 D6). Syncing them is EP-103 (Batch 8, D7; corrects the earlier "syncs" note).
 - **Financial Impact:** None.
 - **Dependencies:** None
 - **Implementation Status:** Implemented
@@ -4427,7 +4427,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Preferences never change financial values.
 - **Financial Impact:** None.
 - **Dependencies:** F-15.16, F-19.02
-- **Implementation Status:** Planned
+- **Implementation Status:** Partial (Home widgets and defaults in Batch 8, branch `batch-8`; theme on `main`)
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
@@ -4885,6 +4885,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.7 | 2026-12-02 | PR #87, open | Batch 8 approved (D1 to D7) and built: EP-056 "Coming up" on Home (F-15.18) and EP-053 Home preferences (F-15.16, F-19.12 Partial, not yet on `main`). F-18.02 corrected: the Hijri setting stays on each device, like other profile settings (D7); EP-103 added |
 | 1.6 | 2026-12-02 | PR #88 (9c69a00) | EP-039 PR B merged (plan approved, B1 to B5): S29 Events, S30 Tags, the S04 tag and event fields, S03, S05 and S10 on web and Android; F-10.01, F-10.02, F-10.03, F-11.01 and F-11.02 Implemented, EP-039 Done; no requirement change |
 | 1.6 | 2026-12-02 | PR #86 (584b620) | EP-039 PR A merged (plan approved, D1 to D11; ADR-045 accepted): F-10.01, F-10.02, F-10.03, F-11.01 and F-11.02 Partial (on `main`; screens in PR B); backup format 5; no requirement change |
 | 1.6 | 2026-11-30 | branch `ep-067-plan` | EP-067 on hold by the owner after spikes S1 and S1b failed; F-16.16 stays Planned, to resume with the Google Drive API after release readiness |
@@ -4960,12 +4961,12 @@ Generated from the repository each time the catalog is built.
 
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
-| Backlog items | 102 | EP-079, EP-080, EP-081, EP-082, EP-083, EP-100, EP-101, EP-102 |
+| Backlog items | 103 | EP-079, EP-080, EP-081, EP-082, EP-083, EP-100, EP-101, EP-102, EP-103 |
 | ADRs | 45 | ADR-036, ADR-037 |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
-| Stored data models | 24 | appLock.ts, attachment.ts, cloudLink.ts, debt.ts, event.ts, goal.ts, recurring.ts, refund.ts, reminder.ts, tag.ts |
-| Test files | 249 | apps/mobile/e2e/b1-text200.yaml, apps/mobile/e2e/b2-text200.yaml, apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/cloud-sync.yaml, apps/mobile/e2e/conflict-review.yaml, apps/mobile/e2e/design-review-094.yaml, apps/mobile/e2e/design-review-2a.yaml, apps/mobile/e2e/design-review-2b.yaml, apps/mobile/e2e/design-review-2c.yaml, apps/mobile/e2e/design-review-2d.yaml, apps/mobile/e2e/design-review-2e.yaml, apps/mobile/e2e/design-review-b1.yaml, apps/mobile/e2e/design-review-b2.yaml, apps/mobile/e2e/design-review.yaml, apps/mobile/e2e/ep094-text200.yaml, apps/mobile/e2e/events-ar.yaml, apps/mobile/e2e/events.yaml, apps/mobile/e2e/export-excel-ar.yaml, apps/mobile/e2e/export-excel.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/goals-ar.yaml, apps/mobile/e2e/goals.yaml, apps/mobile/e2e/hijri-ar.yaml, apps/mobile/e2e/hijri.yaml, apps/mobile/e2e/home-text200.yaml, apps/mobile/e2e/photos.yaml, apps/mobile/e2e/quick-add-ar.yaml, apps/mobile/e2e/quick-add.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/reminders-ar.yaml, apps/mobile/e2e/reminders-fire.yaml, apps/mobile/e2e/reminders.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/s04-text200.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/split-ar.yaml, apps/mobile/e2e/split.yaml, apps/mobile/e2e/tags.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/transactions-text200.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/conflicts.test.tsx, apps/mobile/test/designGalleryRoute.test.tsx, apps/mobile/test/events.test.tsx, apps/mobile/test/goals.test.tsx, apps/mobile/test/motion.test.tsx, apps/mobile/test/photos.test.tsx, apps/mobile/test/quickAdd.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/reminders.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/selectors.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/sync.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/add-layout.spec.ts, apps/web/test/backup.spec.ts, apps/web/test/batch1-layout.spec.ts, apps/web/test/data.spec.ts, apps/web/test/design-components.spec.ts, apps/web/test/design-review.spec.ts, apps/web/test/events.spec.ts, apps/web/test/goals.spec.ts, apps/web/test/hijri.spec.ts, apps/web/test/home-layout.spec.ts, apps/web/test/motion.spec.ts, apps/web/test/photos.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/reminders.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/split-shots.spec.ts, apps/web/test/split.spec.ts, apps/web/test/tags.spec.ts, apps/web/test/transactions-layout.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/account.test.ts, packages/application/test/allocations.test.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryPicker.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/goals.test.ts, packages/application/test/photos.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/reminders.test.ts, packages/application/test/settings.test.ts, packages/application/test/sync.test.ts, packages/application/test/tagsEvents.test.ts, packages/application/test/xlsx.test.ts, packages/contracts/test/allocations.test.ts, packages/contracts/test/recurring.test.ts, packages/contracts/test/tagsEvents.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/heldOut.test.ts, packages/data-access/test/scopedCommit.test.ts, packages/data-access/test/supabase-account.test.ts, packages/domain/test/allocations.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/goals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/reminders.test.ts, packages/domain/test/sync.test.ts, packages/domain/test/tagsEvents.test.ts, packages/domain/test/wallets.test.ts, packages/sync/test/conflicts.supabase.test.ts, packages/sync/test/engine.test.ts, packages/sync/test/sync.supabase.test.ts, packages/sync/test/uploadRefused.test.ts, packages/ui/test/categoryAppearance.test.ts, packages/ui/test/conflicts.test.ts, packages/ui/test/hijri.test.ts, packages/ui/test/historyChips.test.ts, packages/ui/test/icons.test.ts, packages/ui/test/recurring.test.ts, packages/ui/test/reminders.test.ts, packages/ui/test/tree.test.ts |
+| Stored data models | 25 | appLock.ts, attachment.ts, cloudLink.ts, dashboardPreferences.ts, debt.ts, event.ts, goal.ts, recurring.ts, refund.ts, reminder.ts, tag.ts |
+| Test files | 254 | apps/mobile/e2e/b1-text200.yaml, apps/mobile/e2e/b2-text200.yaml, apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/cloud-sync.yaml, apps/mobile/e2e/conflict-review.yaml, apps/mobile/e2e/design-review-094.yaml, apps/mobile/e2e/design-review-2a.yaml, apps/mobile/e2e/design-review-2b.yaml, apps/mobile/e2e/design-review-2c.yaml, apps/mobile/e2e/design-review-2d.yaml, apps/mobile/e2e/design-review-2e.yaml, apps/mobile/e2e/design-review-b1.yaml, apps/mobile/e2e/design-review-b2.yaml, apps/mobile/e2e/design-review.yaml, apps/mobile/e2e/ep094-text200.yaml, apps/mobile/e2e/events-ar.yaml, apps/mobile/e2e/events.yaml, apps/mobile/e2e/export-excel-ar.yaml, apps/mobile/e2e/export-excel.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/goals-ar.yaml, apps/mobile/e2e/goals.yaml, apps/mobile/e2e/hijri-ar.yaml, apps/mobile/e2e/hijri.yaml, apps/mobile/e2e/home-b8-ar.yaml, apps/mobile/e2e/home-b8.yaml, apps/mobile/e2e/home-text200.yaml, apps/mobile/e2e/photos.yaml, apps/mobile/e2e/quick-add-ar.yaml, apps/mobile/e2e/quick-add.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/reminders-ar.yaml, apps/mobile/e2e/reminders-fire.yaml, apps/mobile/e2e/reminders.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/s04-text200.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/split-ar.yaml, apps/mobile/e2e/split.yaml, apps/mobile/e2e/tags.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/transactions-text200.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/conflicts.test.tsx, apps/mobile/test/designGalleryRoute.test.tsx, apps/mobile/test/events.test.tsx, apps/mobile/test/goals.test.tsx, apps/mobile/test/motion.test.tsx, apps/mobile/test/photos.test.tsx, apps/mobile/test/quickAdd.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/reminders.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/selectors.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/sync.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/add-layout.spec.ts, apps/web/test/backup.spec.ts, apps/web/test/batch1-layout.spec.ts, apps/web/test/data.spec.ts, apps/web/test/design-components.spec.ts, apps/web/test/design-review.spec.ts, apps/web/test/events.spec.ts, apps/web/test/goals.spec.ts, apps/web/test/hijri.spec.ts, apps/web/test/home-batch8.spec.ts, apps/web/test/home-layout.spec.ts, apps/web/test/motion.spec.ts, apps/web/test/photos.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/reminders.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/split-shots.spec.ts, apps/web/test/split.spec.ts, apps/web/test/tags.spec.ts, apps/web/test/transactions-layout.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/account.test.ts, packages/application/test/allocations.test.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryPicker.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/goals.test.ts, packages/application/test/homeBatch8.test.ts, packages/application/test/photos.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/reminders.test.ts, packages/application/test/settings.test.ts, packages/application/test/sync.test.ts, packages/application/test/tagsEvents.test.ts, packages/application/test/xlsx.test.ts, packages/contracts/test/allocations.test.ts, packages/contracts/test/recurring.test.ts, packages/contracts/test/tagsEvents.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/heldOut.test.ts, packages/data-access/test/scopedCommit.test.ts, packages/data-access/test/supabase-account.test.ts, packages/domain/test/allocations.test.ts, packages/domain/test/dashboardPreferences.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/goals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/reminders.test.ts, packages/domain/test/sync.test.ts, packages/domain/test/tagsEvents.test.ts, packages/domain/test/wallets.test.ts, packages/sync/test/conflicts.supabase.test.ts, packages/sync/test/engine.test.ts, packages/sync/test/sync.supabase.test.ts, packages/sync/test/uploadRefused.test.ts, packages/ui/test/categoryAppearance.test.ts, packages/ui/test/conflicts.test.ts, packages/ui/test/hijri.test.ts, packages/ui/test/historyChips.test.ts, packages/ui/test/icons.test.ts, packages/ui/test/recurring.test.ts, packages/ui/test/reminders.test.ts, packages/ui/test/tree.test.ts |
 
 ### Backlog items to features
 
@@ -5073,6 +5074,7 @@ Generated from the repository each time the catalog is built.
 | EP-100 | **None** |
 | EP-101 | **None** |
 | EP-102 | **None** |
+| EP-103 | **None** |
 
 ### ADRs to features
 
@@ -5180,6 +5182,7 @@ Generated from the repository each time the catalog is built.
 | budget.ts | F-02.05 |
 | category.ts | F-02.01 |
 | cloudLink.ts | **None** |
+| dashboardPreferences.ts | **None** |
 | debt.ts | **None** |
 | event.ts | **None** |
 | exchangeRate.ts | F-01.11 |
@@ -5245,6 +5248,8 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/hijri-ar.yaml` | **None** |
 | `apps/mobile/e2e/hijri.yaml` | **None** |
 | `apps/mobile/e2e/history.yaml` | F-01.12 |
+| `apps/mobile/e2e/home-b8-ar.yaml` | **None** |
+| `apps/mobile/e2e/home-b8.yaml` | **None** |
 | `apps/mobile/e2e/home-text200.yaml` | **None** |
 | `apps/mobile/e2e/indicators-ar.yaml` | F-15.01 |
 | `apps/mobile/e2e/indicators.yaml` | F-15.01 |
@@ -5328,6 +5333,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/goals.spec.ts` | **None** |
 | `apps/web/test/hijri.spec.ts` | **None** |
 | `apps/web/test/history.spec.ts` | F-01.12, F-17.09 |
+| `apps/web/test/home-batch8.spec.ts` | **None** |
 | `apps/web/test/home-layout.spec.ts` | **None** |
 | `apps/web/test/indicators.spec.ts` | F-05.05, F-15.01, F-15.15, F-15.18, F-15.19 |
 | `apps/web/test/layout.spec.ts` | F-19.09 |
@@ -5368,6 +5374,7 @@ Generated from the repository each time the catalog is built.
 | `packages/application/test/debts.test.ts` | F-08.01 |
 | `packages/application/test/goals.test.ts` | **None** |
 | `packages/application/test/history.test.ts` | F-01.12 |
+| `packages/application/test/homeBatch8.test.ts` | **None** |
 | `packages/application/test/metadataEdits.test.ts` | F-01.14 |
 | `packages/application/test/movements.test.ts` | F-01.15 |
 | `packages/application/test/onboarding.test.ts` | F-17.01 |
@@ -5410,6 +5417,7 @@ Generated from the repository each time the catalog is built.
 | `packages/domain/test/categories.test.ts` | F-02.01, F-02.04, F-02.07 |
 | `packages/domain/test/compatibility.test.ts` | F-16.05 |
 | `packages/domain/test/dashboard.test.ts` | F-01.21, F-15.01 |
+| `packages/domain/test/dashboardPreferences.test.ts` | **None** |
 | `packages/domain/test/dayTotals.test.ts` | **None** |
 | `packages/domain/test/debts.test.ts` | F-08.01 |
 | `packages/domain/test/fx.test.ts` | F-01.11 |

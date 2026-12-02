@@ -8,6 +8,7 @@ import {
   DebtSettlementSchema,
   AttachmentSchema,
   GoalEntrySchema,
+  DashboardPreferencesSchema,
   GoalSchema,
   TagSchema,
   EventSchema,
@@ -87,6 +88,10 @@ const current: Shapes = {
   goal_entries: shapeOf(GoalEntrySchema, KNOWN_SCHEMA_VERSIONS.goal_entries),
   tags: shapeOf(TagSchema, KNOWN_SCHEMA_VERSIONS.tags),
   events: shapeOf(EventSchema, KNOWN_SCHEMA_VERSIONS.events),
+  dashboard_preferences: shapeOf(
+    DashboardPreferencesSchema,
+    KNOWN_SCHEMA_VERSIONS.dashboard_preferences,
+  ),
   // Old entries cannot be rewritten, so a raised version applies only to new entries. Version 2
   // adds the movement types (EP-035), and version 3 the refund type and source (EP-063).
   ledgerEntries: shapeOf(LedgerEntrySchema, 3),

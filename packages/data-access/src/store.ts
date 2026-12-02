@@ -4,6 +4,7 @@ import {
   GoalSchema,
   TagSchema,
   EventSchema,
+  DashboardPreferencesSchema,
   CategorySchema,
   DebtSchema,
   DebtSettlementSchema,
@@ -30,6 +31,7 @@ import {
   type GoalEntry,
   type Tag,
   type Event,
+  type DashboardPreferences,
   type Category,
   type Debt,
   type DebtSettlement,
@@ -82,6 +84,8 @@ export interface TableRecords {
   /** EP-039: tags and events (ADR-045). */
   tags: Tag;
   events: Event;
+  /** EP-053: Home preferences per form factor (Batch 8, D4). */
+  dashboard_preferences: DashboardPreferences;
 }
 
 export type TableName = keyof TableRecords;
@@ -109,6 +113,7 @@ export const TABLE_NAMES = [
   'goal_entries',
   'tags',
   'events',
+  'dashboard_preferences',
 ] as const satisfies readonly TableName[];
 
 /** Every write is validated against its contract schema before it reaches storage. */
@@ -135,6 +140,7 @@ export const TABLE_SCHEMAS = {
   goal_entries: GoalEntrySchema,
   tags: TagSchema,
   events: EventSchema,
+  dashboard_preferences: DashboardPreferencesSchema,
 } as const;
 
 export interface Page<T> {

@@ -825,6 +825,7 @@ The plan in docs/architecture/ep-096-plan.md is approved with D1 to D7 as recomm
 - D4: month labels, chart axis labels, the S20 calendar grid's day numbers and date inputs stay Gregorian; the S20 selected day and the S04 date field show the Hijri date too.
 - D5: Gregorian first, then " · " and the Hijri date with ICU's month names and "AH" / "هـ".
 - D6: a profile setting (`display.hijri`) that syncs like the start of week. D7: one PR, committed in steps.
+- Correction (Batch 8, D7, 2026-12-01): like the start of week, the setting stays on each device; profile settings do not sync in R1 (EP-021 D6). Syncing them is EP-103.
 ## EP-097 plan: Android quick add (product owner, 2026-11-30)
 The plan in docs/architecture/ep-097-plan.md is approved with D1 to D8 as recommended, in one PR.
 - D1: our own config plugin (Kotlin and XML) for the app shortcuts and the widget; no new dependency.
@@ -936,6 +937,17 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - S30 on Android shows Rename and Delete as compact buttons under each row instead of a menu, as S12 and the goal entries do there; web keeps the row menu as on S11.
 - On the S29 balance card, what is left or over is in the card's own text colour, not the muted hint colour, which failed contrast on the navy card.
 - Android S03 kept only the route parameters it listed, which left out person, tag and event, so a link or S19 choice filtering by them showed every transaction (found by the Maestro run). The list now has all three. The person filter (EP-016) was dropped on `main` the same way; this fixes it too.
+
+## Batch 8 plan: EP-056 and EP-053 (product owner, 2026-12-01)
+The plan in docs/architecture/batch-8-plan.md is approved with D1 to D7 as recommended, in one PR.
+- D1: one PR for both items, committed in steps.
+- D2: Home's "Coming up" card lists recurring entries waiting for confirmation, recurring dates in the next 7 days and debts due within 7 days or overdue: at most 5 rows, in the Home currency, never counted in any figure.
+- D3: Home preferences per form factor (phone: Android and web below 1,024 px; desktop: web from 1,024 px); desktop keeps its two columns and the order applies within each.
+- D4: a synced `dashboard_preferences` record with a derived id (UUID v5 of profile, dashboard and form factor), with a local migration and a cloud table with RLS.
+- D5: when two devices change the same preferences before syncing, the newer change wins, with no review entry.
+- D6: preferences go into backups (format 5, format 4 layout); older formats restore with defaults.
+- D7: the EP-096 note and F-18.02 are corrected: the Hijri setting, like the start of week, stays on each device (EP-021 D6). New backlog item EP-103 (P2, R2): sync profile settings.
+- Renumbered when main was merged in (2026-12-02): EP-039 (PR #86) took SQLite migration 17, IndexedDB version 17, backup format 5 and cloud migration 20261201000000, so Batch 8 uses SQLite migration 18, IndexedDB version 18, backup format 6 (formats 1 to 5 still restore, with default Home preferences) and cloud migration 20261202000000_dashboard_preferences.sql, which keeps the tag and event tables in `ep_sync_table` and `pull_changes`. What D4 and D6 decide is unchanged.
 
 ## Phase 2E implementation notes (2026-11-17)
 Choices made within that approval; the owner reviews them with the PR.

@@ -41,6 +41,8 @@ const SETTINGS = [
   // EP-039 (ADR-045): tags and events are settings-class records.
   'tags',
   'events',
+  // EP-053 (Batch 8, D4): Home preferences are settings-class records.
+  'dashboard_preferences',
 ] as const;
 const FINANCIAL = [
   'transactions',

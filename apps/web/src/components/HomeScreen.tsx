@@ -7,15 +7,17 @@ import {
   dismissChecklist,
   transactionHistory,
   walletOverview,
+  homeLayout,
   type Checklist,
   type DashboardPeriod,
   type DashboardView,
+  type HomeSectionId,
 } from '@expense-planner/application';
 import { type CurrencyCode, type HistoryFilter, type Money } from '@expense-planner/contracts';
 import { formatAmount, formatLocalDate, toIsolatedText } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { historyHref } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -36,6 +38,7 @@ import {
   type WidgetContext,
 } from '../dashboard/widgets.tsx';
 import { SegmentedControl } from './SegmentedControl.tsx';
+import { CustomizeHome, useFormFactor } from '../dashboard/homeLayout.tsx';
 import { ExportReminder } from '../settings/DataCard.tsx';
 import { AwaitingDataNotice } from '../sync/CloudScreen.tsx';
 
@@ -47,12 +50,14 @@ import { AwaitingDataNotice } from '../sync/CloudScreen.tsx';
 export function HomeScreen() {
   const { deps, active } = useServices();
   const { t } = useLanguage();
-  const [period, setPeriod] = useState<DashboardPeriod>({ kind: 'month' });
+  // Null: the period and currency this form factor's preferences open with (EP-053).
+  const [period, setPeriod] = useState<DashboardPeriod | null>(null);
   const [currency, setCurrency] = useState<CurrencyCode | null>(null);
+  const formFactor = useFormFactor();
   const view = useQuery({
     // Refreshed by every change event (AppProvider, ADR-015).
-    queryKey: ['dashboard', period, currency],
-    queryFn: () => dashboard(deps, active, period, currency, { exportStep: true }),
+    queryKey: ['dashboard', period, currency, formFactor],
+    queryFn: () => dashboard(deps, active, period, currency, { exportStep: true, formFactor }),
     // Keep the previous summary on screen while another period or currency loads.
     placeholderData: (previous) => previous,
   });
@@ -77,7 +82,12 @@ export function HomeScreen() {
       ) : view.data.summary === null ? (
         <p className="empty">{t('home.empty')}</p>
       ) : (
-        <Summary view={view.data} period={period} onPeriod={setPeriod} onCurrency={setCurrency} />
+        <Summary
+          view={view.data}
+          period={view.data.period}
+          onPeriod={setPeriod}
+          onCurrency={setCurrency}
+        />
       )}
     </section>
   );
@@ -158,6 +168,20 @@ function Summary({
     text,
     money,
     expenseTypes: expenseHistoryTypes(s.refundsMinor),
+  };
+  /** One Home section, in the order and columns the preferences give (EP-053, D3). */
+  const section = (id: HomeSectionId): ReactNode => {
+    const node =
+      id === 'quickActions' ? (
+        <HomeQuickActions />
+      ) : id === 'wallets' ? (
+        wallets.data && <WalletsSection overview={wallets.data} />
+      ) : id === 'recent' ? (
+        recent.data && <RecentSection rows={recent.data.rows} ctx={ctx} />
+      ) : (
+        renderWidget(id, widgets, ctx)
+      );
+    return node ? <Fragment key={id}>{node}</Fragment> : null;
   };
 
   return (
@@ -247,24 +271,60 @@ function Summary({
         </p>
       </div>
 
-      {/* Phones read this column first; desktop puts it at the inline start (P2-6). */}
-      <div className="span-7 home-column">
-        <HeroCard ctx={ctx} widgets={widgets} />
-        <FigureNotes ctx={ctx} widgets={widgets} />
-        <HomeQuickActions />
-        {wallets.data && <WalletsSection overview={wallets.data} />}
-        {empty && <p className="empty card">{t('home.noData')}</p>}
-        {renderWidget('categories', widgets, ctx)}
-        {renderWidget('trend', widgets, ctx)}
-      </div>
-      <div className="span-5 home-column">
-        {recent.data && <RecentSection rows={recent.data.rows} ctx={ctx} />}
-        {renderWidget('budgetsMonth', widgets, ctx)}
-        {renderWidget('savings', widgets, ctx)}
-        {renderWidget('priorities', widgets, ctx)}
-        {renderWidget('debts', widgets, ctx)}
-        {renderWidget('goals', widgets, ctx)}
-      </div>
+      <HeroColumns
+        desktop={view.preferences.formFactor === 'desktop'}
+        hero={
+          <>
+            <HeroCard ctx={ctx} widgets={widgets} />
+            <FigureNotes ctx={ctx} widgets={widgets} />
+            {empty && <p className="empty card">{t('home.noData')}</p>}
+          </>
+        }
+        main={homeLayout(view.preferences, 'main').map(section)}
+        side={homeLayout(view.preferences, 'side').map(section)}
+        all={homeLayout(view.preferences).map(section)}
+      />
+      <CustomizeHome
+        prefs={view.preferences}
+        currencies={view.currencies}
+        baseCurrency={active.profile.baseCurrency}
+      />
     </div>
+  );
+}
+
+/**
+ * The balance card first, then the sections: one column on phones, in the preferred order; on
+ * desktop the two columns of P2-6, each in its own order (D3).
+ */
+function HeroColumns({
+  desktop,
+  hero,
+  main,
+  side,
+  all,
+}: {
+  desktop: boolean;
+  hero: ReactNode;
+  main: ReactNode[];
+  side: ReactNode[];
+  all: ReactNode[];
+}) {
+  if (!desktop) {
+    return (
+      <div className="span-12 home-column">
+        {hero}
+        {all}
+      </div>
+    );
+  }
+  return (
+    <>
+      <div className="span-7 home-column">
+        {hero}
+        {main}
+      </div>
+      <div className="span-5 home-column">{side}</div>
+    </>
   );
 }

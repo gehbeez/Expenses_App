@@ -20,6 +20,7 @@ import {
   type CategoryLook,
 } from '@expense-planner/ui';
 import { GoalsCard } from '../goals/GoalScreens.tsx';
+import { CommitmentsCard } from './homeLayout.tsx';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { AmountText } from '../components/AmountText.tsx';
@@ -272,6 +273,7 @@ const RENDERERS: Renderers = {
   budgetsMonth: (data) => <BudgetsMonth data={data} />,
   debts: (data) => <Debts data={data} />,
   goals: (data) => <GoalsCard summaries={data.goals} count={data.count} />,
+  commitments: (data) => <CommitmentsCard data={data} />,
 };
 
 export function renderWidget<Id extends WidgetId>(

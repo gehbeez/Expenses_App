@@ -39,6 +39,7 @@ describe('widget registry (EP-050)', () => {
       'budgetsMonth',
       'debts',
       'goals',
+      'commitments',
     ]);
     for (const [id, w] of Object.entries(WIDGETS)) expect(w.id).toBe(id);
   });
@@ -51,13 +52,14 @@ describe('widget registry (EP-050)', () => {
     ]).map((w) => w.id);
     expect(ids[0]).toBe('savings');
     expect(ids).not.toContain('trend');
-    expect(ids).toHaveLength(8);
+    expect(ids).toHaveLength(9);
   });
 
   it('reads the union of its widgets’ needs, and refreshes only on those changes', () => {
     expect([...needsOf(dashboardWidgets('main'))].sort()).toEqual([
       'budgets',
       'categories',
+      'commitments',
       'dayTotals',
       'debts',
       'goals',
@@ -69,7 +71,9 @@ describe('widget registry (EP-050)', () => {
     expect(dashboardRefreshesOn('main', ['budgets'])).toBe(true);
     expect(dashboardRefreshesOn('main', ['settings'])).toBe(true);
     expect(dashboardRefreshesOn('main', ['templates'])).toBe(false);
-    expect(dashboardRefreshesOn('main', ['recurring', 'profile'])).toBe(false);
+    expect(dashboardRefreshesOn('main', ['profile'])).toBe(false);
+    // EP-056: a rule change refreshes the Coming up card.
+    expect(dashboardRefreshesOn('main', ['recurring'])).toBe(true);
     // EP-016: a debt change refreshes the Debts widget.
     expect(dashboardRefreshesOn('main', ['debts'])).toBe(true);
     // EP-095: a goal change refreshes the Goals card.

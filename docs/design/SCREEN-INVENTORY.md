@@ -9,7 +9,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | Screen | Name | Status | Web route | Mobile route | Backlog |
 |---|---|---|---|---|---|
 | S01 | Welcome and onboarding | Delivered | `/` (first run) | `entry` | EP-008 |
-| S02 | Home | Delivered | `/` | `(tabs)/index` | EP-012, EP-050, EP-051, EP-089 |
+| S02 | Home | Delivered | `/` | `(tabs)/index` | EP-012, EP-050, EP-051, EP-089, EP-053, EP-056 |
 | S03 | Transactions | Delivered; a tab since Phase 2B (R4) | `/more/transactions` | `transactions` (tab), `more/transactions` | EP-011, EP-091, EP-048 (split rows) |
 | S04 | New or edit transaction | Delivered | `/add`, `/transaction` | `(tabs)/add`, `transaction` | EP-010, EP-015, EP-090, EP-097 (opened by the Android shortcuts and widget), EP-048 (split lines) |
 | S05 | Transaction details | Delivered | `/transaction` | `transaction` | EP-010, EP-048 (split lines) |
@@ -58,13 +58,13 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 
 ### S02
 
-**Home.** Features F-15.01, F-17.02.
+**Home.** Features F-15.01, F-17.02, F-15.16, F-15.18.
 - **Purpose:** the first answer to "how am I doing?"
-- **Main actions:** choose period and currency, open filtered transactions, hide the checklist.
-- **Components:** period segmented control, balance card, quick actions, wallet cards, donut and trend charts, transaction rows, cards, checklist (Phase 2C).
-- **Navigation:** Home tab. Income, expenses, categories, priorities and recent rows open S03 or S05; wallet cards open S07; quick actions open S04 with the type chosen, or S12.
+- **Main actions:** choose period and currency, open filtered transactions, hide the checklist; Customize Home (Batch 8): show, hide and order sections, the period and currency Home opens with, Restore default.
+- **Components:** period segmented control, balance card, quick actions, wallet cards, donut and trend charts, transaction rows, cards, checklist (Phase 2C); Coming up card and the Customize Home sheet (Batch 8).
+- **Navigation:** Home tab. Income, expenses, categories, priorities and recent rows open S03 or S05; wallet cards open S07; quick actions open S04 with the type chosen, or S12. Coming up rows open S04 (a waiting confirmation), S20 (a rule) or S15 (a debt); See all opens S20 Upcoming.
 - **Data:** available cash, opening and closing balance, income, expenses, net cash flow, wallet holdings, wallets (as S06), recent transactions (as S03), priorities, categories, trend.
-- **Rules:** one currency and period per view. Reconciles with the ledger.
+- **Rules:** one currency and period per view. Reconciles with the ledger. Coming up is expected only and counts in no figure. Sections follow the form factor's preferences (phone: one column; desktop: two columns, order within each); the balance card is always first.
 - **States:** loading text, error text, no data message, Getting started checklist.
 - **Web and mobile:** the same content; web uses two columns from 1,024 px, mobile one column.
 - **Arabic and English:** yes, also at 200% text.

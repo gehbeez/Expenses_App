@@ -7,6 +7,8 @@ import type {
   DebtPaymentInput,
   DebtSettlement,
   Person,
+  DashboardPreferences,
+  FormFactor,
   Goal,
   GoalEntry,
   GoalSource,
@@ -309,6 +311,19 @@ export interface EventRepositoryPort {
   restore(id: Uuid, expectedVersion: number): Promise<Event>;
   /** Tombstones the event, the links to it and its participants in one write. */
   delete(id: Uuid, expectedVersion: number): Promise<void>;
+}
+
+/** Home preferences per form factor (EP-053, Batch 8). Nothing here posts. */
+export interface DashboardPreferencesPort {
+  /** Null while the user has changed nothing for this dashboard and form factor. */
+  get(dashboardId: string, formFactor: FormFactor): Promise<DashboardPreferences | null>;
+  set(
+    input: Pick<
+      DashboardPreferences,
+      'dashboardId' | 'formFactor' | 'sections' | 'defaultPeriod' | 'defaultCurrency'
+    >,
+    expectedVersion: number | null,
+  ): Promise<DashboardPreferences>;
 }
 
 /** Debts and payments (ADR-004, ADR-021). Each write takes the user action's idempotency key. */
@@ -727,6 +742,8 @@ export interface ProfileSession {
   /** EP-039: tags and events (ADR-045). */
   readonly tags: TagRepositoryPort;
   readonly events: EventRepositoryPort;
+  /** EP-053: Home preferences per form factor. */
+  readonly dashboardPreferences: DashboardPreferencesPort;
   readonly links: RecordLinkRepositoryPort;
   /** EP-094: bill photo rows and their files. */
   readonly attachments: AttachmentRepositoryPort;

@@ -94,6 +94,7 @@ const EXTRA_COLUMNS: { [N in TableName]: (r: TableRecords[N]) => Record<string, 
   goal_entries: (r) => ({ goal_id: r.goalId }),
   tags: () => ({}),
   events: () => ({}),
+  dashboard_preferences: () => ({}),
 };
 
 function page<T>(rows: T[], limit: number, cursorOf: (row: T) => string): Page<T> {

@@ -57,7 +57,7 @@ export const INDEXEDDB_SCHEMA_V1 = {
 } as const;
 
 /** Newest schema version declared in ExpenseDb below. Raise it with every new version. */
-export const INDEXEDDB_SCHEMA_VERSION = 17;
+export const INDEXEDDB_SCHEMA_VERSION = 18;
 
 /**
  * IndexedDB schema versions, tracked separately from SQLite. Records are stored as
@@ -86,6 +86,7 @@ class ExpenseDb extends Dexie {
   declare goal_entries: Table<TableRecords['goal_entries'], string>;
   declare tags: Table<TableRecords['tags'], string>;
   declare events: Table<TableRecords['events'], string>;
+  declare dashboard_preferences: Table<TableRecords['dashboard_preferences'], string>;
   declare recordRevisions: Table<RevisionRow, number>;
   declare ledgerEntries: Table<EntryRow, number>;
   declare walletDayTotals: Table<DayTotalRow, [string, string, string]>;
@@ -210,6 +211,8 @@ class ExpenseDb extends Dexie {
     });
     // EP-039: same as SQLite migration 17, tags and events (ADR-045).
     this.version(17).stores({ tags: 'id, [ownerId+id]', events: 'id, [ownerId+id]' });
+    // EP-053: same as SQLite migration 18, Home preferences (Batch 8, D4).
+    this.version(18).stores({ dashboard_preferences: 'id, [ownerId+id]' });
   }
 
   table_<N extends TableName>(name: N): Table<TableRecords[N], string> {

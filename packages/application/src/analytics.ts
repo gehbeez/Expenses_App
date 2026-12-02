@@ -18,6 +18,7 @@ import {
   type RefundLine,
   type WalletDayTotal,
 } from '@expense-planner/domain';
+import type { Commitments } from './commitments.ts';
 import { debtTotalsOf } from './debts.ts';
 import { activeGoalSummaries, type GoalSummary } from './goals.ts';
 import { transactionsInPeriod } from './history.ts';
@@ -35,7 +36,12 @@ export type DataNeed =
   | 'categories'
   | 'debts'
   /** EP-095: active savings goals with their progress (ADR-041). */
-  | 'goals';
+  | 'goals'
+  /**
+   * EP-056: what is coming up (recurring and debts). It needs the clock, so the dashboard reads
+   * it (`commitmentsOf`), not this loader, which leaves it null.
+   */
+  | 'commitments';
 
 export interface AnalyticsData {
   /** Null when no dated need was asked for. */
@@ -51,6 +57,8 @@ export interface AnalyticsData {
   debtTotals: DebtTotal[];
   /** EP-095: active goals; they never feed a figure of the reports (ADR-041). */
   goals: GoalSummary[];
+  /** EP-056: set by the dashboard when a widget needs it; never a figure of the reports. */
+  commitments: Commitments | null;
   categories: Category[];
   /**
    * Records in the period that reports leave out because a newer app wrote them (ADR-018,
@@ -130,6 +138,7 @@ export async function loadAnalyticsData(
     budgets: [...budgets],
     debtTotals: [...debts],
     goals: [...goals],
+    commitments: null,
     categories: [...categories],
     unreadable,
     settings,

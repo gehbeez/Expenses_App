@@ -43,11 +43,16 @@ function subscribe(change: () => void): () => void {
 }
 
 /** The form factor whose Home preferences apply now; it follows the window's width. */
+function current(): FormFactor {
+  return window.matchMedia(DESKTOP_QUERY).matches ? 'desktop' : 'phone';
+}
+
 export function useFormFactor(): FormFactor {
-  return useSyncExternalStore(
-    subscribe,
-    () => (window.matchMedia(DESKTOP_QUERY).matches ? 'desktop' : 'phone'),
-    () => 'phone',
+  // The static export renders Home's loading text only, which does not depend on the form
+  // factor, so hydration may read the real width at once: Home then loads once, with the right
+  // preferences, instead of loading as "phone" and rebuilding as "desktop".
+  return useSyncExternalStore(subscribe, current, () =>
+    typeof window === 'undefined' ? 'phone' : current(),
   );
 }
 

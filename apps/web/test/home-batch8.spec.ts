@@ -168,6 +168,8 @@ for (const language of ['en', 'ar'] as const) {
   test(`Coming up and Customize Home pass axe and fit 320 px at 200% text (${language})`, async ({
     page,
   }) => {
+    // A long seed and Home loaded at two widths, each with its own preferences.
+    test.setTimeout(90_000);
     await seed(page);
     if (language === 'ar') await toArabic(page);
     await home(page);

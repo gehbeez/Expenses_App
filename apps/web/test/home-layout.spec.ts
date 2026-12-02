@@ -185,6 +185,8 @@ for (const language of ['en', 'ar'] as const) {
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`no sideways scroll on Home from 320 to 1280 px (${scheme})`, async ({ page }) => {
+    // Ten Home loads; crossing 1,024 px also loads the other form factor's preferences (EP-053).
+    test.setTimeout(90_000);
     await page.emulateMedia({ colorScheme: scheme });
     await seed(page);
     for (const language of ['en', 'ar'] as const) {

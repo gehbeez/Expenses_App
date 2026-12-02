@@ -302,6 +302,16 @@ describe('EP-039: filters and figures', () => {
     expect(byEvent.rows.some((r) => r.ref.id === abroad.id)).toBe(true);
   });
 
+  it('names the event on S03 rows, a refund taking its original event (PR B)', async () => {
+    const { s, trip, hotel, other } = await tripWithSpending();
+    const all = await transactionHistory(s.active, HistoryFilterSchema.parse({}));
+    const nameOf = (id: string) => all.rows.find((r) => r.ref.id === id)?.eventName;
+    expect(nameOf(hotel.id)).toBe(trip.name);
+    expect(nameOf(other.id)).toBeUndefined();
+    const refund = all.rows.find((r) => r.record.type === 'refund');
+    expect(refund?.eventName).toBe(trip.name);
+  });
+
   it('works out event spending net of refunds, per currency, with budget use (D6)', async () => {
     const { s, trip } = await tripWithSpending();
     const detail = await eventDetail(s.deps, s.active, trip.id);

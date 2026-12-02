@@ -55,6 +55,7 @@ import { detailRoute, refundEditRoute, refundMessageOf } from '../transactions/p
 import { ErrorText } from '../wallets/parts.tsx';
 import { PhotoField, PhotosSection, photosNotSaved, usePendingPhotos } from '../photos/Photos.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
+import { LabelFacts } from '../tags/LabelFacts.tsx';
 
 const FIELD_ISSUES: ReadonlySet<RefundIssue> = new Set([
   'amount',
@@ -449,6 +450,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
             })}
           </Text>
         )}
+        <LabelFacts tags={detail.tags} event={detail.event} fromOriginal />
         {fact(t('tx.dateTime'), when(refund.occurredAt))}
         {refund.note !== null && fact(t('tx.note'), refund.note)}
         <Pressable

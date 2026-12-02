@@ -37,6 +37,9 @@ export interface StatisticsView {
   currencies: CurrencyCode[];
   wallets: FilterOption[];
   categories: FilterOption[];
+  /** EP-039: tags by name, and events (archived included), for the S10 filter. */
+  tags: FilterOption[];
+  events: FilterOption[];
   /** Names of categories in the rankings. */
   categoryNames: Record<Uuid, string>;
   /** Records in the period this app cannot fully read; above zero, S10 says so (EP-049). */
@@ -80,6 +83,8 @@ export async function statisticsView(
     currencies,
     wallets: wallets.map((w) => ({ id: w.id, name: `${w.name} (${w.currency})` })),
     categories: options,
+    tags: (await open.session.tags.list()).map((t) => ({ id: t.id, name: t.name })),
+    events: (await open.session.events.list()).map((e) => ({ id: e.id, name: e.name })),
   };
   const currency =
     query.currency !== null && currencies.includes(query.currency) ? query.currency : currencies[0];

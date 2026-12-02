@@ -57,6 +57,9 @@ export const ICON_NAMES = [
   'bell',
   // Template favourites (EP-065)
   'star',
+  // Tags and events (EP-039)
+  'tag',
+  'event',
   // Wallet types
   'cash',
   'bank',

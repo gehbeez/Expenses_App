@@ -10,7 +10,7 @@
 |---|---|
 | Catalog version | 1.6 |
 | Last updated | 2026-11-29 |
-| Source Git commit | `fe16427` on `main` |
+| Source Git commit | `584b620` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
 | Implemented | 84 |
@@ -238,9 +238,9 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
-| F-10.01 | 10 | Events, vacations and trips | Partial (open PR #86, EP-039 PR A: event records, links, figures, filters, CSV, backup and sync; S29 and the S04 picker follow in PR B; not on `main`) | Accepted | P1 | R2 | ADR-020, ADR-045 | EP-039 | F-01.14 |
-| F-10.02 | 10 | Event budgets and budget versus actual | Partial (open PR #86, EP-039 PR A: event budget and budget versus actual, net of refunds; screens follow in PR B; not on `main`) | Accepted | P1 | R2 | ADR-045, ADR-006 | EP-039, EP-061 | F-10.01 |
-| F-10.03 | 10 | Linked transactions | Partial (open PR #86, EP-039 PR A: `forEvent` links that post nothing, followed by refunds; screens follow in PR B; not on `main`) | Accepted | P1 | R2 | ADR-020, ADR-024, ADR-045 | EP-039 | F-10.01, F-01.14 |
+| F-10.01 | 10 | Events, vacations and trips | Partial (PR #86 merged to `main` 2026-12-02, EP-039 PR A: event records, links, figures, filters, CSV, backup and sync; S29 and the S04 picker in open PR #88, EP-039 PR B, web and Android) | Accepted | P1 | R2 | ADR-020, ADR-045 | EP-039 | F-01.14 |
+| F-10.02 | 10 | Event budgets and budget versus actual | Partial (PR #86 merged to `main` 2026-12-02, EP-039 PR A: event budget and budget versus actual, net of refunds; screens in open PR #88, EP-039 PR B, web and Android) | Accepted | P1 | R2 | ADR-045, ADR-006 | EP-039, EP-061 | F-10.01 |
+| F-10.03 | 10 | Linked transactions | Partial (PR #86 merged to `main` 2026-12-02, EP-039 PR A: `forEvent` links that post nothing, followed by refunds; screens in open PR #88, EP-039 PR B, web and Android) | Accepted | P1 | R2 | ADR-020, ADR-024, ADR-045 | EP-039 | F-10.01, F-01.14 |
 | F-10.04 | 10 | Spending by participant | Proposed | Proposed | P2 | R2 | ADR-045, ADR-028 | EP-039, EP-061 | F-10.03, F-06.04 |
 | F-10.05 | 10 | Event categories and history | Proposed | Proposed | P2 | R2 | ADR-045 | EP-039, EP-061 | F-10.03 |
 
@@ -248,8 +248,8 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
-| F-11.01 | 11 | Custom tags | Partial (open PR #86, EP-039 PR A: tag records, one id per name, `tagged` links, CSV, backup and sync; S30 and the S04 picker follow in PR B; not on `main`) | Accepted | P1 | R2 | ADR-020, ADR-045 | EP-039 | F-01.14 |
-| F-11.02 | 11 | Tag filtering and reports | Partial (open PR #86, EP-039 PR A: `tagIds` and `eventIds` facets on S03 and S10 queries; screens follow in PR B; not on `main`) | Accepted | P1 | R2 | ADR-024, ADR-045 | EP-039, EP-052 | F-11.01, F-15.15 |
+| F-11.01 | 11 | Custom tags | Partial (PR #86 merged to `main` 2026-12-02, EP-039 PR A: tag records, one id per name, `tagged` links, CSV, backup and sync; S30 and the S04 picker in open PR #88, EP-039 PR B, web and Android) | Accepted | P1 | R2 | ADR-020, ADR-045 | EP-039 | F-01.14 |
+| F-11.02 | 11 | Tag filtering and reports | Partial (PR #86 merged to `main` 2026-12-02, EP-039 PR A: `tagIds` and `eventIds` facets on S03 and S10 queries; screens in open PR #88, EP-039 PR B, web and Android) | Accepted | P1 | R2 | ADR-024, ADR-045 | EP-039, EP-052 | F-11.01, F-15.15 |
 | F-11.03 | 11 | Merchant records and notes | Designed | Accepted | P2 | R2 | ADR-020, ADR-033 | EP-045 | F-01.14 |
 | F-11.04 | 11 | Restaurant ratings | Proposed | Proposed | P2 | R2 | ADR-033 | EP-045 | F-11.03 |
 | F-11.05 | 11 | Merchant history and analytics | Planned | Accepted | P2 | R2 | ADR-024, ADR-033 | EP-045, EP-062 | F-11.03 |
@@ -474,7 +474,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | R1 completion | 72 of 100 features; 62 of 66 backlog items Done |
 | R2 completion | 12 of 86 features; 10 of 36 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
-| Open PRs | 1 |
+| Open PRs | 0 |
 | Outstanding decisions | 28 |
 | Critical defects | 0 |
 
@@ -486,7 +486,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| [#86](https://github.com/gehbeez/Expenses_App/pull/86) | EP-039: tags and events, core (PR A) | Draft |
+| None | | |
 
 ### Critical defects
 
@@ -2364,7 +2364,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Proposed rules in ADR-045. No ledger effect.
 - **Financial Impact:** None.
 - **Dependencies:** F-01.14
-- **Implementation Status:** Partial (open PR #86, EP-039 PR A: event records, links, figures, filters, CSV, backup and sync; S29 and the S04 picker follow in PR B; not on `main`)
+- **Implementation Status:** Partial (PR #86 merged to `main` 2026-12-02, EP-039 PR A: event records, links, figures, filters, CSV, backup and sync; S29 and the S04 picker in open PR #88, EP-039 PR B, web and Android)
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
@@ -2385,7 +2385,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Event budgets never join "total budgeted". This extends ADR-006's scope.
 - **Financial Impact:** None on money.
 - **Dependencies:** F-10.01
-- **Implementation Status:** Partial (open PR #86, EP-039 PR A: event budget and budget versus actual, net of refunds; screens follow in PR B; not on `main`)
+- **Implementation Status:** Partial (PR #86 merged to `main` 2026-12-02, EP-039 PR A: event budget and budget versus actual, net of refunds; screens in open PR #88, EP-039 PR B, web and Android)
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
@@ -2406,7 +2406,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A link never reverses or reposts. An expense in two events does not inflate total spending.
 - **Financial Impact:** None.
 - **Dependencies:** F-10.01, F-01.14
-- **Implementation Status:** Partial (open PR #86, EP-039 PR A: `forEvent` links that post nothing, followed by refunds; screens follow in PR B; not on `main`)
+- **Implementation Status:** Partial (PR #86 merged to `main` 2026-12-02, EP-039 PR A: `forEvent` links that post nothing, followed by refunds; screens in open PR #88, EP-039 PR B, web and Android)
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
@@ -2471,7 +2471,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Unique per owner, ignoring case. Adding a tag never posts. Two devices adding the same tag create one link.
 - **Financial Impact:** None. A transaction with several tags counts once.
 - **Dependencies:** F-01.14
-- **Implementation Status:** Partial (open PR #86, EP-039 PR A: tag records, one id per name, `tagged` links, CSV, backup and sync; S30 and the S04 picker follow in PR B; not on `main`)
+- **Implementation Status:** Partial (PR #86 merged to `main` 2026-12-02, EP-039 PR A: tag records, one id per name, `tagged` links, CSV, backup and sync; S30 and the S04 picker in open PR #88, EP-039 PR B, web and Android)
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
@@ -2492,7 +2492,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Breakdown screens state that rows can overlap.
 - **Financial Impact:** None.
 - **Dependencies:** F-11.01, F-15.15
-- **Implementation Status:** Partial (open PR #86, EP-039 PR A: `tagIds` and `eventIds` facets on S03 and S10 queries; screens follow in PR B; not on `main`)
+- **Implementation Status:** Partial (PR #86 merged to `main` 2026-12-02, EP-039 PR A: `tagIds` and `eventIds` facets on S03 and S10 queries; screens in open PR #88, EP-039 PR B, web and Android)
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
@@ -4885,7 +4885,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
-| 1.6 | 2026-12-01 | PR #86, open | EP-039 PR A built (plan approved, D1 to D11; ADR-045 accepted): F-10.01, F-10.02, F-10.03, F-11.01 and F-11.02 Partial (open PR; screens in PR B); backup format 5; no requirement change |
+| 1.6 | 2026-12-02 | PR #86 (584b620) | EP-039 PR A merged (plan approved, D1 to D11; ADR-045 accepted): F-10.01, F-10.02, F-10.03, F-11.01 and F-11.02 Partial (on `main`; screens in PR B); backup format 5; no requirement change |
 | 1.6 | 2026-11-30 | branch `ep-067-plan` | EP-067 on hold by the owner after spikes S1 and S1b failed; F-16.16 stays Planned, to resume with the Google Drive API after release readiness |
 | 1.6 | 2026-12-01 | PR #81 | Batch 7 merged (505fa0f): EP-065 template archive and favourites, F-03.06 Implemented, EP-065 Done; EP-101 recorded, no fix (D2) |
 | 1.6 | 2026-11-30 | PR #79 | EP-048 PR B merged (8ea82cd): split lines on S04, S05 and S03 on web and Android; F-12.04 Implemented, EP-048 Done |
@@ -4964,7 +4964,7 @@ Generated from the repository each time the catalog is built.
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 24 | appLock.ts, attachment.ts, cloudLink.ts, debt.ts, event.ts, goal.ts, recurring.ts, refund.ts, reminder.ts, tag.ts |
-| Test files | 243 | apps/mobile/e2e/b1-text200.yaml, apps/mobile/e2e/b2-text200.yaml, apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/cloud-sync.yaml, apps/mobile/e2e/conflict-review.yaml, apps/mobile/e2e/design-review-094.yaml, apps/mobile/e2e/design-review-2a.yaml, apps/mobile/e2e/design-review-2b.yaml, apps/mobile/e2e/design-review-2c.yaml, apps/mobile/e2e/design-review-2d.yaml, apps/mobile/e2e/design-review-2e.yaml, apps/mobile/e2e/design-review-b1.yaml, apps/mobile/e2e/design-review-b2.yaml, apps/mobile/e2e/design-review.yaml, apps/mobile/e2e/ep094-text200.yaml, apps/mobile/e2e/export-excel-ar.yaml, apps/mobile/e2e/export-excel.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/goals-ar.yaml, apps/mobile/e2e/goals.yaml, apps/mobile/e2e/hijri-ar.yaml, apps/mobile/e2e/hijri.yaml, apps/mobile/e2e/home-text200.yaml, apps/mobile/e2e/photos.yaml, apps/mobile/e2e/quick-add-ar.yaml, apps/mobile/e2e/quick-add.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/reminders-ar.yaml, apps/mobile/e2e/reminders-fire.yaml, apps/mobile/e2e/reminders.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/s04-text200.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/split-ar.yaml, apps/mobile/e2e/split.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/transactions-text200.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/conflicts.test.tsx, apps/mobile/test/designGalleryRoute.test.tsx, apps/mobile/test/goals.test.tsx, apps/mobile/test/motion.test.tsx, apps/mobile/test/photos.test.tsx, apps/mobile/test/quickAdd.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/reminders.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/selectors.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/sync.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/add-layout.spec.ts, apps/web/test/backup.spec.ts, apps/web/test/batch1-layout.spec.ts, apps/web/test/data.spec.ts, apps/web/test/design-components.spec.ts, apps/web/test/design-review.spec.ts, apps/web/test/goals.spec.ts, apps/web/test/hijri.spec.ts, apps/web/test/home-layout.spec.ts, apps/web/test/motion.spec.ts, apps/web/test/photos.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/reminders.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/split-shots.spec.ts, apps/web/test/split.spec.ts, apps/web/test/transactions-layout.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/account.test.ts, packages/application/test/allocations.test.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryPicker.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/goals.test.ts, packages/application/test/photos.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/reminders.test.ts, packages/application/test/settings.test.ts, packages/application/test/sync.test.ts, packages/application/test/tagsEvents.test.ts, packages/application/test/xlsx.test.ts, packages/contracts/test/allocations.test.ts, packages/contracts/test/recurring.test.ts, packages/contracts/test/tagsEvents.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/heldOut.test.ts, packages/data-access/test/scopedCommit.test.ts, packages/data-access/test/supabase-account.test.ts, packages/domain/test/allocations.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/goals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/reminders.test.ts, packages/domain/test/sync.test.ts, packages/domain/test/tagsEvents.test.ts, packages/domain/test/wallets.test.ts, packages/sync/test/conflicts.supabase.test.ts, packages/sync/test/engine.test.ts, packages/sync/test/sync.supabase.test.ts, packages/sync/test/uploadRefused.test.ts, packages/ui/test/categoryAppearance.test.ts, packages/ui/test/conflicts.test.ts, packages/ui/test/hijri.test.ts, packages/ui/test/historyChips.test.ts, packages/ui/test/icons.test.ts, packages/ui/test/recurring.test.ts, packages/ui/test/reminders.test.ts, packages/ui/test/tree.test.ts |
+| Test files | 249 | apps/mobile/e2e/b1-text200.yaml, apps/mobile/e2e/b2-text200.yaml, apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/cloud-sync.yaml, apps/mobile/e2e/conflict-review.yaml, apps/mobile/e2e/design-review-094.yaml, apps/mobile/e2e/design-review-2a.yaml, apps/mobile/e2e/design-review-2b.yaml, apps/mobile/e2e/design-review-2c.yaml, apps/mobile/e2e/design-review-2d.yaml, apps/mobile/e2e/design-review-2e.yaml, apps/mobile/e2e/design-review-b1.yaml, apps/mobile/e2e/design-review-b2.yaml, apps/mobile/e2e/design-review.yaml, apps/mobile/e2e/ep094-text200.yaml, apps/mobile/e2e/events-ar.yaml, apps/mobile/e2e/events.yaml, apps/mobile/e2e/export-excel-ar.yaml, apps/mobile/e2e/export-excel.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/goals-ar.yaml, apps/mobile/e2e/goals.yaml, apps/mobile/e2e/hijri-ar.yaml, apps/mobile/e2e/hijri.yaml, apps/mobile/e2e/home-text200.yaml, apps/mobile/e2e/photos.yaml, apps/mobile/e2e/quick-add-ar.yaml, apps/mobile/e2e/quick-add.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/reminders-ar.yaml, apps/mobile/e2e/reminders-fire.yaml, apps/mobile/e2e/reminders.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/s04-text200.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/split-ar.yaml, apps/mobile/e2e/split.yaml, apps/mobile/e2e/tags.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/transactions-text200.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/conflicts.test.tsx, apps/mobile/test/designGalleryRoute.test.tsx, apps/mobile/test/events.test.tsx, apps/mobile/test/goals.test.tsx, apps/mobile/test/motion.test.tsx, apps/mobile/test/photos.test.tsx, apps/mobile/test/quickAdd.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/reminders.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/selectors.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/sync.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/add-layout.spec.ts, apps/web/test/backup.spec.ts, apps/web/test/batch1-layout.spec.ts, apps/web/test/data.spec.ts, apps/web/test/design-components.spec.ts, apps/web/test/design-review.spec.ts, apps/web/test/events.spec.ts, apps/web/test/goals.spec.ts, apps/web/test/hijri.spec.ts, apps/web/test/home-layout.spec.ts, apps/web/test/motion.spec.ts, apps/web/test/photos.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/reminders.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/split-shots.spec.ts, apps/web/test/split.spec.ts, apps/web/test/tags.spec.ts, apps/web/test/transactions-layout.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/account.test.ts, packages/application/test/allocations.test.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryPicker.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/goals.test.ts, packages/application/test/photos.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/reminders.test.ts, packages/application/test/settings.test.ts, packages/application/test/sync.test.ts, packages/application/test/tagsEvents.test.ts, packages/application/test/xlsx.test.ts, packages/contracts/test/allocations.test.ts, packages/contracts/test/recurring.test.ts, packages/contracts/test/tagsEvents.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/heldOut.test.ts, packages/data-access/test/scopedCommit.test.ts, packages/data-access/test/supabase-account.test.ts, packages/domain/test/allocations.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/goals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/reminders.test.ts, packages/domain/test/sync.test.ts, packages/domain/test/tagsEvents.test.ts, packages/domain/test/wallets.test.ts, packages/sync/test/conflicts.supabase.test.ts, packages/sync/test/engine.test.ts, packages/sync/test/sync.supabase.test.ts, packages/sync/test/uploadRefused.test.ts, packages/ui/test/categoryAppearance.test.ts, packages/ui/test/conflicts.test.ts, packages/ui/test/hijri.test.ts, packages/ui/test/historyChips.test.ts, packages/ui/test/icons.test.ts, packages/ui/test/recurring.test.ts, packages/ui/test/reminders.test.ts, packages/ui/test/tree.test.ts |
 
 ### Backlog items to features
 
@@ -5233,6 +5233,8 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/design-review-b2.yaml` | **None** |
 | `apps/mobile/e2e/design-review.yaml` | **None** |
 | `apps/mobile/e2e/ep094-text200.yaml` | **None** |
+| `apps/mobile/e2e/events-ar.yaml` | **None** |
+| `apps/mobile/e2e/events.yaml` | **None** |
 | `apps/mobile/e2e/export-excel-ar.yaml` | **None** |
 | `apps/mobile/e2e/export-excel.yaml` | **None** |
 | `apps/mobile/e2e/export-import.yaml` | **None** |
@@ -5265,6 +5267,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/e2e/split-ar.yaml` | **None** |
 | `apps/mobile/e2e/split.yaml` | **None** |
 | `apps/mobile/e2e/statistics.yaml` | F-15.02 |
+| `apps/mobile/e2e/tags.yaml` | **None** |
 | `apps/mobile/e2e/transaction-date-audit-ar.yaml` | **None** |
 | `apps/mobile/e2e/transaction-date-audit.yaml` | **None** |
 | `apps/mobile/e2e/transactions-archived-wallet.yaml` | **None** |
@@ -5287,6 +5290,7 @@ Generated from the repository each time the catalog is built.
 | `apps/mobile/test/conflicts.test.tsx` | **None** |
 | `apps/mobile/test/designGalleryRoute.test.tsx` | **None** |
 | `apps/mobile/test/direction.test.tsx` | F-16.20 |
+| `apps/mobile/test/events.test.tsx` | **None** |
 | `apps/mobile/test/goals.test.tsx` | **None** |
 | `apps/mobile/test/history.test.tsx` | F-01.12 |
 | `apps/mobile/test/languageSwitch.test.tsx` | F-17.03 |
@@ -5319,6 +5323,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/debts.spec.ts` | F-08.01 |
 | `apps/web/test/design-components.spec.ts` | **None** |
 | `apps/web/test/design-review.spec.ts` | **None** |
+| `apps/web/test/events.spec.ts` | **None** |
 | `apps/web/test/goals.spec.ts` | **None** |
 | `apps/web/test/hijri.spec.ts` | **None** |
 | `apps/web/test/history.spec.ts` | F-01.12, F-17.09 |
@@ -5338,6 +5343,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/split.spec.ts` | **None** |
 | `apps/web/test/statistics.spec.ts` | F-15.02 |
 | `apps/web/test/sync.spec.ts` | F-16.09 |
+| `apps/web/test/tags.spec.ts` | **None** |
 | `apps/web/test/templates.spec.ts` | F-03.02, F-03.03, F-17.10 |
 | `apps/web/test/transactions-layout.spec.ts` | **None** |
 | `apps/web/test/transactions.spec.ts` | F-01.10, F-01.13 |

@@ -85,6 +85,8 @@ export function StatisticsScreen() {
         ...drillDownFilter(s.period, s.currency),
         walletIds: query.walletIds,
         categoryIds: query.categoryIds,
+        tagIds: query.tagIds ?? [],
+        eventIds: query.eventIds ?? [],
         ...f,
       }),
     });
@@ -224,6 +226,24 @@ export function StatisticsScreen() {
             onToggle={(id) => set({ categoryIds: toggle(query.categoryIds, id) })}
             testID="stats-category"
           />
+          {view.data.tags.length > 0 && (
+            <CheckList
+              label={t('filter.tags')}
+              items={view.data.tags.map((o) => ({ value: o.id, label: o.name }))}
+              selected={query.tagIds ?? []}
+              onToggle={(id) => set({ tagIds: toggle(query.tagIds ?? [], id) })}
+              testID="stats-tag"
+            />
+          )}
+          {view.data.events.length > 0 && (
+            <CheckList
+              label={t('filter.events')}
+              items={view.data.events.map((o) => ({ value: o.id, label: o.name }))}
+              selected={query.eventIds ?? []}
+              onToggle={(id) => set({ eventIds: toggle(query.eventIds ?? [], id) })}
+              testID="stats-event"
+            />
+          )}
         </View>
       )}
 

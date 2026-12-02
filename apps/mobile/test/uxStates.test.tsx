@@ -58,6 +58,8 @@ describe('ScreenError (EP-071)', () => {
       unreadable: 0,
       wallets: [],
       categories: [],
+      tags: [],
+      events: [],
       categoryNames: {},
       stats: null,
     });

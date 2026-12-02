@@ -301,7 +301,7 @@ export function CategoryTreeSelector<T>({
   );
 }
 
-function PickerField({
+export function PickerField({
   label,
   value,
   placeholder,
@@ -433,7 +433,7 @@ export function CategorySelector<T>({
 }
 
 /** The empty choice of an optional picker, as a row above the list. */
-function NoneChoice({
+export function NoneChoice({
   label,
   current,
   onPick,

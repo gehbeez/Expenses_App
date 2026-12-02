@@ -37,7 +37,11 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
 import { Text } from '../components/Text.tsx';
-import { recurringFormOfTransaction, restoreTemplateById } from '@expense-planner/application';
+import {
+  createTag,
+  recurringFormOfTransaction,
+  restoreTemplateById,
+} from '@expense-planner/application';
 import { localDateOf, normalizeSearchText } from '@expense-planner/domain';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { handOffDraft, ruleEditorRoute } from '../recurring/parts.ts';
@@ -61,6 +65,7 @@ import { ScreenError } from '../components/ScreenError.tsx';
 import { AlertText } from '../components/AlertText.tsx';
 import { AwaitingDataNotice } from '../sync/CloudScreen.tsx';
 import { SplitLines } from './SplitLines.tsx';
+import { EventSelector, TagSelector } from '../tags/LabelFields.tsx';
 
 const TYPES: readonly EntryType[] = ['expense', 'income', 'transfer'];
 const PRIORITIES: readonly Priority[] = ['essential', 'normal', 'discretionary'];
@@ -166,8 +171,15 @@ function EditorForm({
   }, [linkType]);
   // "More details" opens by itself when one of its fields has a value (an edit, a template).
   const [moreOpen, setMoreOpen] = useState(
-    () => editor.form.priority !== null || !!editor.form.personId || editor.form.excludeFromBalance,
+    () =>
+      editor.form.priority !== null ||
+      !!editor.form.personId ||
+      editor.form.excludeFromBalance ||
+      (editor.form.tagIds?.length ?? 0) > 0 ||
+      !!editor.form.eventId,
   );
+  // EP-039 (B1): tags added from the S04 sheet join the editor's list until it reloads.
+  const [tags, setTags] = useState(editor.tags ?? []);
   const [problem, setProblem] = useState<TxProblem | null>(null);
   const [busy, setBusy] = useState(false);
   // One key per form: a repeated save posts once (S04 acceptance).
@@ -659,6 +671,31 @@ function EditorForm({
                   onChange={(personId) => set({ personId })}
                   testID="tx-person"
                 />
+              )}
+
+              {(form.type === 'income' || form.type === 'expense') && (
+                <>
+                  <TagSelector
+                    tags={tags}
+                    value={form.tagIds ?? []}
+                    onChange={(tagIds) => set({ tagIds })}
+                    onCreate={async (name) => {
+                      const tag = await createTag(deps, active, name);
+                      setTags((list) =>
+                        list.some((x) => x.id === tag.id)
+                          ? list
+                          : [...list, tag].sort((a, b) => a.name.localeCompare(b.name)),
+                      );
+                      return tag;
+                    }}
+                  />
+                  <EventSelector
+                    events={editor.events ?? []}
+                    date={form.localDateTime.slice(0, 10)}
+                    value={form.eventId ?? ''}
+                    onChange={(eventId) => set({ eventId })}
+                  />
+                </>
               )}
 
               {!isTransfer && (

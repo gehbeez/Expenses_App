@@ -88,6 +88,8 @@ export const ROUTES: Route[] = [
   { name: 'S15', open: (page) => more(page, 'debts') },
   { name: 'S14', open: (page) => more(page, 'people') },
   { name: 'S28', open: (page) => more(page, 'goals') },
+  { name: 'S29', open: (page) => more(page, 'events') },
+  { name: 'S30', open: (page) => more(page, 'tags') },
   { name: 'S16', open: (page) => more(page, 'settings') },
   ...(['lock', 'reminders', 'csv', 'backup', 'storage', 'privacy', 'reset'] as const).map(
     (sub) => ({

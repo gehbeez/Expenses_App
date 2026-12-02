@@ -1,0 +1,82 @@
+# EP-039 PR B (ADR-045) events, offline: an event with a 100.00 budget, two expenses linked to
+# it (60 and 15, tagged Travel) and one not; S29 shows 75.00 net and 25.00 left, "See all (2)"
+# opens S03 with the same two records; archive, then delete keeps the transactions.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '3000'
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S29'
+- assertVisible:
+    id: 'events-empty'
+- takeScreenshot: docs/design/screenshots/ep-039/android-events-empty-en
+- tapOn:
+    id: 'event-add'
+- tapOn:
+    id: 'event-name'
+- inputText: 'Trip'
+- pressKey: Enter
+- tapOn:
+    id: 'event-budget'
+- inputText: '100'
+- pressKey: Enter
+- takeScreenshot: docs/design/screenshots/ep-039/android-event-form-en
+- tapOn:
+    id: 'event-save'
+- assertVisible: 'Trip'
+- back
+- back
+- runFlow:
+    file: subflows/event-expense.yaml
+    env: { AMOUNT: '60', EVENT: 'Trip', TAG: 'Travel' }
+- takeScreenshot: docs/design/screenshots/ep-039/android-s04-tags-en
+- runFlow:
+    file: subflows/event-expense.yaml
+    env: { AMOUNT: '15', EVENT: 'Trip', TAG: 'Travel' }
+- runFlow:
+    file: subflows/expense.yaml
+    env: { AMOUNT: '5' }
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S29'
+- assertVisible: '.*75\.00.*'
+- takeScreenshot: docs/design/screenshots/ep-039/android-events-list-en
+- tapOn: 'Trip'
+- assertVisible:
+    id: 'event-net'
+- assertVisible: '.*25\.00 left.*'
+- takeScreenshot: docs/design/screenshots/ep-039/android-event-detail-en
+- scrollUntilVisible:
+    element:
+      id: 'event-see-all'
+- tapOn:
+    id: 'event-see-all'
+- assertVisible: 'Event: Trip'
+- takeScreenshot: docs/design/screenshots/ep-039/android-s03-event-en
+# S03 is the Transactions tab, so Back from it goes to Home. Opening it from the event leaves
+# the More tab on its list, so the event is opened again from S29.
+- tapOn: 'More'
+- runFlow:
+    when:
+      visible:
+        id: 'more-S29'
+    commands:
+      - tapOn:
+          id: 'more-S29'
+- tapOn: 'Trip'
+- scrollUntilVisible:
+    element:
+      id: 'event-archive'
+    direction: UP
+- tapOn:
+    id: 'event-archive'
+- assertVisible:
+    id: 'event-restore'
+- tapOn:
+    id: 'event-delete'
+- tapOn: 'Delete event'
+- assertVisible:
+    id: 'events-empty'

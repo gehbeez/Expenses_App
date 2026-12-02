@@ -5,6 +5,7 @@ import {
   type Category,
   type CurrencyCode,
   type DecimalRate,
+  type Event,
   type IanaTimeZone,
   type LocalDate,
   type Locale,
@@ -12,6 +13,7 @@ import {
   type RefundAnnotation,
   type RefundInput,
   type RefundLink,
+  type Tag,
   type Transaction,
   type Uuid,
   type Wallet,
@@ -39,6 +41,7 @@ import {
   categoryOptionOf,
   categoryOptionsInTreeOrder,
   guarded,
+  labelsDetailOf,
   parsePositiveAmount,
   type CategoryOption,
 } from './transactions.ts';
@@ -514,6 +517,9 @@ export interface RefundDetail {
   /** The original's category when linked, else the refund's own. */
   categoryName: string | null;
   original: Transaction | null;
+  /** EP-039 (D3): a linked refund follows its original's tags and event; none when unlinked. */
+  tags: Tag[];
+  event: Event | null;
   edited: boolean;
   voided: boolean;
 }
@@ -538,6 +544,7 @@ export async function refundDetail(open: OpenProfile, id: Uuid): Promise<RefundD
     wallet: await session.wallets.get(refund.walletId),
     categoryName,
     original,
+    ...(original ? await labelsDetailOf(open, original.id) : { tags: [], event: null }),
     edited: refund.version > 0 && refund.status === 'posted',
     voided: refund.status === 'void',
   };

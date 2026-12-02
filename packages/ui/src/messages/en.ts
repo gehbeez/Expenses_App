@@ -1585,6 +1585,7 @@ export const en = {
   'event.startDate': 'Start date',
   'event.endDate': 'End date (optional)',
   'event.endDate.label': 'End date',
+  'event.endDate.clear': 'No end date',
   'event.note': 'Note (optional)',
   'event.budget': 'Budget (optional)',
   'event.budgetCurrency': 'Budget currency',

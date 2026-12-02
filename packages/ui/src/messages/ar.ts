@@ -1549,6 +1549,7 @@ export const ar: Record<MessageKey, string> = {
   'event.startDate': 'تاريخ البدء',
   'event.endDate': 'تاريخ الانتهاء (اختياري)',
   'event.endDate.label': 'تاريخ الانتهاء',
+  'event.endDate.clear': 'بلا تاريخ انتهاء',
   'event.note': 'ملاحظة (اختياري)',
   'event.budget': 'الميزانية (اختياري)',
   'event.budgetCurrency': 'عملة الميزانية',

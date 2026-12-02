@@ -44,6 +44,7 @@ import {
 } from './parts.ts';
 import { PhotosSection } from '../photos/Photos.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
+import { LabelFacts } from '../tags/LabelFacts.tsx';
 
 /** S05 transaction detail (EP-010). */
 export function TransactionDetailScreen({ entry }: { entry: EntryRef }) {
@@ -258,6 +259,7 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
               fact(t('tx.priority'), t(`priority.${detail.transaction.priority}`))}
             {!detail.transaction.affectsBalance && fact(t('tx.exclude'), t('tx.excluded'))}
             {detail.person && fact(t('tx.person.with'), detail.person.name)}
+            <LabelFacts tags={detail.tags} event={detail.event} />
           </>
         )}
         {fact(t('tx.dateTime'), when(record.occurredAt))}

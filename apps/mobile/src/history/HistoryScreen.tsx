@@ -126,6 +126,8 @@ export function HistoryScreen() {
         wallet: (id) => find(data?.wallets, id),
         category: (id) => find(data?.categories.expense, id) ?? find(data?.categories.income, id),
         person: (id) => find(data?.people, id),
+        tag: (id) => find(data?.tags, id),
+        event: (id) => find(data?.events, id),
       },
       language,
       dates,
@@ -432,6 +434,10 @@ function Row({
             testID: 'split-part',
           },
         ]
+      : []),
+    // EP-039: the event, by name (a refund follows its original's).
+    ...(row.eventName !== undefined
+      ? [{ label: t('txlist.event', { name: row.eventName }), testID: 'event-mark' }]
       : []),
     // EP-094: written out, as the other marks are.
     ...(photoCount > 0

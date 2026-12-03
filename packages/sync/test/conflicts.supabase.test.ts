@@ -27,6 +27,7 @@ import {
   CloudStateRepository,
   LedgerStore,
   DebtRepository,
+  DebtScheduleRepository,
   MemoryPhotoFiles,
   MovementRepository,
   ProfileRepository,
@@ -139,6 +140,7 @@ async function device(profileId: Uuid, cloud: Account) {
     transactions,
     refunds,
     debts,
+    debtSchedules: new DebtScheduleRepository(store, ctx),
     cloud: new CloudStateRepository(store, ids),
     engine: new SyncEngine(store.unrecorded, cloud.account, clock),
     outbox: () => raw.transaction((tx) => tx.listSyncItems('outbox')),
@@ -782,5 +784,68 @@ describe('EP-022 conflicts against the local stack', () => {
     }
     expect(await p.converged()).toBe(60_000);
     for (const d of [p.d1, p.d2]) expect(await p.owed(d)).toBe(96_000);
+  });
+  it('20. EP-038 PR B: a schedule syncs whole; two devices making version 2 differently go to review', async () => {
+    const p = await pair('schedules');
+    const debt = await p.d1.debts.open(
+      {
+        debtId: ids.newId(),
+        direction: 'payable',
+        personId: null,
+        counterpartyName: 'Bank',
+        principalMinor: 30_000,
+        currency: 'SAR',
+        cash: { walletId: p.w.id, movementId: ids.newId() },
+        dueDate: null,
+        note: null,
+        ...when(3),
+      },
+      ids.newId(),
+    );
+    const plan = (amounts: number[]) =>
+      amounts.map((a, n) => ({
+        dueDate: `2027-0${String(n + 1)}-01`,
+        expectedPrincipalMinor: a,
+        expectedInterestMinor: null,
+      }));
+    const v1 = {
+      debtId: debt.id,
+      number: 1,
+      effectiveDate: '2026-11-03',
+      frequency: 'monthly' as const,
+      reason: 'created' as const,
+      repaidBeforeMinor: 0,
+      items: plan([10_000, 10_000, 10_000]),
+    };
+    await p.d1.debtSchedules.saveVersion(v1);
+    await p.syncBoth();
+    const onD2 = await p.d2.debtSchedules.listFor(debt.id);
+    expect(onD2.versions).toHaveLength(1);
+    expect(onD2.items.map((i) => i.expectedPrincipalMinor)).toEqual([10_000, 10_000, 10_000]);
+    const balanceBefore = await p.converged();
+
+    // Both devices make version 2 before either syncs, with different plans (D13).
+    const v2 = { ...v1, number: 2, effectiveDate: '2026-12-01', reason: 'adjusted' as const };
+    await p.d1.debtSchedules.saveVersion({ ...v2, items: plan([15_000, 15_000]) });
+    await p.d2.debtSchedules.saveVersion({ ...v2, items: plan([10_000, 20_000]) });
+    await p.syncBoth();
+    const views = await listConflicts(p.d2.open);
+    expect(views.length).toBeGreaterThan(0);
+    for (const view of views) {
+      expect(view.primary.table.startsWith('debt_schedule')).toBe(true);
+      await resolveConflict(p.d2.deps, p.d2.open, view.key, 'keepSynced');
+    }
+    // A schedule posts nothing: balances and entries stay as they were.
+    expect(await p.converged()).toBe(balanceBefore);
+    for (const d of [p.d1, p.d2]) {
+      const { versions, items } = await d.debtSchedules.listFor(debt.id);
+      expect(versions).toHaveLength(2);
+      const second = versions.find((v) => v.number === 2)!;
+      // One plan, never a mix of the two.
+      expect(
+        items.filter((i) => i.versionId === second.id).map((i) => i.expectedPrincipalMinor),
+      ).toEqual([15_000, 15_000]);
+      expect(await listConflicts(d.open)).toEqual([]);
+    }
   });
 });

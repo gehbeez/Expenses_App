@@ -43,6 +43,9 @@ const SETTINGS = [
   'events',
   // EP-053 (Batch 8, D4): Home preferences are settings-class records.
   'dashboard_preferences',
+  // EP-038 PR B: repayment schedules plan only and never post.
+  'debt_schedule_versions',
+  'debt_schedule_items',
 ] as const;
 const FINANCIAL = [
   'transactions',
@@ -123,6 +126,8 @@ function recordData(table: Table, extra: Record<string, unknown> = {}): Record<s
     record_revisions: { recordId: crypto.randomUUID() },
     debts: { ...occurred },
     debt_settlements: { ...occurred, debtId: crypto.randomUUID() },
+    debt_schedule_versions: { debtId: crypto.randomUUID() },
+    debt_schedule_items: { debtId: crypto.randomUUID() },
     goal_entries: { goalId: crypto.randomUUID() },
   };
   return { ...base, ...byTable[table], ...extra };

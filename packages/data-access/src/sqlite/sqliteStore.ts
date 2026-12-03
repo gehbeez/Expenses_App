@@ -95,6 +95,8 @@ const EXTRA_COLUMNS: { [N in TableName]: (r: TableRecords[N]) => Record<string, 
   tags: () => ({}),
   events: () => ({}),
   dashboard_preferences: () => ({}),
+  debt_schedule_versions: (r) => ({ debt_id: r.debtId }),
+  debt_schedule_items: (r) => ({ debt_id: r.debtId }),
 };
 
 function page<T>(rows: T[], limit: number, cursorOf: (row: T) => string): Page<T> {

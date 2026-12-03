@@ -42,3 +42,29 @@ Checked against the accepted ADRs (002, 004, 007, 018, 019, 020, 021, 025, 030, 
 - Fixed: conflict review offered "Use my version" for EP-038 changes, which it cannot re-apply (see DECISIONS.md, "EP-038 rebate timing and PR A review"). Cloud tests 18 and 19 now check it is not offered.
 - `pnpm turbo run typecheck lint test`: 36 of 36 tasks pass. `pnpm --filter @expense-planner/sync test:supabase test/conflicts.supabase.test.ts`: 18 passed.
 - Known limitation recorded: an app older than EP-038 can still record a payment toward a financed debt it receives by sync; the server refuses any wrong one and sends it to review.
+
+## PR B: repayment schedules (2026-12-03)
+
+Plan section 6; D3 to D5, D7, D13, D15 to D17, D19, D20, D22, Q3. Local machine, local Supabase stack only. No screens in PR B (PR C).
+
+| Command | Result |
+|---|---|
+| `pnpm format:check` | Pass |
+| `pnpm turbo run typecheck lint test` | Pass, 36 of 36 tasks. domain 461 (13 new in `test/debtSchedules.test.ts`), contracts 54 (schema snapshot regenerated: two tables and one optional debt field added), data-access 27 (SQLite migration 19 test; a schedule conformance case), application 437 and 1 skipped (7 new in `test/debtSchedules.test.ts`), ui 207 (overdue wording), sync 9, mobile 192 |
+| `pnpm --filter @expense-planner/data-access test:browsers` (IndexedDB conformance) | 3 passed: Chromium, Firefox, WebKit |
+| `supabase migration up --local`, then `supabase stop` and `supabase start` | Migration 20261203000000 applied; stack restarted |
+| `pnpm --filter @expense-planner/sync test:supabase` | 42 passed, 1 skipped (the EP-100 integrity check, by request); new conflicts case 20: a schedule syncs whole, two devices making version 2 differently go to review and end on one plan, nothing posted |
+| `pnpm --filter @expense-planner/data-access test:supabase` (RLS and account) | 25 passed; both new tables are owner-only for reads and closed to client writes |
+| `pnpm --filter web build`, then Playwright `backup`, `debts`, `home-batch8`, `home-layout`, `recurring`, `reminders` specs in Chromium, Firefox and WebKit | 98 passed, 1 skipped (the known WebKit storage skip) |
+| `pnpm run android:release` (emulator `ep-spike`, host GPU), APK installed with `adb install -r` | Built and installed |
+| Maestro: `debts-at08`, `home-b8`, `home-b8-ar`, `recurring`, `recurring-ar`, `reminders`, `reminders-ar`, `reminders-fire` | 8 of 8 passed |
+
+Not run: the full web E2E and full Maestro suites (PR C runs them with the screens). The emulator crashed once on start-up (exit 139) before any flow ran; after a restart every flow passed.
+
+### Checks of the rules
+- A schedule never changes a balance, the amount owed or any entry (application test through SQLite; cloud case 20).
+- Ten monthly installments of 100.00 for 1,000.00; quarterly 333.33 + 333.33 + 333.34; a 31st falls on a short month's last day.
+- Payments fill installments oldest first; several payments go to one; a cancelled payment re-works them; a settled or written-off debt closes what is left.
+- "Reduce later installments" after an early payment keeps the final date and counts the early payment once; earlier versions stay as they were.
+- A version that does not add up to what is owed, starts in the past, or comes before the latest one is refused; a retried save writes one version.
+- Reminders: one before each unpaid installment inside the 30-day window, and one the day after when turned on; none for a paid installment; never an amount.

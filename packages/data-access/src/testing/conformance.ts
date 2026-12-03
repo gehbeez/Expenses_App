@@ -16,6 +16,8 @@ import {
   entryIdsOf,
   occurrenceIdOf,
   dashboardPreferencesId,
+  scheduleItemIdOf,
+  scheduleVersionIdOf,
   postingIdsOf,
   recordLinkId,
   tagId,
@@ -33,6 +35,7 @@ import {
   PersonRepository,
   GoalRepository,
   DashboardPreferencesRepository,
+  DebtScheduleRepository,
   GoalRuleError,
   TagRepository,
   TagNameInUseError,
@@ -192,6 +195,7 @@ function repos(store: LocalStore, start: number) {
     tags: new TagRepository(store, ctx),
     events: new EventRepository(store, ctx),
     dashboardPreferences: new DashboardPreferencesRepository(store, ctx),
+    debtSchedules: new DebtScheduleRepository(store, ctx),
   };
 }
 
@@ -2977,6 +2981,61 @@ const CASES: [string, Case][] = [
       assert(
         read.sections.some((s) => s.id === 'fromANewerApp'),
         'a section from a newer app was dropped',
+      );
+    },
+  ],
+  [
+    'debt schedules: a version and its items saved together, derived ids, never posts (EP-038)',
+    async (open, db) => {
+      const store = await open(db);
+      const r = repos(store, 0x750000);
+      const debtId = uuid(0x7501);
+      await r.debts.open(
+        {
+          debtId,
+          direction: 'payable',
+          personId: null,
+          counterpartyName: 'Bank',
+          principalMinor: 30000,
+          currency: 'SAR',
+          cash: null,
+          dueDate: null,
+          note: null,
+          ...WHEN,
+        },
+        uuid(0x7502),
+      );
+      const revisionBefore = await ledgerRevision(store);
+      const input = {
+        debtId,
+        number: 1,
+        effectiveDate: '2026-11-01',
+        frequency: 'monthly' as const,
+        reason: 'created' as const,
+        repaidBeforeMinor: 0,
+        items: [
+          { dueDate: '2026-12-01', expectedPrincipalMinor: 10000, expectedInterestMinor: 500 },
+          { dueDate: '2027-01-01', expectedPrincipalMinor: 10000, expectedInterestMinor: null },
+          { dueDate: '2027-02-01', expectedPrincipalMinor: 10000, expectedInterestMinor: null },
+        ],
+      };
+      const version = await r.debtSchedules.saveVersion(input);
+      assert(version.id === scheduleVersionIdOf(debtId, 1), 'the version id is not derived');
+      await rejectsWith(() => r.debtSchedules.saveVersion(input), 'VERSION_CONFLICT');
+      await rejectsWith(
+        () => r.debtSchedules.saveVersion({ ...input, debtId: uuid(0x7599), number: 1 }),
+        'NOT_FOUND',
+      );
+      assert((await ledgerRevision(store)) === revisionBefore, 'a schedule touched the ledger');
+      await store.close();
+      const reopened = repos(await open(db), 0x750000);
+      const { versions, items } = await reopened.debtSchedules.listFor(debtId);
+      assert(versions.length === 1 && versions[0]?.itemCount === 3, 'the version was not kept');
+      assert(
+        items.length === 3 &&
+          items.every((i) => i.versionId === version.id) &&
+          items.some((i) => i.id === scheduleItemIdOf(version.id, 2)),
+        'the items were not kept with derived ids',
       );
     },
   ],

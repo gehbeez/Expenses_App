@@ -1164,12 +1164,19 @@ function annotateDebt(p: Posting, state: LedgerState, c: AnnotateDebtCommand): v
     (c.payload.reminderDaysBefore ?? null) === (existing.reminderDaysBefore ?? null)
       ? {}
       : { reminderDaysBefore: c.payload.reminderDaysBefore };
+  // EP-038 (Q3): absent leaves it; false is stored only to turn an earlier true off.
+  const overdue =
+    c.payload.overdueReminder === undefined ||
+    c.payload.overdueReminder === (existing.overdueReminder ?? false)
+      ? {}
+      : { overdueReminder: c.payload.overdueReminder };
   if (
     existing.personId === personId &&
     existing.counterpartyName === counterpartyName &&
     existing.dueDate === dueDate &&
     existing.note === note &&
-    !('reminderDaysBefore' in reminder)
+    !('reminderDaysBefore' in reminder) &&
+    !('overdueReminder' in overdue)
   ) {
     return;
   }
@@ -1179,6 +1186,7 @@ function annotateDebt(p: Posting, state: LedgerState, c: AnnotateDebtCommand): v
     counterpartyName,
     dueDate,
     ...reminder,
+    ...overdue,
     note,
     version: existing.version + 1,
     updatedAt: c.issuedAt,

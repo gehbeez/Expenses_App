@@ -23,7 +23,7 @@ describe('SQLite adapter on node:sqlite', () => {
       (name, records) => writeSqliteV1Records(nodeSqliteDriver(file(name)), records),
     );
     expect(results.filter((r) => !r.ok)).toEqual([]);
-    expect(results.length).toBe(56);
+    expect(results.length).toBe(57);
     // The whole suite runs in one test, and slow CI runners passed the 5 s default.
   }, 60_000);
 
@@ -39,8 +39,8 @@ describe('SQLite adapter on node:sqlite', () => {
 
   it('migrates to the latest schema once and records it in user_version', async () => {
     const driver = nodeSqliteDriver(file('migrate'));
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 0, to: 18 });
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 18, to: 18 });
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 0, to: 19 });
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 19, to: 19 });
     await driver.close();
   });
 
@@ -50,12 +50,12 @@ describe('SQLite adapter on node:sqlite', () => {
     await store.transaction((tx) => tx.setMeta('kept', 'yes'));
     await store.close();
 
-    const next = { version: 18, sql: 'ALTER TABLE wallets ADD COLUMN color TEXT;' };
-    const broken = { version: 19, sql: 'CREATE TABLE extra (x); SELECT no_such_function();' };
+    const next = { version: 20, sql: 'ALTER TABLE wallets ADD COLUMN color TEXT;' };
+    const broken = { version: 21, sql: 'CREATE TABLE extra (x); SELECT no_such_function();' };
     const driver = nodeSqliteDriver(path);
     await expect(migrate(driver, [...SQLITE_MIGRATIONS, next, broken])).rejects.toThrow();
     const [row] = await driver.all<{ user_version: number }>('PRAGMA user_version');
-    expect(row?.user_version).toBe(18);
+    expect(row?.user_version).toBe(20);
     expect(await driver.all("SELECT name FROM sqlite_master WHERE name = 'extra'")).toEqual([]);
     expect(await driver.all("SELECT value FROM meta WHERE key = 'kept'")).toEqual([
       { value: 'yes' },
@@ -205,6 +205,35 @@ describe('SQLite adapter on node:sqlite', () => {
     await driver.close();
   });
 
+  it('migration 19 adds only the two empty schedule tables (EP-038 PR B)', async () => {
+    const driver = nodeSqliteDriver(file('from-18'));
+    await migrate(
+      driver,
+      SQLITE_MIGRATIONS.filter((m) => m.version <= 18),
+    );
+    await driver.run(
+      "INSERT INTO ledger_entries (id, owner_id, wallet_id, source_id, occurred_at, data) VALUES ('e1', 'o', 'w', 's', '2026-01-01T00:00:00.000Z', '{}')",
+    );
+    await driver.run(
+      "INSERT INTO debts (id, owner_id, version, deleted_at, data) VALUES ('d1', 'o', 0, NULL, '{}')",
+    );
+    const dump = async () => [
+      await driver.all('SELECT * FROM ledger_entries'),
+      await driver.all('SELECT * FROM debts'),
+    ];
+    const tables = () => driver.all("SELECT name FROM sqlite_master WHERE type = 'table'");
+    const before = await dump();
+    const known = (await tables()) as { name: string }[];
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 18, to: 19 });
+    expect(await dump()).toEqual(before);
+    const added = ((await tables()) as { name: string }[])
+      .map((t) => t.name)
+      .filter((name) => !known.some((k) => k.name === name));
+    expect(added).toEqual(['debt_schedule_versions', 'debt_schedule_items']);
+    expect(await driver.all('SELECT * FROM debt_schedule_items')).toEqual([]);
+    await driver.close();
+  });
+
   it('migration 18 adds only the empty Home preferences table (EP-053)', async () => {
     const driver = nodeSqliteDriver(file('from-17'));
     await migrate(
@@ -218,7 +247,15 @@ describe('SQLite adapter on node:sqlite', () => {
     const tables = () => driver.all("SELECT name FROM sqlite_master WHERE type = 'table'");
     const before = await dump();
     const known = (await tables()) as { name: string }[];
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 17, to: 18 });
+    expect(
+      await migrate(
+        driver,
+        SQLITE_MIGRATIONS.filter((m) => m.version <= 18),
+      ),
+    ).toEqual({
+      from: 17,
+      to: 18,
+    });
     expect(await dump()).toEqual(before);
     const added = ((await tables()) as { name: string }[])
       .map((t) => t.name)

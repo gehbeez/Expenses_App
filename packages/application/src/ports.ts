@@ -68,7 +68,12 @@ import type {
   FinancedPurchaseInput,
   RebateDebtChargeCommand,
   VoidDebtChargeCommand,
+  DebtScheduleItem,
+  DebtScheduleVersion,
+  ScheduleFrequency,
+  ScheduleReason,
 } from '@expense-planner/contracts';
+import type { PlannedItem } from '@expense-planner/domain';
 import type { WalletDayTotal } from '@expense-planner/domain';
 
 // Ports the use cases need (ADR-014). data-access implements them; TypeScript matches them by
@@ -320,6 +325,21 @@ export interface EventRepositoryPort {
 }
 
 /** Home preferences per form factor (EP-053, Batch 8). Nothing here posts. */
+/** EP-038 PR B: repayment schedule versions and items; saved together, never changed. */
+export interface DebtSchedulePort {
+  listAll(): Promise<{ versions: DebtScheduleVersion[]; items: DebtScheduleItem[] }>;
+  listFor(debtId: Uuid): Promise<{ versions: DebtScheduleVersion[]; items: DebtScheduleItem[] }>;
+  saveVersion(input: {
+    debtId: Uuid;
+    number: number;
+    effectiveDate: LocalDate;
+    frequency: ScheduleFrequency;
+    reason: ScheduleReason;
+    repaidBeforeMinor: number;
+    items: readonly PlannedItem[];
+  }): Promise<DebtScheduleVersion>;
+}
+
 export interface DashboardPreferencesPort {
   /** Null while the user has changed nothing for this dashboard and form factor. */
   get(dashboardId: string, formFactor: FormFactor): Promise<DashboardPreferences | null>;
@@ -356,6 +376,7 @@ export interface DebtRepositoryPort {
       counterpartyName: string | null;
       dueDate: LocalDate | null;
       reminderDaysBefore?: ReminderDays | null;
+      overdueReminder?: boolean;
       note: string | null;
     },
     expectedVersion: number,
@@ -777,6 +798,8 @@ export interface ProfileSession {
   readonly events: EventRepositoryPort;
   /** EP-053: Home preferences per form factor. */
   readonly dashboardPreferences: DashboardPreferencesPort;
+  /** EP-038 PR B: repayment schedules (ADR-021, ADR-030). */
+  readonly debtSchedules: DebtSchedulePort;
   readonly links: RecordLinkRepositoryPort;
   /** EP-094: bill photo rows and their files. */
   readonly attachments: AttachmentRepositoryPort;

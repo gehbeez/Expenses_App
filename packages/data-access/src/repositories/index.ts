@@ -19,3 +19,4 @@ export * from './goalRepository.ts';
 export * from './tagRepository.ts';
 export * from './eventRepository.ts';
 export * from './dashboardPreferencesRepository.ts';
+export * from './debtScheduleRepository.ts';

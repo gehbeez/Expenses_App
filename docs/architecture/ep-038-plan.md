@@ -4,7 +4,7 @@
 - Dependencies: EP-016 (debts, payments with interest), EP-018 (derived ids, ADR-027) and EP-033 (local reminders, calendar, ADR-043), all done.
 - Order: R2 after EP-039 (docs/architecture/ep-039-plan.md, section 0). EP-017 follows.
 - Unblocks: EP-057 (Debt & Installment dashboard, S21), and the "upcoming installments" rows of Home's Coming up card (EP-056).
-- Status: revision 3 (2026-12-03). The owner approved revision 1 with amendments on 2026-12-03 (D1 to D26), then Q1 to Q6 as recommended with clarifications, and the deferral of EP-104 and EP-105. PR A is authorized; PR B and PR C each need the owner's approval. Section 15 holds PR A's data model and commands.
+- Status: revision 3 (2026-12-03). The owner approved revision 1 with amendments on 2026-12-03 (D1 to D26), then Q1 to Q6 as recommended with clarifications, and the deferral of EP-104 and EP-105. PR A merged as PR #91 (2026-12-03); PR B (approved 2026-12-03) is PR #92; PR C needs the owner's approval. Section 15 holds PR A's data model and commands.
 
 ## 1. What already exists (EP-016 and EP-033, on `main`)
 

@@ -1,9 +1,11 @@
 // EP-056: commitments on Home (Batch 8, D2). What is coming up: recurring entries waiting for
 // confirmation, recurring dates in the next 7 days and debts due within 7 days or overdue. A
 // projection only: nothing here posts, and no amount counts in any balance, budget or report
-// (EP-032). Installments (EP-038) join when that module exists.
+// (EP-032). EP-038 PR B: a debt with a repayment schedule shows its unpaid installments due in
+// the next 7 days or overdue, in place of its single due date.
 import type { CurrencyCode, DebtDirection, LocalDate, Uuid } from '@expense-planner/contracts';
 import { addDays, localDateOf } from '@expense-planner/domain';
+import { schedulesByDebt } from './debtSchedules.ts';
 import { OPEN_STATUSES, debtSummariesOf } from './debts.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import { upcomingOccurrences } from './recurringScreens.ts';
@@ -38,6 +40,17 @@ export interface CommitmentRow {
   debtId: Uuid | null;
   /** A transfer between currencies: only its leaving amount is known (Batch 1). */
   crossCurrency: boolean;
+  /**
+   * EP-038: an installment of the debt's schedule: its place and the schedule's length, and the
+   * interest expected with it (a forecast, never owed until paid). `amountMinor` is its
+   * principal still due.
+   */
+  installment?: {
+    itemId: Uuid;
+    sequence: number;
+    count: number;
+    expectedInterestMinor: number | null;
+  } | null;
 }
 
 export interface Commitments {
@@ -71,6 +84,7 @@ export async function commitmentsOf(deps: AppDeps, open: OpenProfile): Promise<C
       occurrenceId: p.occurrence.id,
       debtId: null,
       crossCurrency: p.crossCurrency,
+      installment: null,
     });
   }
   for (const item of upcoming.items) {
@@ -89,6 +103,7 @@ export async function commitmentsOf(deps: AppDeps, open: OpenProfile): Promise<C
       occurrenceId: item.pending?.id ?? null,
       debtId: null,
       crossCurrency: item.crossCurrency,
+      installment: null,
     });
   }
   const { session } = open;
@@ -97,7 +112,36 @@ export async function commitmentsOf(deps: AppDeps, open: OpenProfile): Promise<C
     session.debts.listSettlements(),
     session.people.list(),
   ]);
+  const schedules = await schedulesByDebt(deps, open, { debts, settlements });
   for (const s of debtSummariesOf(debts, settlements, people, today)) {
+    const schedule = schedules.get(s.debt.id);
+    if (schedule) {
+      for (const row of schedule.rows) {
+        if (row.remainingMinor <= 0 || row.status === 'closed' || row.item.dueDate > last) continue;
+        rows.push({
+          key: `installment:${row.item.id}`,
+          kind: 'debt',
+          date: row.item.dueDate,
+          title: s.counterparty,
+          overdue: row.item.dueDate < today,
+          currency: s.debt.currency,
+          amountMinor: row.remainingMinor,
+          type: null,
+          direction: s.debt.direction,
+          ruleId: null,
+          occurrenceId: null,
+          debtId: s.debt.id,
+          crossCurrency: false,
+          installment: {
+            itemId: row.item.id,
+            sequence: schedule.rows.indexOf(row) + 1,
+            count: schedule.rows.length,
+            expectedInterestMinor: row.item.expectedInterestMinor,
+          },
+        });
+      }
+      continue;
+    }
     const due = s.debt.dueDate;
     if (!OPEN_STATUSES.has(s.status) || due === null || due > last || s.outstandingMinor <= 0) {
       continue;
@@ -116,6 +160,7 @@ export async function commitmentsOf(deps: AppDeps, open: OpenProfile): Promise<C
       occurrenceId: null,
       debtId: s.debt.id,
       crossCurrency: false,
+      installment: null,
     });
   }
   const collator = new Intl.Collator(open.profile.locale);

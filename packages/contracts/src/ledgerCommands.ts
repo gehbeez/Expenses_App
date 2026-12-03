@@ -280,6 +280,8 @@ export const AnnotateDebtCommandSchema = commandSchema(
     dueDate: LocalDateSchema.nullable(),
     /** EP-033: absent leaves the reminder as it is (ADR-043). */
     reminderDaysBefore: ReminderDaysSchema.nullable().optional(),
+    /** EP-038 (D7, Q3): absent leaves the overdue reminder as it is. */
+    overdueReminder: z.boolean().optional(),
     note: NoteSchema,
   }),
 ).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);

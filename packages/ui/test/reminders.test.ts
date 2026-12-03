@@ -28,4 +28,19 @@ describe('reminder wording (EP-033)', () => {
     });
     expect(reminderText({ ...debt, direction: 'receivable' }, 'en').title).toBe('Khalid owes you');
   });
+
+  it('an installment reminder the day after its due date says it was due (EP-038, Q3)', () => {
+    const late = {
+      kind: 'debt' as const,
+      title: 'Bank',
+      daysBefore: 0 as const,
+      direction: 'payable' as const,
+      installment: { overdue: true },
+    };
+    expect(reminderText(late, 'en')).toEqual({
+      title: 'You owe Bank',
+      body: 'Was due yesterday and is not fully paid',
+    });
+    expect(reminderText(late, 'ar').body).not.toMatch(/[0-9]|reminder\./);
+  });
 });

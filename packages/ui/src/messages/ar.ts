@@ -1499,6 +1499,7 @@ export const ar: Record<MessageKey, string> = {
   'reminder.body.auto.1': 'سيُسجَّل غدًا',
   'reminder.body.auto.2': 'سيُسجَّل بعد يومين',
   'reminder.body.autoIn': 'سيُسجَّل بعد {n} أيام',
+  'reminder.body.overdue': 'كان مستحقًا أمس ولم يُسدَّد بالكامل',
   'reminder.title.owe': 'عليك لـ {name}',
   'reminder.title.owed': 'لك عند {name}',
   'reminder.channel': 'التذكيرات',

@@ -4,6 +4,10 @@ import {
   GoalSchema,
   TagSchema,
   EventSchema,
+  DebtScheduleItemSchema,
+  DebtScheduleVersionSchema,
+  type DebtScheduleItem,
+  type DebtScheduleVersion,
   DashboardPreferencesSchema,
   CategorySchema,
   DebtSchema,
@@ -86,6 +90,9 @@ export interface TableRecords {
   events: Event;
   /** EP-053: Home preferences per form factor (Batch 8, D4). */
   dashboard_preferences: DashboardPreferences;
+  /** EP-038 PR B: repayment schedule versions and their items (ADR-021, ADR-030). */
+  debt_schedule_versions: DebtScheduleVersion;
+  debt_schedule_items: DebtScheduleItem;
 }
 
 export type TableName = keyof TableRecords;
@@ -114,6 +121,8 @@ export const TABLE_NAMES = [
   'tags',
   'events',
   'dashboard_preferences',
+  'debt_schedule_versions',
+  'debt_schedule_items',
 ] as const satisfies readonly TableName[];
 
 /** Every write is validated against its contract schema before it reaches storage. */
@@ -141,6 +150,8 @@ export const TABLE_SCHEMAS = {
   tags: TagSchema,
   events: EventSchema,
   dashboard_preferences: DashboardPreferencesSchema,
+  debt_schedule_versions: DebtScheduleVersionSchema,
+  debt_schedule_items: DebtScheduleItemSchema,
 } as const;
 
 export interface Page<T> {

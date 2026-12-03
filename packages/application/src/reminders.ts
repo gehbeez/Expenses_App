@@ -6,9 +6,11 @@ import {
   isOpenDebt,
   occurrenceIdOf,
   reminderSchedule,
+  type InstallmentReminderInput,
   type Reminder,
   type RuleReminderInput,
 } from '@expense-planner/domain';
+import { schedulesByDebt } from './debtSchedules.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 
 /** A reminder with what its notification names: the rule's title or the debt's person (D6). */
@@ -59,34 +61,57 @@ export async function reminderNotices(
       });
     }
   }
-  const debts = (await session.debts.list()).filter(
-    (d) => d.dueDate !== null && d.reminderDaysBefore != null && d.status === 'posted',
+  const allDebts = await session.debts.list();
+  const debts = allDebts.filter(
+    (d) => (d.reminderDaysBefore != null || d.overdueReminder === true) && d.status === 'posted',
   );
   const openDebts = [];
+  const installments: InstallmentReminderInput[] = [];
   const debtInfo = new Map<Uuid, { title: string; direction: DebtDirection }>();
   if (debts.length > 0) {
     const settlements = await session.debts.listSettlements();
     const people = new Map((await session.people.list()).map((p) => [p.id, p.name]));
+    // EP-038 (D7, Q3): a scheduled debt reminds of each unpaid installment of the schedule in
+    // force, never of a paid, closed or superseded one; its single due date then reminds nothing.
+    const schedules = await schedulesByDebt(deps, open, { debts, settlements });
     for (const debt of debts) {
       const own = settlements.filter((s) => s.debtId === debt.id);
-      if (!isOpenDebt(debt, own)) continue;
+      if (!isOpenDebt(debt, own) || debt.writeOff !== null) continue;
+      const name = debt.personId === null ? debt.counterpartyName : people.get(debt.personId);
+      const schedule = schedules.get(debt.id);
+      if (schedule) {
+        debtInfo.set(debt.id, { title: name ?? '', direction: debt.direction });
+        for (const row of schedule.rows) {
+          if (row.remainingMinor <= 0 || row.status === 'closed') continue;
+          installments.push({
+            debtId: debt.id,
+            itemId: row.item.id,
+            dueDate: row.item.dueDate,
+            reminderDaysBefore: debt.reminderDaysBefore,
+            overdueReminder: debt.overdueReminder === true,
+          });
+        }
+        continue;
+      }
+      if (debt.dueDate === null || debt.reminderDaysBefore == null) continue;
       openDebts.push({
         id: debt.id,
-        dueDate: debt.dueDate as string,
+        dueDate: debt.dueDate,
         reminderDaysBefore: debt.reminderDaysBefore,
       });
-      const name = debt.personId === null ? debt.counterpartyName : people.get(debt.personId);
       debtInfo.set(debt.id, { title: name ?? '', direction: debt.direction });
     }
   }
-  return reminderSchedule({ rules: inputs, debts: openDebts, timeZone: profile.timeZone }, now).map(
-    (r): ReminderNotice =>
-      r.kind === 'occurrence'
-        ? { ...r, title: titles.get(r.ruleId) ?? '', direction: null }
-        : {
-            ...r,
-            title: debtInfo.get(r.debtId)?.title ?? '',
-            direction: debtInfo.get(r.debtId)?.direction ?? null,
-          },
+  return reminderSchedule(
+    { rules: inputs, debts: openDebts, installments, timeZone: profile.timeZone },
+    now,
+  ).map((r): ReminderNotice =>
+    r.kind === 'occurrence'
+      ? { ...r, title: titles.get(r.ruleId) ?? '', direction: null }
+      : {
+          ...r,
+          title: debtInfo.get(r.debtId)?.title ?? '',
+          direction: debtInfo.get(r.debtId)?.direction ?? null,
+        },
   );
 }

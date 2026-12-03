@@ -54,6 +54,10 @@ export function fakeDeps(initial: Partial<RegistryState> = {}) {
         dashboardPreferences: {
           get: () => Promise.resolve(null),
         } as unknown as ProfileSession['dashboardPreferences'],
+        debtSchedules: {
+          listAll: () => Promise.resolve({ versions: [], items: [] }),
+          listFor: () => Promise.resolve({ versions: [], items: [] }),
+        } as unknown as ProfileSession['debtSchedules'],
         goals: {
           list: () => Promise.resolve([]),
           listEntries: () => Promise.resolve([]),

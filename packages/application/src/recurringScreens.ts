@@ -32,6 +32,7 @@ import {
   upcomingDates,
   versionOn,
 } from '@expense-planner/domain';
+import { schedulesByDebt } from './debtSchedules.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import { reportSettings } from './settings.ts';
 import type { WeekStart } from '@expense-planner/domain';
@@ -720,6 +721,8 @@ export interface CalendarItem {
   /** The rule's amount, or what a debt still owes; null when unknown. */
   amountMinor: number | null;
   currency: CurrencyCode | null;
+  /** EP-038: an installment's place in its schedule; `amountMinor` is its principal still due. */
+  installment?: { itemId: Uuid; sequence: number; count: number };
 }
 
 export interface CalendarView {
@@ -817,12 +820,44 @@ export async function calendarView(
       });
     }
   }
-  const debts = (await session.debts.list()).filter(
-    (d) => d.status === 'posted' && d.dueDate !== null && d.dueDate >= first && d.dueDate <= end,
+  const allDebts = await session.debts.list();
+  // EP-038: a debt with a schedule shows its installments still due, in place of its due date.
+  const schedules = await schedulesByDebt(deps, open, {
+    debts: allDebts,
+    settlements: await session.debts.listSettlements(),
+  });
+  const debtNames = new Map((await session.people.list()).map((p) => [p.id, p.name]));
+  for (const d of allDebts) {
+    const schedule = schedules.get(d.id);
+    if (!schedule) continue;
+    schedule.rows.forEach((row, n) => {
+      const due = row.item.dueDate;
+      if (row.remainingMinor <= 0 || row.status === 'closed' || due < first || due > end) return;
+      items.push({
+        date: due,
+        kind: 'debt',
+        title: (d.personId === null ? d.counterpartyName : debtNames.get(d.personId)) ?? '',
+        ruleId: null,
+        debtId: d.id,
+        type: null,
+        direction: d.direction,
+        amountMinor: row.remainingMinor,
+        currency: d.currency,
+        installment: { itemId: row.item.id, sequence: n + 1, count: schedule.rows.length },
+      });
+    });
+  }
+  const debts = allDebts.filter(
+    (d) =>
+      d.status === 'posted' &&
+      !schedules.has(d.id) &&
+      d.dueDate !== null &&
+      d.dueDate >= first &&
+      d.dueDate <= end,
   );
   if (debts.length > 0) {
     const settlements = await session.debts.listSettlements();
-    const people = new Map((await session.people.list()).map((p) => [p.id, p.name]));
+    const people = debtNames;
     for (const d of debts) {
       const own = settlements.filter((s) => s.debtId === d.id);
       items.push({

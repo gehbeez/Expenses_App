@@ -1,6 +1,6 @@
 import { MIN_TOUCH_TARGET, RADIUS, SPACE, TYPE } from '@expense-planner/ui';
 import { useRef } from 'react';
-import { Animated, Pressable, StyleSheet } from 'react-native';
+import { Animated, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { MOTION, useReducedMotion } from './motion.ts';
 import { Text } from './Text.tsx';
 import { useTheme } from '../theme/useTheme.ts';
@@ -26,6 +26,13 @@ export function Button({
 }) {
   const colors = useTheme();
   const primary = kind === 'primary';
+  // Android drew a label that fitted its measured width on two lines and showed only the
+  // first, so a button sized to its text lost its last word ("Write off" drew as "Write"),
+  // most often as the first button of a wrapped row. One line at normal text size draws it
+  // whole; the longest built-in label fits a 360 dp phone. Large text and long names (a
+  // purchase title, say) still wrap, so nothing is cut short.
+  const fontScale = useWindowDimensions().fontScale;
+  const oneLine = fontScale < 1.3 && label.length <= 32;
   // EP-099: a short press-in, off under reduced motion; the tap itself is never delayed.
   const reduced = useReducedMotion();
   const scale = useRef(new Animated.Value(1)).current;
@@ -57,6 +64,7 @@ export function Button({
       ]}
     >
       <Text
+        numberOfLines={oneLine ? 1 : undefined}
         style={[
           styles.label,
           { color: disabled ? colors.disabled : primary ? colors.onAccent : colors.text },

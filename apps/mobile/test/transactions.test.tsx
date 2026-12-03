@@ -436,6 +436,8 @@ describe('S05 detail', () => {
     feeOfTransferId: null,
     refunds: null,
     interestOfDebtId: null,
+    financedByDebtId: null,
+    chargeOfDebtId: null,
     person: null,
     tags: [],
     event: null,

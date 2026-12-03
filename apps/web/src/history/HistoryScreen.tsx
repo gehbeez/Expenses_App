@@ -367,6 +367,10 @@ function Row({ row, looks }: { row: HistoryRow; looks: ReadonlyMap<string, Categ
     record.type === 'refund' ? t('tx.type.refund') : null,
   ].filter((m): m is string => m !== null);
   if (row.split) marks.push(t('txlist.splitCount', { count: String(row.split.lineCount) }));
+  // EP-038: a purchase or charge paid in installments.
+  if (record.type === 'transaction' && record.transaction.financedByDebtId !== undefined) {
+    marks.push(t('txlist.financed'));
+  }
   const marked =
     marks.length > 0 || recurring || voided || conflicted || photos > 0 || !!row.eventName;
   return (

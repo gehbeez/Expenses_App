@@ -9,6 +9,14 @@ export const personEditHref = (id?: string) => (id ? `/person/edit/?id=${id}` : 
 export const debtsHref = '/more/debts/';
 export const debtHref = (id: string) => `/debt/?id=${id}`;
 export const paymentHref = (id: string) => `/debt/pay/?id=${id}`;
+// EP-038 PR C: installments.
+export const installmentsHref = (prefill: Record<string, string> = {}) => {
+  const query = new URLSearchParams(prefill).toString();
+  return query === '' ? '/debt/installments/' : `/debt/installments/?${query}`;
+};
+export const scheduleHref = (id: string) => `/debt/schedule/?id=${id}`;
+export const settleHref = (id: string) => `/debt/settle/?id=${id}`;
+export const chargeHref = (id: string) => `/debt/charge/?id=${id}`;
 
 export function debtEditHref(
   options: { id?: string; personId?: string; direction?: DebtDirection } = {},

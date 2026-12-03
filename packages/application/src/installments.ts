@@ -127,11 +127,11 @@ export interface InstallmentPurchaseEditor {
 
 /** S04's typed values handed over by "Buy in installments" (plan, D8). */
 export interface InstallmentPrefill {
-  amount?: string;
-  categoryId?: string;
-  walletId?: string;
-  description?: string;
-  localDateTime?: string;
+  amount?: string | undefined;
+  categoryId?: string | undefined;
+  walletId?: string | undefined;
+  description?: string | undefined;
+  localDateTime?: string | undefined;
 }
 
 export async function installmentPurchaseEditor(

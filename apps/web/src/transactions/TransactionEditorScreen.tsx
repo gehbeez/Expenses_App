@@ -1,5 +1,6 @@
 'use client';
 
+import { installmentsHref } from '../debts/parts.ts';
 import {
   isCrossCurrency,
   openTransactionEditor,
@@ -689,6 +690,21 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
           >
             {t('rec.make')}
           </button>
+        )}
+        {/* EP-038 (D8): a new expense can be bought in installments instead, with what is typed. */}
+        {editor.mode === 'create' && !editor.occurrence && !split && form.type === 'expense' && (
+          <Link
+            className="button-secondary button-compact"
+            href={installmentsHref({
+              amount: form.amount,
+              category: form.categoryId,
+              wallet: form.walletId,
+              note: form.note,
+              at: form.localDateTime,
+            })}
+          >
+            {t('inst.buy')}
+          </Link>
         )}
       </div>
       {split && (

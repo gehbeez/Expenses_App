@@ -28,6 +28,11 @@ export const APP_ROUTES: readonly string[] = [
   '/debt',
   '/debt/edit',
   '/debt/pay',
+  // EP-038 PR C: installments.
+  '/debt/installments',
+  '/debt/schedule',
+  '/debt/settle',
+  '/debt/charge',
   '/person',
   '/person/edit',
   // EP-095: S28 goal detail and form (the list is a More item).

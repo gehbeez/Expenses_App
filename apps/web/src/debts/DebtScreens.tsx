@@ -1,6 +1,7 @@
 'use client';
 
 import { ReminderField } from '../reminders/ReminderField.tsx';
+import { InstallmentActions, InstallmentSections } from './InstallmentScreens.tsx';
 import {
   DebtError,
   debtDetail,
@@ -52,6 +53,7 @@ import {
   debtHref,
   debtMessageOf,
   debtsHref,
+  installmentsHref,
   paymentHref,
   personHref,
 } from './parts.ts';
@@ -104,6 +106,10 @@ export function DebtsScreen() {
             {t('debt.add')}
           </Link>
         )}
+        {/* EP-038 (D8): the dedicated installment purchase workflow. */}
+        <Link className="button-secondary link-button" href={installmentsHref()}>
+          {t('inst.buy')}
+        </Link>
       </div>
       <p className="hint">{t('debt.hint')}</p>
       {view.isPending ? (
@@ -260,6 +266,7 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
   const [pending, setPending] = useState<Pending | null>(null);
   const [problem, setProblem] = useState<DebtIssue | null>(null);
   const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState('');
   const { summary } = detail;
   const { debt } = summary;
   const money = (amountMinor: number): Money => ({ currency: debt.currency, amountMinor });
@@ -327,6 +334,8 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
         </p>
       </div>
 
+      <InstallmentSections detail={detail} />
+
       {problem !== null && (
         <p className="field-error" role="alert">
           {t(debtMessageOf(problem))}
@@ -373,6 +382,7 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
               {t('debt.void')}
             </button>
           )}
+          <InstallmentActions detail={detail} />
         </div>
       )}
 
@@ -459,14 +469,48 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
         />
       )}
       {pending?.kind === 'writeOff' && (
-        <ConfirmDialog
-          message={t('debt.writeOffConfirm', {
-            amount: formatAmount(money(summary.outstandingMinor), language).text,
-          })}
-          confirmLabel={t('debt.writeOff')}
-          onCancel={() => setPending(null)}
-          onConfirm={() => run(() => writeOffDebt(deps, active, debt, deps.ids.newId()))}
-        />
+        <div
+          className="card"
+          role="dialog"
+          aria-labelledby="write-off-title"
+          data-testid="write-off"
+        >
+          <h2 className="card-title" id="write-off-title">
+            {t('debt.writeOff')}
+          </h2>
+          <p>
+            {t('debt.writeOffConfirm', {
+              amount: formatAmount(money(summary.outstandingMinor), language).text,
+            })}
+          </p>
+          {/* EP-038 (Q4): an optional reason, kept with the write-off. */}
+          <div className="field">
+            <label className="label" htmlFor="write-off-reason">
+              {t('inst.reason')}
+            </label>
+            <input
+              id="write-off-reason"
+              className="input"
+              value={reason}
+              maxLength={200}
+              autoFocus
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </div>
+          <div className="actions actions-start">
+            <button
+              type="button"
+              className="button-primary"
+              disabled={busy}
+              onClick={() => run(() => writeOffDebt(deps, active, debt, deps.ids.newId(), reason))}
+            >
+              {t('debt.writeOff')}
+            </button>
+            <button type="button" className="button-secondary" onClick={() => setPending(null)}>
+              {t('common.cancel')}
+            </button>
+          </div>
+        </div>
       )}
       {pending?.kind === 'voidPayment' && (
         <ConfirmDialog
@@ -727,7 +771,7 @@ function DebtEditorForm({ editor }: { editor: DebtEditor }) {
             <HijriHint value={form.dueDate} />
           </div>
         </div>
-        {form.dueDate === '' ? (
+        {form.dueDate === '' && !editor.hasSchedule ? (
           form.reminderDaysBefore !== null && <p className="hint">{t('reminder.needsDue')}</p>
         ) : (
           <ReminderField
@@ -735,6 +779,16 @@ function DebtEditorForm({ editor }: { editor: DebtEditor }) {
             value={form.reminderDaysBefore}
             onChange={(days) => set({ reminderDaysBefore: days })}
           />
+        )}
+        {editor.hasSchedule && (
+          <label className="check field">
+            <input
+              type="checkbox"
+              checked={form.overdueReminder === true}
+              onChange={(e) => set({ overdueReminder: e.target.checked })}
+            />
+            <span>{t('debt.overdueReminder')}</span>
+          </label>
         )}
 
         <div className="field">

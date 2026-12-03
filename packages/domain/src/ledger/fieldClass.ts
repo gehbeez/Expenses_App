@@ -32,6 +32,9 @@ export const TRANSACTION_FIELD_CLASSES: Record<keyof Transaction, FieldClass> = 
   transferId: 'system',
   origin: 'system',
   settlementId: 'system',
+  // EP-038: set by the debt's commands only.
+  financedByDebtId: 'system',
+  debtCharge: 'system',
   kind: 'ledger',
   walletId: 'ledger',
   amountMinor: 'ledger',

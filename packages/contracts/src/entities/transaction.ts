@@ -49,6 +49,15 @@ export const AllocationsSchema = z
 export const SPLIT_TRANSACTION_SCHEMA_VERSION = 3;
 
 /**
+ * `schemaVersion` of a financed purchase or a debt charge (EP-038, D12): an older app reads it as
+ * newer, read-only, so it cannot change one without its debt.
+ */
+export const FINANCED_TRANSACTION_SCHEMA_VERSION = 4;
+
+/** EP-038 (D6): the debt charge this expense records. */
+export const DebtChargeRefSchema = z.strictObject({ debtId: UuidSchema, chargeId: UuidSchema });
+
+/**
  * An income or expense in its wallet's currency (ADR-001). The amount is positive; the
  * kind gives the direction. A change to a ledger field and a void post REVERSAL ledger
  * entries (ADR-002); a category or metadata change posts nothing (ADR-020).
@@ -82,7 +91,30 @@ export const TransactionSchema = z
      * is then null. Optional; a record that has them is stored at `schemaVersion` 3.
      */
     allocations: AllocationsSchema.optional(),
+    /**
+     * EP-038 (ADR-021): a purchase, or a charge added to a debt, financed by this debt. It moves no
+     * wallet, always counts in reports and budgets, and changes only through its debt's commands.
+     */
+    financedByDebtId: UuidSchema.optional(),
+    /** EP-038 (D6): this expense is a charge on a debt, paid now or added to the debt. */
+    debtCharge: DebtChargeRefSchema.optional(),
   })
+  .refine(
+    (t) =>
+      t.financedByDebtId === undefined ||
+      (t.kind === 'expense' && !t.affectsBalance && t.inReports && t.allocations === undefined),
+    {
+      message: 'a financed expense moves no wallet, counts in reports and is not split',
+      path: ['financedByDebtId'],
+    },
+  )
+  .refine(
+    (t) => t.debtCharge === undefined || (t.kind === 'expense' && t.allocations === undefined),
+    {
+      message: 'a debt charge is one expense',
+      path: ['debtCharge'],
+    },
+  )
   .refine((t) => t.allocations === undefined || t.categoryId === null, {
     message: 'a split transaction has no single category',
     path: ['categoryId'],
@@ -100,3 +132,4 @@ export type TransactionOrigin = z.infer<typeof TransactionOriginSchema>;
 export type TransactionStatus = z.infer<typeof TransactionStatusSchema>;
 export type Transaction = z.infer<typeof TransactionSchema>;
 export type Allocation = z.infer<typeof AllocationSchema>;
+export type DebtChargeRef = z.infer<typeof DebtChargeRefSchema>;

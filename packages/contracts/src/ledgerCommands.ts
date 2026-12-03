@@ -9,7 +9,12 @@ import {
 } from './entities/transaction.ts';
 import { MovementPurposeSchema } from './entities/ledgerEntry.ts';
 import { MovementSubjectSchema } from './entities/movement.ts';
-import { CounterpartyNameSchema, DebtDirectionSchema } from './entities/debt.ts';
+import {
+  CounterpartyNameSchema,
+  DebtChargeKindSchema,
+  DebtDirectionSchema,
+  WriteOffReasonSchema,
+} from './entities/debt.ts';
 import { occurrence } from './entities/occurrence.ts';
 import { ReminderDaysSchema } from './entities/reminder.ts';
 import {
@@ -315,6 +320,12 @@ export const SettleDebtCommandSchema = commandSchema(
     interest: DebtInterestSchema.nullable(),
     excess: DebtExcessSchema.nullable(),
     note: NoteSchema,
+    /**
+     * EP-038: the debt's principal plus charges added to it, as this device saw them. When a
+     * correction, charge or rebate from another device changed it, the payment is refused and
+     * waits for review (ADR-021). Absent: not checked.
+     */
+    expectedBasisMinor: MinorAmountSchema.optional(),
     ...occurrence,
   }),
 );
@@ -328,13 +339,149 @@ export const VoidSettlementCommandSchema = commandSchema(
 /** Closes what is still owed with no wallet effect (ADR-004, Batch 6 D8). */
 export const WriteOffDebtCommandSchema = commandSchema(
   'debt.writeOff',
-  z.strictObject({ debtId: UuidSchema, ...occurrence }),
+  z.strictObject({
+    debtId: UuidSchema,
+    /** EP-038 (Q4): why, as typed; absent or null for none. */
+    reason: WriteOffReasonSchema.nullable().optional(),
+    ...occurrence,
+  }),
 ).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
 
-/** Undoes a write-off. */
+/** Undoes a write-off; EP-038 (Q4) keeps it in the debt's history. */
 export const ReopenDebtCommandSchema = commandSchema(
   'debt.reopen',
   z.strictObject({ debtId: UuidSchema }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+// Financed purchases and debt charges (EP-038; ADR-021, ADR-030). Each is one command with one
+// idempotency key, so every record it touches is written together or not at all (D24).
+
+/**
+ * EP-038 (D6): a charge on a debt the user owes. Paid now, `walletId` pays it; added to the debt,
+ * `walletId` holds its expense, which moves no balance. Both in the debt's currency.
+ */
+export const DebtChargeInputSchema = z.strictObject({
+  chargeId: UuidSchema,
+  transactionId: UuidSchema,
+  kind: DebtChargeKindSchema,
+  amountMinor: PositiveMinorAmountSchema,
+  addedToDebt: z.boolean(),
+  walletId: UuidSchema,
+  categoryId: UuidSchema,
+  note: NoteSchema,
+});
+
+/** The payment made with a financed purchase, on its date (ADR-021). Never an expense. */
+const DownPaymentSchema = z.strictObject({
+  settlementId: UuidSchema,
+  movementId: UuidSchema,
+  walletId: UuidSchema,
+  amountMinor: PositiveMinorAmountSchema,
+});
+
+/** Most charges recorded with one purchase. */
+export const MAX_PURCHASE_CHARGES = 10;
+
+/**
+ * An everyday purchase paid in installments (ADR-021): the expense for the price, with no wallet
+ * effect, in `walletId` (the debt's currency); a payable debt for the price with no cash; an
+ * optional down payment; optional charges.
+ */
+export const CreateFinancedPurchaseCommandSchema = commandSchema(
+  'financedPurchase.create',
+  z.strictObject({
+    transactionId: UuidSchema,
+    debtId: UuidSchema,
+    walletId: UuidSchema,
+    categoryId: UuidSchema,
+    amountMinor: PositiveMinorAmountSchema,
+    note: NoteSchema,
+    priority: PrioritySchema.nullable(),
+    ...counterparty,
+    dueDate: LocalDateSchema.nullable(),
+    reminderDaysBefore: ReminderDaysSchema.nullable().optional(),
+    debtNote: NoteSchema,
+    downPayment: DownPaymentSchema.nullable(),
+    charges: z.array(DebtChargeInputSchema).max(MAX_PURCHASE_CHARGES),
+    ...occurrence,
+  }),
+);
+
+/**
+ * ADR-021: corrects a financed purchase's price: REVERSAL and replacement of the purchase and a
+ * no-cash correction on its debt. `expectedRepaidMinor` is the principal repaid as this device
+ * saw it; a payment from another device in between sends the correction to review.
+ */
+export const CorrectFinancedPurchaseCommandSchema = commandSchema(
+  'financedPurchase.correct',
+  z.strictObject({
+    transactionId: UuidSchema,
+    correctionId: UuidSchema,
+    amountMinor: PositiveMinorAmountSchema,
+    expectedRepaidMinor: MinorAmountSchema,
+    ...occurrence,
+  }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+/** EP-038 (D6, Q6): a charge on a debt the user owes, such as a late payment fee. */
+export const AddDebtChargeCommandSchema = commandSchema(
+  'debt.addCharge',
+  z.strictObject({ debtId: UuidSchema, charge: DebtChargeInputSchema, ...occurrence }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+/** Cancels a charge entered by mistake: its expense is reversed (ADR-002). */
+export const VoidDebtChargeCommandSchema = commandSchema(
+  'debt.voidCharge',
+  z.strictObject({ debtId: UuidSchema, chargeId: UuidSchema }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+/**
+ * EP-038 (Q1): the lender gives back part of a charge added to the debt. No cash: the charge's
+ * expense is reversed and replaced at what is left, on its own date, and the amount owed falls.
+ */
+export const RebateDebtChargeCommandSchema = commandSchema(
+  'debt.rebateCharge',
+  z.strictObject({
+    debtId: UuidSchema,
+    chargeId: UuidSchema,
+    rebateId: UuidSchema,
+    amountMinor: PositiveMinorAmountSchema,
+    expectedRepaidMinor: MinorAmountSchema,
+    ...occurrence,
+  }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+const EarlyRebateSchema = z.strictObject({
+  chargeId: UuidSchema,
+  rebateId: UuidSchema,
+  amountMinor: PositiveMinorAmountSchema,
+});
+
+/**
+ * EP-038 (D4, Q5): settles a debt in full now. The final payment (with any settlement fee typed
+ * as its interest), the rebates of charges and the settlement discount add up exactly to the
+ * amount owed, so nothing is counted under two of them.
+ */
+export const SettleDebtEarlyCommandSchema = commandSchema(
+  'debt.settleEarly',
+  z.strictObject({
+    settlementId: UuidSchema,
+    debtId: UuidSchema,
+    walletId: UuidSchema,
+    movementId: UuidSchema,
+    principalMinor: PositiveMinorAmountSchema,
+    interest: DebtInterestSchema.nullable(),
+    rebates: z.array(EarlyRebateSchema).max(MAX_PURCHASE_CHARGES),
+    discount: z
+      .strictObject({
+        amountMinor: PositiveMinorAmountSchema,
+        reason: WriteOffReasonSchema.nullable(),
+      })
+      .nullable(),
+    note: NoteSchema,
+    expectedRepaidMinor: MinorAmountSchema,
+    ...occurrence,
+  }),
 ).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
 
 export const LedgerCommandSchema = z.discriminatedUnion('type', [
@@ -366,6 +513,12 @@ export const LedgerCommandSchema = z.discriminatedUnion('type', [
   VoidSettlementCommandSchema,
   WriteOffDebtCommandSchema,
   ReopenDebtCommandSchema,
+  CreateFinancedPurchaseCommandSchema,
+  CorrectFinancedPurchaseCommandSchema,
+  AddDebtChargeCommandSchema,
+  VoidDebtChargeCommandSchema,
+  RebateDebtChargeCommandSchema,
+  SettleDebtEarlyCommandSchema,
 ]);
 
 export type PostOpeningCommand = z.infer<typeof PostOpeningCommandSchema>;
@@ -398,6 +551,16 @@ export type SettleDebtCommand = z.infer<typeof SettleDebtCommandSchema>;
 export type VoidSettlementCommand = z.infer<typeof VoidSettlementCommandSchema>;
 export type WriteOffDebtCommand = z.infer<typeof WriteOffDebtCommandSchema>;
 export type ReopenDebtCommand = z.infer<typeof ReopenDebtCommandSchema>;
+export type CreateFinancedPurchaseCommand = z.infer<typeof CreateFinancedPurchaseCommandSchema>;
+export type CorrectFinancedPurchaseCommand = z.infer<typeof CorrectFinancedPurchaseCommandSchema>;
+export type AddDebtChargeCommand = z.infer<typeof AddDebtChargeCommandSchema>;
+export type VoidDebtChargeCommand = z.infer<typeof VoidDebtChargeCommandSchema>;
+export type RebateDebtChargeCommand = z.infer<typeof RebateDebtChargeCommandSchema>;
+export type SettleDebtEarlyCommand = z.infer<typeof SettleDebtEarlyCommandSchema>;
+export type DebtChargeInput = z.infer<typeof DebtChargeInputSchema>;
+export type DebtInterestInput = z.infer<typeof DebtInterestSchema>;
+export type FinancedPurchaseInput = CreateFinancedPurchaseCommand['payload'];
+export type EarlySettlementInput = SettleDebtEarlyCommand['payload'];
 export type DebtInput = OpenDebtCommand['payload'];
 export type DebtPaymentInput = SettleDebtCommand['payload'];
 export type LedgerCommand = z.infer<typeof LedgerCommandSchema>;

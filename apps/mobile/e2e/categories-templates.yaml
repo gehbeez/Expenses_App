@@ -126,7 +126,10 @@ appId: dev.expenseplanner.app
 - assertVisible: '.*Archived \(1\).*'
 - tapOn:
     id: 'templates-archived'
-- assertVisible: "Archived templates aren't offered when you add a transaction."
+# The section opens at the bottom edge of the screen, so its hint can be below the fold.
+- scrollUntilVisible:
+    element:
+      text: "Archived templates aren't offered when you add a transaction."
 - takeScreenshot: docs/ep-065/android-s12-archived
 - scrollUntilVisible:
     element:

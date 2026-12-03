@@ -153,3 +153,85 @@ test('S04 hands a new expense to the installment form; S05 links the purchase to
   await page.getByRole('link', { name: t('inst.openDebt') }).click();
   await expect(page.getByTestId('financing')).toBeVisible();
 });
+
+test('an early payment, then lower later installments with the same final date (D4)', async ({
+  page,
+}) => {
+  await onboard(page, { opening: '5000' });
+  await goOffline(page);
+  await buyPhone(page, 'en');
+  const lastDate = await page.getByTestId('schedule-row').last().textContent();
+  // 465 covers the first installment and 200 of the second: by default the plan keeps its dates.
+  await page.getByRole('link', { name: t('debt.pay') }).click();
+  await page.getByLabel(t('payment.amount')).fill('465');
+  await page.getByRole('button', { name: t('payment.save') }).click();
+  await expect(page.getByTestId('financing-owed')).toContainText('595.00');
+  await expect(page.getByTestId('schedule-row')).toHaveCount(4);
+
+  await page.getByRole('link', { name: t('inst.lower') }).click();
+  await expect(page.getByTestId('schedule-respread')).toBeVisible();
+  await axe(page);
+  await page.getByRole('button', { name: t('inst.planAgain') }).click();
+  // Same final date; the installments left share what is still owed, and never change it.
+  await expect(page.getByTestId('financing-owed')).toContainText('595.00');
+  const rows = page.getByTestId('schedule-row');
+  const finalDate = /[A-Z][a-z]{2} \d{1,2}, \d{4}/.exec(lastDate ?? '')?.[0];
+  expect(finalDate).toBeTruthy();
+  await expect(rows.last()).not.toContainText('265.00');
+  await expect(rows.last()).toContainText(finalDate!);
+  await expect(page.getByTestId('schedule-next')).not.toContainText('265.00');
+});
+
+test('a financed debt takes a reminder and an overdue reminder (D7, Q3)', async ({ page }) => {
+  await onboard(page, { opening: '5000' });
+  await goOffline(page);
+  await buyPhone(page, 'en');
+  await page.getByRole('link', { name: t('debt.edit') }).click();
+  await page.getByLabel(t('reminder.label')).selectOption({ label: t('reminder.days.1') });
+  await page.getByLabel(t('debt.overdueReminder')).check();
+  await axe(page);
+  await page.getByRole('button', { name: t('debt.save'), exact: true }).click();
+  await expect(page.getByTestId('financing')).toBeVisible();
+  await page.getByRole('link', { name: t('debt.edit') }).click();
+  await expect(page.getByLabel(t('reminder.label'))).toHaveValue('1');
+  await expect(page.getByLabel(t('debt.overdueReminder'))).toBeChecked();
+});
+
+for (const language of ['en', 'ar'] as const) {
+  const tl = (key: Key) => translate(language, key);
+  test(`installment screens fit 320 px and 1280 px at 200% text (${language})`, async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await onboard(page, { language, opening: '5000' });
+    await buyPhone(page, language);
+    const debtUrl = page.url();
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    const screens: [string, () => Promise<void>][] = [
+      ['debt', () => Promise.resolve()],
+      ['schedule', () => page.getByRole('link', { name: tl('inst.lower') }).click()],
+      ['settle', () => page.getByRole('link', { name: tl('inst.settleEarly') }).click()],
+      ['charge', () => page.getByRole('link', { name: tl('charge.title') }).click()],
+    ];
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const [name, open] of screens) {
+        await open();
+        // All four are S15, so wait for the address to change before checking the screen.
+        if (name !== 'debt') await expect(page).not.toHaveURL(debtUrl);
+        await expect(page.locator('[data-screen-id="S15"]')).toBeVisible();
+        await page.evaluate(() => {
+          document.documentElement.style.fontSize = '200%';
+        });
+        const sideways = await page.evaluate(
+          () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        );
+        expect(sideways, `${name} (${language}) at ${width} px scrolls sideways`).toBe(false);
+        if (name !== 'debt') await page.goBack();
+        await expect(page).toHaveURL(debtUrl);
+      }
+    }
+  });
+}

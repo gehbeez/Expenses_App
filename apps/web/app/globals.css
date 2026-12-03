@@ -675,6 +675,13 @@ a {
   list-style: none;
 }
 
+/* EP-038: the schedule's progress bar spans its card; the browser's default width (about
+   10em) pushed a 320 px page sideways at 200% text. */
+.progress {
+  inline-size: 100%;
+  max-inline-size: 100%;
+}
+
 .history-item {
   display: grid;
   grid-template-columns: 1fr auto;

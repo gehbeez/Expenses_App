@@ -896,3 +896,59 @@ for (const language of ['en', 'ar'] as const) {
     }
   });
 }
+
+// EP-038 PR C: buying in installments, the debt with its financing and schedule, and early
+// settlement, for the owner's review. The clock is fixed on Thursday 3 Dec 2026 in Riyadh.
+const OUT_EP038 = fileURLToPath(
+  new URL('../../../docs/design/screenshots/ep-038/', import.meta.url),
+);
+
+for (const language of ['en', 'ar'] as const) {
+  test(`design review screenshots, EP-038 (${language})`, async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Screenshots are taken in Chromium only');
+    test.setTimeout(300_000);
+    mkdirSync(OUT_EP038, { recursive: true });
+    await page.clock.install({ time: new Date('2026-12-03T10:00:00+03:00') });
+    const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await onboard(page, { language, opening: '5000' });
+    await tab(page, 'more');
+    await page.locator('a[data-more][href^="/more/debts"]').click();
+    await page.getByRole('link', { name: t('inst.buy') }).click();
+    await page.getByLabel(t('inst.whatBought')).fill('Phone');
+    await page.getByLabel(t('inst.price')).fill('1200');
+    await page.getByLabel(t('inst.category')).selectOption({ index: 1 });
+    await page.locator('#inst-provider').fill('Tabby');
+    await page.getByLabel(t('inst.downPayment')).fill('200');
+    await page.getByRole('button', { name: t('inst.addCharge') }).click();
+    await page.getByLabel(t('inst.chargeAmount')).fill('60');
+    await page.getByLabel(t('inst.count')).fill('4');
+    await expect(page.getByTestId('inst-each')).toContainText('265.00');
+    const shoot = async (name: string) => {
+      for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme });
+        for (const size of SIZES) {
+          await page.setViewportSize({ width: size.width, height: size.height });
+          await page.evaluate(() => document.fonts.ready);
+          await page.screenshot({
+            path: `${OUT_EP038}web-${name}-${language}-${scheme}-${size.name}.png`,
+            fullPage: true,
+          });
+        }
+      }
+      await page.emulateMedia({ colorScheme: 'light' });
+      await page.setViewportSize({ width: 390, height: 844 });
+    };
+    await shoot('installment-form');
+    await page.getByRole('button', { name: t('inst.save') }).click();
+    await expect(page.getByTestId('financing')).toBeVisible();
+    await page.getByRole('link', { name: t('debt.pay') }).click();
+    await page.getByLabel(t('payment.amount')).fill('265');
+    await page.getByRole('button', { name: t('payment.save') }).click();
+    await expect(page.getByTestId('financing-owed')).toContainText('795.00');
+    await shoot('debt-financed');
+    await page.getByRole('link', { name: t('inst.settleEarly') }).click();
+    await expect(page.getByTestId('settle-preview')).toBeVisible();
+    await shoot('settle-early');
+  });
+}

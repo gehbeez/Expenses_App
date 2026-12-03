@@ -1,6 +1,6 @@
 # Expense Planner - implementation backlog (v1.1, 2026-10-25)
 
-Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-028, ADR-035 to ADR-038, ADR-040 to ADR-045 are accepted and ADR-029 to ADR-034 and ADR-039 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
+Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-028, ADR-030, ADR-035 to ADR-038, ADR-040 to ADR-045 are accepted and ADR-029, ADR-031 to ADR-034 and ADR-039 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
 
 
 ## Foundation
@@ -108,7 +108,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Future modules (approved for planning 2026-11-05; not started, none to be implemented until separately planned)
 
-- [ ] **EP-038** (P1, R2) Loans, installment schedules and the correction workflow for financed purchases (ADR-021); early and partial repayment, schedule adjustments, debt reminders, overdue notices and financing charges (ADR-030). Dependencies: EP-016,EP-018,EP-033. **Done when:** Lifetime expenses equal cash paid plus principal outstanding, including after a correction; a purchase with active repayments cannot be voided or changed directly; principal never goes negative; schedules never post by themselves.
+- [ ] **EP-038** (P1, R2) Loans, installment schedules and the correction workflow for financed purchases (ADR-021); early and partial repayment, schedule adjustments, debt reminders, overdue notices and financing charges (ADR-030). Dependencies: EP-016,EP-018,EP-033. **Done when:** Lifetime expenses equal cash paid plus principal outstanding, including after a correction; a purchase with active repayments cannot be voided or changed directly; principal never goes negative; schedules never post by themselves. **Status:** In progress (plan approved 2026-12-03 with amendments, D1 to D26 and Q1 to Q6: docs/architecture/ep-038-plan.md; ADR-030 accepted; three PRs, PR A authorized). Financed capital assets wait for EP-042; refunds are EP-104; partial forgiveness and charges on money lent are EP-105.
 - [x] **EP-039** (P1, R2) Tags, events and trips, with event budgets; spending by participant and category, budget versus actual, event history (ADR-033). Dependencies: EP-036,EP-037. **Done when:** Event and tag totals reconcile with transaction queries; event budgets never join "total budgeted". **Status:** Done (PR #86, core, and PR #88, screens on web and Android, merged 2026-12-02; plan D1 to D11: docs/architecture/ep-039-plan.md, PR B plan B1 to B5: docs/architecture/ep-039-pr-b-plan.md; ADR-045 accepted; spending by participant waits for EP-040; iOS not tested).
 - [ ] **EP-040** (P1, R2) Family members and transaction attribution; people profiles, percentage and amount shares, member budgets, spending analytics, attribution to assets and events (ADR-028). Dependencies: EP-016,EP-036. **Done when:** Attribution shares total exactly 100% and person totals reconcile with transaction totals.
 - [ ] **EP-041** (P1, R2) Debit cards and credit card terms linked to wallets; manual only, no bank connection; bank account metadata, debit card link, credit limit, billing cycle, statement and due dates, outstanding liability; non-sensitive metadata only (ADR-032). Dependencies: EP-036. **Done when:** A card adds no balance of its own; at most the last four digits are stored.
@@ -208,6 +208,11 @@ The redesign changes how screens look and where things sit; it removes no featur
 ## Added with EP-102 (2026-12-01)
 
 - [x] **EP-102** (P1, R1) CI's web E2E job (`e2e-web`, EP-025 D8) fails on every PR since about #75, on one test only: "EP-029: set a PIN, lock on return, unlock, axe" never shows "Lock is on"; it does not fail locally. Keep failure evidence on CI, find the cause, fix it. Dependencies: EP-025,EP-029. **Done when:** `e2e-web` passes twice in a row; the cause is recorded with a test that would have caught it. **Status:** Done (PR #82 merged 2026-12-01; plan D1 to D3: docs/architecture/ep-102-plan.md). `e2e-web` passed four times in a row on PR #82, 257 passed and none flaky each time, twice on its final commit (CI runs 46634786873 and 46643549954, two attempts each). Cause: the S16 app-lock card moved focus to an error one frame late, and typing could land in the wrong field; fixed with option B (DECISIONS.md, 2026-12-01).
+
+## Added with EP-038 (2026-12-03)
+
+- [ ] **EP-104** (P1, R2) Refunds of a financed purchase (EP-038, D10): full and partial, to a wallet or against what is owed, with their reporting treatment; never income (extends ADR-025 through a new ADR). Dependencies: EP-038,EP-063. **Done when:** a refund to a wallet and one against the debt each keep wallets, amount owed, expenses and budgets reconciled; the ADR-021 invariant holds after each; a correction and a refund stay separate events. **Status:** Not started; needs its own plan.
+- [ ] **EP-105** (P2, R2) Advanced debt adjustments (EP-038, Q4 and Q6): partial forgiveness of a debt while repayment continues, and charges on money lent. Dependencies: EP-038. **Done when:** a partial forgiveness lowers what is owed with no wallet effect and keeps the history; a charge on money lent is recognized once with an approved reporting rule. **Status:** Not started; needs its own plan.
 
 ## Added with Batch 8 (2026-12-01)
 

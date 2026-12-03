@@ -4,7 +4,7 @@
 - Dependencies: EP-016 (debts, payments with interest), EP-018 (derived ids, ADR-027) and EP-033 (local reminders, calendar, ADR-043), all done.
 - Order: R2 after EP-039 (docs/architecture/ep-039-plan.md, section 0). EP-017 follows.
 - Unblocks: EP-057 (Debt & Installment dashboard, S21), and the "upcoming installments" rows of Home's Coming up card (EP-056).
-- Status: revision 2 (2026-12-03). The owner approved revision 1 with amendments on 2026-12-03: D1, D2, D3, D5, D8, D9, D12, D13 and D14 as recommended; D4, D6, D7, D10 and D11 amended; D15 to D26 added. This revision reconciles them with the code and the accepted ADRs. **Q1 to Q6 (section 9) need the owner's answer before PR A starts.**
+- Status: revision 3 (2026-12-03). The owner approved revision 1 with amendments on 2026-12-03 (D1 to D26), then Q1 to Q6 as recommended with clarifications, and the deferral of EP-104 and EP-105. PR A is authorized; PR B and PR C each need the owner's approval. Section 15 holds PR A's data model and commands.
 
 ## 1. What already exists (EP-016 and EP-033, on `main`)
 
@@ -47,7 +47,7 @@
 - The price, a down payment, a charge or a payment is never recognized twice; principal is never an expense; expenses, cash payments, debt and future commitments are never added together (D23).
 - No interest, rebate or exchange rate is calculated (ADR-030, D21).
 
-### Out of scope, and proposed deferrals (owner's approval needed, section 10)
+### Out of scope, and deferrals (approved, section 10)
 - Financed capital assets: EP-042 (D2, approved).
 - Refunds of a financed purchase: EP-104 (D10).
 - Partial forgiveness while repayment continues: EP-105 (Q4).
@@ -71,7 +71,7 @@ Each event touches the records below and nothing else. Amounts use ADR-021's exa
 | Total remaining payable | amount owed + remaining expected interest | 1,100 (+60) | 0 |
 | Total contractual cost | price + charges + interest paid + remaining expected interest | 1,360 | 1,360 |
 
-**Invariant (tests check it after every command, D24):** for each financed purchase, price + charges recognized + interest paid = cash paid (down payment, payments' principal and interest, charges paid now) + amount owed + written off + rebates recorded (Q1). For ADR-021's example without the fee: 1,200 + 100 = 1,300 + 0.
+**Invariant (tests check it after every command, D24):** for each financed purchase, price + charges recognized (after rebates) + interest paid = cash paid (down payment, payments' principal and interest, charges paid now) + amount owed + amount written off. For ADR-021's example without the fee: 1,200 + 100 = 1,300 + 0. A rebate lowers the left side and the amount owed by the same amount, so it needs no term of its own.
 
 ## 4. Financial event and reporting impact matrix
 
@@ -91,7 +91,10 @@ Each event touches the records below and nothing else. Amounts use ADR-021's exa
 | Price correction | none | ±difference in the purchase month (reversal and replacement) | none | ±difference (`principalCorrection`) | asks for a new version | purchase shows Edited | reversal, replacement, correction entry |
 | Payment reversal (void) | +amount back | −its interest | reversed | +principal | items re-derived | payment shown voided | reversal entries |
 | Rescheduling | none | none | none | none | new items | none | new version |
+| Charge rebate (Q1) | none | −rebate, in the charge's own month (reversal and replacement of the charge) | none | −rebate, from the rebate's date | items unchanged until a new version | charge shows Edited | rebate entry on the charge; reversal and replacement |
+| Settlement discount (Q5) | none | none (purchase stays an expense) | none | −discount, to 0 with the final payment | none left | none | write-off of kind "settlement discount" |
 | Write-off | none | none (purchase stays an expense) | none | remainder to 0 | none left | none | write-off with reason (Q4) |
+| Reopen after a write-off | none | none | none | +written-off amount | items return | none | earlier write-off kept with its reopening time |
 
 Never: a down payment, principal payment or write-off in expense or budget; a purchase or added charge in cash flow; a schedule item in any figure except commitments.
 
@@ -158,32 +161,33 @@ Never: a down payment, principal payment or write-off in expense or budget; a pu
 | D25 | Owed, remaining charges and total payable apart | Section 3. Open: Q2 on how "outstanding principal" reads when charges are added. |
 | D26 | Banks, individuals, merchants, BNPL providers | Existing person or typed name; a custom group such as "Banks" (Batch 6 D4). No new field, no integration. |
 
-## 9. Questions for the owner before PR A
+## 9. Answers to Q1 to Q6 (owner, 2026-12-03, as recommended, with clarifications)
 
-- **Q1. A charge added to the debt and later rebated** (common when an Islamic-finance or bank contract builds its profit into the amount owed and returns the unearned part on early settlement). *Recommended:* a "charge rebate", one atomic no-cash command: REVERSAL and replacement of the charge expense at its lower amount (ADR-002, as the price correction does) and a matching entry lowering what is owed; never below zero; shown and confirmed first. Expenses then equal what was really paid. *Alternatives:* record it as a write-off (expenses stay overstated by the rebate), or only allow charges to be paid now or entered as expected interest per item (no rebate needed, but a contract with profit built in cannot be entered as it reads).
-- **Q2. "Outstanding principal" when charges are added to the debt.** *Recommended:* show one "Amount owed" (price, charges added and corrections, less payments' principal and write-off), with its parts listed as they were added; payments are not split between principal and charges. "Outstanding principal" is labelled as such only on a debt with no added charges. *Alternative:* payments repay principal first and charges last (or in proportion), stored on each payment: a new stored split, and a rule that can conflict between devices.
-- **Q3. Overdue reminder timing.** *Recommended:* one reminder 1 day after the due date while the item is still not fully paid; no repeats; off by default per debt. *Alternatives:* a choice of 1, 3 or 7 days after; or repeat weekly until paid.
-- **Q4. Write-off history and partial forgiveness.** *Recommended:* add an optional `reason` (up to 200 characters) to the write-off, and keep earlier write-offs in a `pastWriteOffs` list when a debt is reopened (today reopen clears it, which loses the audit trail D22 asks for). Both are optional fields on the debt (no migration, ADR-018). A write-off still closes all that is owed; forgiving part while repayment continues becomes EP-105. *Alternative:* allow partial write-offs now (a list of write-offs, and the schedule must then take a new version after each).
-- **Q5. A discount on full early settlement** that lowers principal (not a charge). *Recommended:* the settlement pays what the lender asks and the rest is written off in the same command with the reason "Settlement discount" (D11: no expense change, debt to zero, history kept). *Alternative:* treat it as a price correction (moves the purchase expense; wrong, as the price was not wrong).
-- **Q6. Charges on money the user lent** (a receivable debt: a late fee the user charges someone). *Recommended:* defer to EP-105; EP-038 adds charges to payable debts only. *Alternative:* include them now as income (a new posting shape on the receivable side).
+- **Q1. Charge rebate.** Only a charge added to what is owed can be rebated against the debt (a charge paid now was cash; getting it back is a refund, EP-104). One atomic command, no wallet movement: the charge's expense is reversed and replaced at its lower amount (or voided, for a full rebate), and the debt's charge keeps its original amount with a list of dated rebates, so the charge and each rebate stay apart. A rebate cannot exceed what is left of that charge after earlier rebates, nor the amount owed. **Dates and reporting:** the debt's amount owed falls from the rebate's date; the expense falls in the charge's own month, because the replacement keeps the charge's date, as the price correction keeps the purchase's (ADR-021, ADR-002). The app has no closed reporting periods: reports, budgets and statistics for that month show the lower figure from then on, and exports made earlier keep the figures they had. Protected by its idempotency key, and against a payment on another device by the expected-repaid check (section 15).
+- **Q2. Amount owed.** One authoritative "Amount owed". The breakdown shows original price, down payment, original financed principal, charges added to what is owed, total original obligation, total repayments, total rebates and adjustments, total written off, and amount owed. No outstanding principal or remaining charge is shown, as payments are not split between them.
+- **Q3. Overdue reminder.** One reminder 1 day after the due date, off by default, no repeats; partly paid items still remind; nothing for paid, cancelled, settled or superseded items; no amount in the notification (ADR-043). Built in PR B.
+- **Q4. Write-off history.** Each write-off keeps its amount, date, optional reason and the time it was recorded. Reopening moves it, with the reopening time, into an append-only list on the debt instead of deleting it; only the current write-off lowers what is owed. The optional-field approach is sufficient: the list lives in the debt record, every change raises the record's version (so changes from two devices go to review, ADR-007), and a debt carrying it is stored at debt schema version 2, so an older app reads it as newer and cannot reopen it and lose the history. Partial forgiveness is EP-105.
+- **Q5. Early settlement discount.** A rebate of charges uses Q1; a discount not named as a rebate is a write-off of kind "settlement discount". The early settlement is one command holding the final payment, any rebates, any discount and any settlement fee typed with the payment; rebates, discount and payment must add up exactly to the amount owed, so no amount is counted under two mechanisms. The confirmation shows amount owed, rebate, discount, settlement fees, final payment and what is left (zero). The purchase expense never changes. A debt closed this way reads Settled, not Written off.
+- **Q6. Charges on money lent.** Charges only on debts the user owes; charges on money lent are EP-105.
 
-## 10. Proposed deferred items (owner's approval needed)
+## 10. Deferred items (approved by the owner, 2026-12-03)
 
-- **EP-104** (P1, R2) Refunds of a financed purchase: full and partial, to a wallet or against what is owed, never income (ADR-025 extended by a new ADR). Dependencies: EP-038, EP-063. D10 already asks for this item.
-- **EP-105** (P2, R2) Partial forgiveness of a debt while repayment continues, and charges on money lent (Q4, Q6, if deferred).
+- **EP-104** (P1, R2) Financed purchase refunds: full and partial, to a wallet or against what is owed, with their reporting. Dependencies: EP-038, EP-063.
+- **EP-105** (P2, R2) Advanced debt adjustments: partial forgiveness and charges on money lent. Dependencies: EP-038.
+- Room for them: the purchase keeps its id and `financedByDebtId`; the debt holds lists of dated, no-cash entries (`charges` with rebates, `principalCorrections`, `pastWriteOffs`) that a refund against the debt or a partial forgiveness can join without a migration.
 
 ## 11. Affected modules and files (expected)
 
 - `packages/contracts`: `entities/debt.ts` (`sourceTransactionId`, `charges`, `principalCorrections`, write-off `reason`, `pastWriteOffs`, `overdueReminder`, debt `schemaVersion` 2 for financed debts; `DebtScheduleVersionSchema`, `DebtScheduleItemSchema`), `entities/transaction.ts` (`financedByDebtId`, schema version 4), `ledgerCommands.ts` (`financedPurchase.create`, `financedPurchase.correct`, `debt.addCharge`, `debt.rebateCharge` if Q1 is approved, `debtSchedule.set`, `debt.settle` gains `discountWriteOff` if Q5 is approved), errors.
 - `packages/domain`: `debts.ts` (figures of section 3, allocation, item status, overdue, invariant), `ledger/apply.ts` (new commands; blocks on `transaction.revise`, `transaction.void`, `debt.void`, `debt.revise`, refunds), `ledger/fieldClass.ts`, `history.ts` (`countsInReports`: `financedByDebtId` always counts), `reminders.ts` (installments, overdue), schedule generator.
-- `packages/application`: use cases; S15, S05, Home Coming up and calendar loaders; backup format 7 (formats 1 to 6 restore with no schedules); CSV and Excel: a `financed_debt_id` column, imported as a plain expense with its flags (as Batch 6 D10 did for debt movements).
+- `packages/application`: use cases; S15, S05, Home Coming up and calendar loaders; backup format 7 in PR B, with the schedule tables (formats 1 to 6 restore with no schedules); CSV and Excel: the existing `debt_id` column, imported as a plain expense with its flags (as Batch 6 D10 did for debt movements).
 - `packages/data-access`: SQLite migration 19 and IndexedDB version 19 (two tables, indexed by debt and version), repositories, conformance tests.
 - `supabase/migrations`: one migration adding both tables to `ep_sync_table` and `pull_changes`, keeping every earlier table; `supabase/functions/sync-push`.
 - `apps/web`, `apps/mobile` (PR C): S15, S05, S04 action, Home, S20, S03; messages in `packages/ui`.
 - Docs: ADR-030, DECISIONS.md, BACKLOG.md, CHANGELOG.md, catalog (F-08.02 to F-08.06, F-08.08, F-08.09), screen inventory, `docs/ep-038/verification.md`.
 
 ### Split between PRs
-- **PR A, purchase and correction core:** contracts, domain and application for the purchase, down payment, charges (D6, Q1, Q2), correction, blocks, write-off changes (Q4, Q5), reporting rule, both adapters, no new cloud table (debts and transactions carry the new fields in `data`), `sync-push`, backup, CSV and Excel.
+- **PR A, purchase and correction core:** contracts, domain and application for the purchase, down payment, charges (D6, Q1, Q2), correction, blocks, write-off changes (Q4, Q5), early settlement, reporting rule, both adapters' command scopes, no new table or migration (debts and transactions carry the new fields in `data`), `sync-push`, backup (no format change: the header's table schema versions make an older app refuse a file with financed records, ADR-018), CSV and Excel (financed purchases and charges use the existing `debt_id` column and import as plain expenses with their flags, as debt movements do, Batch 6 D10).
 - **PR B, schedule core:** schedule tables (local and cloud), generator, versions, allocation, overdue, early-payment choices, reminders, Coming up and calendar data.
 - **PR C, screens:** web and Android.
 
@@ -200,7 +204,7 @@ Never: a down payment, principal payment or write-off in expense or budget; a pu
 
 - **Domain (PR A):** ADR-021's worked example step by step; zero-interest; with and without a down payment; charges paid now, added, rebated (Q1); correction up and down, below principal repaid refused; void blocked with payments, allowed without, everything voided together; date move limit; write-off with reason, reopen keeps history; settlement discount (Q5); overpayment refused; currency mismatch refused; duplicate commands replay; invariant property test; reporting rule with balance-excluded entries off; month-end and year-end budget and expense figures.
 - **Domain (PR B):** generator for each frequency and rounding in the last item (SAR, KWD, JPY); custom items; allocation with several partial payments per item and after a void; overdue at midnight; version in force; a version not adding up refused; each early-payment choice; reminders before, on the day, overdue, partly paid, none when paid, updated after a new version.
-- **Application:** each use case's happy path, validation and duplicate retry; every loader with financed records; backup round trip (format 7; 1 to 6 restore); CSV and Excel round trip; offline (no network used).
+- **Application:** each use case's happy path, validation and duplicate retry; every loader with financed records; backup round trip (PR A: format 6 with financed records, refused by an older app's header check; PR B: format 7, formats 1 to 6 restore); CSV and Excel round trip; offline (no network used).
 - **Adapters:** conformance on SQLite and IndexedDB; migration 19 keeps existing rows (PR B).
 - **Cloud (local stack):** RLS for the new tables; `sync-push` replays the new commands; correction against a payment from a second device goes to review; schedule version clash goes to review; no duplicate entries after retries; schema guard.
 - **Regression:** the full unit suites; existing debt, refund, split and report tests unchanged.
@@ -209,3 +213,31 @@ Never: a down payment, principal payment or write-off in expense or budget; a pu
 ## 14. Commands per PR
 
 `pnpm format:check`; `pnpm turbo run typecheck lint test`; the data-access conformance suites; `supabase start` and the sync and RLS tests on the local stack (restart the stack after adding files `sync-push` imports); PR C: `pnpm --filter web build`, the affected Playwright specs in three browsers, `pnpm run android:release` and the affected Maestro flows, then the full suites once. Catalog: `node scripts/build-catalog.mjs --pdf` with each PR.
+
+## 15. PR A data model and commands
+
+All new fields are optional and live in the record's JSON (`data`), locally and in the cloud, so PR A adds no table and no migration (ADR-018). Records that carry them take a higher schema version (D12): a financed purchase or a charge added to a debt is a transaction at version 4; a debt with any new field (purchase link, charges, corrections, down payment, a write-off with its new fields, earlier write-offs) is at version 2. `KNOWN_SCHEMA_VERSIONS` rises to transactions 4 and debts 2.
+
+**Transaction**
+- `financedByDebtId`: the purchase, or a charge added to what is owed. `affectsBalance` false and `inReports` true, fixed. Counts in reports even when balance-excluded entries are turned off (`countsInReports`).
+- `debtChargeId`: this transaction is a debt charge (paid now or added). Like interest (`settlementId`), it changes only through the debt's commands; its category and note can still change.
+- Every transaction sits in a wallet. A financed purchase and an added charge sit in a wallet in the debt's currency that the user picks (by default the down payment's), with no effect on its balance, as a balance-excluded expense does today.
+
+**Debt**
+- `sourceTransactionId` (the purchase) and `downPaymentSettlementId`.
+- `charges`: each with id, kind (`financing`, `administrative`, `latePayment`), `addedToDebt`, original amount, its transaction, date, status, and `rebates` (id, amount, date, time recorded).
+- `principalCorrections`: id, from and to amounts, date, time recorded.
+- `writeOff` gains optional `kind` (`writeOff` or `settlementDiscount`) and `reason` (up to 200 characters); `pastWriteOffs` keeps earlier ones with `reopenedAt`.
+- Amount owed = principal + charges added to the debt (after rebates) − payments' principal − current write-off. Never below zero; every command checks it.
+
+**Commands (ledger, in `packages/domain`, replayed by `sync-push`)**
+- `financedPurchase.create`: purchase, debt, down payment, charges; one idempotency key.
+- `financedPurchase.correct`: new price; REVERSAL and replacement of the purchase; a correction entry; carries `expectedRepaidMinor`.
+- `debt.addCharge`, `debt.voidCharge`, `debt.rebateCharge` (payable debts only, Q6). The rebate carries `expectedRepaidMinor`.
+- `debt.settleEarly`: final payment, rebates, discount, optional settlement fee; adds up exactly to the amount owed.
+- `debt.writeOff` gains an optional `reason`; `debt.reopen` keeps the history.
+- `debt.settle` gains an optional `expectedBasisMinor` (principal plus charges added, as the device saw them): when a correction, charge or rebate from another device changed it, the server refuses the payment and it is set aside for review (ADR-021: neither applies by itself).
+
+**Blocks** (domain errors, so web, Android and the server refuse alike): no amount change, refund, split or balance flag change on the purchase; its date not after the first active payment; no void while payments are active (without them, the void takes the debt and charges with it); no `debt.void` or `debt.revise` on a purchase's debt; charges' transactions change only through the debt.
+
+**Unchanged:** `debt_settlements` (a down payment is an ordinary settlement), the movements and their entry types, the cloud tables, and every existing debt without the new fields.

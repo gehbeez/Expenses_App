@@ -23,6 +23,11 @@ import {
   type PaymentForm,
 } from '@expense-planner/application';
 import { ReminderField } from '../reminders/ReminderField.tsx';
+import {
+  InstallmentActions,
+  InstallmentSections,
+  OverdueReminderSwitch,
+} from './InstallmentScreens.tsx';
 import type { DebtDirection, Money } from '@expense-planner/contracts';
 import {
   RADIUS,
@@ -55,7 +60,14 @@ import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useDates } from '../language/useDates.ts';
 import { useTheme } from '../theme/useTheme.ts';
-import { debtEditRoute, debtMessageOf, debtRoute, paymentRoute, personRoute } from './parts.ts';
+import {
+  debtEditRoute,
+  debtMessageOf,
+  debtRoute,
+  installmentsRoute,
+  paymentRoute,
+  personRoute,
+} from './parts.ts';
 
 const DIRECTIONS: readonly DebtDirection[] = ['receivable', 'payable'];
 
@@ -98,6 +110,13 @@ export function DebtsScreen() {
           />
         </View>
       )}
+      {/* EP-038 (D8): the dedicated installment purchase workflow. */}
+      <Button
+        kind="secondary"
+        label={t('inst.buy')}
+        onPress={() => router.push(installmentsRoute())}
+        testID="debt-buy-installments"
+      />
       {view.isPending ? (
         <Text style={{ color: colors.text }}>{t('common.loading')}</Text>
       ) : view.isError ? (
@@ -229,6 +248,8 @@ export function DebtDetailScreen({ id }: { id: string }) {
 }
 
 function DebtDetailView({ detail }: { detail: DebtDetail }) {
+  const [writingOff, setWritingOff] = useState(false);
+  const [reason, setReason] = useState('');
   const { deps, active } = useServices();
   const { t, language } = useLanguage();
   const dates = useDates();
@@ -330,13 +351,7 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
               label={t('debt.writeOff')}
               disabled={busy}
               testID="debt-write-off"
-              onPress={() =>
-                confirm(
-                  t('debt.writeOffConfirm', { amount: text(summary.outstandingMinor) }),
-                  t('debt.writeOff'),
-                  () => run(() => writeOffDebt(deps, active, debt, deps.ids.newId())),
-                )
-              }
+              onPress={() => setWritingOff(true)}
             />
           )}
           {detail.canReopen && (
@@ -348,6 +363,7 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
               onPress={() => run(() => reopenDebt(deps, active, debt, deps.ids.newId()))}
             />
           )}
+          <InstallmentActions detail={detail} />
           {detail.canVoid && (
             <Button
               kind="secondary"
@@ -366,6 +382,38 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
           )}
         </View>
       )}
+      {writingOff && (
+        <Card>
+          <Text style={{ color: colors.text }}>
+            {t('debt.writeOffConfirm', { amount: text(summary.outstandingMinor) })}
+          </Text>
+          {/* EP-038 (Q4): an optional reason, kept with the write-off. */}
+          <Field
+            label={t('inst.reason')}
+            value={reason}
+            onChangeText={setReason}
+            maxLength={200}
+            testID="write-off-reason"
+          />
+          <View style={styles.actions}>
+            <Button
+              label={t('debt.writeOff')}
+              disabled={busy}
+              testID="write-off-confirm"
+              onPress={() => {
+                setWritingOff(false);
+                run(() => writeOffDebt(deps, active, debt, deps.ids.newId(), reason));
+              }}
+            />
+            <Button
+              kind="secondary"
+              label={t('common.cancel')}
+              onPress={() => setWritingOff(false)}
+            />
+          </View>
+        </Card>
+      )}
+      <InstallmentSections detail={detail} />
       <Card title={t('debt.payments')}>
         {detail.settlements.length === 0 ? (
           <Text style={{ color: colors.textMuted }}>{t('debt.noPayments')}</Text>
@@ -562,6 +610,19 @@ function DebtEditorForm({ editor }: { editor: DebtEditor }) {
         display={form.localDateTime.replace('T', ' ')}
         error={err('date')}
       />
+      {editor.hasSchedule && (
+        <>
+          <ReminderField
+            value={form.reminderDaysBefore}
+            onChange={(reminderDaysBefore) => set({ reminderDaysBefore })}
+            testID="debt-reminder-schedule"
+          />
+          <OverdueReminderSwitch
+            value={form.overdueReminder === true}
+            onChange={(overdueReminder) => set({ overdueReminder })}
+          />
+        </>
+      )}
       {form.dueDate === '' ? (
         <Button
           kind="secondary"
@@ -584,11 +645,13 @@ function DebtEditorForm({ editor }: { editor: DebtEditor }) {
             onPress={() => set({ dueDate: '' })}
             testID="debt-due-clear"
           />
-          <ReminderField
-            value={form.reminderDaysBefore}
-            onChange={(reminderDaysBefore) => set({ reminderDaysBefore })}
-            testID="debt-reminder"
-          />
+          {!editor.hasSchedule && (
+            <ReminderField
+              value={form.reminderDaysBefore}
+              onChange={(reminderDaysBefore) => set({ reminderDaysBefore })}
+              testID="debt-reminder"
+            />
+          )}
         </>
       )}
       <Field

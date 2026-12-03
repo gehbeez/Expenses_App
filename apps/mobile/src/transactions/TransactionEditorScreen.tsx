@@ -1,3 +1,4 @@
+import { installmentsRoute } from '../debts/parts.ts';
 import {
   TemplateError,
   saveTemplate,
@@ -759,6 +760,26 @@ function EditorForm({
               handOffDraft(recurringFormOfTransaction(form, today));
               router.push(ruleEditorRoute({ draft: true }));
             }}
+          />
+        )}
+        {/* EP-038 (D8): a new expense can be bought in installments instead, with what is typed. */}
+        {editor.mode === 'create' && !editor.occurrence && !split && form.type === 'expense' && (
+          <Button
+            kind="secondary"
+            size="compact"
+            label={t('inst.buy')}
+            testID="tx-buy-installments"
+            onPress={() =>
+              router.push(
+                installmentsRoute({
+                  amount: form.amount,
+                  category: form.categoryId,
+                  wallet: form.walletId,
+                  note: form.note,
+                  at: form.localDateTime,
+                }),
+              )
+            }
           />
         )}
       </View>

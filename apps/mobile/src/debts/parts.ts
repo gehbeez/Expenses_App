@@ -10,6 +10,17 @@ export const personEditRoute = (id?: string) => ({
 });
 export const debtRoute = (id: string) => ({ pathname: '/debt' as const, params: { id } });
 export const paymentRoute = (id: string) => ({ pathname: '/debt-pay' as const, params: { id } });
+// EP-038 PR C: installments.
+export const installmentsRoute = (prefill: Record<string, string> = {}) => ({
+  pathname: '/debt-installments' as const,
+  params: prefill,
+});
+export const scheduleRoute = (id: string) => ({
+  pathname: '/debt-schedule' as const,
+  params: { id },
+});
+export const settleRoute = (id: string) => ({ pathname: '/debt-settle' as const, params: { id } });
+export const chargeRoute = (id: string) => ({ pathname: '/debt-charge' as const, params: { id } });
 
 export function debtEditRoute(
   options: { id?: string; personId?: string; direction?: DebtDirection } = {},

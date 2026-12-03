@@ -23,6 +23,7 @@ import {
   checkedAdd,
   checkedSubtract,
   debtBasisOf,
+  debtScheduleOf,
   debtStatus,
   financingBreakdownOf,
   settledOf,
@@ -32,6 +33,7 @@ import {
   localDateTimeOf,
   outstandingOf,
   uuidV5,
+  type DebtSchedule,
   type DebtStatus,
   type DebtTotal,
   type FinancingBreakdown,
@@ -261,6 +263,8 @@ export interface DebtDetail {
   purchase: Transaction | null;
   /** EP-038 (Q4): earlier write-offs, each reopened, oldest first. */
   pastWriteOffs: NonNullable<Debt['pastWriteOffs']>;
+  /** EP-038 PR B: the repayment schedule as of today, or null without one. */
+  schedule: DebtSchedule | null;
 }
 
 /**
@@ -315,6 +319,14 @@ export async function debtDetail(
     debt.sourceTransactionId === undefined
       ? null
       : await session.transactions.get(debt.sourceTransactionId);
+  const scheduleRecords = await session.debtSchedules.listFor(debt.id);
+  const schedule = debtScheduleOf(
+    debt,
+    settlements,
+    scheduleRecords.versions,
+    scheduleRecords.items,
+    today,
+  );
   const rows = settlements
     .map((settlement) => ({
       settlement,
@@ -343,6 +355,7 @@ export async function debtDetail(
         : null,
     purchase,
     pastWriteOffs: debt.pastWriteOffs ?? [],
+    schedule,
   };
 }
 
@@ -363,8 +376,13 @@ export interface DebtForm {
   localDateTime: string;
   /** "YYYY-MM-DD" or ''. */
   dueDate: string;
-  /** EP-033: days before the due date to remind, or null; needs a due date (ADR-043). */
+  /**
+   * EP-033: days before the due date to remind, or null; needs a due date (ADR-043), or, from
+   * EP-038, a repayment schedule, when it reminds before each installment.
+   */
   reminderDaysBefore: ReminderDays | null;
+  /** EP-038 (D7, Q3): one reminder the day after an unpaid installment; off by default. */
+  overdueReminder?: boolean;
   note: string;
 }
 
@@ -383,6 +401,8 @@ export interface DebtEditor {
   people: Person[];
   /** Currencies to choose from: the wallets', and the base currency. */
   currencies: CurrencyCode[];
+  /** EP-038: the debt has a repayment schedule, so its reminders need no due date. */
+  hasSchedule: boolean;
   initial: DebtForm;
 }
 
@@ -394,10 +414,11 @@ export async function debtEditor(
   const { session, profile } = open;
   const debt = request.action === 'edit' ? await session.debts.get(request.id) : null;
   if (request.action === 'edit' && (!debt || debt.status === 'void')) return null;
-  const [wallets, people, settlements] = await Promise.all([
+  const [wallets, people, settlements, schedule] = await Promise.all([
     session.wallets.list({ includeArchived: true }),
     session.people.list(),
     debt ? session.debts.settlementsOf(debt.id) : Promise.resolve([]),
+    debt ? session.debtSchedules.listFor(debt.id) : Promise.resolve({ versions: [] }),
   ]);
   const usable = wallets.filter(
     (w) => w.deletedAt === null && (w.archivedAt === null || w.id === debt?.walletId),
@@ -416,6 +437,7 @@ export async function debtEditor(
         localDateTime: localDateTimeOf(debt.occurredAt, debt.occurredTz),
         dueDate: debt.dueDate ?? '',
         reminderDaysBefore: debt.reminderDaysBefore ?? null,
+        overdueReminder: debt.overdueReminder ?? false,
         note: debt.note ?? '',
       }
     : {
@@ -447,6 +469,7 @@ export async function debtEditor(
     wallets: usable,
     people: choosable,
     currencies,
+    hasSchedule: schedule.versions.length > 0,
     initial,
   };
 }
@@ -463,6 +486,7 @@ interface CheckedDebtForm {
   occurredLocalDate: LocalDate;
   dueDate: LocalDate | null;
   reminderDaysBefore: ReminderDays | null;
+  overdueReminder: boolean | undefined;
   note: string | null;
 }
 
@@ -501,8 +525,9 @@ function checkedDebtForm(editor: DebtEditor, form: DebtForm): CheckedDebtForm {
     occurredTz: editor.timeZone,
     occurredLocalDate: localDateOf(occurredAt, editor.timeZone),
     dueDate,
-    // A reminder needs a due date; without one it is dropped.
-    reminderDaysBefore: dueDate === null ? null : form.reminderDaysBefore,
+    // A reminder needs a due date or a schedule (EP-038); without either it is dropped.
+    reminderDaysBefore: dueDate === null && !editor.hasSchedule ? null : form.reminderDaysBefore,
+    overdueReminder: form.overdueReminder,
     note,
   };
 }
@@ -579,6 +604,8 @@ export async function saveDebt(
       debt.counterpartyName !== checked.counterpartyName ||
       debt.dueDate !== checked.dueDate ||
       (debt.reminderDaysBefore ?? null) !== checked.reminderDaysBefore ||
+      (checked.overdueReminder !== undefined &&
+        (debt.overdueReminder ?? false) !== checked.overdueReminder) ||
       debt.note !== checked.note
     ) {
       debt = await session.debts.annotate(
@@ -588,6 +615,9 @@ export async function saveDebt(
           counterpartyName: checked.counterpartyName,
           dueDate: checked.dueDate,
           reminderDaysBefore: checked.reminderDaysBefore,
+          ...(checked.overdueReminder === undefined
+            ? {}
+            : { overdueReminder: checked.overdueReminder }),
           note: checked.note,
         },
         debt.version,

@@ -20,6 +20,8 @@ export interface ReminderTextInput {
   daysBefore: ReminderDays;
   automatic?: boolean;
   direction?: DebtDirection | null;
+  /** EP-038 (Q3): an installment; `overdue` for the one reminder the day after its due date. */
+  installment?: { overdue: boolean } | undefined;
 }
 
 /** The notification's title and body. */
@@ -30,8 +32,9 @@ export function reminderText(
   const t = (key: MessageKey, params: Record<string, string> = {}) =>
     translate(language, key, params);
   const auto = r.kind === 'occurrence' && r.automatic === true;
-  const body =
-    r.daysBefore <= 2
+  const body = r.installment?.overdue
+    ? t('reminder.body.overdue')
+    : r.daysBefore <= 2
       ? t(`reminder.body.${auto ? 'auto' : 'due'}.${String(r.daysBefore)}` as MessageKey)
       : t(auto ? 'reminder.body.autoIn' : 'reminder.body.dueIn', { n: String(r.daysBefore) });
   const title =

@@ -1536,6 +1536,7 @@ export const en = {
   'reminder.body.auto.1': 'Will be recorded tomorrow',
   'reminder.body.auto.2': 'Will be recorded in 2 days',
   'reminder.body.autoIn': 'Will be recorded in {n} days',
+  'reminder.body.overdue': 'Was due yesterday and is not fully paid',
   'reminder.title.owe': 'You owe {name}',
   'reminder.title.owed': '{name} owes you',
   'reminder.channel': 'Reminders',

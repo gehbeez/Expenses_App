@@ -36,3 +36,4 @@ export * from './photos.ts';
 export * from './account.ts';
 export * from './sync.ts';
 export * from './conflicts.ts';
+export * from './debtSchedules.ts';

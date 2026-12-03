@@ -57,7 +57,7 @@ export const INDEXEDDB_SCHEMA_V1 = {
 } as const;
 
 /** Newest schema version declared in ExpenseDb below. Raise it with every new version. */
-export const INDEXEDDB_SCHEMA_VERSION = 18;
+export const INDEXEDDB_SCHEMA_VERSION = 19;
 
 /**
  * IndexedDB schema versions, tracked separately from SQLite. Records are stored as
@@ -87,6 +87,8 @@ class ExpenseDb extends Dexie {
   declare tags: Table<TableRecords['tags'], string>;
   declare events: Table<TableRecords['events'], string>;
   declare dashboard_preferences: Table<TableRecords['dashboard_preferences'], string>;
+  declare debt_schedule_versions: Table<TableRecords['debt_schedule_versions'], string>;
+  declare debt_schedule_items: Table<TableRecords['debt_schedule_items'], string>;
   declare recordRevisions: Table<RevisionRow, number>;
   declare ledgerEntries: Table<EntryRow, number>;
   declare walletDayTotals: Table<DayTotalRow, [string, string, string]>;
@@ -213,6 +215,11 @@ class ExpenseDb extends Dexie {
     this.version(17).stores({ tags: 'id, [ownerId+id]', events: 'id, [ownerId+id]' });
     // EP-053: same as SQLite migration 18, Home preferences (Batch 8, D4).
     this.version(18).stores({ dashboard_preferences: 'id, [ownerId+id]' });
+    // EP-038 PR B: same as SQLite migration 19, repayment schedules (ADR-021, ADR-030).
+    this.version(19).stores({
+      debt_schedule_versions: 'id, [ownerId+id], debtId',
+      debt_schedule_items: 'id, [ownerId+id], debtId',
+    });
   }
 
   table_<N extends TableName>(name: N): Table<TableRecords[N], string> {

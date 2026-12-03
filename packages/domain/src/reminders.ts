@@ -49,6 +49,11 @@ export type Reminder =
       date: LocalDate;
       daysBefore: ReminderDays;
       debtId: Uuid;
+      /**
+       * EP-038 (D7, Q3): an installment of the debt's schedule, and whether this is the one
+       * reminder 1 day after its due date. Absent for a debt's single due date (EP-033).
+       */
+      installment?: { itemId: Uuid; overdue: boolean };
     };
 
 export interface RuleReminderInput {
@@ -75,6 +80,53 @@ export interface DebtReminderInput {
   id: Uuid;
   dueDate: LocalDate;
   reminderDaysBefore: ReminderDays | null | undefined;
+}
+
+/**
+ * EP-038 (D7, Q3): an installment still not fully paid, of an open debt. Paid, cancelled, settled
+ * and superseded items are never passed in, so they never remind.
+ */
+export interface InstallmentReminderInput {
+  debtId: Uuid;
+  itemId: Uuid;
+  dueDate: LocalDate;
+  reminderDaysBefore: ReminderDays | null | undefined;
+  overdueReminder: boolean;
+}
+
+/** An installment's reminders: before or on its date, and once 1 day after it when asked for. */
+function installmentReminders(i: InstallmentReminderInput, timeZone: IanaTimeZone): Reminder[] {
+  const out: Reminder[] = [];
+  const dueAt = instantOf(`${addDays(i.dueDate, 1)}T00:00`, timeZone);
+  if (i.reminderDaysBefore !== null && i.reminderDaysBefore !== undefined) {
+    out.push({
+      kind: 'debt',
+      id: `installment/${i.itemId}/${String(i.reminderDaysBefore)}`,
+      fireAt: instantOf(
+        `${addDays(i.dueDate, -i.reminderDaysBefore)}T${DEBT_REMINDER_TIME}`,
+        timeZone,
+      ),
+      dueAt,
+      date: i.dueDate,
+      daysBefore: i.reminderDaysBefore,
+      debtId: i.debtId,
+      installment: { itemId: i.itemId, overdue: false },
+    });
+  }
+  if (i.overdueReminder) {
+    out.push({
+      kind: 'debt',
+      id: `installment/${i.itemId}/overdue`,
+      fireAt: instantOf(`${addDays(i.dueDate, 1)}T${DEBT_REMINDER_TIME}`, timeZone),
+      // Shown once: pointless after the day it fires on.
+      dueAt: instantOf(`${addDays(i.dueDate, 2)}T00:00`, timeZone),
+      date: i.dueDate,
+      daysBefore: 0,
+      debtId: i.debtId,
+      installment: { itemId: i.itemId, overdue: true },
+    });
+  }
+  return out;
 }
 
 /**
@@ -165,8 +217,10 @@ function debtReminder(debt: DebtReminderInput, timeZone: IanaTimeZone): Reminder
 
 export interface ReminderScheduleInput {
   rules: readonly RuleReminderInput[];
-  /** Open debts only: not settled, not written off, not voided. */
+  /** Open debts only: not settled, not written off, not voided; none with a schedule. */
   debts: readonly DebtReminderInput[];
+  /** EP-038: unpaid installments of open debts' schedules in force. */
+  installments?: readonly InstallmentReminderInput[];
   /** The profile's zone, for debts. */
   timeZone: IanaTimeZone;
 }
@@ -186,6 +240,11 @@ export function reminderSchedule(input: ReminderScheduleInput, now: UtcTimestamp
   for (const debt of input.debts) {
     const reminder = debtReminder(debt, input.timeZone);
     if (reminder && reminder.dueAt > now) all.push(reminder);
+  }
+  for (const installment of input.installments ?? []) {
+    for (const r of installmentReminders(installment, input.timeZone)) {
+      if (r.dueAt > now) all.push(r);
+    }
   }
   return all
     .filter((r) => r.fireAt < horizonInstant)

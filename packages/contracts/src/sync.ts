@@ -33,6 +33,9 @@ export const SYNC_TABLES = [
   'goal_entries',
   // EP-053: settings-class; on a clash the newer change wins (Batch 8, D5).
   'dashboard_preferences',
+  // EP-038 PR B: schedules plan only and never post; after their debts.
+  'debt_schedule_versions',
+  'debt_schedule_items',
 ] as const;
 
 export type SyncTable = (typeof SYNC_TABLES)[number];

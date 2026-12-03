@@ -390,4 +390,31 @@ CREATE TABLE IF NOT EXISTS dashboard_preferences (
 CREATE INDEX IF NOT EXISTS dashboard_preferences_owner ON dashboard_preferences (owner_id, id);
 `,
   },
+  {
+    // EP-038 PR B: repayment schedule versions and their items (ADR-021, ADR-030). New tables;
+    // existing data is untouched.
+    version: 19,
+    sql: `
+CREATE TABLE IF NOT EXISTS debt_schedule_versions (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  debt_id TEXT NOT NULL,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS debt_schedule_versions_owner ON debt_schedule_versions (owner_id, id);
+CREATE INDEX IF NOT EXISTS debt_schedule_versions_debt ON debt_schedule_versions (debt_id);
+CREATE TABLE IF NOT EXISTS debt_schedule_items (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  debt_id TEXT NOT NULL,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS debt_schedule_items_owner ON debt_schedule_items (owner_id, id);
+CREATE INDEX IF NOT EXISTS debt_schedule_items_debt ON debt_schedule_items (debt_id);
+`,
+  },
 ];

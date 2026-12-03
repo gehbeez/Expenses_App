@@ -111,6 +111,11 @@ export const DebtSchema = z
     dueDate: LocalDateSchema.nullable(),
     /** EP-033: days before the due date to remind; absent or null means none (ADR-043). */
     reminderDaysBefore: ReminderDaysSchema.nullable().optional(),
+    /**
+     * EP-038 (D7, Q3): one reminder 1 day after an installment's due date while it is not fully
+     * paid. Absent or false: none (off by default).
+     */
+    overdueReminder: z.boolean().optional(),
     note: NoteSchema,
     writeOff: DebtWriteOffSchema.nullable(),
     status: TransactionStatusSchema,

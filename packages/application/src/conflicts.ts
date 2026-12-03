@@ -108,6 +108,8 @@ const DEBT_METADATA = new Set([
   'dueDate',
   // EP-033: a reminder posts nothing (ADR-043).
   'reminderDaysBefore',
+  // EP-038 (Q3): a reminder choice, metadata like the reminder days.
+  'overdueReminder',
   'note',
 ]);
 

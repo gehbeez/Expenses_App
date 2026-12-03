@@ -43,6 +43,9 @@ const SETTINGS = [
   'events',
   // EP-053 (Batch 8, D4): Home preferences are settings-class records.
   'dashboard_preferences',
+  // EP-038 PR B: repayment schedules plan only and never post.
+  'debt_schedule_versions',
+  'debt_schedule_items',
 ] as const;
 const FINANCIAL = [
   'transactions',

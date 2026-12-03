@@ -36,3 +36,9 @@ Not run in PR A: Firefox and WebKit, the full web E2E suite, Maestro on Android 
 ### Found and fixed during PR A
 - A retried early settlement recomputed what was owed after the first one went through, so the retry was refused (nothing was posted twice). The early settlement now reads its figures once, when the form opens (`earlySettlementEditor`), as payments do, so a retry replays.
 - A payment could be dated before the purchase it pays for. Payments toward a financed purchase are now refused before the purchase date, and the debt keeps the purchase's date when the purchase date moves. Other debts are unchanged.
+
+### Final review before merge (2026-12-03)
+Checked against the accepted ADRs (002, 004, 007, 018, 019, 020, 021, 025, 030, 043) and EP-038 D1 to D26, Q1 to Q6: amounts and owed figures, charges and rebates, wallet and ledger integrity, no double recognition, stored versions and older apps, offline and sync, audit trail, existing behaviour.
+- Fixed: conflict review offered "Use my version" for EP-038 changes, which it cannot re-apply (see DECISIONS.md, "EP-038 rebate timing and PR A review"). Cloud tests 18 and 19 now check it is not offered.
+- `pnpm turbo run typecheck lint test`: 36 of 36 tasks pass. `pnpm --filter @expense-planner/sync test:supabase test/conflicts.supabase.test.ts`: 18 passed.
+- Known limitation recorded: an app older than EP-038 can still record a payment toward a financed debt it receives by sync; the server refuses any wrong one and sends it to review.

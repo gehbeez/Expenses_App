@@ -741,8 +741,11 @@ describe('EP-022 conflicts against the local stack', () => {
       ids.newId(),
     );
     await p.syncBoth();
-    expect((await listConflicts(p.d2.open)).length).toBeGreaterThan(0);
-    for (const view of await listConflicts(p.d2.open)) {
+    const views = await listConflicts(p.d2.open);
+    expect(views.length).toBeGreaterThan(0);
+    // "Use my version" cannot redo a correction or a rebate; the user redoes it instead.
+    expect(views.every((v) => !v.canUseMine)).toBe(true);
+    for (const view of views) {
       await resolveConflict(p.d2.deps, p.d2.open, view.key, 'keepSynced');
     }
     expect(await p.converged()).toBe(60_000);
@@ -770,8 +773,11 @@ describe('EP-022 conflicts against the local stack', () => {
       ids.newId(),
     );
     await p.syncBoth();
-    expect((await listConflicts(p.d2.open)).length).toBeGreaterThan(0);
-    for (const view of await listConflicts(p.d2.open)) {
+    const views = await listConflicts(p.d2.open);
+    expect(views.length).toBeGreaterThan(0);
+    // "Use my version" cannot redo a correction or a rebate; the user redoes it instead.
+    expect(views.every((v) => !v.canUseMine)).toBe(true);
+    for (const view of views) {
       await resolveConflict(p.d2.deps, p.d2.open, view.key, 'keepSynced');
     }
     expect(await p.converged()).toBe(60_000);

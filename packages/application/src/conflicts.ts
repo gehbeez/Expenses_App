@@ -111,6 +111,15 @@ const DEBT_METADATA = new Set([
   'note',
 ]);
 
+/** EP-038 debt fields that only the debt's own commands change. */
+const EP038_DEBT_FIELDS: ReadonlySet<string> = new Set([
+  'sourceTransactionId',
+  'downPaymentSettlementId',
+  'charges',
+  'principalCorrections',
+  'pastWriteOffs',
+]);
+
 function classOf(table: SyncTable, field: string): FieldClass {
   if (field === 'status') return 'ledger';
   const classes: Record<string, FieldClass> | null =
@@ -187,6 +196,16 @@ async function viewOf(open: OpenProfile, group: ConflictGroup): Promise<Conflict
   const syncedVoided = financial && primary.synced?.['status'] === 'void';
   const linkChanged =
     primary.table === 'refunds' && primary.fields.some((f) => f.field === 'originalTransactionId');
+  // EP-038: a financed purchase, a debt charge, a rebate, a correction or a write-off's history
+  // changes only through its own debt command; "Use my version" cannot apply it again, and would
+  // otherwise drop it unseen. "Keep the synced version" stays, and the user redoes the action.
+  const financedChange = records.some(
+    (r) =>
+      (r.table === 'debts' && r.fields.some((f) => EP038_DEBT_FIELDS.has(f.field))) ||
+      (r.table === 'transactions' &&
+        (r.mine['financedByDebtId'] != null || r.mine['debtCharge'] != null) &&
+        r.fields.some((f) => f.fieldClass === 'ledger')),
+  );
   return {
     key: group.key,
     reason: group.reason,
@@ -194,7 +213,7 @@ async function viewOf(open: OpenProfile, group: ConflictGroup): Promise<Conflict
     kind,
     primary,
     records,
-    canUseMine: kind !== 'created' && !syncedVoided && !linkChanged,
+    canUseMine: kind !== 'created' && !syncedVoided && !linkChanged && !financedChange,
     syncedVoided,
     setAsideAt: group.setAsideAt,
   };
@@ -457,7 +476,8 @@ async function applyMine(deps: AppDeps, open: OpenProfile, view: ConflictView): 
         const { occurredAt, occurredTz, occurredLocalDate } = d.writeOff;
         await session.debts.writeOff(
           d.id,
-          { occurredAt, occurredTz, occurredLocalDate },
+          // EP-038 (Q4): the reason goes with it.
+          { occurredAt, occurredTz, occurredLocalDate, reason: d.writeOff.reason ?? null },
           current.version,
           newKey(deps),
         );

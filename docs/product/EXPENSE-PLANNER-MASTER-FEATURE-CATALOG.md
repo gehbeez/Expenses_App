@@ -1,6 +1,6 @@
 # Expense Planner — Master Feature Catalog & Product Requirements
 
-<!-- meta: version=1.7; updated=2026-12-02; baseline=v1.0, approved by the product owner on 2026-11-05 -->
+<!-- meta: version=1.8; updated=2026-12-03; baseline=v1.0, approved by the product owner on 2026-11-05 -->
 
 **Status: approved as the initial requirements baseline, version 1.0, on 2026-11-05.** Baseline approval does not mark anything as built and does not accept unresolved designs: each feature keeps its real implementation status, and open items stay listed below. See Baseline and Change Control.
 
@@ -8,15 +8,15 @@
 
 | Report | Value |
 |---|---|
-| Catalog version | 1.7 |
-| Last updated | 2026-12-02 |
-| Source Git commit | `0f48a8c` on `main` |
+| Catalog version | 1.8 |
+| Last updated | 2026-12-03 |
+| Source Git commit | `ffa733f` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
 | Implemented | 90 |
-| Partially implemented | 33 |
-| Planned | 42 |
-| Proposed | 19 |
+| Partially implemented | 35 |
+| Planned | 41 |
+| Proposed | 18 |
 | Open decisions | 28 |
 
 <!-- /generated:header -->
@@ -33,10 +33,10 @@ Core finance, categories, budgets, templates, local storage and the two-language
 |---|---:|
 | Total features documented | 188 |
 | Implemented, merged into `main` | 90 |
-| Partially implemented | 33 |
+| Partially implemented | 35 |
 | of which built only on a local branch | 0 |
-| Approved but not implemented | 43 |
-| Proposed (rules await ADR acceptance) | 19 |
+| Approved but not implemented | 42 |
+| Proposed (rules await ADR acceptance) | 18 |
 | Pending decision, not implemented | 4 |
 | of which missing requirements (no rule or backlog item) | 2 |
 | R1 features | 100 |
@@ -54,7 +54,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 5. Banking and Cards | 6 | 1 | 1 | 0 | 0 | 4 | 0 |
 | 6. Family and People | 7 | 0 | 2 | 2 | 3 | 0 | 0 |
 | 7. Assets | 10 | 0 | 0 | 6 | 0 | 4 | 0 |
-| 8. Loans, Debts and Installments | 9 | 3 | 2 | 3 | 0 | 1 | 0 |
+| 8. Loans, Debts and Installments | 9 | 3 | 4 | 2 | 0 | 0 | 0 |
 | 9. Investments | 7 | 0 | 0 | 5 | 0 | 2 | 0 |
 | 10. Events and Trips | 5 | 3 | 0 | 0 | 0 | 2 | 0 |
 | 11. Tags and Merchants | 5 | 2 | 0 | 1 | 1 | 1 | 0 |
@@ -213,13 +213,13 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
 | F-08.01 | 8 | Borrowing and lending | Implemented | Accepted | P1 | R2 | ADR-004, ADR-019 | EP-016 | F-01.15, F-06.01 |
-| F-08.02 | 8 | Installment purchases | Designed | Accepted | P1 | R2 | ADR-021 | EP-038 | F-08.01 |
+| F-08.02 | 8 | Installment purchases | Partial (open PR #91: core, no screens) | Accepted | P1 | R2 | ADR-021 | EP-038 | F-08.01 |
 | F-08.03 | 8 | Principal, interest and financing charges | Partial | Accepted | P1 | R2 | ADR-021 | EP-038, EP-016 | F-08.01 |
 | F-08.04 | 8 | Repayment schedules and adjustments | Designed | Accepted | P1 | R2 | ADR-021, ADR-030 | EP-038 | F-08.01 |
 | F-08.05 | 8 | Partial and early repayments | Partial | Accepted | P1 | R2 | ADR-004, ADR-021, ADR-030 | EP-016, EP-038 | F-08.01 |
-| F-08.06 | 8 | Overdue installments and debt reminders | Proposed | Proposed | P1 | R2 | ADR-030 | EP-038, EP-057 | F-08.04, F-04.11 |
+| F-08.06 | 8 | Overdue installments and debt reminders | Designed | Accepted | P1 | R2 | ADR-030 | EP-038, EP-057 | F-08.04, F-04.11 |
 | F-08.07 | 8 | Settlement history | Implemented | Accepted | P1 | R2 | ADR-004, ADR-021 | EP-016 | F-08.05 |
-| F-08.08 | 8 | Linked purchases, assets and corrections | Designed | Accepted | P1 | R2 | ADR-021 | EP-038 | F-08.02 |
+| F-08.08 | 8 | Linked purchases, assets and corrections | Partial (open PR #91: core, no screens) | Accepted | P1 | R2 | ADR-021 | EP-038 | F-08.02 |
 | F-08.09 | 8 | Debt write-offs | Implemented | Accepted | P1 | R2 | ADR-004 | EP-016 | F-08.01 |
 
 ### Matrix: 9. Investments
@@ -465,14 +465,14 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 |---|---|
 | Total documented features | 188 |
 | Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 90 |
-| Partially implemented | 33 |
-| In progress (local branch or open PR) | 0 |
-| Approved but not started | 43 |
-| Proposed | 19 |
+| Partially implemented | 35 |
+| In progress (local branch or open PR) | 2 |
+| Approved but not started | 42 |
+| Proposed | 18 |
 | Pending decision | 4 |
 | Blocked | 7 |
 | R1 completion | 72 of 100 features; 62 of 66 backlog items Done |
-| R2 completion | 18 of 86 features; 13 of 37 backlog items Done |
+| R2 completion | 18 of 86 features; 13 of 39 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 0 |
 | Outstanding decisions | 28 |
@@ -486,7 +486,8 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| None | | |
+| #91 | EP-038 PR A: installment purchases core (financed purchase, charges, rebates, correction, early settlement) | Open, ready for review; not merged |
+| #84 | EP-025: refresh the manual checklist (docs only) | Draft |
 
 ### Critical defects
 
@@ -2041,17 +2042,17 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Installment purchases
 - **Business Value:** Reports show what was bought, and installments do not count twice.
 - **User Scenario:** A 1,200 phone: expense 1,200 on the purchase date with no wallet change, debt +1,200. A 200 down payment moves the wallet only.
-- **Functional Requirements:** The user chooses "Everyday purchase" or "Asset". The transaction holds `financedByDebtId`.
+- **Functional Requirements:** The user chooses "Everyday purchase" or "Asset" (the Asset choice comes with EP-042, EP-038 D2). The transaction holds `financedByDebtId`. One command records the purchase, its payable debt, an optional down payment and optional charges (EP-038, D24).
 - **Business Rules:** The expense is recognized in full on the purchase date. It always counts in reports, even if balance-excluded entries are turned off.
 - **Financial Impact:** Expense and budget in the purchase month. Wallet moves when paid.
 - **Dependencies:** F-08.01
-- **Implementation Status:** Designed
+- **Implementation Status:** Partial (open PR #91: core, no screens)
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-021. Backlog: EP-038. Other: S15, S21; INV-D9
 - **Acceptance Criteria:** Lifetime expenses equal cash paid plus principal outstanding, at every step.
-- **Open Questions:** None
+- **Open Questions:** None. PR #91 (EP-038 PR A, open) builds the core: the purchase moves no wallet, always counts in reports and budgets in the purchase month, cannot be voided while payments are active, split or refunded (EP-104); screens come in PR C.
 
 #### F-08.03 Principal, interest and financing charges
 
@@ -2072,7 +2073,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R2
 - **Related References:** ADRs: ADR-021. Backlog: EP-038, EP-016. Other: S15, S21; INV-D15
 - **Acceptance Criteria:** Principal is never an expense and interest is never principal, including after a void.
-- **Open Questions:** EP-016 (PR #57, on `main`) builds interest typed with a payment (an expense when paid, income when received, Batch 6 D6); financing charges and schedules stay in EP-038.
+- **Open Questions:** EP-016 (PR #57, on `main`) builds interest typed with a payment (an expense when paid, income when received, Batch 6 D6). PR #91 (EP-038 PR A, open) adds financing, administrative and late payment charges on debts the user owes, each paid now or added to what is owed and recognized once, and rebates of added charges (Q1); one "Amount owed", with no split of payments between principal and charges (Q2). Schedules stay in EP-038 PR B.
 
 #### F-08.04 Repayment schedules and adjustments
 
@@ -2083,8 +2084,8 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Repayment schedules; Due dates; Repayment schedule adjustments
 - **Business Value:** Users can see what is due and when.
 - **User Scenario:** After an early payment, a user chooses to shorten the term, and the earlier schedule is kept.
-- **Functional Requirements:** `debt_schedule_items` with derived ids. Proposed: an adjustment is a new dated schedule version.
-- **Business Rules:** Schedules have no effect until paid and never post by themselves. Recurring rules cannot post to a debt. Whether a schedule change can alter principal is open.
+- **Functional Requirements:** `debt_schedule_items` with derived ids; an adjustment is a new dated schedule version (ADR-030, accepted 2026-12-03); weekly, every two weeks, monthly, quarterly and custom dates (D15); rounding in the last item (D17).
+- **Business Rules:** Schedules have no effect until paid and never post by themselves. Recurring rules cannot post to a debt. A schedule change never changes principal or the amount owed (EP-038, D3; ADR-030).
 - **Financial Impact:** None until paid.
 - **Dependencies:** F-08.01
 - **Implementation Status:** Designed
@@ -2093,7 +2094,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R2
 - **Related References:** ADRs: ADR-021, ADR-030. Backlog: EP-038. Other: S15, S21; INV-D11
 - **Acceptance Criteria:** A schedule never posts by itself, and past items do not change.
-- **Open Questions:** Can a schedule change raise the total?
+- **Open Questions:** None (answered by EP-038 D3). Built in EP-038 PR B.
 
 #### F-08.05 Partial and early repayments
 
@@ -2105,7 +2106,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Value:** Real repayments rarely match the plan.
 - **User Scenario:** 500 owed, 200 paid: "Pay 200 SAR to Khalid from Cash. Cash balance goes down by 200 SAR. This isn't counted as an expense. Remaining debt: 300 SAR."
 - **Functional Requirements:** S15 settlement states the wallet effect, the report treatment and the remaining debt before posting.
-- **Business Rules:** Posts `DEBT_REPAYMENT_OUT` or `IN`. Overpayment is blocked and offered as a new opposite-direction debt. Proposed: after an early payment the user chooses the schedule effect.
+- **Business Rules:** Posts `DEBT_REPAYMENT_OUT` or `IN`. Overpayment is blocked and offered as a new opposite-direction debt. After an early payment the user chooses: keep the schedule and finish earlier, reduce later installments with the same final date, or settle in full (EP-038, D4).
 - **Financial Impact:** Wallet and debt move. Never income or expense.
 - **Dependencies:** F-08.01
 - **Implementation Status:** Partial
@@ -2114,7 +2115,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R2
 - **Related References:** ADRs: ADR-004, ADR-021, ADR-030. Backlog: EP-016, EP-038. Other: S15; AT-08
 - **Acceptance Criteria:** AT-08: a partial settlement shows the exact outstanding amount, with no duplicate income.
-- **Open Questions:** EP-016 (PR #57, on `main`) builds partial payments with the stated effect, overpayment refused or recorded as a new opposite debt; the schedule effect of an early payment stays in EP-038 (ADR-030).
+- **Open Questions:** EP-016 (PR #57, on `main`) builds partial payments with the stated effect, overpayment refused or recorded as a new opposite debt. PR #91 (EP-038 PR A, open) adds full early settlement in one command (payment, rebates, settlement discount and fees adding up to what is owed, Q5); the schedule choices come with PR B.
 
 #### F-08.06 Overdue installments and debt reminders
 
@@ -2125,17 +2126,17 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Overdue installments; Debt reminders; Overdue installment notifications
 - **Business Value:** Missed payments get noticed.
 - **User Scenario:** A payment due on the 1st shows Overdue on the 2nd, with a local notice.
-- **Functional Requirements:** Proposed: overdue is derived, never stored. Reminders are optional per debt, on the EP-033 engine.
+- **Functional Requirements:** Overdue is derived, never stored. One reminder setting per debt covers every unpaid installment, on the EP-033 engine: before or on the due date, and an optional overdue reminder 1 day after, off by default, with no repeats (ADR-030, EP-038 D7 and Q3).
 - **Business Rules:** Changes no balance, budget or report. None fires for a settled debt or a paid item.
 - **Financial Impact:** None.
 - **Dependencies:** F-08.04, F-04.11
-- **Implementation Status:** Proposed
-- **Approval Status:** Proposed
+- **Implementation Status:** Designed
+- **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-030. Backlog: EP-038, EP-057. Other: S15, S21
 - **Acceptance Criteria:** Reminders fire offline, and none fires for a paid item.
-- **Open Questions:** Default timing, and how often overdue notices repeat.
+- **Open Questions:** None (answered by EP-038 D7 and Q3). Built in EP-038 PR B.
 
 #### F-08.07 Settlement history
 
@@ -2171,13 +2172,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Direct edits, voids and later date moves are blocked while repayments are active. The new amount cannot be below principal repaid. A correction versus a repayment across devices goes to review.
 - **Financial Impact:** As shown and confirmed by the user before posting.
 - **Dependencies:** F-08.02
-- **Implementation Status:** Designed
+- **Implementation Status:** Partial (open PR #91: core, no screens)
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-021. Backlog: EP-038. Other: S15, S05; INV-D9
 - **Acceptance Criteria:** Both ADR-021 invariants hold after every command. Principal never goes negative.
-- **Open Questions:** None
+- **Open Questions:** None. PR #91 (EP-038 PR A, open) builds the correction and the blocks; a correction, rebate or payment made against an older state on another device goes to review. The Asset half waits for EP-042.
 
 #### F-08.09 Debt write-offs
 
@@ -2189,7 +2190,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Value:** Some debts are never repaid.
 - **User Scenario:** A user writes off a 200 SAR debt a friend will not pay.
 - **Functional Requirements:** A write-off action on S15, flagged for reports.
-- **Business Rules:** No wallet effect. How the flag affects reports is an open item.
+- **Business Rules:** No wallet effect, and never income or expense (Batch 6 D8). PR #91 (EP-038, Q4, open) keeps a reason and every earlier write-off when a debt is reopened; partial forgiveness is EP-105.
 - **Financial Impact:** None on wallets.
 - **Dependencies:** F-08.01
 - **Implementation Status:** Implemented
@@ -4885,6 +4886,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.8 | 2026-12-03 | PR #91, open | EP-038 plan approved with amendments (D1 to D26, Q1 to Q6); ADR-030 accepted; F-08.06 Accepted. PR A built: F-08.02 and F-08.08 Partial (open PR #91); F-08.03, F-08.05 and F-08.09 updated; F-08.04 open question answered (D3). EP-104 and EP-105 added |
 | 1.7 | 2026-12-02 | PR #87 (0f48a8c) | Batch 8 merged: EP-053 and EP-056 Done; F-19.12 Implemented; F-15.16 Partial on `main` (preferred dashboard waits for a second dashboard); F-15.18 Partial (installments with EP-038) |
 | 1.7 | 2026-12-02 | PR #87, open | Batch 8 approved (D1 to D7) and built: EP-056 "Coming up" on Home (F-15.18) and EP-053 Home preferences (F-15.16, F-19.12 Partial, not yet on `main`). F-18.02 corrected: the Hijri setting stays on each device, like other profile settings (D7); EP-103 added |
 | 1.6 | 2026-12-02 | PR #88 (9c69a00) | EP-039 PR B merged (plan approved, B1 to B5): S29 Events, S30 Tags, the S04 tag and event fields, S03, S05 and S10 on web and Android; F-10.01, F-10.02, F-10.03, F-11.01 and F-11.02 Implemented, EP-039 Done; no requirement change |
@@ -4962,12 +4964,12 @@ Generated from the repository each time the catalog is built.
 
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
-| Backlog items | 103 | EP-079, EP-080, EP-081, EP-082, EP-083, EP-100, EP-101, EP-102, EP-103 |
+| Backlog items | 105 | EP-079, EP-080, EP-081, EP-082, EP-083, EP-100, EP-101, EP-102, EP-104, EP-105, EP-103 |
 | ADRs | 45 | ADR-036, ADR-037 |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 25 | appLock.ts, attachment.ts, cloudLink.ts, dashboardPreferences.ts, debt.ts, event.ts, goal.ts, recurring.ts, refund.ts, reminder.ts, tag.ts |
-| Test files | 254 | apps/mobile/e2e/b1-text200.yaml, apps/mobile/e2e/b2-text200.yaml, apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/cloud-sync.yaml, apps/mobile/e2e/conflict-review.yaml, apps/mobile/e2e/design-review-094.yaml, apps/mobile/e2e/design-review-2a.yaml, apps/mobile/e2e/design-review-2b.yaml, apps/mobile/e2e/design-review-2c.yaml, apps/mobile/e2e/design-review-2d.yaml, apps/mobile/e2e/design-review-2e.yaml, apps/mobile/e2e/design-review-b1.yaml, apps/mobile/e2e/design-review-b2.yaml, apps/mobile/e2e/design-review.yaml, apps/mobile/e2e/ep094-text200.yaml, apps/mobile/e2e/events-ar.yaml, apps/mobile/e2e/events.yaml, apps/mobile/e2e/export-excel-ar.yaml, apps/mobile/e2e/export-excel.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/goals-ar.yaml, apps/mobile/e2e/goals.yaml, apps/mobile/e2e/hijri-ar.yaml, apps/mobile/e2e/hijri.yaml, apps/mobile/e2e/home-b8-ar.yaml, apps/mobile/e2e/home-b8.yaml, apps/mobile/e2e/home-text200.yaml, apps/mobile/e2e/photos.yaml, apps/mobile/e2e/quick-add-ar.yaml, apps/mobile/e2e/quick-add.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/reminders-ar.yaml, apps/mobile/e2e/reminders-fire.yaml, apps/mobile/e2e/reminders.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/s04-text200.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/split-ar.yaml, apps/mobile/e2e/split.yaml, apps/mobile/e2e/tags.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/transactions-text200.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/conflicts.test.tsx, apps/mobile/test/designGalleryRoute.test.tsx, apps/mobile/test/events.test.tsx, apps/mobile/test/goals.test.tsx, apps/mobile/test/motion.test.tsx, apps/mobile/test/photos.test.tsx, apps/mobile/test/quickAdd.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/reminders.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/selectors.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/sync.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/add-layout.spec.ts, apps/web/test/backup.spec.ts, apps/web/test/batch1-layout.spec.ts, apps/web/test/data.spec.ts, apps/web/test/design-components.spec.ts, apps/web/test/design-review.spec.ts, apps/web/test/events.spec.ts, apps/web/test/goals.spec.ts, apps/web/test/hijri.spec.ts, apps/web/test/home-batch8.spec.ts, apps/web/test/home-layout.spec.ts, apps/web/test/motion.spec.ts, apps/web/test/photos.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/reminders.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/split-shots.spec.ts, apps/web/test/split.spec.ts, apps/web/test/tags.spec.ts, apps/web/test/transactions-layout.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/account.test.ts, packages/application/test/allocations.test.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryPicker.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/goals.test.ts, packages/application/test/homeBatch8.test.ts, packages/application/test/photos.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/reminders.test.ts, packages/application/test/settings.test.ts, packages/application/test/sync.test.ts, packages/application/test/tagsEvents.test.ts, packages/application/test/xlsx.test.ts, packages/contracts/test/allocations.test.ts, packages/contracts/test/recurring.test.ts, packages/contracts/test/tagsEvents.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/heldOut.test.ts, packages/data-access/test/scopedCommit.test.ts, packages/data-access/test/supabase-account.test.ts, packages/domain/test/allocations.test.ts, packages/domain/test/dashboardPreferences.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/goals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/reminders.test.ts, packages/domain/test/sync.test.ts, packages/domain/test/tagsEvents.test.ts, packages/domain/test/wallets.test.ts, packages/sync/test/conflicts.supabase.test.ts, packages/sync/test/engine.test.ts, packages/sync/test/sync.supabase.test.ts, packages/sync/test/uploadRefused.test.ts, packages/ui/test/categoryAppearance.test.ts, packages/ui/test/conflicts.test.ts, packages/ui/test/hijri.test.ts, packages/ui/test/historyChips.test.ts, packages/ui/test/icons.test.ts, packages/ui/test/recurring.test.ts, packages/ui/test/reminders.test.ts, packages/ui/test/tree.test.ts |
+| Test files | 257 | apps/mobile/e2e/b1-text200.yaml, apps/mobile/e2e/b2-text200.yaml, apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/cloud-sync.yaml, apps/mobile/e2e/conflict-review.yaml, apps/mobile/e2e/design-review-094.yaml, apps/mobile/e2e/design-review-2a.yaml, apps/mobile/e2e/design-review-2b.yaml, apps/mobile/e2e/design-review-2c.yaml, apps/mobile/e2e/design-review-2d.yaml, apps/mobile/e2e/design-review-2e.yaml, apps/mobile/e2e/design-review-b1.yaml, apps/mobile/e2e/design-review-b2.yaml, apps/mobile/e2e/design-review.yaml, apps/mobile/e2e/ep094-text200.yaml, apps/mobile/e2e/events-ar.yaml, apps/mobile/e2e/events.yaml, apps/mobile/e2e/export-excel-ar.yaml, apps/mobile/e2e/export-excel.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/goals-ar.yaml, apps/mobile/e2e/goals.yaml, apps/mobile/e2e/hijri-ar.yaml, apps/mobile/e2e/hijri.yaml, apps/mobile/e2e/home-b8-ar.yaml, apps/mobile/e2e/home-b8.yaml, apps/mobile/e2e/home-text200.yaml, apps/mobile/e2e/photos.yaml, apps/mobile/e2e/quick-add-ar.yaml, apps/mobile/e2e/quick-add.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/reminders-ar.yaml, apps/mobile/e2e/reminders-fire.yaml, apps/mobile/e2e/reminders.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/s04-text200.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/split-ar.yaml, apps/mobile/e2e/split.yaml, apps/mobile/e2e/tags.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/transactions-text200.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/conflicts.test.tsx, apps/mobile/test/designGalleryRoute.test.tsx, apps/mobile/test/events.test.tsx, apps/mobile/test/goals.test.tsx, apps/mobile/test/motion.test.tsx, apps/mobile/test/photos.test.tsx, apps/mobile/test/quickAdd.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/reminders.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/selectors.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/sync.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/add-layout.spec.ts, apps/web/test/backup.spec.ts, apps/web/test/batch1-layout.spec.ts, apps/web/test/data.spec.ts, apps/web/test/design-components.spec.ts, apps/web/test/design-review.spec.ts, apps/web/test/events.spec.ts, apps/web/test/goals.spec.ts, apps/web/test/hijri.spec.ts, apps/web/test/home-batch8.spec.ts, apps/web/test/home-layout.spec.ts, apps/web/test/motion.spec.ts, apps/web/test/photos.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/reminders.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/split-shots.spec.ts, apps/web/test/split.spec.ts, apps/web/test/tags.spec.ts, apps/web/test/transactions-layout.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/account.test.ts, packages/application/test/allocations.test.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryPicker.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/financedPurchases.test.ts, packages/application/test/goals.test.ts, packages/application/test/homeBatch8.test.ts, packages/application/test/photos.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/reminders.test.ts, packages/application/test/settings.test.ts, packages/application/test/sync.test.ts, packages/application/test/tagsEvents.test.ts, packages/application/test/xlsx.test.ts, packages/contracts/test/allocations.test.ts, packages/contracts/test/recurring.test.ts, packages/contracts/test/tagsEvents.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/financedScoped.test.ts, packages/data-access/test/heldOut.test.ts, packages/data-access/test/scopedCommit.test.ts, packages/data-access/test/supabase-account.test.ts, packages/domain/test/allocations.test.ts, packages/domain/test/dashboardPreferences.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/financedPurchases.test.ts, packages/domain/test/goals.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/reminders.test.ts, packages/domain/test/sync.test.ts, packages/domain/test/tagsEvents.test.ts, packages/domain/test/wallets.test.ts, packages/sync/test/conflicts.supabase.test.ts, packages/sync/test/engine.test.ts, packages/sync/test/sync.supabase.test.ts, packages/sync/test/uploadRefused.test.ts, packages/ui/test/categoryAppearance.test.ts, packages/ui/test/conflicts.test.ts, packages/ui/test/hijri.test.ts, packages/ui/test/historyChips.test.ts, packages/ui/test/icons.test.ts, packages/ui/test/recurring.test.ts, packages/ui/test/reminders.test.ts, packages/ui/test/tree.test.ts |
 
 ### Backlog items to features
 
@@ -5075,6 +5077,8 @@ Generated from the repository each time the catalog is built.
 | EP-100 | **None** |
 | EP-101 | **None** |
 | EP-102 | **None** |
+| EP-104 | **None** |
+| EP-105 | **None** |
 | EP-103 | **None** |
 
 ### ADRs to features
@@ -5373,6 +5377,7 @@ Generated from the repository each time the catalog is built.
 | `packages/application/test/dataExchange.test.ts` | **None** |
 | `packages/application/test/dayTotals.test.ts` | **None** |
 | `packages/application/test/debts.test.ts` | F-08.01 |
+| `packages/application/test/financedPurchases.test.ts` | **None** |
 | `packages/application/test/goals.test.ts` | **None** |
 | `packages/application/test/history.test.ts` | F-01.12 |
 | `packages/application/test/homeBatch8.test.ts` | **None** |
@@ -5406,6 +5411,7 @@ Generated from the repository each time the catalog is built.
 | `packages/data-access/browser/benchmark.spec.ts` | **None** |
 | `packages/data-access/browser/conformance.spec.ts` | F-16.02 |
 | `packages/data-access/test/core.test.ts` | F-16.03 |
+| `packages/data-access/test/financedScoped.test.ts` | **None** |
 | `packages/data-access/test/heldOut.test.ts` | **None** |
 | `packages/data-access/test/scopedCommit.test.ts` | **None** |
 | `packages/data-access/test/sqlite.test.ts` | F-01.20, F-16.01, F-16.04 |
@@ -5421,6 +5427,7 @@ Generated from the repository each time the catalog is built.
 | `packages/domain/test/dashboardPreferences.test.ts` | **None** |
 | `packages/domain/test/dayTotals.test.ts` | **None** |
 | `packages/domain/test/debts.test.ts` | F-08.01 |
+| `packages/domain/test/financedPurchases.test.ts` | **None** |
 | `packages/domain/test/fx.test.ts` | F-01.11 |
 | `packages/domain/test/goals.test.ts` | **None** |
 | `packages/domain/test/history.test.ts` | F-01.09, F-01.12, F-17.09 |

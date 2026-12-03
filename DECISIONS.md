@@ -1035,3 +1035,14 @@ Choices made within that approval (PR A); the owner reviews them with the PR.
 - A payment carries the debt's principal plus added charges as the device saw them; when a correction, charge or rebate from another device changed it, the server refuses the payment and it waits for review. A correction or rebate carries the principal repaid as the device saw it, for the same reason (ADR-021).
 - No backup format change in PR A: the backup header's table schema versions (transactions 4, debts 2) already make an older app refuse a file holding financed records. Format 7 comes with the schedule tables in PR B.
 - CSV and Excel reuse the `debt_id` column for a financed purchase and its charges; they import as plain expenses with their flags, as debt movements do (Batch 6 D10).
+
+## EP-038 PR A implementation notes (2026-12-03)
+Choices made within the approved plan; the owner reviews them with the PR.
+- A payment toward a financed purchase cannot be dated before the purchase, and the debt keeps the purchase's date when the purchase's date moves (found while testing; other debts are unchanged).
+- A purchase recorded in a wallet of another currency is a purchase in that currency: the debt takes the wallet's currency, and the down payment and charges must be in it too.
+- A charge paid now carries its debt (`debtCharge`) but not `financedByDebtId`, as it moved cash; both kinds change only through the debt's commands, and take no refund until EP-104.
+- A financed purchase's debt can be paid down to zero by rebates and discount only through `debt.settleEarly`, which needs a final payment above zero; a debt left with nothing to pay is closed by a rebate or a write-off on its own.
+- The early settlement, correction and rebate use cases derive their record ids from the action's idempotency key, and the early settlement reads what is owed once, when its form opens, so a retry sends the same command and replays.
+- A server refusal of a payment because the debt changed is a version conflict, shown in review as a conflict (not as a refused new record).
+- S15's "owed after each payment" counts charges added and rebates on their own dates; a price correction restates the price from the start.
+- `sync-push` needs no change of its own: it replays the new commands with the shared domain code. No cloud migration: the new fields live in each record's `data`.

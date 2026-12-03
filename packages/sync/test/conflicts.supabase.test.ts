@@ -39,7 +39,13 @@ import {
 } from '@expense-planner/data-access';
 import { openSqliteStore } from '@expense-planner/data-access/sqlite';
 import { SupabaseCloudAccount } from '@expense-planner/data-access/supabase';
-import { balanceFromDayTotals, outstandingOf, walletBalance } from '@expense-planner/domain';
+import {
+  balanceFromDayTotals,
+  debtBasisOf,
+  outstandingOf,
+  settledOf,
+  walletBalance,
+} from '@expense-planner/domain';
 import { nodeSqliteDriver } from '../../data-access/test/nodeSqliteDriver.ts';
 import { PostgrestService } from '../src/postgrestReader.ts';
 import { SyncEngine, syncSession } from '../src/index.ts';
@@ -602,5 +608,173 @@ describe('EP-022 conflicts against the local stack', () => {
     await resolveConflict(p.d2.deps, p.d2.open, view!.key, 'keepSynced');
     // 1,000.00 - 100.00 + 400.00 borrowed - 100.00 repaid.
     expect(await p.converged()).toBe(120_000);
+  });
+  // EP-038 PR A: financed purchases across devices (ADR-021: a correction or rebate and a payment
+  // made on different devices both go to review; neither applies by itself).
+  const financedPair = async (name: string) => {
+    const p = await pair(name);
+    const purchaseId = ids.newId();
+    const debtId = ids.newId();
+    const feeId = ids.newId();
+    await p.d1.debts.createFinancedPurchase(
+      {
+        transactionId: purchaseId,
+        debtId,
+        walletId: p.w.id,
+        categoryId: p.food,
+        amountMinor: 120_000,
+        note: 'Phone',
+        priority: null,
+        personId: null,
+        counterpartyName: 'Tamara',
+        dueDate: null,
+        debtNote: null,
+        downPayment: {
+          settlementId: ids.newId(),
+          movementId: ids.newId(),
+          walletId: p.w.id,
+          amountMinor: 20_000,
+        },
+        charges: [
+          {
+            chargeId: feeId,
+            transactionId: ids.newId(),
+            kind: 'financing',
+            amountMinor: 6_000,
+            addedToDebt: true,
+            walletId: p.w.id,
+            categoryId: p.other,
+            note: null,
+          },
+        ],
+        ...when(3),
+      },
+      ids.newId(),
+    );
+    await p.syncBoth();
+    const owed = async (d: Device) =>
+      outstandingOf((await d.debts.get(debtId))!, await d.debts.settlementsOf(debtId));
+    const pay = async (d: Device, principalMinor: number, day: number) => {
+      const debt = (await d.debts.get(debtId))!;
+      return d.debts.settle(
+        {
+          settlementId: ids.newId(),
+          debtId,
+          walletId: p.w.id,
+          movementId: ids.newId(),
+          principalMinor,
+          interest: null,
+          excess: null,
+          note: null,
+          expectedBasisMinor: debtBasisOf(debt),
+          ...when(day),
+        },
+        ids.newId(),
+      );
+    };
+    const repaid = async (d: Device) =>
+      settledOf((await d.debts.get(debtId))!, await d.debts.settlementsOf(debtId));
+    return { ...p, purchaseId, debtId, feeId, owed, pay, repaid };
+  };
+
+  it('16. EP-038: a financed purchase reaches the second device whole, and counts once', async () => {
+    const p = await financedPair('financed');
+    for (const d of [p.d1, p.d2]) {
+      const purchase = await tx(d, p.purchaseId);
+      expect(purchase).toMatchObject({
+        financedByDebtId: p.debtId,
+        affectsBalance: false,
+        schemaVersion: 4,
+      });
+      expect(await d.debts.get(p.debtId)).toMatchObject({
+        sourceTransactionId: p.purchaseId,
+        schemaVersion: 2,
+      });
+      expect(await p.owed(d)).toBe(106_000);
+    }
+    await p.pay(p.d2, 10_000, 5);
+    // 1,000.00 opening - 100.00 expense - 200.00 down - 100.00 paid; the purchase moves nothing.
+    expect(await p.converged()).toBe(60_000);
+    expect(await p.owed(p.d1)).toBe(96_000);
+  });
+
+  it('17. EP-038: a price correction and a payment from the other device: the payment waits for review', async () => {
+    const p = await financedPair('correctpay');
+    const purchase = await tx(p.d1, p.purchaseId);
+    await p.d1.debts.correctFinancedPurchase(
+      {
+        transactionId: p.purchaseId,
+        correctionId: ids.newId(),
+        amountMinor: 110_000,
+        expectedRepaidMinor: await p.repaid(p.d1),
+        ...when(4),
+      },
+      purchase.version,
+      ids.newId(),
+    );
+    await p.pay(p.d2, 10_000, 5);
+    await p.syncBoth();
+    const [view] = await listConflicts(p.d2.open);
+    // The server answered VERSION_CONFLICT: the debt changed since the payment was made.
+    expect(view).toMatchObject({ reason: 'conflict' });
+    expect(view!.primary.table).toBe('debt_settlements');
+    await resolveConflict(p.d2.deps, p.d2.open, view!.key, 'keepSynced');
+    // The payment counts nowhere: 1,000.00 - 100.00 - 200.00 down.
+    expect(await p.converged()).toBe(70_000);
+    for (const d of [p.d1, p.d2]) expect(await p.owed(d)).toBe(96_000);
+  });
+
+  it('18. EP-038: a payment and a price correction from the other device: the correction waits for review', async () => {
+    const p = await financedPair('paycorrect');
+    const purchase = await tx(p.d2, p.purchaseId);
+    const seen = await p.repaid(p.d2);
+    await p.pay(p.d1, 10_000, 5);
+    await p.d2.debts.correctFinancedPurchase(
+      {
+        transactionId: p.purchaseId,
+        correctionId: ids.newId(),
+        amountMinor: 110_000,
+        expectedRepaidMinor: seen,
+        ...when(4),
+      },
+      purchase.version,
+      ids.newId(),
+    );
+    await p.syncBoth();
+    expect((await listConflicts(p.d2.open)).length).toBeGreaterThan(0);
+    for (const view of await listConflicts(p.d2.open)) {
+      await resolveConflict(p.d2.deps, p.d2.open, view.key, 'keepSynced');
+    }
+    expect(await p.converged()).toBe(60_000);
+    for (const d of [p.d1, p.d2]) {
+      expect(await p.owed(d)).toBe(96_000);
+      expect((await tx(d, p.purchaseId)).amountMinor).toBe(120_000);
+    }
+  });
+
+  it('19. EP-038: a charge rebate and a payment from the other device: the rebate waits for review', async () => {
+    const p = await financedPair('rebatepay');
+    const debt = (await p.d2.debts.get(p.debtId))!;
+    const seen = await p.repaid(p.d2);
+    await p.pay(p.d1, 10_000, 5);
+    await p.d2.debts.rebateCharge(
+      {
+        debtId: p.debtId,
+        chargeId: p.feeId,
+        rebateId: ids.newId(),
+        amountMinor: 2_000,
+        expectedRepaidMinor: seen,
+        ...when(6),
+      },
+      debt.version,
+      ids.newId(),
+    );
+    await p.syncBoth();
+    expect((await listConflicts(p.d2.open)).length).toBeGreaterThan(0);
+    for (const view of await listConflicts(p.d2.open)) {
+      await resolveConflict(p.d2.deps, p.d2.open, view.key, 'keepSynced');
+    }
+    expect(await p.converged()).toBe(60_000);
+    for (const d of [p.d1, p.d2]) expect(await p.owed(d)).toBe(96_000);
   });
 });

@@ -354,7 +354,8 @@ describe('Home preferences in backups (D6, format 6)', () => {
 
   it('a restore gives back the Home of each form factor', async () => {
     const a = await setup();
-    expect(BACKUP_FORMAT).toBe(6);
+    // Home preferences came with format 6; later formats keep them (EP-038 PR B: format 7).
+    expect(BACKUP_FORMAT).toBeGreaterThanOrEqual(6);
     const phone = await homePreferences(a.active, 'phone');
     await saveHomePreferences(a.deps, a.active, phone, {
       sections: moveHomeSection(phone, 'goals', -1)!,

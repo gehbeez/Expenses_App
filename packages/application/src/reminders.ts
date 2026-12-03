@@ -96,7 +96,7 @@ export async function reminderNotices(
       if (debt.dueDate === null || debt.reminderDaysBefore == null) continue;
       openDebts.push({
         id: debt.id,
-        dueDate: debt.dueDate as string,
+        dueDate: debt.dueDate,
         reminderDaysBefore: debt.reminderDaysBefore,
       });
       debtInfo.set(debt.id, { title: name ?? '', direction: debt.direction });

@@ -126,6 +126,8 @@ function recordData(table: Table, extra: Record<string, unknown> = {}): Record<s
     record_revisions: { recordId: crypto.randomUUID() },
     debts: { ...occurred },
     debt_settlements: { ...occurred, debtId: crypto.randomUUID() },
+    debt_schedule_versions: { debtId: crypto.randomUUID() },
+    debt_schedule_items: { debtId: crypto.randomUUID() },
     goal_entries: { goalId: crypto.randomUUID() },
   };
   return { ...base, ...byTable[table], ...extra };

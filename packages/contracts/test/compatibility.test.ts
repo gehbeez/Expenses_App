@@ -9,6 +9,8 @@ import {
   AttachmentSchema,
   GoalEntrySchema,
   DashboardPreferencesSchema,
+  DebtScheduleItemSchema,
+  DebtScheduleVersionSchema,
   GoalSchema,
   TagSchema,
   EventSchema,
@@ -92,6 +94,11 @@ const current: Shapes = {
     DashboardPreferencesSchema,
     KNOWN_SCHEMA_VERSIONS.dashboard_preferences,
   ),
+  debt_schedule_versions: shapeOf(
+    DebtScheduleVersionSchema,
+    KNOWN_SCHEMA_VERSIONS.debt_schedule_versions,
+  ),
+  debt_schedule_items: shapeOf(DebtScheduleItemSchema, KNOWN_SCHEMA_VERSIONS.debt_schedule_items),
   // Old entries cannot be rewritten, so a raised version applies only to new entries. Version 2
   // adds the movement types (EP-035), and version 3 the refund type and source (EP-063).
   ledgerEntries: shapeOf(LedgerEntrySchema, 3),

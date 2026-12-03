@@ -205,7 +205,7 @@ export function allocateRepaid(
     fill([...kept, ...items], paid, amount - before);
     return paid;
   };
-  return versions.length === 0 ? new Map() : upTo(versions.length - 1, repaid);
+  return versions.length === 0 ? new Map<Uuid, MinorAmount>() : upTo(versions.length - 1, repaid);
 }
 
 export type ScheduleItemStatus = 'paid' | 'partlyPaid' | 'due' | 'overdue' | 'upcoming' | 'closed';

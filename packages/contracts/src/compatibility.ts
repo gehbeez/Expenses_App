@@ -17,7 +17,8 @@ export const KNOWN_SCHEMA_VERSIONS = {
   // Version 3 adds the starter subcategory seed keys (ADR-036).
   categories: 3,
   // Version 3: a split transaction, with `allocations` (ADR-022, EP-048).
-  transactions: 3,
+  // Version 4: a financed purchase or a debt charge (EP-038, D12).
+  transactions: 4,
   transfers: 1,
   templates: 1,
   budgets: 1,
@@ -32,7 +33,8 @@ export const KNOWN_SCHEMA_VERSIONS = {
   exchange_rates: 1,
   // EP-016: people, debts and debt payments (ADR-004, ADR-028).
   people: 1,
-  debts: 1,
+  // Version 2: a financed purchase's debt, charges, corrections, write-off history (EP-038).
+  debts: 2,
   debt_settlements: 1,
   // EP-094: bill photos, device only (ADR-042).
   attachments: 1,

@@ -4,6 +4,7 @@ import {
   type Refund,
   type Transaction,
   type Wallet,
+  KNOWN_SCHEMA_VERSIONS,
 } from '@expense-planner/contracts';
 import { describe, expect, it } from 'vitest';
 import {
@@ -24,6 +25,9 @@ import {
   type TransactionForm,
 } from '../src/index.ts';
 import { onboardedProfile, uuid } from './sqliteDeps.ts';
+
+/** A transaction schema version only a newer app writes (ADR-018). */
+const NEWER = KNOWN_SCHEMA_VERSIONS.transactions + 1;
 
 const PERIOD = { from: '2026-11-01', to: '2026-11-30' };
 
@@ -137,9 +141,9 @@ describe('loadAnalyticsData (EP-049)', () => {
     const { open } = fakeProfile(
       [
         tx(1),
-        tx(2, { schemaVersion: 4 }), // written by a newer app (ADR-018)
+        tx(2, { schemaVersion: NEWER }), // written by a newer app (ADR-018)
         tx(3, { kind: 'loanPayment' as Transaction['kind'] }),
-        tx(4, { schemaVersion: 4, occurredLocalDate: '2026-12-01' }), // outside the period
+        tx(4, { schemaVersion: NEWER, occurredLocalDate: '2026-12-01' }), // outside the period
       ],
       [refund(5), refund(6, { schemaVersion: 2 })],
     );

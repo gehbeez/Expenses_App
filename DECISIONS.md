@@ -1009,3 +1009,48 @@ GitHub Actions stopped starting jobs on 2026-11-28: the repository is private, a
 - PRs are opened as drafts while work goes on, and marked ready when they are.
 - While minutes are out, a PR may merge on the same checks run locally, with their results in the PR and the owner's explicit OK. #69 and #71 merged this way on 2026-11-28.
 - Next.js 16.4.3 to 16.4.6 (web), for the Next.js advisories patched in 16.4.5; 16.4.3 refused to build (PR #71).
+
+## EP-038 plan: installment purchases and schedules (product owner, 2026-12-03)
+The plan in docs/architecture/ep-038-plan.md is approved with amendments; revision 2 reconciles them. PR A starts only after the owner answers Q1 to Q6 and the deferrals (plan, sections 9 and 10).
+- Approved as recommended: D1 (ADR-030 accepted, its Open section answered by D3 and D7), D2 (financed assets wait for EP-042), D3 (a schedule never changes what is owed), D5 (payments fill items oldest first, derived), D8 (a dedicated installment purchase workflow), D9 (no split), D12 (new optional fields and higher schema versions for financed records), D13 (schedule tables sync; a correction against a payment goes to review), D14 (three PRs, a stop after each).
+- D4, amended: three early-payment choices, the effect shown first: keep the schedule and finish earlier (default), reduce later installments with the same final date, or settle in full. Settling never assumes future charges disappear.
+- D6, amended: price, down payment, financed principal, charges (financing, administrative, late payment), amount owed and total remaining payable are shown apart. Each charge is paid now or added to what is owed, and recognized once as an expense; an added charge carries `financedByDebtId`, so ADR-021's always-counts rule covers it unchanged.
+- D7, amended: one reminder setting per debt for every installment: before, on the day, and an optional overdue reminder (off by default); partly paid items still remind; paid items cancel; rescheduling updates. Reuses ADR-043; notifications never show an amount. Supersedes EP-033 D4 for debt installments only.
+- D10, amended: a price correction is not a refund. Refunds of a financed purchase are not in EP-038; proposed as EP-104. The limitation is shown on S05; the data model leaves room for it; no workaround.
+- D11, amended: a write-off closes what is owed with no wallet transaction, keeps the purchase expense and all history, and records amount, date and reason.
+- D15 to D26 added (plan, section 8): weekly, monthly, quarterly and custom dates; zero-interest and fixed charges, no variable rates; rounding in the last installment; no overpayment; several payments per installment; re-derive after a reversal; currency integrity; full audit trail; separate expense, budget, cash flow, debt and commitments; atomic creation and correction; owed, remaining charges and total payable shown apart; banks, merchants, individuals and BNPL providers as people or names, with no integration.
+
+## EP-038 answers to Q1 to Q6 (product owner, 2026-12-03)
+Q1 to Q6 approved as recommended, with clarifications; the plan (revision 3, sections 9, 10 and 15) records them. PR A is authorized; PR B and PR C each need the owner's approval, and no PR merges without it.
+- Q1: a charge added to what is owed can be rebated: one atomic command, no wallet movement; the charge keeps its original amount and a list of dated rebates; a rebate never exceeds what is left of the charge or the amount owed. The amount owed falls from the rebate's date; the expense falls in the charge's own month (its replacement keeps the charge's date, as a price correction keeps the purchase's). The app has no closed periods: that month's reports show the lower figure from then on.
+- Q2: one "Amount owed", with the breakdown kept and shown (original price, down payment, original financed principal, charges added, total original obligation, repayments, rebates and adjustments, write-offs). No outstanding principal or remaining charge is calculated.
+- Q3: one overdue reminder 1 day after the due date, off by default, no repeats; partly paid items still remind; paid, cancelled, settled or superseded items do not.
+- Q4: write-offs keep amount, date, reason and recording time; reopening keeps them in an append-only list with the reopening time; only the current write-off lowers what is owed. Optional fields are sufficient; a debt carrying them is stored at debt schema version 2 so older apps cannot reopen it and lose the history.
+- Q5: a rebate of charges uses Q1; any other discount is a write-off of kind "settlement discount"; one early-settlement command adds payment, rebates and discount up exactly to the amount owed, so no amount is counted twice. The purchase expense never changes. Such a debt reads Settled.
+- Q6: charges only on debts the user owes.
+- EP-104 (financed purchase refunds, P1, R2) and EP-105 (partial forgiveness and charges on money lent, P2, R2) added to the backlog.
+
+Choices made within that approval (PR A); the owner reviews them with the PR.
+- Every transaction sits in a wallet, so a financed purchase and a charge added to the debt are recorded in a wallet in the debt's currency (by default the down payment's), with no effect on its balance, as a balance-excluded expense is today.
+- A payment carries the debt's principal plus added charges as the device saw them; when a correction, charge or rebate from another device changed it, the server refuses the payment and it waits for review. A correction or rebate carries the principal repaid as the device saw it, for the same reason (ADR-021).
+- No backup format change in PR A: the backup header's table schema versions (transactions 4, debts 2) already make an older app refuse a file holding financed records. Format 7 comes with the schedule tables in PR B.
+- CSV and Excel reuse the `debt_id` column for a financed purchase and its charges; they import as plain expenses with their flags, as debt movements do (Batch 6 D10).
+
+## EP-038 PR A implementation notes (2026-12-03)
+Choices made within the approved plan; the owner reviews them with the PR.
+- A payment toward a financed purchase cannot be dated before the purchase, and the debt keeps the purchase's date when the purchase's date moves (found while testing; other debts are unchanged).
+- A purchase recorded in a wallet of another currency is a purchase in that currency: the debt takes the wallet's currency, and the down payment and charges must be in it too.
+- A charge paid now carries its debt (`debtCharge`) but not `financedByDebtId`, as it moved cash; both kinds change only through the debt's commands, and take no refund until EP-104.
+- A financed purchase's debt can be paid down to zero by rebates and discount only through `debt.settleEarly`, which needs a final payment above zero; a debt left with nothing to pay is closed by a rebate or a write-off on its own.
+- The early settlement, correction and rebate use cases derive their record ids from the action's idempotency key, and the early settlement reads what is owed once, when its form opens, so a retry sends the same command and replays.
+- A server refusal of a payment because the debt changed is a version conflict, shown in review as a conflict (not as a refused new record).
+- S15's "owed after each payment" counts charges added and rebates on their own dates; a price correction restates the price from the start.
+- `sync-push` needs no change of its own: it replays the new commands with the shared domain code. No cloud migration: the new fields live in each record's `data`.
+
+## EP-038 rebate timing and PR A review (product owner, 2026-12-03)
+- Rebate timing confirmed as built: a charge rebate lowers the financing expense in the original charge's month, and that month's reports, budgets and statistics are recalculated. The rebate keeps its own date apart from the charge's date; the amount owed falls from the rebate's date; the original charge and each rebate stay in the audit trail; a rebate never exceeds what is left of the charge or the amount owed; it is never income and moves no cash; a repeated rebate applies once. If closed accounting periods are introduced, this timing is reassessed. Not written into an ADR: no accepted ADR covers rebates (ADR-021 and ADR-030 are unchanged), so the plan (section 9, Q1) and this log hold it.
+- PR #91 may merge once the final review finds no open risk; PR B may then start on its own branch and PR. PR #84 stays separate.
+
+Found in the final review of PR A (fixed in PR #91).
+- Conflict review: "Use my version" is not offered when a conflict holds a financed purchase's ledger change, a debt charge, a rebate, a price correction or a write-off's history. It would have re-applied the debt through the plain debt edit, which a financed debt refuses and which drops a charge or rebate on another debt without saying so. "Keep the synced version" stays, and the user redoes the action. A write-off applied again from review keeps its reason.
+- Known limitation: an app older than EP-038 that receives a financed debt by sync reads it as newer and cannot change it, but can still record a payment toward it, as payments are their own records. Its outstanding figure leaves out charges added to the debt, so it may offer to record part of a payment as a new opposite debt; the server replays every payment with current rules, refuses that one and sends it to review, so nothing wrong reaches the account.

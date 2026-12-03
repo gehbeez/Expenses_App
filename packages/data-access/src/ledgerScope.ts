@@ -69,7 +69,9 @@ async function feeOfTransfer(
  */
 async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Promise<Scope> {
   const scope = emptyScope();
-  const ownedGet = async <N extends 'transfers' | 'refunds' | 'debts' | 'debt_settlements'>(
+  const ownedGet = async <
+    N extends 'transactions' | 'transfers' | 'refunds' | 'debts' | 'debt_settlements',
+  >(
     table: N,
     id: Uuid,
   ) => {
@@ -86,6 +88,21 @@ async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Prom
     scope.transactions.push(fee.id);
     scope.entriesOf.push(fee.id);
     scope.refundsOf.push(fee.id);
+  };
+  // EP-038: a debt with every charge's expense and its entries, which its commands may reverse.
+  const addDebtWithCharges = async (debtId: Uuid) => {
+    scope.debts.push(debtId);
+    const debt = await ownedGet('debts', debtId);
+    for (const charge of debt?.charges ?? []) {
+      scope.transactions.push(charge.transactionId);
+      scope.entriesOf.push(charge.transactionId);
+    }
+  };
+  // EP-038: a transaction tied to a debt brings the debt (and for a purchase, its charges).
+  const addTransactionDebt = async (transactionId: Uuid) => {
+    const t = await ownedGet('transactions', transactionId);
+    const debtId = t?.financedByDebtId ?? t?.debtCharge?.debtId;
+    if (debtId !== undefined) await addDebtWithCharges(debtId);
   };
   const addOriginal = (id: Uuid | null) => {
     if (id === null) return;
@@ -105,12 +122,14 @@ async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Prom
       return scope;
     case 'transaction.annotate':
       scope.transactions.push(command.payload.transactionId);
+      await addTransactionDebt(command.payload.transactionId);
       return scope;
     case 'transaction.revise':
     case 'transaction.void':
       scope.transactions.push(command.payload.transactionId);
       scope.entriesOf.push(command.payload.transactionId);
       scope.refundsOf.push(command.payload.transactionId);
+      await addTransactionDebt(command.payload.transactionId);
       return scope;
     case 'transfer.record':
       scope.transfers.push(command.payload.transferId);
@@ -164,7 +183,7 @@ async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Prom
       return scope;
     case 'debt.revise':
     case 'debt.void': {
-      scope.debts.push(command.payload.debtId);
+      await addDebtWithCharges(command.payload.debtId);
       if ('cash' in command.payload && command.payload.cash) {
         scope.movements.push(command.payload.cash.movementId);
       }
@@ -199,6 +218,38 @@ async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Prom
           scope.entriesOf.push(settlement.interestTransactionId);
         }
       }
+      return scope;
+    }
+    case 'financedPurchase.create': {
+      const { payload } = command;
+      scope.transactions.push(payload.transactionId);
+      scope.debts.push(payload.debtId);
+      for (const charge of payload.charges) scope.transactions.push(charge.transactionId);
+      if (payload.downPayment) {
+        scope.settlements.push(payload.downPayment.settlementId);
+        scope.movements.push(payload.downPayment.movementId);
+      }
+      return scope;
+    }
+    case 'financedPurchase.correct':
+      scope.transactions.push(command.payload.transactionId);
+      scope.entriesOf.push(command.payload.transactionId);
+      await addTransactionDebt(command.payload.transactionId);
+      return scope;
+    case 'debt.addCharge':
+      scope.debts.push(command.payload.debtId);
+      scope.transactions.push(command.payload.charge.transactionId);
+      return scope;
+    case 'debt.voidCharge':
+    case 'debt.rebateCharge':
+      await addDebtWithCharges(command.payload.debtId);
+      return scope;
+    case 'debt.settleEarly': {
+      const { payload } = command;
+      await addDebtWithCharges(payload.debtId);
+      scope.settlements.push(payload.settlementId);
+      scope.movements.push(payload.movementId);
+      if (payload.interest) scope.transactions.push(payload.interest.transactionId);
       return scope;
     }
   }

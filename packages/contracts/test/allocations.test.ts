@@ -2,11 +2,18 @@
 import { describe, expect, it } from 'vitest';
 import {
   AllocationsSchema,
+  EP038_DEBT_SCHEMA_VERSION,
+  FINANCED_TRANSACTION_SCHEMA_VERSION,
+  KNOWN_SCHEMA_VERSIONS,
   MAX_ALLOCATIONS,
   SPLIT_TRANSACTION_SCHEMA_VERSION,
   TransactionSchema,
 } from '../src/index.ts';
 import { MAX_SPLIT_LINES, SPLIT_SCHEMA_VERSION } from '../../domain/src/allocations.ts';
+import {
+  EP038_DEBT_SCHEMA_VERSION as DOMAIN_DEBT_VERSION,
+  FINANCED_SCHEMA_VERSION,
+} from '../../domain/src/debts.ts';
 
 const id = (n: number) => `00000000-0000-7000-8000-${n.toString(16).padStart(12, '0')}`;
 const line = (n: number, amountMinor: number) => ({ categoryId: id(n), amountMinor, note: null });
@@ -55,5 +62,12 @@ describe('split transactions (ADR-022)', () => {
   it('domain uses the same limits (it may import only types from contracts)', () => {
     expect(MAX_SPLIT_LINES).toBe(MAX_ALLOCATIONS);
     expect(SPLIT_SCHEMA_VERSION).toBe(SPLIT_TRANSACTION_SCHEMA_VERSION);
+  });
+
+  it('domain uses the EP-038 schema versions of contracts', () => {
+    expect(FINANCED_SCHEMA_VERSION).toBe(FINANCED_TRANSACTION_SCHEMA_VERSION);
+    expect(DOMAIN_DEBT_VERSION).toBe(EP038_DEBT_SCHEMA_VERSION);
+    expect(KNOWN_SCHEMA_VERSIONS.transactions).toBe(FINANCED_TRANSACTION_SCHEMA_VERSION);
+    expect(KNOWN_SCHEMA_VERSIONS.debts).toBe(EP038_DEBT_SCHEMA_VERSION);
   });
 });

@@ -11,12 +11,21 @@ import {
   type LocalDate,
   type Person,
   type ReminderDays,
+  type Transaction,
   type Uuid,
   type Wallet,
+  type DebtChargeInput,
+  type DebtInterestInput,
+  type EarlySettlementInput,
+  type FinancedPurchaseInput,
 } from '@expense-planner/contracts';
 import {
+  checkedAdd,
   checkedSubtract,
+  debtBasisOf,
   debtStatus,
+  financingBreakdownOf,
+  settledOf,
   debtTotals,
   instantOf,
   localDateOf,
@@ -25,6 +34,7 @@ import {
   uuidV5,
   type DebtStatus,
   type DebtTotal,
+  type FinancingBreakdown,
 } from '@expense-planner/domain';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import {
@@ -48,7 +58,23 @@ export type DebtProblem =
   | 'hasSettlements'
   | 'overpayment'
   | 'nothingOwed'
-  | 'notWrittenOff';
+  | 'notWrittenOff'
+  // EP-038: financed purchases, charges, rebates and early settlement.
+  | 'purchaseLinked'
+  | 'purchaseAmount'
+  | 'purchaseFlags'
+  | 'purchaseSplit'
+  | 'purchaseDateAfterPayment'
+  | 'purchaseHasPayments'
+  | 'chargeProtected'
+  | 'chargeReceivable'
+  | 'rebateNotAllowed'
+  | 'rebateTooLarge'
+  | 'settlementMismatch'
+  | 'downPaymentTooLarge'
+  | 'notFinanced'
+  | 'nothingToCorrect'
+  | 'paymentBeforePurchase';
 
 const PROBLEMS: ReadonlySet<string> = new Set<DebtProblem>([
   'counterparty',
@@ -62,6 +88,21 @@ const PROBLEMS: ReadonlySet<string> = new Set<DebtProblem>([
   'overpayment',
   'nothingOwed',
   'notWrittenOff',
+  'purchaseLinked',
+  'purchaseAmount',
+  'purchaseFlags',
+  'purchaseSplit',
+  'purchaseDateAfterPayment',
+  'purchaseHasPayments',
+  'chargeProtected',
+  'chargeReceivable',
+  'rebateNotAllowed',
+  'rebateTooLarge',
+  'settlementMismatch',
+  'downPaymentTooLarge',
+  'notFinanced',
+  'nothingToCorrect',
+  'paymentBeforePurchase',
 ]);
 
 /** The problem behind a rejected command, or null for any other failure. */
@@ -214,6 +255,42 @@ export interface DebtDetail {
   canPay: boolean;
   canWriteOff: boolean;
   canReopen: boolean;
+  /** EP-038 (Q2): the breakdown of a financed purchase's debt, or of a debt with charges. */
+  financing: FinancingBreakdown | null;
+  /** EP-038: the financed purchase, when this debt pays for one. */
+  purchase: Transaction | null;
+  /** EP-038 (Q4): earlier write-offs, each reopened, oldest first. */
+  pastWriteOffs: NonNullable<Debt['pastWriteOffs']>;
+}
+
+/**
+ * What was owed after each active payment, in date order: the principal from the start, then
+ * each charge added to the debt and each rebate on its own date (EP-038). Price corrections
+ * restate the price, so they count from the start.
+ */
+function owedAfterEachPayment(debt: Debt, active: readonly DebtSettlement[]): Map<Uuid, number> {
+  const events: { at: string; order: number; delta: number; settlementId?: Uuid }[] = [];
+  for (const c of debt.charges ?? []) {
+    if (c.status !== 'posted' || !c.addedToDebt) continue;
+    events.push({ at: c.occurredAt, order: 0, delta: c.amountMinor });
+    for (const r of c.rebates) events.push({ at: r.occurredAt, order: 1, delta: -r.amountMinor });
+  }
+  for (const s of active) {
+    events.push({ at: s.occurredAt, order: 2, delta: -s.principalMinor, settlementId: s.id });
+  }
+  events.sort(
+    (a, b) =>
+      a.at.localeCompare(b.at) ||
+      a.order - b.order ||
+      (a.settlementId ?? '').localeCompare(b.settlementId ?? ''),
+  );
+  let remaining = debt.principalMinor;
+  const after = new Map<Uuid, number>();
+  for (const e of events) {
+    remaining = checkedAdd(remaining, e.delta);
+    if (e.settlementId !== undefined) after.set(e.settlementId, remaining);
+  }
+  return after;
 }
 
 export async function debtDetail(
@@ -232,15 +309,12 @@ export async function debtDetail(
   const [summary] = debtSummariesOf([debt], settlements, people, today);
   if (!summary) return null;
   const walletNames = new Map(wallets.map((w) => [w.id, w.name]));
-  let remaining = debt.principalMinor;
-  const after = new Map<Uuid, number>();
-  const active = settlements
-    .filter((s) => s.status === 'posted')
-    .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt) || a.id.localeCompare(b.id));
-  for (const s of active) {
-    remaining = checkedSubtract(remaining, s.principalMinor);
-    after.set(s.id, remaining);
-  }
+  const active = settlements.filter((s) => s.status === 'posted');
+  const after = owedAfterEachPayment(debt, active);
+  const purchase =
+    debt.sourceTransactionId === undefined
+      ? null
+      : await session.transactions.get(debt.sourceTransactionId);
   const rows = settlements
     .map((settlement) => ({
       settlement,
@@ -258,10 +332,17 @@ export async function debtDetail(
     person: debt.personId === null ? null : (people.find((p) => p.id === debt.personId) ?? null),
     settlements: rows,
     openingWalletName: debt.walletId === null ? null : (walletNames.get(debt.walletId) ?? null),
-    canVoid: posted && active.length === 0,
+    // A financed purchase's debt is voided with its purchase (EP-038, plan section 5).
+    canVoid: posted && active.length === 0 && debt.sourceTransactionId === undefined,
     canPay: posted && debt.writeOff === null && summary.outstandingMinor > 0,
     canWriteOff: posted && debt.writeOff === null && summary.outstandingMinor > 0,
     canReopen: posted && debt.writeOff !== null,
+    financing:
+      debt.sourceTransactionId !== undefined || (debt.charges ?? []).length > 0
+        ? financingBreakdownOf(debt, settlements)
+        : null,
+    purchase,
+    pastWriteOffs: debt.pastWriteOffs ?? [],
   };
 }
 
@@ -701,6 +782,9 @@ export async function recordPayment(
               }
             : null,
         note,
+        // EP-038: a change to the principal or charges from another device sends this payment
+        // to review instead of applying it to a different amount (ADR-021).
+        expectedBasisMinor: debtBasisOf(editor.debt),
         occurredAt,
         occurredTz: editor.timeZone,
         occurredLocalDate: localDateOf(occurredAt, editor.timeZone),
@@ -746,18 +830,22 @@ export function voidDebt(
   return run(deps, () => session.debts.void(debt.id, debt.version, idempotencyKey));
 }
 
-/** Closes what is still owed, dated now, with no wallet effect (D8). */
+/** Closes what is still owed, dated now, with no wallet effect (D8); EP-038 (Q4): a reason. */
 export function writeOffDebt(
   deps: AppDeps,
   { session, profile }: OpenProfile,
   debt: Pick<Debt, 'id' | 'version'>,
   idempotencyKey: Uuid,
+  reason: string | null = null,
 ): Promise<Debt> {
   const now = deps.clock.now();
+  const text = reason?.trim() ?? '';
+  if (text.length > 200) return Promise.reject(new DebtError('note', 'reason is too long'));
   return run(deps, () =>
     session.debts.writeOff(
       debt.id,
       {
+        reason: text === '' ? null : text,
         occurredAt: now,
         occurredTz: profile.timeZone,
         occurredLocalDate: localDateOf(now, profile.timeZone),
@@ -786,4 +874,222 @@ export async function debtTotalsOf({
     session.debts.listSettlements(),
   ]);
   return debtTotals(debts, settlements);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Financed purchases and debt charges (EP-038; ADR-021, ADR-030). The forms that build these
+// inputs come with the screens (PR C); every write here is one ledger command.
+// ---------------------------------------------------------------------------------------------
+
+/** When something happened: an instant and the profile's zone. */
+export interface DebtWhen {
+  occurredAt: string;
+}
+
+function whenIn(timeZone: IanaTimeZone, occurredAt: string) {
+  return { occurredAt, occurredTz: timeZone, occurredLocalDate: localDateOf(occurredAt, timeZone) };
+}
+
+/** ADR-021: the purchase, its debt, down payment and charges, in one command. */
+export function buyInInstallments(
+  deps: AppDeps,
+  { session }: OpenProfile,
+  input: FinancedPurchaseInput,
+  idempotencyKey: Uuid,
+): Promise<Debt> {
+  return run(deps, () => session.debts.createFinancedPurchase(input, idempotencyKey));
+}
+
+/** Principal repaid by active payments, as this device sees it (the review check, ADR-021). */
+async function repaidNow({ session }: OpenProfile, debt: Debt): Promise<number> {
+  return settledOf(debt, await session.debts.settlementsOf(debt.id));
+}
+
+/** ADR-021: corrects the price of a financed purchase; no cash moves. */
+export async function correctPurchasePrice(
+  deps: AppDeps,
+  open: OpenProfile,
+  purchase: Pick<Transaction, 'id' | 'version' | 'financedByDebtId'>,
+  amountMinor: number,
+  idempotencyKey: Uuid,
+): Promise<void> {
+  const debt =
+    purchase.financedByDebtId === undefined
+      ? null
+      : await open.session.debts.get(purchase.financedByDebtId);
+  if (!debt) throw new DebtError('notFinanced', 'not a financed purchase');
+  const expectedRepaidMinor = await repaidNow(open, debt);
+  await run(deps, () =>
+    open.session.debts.correctFinancedPurchase(
+      {
+        transactionId: purchase.id,
+        // Derived from the action's key, so a retry sends the same command.
+        correctionId: uuidV5(idempotencyKey, 'correction'),
+        amountMinor,
+        expectedRepaidMinor,
+        ...whenIn(open.profile.timeZone, deps.clock.now()),
+      },
+      purchase.version,
+      idempotencyKey,
+    ),
+  );
+}
+
+/** EP-038 (D6): a charge on a debt the user owes, paid now or added to the debt. */
+export function addChargeToDebt(
+  deps: AppDeps,
+  { session, profile }: OpenProfile,
+  debt: Pick<Debt, 'id' | 'version'>,
+  charge: DebtChargeInput,
+  when: DebtWhen,
+  idempotencyKey: Uuid,
+): Promise<Debt> {
+  return run(deps, () =>
+    session.debts.addCharge(
+      { debtId: debt.id, charge, ...whenIn(profile.timeZone, when.occurredAt) },
+      debt.version,
+      idempotencyKey,
+    ),
+  );
+}
+
+export function voidDebtCharge(
+  deps: AppDeps,
+  { session }: OpenProfile,
+  debt: Pick<Debt, 'id' | 'version'>,
+  chargeId: Uuid,
+  idempotencyKey: Uuid,
+): Promise<Debt> {
+  return run(deps, () =>
+    session.debts.voidCharge({ debtId: debt.id, chargeId }, debt.version, idempotencyKey),
+  );
+}
+
+/** EP-038 (Q1): part of a charge added to the debt given back, with no cash. */
+export async function rebateDebtCharge(
+  deps: AppDeps,
+  open: OpenProfile,
+  debt: Debt,
+  chargeId: Uuid,
+  amountMinor: number,
+  when: DebtWhen,
+  idempotencyKey: Uuid,
+): Promise<Debt> {
+  const expectedRepaidMinor = await repaidNow(open, debt);
+  return run(deps, () =>
+    open.session.debts.rebateCharge(
+      {
+        debtId: debt.id,
+        chargeId,
+        rebateId: uuidV5(idempotencyKey, 'rebate'),
+        amountMinor,
+        expectedRepaidMinor,
+        ...whenIn(open.profile.timeZone, when.occurredAt),
+      },
+      debt.version,
+      idempotencyKey,
+    ),
+  );
+}
+
+/** What an early settlement does, before it is confirmed (EP-038, Q5). */
+export interface EarlySettlementPreview {
+  owedMinor: number;
+  rebateMinor: number;
+  discountMinor: number;
+  /** Settlement fees or interest typed with the payment; an expense when paid. */
+  feeMinor: number;
+  /** Principal paid now: what is owed less rebates and discount. */
+  finalPaymentMinor: number;
+  /** Cash leaving the wallet: the final payment and the fees. */
+  walletChangeMinor: number;
+  /** Always 0 once confirmed; shown so the user sees the debt closes. */
+  remainingAfterMinor: number;
+}
+
+export function earlySettlementPreview(
+  owedMinor: number,
+  rebateMinors: readonly number[],
+  discountMinor: number,
+  feeMinor: number,
+): EarlySettlementPreview {
+  let rebateMinor = 0;
+  for (const r of rebateMinors) rebateMinor = checkedAdd(rebateMinor, r);
+  const finalPaymentMinor = checkedSubtract(checkedSubtract(owedMinor, rebateMinor), discountMinor);
+  return {
+    owedMinor,
+    rebateMinor,
+    discountMinor,
+    feeMinor,
+    finalPaymentMinor,
+    walletChangeMinor: checkedAdd(finalPaymentMinor, feeMinor),
+    remainingAfterMinor: 0,
+  };
+}
+
+/**
+ * What an early settlement form starts from: the debt, what is owed and the principal repaid,
+ * read once when the form opens, so a retried save sends the same command (as `paymentEditor`).
+ */
+export interface EarlySettlementEditor {
+  debt: Debt;
+  owedMinor: number;
+  repaidMinor: number;
+}
+
+export async function earlySettlementEditor(
+  { session }: OpenProfile,
+  debtId: Uuid,
+): Promise<EarlySettlementEditor | null> {
+  const debt = await session.debts.get(debtId);
+  if (!debt || debt.status === 'void' || debt.writeOff !== null) return null;
+  const settlements = await session.debts.settlementsOf(debt.id);
+  const owedMinor = outstandingOf(debt, settlements);
+  if (owedMinor === 0) return null;
+  return { debt, owedMinor, repaidMinor: settledOf(debt, settlements) };
+}
+
+/** EP-038 (D4, Q5): payment, rebates, discount and fee in one command. */
+export async function settleDebtEarly(
+  deps: AppDeps,
+  open: OpenProfile,
+  editor: EarlySettlementEditor,
+  input: {
+    walletId: Uuid;
+    rebates: { chargeId: Uuid; amountMinor: number }[];
+    discount: { amountMinor: number; reason: string | null } | null;
+    fee: Omit<DebtInterestInput, 'transactionId'> | null;
+    note: string | null;
+  } & DebtWhen,
+  idempotencyKey: Uuid,
+): Promise<Debt> {
+  const { debt } = editor;
+  const preview = earlySettlementPreview(
+    editor.owedMinor,
+    input.rebates.map((r) => r.amountMinor),
+    input.discount?.amountMinor ?? 0,
+    input.fee?.amountMinor ?? 0,
+  );
+  if (preview.finalPaymentMinor <= 0) {
+    throw new DebtError('settlementMismatch', 'nothing left to pay');
+  }
+  const payload: EarlySettlementInput = {
+    // Derived from the action's key, so a retry sends the same command.
+    settlementId: uuidV5(idempotencyKey, 'settlement'),
+    debtId: debt.id,
+    walletId: input.walletId,
+    movementId: uuidV5(idempotencyKey, 'movement'),
+    principalMinor: preview.finalPaymentMinor,
+    interest:
+      input.fee === null ? null : { transactionId: uuidV5(idempotencyKey, 'fee'), ...input.fee },
+    rebates: input.rebates.map((r) => ({
+      ...r,
+      rebateId: uuidV5(idempotencyKey, `rebate:${r.chargeId}`),
+    })),
+    discount: input.discount,
+    note: input.note,
+    expectedRepaidMinor: editor.repaidMinor,
+    ...whenIn(open.profile.timeZone, input.occurredAt),
+  };
+  return run(deps, () => open.session.debts.settleEarly(payload, debt.version, idempotencyKey));
 }

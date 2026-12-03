@@ -177,6 +177,8 @@ export function exportRows(data: ExportData, locale: 'en' | 'ar'): CsvRow[] {
       ? (debt.counterpartyName ?? '')
       : (personName.get(debt.personId) ?? '');
   };
+  const debtColumnsOf = (debtId: Uuid | undefined) =>
+    debtId === undefined ? {} : { debt_id: debtId, counterparty: counterpartyOf(debtId) };
   // EP-039 (D7): tag names by name order, and the event's name, per transaction.
   const tagName = new Map((data.tags ?? []).map((t) => [t.id, t.name]));
   const eventName = new Map((data.events ?? []).map((e) => [e.id, e.name]));
@@ -249,6 +251,8 @@ export function exportRows(data: ExportData, locale: 'en' | 'ar'): CsvRow[] {
       note: t.note ?? '',
       excluded_from_balance: yesNo(!t.affectsBalance),
       in_reports: yesNo(t.inReports),
+      // EP-038: a financed purchase or a debt charge names its debt, as debt movements do.
+      ...debtColumnsOf(t.financedByDebtId ?? t.debtCharge?.debtId),
       ...labelsOf(t.id),
     });
   }

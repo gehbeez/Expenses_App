@@ -137,6 +137,72 @@ export class DebtRepository {
     return this.required(id);
   }
 
+  /** EP-038 (ADR-021): the purchase, its debt, down payment and charges in one command. */
+  async createFinancedPurchase(
+    input: Payload<'financedPurchase.create'>,
+    idempotencyKey: Uuid,
+  ): Promise<Debt> {
+    await this.commit({ type: 'financedPurchase.create', payload: input }, idempotencyKey);
+    return this.required(input.debtId);
+  }
+
+  /** EP-038: `expectedVersion` is the purchase's version. */
+  async correctFinancedPurchase(
+    input: Payload<'financedPurchase.correct'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<LedgerSuccess> {
+    return this.commit(
+      { type: 'financedPurchase.correct', payload: input },
+      idempotencyKey,
+      expectedVersion,
+    );
+  }
+
+  async addCharge(
+    input: Payload<'debt.addCharge'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Debt> {
+    await this.commit({ type: 'debt.addCharge', payload: input }, idempotencyKey, expectedVersion);
+    return this.required(input.debtId);
+  }
+
+  async voidCharge(
+    input: Payload<'debt.voidCharge'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Debt> {
+    await this.commit({ type: 'debt.voidCharge', payload: input }, idempotencyKey, expectedVersion);
+    return this.required(input.debtId);
+  }
+
+  async rebateCharge(
+    input: Payload<'debt.rebateCharge'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Debt> {
+    await this.commit(
+      { type: 'debt.rebateCharge', payload: input },
+      idempotencyKey,
+      expectedVersion,
+    );
+    return this.required(input.debtId);
+  }
+
+  async settleEarly(
+    input: Payload<'debt.settleEarly'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Debt> {
+    await this.commit(
+      { type: 'debt.settleEarly', payload: input },
+      idempotencyKey,
+      expectedVersion,
+    );
+    return this.required(input.debtId);
+  }
+
   private async commit(
     command: Pick<LedgerCommand, 'type' | 'payload'>,
     idempotencyKey: Uuid,

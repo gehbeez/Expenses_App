@@ -62,6 +62,12 @@ import type {
   WalletType,
   Tag,
   Event,
+  AddDebtChargeCommand,
+  CorrectFinancedPurchaseCommand,
+  EarlySettlementInput,
+  FinancedPurchaseInput,
+  RebateDebtChargeCommand,
+  VoidDebtChargeCommand,
 } from '@expense-planner/contracts';
 import type { WalletDayTotal } from '@expense-planner/domain';
 
@@ -360,11 +366,38 @@ export interface DebtRepositoryPort {
   voidSettlement(id: Uuid, expectedVersion: number, idempotencyKey: Uuid): Promise<DebtSettlement>;
   writeOff(
     id: Uuid,
-    when: Occurrence,
+    when: Occurrence & { reason?: string | null },
     expectedVersion: number,
     idempotencyKey: Uuid,
   ): Promise<Debt>;
   reopen(id: Uuid, expectedVersion: number, idempotencyKey: Uuid): Promise<Debt>;
+  // EP-038: financed purchases, charges, rebates and early settlement (ADR-021, ADR-030).
+  createFinancedPurchase(input: FinancedPurchaseInput, idempotencyKey: Uuid): Promise<Debt>;
+  correctFinancedPurchase(
+    input: CorrectFinancedPurchaseCommand['payload'],
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<unknown>;
+  addCharge(
+    input: AddDebtChargeCommand['payload'],
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Debt>;
+  voidCharge(
+    input: VoidDebtChargeCommand['payload'],
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Debt>;
+  rebateCharge(
+    input: RebateDebtChargeCommand['payload'],
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Debt>;
+  settleEarly(
+    input: EarlySettlementInput,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Debt>;
 }
 
 /** Links between records (ADR-020). They never touch money. */

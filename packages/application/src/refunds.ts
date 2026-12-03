@@ -58,7 +58,9 @@ export type RefundProblem =
   | 'alreadyLinked'
   | 'flagsDiffer'
   | 'originalProtected'
-  | 'hasFeeRefunds';
+  | 'hasFeeRefunds'
+  // EP-038 (D10): a financed purchase or a debt charge takes no refund until EP-104.
+  | 'financed';
 
 const PROBLEMS: ReadonlySet<string> = new Set<RefundProblem>([
   'originalNotExpense',
@@ -72,6 +74,7 @@ const PROBLEMS: ReadonlySet<string> = new Set<RefundProblem>([
   'flagsDiffer',
   'originalProtected',
   'hasFeeRefunds',
+  'financed',
 ]);
 
 /** The problem behind a rejected command, or null for any other failure. */
@@ -584,7 +587,10 @@ export async function refundLinkOptions(
         t.status !== 'posted' ||
         t.occurredLocalDate > refund.occurredLocalDate ||
         t.affectsBalance !== refund.affectsBalance ||
-        t.inReports !== refund.inReports
+        t.inReports !== refund.inReports ||
+        // EP-038 (D10): refunds of financed purchases and debt charges are EP-104.
+        t.financedByDebtId !== undefined ||
+        t.debtCharge !== undefined
       ) {
         continue;
       }

@@ -474,7 +474,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | R1 completion | 72 of 100 features; 62 of 66 backlog items Done |
 | R2 completion | 18 of 86 features; 13 of 39 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
-| Open PRs | 0 |
+| Open PRs | 2 |
 | Outstanding decisions | 28 |
 | Critical defects | 0 |
 
@@ -486,8 +486,8 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| #91 | EP-038 PR A: installment purchases core (financed purchase, charges, rebates, correction, early settlement) | Open, ready for review; not merged |
-| #84 | EP-025: refresh the manual checklist (docs only) | Draft |
+| [#91](https://github.com/gehbeez/Expenses_App/pull/91) | EP-038 PR A: installment purchases core (financed purchase, charges, rebates, correction, early settlement) | Open, ready for review; not merged |
+| [#84](https://github.com/gehbeez/Expenses_App/pull/84) | EP-025: refresh the manual checklist (docs only) | Draft |
 
 ### Critical defects
 

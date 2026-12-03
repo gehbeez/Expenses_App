@@ -363,7 +363,6 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
               onPress={() => run(() => reopenDebt(deps, active, debt, deps.ids.newId()))}
             />
           )}
-          <InstallmentActions detail={detail} />
           {detail.canVoid && (
             <Button
               kind="secondary"
@@ -380,6 +379,12 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
               }
             />
           )}
+        </View>
+      )}
+      {debt.status === 'posted' && (
+        // EP-038: installment actions in their own row, so the row above keeps its layout.
+        <View style={styles.actions}>
+          <InstallmentActions detail={detail} />
         </View>
       )}
       {writingOff && (

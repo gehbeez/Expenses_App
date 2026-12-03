@@ -21,6 +21,7 @@ import {
   checkedAdd,
   checkedSubtract,
   generateSchedule,
+  scheduleDueDate,
   instantOf,
   localDateOf,
   localDateTimeOf,
@@ -180,7 +181,8 @@ export async function installmentPurchaseEditor(
       charges: [],
       count: '12',
       frequency: 'monthly',
-      firstDueDate: '',
+      // One month after today by default, as most plans start (D15); editable.
+      firstDueDate: scheduleDueDate(now.slice(0, 10), 'monthly', 1),
       interestPerInstallment: '',
       reminderDaysBefore: null,
     },

@@ -6,7 +6,7 @@
 
 ## 1. Confirmed defect and root cause
 
-**Defect.** On web, moving offline to a screen whose address carries a parameter fails unless that exact address was fetched while online. The browser then shows its own offline page instead of the screen, although the record is in the local database. The app's data and balances are unaffected; only navigation fails.
+**Defect.** On web, moving offline to a screen whose address carries a parameter can fail. Spike S0 narrowed the trigger: once the screen has been shown online with one parameter, a move offline to it with another parameter fails. AT-02 failed 30 of 30 runs; a probe failed 14 of 15. A screen never shown online works from its prefetched files (docs/ep-107/spike.md, section 2). The browser then shows its own offline page instead of the screen, although the record is in the local database. The app's data and balances are unaffected; only navigation fails.
 
 **How Next.js navigates in a static export.**
 - Each screen is a static HTML page plus small route files (`index.txt`, `__next._tree.txt`, `__next.<segments>.__PAGE__.txt`). A move within the app fetches the target's route files with `?_rsc=…` and keeps them in the client router cache.
@@ -42,7 +42,7 @@
 - **Proposed** is option A of ADR-046. Under option B the address stays as it is today.
 - **Status** is what this address does today when opened offline from another screen:
   - **Confirmed:** reproduced (Firefox, 2026-12-04).
-  - **Same mechanism:** opened from another screen with a parameter, so expected to fail. Spike S0 confirms or rules it out in real offline mode.
+  - **Same mechanism:** the trigger found in S0 is generic (a screen shown online with one parameter, then another parameter offline), so each row is expected to fail the same way. Each is shown by its own real offline test in its PR.
   - **Within screen:** only changed on its own screen, where it works offline today.
 - **Migration:** where the address moves (S0 pilot, PR A, B or C). Every row is Not started.
 - **Compatibility:** every row reads its old query form indefinitely through the shared reader (D4), so this column is the same for all rows and is left out of the table.
@@ -51,7 +51,7 @@
 
 | # | Current address and variants | Proposed | Screen, feature | Status | Migration | Offline tests today | Planned |
 |---|---|---|---|---|---|---|---|
-| 1 | `/wallets/detail/?id=` (1) | `/wallets/detail/#id=` | S07 wallet detail (EP-009) | Confirmed | S0 pilot, PR A | transactions (AT-02), goals | All section 6 cases |
+| 1 | `/wallets/detail/?id=` (1) | `/wallets/detail/#id=` | S07 wallet detail (EP-009) | Confirmed: AT-02 0/30, probe 1/15; option A 30/30 (S0) | S0 pilot, PR A | transactions (AT-02), goals | All section 6 cases |
 | 2 | `/transaction/?type=transaction&id=`, `type=transfer`, `type=refund` (3) | `/transaction/#type=…&id=…` | S05 detail, refund detail (EP-010, EP-063) | Same mechanism | S0 pilot, PR A | transactions (AT-01, AT-02), refunds, split, photos | All, plus the refund-to-original move within S05 |
 | 3 | `/add/`: `?type=expense\|income\|transfer`, `?wallet=`, `?template=`, `?occurrence=`, `?edit=transaction:\|transfer:id`, `?duplicate=…`, `?duplicate=…&conflict=`, `?type=refund&of=&wallet=`, `?edit=refund:id` (9) | `/add/#…` (same keys) | S04 editor and refund form (EP-010, EP-015, EP-018, EP-022, EP-063) | Same mechanism (Home's quick actions were prefetched, so they worked in a probe) | PR C | transactions, templates, refunds, split, installments | Every action offline, from the screen that offers it |
 | 4 | `/debt/?id=` (1) | `/debt/#id=` | S15 detail (EP-016, EP-038) | Same mechanism | PR B | debts, installments | All |

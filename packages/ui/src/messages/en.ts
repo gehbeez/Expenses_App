@@ -98,6 +98,8 @@ export const en = {
   'common.save': 'Save',
   'toast.saved': 'Saved',
   'common.confirm': 'Confirm',
+  'record.actionCancelled':
+    'This action was cancelled because another record is now open. Nothing was changed. Start it again if you still want it.',
   'wallets.add': 'Add wallet',
   'wallets.empty': 'No wallets yet. Add one to start tracking your money.',
   'wallets.total': 'Total of your wallets',

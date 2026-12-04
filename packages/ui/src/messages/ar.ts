@@ -99,6 +99,8 @@ export const ar: Record<MessageKey, string> = {
   'common.save': 'حفظ',
   'toast.saved': 'تم الحفظ',
   'common.confirm': 'تأكيد',
+  'record.actionCancelled':
+    'أُلغي هذا الإجراء لأن سجلًا آخر مفتوح الآن. لم يتغير شيء. ابدأه من جديد إن كنت لا تزال تريده.',
   'wallets.add': 'إضافة محفظة',
   'wallets.empty': 'لا توجد محافظ بعد. أضف محفظة لتبدأ بتتبع أموالك.',
   'wallets.total': 'إجمالي محافظك',

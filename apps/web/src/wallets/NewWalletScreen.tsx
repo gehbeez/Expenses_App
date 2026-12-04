@@ -11,6 +11,7 @@ import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { AmountField, ProblemText, TypeSelect, problemOf, type Problem } from './parts.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
+import { walletHref } from '../transactions/parts.ts';
 
 /** S07 create mode (EP-009): the wallet and its OPENING entry in one commit. */
 export function NewWalletScreen() {
@@ -44,7 +45,7 @@ export function NewWalletScreen() {
           createWallet(deps, active, { name, type, currency, openingBalance: opening }, key)
             .then((wallet) => {
               toast.saved();
-              router.push(`/wallets/detail/?id=${wallet.id}`);
+              router.push(walletHref(wallet.id));
             })
             .catch((error: unknown) => setProblem(problemOf(error)))
             .finally(() => setBusy(false));

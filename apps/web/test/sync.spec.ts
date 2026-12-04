@@ -3,7 +3,17 @@ import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { MORE_ITEMS, type Language } from '@expense-planner/ui';
-import { expect, onboard, ORIGIN, ROOT, tab, test, tr, pickCategory } from './fixtures.ts';
+import {
+  expect,
+  goOffline,
+  onboard,
+  ORIGIN,
+  ROOT,
+  tab,
+  test,
+  tr,
+  pickCategory,
+} from './fixtures.ts';
 
 // EP-020 S17 Cloud and sync, and the S01 sign-in. Build with cloud configuration first:
 //   pnpm build:local-cloud   (local Supabase stack values; never a cloud project)
@@ -369,6 +379,51 @@ test.describe('with the local stack', () => {
     }
     await first.close();
     await secondContext.close();
+  });
+
+  test('T5 (EP-107): records made and opened offline after a wallet page was shown online sync on reconnecting', async ({
+    page,
+  }, info) => {
+    test.setTimeout(120_000);
+    const email = `t5-${info.project.name}-${run}@example.test`;
+    const walletLink = (name: string) =>
+      page.locator(`.wallet-row[data-wallet="${name}"]`).getByRole('link');
+    const heading = (name: string) => page.getByRole('heading', { level: 1, name });
+    await onboard(page, { opening: '50' });
+    await openS17(page);
+    await signIn(page, email);
+    await page.getByRole('button', { name: 'Link this device' }).click();
+    await expect(page.getByTestId('cloud-linked')).toBeVisible();
+    await expectSynced(page);
+    // A wallet page shown online: the case that failed offline before EP-107.
+    await tab(page, 'wallets');
+    await walletLink('Cash').click();
+    await expect(heading('Cash')).toBeVisible();
+
+    // Real offline: the app's server and the stack answer nothing.
+    await goOffline(page);
+    await tab(page, 'wallets');
+    await page.getByRole('link', { name: 'Add wallet' }).click();
+    await page.getByLabel('Name').fill('Bank');
+    await page.getByLabel('Opening balance').fill('20');
+    await page.getByRole('button', { name: 'Create wallet' }).click();
+    await expect(heading('Bank')).toBeVisible();
+    await addExpense(page, '5', 'Offline');
+    await tab(page, 'wallets');
+    await walletLink('Cash').click();
+    await expect(page.getByTestId('balance')).toContainText('45.00');
+    await tab(page, 'wallets');
+    await walletLink('Bank').click();
+    await expect(page.getByTestId('balance')).toContainText('20.00');
+
+    // Back online: everything made offline syncs, and the figures are unchanged.
+    await page.context().setOffline(false);
+    await openS17(page);
+    await page.getByTestId('sync-now').click();
+    await expectSynced(page);
+    await tab(page, 'wallets');
+    await expect(page.locator('.wallet-row[data-wallet="Cash"]')).toContainText('45.00');
+    await expect(page.locator('.wallet-row[data-wallet="Bank"]')).toContainText('20.00');
   });
 
   test('S17 sync status in Arabic: accessible, no sideways scroll', async ({ page }, info) => {

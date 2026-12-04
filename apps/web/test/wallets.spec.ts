@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, onboard, tab, test } from './fixtures.ts';
+import { expect, onboard, paramOf, tab, test } from './fixtures.ts';
 
 // EP-009: S06 wallet list and S07 wallet detail. Done-when: balances reconcile to posted
 // ledger entries. Moves use in-app links (WebKit here drops storage between page loads).
@@ -303,7 +303,9 @@ test('counts an entry from a newer version and shows it without a link (FC-09)',
   await onboard(page);
   await addWallet(page, { name: 'Cash', opening: '1000' });
   await page.evaluate(async () => {
-    const walletId = new URLSearchParams(window.location.search).get('id');
+    const walletId = new URLSearchParams(
+      window.location.hash.slice(1) || window.location.search.slice(1),
+    ).get('id');
     const profile = window.localStorage.getItem('ep.activeProfileId');
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open(`expense-planner-${String(profile)}`);
@@ -359,7 +361,7 @@ for (const [language, label] of [
     await onboard(page, { language, opening: '1000' });
     await tab(page, 'wallets');
     const link = page.locator('.wallet-row').getByRole('link');
-    const walletId = new URL(`http://x${await link.getAttribute('href')}`).searchParams.get('id');
+    const walletId = paramOf((await link.getAttribute('href')) ?? '', 'id');
     await page.evaluate(async (id) => {
       const profile = window.localStorage.getItem('ep.activeProfileId');
       const database = await new Promise<IDBDatabase>((resolve, reject) => {

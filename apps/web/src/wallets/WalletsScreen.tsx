@@ -21,6 +21,7 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useDates } from '../language/useDates.ts';
 import { ProblemText, problemOf, type Problem } from './parts.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
+import { walletHref } from '../transactions/parts.ts';
 
 /**
  * S06 wallet list (EP-009; Batch 1): a summary card per currency (D1), then wallet cards
@@ -51,7 +52,7 @@ export function WalletsScreen() {
             currency={wallet.currency}
             view={walletBalanceView(wallet.type, balanceMinor)}
             archived={archived}
-            href={`/wallets/detail/?id=${wallet.id}`}
+            href={walletHref(wallet.id)}
           />
           <div className="wallet-move">
             <button

@@ -37,7 +37,7 @@ import { historyRowParts } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useDates } from '../language/useDates.ts';
 import { RefundLines } from '../refunds/RefundLines.tsx';
-import { detailHref } from '../transactions/parts.ts';
+import { detailHref, walletHref } from '../transactions/parts.ts';
 
 // EP-050: one web renderer per widget id; a missing renderer is a compile error. PR 2C (EP-089)
 // lays them out as the Premium Fintech Home: the summary and balances share the hero card, and
@@ -207,7 +207,7 @@ export function WalletsSection({ overview }: { overview: WalletOverview }) {
               type={wallet.type}
               currency={wallet.currency}
               view={walletBalanceView(wallet.type, balanceMinor)}
-              href={`/wallets/detail/?id=${wallet.id}`}
+              href={walletHref(wallet.id)}
             />
           </li>
         ))}

@@ -1,6 +1,6 @@
 # EP-107 plan: offline navigation to any local record on web
 
-- Status: Draft for the owner's review (2026-12-04). No application code before approval.
+- Status: D1 to D7 approved by the owner on 2026-12-04, with clarifications and controls (DECISIONS.md). Spike S0 authorized; production code waits for the owner's approval of the S0 results and the architecture decision.
 - Origin: EP-106 (AT-02 in Firefox). The owner approved the full app change in principle on 2026-12-04, subject to this assessment and plan.
 - Proposed ADR: ADR-046 (web screen parameters in the address fragment).
 
@@ -29,43 +29,54 @@
 
 **What does not fail.** A change of query within the same screen fetched nothing and worked offline in Firefox and Chromium (S03 search, 4 of 4 runs). Android and iOS (Expo Router) bundle their routes and fetch nothing.
 
-## 2. Affected routes and screens (web)
+## 2. Affected routes and screens (web): complete inventory
 
-Status column:
-- **Confirmed:** reproduced.
-- **Same mechanism:** a move from another screen to an address with a parameter, so expected to fail the same way. It is confirmed or ruled out in spike S0, with real offline (section 6).
-- **Within screen:** a change on the same screen; works today.
+**Reconciliation (D3).**
+- The "about 25" in the first report was a rounded reading of a grep for address-building code: 22 lines.
+- Those lines do not map one to one onto addresses. Some addresses had several (`/recurring/edit/` three times, `/add/` three times), and addresses built with `URLSearchParams` were missing (`historyHref`, `editorHref`, `debtEditHref`, `installmentsHref`, the S20 tabs).
+- Reading every builder and every screen that reads the address gives **22 addresses with 37 parameter variants**. Nothing was dropped.
+- The 14 screen files that read parameters (`useSearchParams`) are all covered.
+- A scan of `apps/web/src` for `?` in any `href`, `router.push`, `router.replace` or builder found no other address.
 
-| # | Address | Parameters | Built in | Read by | Status |
-|---|---|---|---|---|---|
-| 1 | `/wallets/detail/` (S07) | `id` | WalletsScreen, Home wallet cards, goal detail, NewWalletScreen (after create) | WalletDetailScreen | Confirmed (Firefox, AT-02 and probe) |
-| 2 | `/transaction/` (S05, refund detail) | `type` (transaction, transfer, refund), `id` | `detailHref`: S03, Home recent, S07 history, people, events, recurring history, debts, conflict review | TransactionDetailScreen | Same mechanism |
-| 3 | `/add/` (S04 and refund form) | `type`, `wallet`, `template`; `edit`, `duplicate` and the other actions as `type:id`; `conflict`; `occurrence`; `of` (refund) | `editorHref`, `refundHref`, `refundEditHref`, `confirmHref`, Home quick actions, conflict review | TransactionEditorScreen (`requestFromParams`, `refundRequestFromParams`) | Same mechanism |
-| 4 | `/debt/` (S15 detail) | `id` | `debtHref`: S15 list, people, Coming up, calendar, reminders | DebtScreens | Same mechanism |
-| 5 | `/debt/edit/` | `id`, `person`, `direction` | `debtEditHref` | DebtScreens | Same mechanism |
-| 6 | `/debt/pay/` | `id` | `paymentHref` | DebtScreens | Same mechanism |
-| 7 | `/debt/schedule/` | `id` | `scheduleHref` | InstallmentScreens | Same mechanism |
-| 8 | `/debt/settle/` | `id` | `settleHref` | InstallmentScreens | Same mechanism |
-| 9 | `/debt/charge/` | `id` | `chargeHref` | InstallmentScreens | Same mechanism |
-| 10 | `/debt/installments/` | `amount`, `category`, `wallet`, `note`, `at` (handed over from S04) | `installmentsHref` | InstallmentScreens | Same mechanism |
-| 11 | `/person/` (S14 detail) | `id` | `personHref` | PeopleScreens | Same mechanism |
-| 12 | `/person/edit/` | `id` | `personEditHref` | PeopleScreens | Same mechanism |
-| 13 | `/goal/` (S28 detail) | `id` | `goalHref` | GoalScreens | Same mechanism |
-| 14 | `/goal/edit/` | `id` | `goalEditHref` | GoalScreens | Same mechanism |
-| 15 | `/event/` (S29 detail) | `id` | `eventHref` | EventScreens | Same mechanism |
-| 16 | `/event/edit/` | `id` | `eventEditHref` | EventScreens | Same mechanism |
-| 17 | `/template/` (S13) | `id` | `templateEditorHref` | TemplateEditorScreen | Same mechanism |
-| 18 | `/budget/edit/` (S09) | `id` | `budgetEditorHref` | BudgetEditorScreen | Same mechanism |
-| 19 | `/recurring/` (S20 rule) | `id` | `ruleHref`: S20, Coming up, calendar, reminders | RuleDetailScreen | Same mechanism |
-| 20 | `/recurring/edit/` | `id`, `template`, `entry`, `draft` | `ruleEditorHref` | RuleEditorScreen (`editorRequestOf`) | Same mechanism |
-| 21 | `/more/transactions/` (S03 with S19 filters) | search, dates, amounts, types, wallets, currency, categories, people, tags, events, priority | `historyHref`: Home, S08, S10, S29, S30, statistics drill-downs | HistoryScreen (`historyFilterFromParams`) | From another screen: same mechanism. Within S03: works |
-| 22 | `/more/recurring/` (S20 tabs) | `tab` | `UPCOMING_HREF`, `CALENDAR_HREF` | RecurringScreen | From another screen: same mechanism. Within S20: works |
+**Columns.**
+- **Proposed** is option A of ADR-046. Under option B the address stays as it is today.
+- **Status** is what this address does today when opened offline from another screen:
+  - **Confirmed:** reproduced (Firefox, 2026-12-04).
+  - **Same mechanism:** opened from another screen with a parameter, so expected to fail. Spike S0 confirms or rules it out in real offline mode.
+  - **Within screen:** only changed on its own screen, where it works offline today.
+- **Migration:** where the address moves (S0 pilot, PR A, B or C). Every row is Not started.
+- **Compatibility:** every row reads its old query form indefinitely through the shared reader (D4), so this column is the same for all rows and is left out of the table.
+- **Offline tests today:** these run in masked offline mode. Chromium and WebKit are still answered by Playwright, so only Firefox is real. **Planned** is the new real-offline coverage (section 6).
+- **Excluded:** none. Every row is in scope.
+
+| # | Current address and variants | Proposed | Screen, feature | Status | Migration | Offline tests today | Planned |
+|---|---|---|---|---|---|---|---|
+| 1 | `/wallets/detail/?id=` (1) | `/wallets/detail/#id=` | S07 wallet detail (EP-009) | Confirmed | S0 pilot, PR A | transactions (AT-02), goals | All section 6 cases |
+| 2 | `/transaction/?type=transaction&id=`, `type=transfer`, `type=refund` (3) | `/transaction/#type=…&id=…` | S05 detail, refund detail (EP-010, EP-063) | Same mechanism | S0 pilot, PR A | transactions (AT-01, AT-02), refunds, split, photos | All, plus the refund-to-original move within S05 |
+| 3 | `/add/`: `?type=expense\|income\|transfer`, `?wallet=`, `?template=`, `?occurrence=`, `?edit=transaction:\|transfer:id`, `?duplicate=…`, `?duplicate=…&conflict=`, `?type=refund&of=&wallet=`, `?edit=refund:id` (9) | `/add/#…` (same keys) | S04 editor and refund form (EP-010, EP-015, EP-018, EP-022, EP-063) | Same mechanism (Home's quick actions were prefetched, so they worked in a probe) | PR C | transactions, templates, refunds, split, installments | Every action offline, from the screen that offers it |
+| 4 | `/debt/?id=` (1) | `/debt/#id=` | S15 detail (EP-016, EP-038) | Same mechanism | PR B | debts, installments | All |
+| 5 | `/debt/edit/?id=`, `?person=&direction=` (2) | `/debt/edit/#…` | S15 debt form | Same mechanism | PR B | debts | Create and edit offline |
+| 6 | `/debt/pay/?id=` (1) | `/debt/pay/#id=` | S15 payment | Same mechanism | PR B | debts (AT-08) | Offline payment of a debt made offline |
+| 7 | `/debt/schedule/?id=` (1) | `/debt/schedule/#id=` | EP-038 schedule | Same mechanism | PR B | installments | Offline |
+| 8 | `/debt/settle/?id=` (1) | `/debt/settle/#id=` | EP-038 early settlement | Same mechanism | PR B | installments | Offline |
+| 9 | `/debt/charge/?id=` (1) | `/debt/charge/#id=` | EP-038 charge | Same mechanism | PR B | installments | Offline |
+| 10 | `/debt/installments/?amount=&category=&wallet=&note=&at=` (1) | `/debt/installments/#…` | EP-038 Buy in installments, handed over from S04 | Same mechanism | PR B | installments | Handover offline |
+| 11 | `/person/?id=` (1) | `/person/#id=` | S14 detail (EP-016) | Same mechanism | PR B | debts | Offline |
+| 12 | `/person/edit/?id=` (1) | `/person/edit/#id=` | S14 form | Same mechanism | PR B | none | Offline |
+| 13 | `/goal/?id=` (1) | `/goal/#id=` | S28 detail (EP-095) | Same mechanism | PR B | goals | Offline |
+| 14 | `/goal/edit/?id=` (1) | `/goal/edit/#id=` | S28 form | Same mechanism | PR B | goals | Offline |
+| 15 | `/event/?id=` (1) | `/event/#id=` | S29 detail (EP-039) | Same mechanism | PR B | events | Offline |
+| 16 | `/event/edit/?id=` (1) | `/event/edit/#id=` | S29 form | Same mechanism | PR B | events | Offline |
+| 17 | `/template/?id=` (1) | `/template/#id=` | S13 template (EP-015, EP-065) | Same mechanism | PR B | templates | Offline |
+| 18 | `/budget/edit/?id=` (1) | `/budget/edit/#id=` | S09 budget form (EP-013) | Same mechanism | PR B | budgets | Offline |
+| 19 | `/recurring/?id=` (1) | `/recurring/#id=` | S20 rule (EP-018); reminders (EP-033) | Same mechanism | PR B | reminders | Offline, and from a reminder |
+| 20 | `/recurring/edit/`: `?id=`, `?template=`, `?entry=type:id`, `?draft=1` (4) | `/recurring/edit/#…` | S20 rule editor | Same mechanism | PR C | none offline | Each variant offline |
+| 21 | `/more/transactions/?` with S19 filters: search, dates, amounts, types, wallets, currency, categories, people, tags, events, priority (1 family) | `/more/transactions/#…` | S03 with S19 (EP-011, EP-052); drill-downs from S02, S08, S10, S29, S30 | Opened from another screen: same mechanism. Changed within S03: works | PR C | history, statistics, dashboard, tags, events | Each drill-down offline; filters within S03 |
+| 22 | `/more/recurring/?tab=upcoming\|calendar` (2) | `/more/recurring/#tab=` | S20 tabs (EP-032, EP-033) | Within screen: works (only S20 opens these) | PR C, for consistency | reminders | Tabs offline |
 
 Other places that build these addresses:
-- **Web reminders (EP-033):** `reminderUrl` gives rows 4 and 19, opened through the service worker's `notificationclick` or in the page.
-- **Skip link:** `AppShell`'s `href="#main"` is an in-page jump. It would overwrite a fragment address (section 4).
-
-Fourteen screen files read the query today (`useSearchParams`); they are listed in the table's "Read by" column.
+- **Web reminders (EP-033):** `reminderUrl` builds rows 4 and 19. They are migrated with row 1 in PR A, which proves the reminder path early. Old reminder addresses keep working.
+- **Skip link:** `AppShell`'s `href="#main"` is an in-page jump, not an address. It changes in PR A (section 4).
 
 ## 3. Options evaluated
 
@@ -139,7 +150,7 @@ Each step is its own PR, stops for the owner's approval, and merges only with ex
 
 | Step | Content | Exit |
 |---|---|---|
-| **S0. Spike** (branch only, never merged) | Option A, then option B, on wallet detail (row 1) and transaction detail (row 2, including a move within S05 from a refund to its original). Real offline mode in the fixture (section 6). Confirm or rule out each "Same mechanism" row, in Chromium, Firefox and WebKit. Look for a Next.js setting (option H). | `docs/ep-107/spike.md` with results per browser. ADR-046 updated with the chosen option, then put up for acceptance. **Stop.** |
+| **S0. Spike** (branch only, never merged) | Option A and option B on wallet detail (row 1) and transaction detail (row 2), including a move within S05 from a refund to its original, plus the real offline fixture mode. Each option is checked against: offline moves without a service worker (T2); records never opened or prefetched (T3); back and forward; old addresses and reminder links; refresh (T4); navigation time; Chromium, Firefox and WebKit, under load; how much code each screen needs (maintainability); and that only the active profile's records resolve, with balances and ledger unchanged (isolation and integrity). Also confirms or rules out the other rows, and looks for a Next.js setting (option H). | `docs/ep-107/spike.md` with the evidence and a recommendation, and ADR-046 updated. **Stop** for the owner's decision. |
 | **PR A. Mechanism and pilot** | `navigation/` module, lint rule, `RecordNotFound`, skip link, real offline fixture mode. Migrates rows 1 and 2 and the web reminder links. New offline navigation spec. | Pilot passes the full test list (section 6) for rows 1 and 2. **Stop.** |
 | **PR B. Records** | Rows 4 to 19: debts and installments, people, goals, events, templates, budgets, recurring rules. | Each migrated screen passes its offline, compatibility and not-found tests. **Stop.** |
 | **PR C. Editors and views** | Rows 3, 20, 21 and 22: S04 and the refund form (every action), the rule editor, S03 drill-downs and filters, S20 tabs. AT-02 runs unchanged. | Full web suite in three browsers. AT-02 and AT-01 pass 10 times in a row under load in real offline mode. EP-107 Done. **Stop.** |
@@ -151,47 +162,50 @@ Out of scope:
 
 ## 6. Testing strategy
 
-**Real offline mode** (fixture, PR A).
-- After `goOffline`, the test server's route handler aborts every request (`internetdisconnected`), so Chromium and WebKit see the same loss of network as Firefox. Today they hide it.
-- Every offline spec runs this way.
-- A spec that newly fails for another reason is reported, not hidden.
+**Five conditions, kept apart (D5).** Each offline result is reported under one of these:
 
-**Without and with a service worker.**
-- Specs keep blocking the worker, which covers "without".
-- The PWA spec, which registers the worker, gains the same record moves, which covers "with".
+| | Condition | How it is produced |
+|---|---|---|
+| T1 | Offline with an active service worker | PWA spec (worker registered and controlling), then the network is cut |
+| T2 | Offline without a service worker, once the app's resources are loaded | Worker blocked, as in every other spec; the app is loaded online, then the network is cut |
+| T3 | A record opened with no record-specific prefetch | The record is created or first shown offline, or its link never appeared online; nothing waits for its address |
+| T4 | Cold start and refresh | A full load offline: works only with the worker (T1). Without it the browser cannot load any page, which is a documented limit, tested to show the limit as stated and not hidden |
+| T5 | Reconnection and sync | Local Supabase stack: go offline, create and open records, reconnect, check that sync pushes them once and addresses opened offline still resolve |
+
+**Real offline mode (default for every offline web test).**
+- After the network is cut, the test server's route handler aborts every request (`internetdisconnected`). Chromium and WebKit then lose the network as Firefox does; today Playwright still answers them.
+- The only wait before cutting the network is for the app's own screens: `APP_ROUTES`, which the app prefetches by itself for every user, whatever the records. That is the "required application resources" condition of T2.
+- Nothing waits for a record's address, and no test adds a prefetch, a reload or a retry to get past a failed move (owner, D5).
+- A spec that newly fails in real offline mode is reported with its cause, not adjusted.
 
 **New spec `offline-navigation.spec.ts`**, three browsers, English and Arabic:
-- Offline with no prefetch of that record, open a record that was never on screen, for each migrated row. The link is reached in the app, not typed.
+- T3, for each migrated row: open a record that was never on screen online, reached through the app, not typed.
 - Move between two wallets, two debts and two transactions offline, and from a refund to its original within S05.
-- Offline, create a wallet, a debt, a transaction and a goal; open each; edit it; reopen it.
-- Back and forward through five moves offline restore each screen with its record. Refresh online restores the screen from the fragment.
-- Old addresses (`?id=…`) open their record and are rewritten without a new history entry, both by a full load online and from a link inside the app.
-- A web reminder opens its debt or rule. A reminder address of the old form still opens it.
+- Offline, create a wallet, a debt, a transaction and a goal; open, edit and reopen each.
+- Back and forward through five moves offline restore each screen with its record. Refresh online restores the screen from the address (T4).
+- Old addresses (`?id=…`) open their record and are rewritten without a new history entry, both by a full load and from a link inside the app.
+- A web reminder opens its debt or rule, in the old and new address forms.
 - Not found: a malformed id, an unknown id, a deleted record, and an id from another local profile all give the standard not-found view. Archived records show as today.
 - The skip link moves focus and keeps the address.
 
-**Under load.** The new spec, AT-01 and AT-02 run `--repeat-each=10` with 3 workers while a second Playwright run loads the machine, in all three browsers.
+**Navigation performance.**
+- The time from click to the target screen's heading, offline and online, before and after, per browser. Median and 95th percentile over 20 moves.
+- Recorded, not used as a pass mark unless it gets worse by more than 100 ms.
 
-**Reconnection and sync.** On the local Supabase stack, through the existing cloud E2E suite:
-- go offline;
-- create and open records;
-- reconnect;
-- check that sync pushes them once and that addresses opened offline still resolve.
-
-The sync code itself does not change.
+**Under load.** The new spec, AT-01 and AT-02 run `--repeat-each=10` with 6 workers, in Chromium, Firefox and WebKit.
 
 **Integrity and isolation.**
-- The existing ledger, balance and report specs run unchanged.
-- The cloud RLS tests run unchanged.
-- No test may be weakened to pass, and AT-02 stays as written.
+- The existing ledger, balance, report and sync specs run unchanged.
+- The cloud RLS tests run unchanged at PR A and PR C.
+- No acceptance test is weakened; AT-02 stays as written.
 
 **Regression.**
-- The full web suite runs in three browsers at PR C, and the affected specs run at each PR.
+- The affected specs run at each PR, and the full web suite in three browsers at PR C.
 - `pnpm turbo run typecheck lint test` and `pnpm format:check` run at each PR.
 
 **Android and iOS.**
-- Android code does not change. Mobile Jest runs at each PR.
-- The full Maestro suite runs once at PR C, to show shared packages are untouched.
+- No mobile code changes. Mobile Jest runs at each PR.
+- The full Maestro suite runs once at PR C, to show the shared packages are untouched.
 - iOS is not testable here (EP-086).
 
 ## 7. Risks
@@ -208,18 +222,27 @@ The sync code itself does not change.
 
 ## 8. EP-106 and governance
 
-- EP-106 stays open. Its AT-02 part depends on EP-107 and closes when AT-02 passes unchanged, 10 runs in a row under load, in real offline mode, in all three browsers.
-- EP-106's keyboard test part (S02, test only) is independent. It could go ahead now in its own small PR, or wait (D6).
-- EP-107 is proposed as P1, R1, after EP-106's keyboard part and before release readiness. Offline use is an R1 acceptance gate (AGENTS.md).
+- EP-106 stays open until all its acceptance criteria hold, AT-02 included (D1). Its AT-02 part depends on EP-107. It closes after EP-107's final acceptance, when AT-02 passes unchanged, 10 runs in a row under load, in real offline mode, in all three browsers.
+- EP-106's keyboard part is independent and in its own PR, #96 (D6). It is test only.
+- Stages (D7), each ending with a consolidated report and a stop:
+  1. spike S0;
+  2. architecture decision (ADR-046 for acceptance);
+  3. PR A;
+  4. PR B;
+  5. PR C;
+  6. EP-107 final acceptance and regression;
+  7. EP-106 AT-02 validation and closure.
+- Stop at once if any financial integrity, data loss, account isolation or sync risk appears.
+- Catalog: generated counts only; no PDF, no review page.
 
-## 9. Decisions for the owner
+## 9. Decisions (approved by the owner, 2026-12-04)
 
-| | Decision |
-|---|---|
-| D1 | Add EP-107 (P1, R1) as described. EP-106's AT-02 part depends on it. |
-| D2 | ADR-046 proposed with option A, and B as the fallback. The final choice comes from spike S0 and goes back to you for acceptance. |
-| D3 | Scope is all 22 addresses, including filters, tabs and form handovers, not only record ids. They share one cause and one mechanism. |
-| D4 | Old addresses are read indefinitely and rewritten to the new form on open, with no new history entry. |
-| D5 | Real offline mode becomes the default for every offline web spec. |
-| D6 | The EP-106 keyboard test fix goes ahead now, in its own small PR, independent of EP-107. |
-| D7 | The order is S0, then PR A, PR B and PR C, with a stop after each. |
+| | Decision | Status |
+|---|---|---|
+| D1 | EP-107, P1, R1. EP-106's AT-02 part depends on it; EP-106 closes only when all its criteria hold. | Approved |
+| D2 | Spike S0 evaluates option A, with B as the fallback. The decision rests on evidence (section 5, S0). | Conditionally approved: S0 results come back for approval |
+| D3 | All 22 addresses, with the complete inventory of section 2 kept up to date. | Approved, with the 25-versus-22 reconciliation |
+| D4 | Old addresses are read indefinitely, through the shared reader only. | Approved |
+| D5 | Real offline is the default; conditions T1 to T5 are reported apart; no accommodations that hide a defect; load runs in three browsers. | Approved, with clarification |
+| D6 | The EP-106 keyboard fix goes in its own PR. | Approved (PR #96) |
+| D7 | Stages 1 to 7, each with a stop and a report. | Approved |

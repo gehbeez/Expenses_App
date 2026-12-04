@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from 'node:fs';
 import { appendFile, readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,15 +38,46 @@ export async function findFile(pathname: string): Promise<string | null> {
 
 /** Route files of each screen that arrived since the last full page load (per page). */
 const prefetched = new WeakMap<Page, Set<string>>();
+/** Script chunks that arrived since the last full page load (per page). */
+const loadedChunks = new WeakMap<Page, Set<string>>();
+
+let screenChunks: readonly string[] | null = null;
+/**
+ * The script chunks every screen of APP_ROUTES needs, from their route files in out/. Next.js
+ * fetches them after a screen's route files, so a screen whose chunks have not arrived cannot
+ * open offline without the service worker; they are part of the application's resources.
+ */
+function chunksOfScreens(): readonly string[] {
+  if (screenChunks) return screenChunks;
+  const found = new Set<string>();
+  for (const route of APP_ROUTES) {
+    const dir = join(ROOT, route);
+    for (const name of readdirSync(dir)) {
+      if (!name.endsWith('__PAGE__.txt')) continue;
+      const text = readFileSync(join(dir, name), 'utf8');
+      for (const m of text.matchAll(/static\/chunks\/([\w.~-]+\.js)/g)) found.add(m[1]!);
+    }
+  }
+  screenChunks = [...found];
+  return screenChunks;
+}
 
 export const test = base.extend({
   page: async ({ page }, use) => {
     const seen = new Set<string>();
     prefetched.set(page, seen);
     page.on('domcontentloaded', () => seen.clear());
+    const chunks = new Set<string>();
+    loadedChunks.set(page, chunks);
+    // A full page load starts the app's scripts afresh (routing turns the HTTP cache off).
+    page.on('request', (request) => {
+      if (request.isNavigationRequest() && request.frame() === page.mainFrame()) chunks.clear();
+    });
     page.on('response', (response) => {
       const { pathname } = new URL(response.url());
       if (response.ok() && pathname.includes('__PAGE__')) seen.add(pathname);
+      const chunk = /\/_next\/static\/chunks\/([\w.~-]+\.js)$/.exec(pathname)?.[1];
+      if (response.ok() && chunk) chunks.add(chunk);
     });
     // EP-025 security review (D7): with CONSOLE_LOG=<file>, every browser console message of
     // the run is appended to that file, to check that no amount, note or email is logged.
@@ -90,8 +122,11 @@ export const test = base.extend({
 export { expect };
 
 /**
- * Goes offline once every screen's route file has arrived. Next.js prefetches them after
- * the page is idle, so `networkidle` alone can be too early (EP-011, Firefox).
+ * Goes offline once every screen's route files and script chunks have arrived: the app's
+ * resources, which offline use without the service worker assumes (EP-107, D2). Next.js
+ * prefetches them after the page is idle, so `networkidle` alone can be too early (EP-011,
+ * Firefox); the chunks come after the route files (EP-107 PR A, Firefox under load). Nothing
+ * here waits for a record's address: records are never prefetched (D5).
  */
 export async function goOffline(page: Page): Promise<void> {
   const seen = prefetched.get(page) ?? new Set<string>();
@@ -103,6 +138,10 @@ export async function goOffline(page: Page): Promise<void> {
         ),
     );
   await expect.poll(missing, { timeout: 15_000 }).toEqual([]);
+  const chunks = loadedChunks.get(page) ?? new Set<string>();
+  await expect
+    .poll(() => chunksOfScreens().filter((chunk) => !chunks.has(chunk)), { timeout: 15_000 })
+    .toEqual([]);
   await page.context().setOffline(true);
 }
 

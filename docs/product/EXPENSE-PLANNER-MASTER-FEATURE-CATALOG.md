@@ -1,6 +1,6 @@
 # Expense Planner — Master Feature Catalog & Product Requirements
 
-<!-- meta: version=1.9; updated=2026-12-03; baseline=v1.0, approved by the product owner on 2026-11-05 -->
+<!-- meta: version=1.9; updated=2026-12-04; baseline=v1.0, approved by the product owner on 2026-11-05 -->
 
 **Status: approved as the initial requirements baseline, version 1.0, on 2026-11-05.** Baseline approval does not mark anything as built and does not accept unresolved designs: each feature keeps its real implementation status, and open items stay listed below. See Baseline and Change Control.
 
@@ -9,12 +9,12 @@
 | Report | Value |
 |---|---|
 | Catalog version | 1.9 |
-| Last updated | 2026-12-03 |
-| Source Git commit | `9de64e7` on `main` |
+| Last updated | 2026-12-04 |
+| Source Git commit | `55670ad` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
-| Implemented | 90 |
-| Partially implemented | 37 |
+| Implemented | 95 |
+| Partially implemented | 32 |
 | Planned | 39 |
 | Proposed | 18 |
 | Open decisions | 28 |
@@ -32,8 +32,8 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 188 |
-| Implemented, merged into `main` | 90 |
-| Partially implemented | 37 |
+| Implemented, merged into `main` | 95 |
+| Partially implemented | 32 |
 | of which built only on a local branch | 0 |
 | Approved but not implemented | 40 |
 | Proposed (rules await ADR acceptance) | 18 |
@@ -54,7 +54,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 5. Banking and Cards | 6 | 1 | 1 | 0 | 0 | 4 | 0 |
 | 6. Family and People | 7 | 0 | 2 | 2 | 3 | 0 | 0 |
 | 7. Assets | 10 | 0 | 0 | 6 | 0 | 4 | 0 |
-| 8. Loans, Debts and Installments | 9 | 3 | 6 | 0 | 0 | 0 | 0 |
+| 8. Loans, Debts and Installments | 9 | 8 | 1 | 0 | 0 | 0 | 0 |
 | 9. Investments | 7 | 0 | 0 | 5 | 0 | 2 | 0 |
 | 10. Events and Trips | 5 | 3 | 0 | 0 | 0 | 2 | 0 |
 | 11. Tags and Merchants | 5 | 2 | 0 | 1 | 1 | 1 | 0 |
@@ -213,13 +213,13 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
 | F-08.01 | 8 | Borrowing and lending | Implemented | Accepted | P1 | R2 | ADR-004, ADR-019 | EP-016 | F-01.15, F-06.01 |
-| F-08.02 | 8 | Installment purchases | Partial (core on `main`, PR #91; screens in open PR #93) | Accepted | P1 | R2 | ADR-021 | EP-038 | F-08.01 |
-| F-08.03 | 8 | Principal, interest and financing charges | Partial | Accepted | P1 | R2 | ADR-021 | EP-038, EP-016 | F-08.01 |
-| F-08.04 | 8 | Repayment schedules and adjustments | Partial (core on `main`, PR #92; screens in open PR #93) | Accepted | P1 | R2 | ADR-021, ADR-030 | EP-038 | F-08.01 |
-| F-08.05 | 8 | Partial and early repayments | Partial | Accepted | P1 | R2 | ADR-004, ADR-021, ADR-030 | EP-016, EP-038 | F-08.01 |
-| F-08.06 | 8 | Overdue installments and debt reminders | Partial (core on `main`, PR #92; screens in open PR #93) | Accepted | P1 | R2 | ADR-030 | EP-038, EP-057 | F-08.04, F-04.11 |
+| F-08.02 | 8 | Installment purchases | Implemented | Accepted | P1 | R2 | ADR-021 | EP-038 | F-08.01 |
+| F-08.03 | 8 | Principal, interest and financing charges | Implemented | Accepted | P1 | R2 | ADR-021 | EP-038, EP-016 | F-08.01 |
+| F-08.04 | 8 | Repayment schedules and adjustments | Implemented | Accepted | P1 | R2 | ADR-021, ADR-030 | EP-038 | F-08.01 |
+| F-08.05 | 8 | Partial and early repayments | Implemented | Accepted | P1 | R2 | ADR-004, ADR-021, ADR-030 | EP-016, EP-038 | F-08.01 |
+| F-08.06 | 8 | Overdue installments and debt reminders | Implemented | Accepted | P1 | R2 | ADR-030 | EP-038, EP-057 | F-08.04, F-04.11 |
 | F-08.07 | 8 | Settlement history | Implemented | Accepted | P1 | R2 | ADR-004, ADR-021 | EP-016 | F-08.05 |
-| F-08.08 | 8 | Linked purchases, assets and corrections | Partial (core on `main`, PR #91; screens in open PR #93) | Accepted | P1 | R2 | ADR-021 | EP-038 | F-08.02 |
+| F-08.08 | 8 | Linked purchases, assets and corrections | Partial | Accepted | P1 | R2 | ADR-021 | EP-038 | F-08.02 |
 | F-08.09 | 8 | Debt write-offs | Implemented | Accepted | P1 | R2 | ADR-004 | EP-016 | F-08.01 |
 
 ### Matrix: 9. Investments
@@ -464,17 +464,17 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 188 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 90 |
-| Partially implemented | 37 |
-| In progress (local branch or open PR) | 4 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 95 |
+| Partially implemented | 32 |
+| In progress (local branch or open PR) | 0 |
 | Approved but not started | 40 |
 | Proposed | 18 |
 | Pending decision | 4 |
 | Blocked | 7 |
 | R1 completion | 72 of 100 features; 62 of 67 backlog items Done |
-| R2 completion | 18 of 86 features; 13 of 39 backlog items Done |
+| R2 completion | 23 of 86 features; 14 of 39 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
-| Open PRs | 2 |
+| Open PRs | 1 |
 | Outstanding decisions | 28 |
 | Critical defects | 0 |
 
@@ -486,7 +486,6 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| [#93](https://github.com/gehbeez/Expenses_App/pull/93) | EP-038 PR C: installment screens on web and Android | Open, ready for review; not merged |
 | [#84](https://github.com/gehbeez/Expenses_App/pull/84) | EP-025: refresh the manual checklist (docs only) | Draft |
 
 ### Critical defects
@@ -2046,13 +2045,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** The expense is recognized in full on the purchase date. It always counts in reports, even if balance-excluded entries are turned off.
 - **Financial Impact:** Expense and budget in the purchase month. Wallet moves when paid.
 - **Dependencies:** F-08.01
-- **Implementation Status:** Partial (core on `main`, PR #91; screens in open PR #93)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-021. Backlog: EP-038. Other: S15, S21; INV-D9
 - **Acceptance Criteria:** Lifetime expenses equal cash paid plus principal outstanding, at every step.
-- **Open Questions:** None. PR #91 (EP-038 PR A, merged 2026-12-03) builds the core: the purchase moves no wallet, always counts in reports and budgets in the purchase month, cannot be voided while payments are active, split or refunded (EP-104); screens come in PR C.
+- **Open Questions:** None. PR #91 (EP-038 PR A, merged 2026-12-03) builds the core: the purchase moves no wallet, always counts in reports and budgets in the purchase month, cannot be voided while payments are active, split or refunded (EP-104). PR #93 (EP-038 PR C, merged 2026-12-04) adds Buy in installments on web and Android, from S15 and from S04.
 
 #### F-08.03 Principal, interest and financing charges
 
@@ -2067,13 +2066,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Interest is in "Fees & charges" by default and can be recategorized. The user enters interest; the app calculates none.
 - **Financial Impact:** Interest: expense and budget when paid. Principal: wallet and debt only.
 - **Dependencies:** F-08.01
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-021. Backlog: EP-038, EP-016. Other: S15, S21; INV-D15
 - **Acceptance Criteria:** Principal is never an expense and interest is never principal, including after a void.
-- **Open Questions:** EP-016 (PR #57, on `main`) builds interest typed with a payment (an expense when paid, income when received, Batch 6 D6). PR #91 (EP-038 PR A, merged 2026-12-03) adds financing, administrative and late payment charges on debts the user owes, each paid now or added to what is owed and recognized once, and rebates of added charges (Q1); one "Amount owed", with no split of payments between principal and charges (Q2). Schedules stay in EP-038 PR B.
+- **Open Questions:** EP-016 (PR #57, on `main`) builds interest typed with a payment (an expense when paid, income when received, Batch 6 D6). PR #91 (EP-038 PR A, merged 2026-12-03) adds financing, administrative and late payment charges on debts the user owes, each paid now or added to what is owed and recognized once, and rebates of added charges (Q1); one "Amount owed", with no split of payments between principal and charges (Q2). PR #93 (EP-038 PR C, merged 2026-12-04) puts charges, Rebate and Cancel on S15, on web and Android.
 
 #### F-08.04 Repayment schedules and adjustments
 
@@ -2088,13 +2087,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Schedules have no effect until paid and never post by themselves. Recurring rules cannot post to a debt. A schedule change never changes principal or the amount owed (EP-038, D3; ADR-030).
 - **Financial Impact:** None until paid.
 - **Dependencies:** F-08.01
-- **Implementation Status:** Partial (core on `main`, PR #92; screens in open PR #93)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-021, ADR-030. Backlog: EP-038. Other: S15, S21; INV-D11
 - **Acceptance Criteria:** A schedule never posts by itself, and past items do not change.
-- **Open Questions:** None (answered by EP-038 D3). PR #92 (EP-038 PR B, merged 2026-12-03) builds versions, installments and their status from payments, and planning again. PR #93 (EP-038 PR C, open) puts them on S15 with "Lower later installments" and "Plan the rest again", on web and Android.
+- **Open Questions:** None (answered by EP-038 D3). PR #92 (EP-038 PR B, merged 2026-12-03) builds versions, installments and their status from payments, and planning again. PR #93 (EP-038 PR C, merged 2026-12-04) puts them on S15 with "Lower later installments" and "Plan the rest again", on web and Android.
 
 #### F-08.05 Partial and early repayments
 
@@ -2109,13 +2108,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Posts `DEBT_REPAYMENT_OUT` or `IN`. Overpayment is blocked and offered as a new opposite-direction debt. After an early payment the user chooses: keep the schedule and finish earlier, reduce later installments with the same final date, or settle in full (EP-038, D4).
 - **Financial Impact:** Wallet and debt move. Never income or expense.
 - **Dependencies:** F-08.01
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-004, ADR-021, ADR-030. Backlog: EP-016, EP-038. Other: S15; AT-08
 - **Acceptance Criteria:** AT-08: a partial settlement shows the exact outstanding amount, with no duplicate income.
-- **Open Questions:** EP-016 (PR #57, on `main`) builds partial payments with the stated effect, overpayment refused or recorded as a new opposite debt. PR #91 (EP-038 PR A, merged 2026-12-03) adds full early settlement in one command (payment, rebates, settlement discount and fees adding up to what is owed, Q5); PR #92 (open) adds the schedule choices: keep the schedule, or lower later installments to the same final date.
+- **Open Questions:** EP-016 (PR #57, on `main`) builds partial payments with the stated effect, overpayment refused or recorded as a new opposite debt. PR #91 (EP-038 PR A, merged 2026-12-03) adds full early settlement in one command (payment, rebates, settlement discount and fees adding up to what is owed, Q5); PR #92 (merged 2026-12-03) adds the schedule choices: keep the schedule, or lower later installments to the same final date. PR #93 (EP-038 PR C, merged 2026-12-04) offers Settle in full and Lower later installments on S15, on web and Android.
 
 #### F-08.06 Overdue installments and debt reminders
 
@@ -2130,13 +2129,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Changes no balance, budget or report. None fires for a settled debt or a paid item.
 - **Financial Impact:** None.
 - **Dependencies:** F-08.04, F-04.11
-- **Implementation Status:** Partial (core on `main`, PR #92; screens in open PR #93)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-030. Backlog: EP-038, EP-057. Other: S15, S21
 - **Acceptance Criteria:** Reminders fire offline, and none fires for a paid item.
-- **Open Questions:** None (answered by EP-038 D7 and Q3). PR #92 (EP-038 PR B, merged 2026-12-03) builds overdue status, installment reminders and the optional overdue reminder. PR #93 (EP-038 PR C, open) adds the reminder choice and the overdue switch to the debt form, on web and Android.
+- **Open Questions:** None (answered by EP-038 D7 and Q3). PR #92 (EP-038 PR B, merged 2026-12-03) builds overdue status, installment reminders and the optional overdue reminder. PR #93 (EP-038 PR C, merged 2026-12-04) adds the reminder choice and the overdue switch to the debt form, on web and Android.
 
 #### F-08.07 Settlement history
 
@@ -2172,13 +2171,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Direct edits, voids and later date moves are blocked while repayments are active. The new amount cannot be below principal repaid. A correction versus a repayment across devices goes to review.
 - **Financial Impact:** As shown and confirmed by the user before posting.
 - **Dependencies:** F-08.02
-- **Implementation Status:** Partial (core on `main`, PR #91; screens in open PR #93)
+- **Implementation Status:** Partial
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-021. Backlog: EP-038. Other: S15, S05; INV-D9
 - **Acceptance Criteria:** Both ADR-021 invariants hold after every command. Principal never goes negative.
-- **Open Questions:** None. PR #91 (EP-038 PR A, merged 2026-12-03) builds the correction and the blocks; a correction, rebate or payment made against an older state on another device goes to review. The Asset half waits for EP-042.
+- **Open Questions:** None. PR #91 (EP-038 PR A, merged 2026-12-03) builds the correction and the blocks; a correction, rebate or payment made against an older state on another device goes to review. PR #93 (EP-038 PR C, merged 2026-12-04) adds the correction on S15 and the links on S05. The Asset half waits for EP-042.
 
 #### F-08.09 Debt write-offs
 
@@ -4886,6 +4885,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.9 | 2026-12-04 | 55670ad | EP-038 PR C merged (PR #93): F-08.02 to F-08.06 Implemented; F-08.08 stays Partial (financed assets wait for EP-042); EP-038 Done; no requirement change |
 | 1.9 | 2026-12-03 | PR #93, open | EP-038 PR B merged (PR #92, 9de64e7): F-08.04 and F-08.06 Partial on `main`. PR C built: installment screens on web and Android for F-08.02 to F-08.06 and F-08.08, still Partial until merged; EP-106 added (two flaky web tests that predate PR C); no requirement change |
 | 1.9 | 2026-12-03 | PR #92, open | EP-038 PR A merged (PR #91, c463eb5): F-08.02 and F-08.08 Partial on `main`; rebate timing confirmed. PR B built: F-08.04 and F-08.06 Partial (open PR #92) |
 | 1.8 | 2026-12-03 | PR #91, open | EP-038 plan approved with amendments (D1 to D26, Q1 to Q6); ADR-030 accepted; F-08.06 Accepted. PR A built: F-08.02 and F-08.08 Partial (open PR #91); F-08.03, F-08.05 and F-08.09 updated; F-08.04 open question answered (D3). EP-104 and EP-105 added |

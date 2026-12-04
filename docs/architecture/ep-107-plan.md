@@ -2,7 +2,7 @@
 
 - Status: D1 to D7 approved by the owner on 2026-12-04, with clarifications and controls (DECISIONS.md). Spike S0 authorized; production code waits for the owner's approval of the S0 results and the architecture decision.
 - Origin: EP-106 (AT-02 in Firefox). The owner approved the full app change in principle on 2026-12-04, subject to this assessment and plan.
-- Proposed ADR: ADR-046 (web screen parameters in the address fragment).
+- ADR: ADR-046 (web screen parameters in the address fragment), accepted 2026-12-04 with option A.
 
 ## 1. Confirmed defect and root cause
 
@@ -39,7 +39,7 @@
 - A scan of `apps/web/src` for `?` in any `href`, `router.push`, `router.replace` or builder found no other address.
 
 **Columns.**
-- **Proposed** is option A of ADR-046. Under option B the address stays as it is today.
+- **Proposed** is the address under ADR-046, option A (accepted 2026-12-04).
 - **Status** is what this address does today when opened offline from another screen:
   - **Confirmed:** reproduced (Firefox, 2026-12-04).
   - **Same mechanism:** the trigger found in S0 is generic (a screen shown online with one parameter, then another parameter offline), so each row is expected to fail the same way. Each is shown by its own real offline test in its PR.

@@ -13,7 +13,7 @@
 - It passed every functional case in all three browsers under load, AT-02 included (30 of 30).
 - Option B failed the defect it was meant to fix (AT-02: 3 of 30 passed) and broke the skip link.
 - No Next.js setting removes the cause (option H).
-- ADR-046 is updated to this choice and goes to the owner for acceptance.
+- ADR-046 is updated to this choice; the owner accepted it on 2026-12-04.
 
 ## 2. Root cause, narrowed
 

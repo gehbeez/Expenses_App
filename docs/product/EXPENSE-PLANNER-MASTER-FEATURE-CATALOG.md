@@ -486,7 +486,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 
 | PR | Title | State |
 |---|---|---|
-| [#93](https://github.com/gehbeez/Expenses_App/pull/93) | EP-038 PR C: installment screens on web and Android | Draft; not merged |
+| [#93](https://github.com/gehbeez/Expenses_App/pull/93) | EP-038 PR C: installment screens on web and Android | Open, ready for review; not merged |
 | [#84](https://github.com/gehbeez/Expenses_App/pull/84) | EP-025: refresh the manual checklist (docs only) | Draft |
 
 ### Critical defects

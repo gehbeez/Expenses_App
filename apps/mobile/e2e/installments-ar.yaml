@@ -1,0 +1,142 @@
+# EP-038 PR C (ar): buy in installments on an Arabic profile, offline: a 1,200 SAR phone, 200
+# down, a 60 fee added to what is owed, 4 monthly installments of 265.00; one payment, then a
+# price correction. Same figures as installments.yaml, with Arabic labels and screenshots.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '5000'
+- tapOn: 'More'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- tapOn: 'المزيد'
+- scrollUntilVisible:
+    element:
+      id: 'more-S15'
+- tapOn:
+    id: 'more-S15'
+- tapOn:
+    id: 'debt-buy-installments'
+- assertVisible: 'شراء بالتقسيط'
+- tapOn:
+    id: 'inst-what'
+- inputText: 'Phone'
+- pressKey: Enter
+- tapOn:
+    id: 'inst-price'
+- inputText: '1200'
+- pressKey: Enter
+- runFlow:
+    file: subflows/pick-category-in.yaml
+    env:
+      FIELD: 'inst-category'
+      NAME: 'التسوق'
+- scrollUntilVisible:
+    element:
+      id: 'inst-provider'
+- tapOn:
+    id: 'inst-provider'
+- inputText: 'Tabby'
+- pressKey: Enter
+- tapOn:
+    id: 'inst-down'
+- inputText: '200'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'inst-add-charge'
+- tapOn:
+    id: 'inst-add-charge'
+- scrollUntilVisible:
+    element:
+      id: 'inst-charge-amount-0'
+- tapOn:
+    id: 'inst-charge-amount-0'
+- inputText: '60'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'inst-count'
+- tapOn:
+    id: 'inst-count'
+- eraseText
+- inputText: '4'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'inst-obligation'
+- assertVisible: '.*1,060\.00.*'
+# Scroll to the amount itself: the label can be in view with its value below the fold.
+- scrollUntilVisible:
+    element:
+      text: '.*265\.00.*'
+- takeScreenshot: docs/ep-038/android-installments-form-ar
+- scrollUntilVisible:
+    element:
+      id: 'inst-save'
+- tapOn:
+    id: 'inst-save'
+- scrollUntilVisible:
+    element:
+      id: 'financing-owed'
+- assertVisible: '.*1,060\.00.*'
+- scrollUntilVisible:
+    element:
+      id: 'schedule-next'
+- assertVisible: 'الأقساط المسددة: 0 من 4'
+- takeScreenshot: docs/ep-038/android-installments-detail-ar
+- scrollUntilVisible:
+    element:
+      id: 'debt-pay'
+    direction: UP
+- tapOn:
+    id: 'debt-pay'
+- tapOn: 'Cash'
+- tapOn:
+    id: 'payment-amount'
+- inputText: '265'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'payment-save'
+- tapOn:
+    id: 'payment-save'
+- scrollUntilVisible:
+    element:
+      id: 'schedule-progress'
+- assertVisible: 'الأقساط المسددة: 1 من 4'
+- scrollUntilVisible:
+    element:
+      id: 'financing-correct'
+    direction: UP
+- tapOn:
+    id: 'financing-correct'
+- scrollUntilVisible:
+    element:
+      id: 'inst-dialog-amount'
+- tapOn:
+    id: 'inst-dialog-amount'
+- inputText: '1100'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'inst-dialog-save'
+- tapOn:
+    id: 'inst-dialog-save'
+- scrollUntilVisible:
+    element:
+      id: 'schedule-needs-update'
+    direction: UP
+- assertVisible: 'هذا الجدول لم يعد يطابق المبلغ المستحق.'
+- scrollUntilVisible:
+    element:
+      id: 'financing-owed'
+    direction: UP
+- assertVisible: '.*695\.00.*'
+- takeScreenshot: docs/ep-038/android-installments-corrected-ar
+- setAirplaneMode: disabled

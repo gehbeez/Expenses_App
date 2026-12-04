@@ -413,6 +413,10 @@ function Row({
     ...(conflicted
       ? [{ label: t('conflict.mark'), testID: 'conflict-mark', tone: 'warning' as const }]
       : []),
+    // EP-038: a purchase or charge paid in installments.
+    ...(record.type === 'transaction' && record.transaction.financedByDebtId !== undefined
+      ? [{ label: t('txlist.financed'), testID: 'financed-mark' }]
+      : []),
     // EP-048: a split, with its number of lines, and the part matching a category filter (D9).
     ...(row.split
       ? [

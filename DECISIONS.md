@@ -1066,3 +1066,19 @@ Choices made within the approved plan (section 6; D3, D4, D5, D7, D13, D15, D17,
 - Home's Coming up lists installments due within 7 days or overdue, as debt rows with the installment's principal still due; the expected interest goes with the row as a forecast, never counted. The S20 calendar shows installments still due.
 - Backups move to format 7 with the two tables; formats 1 to 6 restore with no schedules. SQLite migration 19 and IndexedDB version 19 add the two empty tables; cloud migration `20261203000000_debt_schedules.sql` adds them with RLS, without the copied one-row-per-owner index (EP-100), and keeps every earlier table in `ep_sync_table` and `pull_changes`.
 - CSV and Excel leave schedules out, as they leave goals out: they are plans, not records of money.
+
+## EP-038 PR C implementation notes (2026-12-03)
+Choices made within the approved plan (section 6; D4, D6, D7, D8, D11, Q1 to Q5); the owner reviews them with the PR.
+- One form layer in `packages/application` (`installments.ts`) parses, previews and saves for web and Android; every write is a PR A or PR B use case, and the form adds no rule of its own.
+- Buy in installments saves the purchase, its debt, down payment and charges as one command, then the schedule's first version. The schedule is a plan only: if it cannot be saved, the purchase stands and the schedule can be added from S15.
+- The first installment defaults to one month after today (D15), editable.
+- S04 offers "Buy in installments" on a new expense (not on a split, an occurrence or an edit) and hands over what is typed; S05 links a financed purchase and a charge to its debt and offers no delete or refund (D10); S03 marks them "Paid in installments".
+- S15 shows a Financing card with the Q2 breakdown, the schedule with its progress and a notice with "Plan the rest again" when it no longer matches what is owed, the charges with Rebate and Cancel, and the write-off history. Its actions are Settle in full, Lower later installments (Add a schedule when there is none) and, on a debt the user owes, Add a charge (Q6).
+- The write-off asks for an optional reason (Q4) in a panel on web and a card on Android, instead of the confirmation dialog.
+- On a financed debt the reminder choice covers every installment, and the overdue reminder is a switch on the debt form (D7, Q3).
+- Android: the installment actions sit in a row of their own under the debt's actions.
+- Android buttons keep their label on one line at normal text size when it is 32 characters or fewer. Android drew a label that fitted its measured width on two lines and showed only the first, so "Write off" drew as "Write" (on `main` since EP-016; the owner asked to fix it in PR C on 2026-12-03). Large text (font scale 1.3 or more) and longer labels, such as a purchase name, still wrap. This also explains the EP-095 goal-detail labels; their one-word Arabic labels are left as they are.
+- Web: the schedule's progress bar spans its card; at the browser's default width it pushed a 320 px page sideways at 200% text.
+
+## Flaky web tests found in the PR C full run (product owner, 2026-12-03)
+- The S02 keyboard test and AT-02 in Firefox fail on `main` too, so they stay out of PR C and are listed in it. EP-106 fixes them after PR C: the keyboard test waits for Home's data instead of a steady control count; moving between two wallets offline must work without the service worker.

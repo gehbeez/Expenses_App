@@ -84,7 +84,11 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
   const isFee = detail.type === 'transaction' && detail.feeOfTransferId !== null;
   // EP-016: a debt payment's interest changes only through its payment (ADR-021).
   const interestDebtId = detail.type === 'transaction' ? detail.interestOfDebtId : null;
-  const changeable = !detail.voided && !isFee && interestDebtId === null;
+  // EP-038: a financed purchase or a debt charge changes through its debt (plan, section 5).
+  const financedDebtId = detail.type === 'transaction' ? detail.financedByDebtId : null;
+  const chargeDebtId = detail.type === 'transaction' ? detail.chargeOfDebtId : null;
+  const changeable = !detail.voided && !isFee && interestDebtId === null && chargeDebtId === null;
+  const deletable = changeable && financedDebtId === null;
   // ADR-025: the user confirms that the fee's refunds are deleted with the transfer.
   const withFeeRefunds = detail.type === 'transfer' && (detail.feeRefunds?.refundedMinor ?? 0) > 0;
   const refunds = detail.type === 'transaction' ? detail.refunds : null;
@@ -337,6 +341,25 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         </View>
       )}
 
+      {(financedDebtId ?? chargeDebtId) !== null && (
+        <View
+          style={styles.actions}
+          testID={financedDebtId ? 'financed-by-debt' : 'charge-of-debt'}
+        >
+          <Text style={{ color: colors.textMuted }}>
+            {financedDebtId ? t('inst.financedBadge') : t('inst.chargeBadge')}
+            {financedDebtId ? ` · ${t('refund.error.financed')}` : ''}
+          </Text>
+          <Button
+            kind="secondary"
+            size="compact"
+            label={t('inst.openDebt')}
+            testID="tx-open-debt"
+            onPress={() => router.push(debtRoute((financedDebtId ?? chargeDebtId)!))}
+          />
+        </View>
+      )}
+
       {interestDebtId !== null && (
         <View style={styles.actions} testID="interest-of-debt">
           <Text style={{ color: colors.textMuted }}>{t('tx.interestOf')}</Text>
@@ -383,7 +406,9 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         />
         {/* EP-048 (D6): a split cannot become a recurring rule, which keeps one category. */}
         {!(detail.type === 'transaction' && (detail.feeOfTransferId || detail.split)) &&
-          interestDebtId === null && (
+          interestDebtId === null &&
+          financedDebtId === null &&
+          chargeDebtId === null && (
             <Button
               kind="secondary"
               size="compact"
@@ -401,7 +426,7 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
             onPress={() => router.push(refundRoute(record.id))}
           />
         )}
-        {changeable && (
+        {deletable && (
           <Button kind="secondary" size="compact" label={t('tx.delete')} onPress={confirmDelete} />
         )}
       </View>

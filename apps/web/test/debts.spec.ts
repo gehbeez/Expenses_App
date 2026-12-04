@@ -112,8 +112,9 @@ test('a write-off closes the debt with no wallet change; Reopen and a cancelled 
   await expect(page.getByTestId('debt-outstanding')).toContainText('50.00');
 
   await page.getByRole('button', { name: t('debt.writeOff') }).click();
+  // EP-038 (Q4): the write-off panel takes an optional reason before it posts.
   await page
-    .getByRole('alertdialog')
+    .getByTestId('write-off')
     .getByRole('button', { name: t('debt.writeOff') })
     .click();
   await expect(page.getByTestId('debt-status')).toHaveAttribute('data-status', 'writtenOff');

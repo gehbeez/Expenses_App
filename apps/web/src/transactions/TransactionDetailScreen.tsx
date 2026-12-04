@@ -303,6 +303,21 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         </p>
       )}
 
+      {detail.type === 'transaction' && detail.financedByDebtId && (
+        <p className="hint" data-testid="financed-by-debt">
+          <span className="badge">{t('inst.financedBadge')}</span>{' '}
+          <Link href={debtHref(detail.financedByDebtId)}>{t('inst.openDebt')}</Link>
+          {' · '}
+          {t('refund.error.financed')}
+        </p>
+      )}
+      {detail.type === 'transaction' && detail.chargeOfDebtId && (
+        <p className="hint" data-testid="charge-of-debt">
+          <span className="badge">{t('inst.chargeBadge')}</span>{' '}
+          <Link href={debtHref(detail.chargeOfDebtId)}>{t('inst.openDebt')}</Link>
+        </p>
+      )}
+
       {detail.type === 'transaction' && detail.interestOfDebtId && (
         <p className="hint" data-testid="interest-of-debt">
           {t('tx.interestOf')}{' '}
@@ -335,7 +350,7 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         {!detail.voided &&
           !(
             detail.type === 'transaction' &&
-            (detail.feeOfTransferId || detail.interestOfDebtId)
+            (detail.feeOfTransferId || detail.interestOfDebtId || detail.chargeOfDebtId)
           ) && (
             <Link
               className="button-secondary button-compact link-button"
@@ -353,7 +368,11 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         {/* EP-048 (D6): a split cannot become a recurring rule, which keeps one category. */}
         {!(
           detail.type === 'transaction' &&
-          (detail.feeOfTransferId || detail.interestOfDebtId || detail.split)
+          (detail.feeOfTransferId ||
+            detail.interestOfDebtId ||
+            detail.split ||
+            detail.financedByDebtId ||
+            detail.chargeOfDebtId)
         ) && (
           <Link
             className="button-secondary button-compact link-button"
@@ -370,10 +389,14 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
             {t('refund.add')}
           </Link>
         )}
+        {/* EP-038: a financed purchase is voided or corrected from its debt (plan, section 5). */}
         {!detail.voided &&
           !(
             detail.type === 'transaction' &&
-            (detail.feeOfTransferId || detail.interestOfDebtId)
+            (detail.feeOfTransferId ||
+              detail.interestOfDebtId ||
+              detail.financedByDebtId ||
+              detail.chargeOfDebtId)
           ) && (
             <button
               type="button"

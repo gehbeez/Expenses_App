@@ -37,3 +37,4 @@ export * from './account.ts';
 export * from './sync.ts';
 export * from './conflicts.ts';
 export * from './debtSchedules.ts';
+export * from './installments.ts';

@@ -124,6 +124,11 @@ export type DebtIssue =
   | 'note'
   | 'interest'
   | 'interestCategory'
+  // EP-038 PR C: the installment purchase and charge forms.
+  | 'category'
+  | 'downPayment'
+  | 'charge'
+  | 'schedule'
   | 'conflict'
   | 'notFound'
   | 'voided'

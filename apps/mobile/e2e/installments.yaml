@@ -1,0 +1,163 @@
+# EP-038 PR C: buy in installments offline (English): a 1,200 SAR phone, 200 down, a 60 fee added
+# to what is owed, 4 monthly installments of 265.00. One payment fills the first installment; the
+# price counts once as an expense; a price correction and a late fee change what is owed.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '5000'
+- tapOn: 'More'
+- tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S15'
+- tapOn:
+    id: 'more-S15'
+- tapOn:
+    id: 'debt-buy-installments'
+- tapOn:
+    id: 'inst-what'
+- inputText: 'Phone'
+- pressKey: Enter
+- tapOn:
+    id: 'inst-price'
+- inputText: '1200'
+- pressKey: Enter
+- runFlow:
+    file: subflows/pick-category-in.yaml
+    env:
+      FIELD: 'inst-category'
+      NAME: 'Shopping'
+- scrollUntilVisible:
+    element:
+      id: 'inst-provider'
+- tapOn:
+    id: 'inst-provider'
+- inputText: 'Tabby'
+- pressKey: Enter
+- tapOn:
+    id: 'inst-down'
+- inputText: '200'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'inst-add-charge'
+- tapOn:
+    id: 'inst-add-charge'
+- scrollUntilVisible:
+    element:
+      id: 'inst-charge-amount-0'
+- tapOn:
+    id: 'inst-charge-amount-0'
+- inputText: '60'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'inst-count'
+- tapOn:
+    id: 'inst-count'
+- eraseText
+- inputText: '4'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'inst-obligation'
+- assertVisible: '.*1,060\.00.*'
+# Scroll to the amount itself: the label can be in view with its value below the fold.
+- scrollUntilVisible:
+    element:
+      text: '.*265\.00.*'
+- takeScreenshot: docs/ep-038/android-installments-form-en
+- scrollUntilVisible:
+    element:
+      id: 'inst-save'
+- tapOn:
+    id: 'inst-save'
+- scrollUntilVisible:
+    element:
+      id: 'financing-owed'
+- assertVisible: '.*1,060\.00.*'
+- scrollUntilVisible:
+    element:
+      id: 'schedule-next'
+- assertVisible: '.*Installments paid: 0 of 4.*'
+- takeScreenshot: docs/ep-038/android-installments-detail-en
+- scrollUntilVisible:
+    element:
+      id: 'debt-pay'
+    direction: UP
+- tapOn:
+    id: 'debt-pay'
+- tapOn: 'Cash'
+- tapOn:
+    id: 'payment-amount'
+- inputText: '265'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'payment-save'
+- tapOn:
+    id: 'payment-save'
+- scrollUntilVisible:
+    element:
+      id: 'schedule-progress'
+- assertVisible: '.*Installments paid: 1 of 4.*'
+- scrollUntilVisible:
+    element:
+      id: 'financing-correct'
+    direction: UP
+- tapOn:
+    id: 'financing-correct'
+- scrollUntilVisible:
+    element:
+      id: 'inst-dialog-amount'
+- tapOn:
+    id: 'inst-dialog-amount'
+- inputText: '1100'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'inst-dialog-save'
+- tapOn:
+    id: 'inst-dialog-save'
+- scrollUntilVisible:
+    element:
+      id: 'schedule-needs-update'
+    direction: UP
+- assertVisible: 'This schedule no longer matches what you owe.'
+- scrollUntilVisible:
+    element:
+      id: 'debt-add-charge'
+    direction: UP
+- tapOn:
+    id: 'debt-add-charge'
+- scrollUntilVisible:
+    element:
+      id: 'charge-amount'
+- tapOn:
+    id: 'charge-amount'
+- inputText: '25'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'charge-save'
+- tapOn:
+    id: 'charge-save'
+- scrollUntilVisible:
+    element:
+      id: 'financing-owed'
+- assertVisible: '.*720\.00.*'
+# The debt detail hides the tab bar; go back until the tabs show.
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: 'tab-home'
+    commands:
+      - back
+- tapOn:
+    id: 'tab-home'
+- assertVisible: '.*1,185\.00.*'
+- takeScreenshot: docs/ep-038/android-installments-home-en
+- setAirplaneMode: disabled

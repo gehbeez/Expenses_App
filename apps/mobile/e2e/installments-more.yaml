@@ -1,0 +1,122 @@
+# EP-038 PR C: the rest of the installment workflow offline in English: an early payment and
+# "Lower later installments" with the same final date (D4), a reminder and an overdue reminder
+# for every installment (D7, Q3), and a write-off with a reason kept after reopening (Q4).
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '5000'
+- runFlow: subflows/buy-phone.yaml
+# 465 covers the first installment and 200 of the second.
+- scrollUntilVisible:
+    element:
+      id: 'debt-pay'
+    direction: UP
+- tapOn:
+    id: 'debt-pay'
+- tapOn: 'Cash'
+- tapOn:
+    id: 'payment-amount'
+- inputText: '465'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'payment-save'
+- tapOn:
+    id: 'payment-save'
+- scrollUntilVisible:
+    element:
+      id: 'financing-owed'
+- assertVisible: '.*595\.00.*'
+- scrollUntilVisible:
+    element:
+      id: 'debt-schedule'
+    direction: UP
+- tapOn:
+    id: 'debt-schedule'
+- scrollUntilVisible:
+    element:
+      id: 'schedule-respread'
+- takeScreenshot: docs/ep-038/android-installments-lower-en
+- tapOn:
+    id: 'schedule-respread'
+- scrollUntilVisible:
+    element:
+      id: 'schedule-next'
+- assertNotVisible: 'Next: SAR 265.00.*'
+# The final date stays four months after today (the first is one month out), clamped to the
+# month's last day as the schedule does.
+- evalScript: ${output.last = (function () { var n = new Date(); var m = n.getMonth() + 4; var y = n.getFullYear() + Math.floor(m / 12); m = m % 12; var d = Math.min(n.getDate(), new Date(y, m + 1, 0).getDate()); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m] + ' ' + d + ', ' + y; })()}
+- scrollUntilVisible:
+    element:
+      text: '.*${output.last}.*'
+# Reminders: one choice for every installment, and an overdue reminder.
+- scrollUntilVisible:
+    element:
+      id: 'debt-edit'
+    direction: UP
+- tapOn:
+    id: 'debt-edit'
+- scrollUntilVisible:
+    element:
+      id: 'debt-reminder-schedule-1'
+- tapOn:
+    id: 'debt-reminder-schedule-1'
+- scrollUntilVisible:
+    element:
+      id: 'debt-overdue-reminder'
+- tapOn:
+    id: 'debt-overdue-reminder'
+- scrollUntilVisible:
+    element:
+      id: 'debt-save'
+- tapOn:
+    id: 'debt-save'
+- scrollUntilVisible:
+    element:
+      id: 'debt-edit'
+    direction: UP
+- tapOn:
+    id: 'debt-edit'
+- scrollUntilVisible:
+    element:
+      id: 'debt-overdue-reminder'
+- assertVisible:
+    id: 'debt-overdue-reminder'
+    checked: true
+- back
+# Write-off with a reason, then reopen: the reason stays in the history.
+- scrollUntilVisible:
+    element:
+      id: 'debt-write-off'
+    direction: UP
+- tapOn:
+    id: 'debt-write-off'
+- scrollUntilVisible:
+    element:
+      id: 'write-off-reason'
+- tapOn:
+    id: 'write-off-reason'
+- inputText: 'Shop closed'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'write-off-confirm'
+- tapOn:
+    id: 'write-off-confirm'
+- scrollUntilVisible:
+    element:
+      id: 'debt-reopen'
+    direction: UP
+- tapOn:
+    id: 'debt-reopen'
+- scrollUntilVisible:
+    element:
+      id: 'write-off-history'
+- assertVisible: '.*Shop closed.*'
+# The reopening date is today's local date (it showed the UTC date just after midnight).
+- evalScript: ${output.today = (function () { var n = new Date(); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][n.getMonth()] + ' ' + n.getDate() + ', ' + n.getFullYear(); })()}
+- assertVisible: '.*Reopened on ${output.today}.*'
+- takeScreenshot: docs/ep-038/android-installments-writeoff-en
+- setAirplaneMode: disabled

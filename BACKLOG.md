@@ -1,6 +1,6 @@
 # Expense Planner - implementation backlog (v1.1, 2026-10-25)
 
-Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-028, ADR-030, ADR-035 to ADR-038, ADR-040 to ADR-045 are accepted and ADR-029, ADR-031 to ADR-034 and ADR-039 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
+Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-028, ADR-030, ADR-035 to ADR-038, ADR-040 to ADR-045 are accepted and ADR-029, ADR-031 to ADR-034, ADR-039 and ADR-046 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
 
 
 ## Foundation
@@ -216,7 +216,11 @@ The redesign changes how screens look and where things sit; it removes no featur
 
 ## Added with EP-038 PR C (2026-12-03)
 
-- [ ] **EP-106** (P2, R1) Two flaky web E2E tests found in the PR C full run, both also failing on `main`. (1) The keyboard test (`a11y.spec.ts`, S02) numbers the controls once their count holds for 150 ms; on a busy machine Home is still redrawing from stale to fresh data, so the wallet card and recent rows come back unnumbered. Test only: wait for Home's data, not a steady count. (2) AT-02 in Firefox: after a wallet detail was opened online, opening another wallet offline asks Next.js for a route file carrying that wallet's id, which no prefetch covered, so Firefox shows its offline page (Chromium hides it through Playwright routing; the EP-031 service worker serves it in the real app). Dependencies: EP-031. **Done when:** both tests pass 10 runs in a row in their browsers on a loaded machine; moving between two wallets offline works without the service worker. **Status:** Not started (owner, 2026-12-03); needs its own plan.
+- [ ] **EP-106** (P2, R1) Two flaky web E2E tests found in the PR C full run, both also failing on `main`. (1) The keyboard test (`a11y.spec.ts`, S02) numbers the controls once their count holds for 150 ms; on a busy machine Home is still redrawing from stale to fresh data, so the wallet card and recent rows come back unnumbered. Test only: wait for Home's data, not a steady count. (2) AT-02 in Firefox: after a wallet detail was opened online, opening another wallet offline asks Next.js for a route file carrying that wallet's id, which no prefetch covered, so Firefox shows its offline page (Chromium hides it through Playwright routing; the EP-031 service worker serves it in the real app). Dependencies: EP-031. **Done when:** both tests pass 10 runs in a row in their browsers on a loaded machine; moving between two wallets offline works without the service worker. **Status:** Open (owner, 2026-12-04). The AT-02 cause is confirmed and wider than one test: any web screen with a parameter fails offline unless its exact address was prefetched. The fix is EP-107, and AT-02 closes with it; the keyboard test part is independent.
+
+## Added with EP-106 (2026-12-04)
+
+- [ ] **EP-107** (P1, R1) Web offline navigation to any local record: screen parameters move from the query string to the address fragment through one shared mechanism (ADR-046, proposed), so a record, a drill-down or a form opens offline without a record-specific prefetch and without the service worker; old addresses keep working. 22 addresses (docs/architecture/ep-107-plan.md, section 2). Dependencies: EP-031,EP-106. **Done when:** in Chromium, Firefox and WebKit, in real offline mode with no service worker, a local record never opened before opens, moves between records work, records created offline open and reopen, back, forward and refresh behave as before, old `?id=` addresses open their record, and AT-01 and AT-02 pass unchanged 10 runs in a row under load. **Status:** Plan drafted for the owner's review (2026-12-04): spike S0, then three PRs.
 
 ## Added with Batch 8 (2026-12-01)
 

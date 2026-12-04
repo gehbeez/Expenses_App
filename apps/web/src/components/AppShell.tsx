@@ -1,5 +1,6 @@
 'use client';
 
+import { installLinkInterceptor } from '../navigation/screenParams.ts';
 import { TABS, tabOfPath, type IconName, type TabId } from '@expense-planner/ui';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -30,6 +31,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     for (const route of APP_ROUTES) router.prefetch(route);
   }, [router]);
+  // EP-107 spike, option B only: links to a parameter screen move in two steps.
+  useEffect(() => installLinkInterceptor(router), [router]);
   // The bottom bar's real height (it grows with large text) as --nav-block-size, so content
   // that stays above it, such as S04's Save bar, never slides under it (Phase 2D).
   const nav = useRef<HTMLElement>(null);
@@ -45,7 +48,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
   return (
     <div className="shell">
-      <a className="skip-link" href="#main">
+      <a
+        className="skip-link"
+        href="#main"
+        onClick={(event) => {
+          // EP-107: the fragment holds the screen's parameters, so the skip link moves focus
+          // without changing the address.
+          event.preventDefault();
+          document.getElementById('main')?.focus();
+        }}
+      >
         {t('nav.skip')}
       </a>
       <nav ref={nav} className="nav" aria-label={t('nav.main')}>

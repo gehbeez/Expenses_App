@@ -1,5 +1,6 @@
 'use client';
 
+import { walletHref } from '../transactions/parts.ts';
 import {
   moveWallet,
   restoreWallet,
@@ -51,7 +52,7 @@ export function WalletsScreen() {
             currency={wallet.currency}
             view={walletBalanceView(wallet.type, balanceMinor)}
             archived={archived}
-            href={`/wallets/detail/?id=${wallet.id}`}
+            href={walletHref(wallet.id)}
           />
           <div className="wallet-move">
             <button

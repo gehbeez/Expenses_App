@@ -1,5 +1,7 @@
 'use client';
 
+import { walletHref } from '../transactions/parts.ts';
+import { go } from '../navigation/screenParams.ts';
 import { createWallet, previewOpeningBalance } from '@expense-planner/application';
 import type { CurrencyCode } from '@expense-planner/contracts';
 import { currencyOptions } from '@expense-planner/ui';
@@ -44,7 +46,7 @@ export function NewWalletScreen() {
           createWallet(deps, active, { name, type, currency, openingBalance: opening }, key)
             .then((wallet) => {
               toast.saved();
-              router.push(`/wallets/detail/?id=${wallet.id}`);
+              go(router, walletHref(wallet.id));
             })
             .catch((error: unknown) => setProblem(problemOf(error)))
             .finally(() => setBusy(false));

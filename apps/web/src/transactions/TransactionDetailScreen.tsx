@@ -10,7 +10,7 @@ import {
 import { formatDateTime, formatLocalDate, type CategoryLook } from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useScreenParams } from '../navigation/screenParams.ts';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
@@ -36,13 +36,13 @@ import { PhotosSection } from '../photos/Photos.tsx';
 
 /** S05 transaction detail (EP-010). */
 export function TransactionDetailScreen() {
-  const params = useSearchParams();
+  const params = useScreenParams();
   if (params.get('type') === 'refund') return <RefundDetailScreen id={params.get('id') ?? ''} />;
   return <EntryDetailScreen />;
 }
 
 function EntryDetailScreen() {
-  const params = useSearchParams();
+  const params = useScreenParams();
   const type = params.get('type') === 'transfer' ? 'transfer' : 'transaction';
   const ref: EntryRef = { type, id: params.get('id') ?? '' };
   const { active } = useServices();

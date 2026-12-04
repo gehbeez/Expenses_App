@@ -18,7 +18,8 @@ import { formatLocalDate, walletIconName, type IconName } from '@expense-planner
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { debtHref } from '../debts/parts.ts';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import { useScreenParams } from '../navigation/screenParams.ts';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
@@ -62,7 +63,7 @@ function historyIcon(kind: string, deltaMinor: number): IconName {
 
 /** S07 wallet detail (EP-009). Every change goes through a use case; nothing is edited in place. */
 export function WalletDetailScreen() {
-  const id = useSearchParams().get('id') ?? '';
+  const id = useScreenParams().get('id') ?? '';
   const { active } = useServices();
   const { t } = useLanguage();
   const detail = useQuery({

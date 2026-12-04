@@ -70,7 +70,7 @@ test('after one online visit the app opens and works offline', async ({ page, br
   await expect(page.getByTestId('totals')).toContainText('321.00');
   // A screen with a query string opens from the same cached file.
   await page.locator('.wallet-row[data-wallet="Cash"]').getByRole('link').click();
-  await page.waitForURL(/\/wallets\/detail\/\?id=/);
+  await page.waitForURL(/\/wallets\/detail\/[?#]id=/);
   await page.reload();
   await expect(page.getByTestId('balance')).toContainText('321.00');
 });

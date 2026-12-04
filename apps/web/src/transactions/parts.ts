@@ -1,3 +1,4 @@
+import { screenHref } from '../navigation/screenParams.ts';
 import {
   TransactionError,
   type EditorRequest,
@@ -40,7 +41,10 @@ export const TX_MESSAGES: Record<TxProblem, MessageKey> = {
 };
 
 /** S05 address of an entry. */
-export const detailHref = (ref: DetailRef) => `/transaction/?type=${ref.type}&id=${ref.id}`;
+export const detailHref = (ref: DetailRef) =>
+  screenHref('/transaction/', { type: ref.type, id: ref.id });
+
+export const walletHref = (id: string) => screenHref('/wallets/detail/', { id });
 
 const NON_REFUND_MESSAGES: Partial<Record<RefundIssue, MessageKey>> = {
   upgradeRequired: 'error.upgradeRequired',

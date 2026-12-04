@@ -1,5 +1,6 @@
 'use client';
 
+import { go } from '../navigation/screenParams.ts';
 import {
   currencyDecimals,
   linkRefundTo,
@@ -214,7 +215,7 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
               }
               toast.saved();
               if (editor.mode === 'edit' && window.history.length > 1) router.back();
-              else router.replace(detailHref({ type: 'refund', id: refund.id }));
+              else go(router, detailHref({ type: 'refund', id: refund.id }), 'replace');
             })
             .catch((e: unknown) => setIssue(refundIssueOf(e)))
             .finally(() => setBusy(false));

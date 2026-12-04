@@ -1,5 +1,6 @@
 'use client';
 
+import { go } from '../navigation/screenParams.ts';
 import { installmentsHref } from '../debts/parts.ts';
 import {
   isCrossCurrency,
@@ -263,7 +264,7 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
               }
               toast.saved();
               if (editor.mode === 'edit' && window.history.length > 1) router.back();
-              else router.replace(detailHref(ref));
+              else go(router, detailHref(ref), 'replace');
             })
             .catch((e: unknown) => setProblem(txProblemOf(e)))
             .finally(() => setBusy(false));

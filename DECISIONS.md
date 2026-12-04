@@ -1082,3 +1082,9 @@ Choices made within the approved plan (section 6; D4, D6, D7, D8, D11, Q1 to Q5)
 
 ## Flaky web tests found in the PR C full run (product owner, 2026-12-03)
 - The S02 keyboard test and AT-02 in Firefox fail on `main` too, so they stay out of PR C and are listed in it. EP-106 fixes them after PR C: the keyboard test waits for Home's data instead of a steady control count; moving between two wallets offline must work without the service worker.
+
+## EP-106 and offline navigation (product owner, 2026-12-04)
+- AT-02's Firefox failure has a wider cause: in the static export, Next.js fetches route files per full address, query included, so a web screen with a parameter fails offline unless its exact address was prefetched online. The service worker hides it in the real app; without it (Firefox private windows, before the first install) it fails.
+- The owner chose to fix the cause in the app, not to wait in tests or change the acceptance criteria: approved in principle as a full app change, subject to an architecture assessment and an approved plan before any code. Offline use is a core requirement.
+- EP-106 stays open until the solution is validated. The fix is a new item, EP-107; the assessment, the route inventory, the plan and the testing strategy are in docs/architecture/ep-107-plan.md, with ADR-046 proposed.
+

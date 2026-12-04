@@ -10,7 +10,6 @@ import {
 import { formatDateTime, formatLocalDate, type CategoryLook } from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
@@ -32,25 +31,30 @@ import {
   type TxProblem,
 } from './parts.ts';
 import { ScreenError } from '../components/ScreenError.tsx';
+import { EntryNotFound } from './EntryNotFound.tsx';
+import { useScreenParams } from '../navigation/screenParams.ts';
 import { PhotosSection } from '../photos/Photos.tsx';
 
 /** S05 transaction detail (EP-010). */
 export function TransactionDetailScreen() {
-  const params = useSearchParams();
-  if (params.get('type') === 'refund') return <RefundDetailScreen id={params.get('id') ?? ''} />;
-  return <EntryDetailScreen />;
+  const { type, id } = useScreenParams('transaction');
+  if (id === undefined) return <EntryNotFound refund={type === 'refund'} />;
+  if (type === 'refund') return <RefundDetailScreen id={id} />;
+  return (
+    <EntryDetailScreen entry={{ type: type === 'transfer' ? 'transfer' : 'transaction', id }} />
+  );
 }
 
-function EntryDetailScreen() {
-  const params = useSearchParams();
-  const type = params.get('type') === 'transfer' ? 'transfer' : 'transaction';
-  const ref: EntryRef = { type, id: params.get('id') ?? '' };
+function EntryDetailScreen({ entry: ref }: { entry: EntryRef }) {
   const { active } = useServices();
   const { t } = useLanguage();
   const detail = useQuery({
     queryKey: ['transactions', 'detail', ref.type, ref.id],
     queryFn: () => entryDetail(active, ref),
   });
+  if (detail.isError && txProblemOf(detail.error) === 'notFound') {
+    return <EntryNotFound refund={false} />;
+  }
   if (detail.isPending) return <p role="status">{t('common.loading')}</p>;
   if (detail.isError) {
     return (

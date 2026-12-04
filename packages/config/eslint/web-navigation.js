@@ -1,0 +1,24 @@
+/**
+ * EP-107 (ADR-046): web screens that carry parameters get their address only from
+ * `screenHref` (apps/web/src/navigation/). A hand-written `?…` or `#…` address to one of them
+ * is refused, so no link slips back to the query string, which fails offline. A screen's path
+ * is added here when it is migrated, as in apps/web/src/navigation/screens.ts.
+ */
+const MIGRATED = ['wallets/detail', 'transaction'];
+const pattern = `/^\\/(${MIGRATED.map((p) => p.replace('/', '\\/')).join('|')})\\/?[?#]/`;
+const message =
+  'EP-107 (ADR-046): build this address with screenHref from src/navigation/, not by hand.';
+
+export default [
+  {
+    files: ['apps/web/src/**/*.{ts,tsx}', 'apps/web/app/**/*.{ts,tsx}'],
+    ignores: ['apps/web/src/navigation/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        { selector: `TemplateElement[value.raw=${pattern}]`, message },
+        { selector: `Literal[value=${pattern}]`, message },
+      ],
+    },
+  },
+];

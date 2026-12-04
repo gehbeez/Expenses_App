@@ -61,7 +61,20 @@ export const test = base.extend({
     await use(page);
   },
   context: async ({ context }, use) => {
+    // EP-107 (D5): real offline. Playwright's routing keeps answering after setOffline(true) in
+    // Chromium and WebKit, which hid offline failures that Firefox showed. While the context is
+    // offline, the test server answers nothing, as a lost network would.
+    let offline = false;
+    const setOffline = context.setOffline.bind(context);
+    context.setOffline = async (value: boolean) => {
+      offline = value;
+      await setOffline(value);
+    };
     await context.route(`${ORIGIN}/**`, async (route) => {
+      if (offline) {
+        await route.abort('internetdisconnected');
+        return;
+      }
       const file = await findFile(new URL(route.request().url()).pathname);
       const body = file ?? join(ROOT, '404.html');
       await route.fulfill({
@@ -94,6 +107,16 @@ export async function goOffline(page: Page): Promise<void> {
 }
 
 export const tr = (language: Language, key: MessageKey) => translate(language, key);
+
+/**
+ * A parameter of an app address, in the fragment form of EP-107 (`/wallets/detail/#id=…`) or
+ * the older query form (`?id=…`), so tests do not depend on where screens keep them.
+ */
+export function paramOf(address: string, name: string): string | null {
+  const url = new URL(address, ORIGIN);
+  const fragment = url.hash.slice(1);
+  return new URLSearchParams(fragment.includes('=') ? fragment : url.search.slice(1)).get(name);
+}
 
 export interface OnboardOptions {
   language?: Language;

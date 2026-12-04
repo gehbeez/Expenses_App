@@ -45,7 +45,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
   return (
     <div className="shell">
-      <a className="skip-link" href="#main">
+      <a
+        className="skip-link"
+        href="#main"
+        onClick={(event) => {
+          // EP-107 (ADR-046): the fragment holds the screen's parameters, so the skip link
+          // moves focus with script and leaves the address as it is.
+          event.preventDefault();
+          document.getElementById('main')?.focus();
+        }}
+      >
         {t('nav.skip')}
       </a>
       <nav ref={nav} className="nav" aria-label={t('nav.main')}>

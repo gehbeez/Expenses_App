@@ -7,6 +7,7 @@ import {
   type TransactionProblem,
 } from '@expense-planner/application';
 import type { MessageKey } from '@expense-planner/ui';
+import { screenHref } from '../navigation/screenParams.ts';
 
 export type TxProblem = TransactionProblem | 'generic';
 
@@ -40,7 +41,11 @@ export const TX_MESSAGES: Record<TxProblem, MessageKey> = {
 };
 
 /** S05 address of an entry. */
-export const detailHref = (ref: DetailRef) => `/transaction/?type=${ref.type}&id=${ref.id}`;
+export const detailHref = (ref: DetailRef) =>
+  screenHref('transaction', { type: ref.type, id: ref.id });
+
+/** S07 address of a wallet. */
+export const walletHref = (id: string) => screenHref('walletDetail', { id });
 
 const NON_REFUND_MESSAGES: Partial<Record<RefundIssue, MessageKey>> = {
   upgradeRequired: 'error.upgradeRequired',

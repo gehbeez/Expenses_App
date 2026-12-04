@@ -18,7 +18,9 @@ import { formatLocalDate, walletIconName, type IconName } from '@expense-planner
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { debtHref } from '../debts/parts.ts';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import { RecordNotFound } from '../navigation/RecordNotFound.tsx';
+import { useScreenParams } from '../navigation/screenParams.ts';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
@@ -62,14 +64,25 @@ function historyIcon(kind: string, deltaMinor: number): IconName {
 
 /** S07 wallet detail (EP-009). Every change goes through a use case; nothing is edited in place. */
 export function WalletDetailScreen() {
-  const id = useSearchParams().get('id') ?? '';
+  const id = useScreenParams('walletDetail').id;
   const { active } = useServices();
   const { t } = useLanguage();
   const detail = useQuery({
     queryKey: ['wallets', 'detail', id],
-    queryFn: () => walletDetail(active, id),
+    queryFn: () => walletDetail(active, id ?? ''),
+    enabled: id !== undefined,
   });
 
+  if (id === undefined || (detail.isError && problemOf(detail.error) === 'notFound')) {
+    return (
+      <RecordNotFound
+        screenId="S07"
+        title="screen.S07"
+        message="wallet.error.notFound"
+        list={{ href: '/wallets/', label: 'screen.S06' }}
+      />
+    );
+  }
   if (detail.isPending) return <p role="status">{t('common.loading')}</p>;
   if (detail.isError) {
     return (

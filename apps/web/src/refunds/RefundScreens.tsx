@@ -45,6 +45,7 @@ import { useDates } from '../language/useDates.ts';
 import { detailHref, editorHref, refundEditHref, refundMessageOf } from '../transactions/parts.ts';
 import { AmountField } from '../wallets/parts.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
+import { EntryNotFound } from '../transactions/EntryNotFound.tsx';
 import { PhotoField, PhotosNotSaved, PhotosSection, usePendingPhotos } from '../photos/Photos.tsx';
 import type { PhotoProblem } from '@expense-planner/application';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
@@ -409,6 +410,9 @@ export function RefundDetailScreen({ id }: { id: string }) {
     queryKey: ['transactions', 'refund', id],
     queryFn: () => refundDetail(active, id),
   });
+  if (detail.isError && refundIssueOf(detail.error) === 'notFound') {
+    return <EntryNotFound refund />;
+  }
   if (detail.isPending) return <p role="status">{t('common.loading')}</p>;
   if (detail.isError) {
     return (

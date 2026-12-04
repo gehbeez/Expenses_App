@@ -38,6 +38,7 @@ import { CategoryIcon, CurrencyAmountInput, EmptyState } from '../components/pre
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { HijriHint } from '../language/HijriHint.tsx';
 import { useDates } from '../language/useDates.ts';
+import { walletHref } from '../transactions/parts.ts';
 import { GOAL_FIELDS, goalEditHref, goalHref, goalMessageOf, goalsHref, todayOf } from './parts.ts';
 
 /**
@@ -315,7 +316,7 @@ function GoalDetailView({ detail }: { detail: GoalDetail }) {
                 {line.deleted || !line.wallet ? (
                   <span className="history-label hint">{t('goal.wallet.deleted')}</span>
                 ) : (
-                  <Link className="history-label" href={`/wallets/detail/?id=${line.walletId}`}>
+                  <Link className="history-label" href={walletHref(line.walletId)}>
                     {line.wallet.name}
                     {line.wallet.archivedAt !== null && ` · ${t('goal.wallet.archived')}`}
                   </Link>

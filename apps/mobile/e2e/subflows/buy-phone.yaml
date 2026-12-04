@@ -1,0 +1,66 @@
+# EP-038 PR C: from Home, buys a 1,200 SAR phone in installments in English: 200 down, a 60 fee
+# added to what is owed, 4 monthly installments of 265.00; ends on the debt (S15).
+appId: dev.expenseplanner.app
+---
+- tapOn: 'More'
+- tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S15'
+- tapOn:
+    id: 'more-S15'
+- tapOn:
+    id: 'debt-buy-installments'
+- tapOn:
+    id: 'inst-what'
+- inputText: 'Phone'
+- pressKey: Enter
+- tapOn:
+    id: 'inst-price'
+- inputText: '1200'
+- pressKey: Enter
+- runFlow:
+    file: pick-category-in.yaml
+    env:
+      FIELD: 'inst-category'
+      NAME: 'Shopping'
+- scrollUntilVisible:
+    element:
+      id: 'inst-provider'
+- tapOn:
+    id: 'inst-provider'
+- inputText: 'Tabby'
+- pressKey: Enter
+- tapOn:
+    id: 'inst-down'
+- inputText: '200'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'inst-add-charge'
+- tapOn:
+    id: 'inst-add-charge'
+- scrollUntilVisible:
+    element:
+      id: 'inst-charge-amount-0'
+- tapOn:
+    id: 'inst-charge-amount-0'
+- inputText: '60'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'inst-count'
+- tapOn:
+    id: 'inst-count'
+- eraseText
+- inputText: '4'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'inst-save'
+- tapOn:
+    id: 'inst-save'
+- scrollUntilVisible:
+    element:
+      id: 'financing-owed'
+- assertVisible: '.*1,060\.00.*'

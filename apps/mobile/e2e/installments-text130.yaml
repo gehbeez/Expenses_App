@@ -1,0 +1,26 @@
+# EP-038 PR C: the installment form and the financed debt at Android font scale 1.3, in
+# English. Maestro cannot change the font scale, so run:
+#   adb shell settings put system font_scale 1.3
+#   ~/.maestro/bin/maestro test apps/mobile/e2e/installments-text130.yaml
+#   adb shell settings put system font_scale 1.0
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '5000'
+- runFlow: subflows/buy-phone.yaml
+- scrollUntilVisible:
+    element:
+      id: 'debt-pay'
+    direction: UP
+- takeScreenshot: docs/ep-038/android-debt-en-text130-top
+- scrollUntilVisible:
+    element:
+      id: 'financing-owed'
+- takeScreenshot: docs/ep-038/android-debt-en-text130-financing
+- scrollUntilVisible:
+    element:
+      id: 'schedule-next'
+- takeScreenshot: docs/ep-038/android-debt-en-text130-schedule
+- setAirplaneMode: disabled

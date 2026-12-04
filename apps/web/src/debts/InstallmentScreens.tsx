@@ -3,6 +3,7 @@
 // EP-038 PR C: installment screens on web (S15): buy in installments, a repayment schedule,
 // early settlement and a charge, and the financing parts of the debt detail. The forms, previews
 // and rules live in `@expense-planner/application`; these screens only show them.
+import { localDateOf } from '@expense-planner/domain';
 import {
   CHARGE_KINDS,
   DebtError,
@@ -1448,7 +1449,9 @@ export function InstallmentSections({ detail }: { detail: DebtDetail }) {
                 <span className="hint">
                   {w.reason ?? ''}
                   {w.reason ? ' · ' : ''}
-                  {t('inst.reopened', { date: date(w.reopenedAt.slice(0, 10)) })}
+                  {t('inst.reopened', {
+                    date: date(localDateOf(w.reopenedAt, active.profile.timeZone)),
+                  })}
                 </span>
               </li>
             ))}

@@ -235,3 +235,25 @@ for (const language of ['en', 'ar'] as const) {
     }
   });
 }
+
+test.describe('the write-off history in the profile time zone', () => {
+  test.use({ timezoneId: 'Asia/Riyadh' });
+
+  test('a debt reopened just after midnight shows the local date, not the UTC one', async ({
+    page,
+  }) => {
+    // 02:30 in Riyadh on Dec 4 is still Dec 3 in UTC.
+    await page.clock.install({ time: new Date('2026-12-04T02:30:00+03:00') });
+    await onboard(page, { language: 'en', opening: '5000' });
+    await buyPhone(page, 'en');
+    await page.getByRole('button', { name: t('debt.writeOff') }).click();
+    await page
+      .getByTestId('write-off')
+      .getByRole('button', { name: t('debt.writeOff') })
+      .click();
+    await page.getByRole('button', { name: t('debt.reopen') }).click();
+    await expect(page.getByTestId('write-off-history')).toContainText(
+      t('inst.reopened', { date: 'Dec 4, 2026' }),
+    );
+  });
+});

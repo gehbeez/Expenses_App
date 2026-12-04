@@ -40,7 +40,7 @@ import {
   type ScheduleIssue,
 } from '@expense-planner/application';
 import type { CurrencyCode } from '@expense-planner/contracts';
-import { normalizeSearchText } from '@expense-planner/domain';
+import { localDateOf, normalizeSearchText } from '@expense-planner/domain';
 import {
   SPACE,
   TYPE,
@@ -1171,7 +1171,9 @@ export function InstallmentSections({ detail }: { detail: DebtDetail }) {
             >
               {date(w.occurredLocalDate)} · {money(w.amountMinor)}
               {w.reason ? ` · ${w.reason}` : ''} ·{' '}
-              {t('inst.reopened', { date: date(w.reopenedAt.slice(0, 10)) })}
+              {t('inst.reopened', {
+                date: date(localDateOf(w.reopenedAt, active.profile.timeZone)),
+              })}
             </Text>
           ))}
         </Card>

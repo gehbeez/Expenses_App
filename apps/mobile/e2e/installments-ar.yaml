@@ -71,10 +71,10 @@ appId: dev.expenseplanner.app
     element:
       id: 'inst-obligation'
 - assertVisible: '.*1,060\.00.*'
+# Scroll to the amount itself: the label can be in view with its value below the fold.
 - scrollUntilVisible:
     element:
-      id: 'inst-each'
-- assertVisible: '.*265\.00.*'
+      text: '.*265\.00.*'
 - takeScreenshot: docs/ep-038/android-installments-form-ar
 - scrollUntilVisible:
     element:

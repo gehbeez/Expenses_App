@@ -44,7 +44,7 @@
   - **Confirmed:** reproduced (Firefox, 2026-12-04).
   - **Same mechanism:** the trigger found in S0 is generic (a screen shown online with one parameter, then another parameter offline), so each row is expected to fail the same way. Each is shown by its own real offline test in its PR.
   - **Within screen:** only changed on its own screen, where it works offline today.
-- **Migration:** where the address moves (S0 pilot, PR A, B or C). Every row is Not started.
+- **Migration:** where the address moves (S0 pilot, PR A, B or C). Rows 1 and 2 are done (PR A, #97); the rest are Not started.
 - **Compatibility:** every row reads its old query form indefinitely through the shared reader (D4), so this column is the same for all rows and is left out of the table.
 - **Offline tests today:** these run in masked offline mode. Chromium and WebKit are still answered by Playwright, so only Firefox is real. **Planned** is the new real-offline coverage (section 6).
 - **Excluded:** none. Every row is in scope.
@@ -75,7 +75,7 @@
 | 22 | `/more/recurring/?tab=upcoming\|calendar` (2) | `/more/recurring/#tab=` | S20 tabs (EP-032, EP-033) | Within screen: works (only S20 opens these) | PR C, for consistency | reminders | Tabs offline |
 
 Other places that build these addresses:
-- **Web reminders (EP-033):** `reminderUrl` builds rows 4 and 19. They are migrated with row 1 in PR A, which proves the reminder path early. Old reminder addresses keep working.
+- **Web reminders (EP-033):** `reminderUrl` builds rows 4 and 19. They are migrated in PR B with those rows (moved from PR A at the PR A plan approval, 2026-12-04). Old reminder addresses keep working.
 - **Skip link:** `AppShell`'s `href="#main"` is an in-page jump, not an address. It changes in PR A (section 4).
 
 ## 3. Options evaluated
@@ -151,7 +151,7 @@ Each step is its own PR, stops for the owner's approval, and merges only with ex
 | Step | Content | Exit |
 |---|---|---|
 | **S0. Spike** (branch only, never merged) | Option A and option B on wallet detail (row 1) and transaction detail (row 2), including a move within S05 from a refund to its original, plus the real offline fixture mode. Each option is checked against: offline moves without a service worker (T2); records never opened or prefetched (T3); back and forward; old addresses and reminder links; refresh (T4); navigation time; Chromium, Firefox and WebKit, under load; how much code each screen needs (maintainability); and that only the active profile's records resolve, with balances and ledger unchanged (isolation and integrity). Also confirms or rules out the other rows, and looks for a Next.js setting (option H). | `docs/ep-107/spike.md` with the evidence and a recommendation, and ADR-046 updated. **Stop** for the owner's decision. |
-| **PR A. Mechanism and pilot** | `navigation/` module, lint rule, `RecordNotFound`, skip link, real offline fixture mode. Migrates rows 1 and 2 and the web reminder links. New offline navigation spec. | Pilot passes the full test list (section 6) for rows 1 and 2. **Stop.** |
+| **PR A. Mechanism and pilot** | `navigation/` module, lint rule, `RecordNotFound`, skip link, real offline fixture mode. Migrates rows 1 and 2 (the web reminder links moved to PR B). Merged: PR #97, 390e0d4. New offline navigation spec. | Pilot passes the full test list (section 6) for rows 1 and 2. **Stop.** |
 | **PR B. Records** | Rows 4 to 19: debts and installments, people, goals, events, templates, budgets, recurring rules. | Each migrated screen passes its offline, compatibility and not-found tests. **Stop.** |
 | **PR C. Editors and views** | Rows 3, 20, 21 and 22: S04 and the refund form (every action), the rule editor, S03 drill-downs and filters, S20 tabs. AT-02 runs unchanged. | Full web suite in three browsers. AT-02 and AT-01 pass 10 times in a row under load in real offline mode. EP-107 Done. **Stop.** |
 

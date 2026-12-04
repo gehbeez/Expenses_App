@@ -71,4 +71,13 @@ Android: no defect found by code review. Each record screen is its own Expo Rout
 - Unchanged: domain, ledger, storage, sync, calculations, Android.
 
 ## 7. Tests and results
-See the PR. `apps/web/test/record-identity.spec.ts` (26 cases) checks the stored wallets, ledger entries, transactions and refunds after each move, by link, Back, address bar and older address, online and offline, while the next record loads, for rapid moves, a double tap, and an action already started when the screen moves. On the build before the fix, 24 of the 26 fail (the 2 others check an action already under way and a double tap, which already behaved). With the fix all 26 pass.
+`apps/web/test/record-identity.spec.ts` (26 cases) checks the stored wallets, ledger entries, transactions and refunds after each move: by link, Back, address bar and older address; online and offline; while the next records load; for rapid moves; a double tap; and an action already started when the screen moves. Where two of the user's own moves race (a move that another overtakes leaves no history entry in Next.js), the tests check that the screen shows the record its address names, nothing is left open and nothing was written.
+
+| Run | Result |
+|---|---|
+| Spec on `390e0d4` (main, unfixed), Chromium | 24 failed, 2 passed (the 2 check an action already under way and a double tap, which already behaved) |
+| Spec with the fix, three browsers, 3 runs each, 6 workers | 240 passed, 3 skipped (WebKit, full page load) |
+| Racing cases, Firefox, 10 runs each, 6 workers | 40 passed |
+| Offline spec, AT-01 and AT-02, 10 runs each, three browsers, 6 workers | 330 passed, 0 failed, 30 skipped (WebKit, full page load); offline move median 112 to 163 ms |
+| Full web suite, three browsers, 4 workers | 882 passed, 2 failed, 172 skipped (36.5 min). Failed: backup restore in Chromium (EP-108, fails on main too); WebKit "records a fee and a transfer between currencies", a tap on the Wallets list that did not move, which passed 15 runs afterwards (10 alone, 5 under load with the wallet and transaction specs, 165 passed) |
+| `pnpm typecheck`, `pnpm lint`, `pnpm test` | pass; 10 of 10 test tasks |

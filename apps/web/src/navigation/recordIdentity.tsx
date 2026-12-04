@@ -10,7 +10,6 @@ import {
 } from 'react';
 import {
   actionTargetProblem,
-  canonicalParams,
   type ActionBinding,
   type ActionTargetProblem,
 } from '@expense-planner/ui';
@@ -25,6 +24,18 @@ import type { ScreenName } from './screens.ts';
 // parameters change, query string or fragment, so this is done here, not left to the router.
 // As a second line, every action on a record is bound to it when it starts and checked again
 // before it runs (useRecordAction).
+
+/**
+ * The canonical form of an address's parameters (`id=…&type=…`), the same whatever their order
+ * or encoding, so the fragment and an older query string of one record compare equal.
+ */
+function canonicalParams(raw: string): string {
+  const entries = [...new URLSearchParams(raw.replace(/^[?#]/, '')).entries()].filter(
+    ([, value]) => value !== '',
+  );
+  entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return new URLSearchParams(entries).toString();
+}
 
 /** The screen's parameters as the address holds them now, in canonical form. */
 function currentAddress(): string {

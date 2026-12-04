@@ -43,15 +43,3 @@ export function actionTargetProblem(
   if (now.address !== bound.address) return 'moved';
   return null;
 }
-
-/**
- * The canonical form of an address's parameters (`id=…&type=…`), the same whatever their order
- * or encoding, so the fragment and an older query string of one record compare equal.
- */
-export function canonicalParams(raw: string): string {
-  const entries = [...new URLSearchParams(raw.replace(/^[?#]/, '')).entries()].filter(
-    ([, value]) => value !== '',
-  );
-  entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  return new URLSearchParams(entries).toString();
-}

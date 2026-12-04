@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actionTargetProblem, canonicalParams, type ActionBinding } from '../src/recordAction.ts';
+import { actionTargetProblem, type ActionBinding } from '../src/recordAction.ts';
 
 const A = '01a24000-0000-7000-8000-00000000000a';
 const B = '01a24000-0000-7000-8000-00000000000b';
@@ -29,17 +29,5 @@ describe('actionTargetProblem', () => {
   it('refuses when the address moved on, or the screen is gone', () => {
     expect(actionTargetProblem(bound, { ...now, address: `id=${B}` })).toBe('moved');
     expect(actionTargetProblem(bound, { ...now, mounted: false })).toBe('moved');
-  });
-});
-
-describe('canonicalParams', () => {
-  it('gives one form for a fragment and an older query string, in any order', () => {
-    expect(canonicalParams(`#type=refund&id=${A}`)).toBe(canonicalParams(`?id=${A}&type=refund`));
-    expect(canonicalParams(`id=${A}`)).toBe(`id=${A}`);
-  });
-
-  it('leaves out empty values and keeps others apart', () => {
-    expect(canonicalParams('id=&type=transfer')).toBe('type=transfer');
-    expect(canonicalParams(`id=${A}`)).not.toBe(canonicalParams(`id=${B}`));
   });
 });

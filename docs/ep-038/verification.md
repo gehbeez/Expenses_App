@@ -68,3 +68,32 @@ Not run: the full web E2E and full Maestro suites (PR C runs them with the scree
 - "Reduce later installments" after an early payment keeps the final date and counts the early payment once; earlier versions stay as they were.
 - A version that does not add up to what is owed, starts in the past, or comes before the latest one is refused; a retried save writes one version.
 - Reminders: one before each unpaid installment inside the 30-day window, and one the day after when turned on; none for a paid installment; never an amount.
+
+## PR C: installment screens on web and Android (2026-12-03 and 2026-12-04)
+
+Plan section 6; D4, D6, D7, D8, D10, D11, D15, Q1 to Q6. Local machine; Android emulator `ep-spike` (host GPU), release builds. No schema, ledger, sync or dependency change, so the cloud suites were not rerun.
+
+| Command | Result |
+|---|---|
+| `pnpm format:check` | Pass |
+| `pnpm turbo run typecheck lint test` | Pass, 36 of 36 tasks. domain 461, contracts 54, data-access 27, application 440 and 1 skipped (the installment form layer), ui 207, sync 9, config 19, mobile Jest 192 (30 suites) |
+| `pnpm --filter web build`, then the full Playwright suite in Chromium, Firefox and WebKit | 746 passed, 16 failed, 159 skipped (44.7 min, with the emulator running beside it). The write-off test needed the new panel (fixed in 430e668, then passed in three browsers); 13 of the 16 passed when rerun alone. What still failed is the S02 keyboard test and AT-02 in Firefox, which fail on `main` too: EP-106 (owner, 2026-12-03) |
+| Playwright `installments` and `debts` specs, three browsers, after the last fix | 45 of 45 passed |
+| Playwright EP-038 design screenshots (`DESIGN_SCREENSHOTS=1`, Chromium) | 2 passed; 24 images in `docs/design/screenshots/ep-038/` |
+| `pnpm run android:release` (three times during PR C) | Built and installed each time |
+| Full Maestro suite, every flow except the three that need the local cloud stack (`cloud-signin`, `cloud-sync`, `conflict-review`) and `design-review-2a` (needs a gallery build) | 80 of 80 passed. The emulator crashed three times (exit 139, host GPU); the runner restarts it and runs the interrupted flow again (`export-excel-ar` was cut off once, then passed). Four flows failed on the way and were fixed in their steps, not the app: `categories-templates` (a hint below the fold), `installments` and `installments-ar` (the installment amount below its label), `installments-more` (a final date written for Dec 3) |
+| Maestro `installments-text130` at `font_scale 1.3` | Passed; screenshots `android-debt-en-text130-*.png` |
+| After the reopen-date fix, new release build: Maestro `installments-more`, `installments`, `installments-ar`, `debts-at08` | 3 passed; `debts-at08` failed once scrolling to the open-debts total, then passed on a rerun |
+
+Not run: iOS, a real phone, TalkBack and screen-reader passes (EP-025 PR B), the cloud suites.
+
+### Checks of the figures (web and Android, English and Arabic)
+- A 1,200.00 phone with 200.00 down and a 60.00 fee added to the debt: total obligation 1,060.00, four installments of 265.00, Home expenses 1,260.00 in the purchase month (price and fee once); payments never count as expenses.
+- One payment of 265.00: owed 795.00, installment 1 paid. A price correction to 1,100.00 brings it to 695.00, and the schedule says it no longer matches. A 25.00 late fee brings it to 720.00, and Home shows 1,185.00.
+- An early payment of 465.00 and "Lower later installments": owed 595.00, the same final date, no installment left at 265.00.
+- A write-off with a reason, then Reopen: the reason and the date stay in the history.
+
+### Found and fixed during PR C
+- Android buttons drew "Write off" as "Write" (on `main` since EP-016); labels up to 32 characters stay on one line at normal text size (bb7376d).
+- Web: at 200% text on a 320 px page the schedule's progress bar pushed the debt screen sideways.
+- The write-off history showed the reopening date as the UTC date, so a debt reopened just after midnight read as reopened the day before (seen at 02:59 on Android). Both apps use the profile's time zone now; a web test at 02:30 Riyadh time fails on the old code and passes now.

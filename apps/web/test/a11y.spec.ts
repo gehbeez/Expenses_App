@@ -57,6 +57,15 @@ for (const language of LANGUAGES) {
     await seed(page, language);
     for (const route of ROUTES) {
       await show(page, route);
+      // EP-106: Home first shows its cached data, which still holds the "Getting started"
+      // checklist from before the seeded entries (ADR-015), then the fresh figures; its wallet
+      // cards and recent rows come from reads of their own, a little later. On a busy machine
+      // each step can outlast a settle interval, so wait for all of Home's data first.
+      if (route.name === 'S02') {
+        await expect(page.locator('[data-screen-id="S02"] .home-grid')).toBeVisible();
+        await expect(page.getByTestId('home-wallets')).toBeVisible();
+        await expect(page.getByTestId('home-recent').getByRole('link')).not.toHaveCount(0);
+      }
       await settled(page);
       // Number the controls that Tab should reach in main, in document order.
       const expected = await page.evaluate(() => {

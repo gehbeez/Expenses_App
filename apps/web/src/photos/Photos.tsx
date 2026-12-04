@@ -13,6 +13,7 @@ import {
   type PreparedPhoto,
 } from '@expense-planner/application';
 import { MAX_PHOTOS_PER_RECORD, type Attachment } from '@expense-planner/contracts';
+import type { ActionBinding } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -21,6 +22,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { runBound, useRecordAction } from '../navigation/recordIdentity.tsx';
 import { photoUrl, prepareImage } from './webImage.ts';
 
 type Translate = ReturnType<typeof useLanguage>['t'];
@@ -240,6 +242,10 @@ export function PhotosSection({ subject }: { subject: PhotoSubject }) {
   const [busy, setBusy] = useState(false);
   const [viewing, setViewing] = useState<number | null>(null);
   const [removing, setRemoving] = useState<Attachment | null>(null);
+  // EP-107 remediation: removing a photo is bound to this record when the dialog opens.
+  const action = useRecordAction(subject.id);
+  const [bound, setBound] = useState<ActionBinding | null>(null);
+  const [cancelled, setCancelled] = useState(false);
   const list = photos.data ?? [];
   const room = MAX_PHOTOS_PER_RECORD - list.length;
   const label = (index: number) =>
@@ -268,7 +274,11 @@ export function PhotosSection({ subject }: { subject: PhotoSubject }) {
                 className="icon-button photo-remove"
                 aria-label={`${t('photo.remove')}: ${label(index)}`}
                 data-testid="photo-remove"
-                onClick={() => setRemoving(photo)}
+                onClick={() => {
+                  setRemoving(photo);
+                  setBound(action.bind());
+                  setCancelled(false);
+                }}
               >
                 <Icon name="trash" size={18} />
               </button>
@@ -301,6 +311,16 @@ export function PhotosSection({ subject }: { subject: PhotoSubject }) {
           {photoMessage(t, problem)}
         </p>
       )}
+      {cancelled && (
+        <p className="field-error" role="alert">
+          {t('record.actionCancelled')}
+        </p>
+      )}
+      {cancelled && (
+        <p className="field-error" role="alert">
+          {t('record.actionCancelled')}
+        </p>
+      )}
       {viewing !== null && list.length > 0 && (
         <PhotoViewer
           photos={list}
@@ -316,9 +336,13 @@ export function PhotosSection({ subject }: { subject: PhotoSubject }) {
           onConfirm={() => {
             const target = removing;
             setRemoving(null);
-            removePhoto(deps, active, target.id).catch((e: unknown) =>
-              setProblem(photoProblemOf(e)),
-            );
+            // The photo's own record must be the one bound, or nothing is removed.
+            runBound(action, bound, target.subjectId, () => removePhoto(deps, active, target.id), {
+              busy: () => undefined,
+              done: () => undefined,
+              failed: (e) => setProblem(photoProblemOf(e)),
+              cancelled: () => setCancelled(true),
+            });
           }}
         />
       )}

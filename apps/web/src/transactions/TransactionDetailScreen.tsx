@@ -7,7 +7,12 @@ import {
   type EntryDetail,
   type EntryRef,
 } from '@expense-planner/application';
-import { formatDateTime, formatLocalDate, type CategoryLook } from '@expense-planner/ui';
+import {
+  formatDateTime,
+  formatLocalDate,
+  type ActionBinding,
+  type CategoryLook,
+} from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -33,6 +38,7 @@ import {
 import { ScreenError } from '../components/ScreenError.tsx';
 import { EntryNotFound } from './EntryNotFound.tsx';
 import { useScreenParams } from '../navigation/screenParams.ts';
+import { runBound, useRecordAction } from '../navigation/recordIdentity.tsx';
 import { PhotosSection } from '../photos/Photos.tsx';
 
 /** S05 transaction detail (EP-010). */
@@ -91,6 +97,10 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
   const when = (instant: string, tz: string) => formatDateTime(instant, tz, language, dates);
 
   const record = detail.type === 'transfer' ? detail.transfer : detail.transaction;
+  // EP-107 remediation: Delete is bound to this record when it opens, and checked before it runs.
+  const action = useRecordAction(record.id);
+  const [bound, setBound] = useState<ActionBinding | null>(null);
+  const [cancelled, setCancelled] = useState(false);
   // ADR-025: the user confirms that the fee's refunds are deleted with the transfer.
   const withFeeRefunds = detail.type === 'transfer' && (detail.feeRefunds?.refundedMinor ?? 0) > 0;
   const refunds = detail.type === 'transaction' ? detail.refunds : null;
@@ -329,6 +339,11 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         </p>
       )}
 
+      {cancelled && (
+        <p role="alert" className="card notice">
+          {t('record.actionCancelled')}
+        </p>
+      )}
       {problem === 'conflict' && (
         <div role="alert" className="card notice">
           <p>{t('tx.error.conflict')}</p>
@@ -408,6 +423,8 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
               onClick={() => {
                 setConfirming(true);
                 setKey(deps.ids.newId());
+                setBound(action.bind());
+                setCancelled(false);
               }}
             >
               {t('tx.delete')}
@@ -429,15 +446,27 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
               className="button-primary"
               disabled={busy}
               onClick={() => {
-                setBusy(true);
                 setProblem(null);
-                (withFeeRefunds
-                  ? voidTransferWithFeeRefunds(deps, active, detail.transfer, key)
-                  : voidEntry(deps, active, detail, key)
-                )
-                  .then(() => setConfirming(false))
-                  .catch((e: unknown) => setProblem(txProblemOf(e)))
-                  .finally(() => setBusy(false));
+                const target =
+                  detail.type === 'transfer' ? detail.transfer.id : detail.transaction.id;
+                runBound(
+                  action,
+                  bound,
+                  target,
+                  () =>
+                    withFeeRefunds
+                      ? voidTransferWithFeeRefunds(deps, active, detail.transfer, key)
+                      : voidEntry(deps, active, detail, key),
+                  {
+                    busy: setBusy,
+                    done: () => setConfirming(false),
+                    failed: (e) => setProblem(txProblemOf(e)),
+                    cancelled: () => {
+                      setConfirming(false);
+                      setCancelled(true);
+                    },
+                  },
+                );
               }}
             >
               {t('tx.delete')}

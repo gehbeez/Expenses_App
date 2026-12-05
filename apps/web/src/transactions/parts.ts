@@ -59,9 +59,9 @@ export function refundMessageOf(issue: RefundIssue): MessageKey {
 
 /** S04 refund form: for an expense, or unlinked with no argument. */
 export const refundHref = (originalId?: string) =>
-  originalId ? `/add/?type=refund&of=${originalId}` : '/add/?type=refund';
+  screenHref('add', { type: 'refund', of: originalId });
 
-export const refundEditHref = (id: string) => `/add/?edit=refund:${id}`;
+export const refundEditHref = (id: string) => screenHref('add', { edit: `refund:${id}` });
 
 /** The refund form's request in the address, or null when it asks for another form. */
 export function refundRequestFromParams(params: URLSearchParams): RefundEditorRequest | null {
@@ -80,18 +80,18 @@ export function refundRequestFromParams(params: URLSearchParams): RefundEditorRe
 /** S04 address: create (optionally for a wallet or as a transfer), edit or duplicate. */
 export function editorHref(request: EditorRequest): string {
   if (request.action === 'create') {
-    const params = new URLSearchParams();
-    if (request.type) params.set('type', request.type);
-    if (request.walletId) params.set('wallet', request.walletId);
-    if (request.templateId) params.set('template', request.templateId);
-    const query = params.toString();
-    return query ? `/add/?${query}` : '/add/';
+    return screenHref('add', {
+      type: request.type,
+      wallet: request.walletId,
+      template: request.templateId,
+      occurrence: request.occurrenceId,
+    });
   }
-  const base = `/add/?${request.action}=${request.ref.type}:${request.ref.id}`;
-  // EP-022, D4: a copy of this device's version of a conflicted record.
-  return request.action === 'duplicate' && request.conflictKey
-    ? `${base}&conflict=${encodeURIComponent(request.conflictKey)}`
-    : base;
+  const ref = `${request.ref.type}:${request.ref.id}`;
+  return request.action === 'edit'
+    ? screenHref('add', { edit: ref })
+    : // EP-022, D4: a copy of this device's version of a conflicted record.
+      screenHref('add', { duplicate: ref, conflict: request.conflictKey });
 }
 
 /** Reads the S04 request from the address. */

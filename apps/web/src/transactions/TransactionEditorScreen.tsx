@@ -26,7 +26,10 @@ import {
 import type { Priority } from '@expense-planner/contracts';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import { RecordNotFound } from '../navigation/RecordNotFound.tsx';
+import { ActionCancelled, useBoundSave } from '../navigation/recordIdentity.tsx';
+import { useMalformedParam, useScreenParams } from '../navigation/screenParams.ts';
 import { useState } from 'react';
 import {
   createTag,
@@ -67,15 +70,26 @@ import { AwaitingDataNotice } from '../sync/CloudScreen.tsx';
 const TYPES: readonly EntryType[] = ['expense', 'income', 'transfer'];
 const PRIORITIES: readonly Priority[] = ['essential', 'normal', 'discretionary'];
 
-/** S04 add/edit transaction (EP-010). */
+/**
+ * S04 add/edit transaction (EP-010), and its refund form. EP-107: the request is in the address
+ * fragment (ADR-046), and the page starts the screen again for each request (RecordScope).
+ */
 export function TransactionEditorScreen() {
-  const params = useSearchParams();
-  const refund = refundRequestFromParams(new URLSearchParams(params.toString()));
-  return refund ? (
-    <RefundEditorScreen request={refund} />
-  ) : (
-    <EntryEditorScreen params={new URLSearchParams(params.toString())} />
-  );
+  const params = new URLSearchParams(useScreenParams('add'));
+  // A malformed record reference never opens an empty form that would save a new record.
+  const malformed = useMalformedParam('add', 'edit', 'duplicate', 'occurrence', 'of', 'template');
+  if (malformed) {
+    return (
+      <RecordNotFound
+        screenId="S04"
+        title="screen.S04"
+        message="tx.error.notFound"
+        list={{ href: '/more/transactions/', label: 'screen.S03' }}
+      />
+    );
+  }
+  const refund = refundRequestFromParams(params);
+  return refund ? <RefundEditorScreen request={refund} /> : <EntryEditorScreen params={params} />;
 }
 
 function EntryEditorScreen({ params }: { params: URLSearchParams }) {
@@ -113,6 +127,9 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
   const [problem, setProblem] = useState<TxProblem | null>(null);
   const [busy, setBusy] = useState(false);
   useFocusFirstInvalid(problem, busy);
+  // EP-107 (ADR-047): the save is bound to the request the form opened on; after a move to
+  // another record or form it is cancelled, and nothing is written.
+  const bound = useBoundSave(editor.editing?.ref.id ?? 'new', setBusy);
   // One key per form: a repeated save posts once (S04 acceptance).
   const [key] = useState(() => deps.ids.newId());
   // "More details" opens by itself when one of its fields has a value (an edit, a template).
@@ -222,6 +239,7 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
         )}
       </h1>
       <AwaitingDataNotice />
+      {bound.cancelled && <ActionCancelled />}
       {editor.occurrence ? (
         <div className="card notice" role="note" data-testid="from-occurrence">
           <p>{t('rec.confirmFrom', { title: editor.occurrence.ruleTitle })}</p>
@@ -249,14 +267,16 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          setBusy(true);
           setProblem(null);
           setPhotosFailed(null);
-          saveTransaction(deps, active, editor, form, key)
+          bound.save(
+            async () => {
+              const ref = await saveTransaction(deps, active, editor, form, key);
+              return { ref, failed: await photos.attach({ kind: ref.type, id: ref.id }) };
+            },
             // An edit returns to the S05 it came from (refreshed by the change event); a new
             // entry or a duplicate replaces the editor with its own S05.
-            .then(async (ref) => {
-              const failed = await photos.attach({ kind: ref.type, id: ref.id });
+            ({ ref, failed }) => {
               if (failed) {
                 setPhotosFailed({ problem: failed, href: detailHref(ref) });
                 return;
@@ -264,9 +284,9 @@ function EditorForm({ editor }: { editor: TransactionEditor }) {
               toast.saved();
               if (editor.mode === 'edit' && window.history.length > 1) router.back();
               else router.replace(detailHref(ref));
-            })
-            .catch((e: unknown) => setProblem(txProblemOf(e)))
-            .finally(() => setBusy(false));
+            },
+            (e: unknown) => setProblem(txProblemOf(e)),
+          );
         }}
       >
         <fieldset className="field">

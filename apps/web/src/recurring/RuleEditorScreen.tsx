@@ -15,7 +15,10 @@ import type { Priority, RecurringFrequency } from '@expense-planner/contracts';
 import { normalizeSearchText } from '@expense-planner/domain';
 import { categoryLook, type MessageKey } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import { RecordNotFound } from '../navigation/RecordNotFound.tsx';
+import { ActionCancelled, useBoundSave } from '../navigation/recordIdentity.tsx';
+import { useMalformedParam, useScreenParams } from '../navigation/screenParams.ts';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { useToast } from '../components/Toast.tsx';
@@ -24,7 +27,14 @@ import { HijriHint } from '../language/HijriHint.tsx';
 import { AmountField } from '../wallets/parts.tsx';
 import { CurrencyAmountInput } from '../components/premium.tsx';
 import { CategorySelector, WalletSelector, type WalletChoice } from '../components/selectors.tsx';
-import { editorRequestOf, recMessage, recProblemOf, ruleHref, type RecProblem } from './parts.ts';
+import {
+  RECURRING_HREF,
+  editorRequestOf,
+  recMessage,
+  recProblemOf,
+  ruleHref,
+  type RecProblem,
+} from './parts.ts';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
@@ -36,13 +46,31 @@ const ENDS: readonly RecurringEndKind[] = ['none', 'until', 'count'];
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
-/** S20 rule editor: new, edit from a date, or "Make recurring" (EP-032). */
+/**
+ * S20 rule editor: new, edit from a date, or "Make recurring" (EP-032). EP-107: the request is in
+ * the address fragment (ADR-046); the page starts the screen again for each request
+ * (RecordScope), so the request read once below is always the address's.
+ */
 export function RuleEditorScreen() {
-  const params = useSearchParams();
+  const malformed = useMalformedParam('ruleEdit', 'id', 'template', 'entry');
+  return malformed ? (
+    <RecordNotFound
+      screenId="S20"
+      title="screen.S20"
+      message="rec.error.notFound"
+      list={{ href: RECURRING_HREF, label: 'screen.S20' }}
+    />
+  ) : (
+    <RuleEditorLoader />
+  );
+}
+
+function RuleEditorLoader() {
+  const params = new URLSearchParams(useScreenParams('ruleEdit'));
   const { deps, active } = useServices();
   const { t } = useLanguage();
   // Read once: a draft handed over from S04 is taken from memory only once.
-  const [request] = useState(() => editorRequestOf(new URLSearchParams(params.toString())));
+  const [request] = useState(() => editorRequestOf(params));
   const editor = useQuery({
     queryKey: ['recurring', 'editor', params.toString()],
     queryFn: () => openRecurringEditor(deps, active, request),
@@ -73,6 +101,8 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
   const [problem, setProblem] = useState<RecProblem | null>(null);
   const [busy, setBusy] = useState(false);
   useFocusFirstInvalid(problem, busy);
+  // EP-107 (ADR-047): the save is bound to the rule or request the form opened on.
+  const bound = useBoundSave(editor.rule?.id ?? 'new', setBusy);
   const set = (changes: Partial<RecurringForm>) => setForm((f) => ({ ...f, ...changes }));
   const isTransfer = form.type === 'transfer';
   const categories = form.type === 'transfer' ? [] : editor.categories[form.type];
@@ -127,20 +157,21 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
       <h1 id="screen-title" className="screen-title">
         {t(editor.rule ? 'rec.editTitle' : 'rec.newTitle')}
       </h1>
+      {bound.cancelled && <ActionCancelled />}
       <p className="hint">{t('rec.hint')}</p>
       <form
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          setBusy(true);
           setProblem(null);
-          saveRecurringRule(deps, active, editor, form)
-            .then((rule) => {
+          bound.save(
+            () => saveRecurringRule(deps, active, editor, form),
+            (rule) => {
               toast.saved();
               router.replace(ruleHref(rule.id));
-            })
-            .catch((err: unknown) => setProblem(recProblemOf(err)))
-            .finally(() => setBusy(false));
+            },
+            (err: unknown) => setProblem(recProblemOf(err)),
+          );
         }}
       >
         <div className="field">

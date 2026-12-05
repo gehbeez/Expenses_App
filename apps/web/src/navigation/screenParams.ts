@@ -10,7 +10,10 @@ import { SCREENS, type ScreenName, type ScreenParams } from './screens.ts';
 // `useScreenParams`, and links come from `screenHref`.
 
 /** The address of a screen with its parameters; empty values are left out. */
-export function screenHref<S extends ScreenName>(screen: S, params: ScreenParams<S>): string {
+export function screenHref<S extends ScreenName>(
+  screen: S,
+  params: { [K in keyof ScreenParams<S>]?: string | undefined },
+): string {
   const entries = Object.entries(params as Record<string, string | undefined>).filter(
     (entry): entry is [string, string] => entry[1] !== undefined && entry[1] !== '',
   );
@@ -89,8 +92,17 @@ export function useScreenParams<S extends ScreenName>(screen: S): ScreenParams<S
  * malformed edit address never opens an empty form that would save a second record (ADR-046).
  */
 export function useMalformedId(screen: ScreenName): boolean {
+  return useMalformedParam(screen, 'id');
+}
+
+/** As `useMalformedId`, for any of the named parameters (S04's `edit`, `occurrence`…). */
+export function useMalformedParam(screen: ScreenName, ...names: readonly string[]): boolean {
   const raw = useSyncExternalStore(subscribe, rawParams, () => '');
-  const given = new URLSearchParams(raw).get('id');
+  const found = new URLSearchParams(raw);
   const checks: Record<string, (value: string) => boolean> = SCREENS[screen].params;
-  return given !== null && checks.id !== undefined && !checks.id(given);
+  return names.some((name) => {
+    const given = found.get(name);
+    const check = checks[name];
+    return given !== null && check !== undefined && !check(given);
+  });
 }

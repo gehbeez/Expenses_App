@@ -37,7 +37,7 @@ import { historyRowParts } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useDates } from '../language/useDates.ts';
 import { RefundLines } from '../refunds/RefundLines.tsx';
-import { detailHref, walletHref } from '../transactions/parts.ts';
+import { detailHref, editorHref, walletHref } from '../transactions/parts.ts';
 
 // EP-050: one web renderer per widget id; a missing renderer is a compile error. PR 2C (EP-089)
 // lays them out as the Premium Fintech Home: the summary and balances share the hero card, and
@@ -163,14 +163,19 @@ export function HomeQuickActions() {
           id: 'expense',
           icon: 'expense',
           label: t('ds.quick.expense'),
-          href: '/add/?type=expense',
+          href: editorHref({ action: 'create', type: 'expense' }),
         },
-        { id: 'income', icon: 'income', label: t('ds.quick.income'), href: '/add/?type=income' },
+        {
+          id: 'income',
+          icon: 'income',
+          label: t('ds.quick.income'),
+          href: editorHref({ action: 'create', type: 'income' }),
+        },
         {
           id: 'transfer',
           icon: 'transfer',
           label: t('ds.quick.transfer'),
-          href: '/add/?type=transfer',
+          href: editorHref({ action: 'create', type: 'transfer' }),
         },
         {
           id: 'template',

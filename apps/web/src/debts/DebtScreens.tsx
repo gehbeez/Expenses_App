@@ -27,6 +27,7 @@ import {
   type PaymentForm,
 } from '@expense-planner/application';
 import type { DebtDirection, Money } from '@expense-planner/contracts';
+import type { ActionBinding } from '@expense-planner/ui';
 import {
   formatAmount,
   formatDateTime,
@@ -35,7 +36,7 @@ import {
 } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
@@ -48,6 +49,14 @@ import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { HijriHint } from '../language/HijriHint.tsx';
 import { useDates } from '../language/useDates.ts';
+import { DebtNotFound } from './DebtNotFound.tsx';
+import {
+  ActionCancelled,
+  runBound,
+  useBoundSave,
+  useRecordAction,
+} from '../navigation/recordIdentity.tsx';
+import { useScreenParams } from '../navigation/screenParams.ts';
 import {
   debtEditHref,
   debtHref,
@@ -232,17 +241,21 @@ export function DebtList({ debts }: { debts: readonly DebtSummary[] }) {
 
 /** S15 detail: what is still owed, the payments, and the debt's actions. */
 export function DebtDetailScreen() {
-  const id = useSearchParams().get('id') ?? '';
+  const id = useScreenParams('debtDetail').id;
   const { active } = useServices();
   const { t } = useLanguage();
   const detail = useQuery({
     queryKey: ['debts', 'detail', id],
     queryFn: async () => {
-      const found = await debtDetail(active, id, new Date().toISOString());
+      const found = await debtDetail(active, id ?? '', new Date().toISOString());
       if (!found) throw new DebtError('notFound', `debt ${id} not found`);
       return found;
     },
+    enabled: id !== undefined,
   });
+  if (id === undefined || (detail.isError && debtIssueOf(detail.error) === 'notFound')) {
+    return <DebtNotFound />;
+  }
   if (detail.isPending) return <p role="status">{t('common.loading')}</p>;
   if (detail.isError) {
     return (
@@ -256,7 +269,9 @@ export function DebtDetailScreen() {
 }
 
 type Pending =
-  { kind: 'void' } | { kind: 'writeOff' } | { kind: 'voidPayment'; id: string; version: number };
+  | { kind: 'void' }
+  | { kind: 'writeOff' }
+  | { kind: 'voidPayment'; id: string; version: number; debtId: string };
 
 function DebtDetailView({ detail }: { detail: DebtDetail }) {
   const { deps, active } = useServices();
@@ -270,16 +285,40 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
   const { summary } = detail;
   const { debt } = summary;
   const money = (amountMinor: number): Money => ({ currency: debt.currency, amountMinor });
-  const run = (work: () => Promise<unknown>, after?: () => void) => {
-    setBusy(true);
+  // EP-107 (ADR-047): each action is bound to this debt when it starts (its dialog opens, or the
+  // tap for Reopen) and checked again before it runs; a mismatch cancels it and writes nothing.
+  const action = useRecordAction(debt.id);
+  const [bound, setBound] = useState<ActionBinding | null>(null);
+  const [cancelled, setCancelled] = useState(false);
+  const open = (next: Pending) => {
+    setPending(next);
+    setBound(action.bind());
+    setCancelled(false);
     setProblem(null);
-    work()
-      .then(() => after?.())
-      .catch((error: unknown) => setProblem(debtIssueOf(error)))
-      .finally(() => {
-        setBusy(false);
+  };
+  const run = (
+    binding: ActionBinding | null,
+    targetId: string,
+    work: () => Promise<unknown>,
+    after?: () => void,
+  ) => {
+    setProblem(null);
+    setCancelled(false);
+    runBound(action, binding, targetId, work, {
+      busy: setBusy,
+      done: () => {
         setPending(null);
-      });
+        after?.();
+      },
+      failed: (error) => {
+        setPending(null);
+        setProblem(debtIssueOf(error));
+      },
+      cancelled: () => {
+        setPending(null);
+        setCancelled(true);
+      },
+    });
   };
 
   return (
@@ -336,6 +375,7 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
 
       <InstallmentSections detail={detail} />
 
+      {cancelled && <ActionCancelled />}
       {problem !== null && (
         <p className="field-error" role="alert">
           {t(debtMessageOf(problem))}
@@ -357,7 +397,7 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
               type="button"
               className="button-secondary"
               disabled={busy}
-              onClick={() => setPending({ kind: 'writeOff' })}
+              onClick={() => open({ kind: 'writeOff' })}
             >
               {t('debt.writeOff')}
             </button>
@@ -367,7 +407,9 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
               type="button"
               className="button-secondary"
               disabled={busy}
-              onClick={() => run(() => reopenDebt(deps, active, debt, deps.ids.newId()))}
+              onClick={() =>
+                run(action.bind(), debt.id, () => reopenDebt(deps, active, debt, deps.ids.newId()))
+              }
             >
               {t('debt.reopen')}
             </button>
@@ -377,7 +419,7 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
               type="button"
               className="button-secondary"
               disabled={busy}
-              onClick={() => setPending({ kind: 'void' })}
+              onClick={() => open({ kind: 'void' })}
             >
               {t('debt.void')}
             </button>
@@ -437,10 +479,11 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
                         className="button-secondary"
                         disabled={busy}
                         onClick={() =>
-                          setPending({
+                          open({
                             kind: 'voidPayment',
                             id: settlement.id,
                             version: settlement.version,
+                            debtId: settlement.debtId,
                           })
                         }
                       >
@@ -462,6 +505,8 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
           onCancel={() => setPending(null)}
           onConfirm={() =>
             run(
+              bound,
+              debt.id,
               () => voidDebt(deps, active, debt, deps.ids.newId()),
               () => router.push(debtsHref),
             )
@@ -502,7 +547,11 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
               type="button"
               className="button-primary"
               disabled={busy}
-              onClick={() => run(() => writeOffDebt(deps, active, debt, deps.ids.newId(), reason))}
+              onClick={() =>
+                run(bound, debt.id, () =>
+                  writeOffDebt(deps, active, debt, deps.ids.newId(), reason),
+                )
+              }
             >
               {t('debt.writeOff')}
             </button>
@@ -517,7 +566,9 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
           message={t('debt.payment.voidConfirm')}
           confirmLabel={t('debt.payment.void')}
           onCancel={() => setPending(null)}
-          onConfirm={() => run(() => voidPayment(deps, active, pending, deps.ids.newId()))}
+          onConfirm={() =>
+            run(bound, pending.debtId, () => voidPayment(deps, active, pending, deps.ids.newId()))
+          }
         />
       )}
     </section>
@@ -526,10 +577,10 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
 
 /** S15 debt form: /debt/edit/ creates (optionally for a person), ?id=… edits. */
 export function DebtEditorScreen() {
-  const params = useSearchParams();
-  const id = params.get('id');
-  const personId = params.get('person');
-  const direction = params.get('direction');
+  const params = useScreenParams('debtEdit');
+  const id = params.id ?? null;
+  const personId = params.person ?? null;
+  const direction = params.direction ?? null;
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const editor = useQuery({
@@ -574,6 +625,7 @@ function DebtEditorForm({ editor }: { editor: DebtEditor }) {
   const [problem, setProblem] = useState<DebtIssue | null>(null);
   const [busy, setBusy] = useState(false);
   const [key] = useState(() => deps.ids.newId());
+  const { save, cancelled } = useBoundSave(editor.debtId, setBusy);
   useFocusFirstInvalid(problem, busy);
   const set = (changes: Partial<DebtForm>) => setForm((f) => ({ ...f, ...changes }));
   const wallets = editor.wallets.filter((w) => w.currency === form.currency);
@@ -590,15 +642,15 @@ function DebtEditorForm({ editor }: { editor: DebtEditor }) {
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          setBusy(true);
           setProblem(null);
-          saveDebt(deps, active, editor, typed ? { ...form, personId: '' } : form, key)
-            .then((debt) => {
+          save(
+            () => saveDebt(deps, active, editor, typed ? { ...form, personId: '' } : form, key),
+            (debt) => {
               toast.saved();
               router.replace(debtHref(debt.id));
-            })
-            .catch((err: unknown) => setProblem(debtIssueOf(err)))
-            .finally(() => setBusy(false));
+            },
+            (err) => setProblem(debtIssueOf(err)),
+          );
         }}
       >
         <fieldset className="field">
@@ -805,6 +857,7 @@ function DebtEditorForm({ editor }: { editor: DebtEditor }) {
           />
         </div>
 
+        {cancelled && <ActionCancelled />}
         {problem !== null &&
           !['counterparty', 'amount', 'belowSettled', 'wallet', 'currency'].includes(problem) && (
             <p className="field-error" role="alert">
@@ -823,19 +876,21 @@ function DebtEditorForm({ editor }: { editor: DebtEditor }) {
 
 /** S15 payment: states what it will do before it is posted (DECISIONS.md, 2026-11-03). */
 export function PaymentScreen() {
-  const id = useSearchParams().get('id') ?? '';
+  const id = useScreenParams('debtPay').id;
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const editor = useQuery({
     queryKey: ['debts', 'payment', id],
     queryFn: async () => {
-      const found = await paymentEditor(deps, active, id);
+      const found = await paymentEditor(deps, active, id ?? '');
       if (!found) throw new DebtError('nothingOwed', `debt ${id} takes no payment`);
       return found;
     },
+    enabled: id !== undefined,
     staleTime: Infinity,
     gcTime: 0,
   });
+  if (id === undefined) return <DebtNotFound />;
   if (editor.isPending) return <p role="status">{t('common.loading')}</p>;
   if (editor.isError) {
     return (
@@ -857,9 +912,10 @@ function PaymentFormView({ editor }: { editor: PaymentEditor }) {
   const [problem, setProblem] = useState<DebtIssue | null>(null);
   const [busy, setBusy] = useState(false);
   const [key] = useState(() => deps.ids.newId());
+  const { debt } = editor;
+  const { save, cancelled } = useBoundSave(debt.id, setBusy);
   useFocusFirstInvalid(problem, busy);
   const set = (changes: Partial<PaymentForm>) => setForm((f) => ({ ...f, ...changes }));
-  const { debt } = editor;
   const text = (amountMinor: number) =>
     formatAmount({ currency: debt.currency, amountMinor }, language).text;
   const preview = paymentPreview(editor, form);
@@ -883,15 +939,15 @@ function PaymentFormView({ editor }: { editor: PaymentEditor }) {
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          setBusy(true);
           setProblem(null);
-          recordPayment(deps, active, editor, form, key)
-            .then(() => {
+          save(
+            () => recordPayment(deps, active, editor, form, key),
+            () => {
               toast.saved();
               router.replace(debtHref(debt.id));
-            })
-            .catch((err: unknown) => setProblem(debtIssueOf(err)))
-            .finally(() => setBusy(false));
+            },
+            (err) => setProblem(debtIssueOf(err)),
+          );
         }}
       >
         <div className="field">
@@ -1038,6 +1094,7 @@ function PaymentFormView({ editor }: { editor: PaymentEditor }) {
           </div>
         )}
 
+        {cancelled && <ActionCancelled />}
         {problem !== null &&
           ![
             'wallet',

@@ -4,7 +4,17 @@
  * is refused, so no link slips back to the query string, which fails offline. A screen's path
  * is added here when it is migrated, as in apps/web/src/navigation/screens.ts.
  */
-const MIGRATED = ['wallets/detail', 'transaction'];
+const MIGRATED = [
+  'wallets/detail',
+  'transaction',
+  'debt',
+  'debt/edit',
+  'debt/pay',
+  'debt/schedule',
+  'debt/settle',
+  'debt/charge',
+  'debt/installments',
+];
 const pattern = `/^\\/(${MIGRATED.map((p) => p.replace('/', '\\/')).join('|')})\\/?[?#]/`;
 const message =
   'EP-107 (ADR-046): build this address with screenHref from src/navigation/, not by hand.';

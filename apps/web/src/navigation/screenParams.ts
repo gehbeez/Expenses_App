@@ -40,7 +40,7 @@ function wrapHistory() {
   }
 }
 
-function subscribe(onChange: () => void): () => void {
+export function subscribe(onChange: () => void): () => void {
   wrapHistory();
   for (const type of ['popstate', 'hashchange', CHANGE]) window.addEventListener(type, onChange);
   return () => {
@@ -51,7 +51,7 @@ function subscribe(onChange: () => void): () => void {
 }
 
 /** The fragment when it holds parameters, otherwise the query string of an older address. */
-function rawParams(): string {
+export function rawParams(): string {
   const fragment = window.location.hash.slice(1);
   return fragment.includes('=') ? fragment : window.location.search.slice(1);
 }

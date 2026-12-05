@@ -27,11 +27,13 @@ import {
   formatDateTime,
   formatLocalDate,
   toIsolatedText,
+  type ActionBinding,
 } from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { LabelFacts } from '../tags/LabelFacts.tsx';
 import { useRouter } from 'next/navigation';
+import { runBound, useRecordAction } from '../navigation/recordIdentity.tsx';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
@@ -439,10 +441,25 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
   const [busy, setBusy] = useState(false);
   const [key, setKey] = useState(() => deps.ids.newId());
   const when = (instant: string) => formatDateTime(instant, refund.occurredTz, language, dates);
+  // EP-107 remediation: Delete and Link are bound to this refund when they open.
+  const action = useRecordAction(refund.id);
+  const [bound, setBound] = useState<ActionBinding | null>(null);
+  const [cancelled, setCancelled] = useState(false);
   const openPanel = (next: 'delete' | 'link') => {
     setPanel(next);
     setIssue(null);
     setKey(deps.ids.newId());
+    setBound(action.bind());
+    setCancelled(false);
+  };
+  const bindHandlers = {
+    busy: setBusy,
+    done: () => setPanel(null),
+    failed: (e: unknown) => setIssue(refundIssueOf(e)),
+    cancelled: () => {
+      setPanel(null);
+      setCancelled(true);
+    },
   };
   const cross = refund.currency !== refund.appliedCurrency;
   return (
@@ -453,6 +470,11 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
       aria-labelledby="screen-title"
     >
       <RecordConflicts id={refund.id} />
+      {cancelled && (
+        <p role="alert" className="card notice">
+          {t('record.actionCancelled')}
+        </p>
+      )}
       {/* Batch 2: the refund at a glance, as S05 shows other records. */}
       <div className="card detail-hero">
         <CategoryIcon icon="refund" size="lg" />
@@ -588,12 +610,14 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
               className="button-primary"
               disabled={busy}
               onClick={() => {
-                setBusy(true);
                 setIssue(null);
-                voidRefund(deps, active, refund, key)
-                  .then(() => setPanel(null))
-                  .catch((e: unknown) => setIssue(refundIssueOf(e)))
-                  .finally(() => setBusy(false));
+                runBound(
+                  action,
+                  bound,
+                  refund.id,
+                  () => voidRefund(deps, active, refund, key),
+                  bindHandlers,
+                );
               }}
             >
               {t('refund.delete')}
@@ -608,12 +632,14 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
           busy={busy}
           onCancel={() => setPanel(null)}
           onLink={(option, amounts) => {
-            setBusy(true);
             setIssue(null);
-            linkRefundTo(deps, active, refund, option?.transaction ?? null, amounts, key)
-              .then(() => setPanel(null))
-              .catch((e: unknown) => setIssue(refundIssueOf(e)))
-              .finally(() => setBusy(false));
+            runBound(
+              action,
+              bound,
+              refund.id,
+              () => linkRefundTo(deps, active, refund, option?.transaction ?? null, amounts, key),
+              bindHandlers,
+            );
           }}
         />
       )}

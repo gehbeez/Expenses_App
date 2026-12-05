@@ -13,3 +13,4 @@ export * from './icons.ts';
 export * from './categoryAppearance.ts';
 export * from './tree.ts';
 export * from './historyChips.ts';
+export * from './recordAction.ts';

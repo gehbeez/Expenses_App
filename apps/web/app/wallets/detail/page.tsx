@@ -1,11 +1,14 @@
 import { Suspense } from 'react';
+import { RecordScope } from '../../../src/navigation/recordIdentity.tsx';
 import { WalletDetailScreen } from '../../../src/wallets/WalletDetailScreen.tsx';
 
-// The wallet id is a query parameter: a static export cannot pre-render one page per wallet.
+// S07: /wallets/detail/#id=… (ADR-046). The screen starts again for each wallet (RecordScope).
 export default function WalletDetailPage() {
   return (
     <Suspense>
-      <WalletDetailScreen />
+      <RecordScope screen="walletDetail">
+        <WalletDetailScreen />
+      </RecordScope>
     </Suspense>
   );
 }

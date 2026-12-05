@@ -14,12 +14,18 @@ import {
   walletDetail,
   type WalletDetail,
 } from '@expense-planner/application';
-import { formatLocalDate, walletIconName, type IconName } from '@expense-planner/ui';
+import {
+  formatLocalDate,
+  walletIconName,
+  type ActionBinding,
+  type IconName,
+} from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { debtHref } from '../debts/parts.ts';
 import { useRouter } from 'next/navigation';
 import { RecordNotFound } from '../navigation/RecordNotFound.tsx';
+import { runBound, useRecordAction } from '../navigation/recordIdentity.tsx';
 import { useScreenParams } from '../navigation/screenParams.ts';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
@@ -124,10 +130,17 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
   const locked = busy || refreshing;
   // A form saves against the version it was opened with, so a later change is a conflict.
   const [opened, setOpened] = useState(wallet);
+  // EP-107 remediation: each panel's action is bound to this wallet when it opens, and checked
+  // again before it runs; a mismatch cancels it and writes nothing.
+  const action = useRecordAction(wallet.id);
+  const [bound, setBound] = useState<ActionBinding | null>(null);
+  const [cancelled, setCancelled] = useState(false);
 
   const open = (next: Panel) => {
     setPanel(next);
     setOpened(wallet);
+    setBound(action.bind());
+    setCancelled(false);
     setProblem(null);
     setAmount('');
     setName(wallet.name);
@@ -136,16 +149,30 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
     setKey(deps.ids.newId());
   };
 
-  const run = (work: () => Promise<unknown>, after?: () => void) => {
-    setBusy(true);
+  /**
+   * Runs an action bound to `binding` against the wallet `targetId`. What follows it (closing
+   * the panel, the toast, a move) happens only while this screen still shows that wallet.
+   */
+  const run = (
+    binding: ActionBinding | null,
+    targetId: string,
+    work: () => Promise<unknown>,
+    after?: () => void,
+  ) => {
     setProblem(null);
-    work()
-      .then(() => {
+    setCancelled(false);
+    runBound(action, binding, targetId, work, {
+      busy: setBusy,
+      done: () => {
         setPanel(null);
         after?.();
-      })
-      .catch((error: unknown) => setProblem(problemOf(error)))
-      .finally(() => setBusy(false));
+      },
+      failed: (error) => setProblem(problemOf(error)),
+      cancelled: () => {
+        setPanel(null);
+        setCancelled(true);
+      },
+    });
   };
 
   const base = panel === 'opening' ? openingMinor : balanceMinor;
@@ -161,6 +188,11 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
       </p>
       {archived && <p className="hint">{t('wallet.archivedNote')}</p>}
       <ConflictBanner />
+      {cancelled && (
+        <p role="alert" className="card notice">
+          {t('record.actionCancelled')}
+        </p>
+      )}
 
       <PremiumBalanceCard
         label={<span data-testid="balance-label">{t(BALANCE_LABELS[view.label])}</span>}
@@ -251,7 +283,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
           className="button-secondary button-compact"
           disabled={locked}
           onClick={() =>
-            run(() =>
+            run(action.bind(), wallet.id, () =>
               archived
                 ? unarchiveWallet(deps, active, wallet)
                 : archiveWallet(deps, active, wallet),
@@ -281,6 +313,8 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
           onSubmit={(e) => {
             e.preventDefault();
             run(
+              bound,
+              opened.id,
               () => updateWallet(deps, active, opened, { name, type, ...classification }),
               toast.saved,
             );
@@ -344,6 +378,8 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
           onSubmit={(e) => {
             e.preventDefault();
             run(
+              bound,
+              wallet.id,
               () =>
                 panel === 'adjust'
                   ? adjustWalletBalance(deps, active, wallet, amount, key)
@@ -400,6 +436,8 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
               disabled={locked}
               onClick={() =>
                 run(
+                  bound,
+                  opened.id,
                   () => deleteWallet(deps, active, opened),
                   () => router.push('/wallets/'),
                 )

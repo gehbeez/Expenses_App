@@ -1106,4 +1106,5 @@ Choices made within the approved plan (section 6; D4, D6, D7, D8, D11, Q1 to Q5)
 - PR #95 (EP-107 plan documents) approved for merge.
 - S15 debt detail and S20 rule detail (suspected) are covered by PR B, under ADR-047, with no separate containment PR.
 - PR B planning approved; the plan comes back for approval before any code.
+- PR B plan approved with B1 to B3 as recommended: two PRs in turn, PR B1 debts and installments (rows 4 to 10), PR B2 rows 11 to 19; the full four moves on money and destructive actions, one move on forms; catalog counts only. PR B1 implementation notes and its before-and-after evidence: docs/architecture/ep-107-pr-b-plan.md, section 7. The S15 case is confirmed on `main`: a payment cancel opened on one debt cancelled that debt's payment while another debt was shown.
 

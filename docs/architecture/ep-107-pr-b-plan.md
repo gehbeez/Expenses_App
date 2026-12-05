@@ -68,3 +68,19 @@ npx playwright test test/debts.spec.ts test/installments.spec.ts test/people.spe
 npx playwright test --workers=4
 cd ../.. && pnpm typecheck && pnpm lint && pnpm test && node scripts/build-catalog.mjs --check
 ```
+
+## 7. PR B1 implementation notes (2026-12-05)
+Choices made within the approved plan; the owner reviews them with the PR.
+- Rows 4 to 10 and the debt reminder link are on the fragment (`SCREENS`, `screenHref`, `useScreenParams`), each page wrapped in `RecordScope`, the paths added to the lint rule. A malformed, unknown or missing id shows the not-found state; a debt that takes no payment, settlement, charge or schedule keeps its message as before.
+- S15 detail: write-off, delete, reopen, cancel a payment, and in the installment part rebate, cancel a charge and correct the price, are bound to the debt when their dialog opens (Reopen at the tap). Cancelling a payment is checked against the payment's own debt.
+- Forms (debt form, payment, early settlement, charge, schedule, Buy in installments) bind their save when the form opens, through a shared `useBoundSave`. A new record's form keeps the id it opened with: its editor is read again after any save and hands out fresh ids, which otherwise looked like another record and cancelled the follow-up (found by the existing installment tests).
+- A binding now reads the address when the action starts, not from the render, so a binding made just after a full page load names the address shown.
+- `ActionCancelled` moved into the shared navigation module, for every record screen.
+- The record identity cases are in their own spec, `record-identity-debts.spec.ts` (45 cases), and the offline cases in `offline-navigation-debts.spec.ts`, to keep each spec readable.
+
+Evidence before the fix (`main`, 3ed7e6f, Chromium; the spec follows the app's own address form):
+- All 20 S15 dialog cases fail: the dialog stays open after the move. Address-bar and old-address moves cannot be made on `main` (no fragment), so those 10 fail for that reason only.
+- Confirming after Back, by a probe: a payment cancel opened on Ali cancelled Ali's payment while Sara was shown; a write-off and a delete acted on Sara with the panel opened for Ali; a rebate was refused; a charge cancel changed nothing. The suspected S15 case is confirmed.
+- The four debt forms, the debt form and Buy in installments already started fresh on a move by link or Back on `main` (they reload their editor), so those cases pass there; they guard the rule.
+- Offline: on `main`, moving between debts and opening their forms offline already worked in these flows (the list and detail links are prefetched); only the fragment checks fail there.
+

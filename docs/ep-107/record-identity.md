@@ -55,7 +55,7 @@ Other web screens (not yet migrated, query strings; same router behaviour):
 
 | Screen | Status | Way in |
 |---|---|---|
-| S15 debt detail: write-off, rebate, cancel a charge, reopen | **Suspected** | A debt reminder clicked in a tab without the service worker moves within the app (`router.push('/debt/?id=…')`) while another debt is open |
+| S15 debt detail: write-off, delete, cancel a payment, rebate, cancel a charge | **Confirmed** (EP-107 PR B1, 2026-12-05, on `main` 3ed7e6f, Chromium): each dialog stayed open after a move by link or Back. Confirming after Back: a payment cancel opened on Ali cancelled **Ali's** payment while Sara was shown; a write-off and a delete acted on Sara, the debt shown, with the panel opened for Ali; a rebate was refused; a charge cancel changed nothing. Fixed in PR B1 | Any move between two debts: link, Back, and a debt reminder clicked in a tab without the service worker (`router.push('/debt/?id=…')`) |
 | S20 rule detail: stop, delete, skip, pause | **Suspected** | Duplicate opens the copy on the same screen; Back returns to the original |
 | Payment, settlement, charge, schedule, goal, event, person, template, budget forms | Suspected, lower: no in-app move between two records of the same form was found | Back or Forward across two entries of the same form |
 

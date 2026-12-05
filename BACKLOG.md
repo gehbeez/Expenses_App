@@ -226,6 +226,10 @@ The redesign changes how screens look and where things sit; it removes no featur
 
 - [ ] **EP-108** (P1, R1) The web backup restore test (`backup.spec.ts`, "backs up, restores over later changes on S16, and restores on a fresh start") fails 2 of 6 runs in Chromium on `main`: after a restore, the Wallets screen shows "Something went wrong" instead of the restored balance. Found in spike S0; not caused by EP-107. A data path, so the cause is found before any fix. Dependencies: EP-028. **Done when:** the cause is recorded; if it is in the app, it is fixed with a test that fails without the fix; the test passes 10 runs in a row under load in three browsers; restored data equals the backup. **Status:** Not started; needs its own plan. Stop at once if the cause risks data loss or integrity.
 
+## Added with EP-107 PR C (2026-12-06)
+
+- [ ] **EP-109** (P2, R1) New-record forms lose what was typed when a background change refreshes their data (a sync pull, the recurring catch-up, a save in another tab): the editor hands out a fresh id each time it is read, so the form starts again. Found in EP-107 PR B2 on the person, goal and event forms; on `main` before EP-107. One item for every new-record form, web and Android. Nothing stored is affected. Dependencies: EP-107. **Done when:** every new-record form keeps what was typed through a background refresh, in three browsers and on Android, with a test per form that fails without the fix; a move to another record still starts a fresh form (ADR-047); the test retry added in PR B2 is removed. **Status:** Not started; needs its own plan (owner, 2026-12-06).
+
 ## Added with Batch 8 (2026-12-01)
 
 - [ ] **EP-103** (P2, R2) Sync profile settings between devices: start of week, budget warning, balance-excluded entries and Hijri dates (today each device keeps its own, EP-021 D6). Follows the synced preferences record of EP-053. Dependencies: EP-021,EP-053. **Done when:** a setting changed on one device reaches the other; a clash follows an approved rule; older apps keep their settings. **Status:** Not started (Batch 8, D7); needs its own plan.

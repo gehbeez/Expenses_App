@@ -471,7 +471,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Proposed | 18 |
 | Pending decision | 4 |
 | Blocked | 7 |
-| R1 completion | 72 of 100 features; 62 of 69 backlog items Done |
+| R1 completion | 72 of 100 features; 62 of 70 backlog items Done |
 | R2 completion | 23 of 86 features; 14 of 39 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 1 |
@@ -4966,7 +4966,7 @@ Generated from the repository each time the catalog is built.
 
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
-| Backlog items | 108 | EP-079, EP-080, EP-081, EP-082, EP-083, EP-100, EP-101, EP-102, EP-104, EP-105, EP-106, EP-107, EP-108, EP-103 |
+| Backlog items | 109 | EP-079, EP-080, EP-081, EP-082, EP-083, EP-100, EP-101, EP-102, EP-104, EP-105, EP-106, EP-107, EP-108, EP-109, EP-103 |
 | ADRs | 47 | ADR-036, ADR-037, ADR-046, ADR-047 |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
@@ -5084,6 +5084,7 @@ Generated from the repository each time the catalog is built.
 | EP-106 | **None** |
 | EP-107 | **None** |
 | EP-108 | **None** |
+| EP-109 | **None** |
 | EP-103 | **None** |
 
 ### ADRs to features

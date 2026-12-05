@@ -43,7 +43,10 @@ async function stored(page: Page) {
         .sort(),
       rules: rules.map((r) => `${String(r.title)} v${String(r.version)}`).sort(),
       versions: (await all('recurring_rule_versions'))
-        .map((v) => `${rule[String(v.ruleId)] ?? '?'} ${String(v.amountMinor)}`)
+        .map(
+          (v) =>
+            `${rule[String(v.ruleId)] ?? '?'} ${String((v.defaults as { amountMinor: number }).amountMinor)}`,
+        )
         .sort(),
       occurrences: (await all('recurring_occurrences'))
         .map((o) => `${rule[String(o.ruleId)] ?? '?'} ${String(o.status)}`)

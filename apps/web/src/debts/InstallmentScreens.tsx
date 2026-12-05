@@ -40,14 +40,27 @@ import {
   type ScheduleIssue,
 } from '@expense-planner/application';
 import type { CurrencyCode } from '@expense-planner/contracts';
-import { formatAmount, formatLocalDate, type MessageKey } from '@expense-planner/ui';
+import {
+  formatAmount,
+  formatLocalDate,
+  type ActionBinding,
+  type MessageKey,
+} from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
+import {
+  ActionCancelled,
+  runBound,
+  useBoundSave,
+  useRecordAction,
+} from '../navigation/recordIdentity.tsx';
+import { DebtNotFound } from './DebtNotFound.tsx';
+import { screenHref, useScreenParams } from '../navigation/screenParams.ts';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
 import { useToast } from '../components/Toast.tsx';
@@ -100,18 +113,18 @@ function Loading({
 // ---------------------------------------------------------------------------------------------
 
 export function InstallmentPurchaseScreen() {
-  const params = useSearchParams();
+  const params = useScreenParams('debtInstallments');
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const prefill = {
-    amount: params.get('amount') ?? undefined,
-    categoryId: params.get('category') ?? undefined,
-    walletId: params.get('wallet') ?? undefined,
-    description: params.get('note') ?? undefined,
-    localDateTime: params.get('at') ?? undefined,
+    amount: params.amount,
+    categoryId: params.category,
+    walletId: params.wallet,
+    description: params.note,
+    localDateTime: params.at,
   };
   const editor = useQuery({
-    queryKey: ['debts', 'installments', params.toString()],
+    queryKey: ['debts', 'installments', screenHref('debtInstallments', params)],
     queryFn: () => installmentPurchaseEditor(deps, active, prefill),
     staleTime: Infinity,
     gcTime: 0,
@@ -138,6 +151,8 @@ function InstallmentPurchaseForm({ editor }: { editor: InstallmentPurchaseEditor
   const [problem, setProblem] = useState<DebtIssue | null>(null);
   const [busy, setBusy] = useState(false);
   const [key] = useState(() => deps.ids.newId());
+  // Bound to the new debt's id, made when this form opened with what S04 handed over.
+  const { save, cancelled } = useBoundSave(editor.debtId, setBusy);
   useFocusFirstInvalid(problem, busy);
   const set = (changes: Partial<InstallmentPurchaseForm>) => setForm((f) => ({ ...f, ...changes }));
   const preview = installmentPurchasePreview(editor, form);
@@ -170,19 +185,20 @@ function InstallmentPurchaseForm({ editor }: { editor: InstallmentPurchaseEditor
       <h1 id="screen-title" className="screen-title">
         {t('inst.title')}
       </h1>
+      {cancelled && <ActionCancelled />}
       <form
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          setBusy(true);
           setProblem(null);
-          saveInstallmentPurchase(deps, active, editor, form, key)
-            .then((debt) => {
+          save(
+            () => saveInstallmentPurchase(deps, active, editor, form, key),
+            (debt) => {
               toast.saved();
               router.replace(debtHref(debt.id));
-            })
-            .catch((err: unknown) => setProblem(debtIssueOf(err)))
-            .finally(() => setBusy(false));
+            },
+            (err) => setProblem(debtIssueOf(err)),
+          );
         }}
       >
         <div className="field">
@@ -562,19 +578,21 @@ function InstallmentPurchaseForm({ editor }: { editor: InstallmentPurchaseEditor
 // ---------------------------------------------------------------------------------------------
 
 export function ScheduleScreen() {
-  const id = useSearchParams().get('id') ?? '';
+  const id = useScreenParams('debtSchedule').id;
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const editor = useQuery({
     queryKey: ['debts', 'schedule', id],
     queryFn: async () => {
-      const found = await scheduleEditor(deps, active, id);
+      const found = await scheduleEditor(deps, active, id ?? '');
       if (!found) throw new DebtError('nothingOwed', `debt ${id} takes no schedule`);
       return found;
     },
+    enabled: id !== undefined,
     staleTime: Infinity,
     gcTime: 0,
   });
+  if (id === undefined) return <DebtNotFound />;
   if (!editor.data) {
     return (
       <Loading
@@ -600,6 +618,7 @@ function ScheduleForm({ editor }: { editor: ScheduleEditor }) {
   const [interest, setInterest] = useState('');
   const [problem, setProblem] = useState<ScheduleIssue | null>(null);
   const [busy, setBusy] = useState(false);
+  const { save, cancelled } = useBoundSave(editor.debt.id, setBusy);
   const respread = respreadPreview(editor);
   const done = () => {
     toast.saved();
@@ -629,6 +648,7 @@ function ScheduleForm({ editor }: { editor: ScheduleEditor }) {
       <h1 id="screen-title" className="screen-title">
         {t('inst.scheduleTitle')}
       </h1>
+      {cancelled && <ActionCancelled />}
       <p className="hint" data-testid="schedule-needed">
         {t('inst.scheduleNeeded', { amount: money(editor.neededMinor) })}
       </p>
@@ -649,12 +669,8 @@ function ScheduleForm({ editor }: { editor: ScheduleEditor }) {
               className="button-primary"
               disabled={busy}
               onClick={() => {
-                setBusy(true);
                 setProblem(null);
-                respreadAndSave(deps, active, editor, 'adjusted')
-                  .then(done)
-                  .catch(fail)
-                  .finally(() => setBusy(false));
+                save(() => respreadAndSave(deps, active, editor, 'adjusted'), done, fail);
               }}
             >
               {t('inst.planAgain')}
@@ -671,16 +687,17 @@ function ScheduleForm({ editor }: { editor: ScheduleEditor }) {
             setProblem('empty');
             return;
           }
-          setBusy(true);
           setProblem(null);
-          saveSchedule(deps, active, editor, {
-            frequency,
-            reason: editor.versions.length === 0 ? 'created' : 'adjusted',
-            items,
-          })
-            .then(done)
-            .catch(fail)
-            .finally(() => setBusy(false));
+          save(
+            () =>
+              saveSchedule(deps, active, editor, {
+                frequency,
+                reason: editor.versions.length === 0 ? 'created' : 'adjusted',
+                items,
+              }),
+            done,
+            fail,
+          );
         }}
       >
         <h2 className="card-title">{t('inst.addSchedule')}</h2>
@@ -774,19 +791,21 @@ function ScheduleForm({ editor }: { editor: ScheduleEditor }) {
 // ---------------------------------------------------------------------------------------------
 
 export function EarlySettlementScreen() {
-  const id = useSearchParams().get('id') ?? '';
+  const id = useScreenParams('debtSettle').id;
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const screen = useQuery({
     queryKey: ['debts', 'settle', id],
     queryFn: async () => {
-      const found = await earlySettlementScreen(deps, active, id);
+      const found = await earlySettlementScreen(deps, active, id ?? '');
       if (!found) throw new DebtError('nothingOwed', `debt ${id} owes nothing`);
       return found;
     },
+    enabled: id !== undefined,
     staleTime: Infinity,
     gcTime: 0,
   });
+  if (id === undefined) return <DebtNotFound />;
   if (!screen.data) {
     return (
       <Loading
@@ -810,6 +829,7 @@ function EarlySettlementForm({ screen }: { screen: Settlement }) {
   const [problem, setProblem] = useState<DebtIssue | null>(null);
   const [busy, setBusy] = useState(false);
   const [key] = useState(() => deps.ids.newId());
+  const { save, cancelled } = useBoundSave(debt.id, setBusy);
   useFocusFirstInvalid(problem, busy);
   const set = (changes: Partial<EarlySettlementForm>) => setForm((f) => ({ ...f, ...changes }));
   const preview = earlySettlementFormPreview(screen, form);
@@ -819,19 +839,20 @@ function EarlySettlementForm({ screen }: { screen: Settlement }) {
       <h1 id="screen-title" className="screen-title">
         {t('settle.title')}
       </h1>
+      {cancelled && <ActionCancelled />}
       <form
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          setBusy(true);
           setProblem(null);
-          saveEarlySettlement(deps, active, screen, form, key)
-            .then(() => {
+          save(
+            () => saveEarlySettlement(deps, active, screen, form, key),
+            () => {
               toast.saved();
               router.replace(debtHref(debt.id));
-            })
-            .catch((err: unknown) => setProblem(debtIssueOf(err)))
-            .finally(() => setBusy(false));
+            },
+            (err) => setProblem(debtIssueOf(err)),
+          );
         }}
       >
         <div className="field">
@@ -999,19 +1020,21 @@ function EarlySettlementForm({ screen }: { screen: Settlement }) {
 // ---------------------------------------------------------------------------------------------
 
 export function ChargeScreen() {
-  const id = useSearchParams().get('id') ?? '';
+  const id = useScreenParams('debtCharge').id;
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const editor = useQuery({
     queryKey: ['debts', 'charge', id],
     queryFn: async () => {
-      const found = await chargeEditor(deps, active, id);
+      const found = await chargeEditor(deps, active, id ?? '');
       if (!found) throw new DebtError('chargeReceivable', `debt ${id} takes no charge`);
       return found;
     },
+    enabled: id !== undefined,
     staleTime: Infinity,
     gcTime: 0,
   });
+  if (id === undefined) return <DebtNotFound />;
   if (!editor.data) {
     return (
       <Loading
@@ -1033,6 +1056,7 @@ function ChargeForm({ editor }: { editor: ChargeEditor }) {
   const [problem, setProblem] = useState<DebtIssue | null>(null);
   const [busy, setBusy] = useState(false);
   const [key] = useState(() => deps.ids.newId());
+  const { save, cancelled } = useBoundSave(editor.debt.id, setBusy);
   useFocusFirstInvalid(problem, busy);
   const set = (changes: Partial<typeof form>) => setForm((f) => ({ ...f, ...changes }));
   return (
@@ -1040,19 +1064,20 @@ function ChargeForm({ editor }: { editor: ChargeEditor }) {
       <h1 id="screen-title" className="screen-title">
         {t('charge.title')}
       </h1>
+      {cancelled && <ActionCancelled />}
       <form
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          setBusy(true);
           setProblem(null);
-          saveCharge(deps, active, editor, form, key)
-            .then(() => {
+          save(
+            () => saveCharge(deps, active, editor, form, key),
+            () => {
               toast.saved();
               router.replace(debtHref(editor.debt.id));
-            })
-            .catch((err: unknown) => setProblem(debtIssueOf(err)))
-            .finally(() => setBusy(false));
+            },
+            (err) => setProblem(debtIssueOf(err)),
+          );
         }}
       >
         <div className="field-row">
@@ -1216,13 +1241,28 @@ export function InstallmentSections({ detail }: { detail: DebtDetail }) {
   const [amount, setAmount] = useState('');
   const [problem, setProblem] = useState<DebtIssue | null>(null);
   const [busy, setBusy] = useState(false);
-  const run = (work: () => Promise<unknown>) => {
-    setBusy(true);
+  // EP-107 (ADR-047): a dialog's action is bound to this debt when the dialog opens.
+  const action = useRecordAction(debt.id);
+  const [bound, setBound] = useState<ActionBinding | null>(null);
+  const [cancelled, setCancelled] = useState(false);
+  const openDialog = (next: DetailDialog) => {
+    setDialog(next);
+    setBound(action.bind());
+    setCancelled(false);
     setProblem(null);
-    work()
-      .then(() => setDialog(null))
-      .catch((err: unknown) => setProblem(debtIssueOf(err)))
-      .finally(() => setBusy(false));
+  };
+  const run = (work: () => Promise<unknown>) => {
+    setProblem(null);
+    setCancelled(false);
+    runBound(action, bound, debt.id, work, {
+      busy: setBusy,
+      done: () => setDialog(null),
+      failed: (err) => setProblem(debtIssueOf(err)),
+      cancelled: () => {
+        setDialog(null);
+        setCancelled(true);
+      },
+    });
   };
   const f = detail.financing;
   const s = detail.schedule;
@@ -1234,6 +1274,7 @@ export function InstallmentSections({ detail }: { detail: DebtDetail }) {
 
   return (
     <>
+      {cancelled && <ActionCancelled />}
       {f && (
         <div className="card" data-testid="financing">
           <h2 className="card-title">{t('inst.breakdown')}</h2>
@@ -1281,7 +1322,7 @@ export function InstallmentSections({ detail }: { detail: DebtDetail }) {
                 className="button-secondary"
                 onClick={() => {
                   setAmount('');
-                  setDialog({ kind: 'correct' });
+                  openDialog({ kind: 'correct' });
                 }}
               >
                 {t('inst.correct')}
@@ -1412,7 +1453,7 @@ export function InstallmentSections({ detail }: { detail: DebtDetail }) {
                           className="button-secondary"
                           onClick={() => {
                             setAmount('');
-                            setDialog({
+                            openDialog({
                               kind: 'rebate',
                               chargeId: c.id,
                               leftMinor: left.leftMinor,
@@ -1425,7 +1466,7 @@ export function InstallmentSections({ detail }: { detail: DebtDetail }) {
                       <button
                         type="button"
                         className="button-secondary"
-                        onClick={() => setDialog({ kind: 'voidCharge', chargeId: c.id })}
+                        onClick={() => openDialog({ kind: 'voidCharge', chargeId: c.id })}
                       >
                         {t('inst.voidCharge')}
                       </button>

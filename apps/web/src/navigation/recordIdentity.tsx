@@ -1,23 +1,17 @@
 'use client';
 
-import {
-  Fragment,
-  useCallback,
-  useEffect,
-  useRef,
-  useSyncExternalStore,
-  type ReactNode,
-} from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   actionTargetProblem,
   type ActionBinding,
   type ActionTargetProblem,
 } from '@expense-planner/ui';
 import { useServices } from '../app-state/AppProvider.tsx';
-import { rawParams, screenHref, subscribe, useScreenParams } from './screenParams.ts';
+import { useLanguage } from '../language/LanguageProvider.tsx';
+import { rawParams, screenHref, useScreenParams } from './screenParams.ts';
 import type { ScreenName } from './screens.ts';
 
-// EP-107 remediation (record identity, ADR-047 proposed). A screen that shows one record at a
+// EP-107 remediation (record identity, ADR-047). A screen that shows one record at a
 // time keeps nothing from one record to the next: when the record named by the address changes,
 // the screen starts again, so open panels, confirmations, typed values, errors and idempotency
 // keys go with the record they were opened on. Next.js keeps a screen mounted when only its
@@ -83,7 +77,6 @@ export interface RecordAction {
 export function useRecordAction(recordId: string): RecordAction {
   const { active } = useServices();
   const profileId = active.session.profileId;
-  const address = useSyncExternalStore(subscribe, currentAddress, () => '');
   const live = useRef({ recordId, profileId, mounted: false });
   const running = useRef(false);
   useEffect(() => {
@@ -96,9 +89,11 @@ export function useRecordAction(recordId: string): RecordAction {
     [],
   );
 
+  // The address is read when the action starts, not from the render, so a binding made right
+  // after a full page load (hydration) names the address the browser shows.
   const bind = useCallback(
-    (): ActionBinding => ({ recordId, profileId, address }),
-    [recordId, profileId, address],
+    (): ActionBinding => ({ recordId, profileId, address: currentAddress() }),
+    [recordId, profileId],
   );
   const isCurrent = useCallback(
     (bound: ActionBinding) =>
@@ -132,6 +127,23 @@ export function useRecordAction(recordId: string): RecordAction {
 }
 
 /**
+ * A form's binding: made once, when the form opens on its record, so its save is checked
+ * against the record the form was opened for (ADR-047). Read `bound.current` on submit.
+ */
+export function useFormBinding(recordId: string): {
+  action: RecordAction;
+  bound: { readonly current: ActionBinding | null };
+} {
+  const action = useRecordAction(recordId);
+  const bound = useRef<ActionBinding | null>(null);
+  const { bind } = action;
+  useEffect(() => {
+    bound.current = bind();
+  }, [bind]);
+  return { action, bound };
+}
+
+/**
  * Runs a bound action and reports how it ended: `done` only while the screen still shows the
  * record (so a late answer never closes, toasts or moves on another record's screen),
  * `cancelled` when the binding no longer matched and nothing was written, `failed` for the
@@ -161,5 +173,50 @@ export function runBound(
       if (error instanceof StaleActionError) on.cancelled();
       else on.failed(error);
     },
+  );
+}
+
+/**
+ * EP-107 (ADR-047): a form's save, bound to the record the form was opened for. What follows
+ * it (the "Saved" message, the move to the debt) happens only while the form is still shown.
+ */
+export function useBoundSave(recordId: string, setBusy: (busy: boolean) => void) {
+  // A new record's form gets fresh ids each time its editor is read again (after any save), so
+  // the form keeps the id it opened with: the one its typed values belong to.
+  const [formRecordId] = useState(recordId);
+  const { action, bound } = useFormBinding(formRecordId);
+  const [cancelled, setCancelled] = useState(false);
+  const save = <T,>(
+    work: () => Promise<T>,
+    done: (result: T) => void,
+    failed: (error: unknown) => void,
+  ) => {
+    setCancelled(false);
+    let result: T;
+    runBound(
+      action,
+      bound.current,
+      formRecordId,
+      async () => {
+        result = await work();
+      },
+      {
+        busy: setBusy,
+        done: () => done(result),
+        failed,
+        cancelled: () => setCancelled(true),
+      },
+    );
+  };
+  return { save, cancelled };
+}
+
+/** An action was cancelled because another record is now shown; nothing was written. */
+export function ActionCancelled() {
+  const { t } = useLanguage();
+  return (
+    <p role="alert" className="card notice">
+      {t('record.actionCancelled')}
+    </p>
   );
 }

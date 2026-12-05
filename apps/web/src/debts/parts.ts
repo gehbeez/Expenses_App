@@ -1,32 +1,32 @@
 import type { DebtIssue, PersonIssue } from '@expense-planner/application';
 import type { DebtDirection } from '@expense-planner/contracts';
 import type { MessageKey } from '@expense-planner/ui';
+import { screenHref } from '../navigation/screenParams.ts';
 
-// Addresses of S14 and S15 (static export: query strings, no dynamic segments).
+// Addresses of S14 and S15 (static export: no dynamic segments).
 export const peopleHref = '/more/people/';
 export const personHref = (id: string) => `/person/?id=${id}`;
 export const personEditHref = (id?: string) => (id ? `/person/edit/?id=${id}` : '/person/edit/');
 export const debtsHref = '/more/debts/';
-export const debtHref = (id: string) => `/debt/?id=${id}`;
-export const paymentHref = (id: string) => `/debt/pay/?id=${id}`;
-// EP-038 PR C: installments.
-export const installmentsHref = (prefill: Record<string, string> = {}) => {
-  const query = new URLSearchParams(prefill).toString();
-  return query === '' ? '/debt/installments/' : `/debt/installments/?${query}`;
-};
-export const scheduleHref = (id: string) => `/debt/schedule/?id=${id}`;
-export const settleHref = (id: string) => `/debt/settle/?id=${id}`;
-export const chargeHref = (id: string) => `/debt/charge/?id=${id}`;
+// EP-107 (ADR-046): S15 and the EP-038 screens carry their parameters in the fragment.
+export const debtHref = (id: string) => screenHref('debtDetail', { id });
+export const paymentHref = (id: string) => screenHref('debtPay', { id });
+// EP-038 PR C: installments, with what S04 hands over.
+export const installmentsHref = (
+  prefill: { amount?: string; category?: string; wallet?: string; note?: string; at?: string } = {},
+) => screenHref('debtInstallments', prefill);
+export const scheduleHref = (id: string) => screenHref('debtSchedule', { id });
+export const settleHref = (id: string) => screenHref('debtSettle', { id });
+export const chargeHref = (id: string) => screenHref('debtCharge', { id });
 
 export function debtEditHref(
   options: { id?: string; personId?: string; direction?: DebtDirection } = {},
 ): string {
-  const params = new URLSearchParams();
-  if (options.id) params.set('id', options.id);
-  if (options.personId) params.set('person', options.personId);
-  if (options.direction) params.set('direction', options.direction);
-  const query = params.toString();
-  return query === '' ? '/debt/edit/' : `/debt/edit/?${query}`;
+  return screenHref('debtEdit', {
+    ...(options.id ? { id: options.id } : {}),
+    ...(options.personId ? { person: options.personId } : {}),
+    ...(options.direction ? { direction: options.direction } : {}),
+  });
 }
 
 const GENERIC: Partial<Record<string, MessageKey>> = {

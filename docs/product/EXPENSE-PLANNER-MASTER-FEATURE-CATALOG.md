@@ -10,7 +10,7 @@
 |---|---|
 | Catalog version | 1.9 |
 | Last updated | 2026-12-04 |
-| Source Git commit | `390e0d4` on `main` |
+| Source Git commit | `e81b492` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
 | Implemented | 95 |
@@ -471,7 +471,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Proposed | 18 |
 | Pending decision | 4 |
 | Blocked | 7 |
-| R1 completion | 72 of 100 features; 62 of 67 backlog items Done |
+| R1 completion | 72 of 100 features; 62 of 69 backlog items Done |
 | R2 completion | 23 of 86 features; 14 of 39 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 1 |
@@ -4966,8 +4966,8 @@ Generated from the repository each time the catalog is built.
 
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
-| Backlog items | 106 | EP-079, EP-080, EP-081, EP-082, EP-083, EP-100, EP-101, EP-102, EP-104, EP-105, EP-106, EP-103 |
-| ADRs | 46 | ADR-036, ADR-037, ADR-047 |
+| Backlog items | 108 | EP-079, EP-080, EP-081, EP-082, EP-083, EP-100, EP-101, EP-102, EP-104, EP-105, EP-106, EP-107, EP-108, EP-103 |
+| ADRs | 47 | ADR-036, ADR-037, ADR-046, ADR-047 |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 26 | appLock.ts, attachment.ts, cloudLink.ts, dashboardPreferences.ts, debt.ts, debtSchedule.ts, event.ts, goal.ts, recurring.ts, refund.ts, reminder.ts, tag.ts |
@@ -5082,6 +5082,8 @@ Generated from the repository each time the catalog is built.
 | EP-104 | **None** |
 | EP-105 | **None** |
 | EP-106 | **None** |
+| EP-107 | **None** |
+| EP-108 | **None** |
 | EP-103 | **None** |
 
 ### ADRs to features
@@ -5133,6 +5135,7 @@ Generated from the repository each time the catalog is built.
 | ADR-043 | F-04.11 |
 | ADR-044 | F-16.16 |
 | ADR-045 | F-10.01, F-10.02, F-10.03, F-10.04, F-10.05, F-11.01, F-11.02 |
+| ADR-046 | **None** |
 | ADR-047 | **None** |
 
 ### Screens to features

@@ -2,12 +2,13 @@ import type { EventIssue, TagIssue } from '@expense-planner/application';
 import { EMPTY_HISTORY_FILTER } from '@expense-planner/contracts';
 import type { MessageKey } from '@expense-planner/ui';
 import { historyHref } from '../history/HistoryScreen.tsx';
+import { screenHref } from '../navigation/screenParams.ts';
 
 // Addresses of S29 and S30 (EP-039; static export: query strings, no dynamic segments).
 export const eventsHref = '/more/events/';
 export const tagsHref = '/more/tags/';
-export const eventHref = (id: string) => `/event/?id=${id}`;
-export const eventEditHref = (id?: string) => (id ? `/event/edit/?id=${id}` : '/event/edit/');
+export const eventHref = (id: string) => screenHref('eventDetail', { id });
+export const eventEditHref = (id?: string) => screenHref('eventEdit', id ? { id } : {});
 
 /** S03 filtered to one event or one tag, every date (B3). */
 export const eventHistoryHref = (id: string) =>

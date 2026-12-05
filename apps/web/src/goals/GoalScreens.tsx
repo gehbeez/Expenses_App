@@ -21,10 +21,10 @@ import {
   type GoalSummary,
 } from '@expense-planner/application';
 import type { GoalEntry, GoalSource } from '@expense-planner/contracts';
-import { formatAmount, formatLocalDate } from '@expense-planner/ui';
+import { formatAmount, formatLocalDate, type ActionBinding } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
@@ -38,6 +38,14 @@ import { CategoryIcon, CurrencyAmountInput, EmptyState } from '../components/pre
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { HijriHint } from '../language/HijriHint.tsx';
 import { useDates } from '../language/useDates.ts';
+import { RecordNotFound } from '../navigation/RecordNotFound.tsx';
+import {
+  ActionCancelled,
+  runBound,
+  useBoundSave,
+  useRecordAction,
+} from '../navigation/recordIdentity.tsx';
+import { useMalformedId, useScreenParams } from '../navigation/screenParams.ts';
 import { walletHref } from '../transactions/parts.ts';
 import { GOAL_FIELDS, goalEditHref, goalHref, goalMessageOf, goalsHref, todayOf } from './parts.ts';
 
@@ -207,14 +215,30 @@ export function GoalsScreen() {
 }
 
 /** S28 goal: progress, linked wallets or set-aside entries, and actions. */
+/** EP-107 (ADR-046): the address names no goal of this profile. */
+function GoalNotFound() {
+  return (
+    <RecordNotFound
+      screenId="S28"
+      title="screen.S28"
+      message="goal.error.notFound"
+      list={{ href: goalsHref, label: 'screen.S28' }}
+    />
+  );
+}
+
 export function GoalDetailScreen() {
-  const id = useSearchParams().get('id') ?? '';
+  const id = useScreenParams('goalDetail').id;
   const { active } = useServices();
   const { t } = useLanguage();
   const detail = useQuery({
     queryKey: ['goals', 'detail', id],
-    queryFn: () => goalDetail(active, id, todayOf(active.profile.timeZone)),
+    queryFn: () => goalDetail(active, id ?? '', todayOf(active.profile.timeZone)),
+    enabled: id !== undefined,
   });
+  if (id === undefined || (detail.isError && goalIssueOf(detail.error) === 'notFound')) {
+    return <GoalNotFound />;
+  }
   if (detail.isPending) return <p role="status">{t('common.loading')}</p>;
   if (detail.isError) {
     return (
@@ -236,9 +260,25 @@ function GoalDetailView({ detail }: { detail: GoalDetail }) {
   const [problem, setProblem] = useState<GoalIssue | null>(null);
   const { goal } = detail;
   const completed = goal.completedAt !== null;
-  const run = (work: () => Promise<unknown>) => {
+  // EP-107 (ADR-047): a delete is bound to this goal when its confirmation opens, Complete and
+  // Reopen at the tap; each is checked again before it runs.
+  const action = useRecordAction(goal.id);
+  const [bound, setBound] = useState<ActionBinding | null>(null);
+  const [cancelled, setCancelled] = useState(false);
+  const confirm = (target: 'goal' | GoalEntry) => {
+    setConfirming(target);
+    setBound(action.bind());
+    setCancelled(false);
+  };
+  const run = (binding: ActionBinding | null, work: () => Promise<unknown>, after?: () => void) => {
     setProblem(null);
-    work().catch((error: unknown) => setProblem(goalIssueOf(error)));
+    setCancelled(false);
+    runBound(action, binding, goal.id, work, {
+      busy: () => undefined,
+      done: () => after?.(),
+      failed: (error) => setProblem(goalIssueOf(error)),
+      cancelled: () => setCancelled(true),
+    });
   };
   return (
     <section className="screen" data-screen-id="S28" aria-labelledby="screen-title">
@@ -274,6 +314,7 @@ function GoalDetailView({ detail }: { detail: GoalDetail }) {
         </dl>
         <GoalProgress summary={detail} />
       </div>
+      {cancelled && <ActionCancelled />}
       {problem !== null && (
         <p className="field-error" role="alert">
           {t(goalMessageOf(problem))}
@@ -290,7 +331,7 @@ function GoalDetailView({ detail }: { detail: GoalDetail }) {
           className="button-secondary"
           data-testid={completed ? 'goal-reopen' : 'goal-complete'}
           onClick={() =>
-            run(() =>
+            run(action.bind(), () =>
               completed ? reopenGoal(deps, active, goal) : completeGoal(deps, active, goal),
             )
           }
@@ -301,7 +342,7 @@ function GoalDetailView({ detail }: { detail: GoalDetail }) {
           type="button"
           className="button-secondary"
           data-testid="goal-delete"
-          onClick={() => setConfirming('goal')}
+          onClick={() => confirm('goal')}
         >
           {t('goal.delete')}
         </button>
@@ -353,7 +394,7 @@ function GoalDetailView({ detail }: { detail: GoalDetail }) {
                     <button
                       type="button"
                       className="button-secondary button-compact"
-                      onClick={() => setConfirming(entry)}
+                      onClick={() => confirm(entry)}
                     >
                       {t('goal.entry.delete')}
                     </button>
@@ -373,12 +414,13 @@ function GoalDetailView({ detail }: { detail: GoalDetail }) {
             const target = confirming;
             setConfirming(null);
             if (target === 'goal') {
-              run(async () => {
-                await deleteGoal(deps, active, goal);
-                router.replace(goalsHref);
-              });
+              run(
+                bound,
+                () => deleteGoal(deps, active, goal),
+                () => router.replace(goalsHref),
+              );
             } else {
-              run(() => deleteGoalEntry(deps, active, target));
+              run(bound, () => deleteGoalEntry(deps, active, target));
             }
           }}
         />
@@ -397,6 +439,8 @@ function GoalEntryFormView({ detail }: { detail: GoalDetail }) {
   const [key, setKey] = useState(() => deps.ids.newId());
   const [problem, setProblem] = useState<GoalIssue | null>(null);
   const [busy, setBusy] = useState(false);
+  // EP-107 (ADR-047): an amount set aside or taken back is bound to this goal.
+  const { save, cancelled } = useBoundSave(detail.goal.id, setBusy);
   const set = (changes: Partial<GoalEntryForm>) => setForm((f) => ({ ...f, ...changes }));
   return (
     <form
@@ -405,19 +449,20 @@ function GoalEntryFormView({ detail }: { detail: GoalDetail }) {
       data-testid="goal-entry-form"
       onSubmit={(e) => {
         e.preventDefault();
-        setBusy(true);
         setProblem(null);
-        addGoalEntry(deps, active, detail.goal, key, form)
-          .then(() => {
+        save(
+          () => addGoalEntry(deps, active, detail.goal, key, form),
+          () => {
             toast.saved();
             setForm(empty);
             setKey(deps.ids.newId());
-          })
-          .catch((err: unknown) => setProblem(goalIssueOf(err)))
-          .finally(() => setBusy(false));
+          },
+          (err) => setProblem(goalIssueOf(err)),
+        );
       }}
     >
       <p className="hint">{t('goal.entry.hint')}</p>
+      {cancelled && <ActionCancelled />}
       <SegmentedControl
         label={t('goal.entry.direction')}
         options={[
@@ -491,7 +536,8 @@ function GoalEntryFormView({ detail }: { detail: GoalDetail }) {
 
 /** S28 goal form: /goal/edit/ creates, ?id=… edits. */
 export function GoalEditorScreen() {
-  const id = useSearchParams().get('id');
+  const id = useScreenParams('goalEdit').id ?? null;
+  const malformed = useMalformedId('goalEdit');
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const loaded = useQuery({
@@ -503,6 +549,9 @@ export function GoalEditorScreen() {
     staleTime: Infinity,
     gcTime: 0,
   });
+  if (malformed || (loaded.isError && goalIssueOf(loaded.error) === 'notFound')) {
+    return <GoalNotFound />;
+  }
   if (loaded.isPending) return <p role="status">{t('common.loading')}</p>;
   if (loaded.isError) {
     return (
@@ -523,6 +572,7 @@ function GoalEditorForm({ id, editor }: { id: string; editor: GoalEditor }) {
   const [form, setForm] = useState<GoalForm>(editor.form);
   const [problem, setProblem] = useState<GoalIssue | null>(null);
   const [busy, setBusy] = useState(false);
+  const { save, cancelled } = useBoundSave(id, setBusy);
   useFocusFirstInvalid(problem, busy);
   const editing = editor.goal !== null;
   const set = (changes: Partial<GoalForm>) => setForm((f) => ({ ...f, ...changes }));
@@ -538,6 +588,7 @@ function GoalEditorForm({ id, editor }: { id: string; editor: GoalEditor }) {
       <h1 id="screen-title" className="screen-title">
         {editing ? t('goal.edit') : t('goal.add')}
       </h1>
+      {cancelled && <ActionCancelled />}
       <form
         noValidate
         onSubmit={(e) => {
@@ -547,15 +598,15 @@ function GoalEditorForm({ id, editor }: { id: string; editor: GoalEditor }) {
             setProblem(first);
             return;
           }
-          setBusy(true);
           setProblem(null);
-          saveGoal(deps, active, { id, version: editor.goal?.version ?? null }, form)
-            .then((saved) => {
+          save(
+            () => saveGoal(deps, active, { id, version: editor.goal?.version ?? null }, form),
+            (saved) => {
               toast.saved();
               router.replace(goalHref(saved.id));
-            })
-            .catch((err: unknown) => setProblem(goalIssueOf(err)))
-            .finally(() => setBusy(false));
+            },
+            (err) => setProblem(goalIssueOf(err)),
+          );
         }}
       >
         <div className="field">

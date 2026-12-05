@@ -84,3 +84,17 @@ Evidence before the fix (`main`, 3ed7e6f, Chromium; the spec follows the app's o
 - The four debt forms, the debt form and Buy in installments already started fresh on a move by link or Back on `main` (they reload their editor), so those cases pass there; they guard the rule.
 - Offline: on `main`, moving between debts and opening their forms offline already worked in these flows (the list and detail links are prefetched); only the fragment checks fail there.
 
+## 8. PR B2 implementation notes (2026-12-05)
+Choices made within the approved plan; the owner reviews them with the PR.
+- Rows 11 to 19 and the rule reminder link are on the fragment, each page wrapped in `RecordScope`, the paths added to the lint rule. A malformed, unknown or missing id shows the not-found state, with a link to the list.
+- S14: Archive is bound when its confirmation opens, Restore at the tap. S28: delete goal and delete a set-aside entry when their confirmation opens, Complete and Reopen at the tap; the set-aside form binds its save to the goal. S29: Delete when its confirmation opens, Archive and Restore at the tap. S20: Pause when its sheet opens, Stop and Delete when their confirmation opens, Skip next, Edit next, Resume and Duplicate at the tap. The person, goal, event, template and budget forms bind their save through `useBoundSave`.
+- A form that creates a record when it has no id (person, goal, event, template, budget and the B1 debt form) now shows not found for a malformed id, through a shared `useMalformedId`. Reading a malformed id as no id would have opened an empty form under an edit address, where Save makes a second record; before EP-107 such an address showed not found.
+- The cases are in `record-identity-b2.spec.ts` (40 cases) and `offline-navigation-b2.spec.ts`. The four moves, an offline case, a rapid-move case and a double tap cover rows 13 and 19; one move covers rows 11, 12 and 14 to 18 (B2).
+
+Evidence before the fix (`main`, 0ed6af2, Chromium; the spec follows the app's own address form):
+- 33 of the 40 cases fail. Every confirmation and the pause sheet stayed open after the move; address-bar and old-address moves cannot be made on `main`, so those fail for that reason too.
+- Confirming after Back, by a probe: a set-aside entry delete opened on Trip deleted **Trip's** entry while Car was shown; a goal delete, a rule stop and delete, a person archive and an event delete acted on the record shown, with the confirmation opened for the other.
+- A double tap on Duplicate made two copies of the rule; it makes one now (one run at a time).
+- The forms already started fresh on `main` on a move by link (they read their record again); those cases guard the rule.
+
+Found, not changed (on `main` too, outside B2's scope): a new-record form (person, goal, event) can remount and lose what was typed when a background change refreshes its data, because its editor hands out a fresh id when read again. Nothing stored is affected. The test setup tries once more, with a comment; a fix needs its own small item.

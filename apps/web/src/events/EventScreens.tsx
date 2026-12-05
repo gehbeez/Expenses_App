@@ -19,10 +19,15 @@ import {
 } from '@expense-planner/application';
 import type { CurrencyCode, Event, Money } from '@expense-planner/contracts';
 import type { EventCurrencyFigures, EventSummary } from '@expense-planner/domain';
-import { formatAmount, formatLocalDate, toIsolatedText } from '@expense-planner/ui';
+import {
+  formatAmount,
+  formatLocalDate,
+  toIsolatedText,
+  type ActionBinding,
+} from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
@@ -42,6 +47,14 @@ import {
 import { HijriHint } from '../language/HijriHint.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useDates } from '../language/useDates.ts';
+import { RecordNotFound } from '../navigation/RecordNotFound.tsx';
+import {
+  ActionCancelled,
+  runBound,
+  useBoundSave,
+  useRecordAction,
+} from '../navigation/recordIdentity.tsx';
+import { useMalformedId, useScreenParams } from '../navigation/screenParams.ts';
 import { detailHref } from '../transactions/parts.ts';
 import {
   EVENT_FIELDS,
@@ -231,16 +244,31 @@ export function EventsScreen() {
 }
 
 /** S29 event: figures, budget versus actual, by category, participants and transactions. */
+/** EP-107 (ADR-046): the address names no event of this profile. */
+function EventNotFound() {
+  return (
+    <RecordNotFound
+      screenId="S29"
+      title="screen.S29"
+      message="event.error.notFound"
+      list={{ href: eventsHref, label: 'screen.S29' }}
+    />
+  );
+}
+
 export function EventDetailScreen() {
-  const id = useSearchParams().get('id') ?? '';
+  const id = useScreenParams('eventDetail').id;
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const detail = useQuery({
     queryKey: ['events', 'detail', id],
-    queryFn: () => eventDetail(deps, active, id),
+    queryFn: () => eventDetail(deps, active, id ?? ''),
+    enabled: id !== undefined,
   });
+  if (id === undefined || detail.data === null) return <EventNotFound />;
+  if (detail.isError && eventIssueOf(detail.error) === 'notFound') return <EventNotFound />;
   if (detail.isPending) return <p role="status">{t('common.loading')}</p>;
-  if (detail.isError || detail.data === null) {
+  if (detail.isError) {
     return (
       <section className="screen" data-screen-id="S29">
         <h1 className="screen-title">{t('screen.S29')}</h1>
@@ -272,12 +300,20 @@ function EventDetailView({ detail }: { detail: EventDetail }) {
     names.data?.categories.expense.find((c) => c.id === id)?.name ??
     names.data?.categories.income.find((c) => c.id === id)?.name ??
     t('txlist.noCategory');
-  const run = (work: () => Promise<unknown>) => {
-    setBusy(true);
+  // EP-107 (ADR-047): a delete is bound to this event when its confirmation opens, Archive and
+  // Restore at the tap; each is checked again before it runs.
+  const action = useRecordAction(event.id);
+  const [bound, setBound] = useState<ActionBinding | null>(null);
+  const [cancelled, setCancelled] = useState(false);
+  const run = (binding: ActionBinding | null, work: () => Promise<unknown>, after?: () => void) => {
     setProblem(null);
-    work()
-      .catch((error: unknown) => setProblem(eventIssueOf(error)))
-      .finally(() => setBusy(false));
+    setCancelled(false);
+    runBound(action, binding, event.id, work, {
+      busy: setBusy,
+      done: () => after?.(),
+      failed: (error) => setProblem(eventIssueOf(error)),
+      cancelled: () => setCancelled(true),
+    });
   };
   const first = headline(summary);
   const others = summary.currencies.slice(1);
@@ -352,6 +388,7 @@ function EventDetailView({ detail }: { detail: EventDetail }) {
           ))}
         </div>
       )}
+      {cancelled && <ActionCancelled />}
       {problem !== null && (
         <p className="field-error" role="alert">
           {t(eventMessageOf(problem))}
@@ -367,7 +404,7 @@ function EventDetailView({ detail }: { detail: EventDetail }) {
           data-testid={archived ? 'event-restore' : 'event-archive'}
           disabled={busy}
           onClick={() =>
-            run(() =>
+            run(action.bind(), () =>
               archived
                 ? restoreEvent(deps, active, event.id, event.version)
                 : archiveEvent(deps, active, event.id, event.version),
@@ -381,7 +418,11 @@ function EventDetailView({ detail }: { detail: EventDetail }) {
           className="button-secondary"
           data-testid="event-delete"
           disabled={busy}
-          onClick={() => setConfirming(true)}
+          onClick={() => {
+            setConfirming(true);
+            setBound(action.bind());
+            setCancelled(false);
+          }}
         >
           {t('event.delete')}
         </button>
@@ -479,10 +520,11 @@ function EventDetailView({ detail }: { detail: EventDetail }) {
           onCancel={() => setConfirming(false)}
           onConfirm={() => {
             setConfirming(false);
-            run(async () => {
-              await deleteEvent(deps, active, event.id, event.version);
-              router.replace(eventsHref);
-            });
+            run(
+              bound,
+              () => deleteEvent(deps, active, event.id, event.version),
+              () => router.replace(eventsHref),
+            );
           }}
         />
       )}
@@ -492,7 +534,8 @@ function EventDetailView({ detail }: { detail: EventDetail }) {
 
 /** S29 event form: /event/edit/ creates, ?id=… edits. */
 export function EventEditorScreen() {
-  const id = useSearchParams().get('id');
+  const id = useScreenParams('eventEdit').id ?? null;
+  const malformed = useMalformedId('eventEdit');
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const loaded = useQuery({
@@ -504,6 +547,9 @@ export function EventEditorScreen() {
     staleTime: Infinity,
     gcTime: 0,
   });
+  if (malformed || (loaded.isError && eventIssueOf(loaded.error) === 'notFound')) {
+    return <EventNotFound />;
+  }
   if (loaded.isPending) return <p role="status">{t('common.loading')}</p>;
   if (loaded.isError) {
     return (
@@ -524,6 +570,7 @@ function EventEditorForm({ id, editor }: { id: string; editor: EventEditor }) {
   const [form, setForm] = useState<EventForm>(editor.form);
   const [problem, setProblem] = useState<EventIssue | null>(null);
   const [busy, setBusy] = useState(false);
+  const { save, cancelled } = useBoundSave(id, setBusy);
   useFocusFirstInvalid(problem, busy);
   const editing = editor.event !== null;
   const set = (changes: Partial<EventForm>) => setForm((f) => ({ ...f, ...changes }));
@@ -538,6 +585,7 @@ function EventEditorForm({ id, editor }: { id: string; editor: EventEditor }) {
       <h1 id="screen-title" className="screen-title">
         {editing ? t('event.edit') : t('event.add')}
       </h1>
+      {cancelled && <ActionCancelled />}
       <form
         noValidate
         onSubmit={(e) => {
@@ -547,15 +595,15 @@ function EventEditorForm({ id, editor }: { id: string; editor: EventEditor }) {
             setProblem(first);
             return;
           }
-          setBusy(true);
           setProblem(null);
-          saveEvent(deps, active, { id, version: editor.event?.version ?? null }, form)
-            .then((saved) => {
+          save(
+            () => saveEvent(deps, active, { id, version: editor.event?.version ?? null }, form),
+            (saved) => {
               toast.saved();
               router.replace(eventHref(saved.id));
-            })
-            .catch((err: unknown) => setProblem(eventIssueOf(err)))
-            .finally(() => setBusy(false));
+            },
+            (err) => setProblem(eventIssueOf(err)),
+          );
         }}
       >
         <div className="field">

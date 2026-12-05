@@ -155,6 +155,7 @@ test.describe('full page loads', () => {
       '/debt/settle/',
       '/debt/charge/#id=bad',
       '/debt/schedule/#id=bad',
+      '/debt/edit/#id=bad',
     ]) {
       await page.goto(address);
       await expect(notFound(page)).toContainText(t('debt.error.notFound'));

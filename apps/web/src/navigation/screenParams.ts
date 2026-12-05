@@ -82,3 +82,15 @@ export function useScreenParams<S extends ScreenName>(screen: S): ScreenParams<S
     return params;
   }, [raw, screen]);
 }
+
+/**
+ * True when the address gives the screen an `id` that fails its check. A form that creates a
+ * record when it has no id shows its not-found state for such an address instead, so a
+ * malformed edit address never opens an empty form that would save a second record (ADR-046).
+ */
+export function useMalformedId(screen: ScreenName): boolean {
+  const raw = useSyncExternalStore(subscribe, rawParams, () => '');
+  const given = new URLSearchParams(raw).get('id');
+  const checks: Record<string, (value: string) => boolean> = SCREENS[screen].params;
+  return given !== null && checks.id !== undefined && !checks.id(given);
+}

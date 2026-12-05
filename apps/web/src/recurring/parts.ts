@@ -6,12 +6,13 @@ import {
   type RecurringProblem,
 } from '@expense-planner/application';
 import type { MessageKey } from '@expense-planner/ui';
+import { screenHref } from '../navigation/screenParams.ts';
 
 export const RECURRING_HREF = '/more/recurring/';
 export const UPCOMING_HREF = '/more/recurring/?tab=upcoming';
 export const CALENDAR_HREF = '/more/recurring/?tab=calendar';
 
-export const ruleHref = (id: string) => `/recurring/?id=${id}`;
+export const ruleHref = (id: string) => screenHref('ruleDetail', { id });
 
 /** S20 editor: new, edit, or "Make recurring" from a template, an entry or the S04 form. */
 export function ruleEditorHref(

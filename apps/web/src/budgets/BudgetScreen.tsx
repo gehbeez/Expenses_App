@@ -25,8 +25,9 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { IncompleteNotice } from '../components/IncompleteNotice.tsx';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';
+import { screenHref } from '../navigation/screenParams.ts';
 
-export const budgetEditorHref = (id?: string) => (id ? `/budget/edit/?id=${id}` : '/budget/edit/');
+export const budgetEditorHref = (id?: string) => screenHref('budgetEdit', id ? { id } : {});
 
 /**
  * S08 budget overview (EP-013, ADR-006): one calendar month at a time; each budget's limit,

@@ -14,6 +14,15 @@ const MIGRATED = [
   'debt/settle',
   'debt/charge',
   'debt/installments',
+  'person',
+  'person/edit',
+  'goal',
+  'goal/edit',
+  'event',
+  'event/edit',
+  'template',
+  'budget/edit',
+  'recurring',
 ];
 const pattern = `/^\\/(${MIGRATED.map((p) => p.replace('/', '\\/')).join('|')})\\/?[?#]/`;
 const message =

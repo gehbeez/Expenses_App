@@ -5,8 +5,8 @@ import { screenHref } from '../navigation/screenParams.ts';
 
 // Addresses of S14 and S15 (static export: no dynamic segments).
 export const peopleHref = '/more/people/';
-export const personHref = (id: string) => `/person/?id=${id}`;
-export const personEditHref = (id?: string) => (id ? `/person/edit/?id=${id}` : '/person/edit/');
+export const personHref = (id: string) => screenHref('personDetail', { id });
+export const personEditHref = (id?: string) => screenHref('personEdit', id ? { id } : {});
 export const debtsHref = '/more/debts/';
 // EP-107 (ADR-046): S15 and the EP-038 screens carry their parameters in the fragment.
 export const debtHref = (id: string) => screenHref('debtDetail', { id });

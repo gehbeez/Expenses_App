@@ -15,9 +15,12 @@ import { normalizeSearchText } from '@expense-planner/domain';
 import { categoryLook } from '@expense-planner/ui';
 import type { CurrencyCode } from '@expense-planner/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
+import { RecordNotFound } from '../navigation/RecordNotFound.tsx';
+import { ActionCancelled, useBoundSave } from '../navigation/recordIdentity.tsx';
+import { useMalformedId, useScreenParams } from '../navigation/screenParams.ts';
 import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { Icon } from '../components/Icon.tsx';
@@ -28,7 +31,8 @@ import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
 
 /** S09 budget editor (EP-013): /budget/edit/ creates, /budget/edit/?id=… edits. */
 export function BudgetEditorScreen() {
-  const id = useSearchParams().get('id');
+  const id = useScreenParams('budgetEdit').id ?? null;
+  const malformed = useMalformedId('budgetEdit');
   const { active } = useServices();
   const { t } = useLanguage();
   const editor = useQuery({
@@ -37,6 +41,20 @@ export function BudgetEditorScreen() {
     staleTime: Infinity,
     gcTime: 0,
   });
+  // EP-107 (ADR-046): the address names no budget of this profile.
+  if (
+    malformed ||
+    (editor.isError && editor.error instanceof BudgetError && editor.error.problem === 'notFound')
+  ) {
+    return (
+      <RecordNotFound
+        screenId="S09"
+        title="screen.S09"
+        message="bud.error.notFound"
+        list={{ href: '/budget/', label: 'screen.S08' }}
+      />
+    );
+  }
   if (editor.isPending) return <p role="status">{t('common.loading')}</p>;
   if (editor.isError) {
     return (
@@ -57,6 +75,8 @@ function EditorForm({ editor }: { editor: BudgetEditor }) {
   const [form, setForm] = useState<BudgetForm>(editor.form);
   const [problem, setProblem] = useState<BudgetProblem | 'generic' | null>(null);
   const [busy, setBusy] = useState(false);
+  // EP-107 (ADR-047): the save is bound to the budget the form was opened for.
+  const { save, cancelled } = useBoundSave(editor.budget?.id ?? 'new', setBusy);
   useFocusFirstInvalid(problem, busy);
   const set = (changes: Partial<BudgetForm>) => setForm((f) => ({ ...f, ...changes }));
   const overlaps = budgetFormOverlaps(editor, form);
@@ -96,22 +116,21 @@ function EditorForm({ editor }: { editor: BudgetEditor }) {
       <h1 id="screen-title" className="screen-title">
         {editor.budget ? t('screen.S09') : t('bud.add')}
       </h1>
+      {cancelled && <ActionCancelled />}
       <p className="hint">{t('bud.monthly')}</p>
       <form
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          setBusy(true);
           setProblem(null);
-          saveBudget(deps, active, editor, form)
-            .then(() => {
+          save(
+            () => saveBudget(deps, active, editor, form),
+            () => {
               toast.saved();
               router.back();
-            })
-            .catch((err: unknown) =>
-              setProblem(err instanceof BudgetError ? err.problem : 'generic'),
-            )
-            .finally(() => setBusy(false));
+            },
+            (err) => setProblem(err instanceof BudgetError ? err.problem : 'generic'),
+          );
         }}
       >
         <div className="field">

@@ -56,7 +56,7 @@ import {
   useBoundSave,
   useRecordAction,
 } from '../navigation/recordIdentity.tsx';
-import { useScreenParams } from '../navigation/screenParams.ts';
+import { useMalformedId, useScreenParams } from '../navigation/screenParams.ts';
 import {
   debtEditHref,
   debtHref,
@@ -581,6 +581,7 @@ export function DebtEditorScreen() {
   const id = params.id ?? null;
   const personId = params.person ?? null;
   const direction = params.direction ?? null;
+  const malformed = useMalformedId('debtEdit');
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const editor = useQuery({
@@ -603,6 +604,8 @@ export function DebtEditorScreen() {
     staleTime: Infinity,
     gcTime: 0,
   });
+  // EP-107 (ADR-046): a malformed id never opens an empty form for a new debt.
+  if (malformed) return <DebtNotFound />;
   if (editor.isPending) return <p role="status">{t('common.loading')}</p>;
   if (editor.isError) {
     return (

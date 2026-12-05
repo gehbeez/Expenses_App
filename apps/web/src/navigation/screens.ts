@@ -53,6 +53,24 @@ export const SCREENS = {
       at: localDateTime,
     },
   },
+  /** Row 11: S14 person detail. */
+  personDetail: { path: '/person/', params: { id: uuid } },
+  /** Row 12: S14 person form; no id adds a person. */
+  personEdit: { path: '/person/edit/', params: { id: uuid } },
+  /** Row 13: S28 goal detail. */
+  goalDetail: { path: '/goal/', params: { id: uuid } },
+  /** Row 14: S28 goal form; no id creates a goal. */
+  goalEdit: { path: '/goal/edit/', params: { id: uuid } },
+  /** Row 15: S29 event detail. */
+  eventDetail: { path: '/event/', params: { id: uuid } },
+  /** Row 16: S29 event form; no id creates an event. */
+  eventEdit: { path: '/event/edit/', params: { id: uuid } },
+  /** Row 17: S13 template form; no id creates a template. */
+  template: { path: '/template/', params: { id: uuid } },
+  /** Row 18: S09 budget form; no id creates a budget. */
+  budgetEdit: { path: '/budget/edit/', params: { id: uuid } },
+  /** Row 19: S20 recurring rule detail. */
+  ruleDetail: { path: '/recurring/', params: { id: uuid } },
 } as const satisfies Record<string, { path: string; params: Record<string, Check> }>;
 
 export type ScreenName = keyof typeof SCREENS;

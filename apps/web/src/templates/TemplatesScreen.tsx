@@ -27,11 +27,12 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useDates } from '../language/useDates.ts';
 import { editorHref } from '../transactions/parts.ts';
 import { ruleEditorHref } from '../recurring/parts.ts';
+import { screenHref } from '../navigation/screenParams.ts';
 
 /** The icon of a record type with no category (a transfer, or a category not found). */
 const TYPE_ICONS = { expense: 'expense', income: 'income', transfer: 'transfer' } as const;
 
-export const templateEditorHref = (id?: string) => (id ? `/template/?id=${id}` : '/template/');
+export const templateEditorHref = (id?: string) => screenHref('template', id ? { id } : {});
 
 /**
  * S12 template list (EP-015): search by title and note, sort by recent use or name, filter

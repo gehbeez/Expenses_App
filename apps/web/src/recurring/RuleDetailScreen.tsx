@@ -12,10 +12,15 @@ import {
   type RecurringRuleDetail,
 } from '@expense-planner/application';
 import type { RecurringOccurrence } from '@expense-planner/contracts';
-import { describeSchedule, formatLocalDate, reminderChoiceLabel } from '@expense-planner/ui';
+import {
+  describeSchedule,
+  formatLocalDate,
+  reminderChoiceLabel,
+  type ActionBinding,
+} from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
@@ -26,6 +31,9 @@ import { Sheet } from '../components/selectors.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { HijriHint } from '../language/HijriHint.tsx';
 import { useDates } from '../language/useDates.ts';
+import { RecordNotFound } from '../navigation/RecordNotFound.tsx';
+import { ActionCancelled, runBound, useRecordAction } from '../navigation/recordIdentity.tsx';
+import { useScreenParams } from '../navigation/screenParams.ts';
 import { detailHref } from '../transactions/parts.ts';
 import {
   RECURRING_HREF,
@@ -39,13 +47,25 @@ import { ScreenError } from '../components/ScreenError.tsx';
 
 /** S20 rule detail: schedule, actions and the history of its dates. */
 export function RuleDetailScreen() {
-  const id = useSearchParams().get('id') ?? '';
+  const id = useScreenParams('ruleDetail').id;
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const detail = useQuery({
     queryKey: ['recurring', 'detail', id],
-    queryFn: () => recurringRuleDetail(deps, active, id),
+    queryFn: () => recurringRuleDetail(deps, active, id ?? ''),
+    enabled: id !== undefined,
   });
+  // EP-107 (ADR-046): the address names no rule of this profile.
+  if (id === undefined || (detail.isError && recProblemOf(detail.error) === 'notFound')) {
+    return (
+      <RecordNotFound
+        screenId="S20"
+        title="screen.S20"
+        message="rec.error.notFound"
+        list={{ href: RECURRING_HREF, label: 'screen.S20' }}
+      />
+    );
+  }
   if (detail.isPending) return <p role="status">{t('common.loading')}</p>;
   if (detail.isError) {
     return (
@@ -75,15 +95,42 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
   const { summary } = detail;
   const { rule, version } = summary;
   const d = version.defaults;
-  const run = (work: () => Promise<unknown>, done?: (result: unknown) => string | void) => {
+  // EP-107 (ADR-047): every action is bound to this rule: Pause, Stop and Delete when their
+  // sheet or confirmation opens, the others at the tap; each is checked again before it runs.
+  const action = useRecordAction(rule.id);
+  const [bound, setBound] = useState<ActionBinding | null>(null);
+  const [cancelled, setCancelled] = useState(false);
+  const run = (
+    binding: ActionBinding | null,
+    work: () => Promise<unknown>,
+    done?: (result: unknown) => string | void,
+    failed: (error: unknown) => void = (e) =>
+      setMessage({ text: t(recMessage(recProblemOf(e))), error: true }),
+  ) => {
     setMessage(null);
-    work().then(
-      (result) => {
-        const text = done?.(result);
-        if (text) setMessage({ text, error: false });
+    setCancelled(false);
+    let result: unknown;
+    runBound(
+      action,
+      binding,
+      rule.id,
+      async () => {
+        result = await work();
       },
-      (e: unknown) => setMessage({ text: t(recMessage(recProblemOf(e))), error: true }),
+      {
+        busy: () => undefined,
+        done: () => {
+          const text = done?.(result);
+          if (text) setMessage({ text, error: false });
+        },
+        failed,
+        cancelled: () => setCancelled(true),
+      },
     );
+  };
+  const opening = () => {
+    setBound(action.bind());
+    setCancelled(false);
   };
   const live = summary.status === 'active' || summary.status === 'paused';
   const dateOf = (o: unknown) =>
@@ -164,9 +211,11 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
           onSubmit={(e) => {
             e.preventDefault();
             setUntilError(null);
-            pauseRecurringRule(deps, active, rule.id, until === '' ? null : until).then(
+            run(
+              bound,
+              () => pauseRecurringRule(deps, active, rule.id, until === '' ? null : until),
               () => setPausing(false),
-              (error: unknown) => setUntilError(t(recMessage(recProblemOf(error)))),
+              (error) => setUntilError(t(recMessage(recProblemOf(error)))),
             );
           }}
         >
@@ -222,6 +271,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
                 setUntil('');
                 setUntilError(null);
                 setPausing(true);
+                opening();
               }}
             >
               {t('rec.pause')}
@@ -231,6 +281,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
               className="button-secondary button-compact"
               onClick={() =>
                 run(
+                  action.bind(),
                   () => skipNextOccurrence(deps, active, rule.id),
                   (o) => t('rec.skippedNext', { date: dateOf(o) }),
                 )
@@ -243,6 +294,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
               className="button-secondary button-compact"
               onClick={() =>
                 run(
+                  action.bind(),
                   () => holdNextOccurrence(deps, active, rule.id),
                   (o) => t('rec.heldNext', { date: dateOf(o) }),
                 )
@@ -256,7 +308,9 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
           <button
             type="button"
             className="button-secondary button-compact"
-            onClick={() => run(() => resumeRecurringRule(deps, active, rule.id, rule.version))}
+            onClick={() =>
+              run(action.bind(), () => resumeRecurringRule(deps, active, rule.id, rule.version))
+            }
           >
             {t('rec.resume')}
           </button>
@@ -266,6 +320,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
           className="button-secondary button-compact"
           onClick={() =>
             run(
+              action.bind(),
               () => duplicateRecurringRule(deps, active, rule.id),
               (copy) => {
                 router.push(ruleHref((copy as { id: string }).id));
@@ -279,7 +334,10 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
           <button
             type="button"
             className="button-secondary button-compact"
-            onClick={() => setConfirming('stop')}
+            onClick={() => {
+              setConfirming('stop');
+              opening();
+            }}
           >
             {t('rec.stop')}
           </button>
@@ -287,7 +345,10 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
         <button
           type="button"
           className="button-secondary button-compact"
-          onClick={() => setConfirming('delete')}
+          onClick={() => {
+            setConfirming('delete');
+            opening();
+          }}
         >
           {t('rec.delete')}
         </button>
@@ -302,12 +363,13 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
           confirmLabel={confirming === 'stop' ? t('rec.stop') : t('rec.delete')}
           onCancel={() => setConfirming(null)}
           onConfirm={() => {
-            const action = confirming;
+            const chosen = confirming;
             setConfirming(null);
-            if (action === 'stop') {
-              run(() => stopRecurringRule(deps, active, rule.id, rule.version));
-            } else if (action === 'delete') {
+            if (chosen === 'stop') {
+              run(bound, () => stopRecurringRule(deps, active, rule.id, rule.version));
+            } else if (chosen === 'delete') {
               run(
+                bound,
                 () => deleteRecurringRule(deps, active, rule.id, rule.version),
                 () => {
                   router.replace(RECURRING_HREF);
@@ -317,6 +379,7 @@ function Detail({ detail }: { detail: RecurringRuleDetail }) {
           }}
         />
       )}
+      {cancelled && <ActionCancelled />}
       {message && (
         <p
           className={message.error ? 'field-error' : 'hint'}

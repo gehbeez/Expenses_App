@@ -17,10 +17,10 @@ import {
   type PersonIssue,
 } from '@expense-planner/application';
 import type { Person } from '@expense-planner/contracts';
-import { formatLocalDate } from '@expense-planner/ui';
+import { formatLocalDate, type ActionBinding } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
@@ -29,7 +29,21 @@ import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
 import { DebtList } from '../debts/DebtScreens.tsx';
-import { debtEditHref, personEditHref, personHref, personMessageOf } from '../debts/parts.ts';
+import {
+  debtEditHref,
+  peopleHref,
+  personEditHref,
+  personHref,
+  personMessageOf,
+} from '../debts/parts.ts';
+import { RecordNotFound } from '../navigation/RecordNotFound.tsx';
+import {
+  ActionCancelled,
+  runBound,
+  useBoundSave,
+  useRecordAction,
+} from '../navigation/recordIdentity.tsx';
+import { useMalformedId, useScreenParams } from '../navigation/screenParams.ts';
 import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useDates } from '../language/useDates.ts';
@@ -175,18 +189,34 @@ export function PeopleScreen() {
 }
 
 /** S14 person: details, their debts and the transactions linked to them. */
+/** EP-107 (ADR-046): the address names no person of this profile. */
+function PersonNotFound() {
+  return (
+    <RecordNotFound
+      screenId="S14"
+      title="screen.S14"
+      message="people.error.notFound"
+      list={{ href: peopleHref, label: 'screen.S14' }}
+    />
+  );
+}
+
 export function PersonDetailScreen() {
-  const id = useSearchParams().get('id') ?? '';
+  const id = useScreenParams('personDetail').id;
   const { active } = useServices();
   const { t } = useLanguage();
   const detail = useQuery({
     queryKey: ['people', 'detail', id],
     queryFn: async () => {
-      const found = await personDetail(active, id, todayOf(active.profile.timeZone));
+      const found = await personDetail(active, id ?? '', todayOf(active.profile.timeZone));
       if (!found) throw new PersonError('notFound', `person ${id} not found`);
       return found;
     },
+    enabled: id !== undefined,
   });
+  if (id === undefined || (detail.isError && personIssueOf(detail.error) === 'notFound')) {
+    return <PersonNotFound />;
+  }
   if (detail.isPending) return <p role="status">{t('common.loading')}</p>;
   if (detail.isError) {
     return (
@@ -207,9 +237,20 @@ function PersonDetailView({ detail }: { detail: PersonDetail }) {
   const [problem, setProblem] = useState<PersonIssue | null>(null);
   const { person } = detail;
   const archived = person.archivedAt !== null;
-  const run = (work: () => Promise<unknown>) => {
+  // EP-107 (ADR-047): Archive is bound to this person when its confirmation opens, Restore at
+  // the tap; each is checked again before it runs.
+  const action = useRecordAction(person.id);
+  const [bound, setBound] = useState<ActionBinding | null>(null);
+  const [cancelled, setCancelled] = useState(false);
+  const run = (binding: ActionBinding | null, work: () => Promise<unknown>) => {
     setProblem(null);
-    work().catch((error: unknown) => setProblem(personIssueOf(error)));
+    setCancelled(false);
+    runBound(action, binding, person.id, work, {
+      busy: () => undefined,
+      done: () => undefined,
+      failed: (error) => setProblem(personIssueOf(error)),
+      cancelled: () => setCancelled(true),
+    });
   };
   return (
     <section className="screen" data-screen-id="S14" aria-labelledby="screen-title">
@@ -246,6 +287,7 @@ function PersonDetailView({ detail }: { detail: PersonDetail }) {
           )}
         </dl>
       </div>
+      {cancelled && <ActionCancelled />}
       {problem !== null && (
         <p className="field-error" role="alert">
           {t(personMessageOf(problem))}
@@ -264,12 +306,20 @@ function PersonDetailView({ detail }: { detail: PersonDetail }) {
           <button
             type="button"
             className="button-secondary"
-            onClick={() => run(() => restorePerson(deps, active, person))}
+            onClick={() => run(action.bind(), () => restorePerson(deps, active, person))}
           >
             {t('people.restore')}
           </button>
         ) : (
-          <button type="button" className="button-secondary" onClick={() => setConfirming(true)}>
+          <button
+            type="button"
+            className="button-secondary"
+            onClick={() => {
+              setConfirming(true);
+              setBound(action.bind());
+              setCancelled(false);
+            }}
+          >
             {t('people.archive')}
           </button>
         )}
@@ -318,7 +368,7 @@ function PersonDetailView({ detail }: { detail: PersonDetail }) {
           onCancel={() => setConfirming(false)}
           onConfirm={() => {
             setConfirming(false);
-            run(() => archivePerson(deps, active, person));
+            run(bound, () => archivePerson(deps, active, person));
           }}
         />
       )}
@@ -328,7 +378,8 @@ function PersonDetailView({ detail }: { detail: PersonDetail }) {
 
 /** S14 person form: /person/edit/ creates, ?id=… edits. */
 export function PersonEditorScreen() {
-  const id = useSearchParams().get('id');
+  const id = useScreenParams('personEdit').id ?? null;
+  const malformed = useMalformedId('personEdit');
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const loaded = useQuery({
@@ -342,6 +393,9 @@ export function PersonEditorScreen() {
     staleTime: Infinity,
     gcTime: 0,
   });
+  if (malformed || (loaded.isError && personIssueOf(loaded.error) === 'notFound')) {
+    return <PersonNotFound />;
+  }
   if (loaded.isPending) return <p role="status">{t('common.loading')}</p>;
   if (loaded.isError) {
     return (
@@ -362,6 +416,7 @@ function PersonEditorForm({ id, person }: { id: string; person: Person | null })
   const [form, setForm] = useState<PersonForm>(person ? personFormOf(person) : EMPTY_PERSON_FORM);
   const [problem, setProblem] = useState<PersonIssue | null>(null);
   const [busy, setBusy] = useState(false);
+  const { save, cancelled } = useBoundSave(id, setBusy);
   useFocusFirstInvalid(problem, busy);
   const set = (changes: Partial<PersonForm>) => setForm((f) => ({ ...f, ...changes }));
   const error = (issue: PersonIssue) =>
@@ -379,15 +434,15 @@ function PersonEditorForm({ id, person }: { id: string; person: Person | null })
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          setBusy(true);
           setProblem(null);
-          savePerson(deps, active, { id, version: person?.version ?? null }, form)
-            .then((saved) => {
+          save(
+            () => savePerson(deps, active, { id, version: person?.version ?? null }, form),
+            (saved) => {
               toast.saved();
               router.replace(personHref(saved.id));
-            })
-            .catch((err: unknown) => setProblem(personIssueOf(err)))
-            .finally(() => setBusy(false));
+            },
+            (err) => setProblem(personIssueOf(err)),
+          );
         }}
       >
         <div className="field">
@@ -469,6 +524,7 @@ function PersonEditorForm({ id, person }: { id: string; person: Person | null })
           />
           {error('note')}
         </div>
+        {cancelled && <ActionCancelled />}
         {problem !== null && !['name', 'phone', 'customGroup', 'note'].includes(problem) && (
           <p className="field-error" role="alert">
             {t(personMessageOf(problem))}

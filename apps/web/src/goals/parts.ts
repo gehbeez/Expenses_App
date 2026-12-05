@@ -1,10 +1,11 @@
 import type { GoalIssue } from '@expense-planner/application';
 import type { MessageKey } from '@expense-planner/ui';
+import { screenHref } from '../navigation/screenParams.ts';
 
 // Addresses of S28 (static export: query strings, no dynamic segments).
 export const goalsHref = '/more/goals/';
-export const goalHref = (id: string) => `/goal/?id=${id}`;
-export const goalEditHref = (id?: string) => (id ? `/goal/edit/?id=${id}` : '/goal/edit/');
+export const goalHref = (id: string) => screenHref('goalDetail', { id });
+export const goalEditHref = (id?: string) => screenHref('goalEdit', id ? { id } : {});
 
 const GENERIC: Partial<Record<GoalIssue, MessageKey>> = {
   upgradeRequired: 'goal.error.upgradeRequired',

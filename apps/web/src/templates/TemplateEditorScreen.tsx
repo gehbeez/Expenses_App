@@ -13,9 +13,12 @@ import type { HistoryType, Priority } from '@expense-planner/contracts';
 import { normalizeSearchText } from '@expense-planner/domain';
 import { categoryLook } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
+import { RecordNotFound } from '../navigation/RecordNotFound.tsx';
+import { ActionCancelled, useBoundSave } from '../navigation/recordIdentity.tsx';
+import { useMalformedId, useScreenParams } from '../navigation/screenParams.ts';
 import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
@@ -30,7 +33,8 @@ const PRIORITIES: readonly Priority[] = ['essential', 'normal', 'discretionary']
 
 /** S13 template editor (EP-015): /template/ creates, /template/?id=… edits. */
 export function TemplateEditorScreen() {
-  const id = useSearchParams().get('id');
+  const id = useScreenParams('template').id ?? null;
+  const malformed = useMalformedId('template');
   const { active } = useServices();
   const { t } = useLanguage();
   const editor = useQuery({
@@ -39,6 +43,20 @@ export function TemplateEditorScreen() {
     staleTime: Infinity,
     gcTime: 0,
   });
+  // EP-107 (ADR-046): the address names no template of this profile.
+  if (
+    malformed ||
+    (editor.isError && editor.error instanceof TemplateError && editor.error.problem === 'notFound')
+  ) {
+    return (
+      <RecordNotFound
+        screenId="S13"
+        title="screen.S13"
+        message="tpl.error.notFound"
+        list={{ href: '/more/templates/', label: 'screen.S12' }}
+      />
+    );
+  }
   if (editor.isPending) return <p role="status">{t('common.loading')}</p>;
   if (editor.isError) {
     return (
@@ -59,6 +77,8 @@ function EditorForm({ editor }: { editor: TemplateEditor }) {
   const toast = useToast();
   const [problem, setProblem] = useState<TemplateProblem | 'generic' | null>(null);
   const [busy, setBusy] = useState(false);
+  // EP-107 (ADR-047): the save is bound to the template the form was opened for.
+  const { save, cancelled } = useBoundSave(editor.template?.id ?? 'new', setBusy);
   useFocusFirstInvalid(problem, busy);
   const set = (changes: Partial<TemplateForm>) => setForm((f) => ({ ...f, ...changes }));
   const isTransfer = form.type === 'transfer';
@@ -98,22 +118,21 @@ function EditorForm({ editor }: { editor: TemplateEditor }) {
       <h1 id="screen-title" className="screen-title">
         {editor.template ? t('screen.S13') : t('tpl.add')}
       </h1>
+      {cancelled && <ActionCancelled />}
       <p className="hint">{t('tpl.hint')}</p>
       <form
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          setBusy(true);
           setProblem(null);
-          saveTemplate(deps, active, editor, form)
-            .then(() => {
+          save(
+            () => saveTemplate(deps, active, editor, form),
+            () => {
               toast.saved();
               router.back();
-            })
-            .catch((err: unknown) =>
-              setProblem(err instanceof TemplateError ? err.problem : 'generic'),
-            )
-            .finally(() => setBusy(false));
+            },
+            (err) => setProblem(err instanceof TemplateError ? err.problem : 'generic'),
+          );
         }}
       >
         <Field

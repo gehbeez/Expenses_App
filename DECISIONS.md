@@ -1101,3 +1101,9 @@ Choices made within the approved plan (section 6; D4, D6, D7, D8, D11, Q1 to Q5)
 - Suspected, not fixed: S15 debt detail (a reminder clicked in a tab without the service worker) and S20 rule detail (Duplicate, then Back), and, less likely, the payment and other forms. They are covered when PR B and PR C migrate them; the owner kept that order.
 - PR B prerequisites (revised): every screen PR B migrates is wrapped in `RecordScope` and binds each financial or destructive action with `useRecordAction` / `runBound` (ADR-047), in particular debt and installment payments, early settlement, charges and rebates, write-off and reopen, transfers, balance adjustments, opening balance changes and goal set-aside amounts; each such screen gets cases in `record-identity.spec.ts` that check stored records and ledger after a move by link, Back, address bar and older address, online and offline, and that fail without the binding. PR B planning starts only on the owner's approval.
 
+## After the record identity fix (product owner, 2026-12-05)
+- ADR-047 accepted as written: record identity and action binding are mandatory for every record screen, on every platform.
+- PR #95 (EP-107 plan documents) approved for merge.
+- S15 debt detail and S20 rule detail (suspected) are covered by PR B, under ADR-047, with no separate containment PR.
+- PR B planning approved; the plan comes back for approval before any code.
+

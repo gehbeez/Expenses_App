@@ -1,6 +1,6 @@
 # EP-107 remediation: record identity on record screens
 
-Date: 2026-12-04. Found while planning EP-107 PR B; work stopped under the EP-107 control and resumed on the owner's approval. ADR-047 (proposed) records the rule.
+Date: 2026-12-04. Found while planning EP-107 PR B; work stopped under the EP-107 control and resumed on the owner's approval. ADR-047 (accepted 2026-12-05) records the rule.
 
 ## 1. Defect
 A record screen kept what was opened for one record when it moved to another record of the same kind. The confirmation on screen, the record it named and the record the action changed could differ. Severity: critical (data integrity), release blocker.
@@ -59,7 +59,7 @@ Other web screens (not yet migrated, query strings; same router behaviour):
 | S20 rule detail: stop, delete, skip, pause | **Suspected** | Duplicate opens the copy on the same screen; Back returns to the original |
 | Payment, settlement, charge, schedule, goal, event, person, template, budget forms | Suspected, lower: no in-app move between two records of the same form was found | Back or Forward across two entries of the same form |
 
-These are covered as PR B and PR C migrate each screen (ADR-047, point 6); they are listed for the owner's decision on interim containment.
+These are covered as PR B and PR C migrate each screen (ADR-047, point 6); the owner decided on 2026-12-05 that PR B covers S15 and S20, with no separate containment PR.
 
 Android: no defect found by code review. Each record screen is its own Expo Router stack entry with its own state; moves between records (fee to transfer included) push a new entry. Not tested on a device. iOS: same code, not testable here (EP-086).
 

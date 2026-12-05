@@ -248,12 +248,12 @@ Out of scope:
 | D7 | Stages 1 to 7, each with a stop and a report. | Approved |
 
 ## 10. Record identity defect and revised PR B prerequisites (2026-12-05)
-While planning PR B a critical defect was found: a record screen kept a panel or confirmation opened for one record after moving to another, so a confirmed action could change a record other than the one shown (wallet delete, rename, adjustment and opening balance confirmed with stored data; S05 and refund Delete carried over). It existed before PR A (same results on `098104b`); PR A added the address-bar route. Root cause: Next.js keeps a page mounted when only its parameters change. Never deployed. Severity: critical, release blocker. Fixed in its own PR, #98 (e81b492), before PR B; full report, impact (confirmed against suspected) and test evidence in docs/ep-107/record-identity.md. ADR-047 (proposed) makes it a rule for every record screen.
+While planning PR B a critical defect was found: a record screen kept a panel or confirmation opened for one record after moving to another, so a confirmed action could change a record other than the one shown (wallet delete, rename, adjustment and opening balance confirmed with stored data; S05 and refund Delete carried over). It existed before PR A (same results on `098104b`); PR A added the address-bar route. Root cause: Next.js keeps a page mounted when only its parameters change. Never deployed. Severity: critical, release blocker. Fixed in its own PR, #98 (e81b492), before PR B; full report, impact (confirmed against suspected) and test evidence in docs/ep-107/record-identity.md. ADR-047 (accepted 2026-12-05) makes it a rule for every record screen.
 
 Revised prerequisites for PR B (and PR C):
 1. Every migrated record screen's page wraps its screen in `RecordScope` (`apps/web/src/navigation/recordIdentity.tsx`).
 2. Every financial or destructive action binds with `useRecordAction` and runs through `runBound`, checked against the command's own target, in particular debt and installment payments, early settlement, charges and rebates, write-off and reopen (S15), stop, delete, skip and pause (S20), transfers, balance adjustments, opening balance changes and goal set-aside amounts.
 3. `record-identity.spec.ts` gains cases for each screen, checking stored records and ledger after a move by link, Back, address bar and older address, online and offline, while loading and with rapid moves; each fails without the binding.
 4. The suspected screens S15 (reached from a debt reminder) and S20 (Duplicate, then Back) are covered by these rows in PR B.
-5. PR B planning starts only on the owner's approval.
+5. PR B planning approved by the owner (2026-12-05); the plan comes back for approval before any code.
 

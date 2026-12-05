@@ -1,6 +1,6 @@
 # EP-107 PR B plan: record screens on the fragment, under ADR-047
 
-Date: 2026-12-05. Status: proposed, for the owner's approval. No code before approval.
+Date: 2026-12-05. Status: approved by the owner (2026-12-05) with B1 to B3 as recommended: two PRs in turn (B1 debts and installments, rows 4 to 10; B2 rows 11 to 19), with a stop after each.
 Source: docs/architecture/ep-107-plan.md (sections 2, 5, 6 and 10), ADR-046, ADR-047 (accepted 2026-12-05), docs/ep-107/record-identity.md.
 
 ## 1. Scope

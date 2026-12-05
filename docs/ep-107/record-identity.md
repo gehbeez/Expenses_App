@@ -48,7 +48,7 @@ Screens migrated by PR A (rows 1 and 2):
 | Fee and transfer | **Confirmed** on screen, no data effect: the confirmation followed Back to the fee, confirming was refused | P5; regression test |
 | Refund delete and link (refund detail) | **Confirmed** (Delete carried to another refund); link panel by the same code | Regression test |
 | Photo removal (S05, refund detail) | Suspected, same pattern (dialog state); now bound | Code |
-| Transaction editing | Not affected here: Edit opens S04 (`/add/`, row 3), a different screen | Code |
+| Transaction editing | Not affected here: Edit opens S04 (`/add/`, row 3), a different screen; S04 itself is covered in PR C (below) | Code |
 | Conflict review choices on S05 and refund detail | Suspected before the fix (component state, not probed); covered by the restart; not separately bound | Code |
 
 Other web screens (not yet migrated, query strings; same router behaviour):
@@ -58,6 +58,8 @@ Other web screens (not yet migrated, query strings; same router behaviour):
 | S15 debt detail: write-off, delete, cancel a payment, rebate, cancel a charge | **Confirmed** (EP-107 PR B1, 2026-12-05, on `main` 3ed7e6f, Chromium): each dialog stayed open after a move by link or Back. Confirming after Back: a payment cancel opened on Ali cancelled **Ali's** payment while Sara was shown; a write-off and a delete acted on Sara, the debt shown, with the panel opened for Ali; a rebate was refused; a charge cancel changed nothing. Fixed in PR B1 | Any move between two debts: link, Back, and a debt reminder clicked in a tab without the service worker (`router.push('/debt/?id=…')`) |
 | S20 rule detail: stop, delete, pause; S28 goal detail: delete, delete a set-aside entry; S14 archive; S29 delete | **Confirmed** (EP-107 PR B2, 2026-12-05, on `main` 0ed6af2, Chromium): each confirmation or the pause sheet stayed open after a move by link or Back. Confirming after Back: a set-aside entry delete opened on Trip deleted **Trip's** entry while Car was shown; a goal delete, a rule stop and delete, a person archive and an event delete acted on the record shown, with the confirmation opened for the other. A double tap on Duplicate made two copies. Fixed in PR B2 | Any move between two records of the screen: link, Back, Duplicate then Back, a rule reminder clicked in a tab without the service worker |
 | Payment, settlement, charge, schedule, goal, event, person, template, budget forms | Not reproduced: each form already started fresh on `main` on a move by link (it reads its record again); now bound, and its save checked (PR B1, PR B2) | Back or Forward across two entries of the same form |
+| S20 rule editor | **Confirmed** (EP-107 PR C, 2026-12-05, on `main` c63ff4e, Chromium, Firefox and WebKit): after a move from one rule's editor to another's, by Back, Forward or a link, the editor kept the first rule's form under the second rule's address; saving there changed the first rule (Gym's amount changed while Rent's address was shown). Fixed in PR C | Back or Forward across two rules' editors |
+| S04 edit, duplicate, occurrence confirmation and the refund form | Not reproduced: each started fresh on `main` on a move (keyed on its query); now in `RecordScope` with its save bound (PR C) | Back or Forward across two entries' forms |
 
 These are covered as PR B and PR C migrate each screen (ADR-047, point 6); the owner decided on 2026-12-05 that PR B covers S15 and S20, with no separate containment PR.
 

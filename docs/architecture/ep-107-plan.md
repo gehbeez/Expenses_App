@@ -257,3 +257,16 @@ Revised prerequisites for PR B (and PR C):
 4. The suspected screens S15 (reached from a debt reminder) and S20 (Duplicate, then Back) are covered by these rows in PR B.
 5. PR B planning approved by the owner (2026-12-05); the plan comes back for approval before any code.
 
+## 11. PR C implementation notes (2026-12-05)
+Choices made within the approved plan (section 5, PR C; prerequisites in section 10); the owner reviews them with the PR.
+- Rows 3, 20, 21 and 22 are on the fragment (`SCREENS`: `add`, `ruleEdit`, `history`, `recurringList`), built with `screenHref` (`editorHref`, `refundHref`, `refundEditHref`, `ruleEditorHref`, `confirmHref`, `historyHref`, the S20 tab links and Home's quick actions) and read with `useScreenParams`; the four paths are in the lint rule. Older `?` addresses keep opening and are rewritten in place.
+- S04 with its refund form, and the S20 rule editor, are wrapped in `RecordScope` and bind their save with `useBoundSave` (ADR-047). A save already under way stays on its own record; what follows it (the "Saved" message, the move to S05 or the rule) happens only while the form is still shown. A second tap on Save while one runs is ignored.
+- S03 and the S20 list are not record screens: a filter or a tab changes what the same screen lists, so they keep their state (the filter sheet, the typed search) and are not wrapped. S03 filters are still checked only by `historyFilterFromParams`, which drops a bad filter one at a time, as before; the registry gives them no stricter check, so no link that worked stops working.
+- A malformed record reference on S04 (`edit`, `duplicate`, `occurrence`, `of`, `template`) or the rule editor (`id`, `template`, `entry`) shows not found, through a shared `useMalformedParam`, so it never opens an empty form that would save a new record. An unknown but well-formed record keeps the error it showed before.
+- The cases are in `record-identity-c.spec.ts` (19 cases) and `offline-navigation-c.spec.ts`. The S04 edit, the refund form and the rule editor get the four moves; S04 edit and the rule editor an offline case; S04 a rapid-move case; an occurrence confirmation one move; S04, the refund form and the rule editor a double tap.
+- The long offline test was split into one test per screen: as one test of about 15 moves it ran out of Playwright's 30 s test time in Firefox under load, with no check failing on its own.
+
+Evidence before the fix (`main`, c63ff4e; the spec in the address form `main` reads, `?`, as the address-bar and old-address moves need the fragment):
+- The rule editor fails in all three browsers (9 of 39 cases): it read its request once, so after a move from one rule's editor to another's, by Back, Forward or a link, it kept the first rule's form under the second's address. A probe confirmed the effect: with Rent's address shown and Gym's form on screen, saving an amount of 150 changed **Gym** (200 to 150); Rent was unchanged. Fixed here (the editor starts again for each address).
+- S04 and the refund form already started fresh on `main` on a move (keyed on their query), so those cases pass there; with the fragment they need `RecordScope`, and they guard the rule.
+

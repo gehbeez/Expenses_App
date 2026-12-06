@@ -277,3 +277,24 @@ Verification on the branch (2026-12-05, local; this machine also ran a system ba
 - Load gate (AT-01, AT-02 and every offline spec, 10 runs, 6 workers, three browsers): AT-01 and AT-02 passed 10 of 10 in Chromium and WebKit. Firefox had 71 failures at a load average near 37, every one Playwright's 30 s test time (one inside a check, also a timeout), mostly in the long PR B2 offline tests and OFFLINE-CHAOS-1; AT-01 and AT-02 failed once each, the page still loading the next screen, never Firefox's offline page. Firefox alone, 10 runs: 338 passed, 12 failed (OFFLINE-CHAOS-1 7, B2 long tests 5), all timeouts, with AT-01, AT-02 and PR C's tests passing every run. The B2 offline tests were then split by record kind, with the same checks and no time limit changed: 90 of 90 in Firefox, 10 runs, 6 workers. OFFLINE-CHAOS-1 times out under load on `main` too and is unchanged.
 - Full web suite, three browsers, 4 workers: 1257 passed, 4 failed, 182 skipped (1.0 h). The four were in Firefox: S02 indicators, S16 settings (English and Arabic) and OFFLINE-CHAOS-1, each a timeout waiting for the screen. The first three pass alone, 9 of 9 on the branch and 9 of 9 on `main`.
 - Full Maestro suite on a release build of the branch: 80 of 80 runnable flows passed. The emulator crashed twice (the known GPU crash, exit 139) and the flows it interrupted were run again after a restart. Not run: `cloud-signin`, `cloud-sync` and `conflict-review` (need a build pointed at the local stack) and `design-review-2a` (needs the gallery build); PR C changes no Android or shared code.
+
+## 12. Final acceptance on `main` (2026-12-06)
+
+Run on `main` at a639a9c (PR #102 merged), on a fresh build, with the machine otherwise idle; six workers raised the load average to about 30.
+
+| Check | Chromium | Firefox | WebKit |
+|---|---|---|---|
+| `pnpm typecheck`, `pnpm lint`, `pnpm test` (10 of 10 tasks), `pnpm format:check`, web build | pass | | |
+| Every offline navigation spec, 10 runs, 6 workers, real offline, no service worker | 350 of 350 | 349 of 350 | 220 passed, 130 skipped |
+| AT-01 and AT-02 unchanged, 10 runs, 6 workers | 20 of 20 | 20 of 20 | 20 of 20 |
+| Record identity specs and the service worker spec (T1) | 397 passed, 1 failed, 7 skipped (three browsers) | | |
+| T5: records made and opened offline sync on reconnecting, local stack, 3 runs | 3 of 3 | 3 of 3 | skipped (cloud specs) |
+
+WebKit skips the full page loads, which drop storage in Playwright's WebKit here (known); WebKit never runs the cloud specs.
+
+The two failures:
+- Firefox, "T2: after one event was opened online, another opens offline", failed once in 10, before going offline: the online click on the event did not show its heading within 5 s. Its snapshot was lost when the next run cleared the results folder. Rerun alone, 10 of 10; with 6 workers at a load average near 31, 30 of 30. Read as load, cause not proven.
+- Chromium, "a new version waits for Reload" (`pwa.spec.ts`, EP-031): alone 10 of 10, with 6 workers 22 of 30 failed. Measured, the update notice appeared every time, after 1.8 to 7.5 s, as the new worker caches every file of the build before it waits; the test waited 5 s. Not an app defect, and not changed by EP-107. The test now waits up to 15 s (owner, 2026-12-06). With that, 3 of 30 still ran out of the 30 s test time: their traces show every check passed by about 20 s, and the test then waited in its own clean-up, as `server.close()` waits for a connection the browser keeps open to the test's server. The clean-up now closes those connections first. With both changes, the spec passed 120 of 120 (its 4 tests, 30 runs each, 6 workers).
+
+Every point of EP-107's done-when holds in the three browsers: a local record never opened before opens offline; moves between records, records created offline, back, forward and refresh behave as before; older `?id=` addresses open their record; AT-01 and AT-02 pass unchanged 10 runs in a row under load. EP-106's last criterion (AT-02, three browsers) holds with it. No financial integrity, data loss, sync or account isolation problem was found.
+

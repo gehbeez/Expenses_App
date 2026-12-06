@@ -112,7 +112,9 @@ test('a new version waits for Reload, then replaces the old cache', async ({
     await expect(page.getByTestId('update-notice')).toHaveCount(0);
     version = 'next-build';
     await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update());
-    await expect(page.getByTestId('update-notice')).toBeVisible();
+    // The new worker caches every file of the build before it waits: 1.8 to 7.5 s with six
+    // browsers in parallel, under 1 s alone (EP-107 final acceptance, owner 2026-12-06).
+    await expect(page.getByTestId('update-notice')).toBeVisible({ timeout: 15_000 });
     // Nothing changes until the user asks.
     expect(await page.evaluate(() => caches.keys())).toContain(first);
     // The new version takes over and the page reloads.
@@ -124,6 +126,8 @@ test('a new version waits for Reload, then replaces the old cache', async ({
     await expect(page.locator('[data-screen-id="S02"]')).toBeVisible();
     await expect(page.getByTestId('update-notice')).toHaveCount(0);
   } finally {
+    // The browser can keep a connection open to this server; close() alone would wait for it.
+    server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
   }
 });

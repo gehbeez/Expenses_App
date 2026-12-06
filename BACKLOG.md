@@ -82,7 +82,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Release
 
-- [ ] **EP-026** (P2, R1) Observability, recovery drill and store/web release readiness (backup itself is EP-028). Dependencies: EP-025. **Done when:** Release checklist, recovery drill and rollback plan approved.
+- [ ] **EP-026** (P2, R1) Observability, recovery drill and store/web release readiness (backup itself is EP-028). Dependencies: EP-025,EP-110. **Done when:** Release checklist, recovery drill and rollback plan approved.
 
 ## Settings
 
@@ -229,6 +229,10 @@ The redesign changes how screens look and where things sit; it removes no featur
 ## Added with EP-107 PR C (2026-12-06)
 
 - [ ] **EP-109** (P2, R1) New-record forms lose what was typed when a background change refreshes their data (a sync pull, the recurring catch-up, a save in another tab): the editor hands out a fresh id each time it is read, so the form starts again. Found in EP-107 PR B2 on the person, goal and event forms; on `main` before EP-107. One item for every new-record form, web and Android. Nothing stored is affected. Dependencies: EP-107. **Done when:** every new-record form keeps what was typed through a background refresh, in three browsers and on Android, with a test per form that fails without the fix; a move to another record still starts a fresh form (ADR-047); the test retry added in PR B2 is removed. **Status:** Not started; needs its own plan (owner, 2026-12-06).
+
+## Added with the release estimate (2026-12-06)
+
+- [ ] **EP-110** (P0, R1) Release prerequisites outside the code, which set the release date for Android and web: (1) the legal review of Saudi data protection, cloud region and retention (ADR-008; DECISIONS.md, Open items); (2) the cloud project for sync, created only with the owner's approval of the paid service; (3) a Google Play developer account and the store listing; (4) web hosting for the app. Dependencies: none. **Done when:** the legal review's outcome is recorded and any change it needs has its own item; the cloud project exists in the approved region, with EP-023 built before it (DECISIONS.md, 2026-11-15); the Play account and listing are ready for a release; web hosting is chosen and approved. **Status:** Not started; each step needs the owner or an outside party (owner, 2026-12-06). EP-026 depends on it.
 
 ## Added with Batch 8 (2026-12-01)
 

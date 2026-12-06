@@ -15,7 +15,8 @@ import {
 import { describeSchedule, formatLocalDate } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import { useScreenParams } from '../navigation/screenParams.ts';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
@@ -48,8 +49,7 @@ const STATUSES: readonly RuleStatusFilter[] = ['all', 'active', 'paused', 'compl
 export function RecurringScreen() {
   const { t } = useLanguage();
   const router = useRouter();
-  const param = useSearchParams().get('tab');
-  const tab = param === 'upcoming' || param === 'calendar' ? param : 'rules';
+  const tab = useScreenParams('recurringList').tab ?? 'rules';
   return (
     <section className="screen" data-screen-id="S20" aria-labelledby="screen-title">
       <div className="screen-header">

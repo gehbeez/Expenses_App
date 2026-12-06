@@ -22,7 +22,8 @@ import {
 } from '@expense-planner/ui';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import { screenHref, useScreenParams } from '../navigation/screenParams.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
@@ -38,11 +39,11 @@ import { detailHref, editorHref } from '../transactions/parts.ts';
 import { FilterSheet } from './FilterSheet.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 
-export const HISTORY_PATH = '/more/transactions/';
+export const HISTORY_PATH = screenHref('history', {});
 
+/** S03 with a filter (EP-107: in the fragment, ADR-046). */
 export function historyHref(filter: HistoryFilter): string {
-  const query = new URLSearchParams(historyFilterToParams(filter)).toString();
-  return query ? `${HISTORY_PATH}?${query}` : HISTORY_PATH;
+  return screenHref('history', historyFilterToParams(filter));
 }
 
 /**
@@ -51,8 +52,8 @@ export function historyHref(filter: HistoryFilter): string {
  * history can be linked and survives a reload. Reading never writes.
  */
 export function HistoryScreen() {
-  const params = useSearchParams();
-  const query = params.toString();
+  const params = useScreenParams('history');
+  const query = new URLSearchParams(params).toString();
   const filter = useMemo(
     () => historyFilterFromParams(Object.fromEntries(new URLSearchParams(query))),
     [query],

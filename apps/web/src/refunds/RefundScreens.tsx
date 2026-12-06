@@ -33,7 +33,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { LabelFacts } from '../tags/LabelFacts.tsx';
 import { useRouter } from 'next/navigation';
-import { runBound, useRecordAction } from '../navigation/recordIdentity.tsx';
+import {
+  ActionCancelled,
+  runBound,
+  useBoundSave,
+  useRecordAction,
+} from '../navigation/recordIdentity.tsx';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
@@ -99,6 +104,8 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
   const [issue, setIssue] = useState<RefundIssue | null>(null);
   const [busy, setBusy] = useState(false);
   useFocusFirstInvalid(issue, busy);
+  // EP-107 (ADR-047): the save is bound to the refund or expense the form opened on.
+  const bound = useBoundSave(editor.editing?.refund.id ?? 'new', setBusy);
   // EP-094: photos chosen here are added once the refund is saved.
   const photos = usePendingPhotos(editor.editing?.refund.id ?? null);
   const [photosFailed, setPhotosFailed] = useState<{ problem: PhotoProblem; href: string } | null>(
@@ -171,6 +178,7 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
       <h1 id="screen-title" className="screen-title">
         {t(editor.mode === 'edit' ? 'refund.editTitle' : 'refund.title')}
       </h1>
+      {bound.cancelled && <ActionCancelled />}
       {original ? (
         <div className="card" data-testid="refund-original">
           <p className="label">{t('refund.of')}</p>
@@ -202,12 +210,14 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          setBusy(true);
           setIssue(null);
           setPhotosFailed(null);
-          saveRefund(deps, active, editor, form, key)
-            .then(async (refund) => {
-              const failed = await photos.attach({ kind: 'refund', id: refund.id });
+          bound.save(
+            async () => {
+              const refund = await saveRefund(deps, active, editor, form, key);
+              return { refund, failed: await photos.attach({ kind: 'refund', id: refund.id }) };
+            },
+            ({ refund, failed }) => {
               if (failed) {
                 setPhotosFailed({
                   problem: failed,
@@ -218,9 +228,9 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
               toast.saved();
               if (editor.mode === 'edit' && window.history.length > 1) router.back();
               else router.replace(detailHref({ type: 'refund', id: refund.id }));
-            })
-            .catch((e: unknown) => setIssue(refundIssueOf(e)))
-            .finally(() => setBusy(false));
+            },
+            (e: unknown) => setIssue(refundIssueOf(e)),
+          );
         }}
       >
         {editor.mode === 'create' && !original && (

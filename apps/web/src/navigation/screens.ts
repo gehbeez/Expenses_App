@@ -17,11 +17,36 @@ const text =
   (max: number): Check =>
   (value) =>
     value.length <= max;
+/** `type:id`, a record reference such as S04's `edit=transaction:…`. */
+const refOf =
+  (...types: readonly string[]): Check =>
+  (value) => {
+    const [type, id, ...rest] = value.split(':');
+    return rest.length === 0 && type !== undefined && types.includes(type) && uuid(id ?? '');
+  };
+/** An S03 filter value, checked by `historyFilterFromParams` (packages/application). */
+const filter = text(10_000);
 const localDateTime: Check = (value) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(value);
 
 export const SCREENS = {
   /** Row 1: S07 wallet detail. */
   walletDetail: { path: '/wallets/detail/', params: { id: uuid } },
+  /** Row 3: S04 editor and its refund form; one of the actions below at a time (plan, row 3). */
+  add: {
+    path: '/add/',
+    params: {
+      type: oneOf('expense', 'income', 'transfer', 'refund'),
+      wallet: uuid,
+      template: uuid,
+      occurrence: uuid,
+      edit: refOf('transaction', 'transfer', 'refund'),
+      duplicate: refOf('transaction', 'transfer'),
+      /** EP-022, D4: the conflict whose device copy a duplicate starts from. */
+      conflict: text(300),
+      /** The expense a new refund is for. */
+      of: uuid,
+    },
+  },
   /** Row 2: S05 transaction, transfer and refund detail. */
   transaction: {
     path: '/transaction/',
@@ -71,6 +96,43 @@ export const SCREENS = {
   budgetEdit: { path: '/budget/edit/', params: { id: uuid } },
   /** Row 19: S20 recurring rule detail. */
   ruleDetail: { path: '/recurring/', params: { id: uuid } },
+  /** Row 20: S20 rule editor; `id` edits, the others start a rule ("Make recurring"). */
+  ruleEdit: {
+    path: '/recurring/edit/',
+    params: {
+      id: uuid,
+      template: uuid,
+      entry: refOf('transaction', 'transfer'),
+      draft: oneOf('1'),
+    },
+  },
+  /**
+   * Row 21: S03 with its S19 filters. Each value is read again by `historyFilterFromParams`,
+   * which drops what its schema refuses, one filter at a time, as before.
+   */
+  history: {
+    path: '/more/transactions/',
+    params: {
+      q: filter,
+      from: filter,
+      to: filter,
+      min: filter,
+      max: filter,
+      type: filter,
+      wallet: filter,
+      category: filter,
+      priority: filter,
+      currency: filter,
+      person: filter,
+      tag: filter,
+      event: filter,
+    },
+  },
+  /** Row 22: S20 list and its tabs. */
+  recurringList: {
+    path: '/more/recurring/',
+    params: { tab: oneOf('rules', 'upcoming', 'calendar') },
+  },
 } as const satisfies Record<string, { path: string; params: Record<string, Check> }>;
 
 export type ScreenName = keyof typeof SCREENS;

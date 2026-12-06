@@ -23,6 +23,10 @@ const MIGRATED = [
   'template',
   'budget/edit',
   'recurring',
+  'add',
+  'recurring/edit',
+  'more/transactions',
+  'more/recurring',
 ];
 const pattern = `/^\\/(${MIGRATED.map((p) => p.replace('/', '\\/')).join('|')})\\/?[?#]/`;
 const message =

@@ -40,7 +40,9 @@ jobs:
   e2e-web:
     if: github.event_name == 'workflow_dispatch' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # 45 minutes (owner, 2026-12-06): the suite passed 30 minutes with EP-107 PR C; the 30 s
+    # per-test limit is unchanged.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

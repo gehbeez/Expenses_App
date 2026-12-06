@@ -8,9 +8,9 @@ import {
 import type { MessageKey } from '@expense-planner/ui';
 import { screenHref } from '../navigation/screenParams.ts';
 
-export const RECURRING_HREF = '/more/recurring/';
-export const UPCOMING_HREF = '/more/recurring/?tab=upcoming';
-export const CALENDAR_HREF = '/more/recurring/?tab=calendar';
+export const RECURRING_HREF = screenHref('recurringList', {});
+export const UPCOMING_HREF = screenHref('recurringList', { tab: 'upcoming' });
+export const CALENDAR_HREF = screenHref('recurringList', { tab: 'calendar' });
 
 export const ruleHref = (id: string) => screenHref('ruleDetail', { id });
 
@@ -18,15 +18,18 @@ export const ruleHref = (id: string) => screenHref('ruleDetail', { id });
 export function ruleEditorHref(
   from?: { ruleId: string } | { templateId: string } | { entry: EntryRef } | { draft: true },
 ): string {
-  if (!from) return '/recurring/edit/';
-  if ('ruleId' in from) return `/recurring/edit/?id=${from.ruleId}`;
-  if ('templateId' in from) return `/recurring/edit/?template=${from.templateId}`;
-  if ('entry' in from) return `/recurring/edit/?entry=${from.entry.type}:${from.entry.id}`;
-  return '/recurring/edit/?draft=1';
+  if (!from) return screenHref('ruleEdit', {});
+  if ('ruleId' in from) return screenHref('ruleEdit', { id: from.ruleId });
+  if ('templateId' in from) return screenHref('ruleEdit', { template: from.templateId });
+  if ('entry' in from) {
+    return screenHref('ruleEdit', { entry: `${from.entry.type}:${from.entry.id}` });
+  }
+  return screenHref('ruleEdit', { draft: '1' });
 }
 
 /** S04 confirmation of a pending occurrence (a variant of S04). */
-export const confirmHref = (occurrenceId: string) => `/add/?occurrence=${occurrenceId}`;
+export const confirmHref = (occurrenceId: string) =>
+  screenHref('add', { occurrence: occurrenceId });
 
 // "Make recurring" on S04 hands the unsaved form to the editor in memory; after a reload the
 // editor starts empty, as nothing was saved.

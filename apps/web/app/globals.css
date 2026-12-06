@@ -3647,6 +3647,35 @@ a.record-title {
   overflow-wrap: anywhere;
 }
 
+/* EP-108: the app's content, in a box of its own only so it can be made inert. */
+.app-content {
+  display: contents;
+}
+
+/* EP-108: covers the app while its data is replaced, above everything else. */
+.replacing-cover {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-lg);
+  background: rgb(0 0 0 / 50%);
+}
+
+.replacing-cover-message {
+  max-inline-size: 28rem;
+  margin: 0;
+  padding: var(--space-lg) var(--space-xl);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 /* Motion and feedback (EP-099, R15): 150 to 250 ms, and only when the device does not ask for
    reduced motion. Nothing here delays a save or a navigation: every effect runs on screen
    after the fact. */

@@ -1112,3 +1112,14 @@ Choices made within the approved plan (section 6; D4, D6, D7, D8, D11, Q1 to Q5)
 - New-record forms that lose typed text on a background refresh (found in PR B2, on `main` before EP-107) are one backlog item for every such form, EP-109 (P2, R1), with its own plan (owner, 2026-12-06).
 - The four release steps outside the code (legal review, cloud project, Google Play account and listing, web hosting) are one backlog item, EP-110 (P0, R1); EP-026 depends on it. CI's web E2E job time limit goes from 30 to 45 minutes, as PR C's suite passed 30; the per-test limit is unchanged (owner, 2026-12-06).
 - PR #102 (EP-107 PR C) merged as a639a9c (owner, 2026-12-06). EP-107 final acceptance passed on `main` (docs/architecture/ep-107-plan.md, section 12): EP-107 and EP-106 are Done. The service worker update test waits up to 15 s for its notice, as the new worker caches every file first, which took up to 7.5 s with six browsers in parallel (owner, 2026-12-06). Its clean-up also closes the test server's open connections, which otherwise held the test past its 30 s limit (found with traces after that approval; test only).
+
+## EP-108 restore error (product owner, 2026-12-06)
+- Cause: a restore over this device's data closes its database and opens it again. A screen opened while the restore ran, or a refresh the restore started, could still read through the closed database after the app had moved to the new one; the error was kept with the screen's data and showed "Something went wrong" after the restore. The stored data always equalled the backup (180 restores checked, each over a later change), so nothing was lost or changed.
+- Fix (web): reset, restore and adopting a cloud profile start the screens and their read cache again, in the same update that hands them the new database. No backup format, restore write or stored data change.
+- The regression test repeats the restore 10 times, as the timing decides the defect: it fails often, not always, on the old code (2 of 18 runs under load). The owner accepted this (option A).
+- Under load the restart lost a tap made at that instant (3 of 120 runs). The owner chose a cover (option A): "Restoring your data…" ("Erasing your data…" on reset, "Opening your account's data…" on adopting a profile) takes every tap and key from the start until the new screens show.
+- Android likely has the same gap (one read cache kept across a restore, `apps/mobile/src/app-state/AppProvider.tsx`); not reproduced and not changed. It is reported for a separate decision.
+
+Choices made within that approval; the owner reviews them with the PR.
+- On adopting a profile the cover takes only the switch to it; the download before it already shows as busy on its card.
+- The app's content sits in a box of its own (`display: contents`, so the layout is unchanged) that is made inert under the cover; the message is a status region always in the page, so screen readers announce it.

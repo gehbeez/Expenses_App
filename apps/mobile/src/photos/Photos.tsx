@@ -73,13 +73,20 @@ function AddButtons({
   room,
   onPhotos,
   testID,
+  onBusy,
 }: {
   room: number;
   onPhotos: (photos: PreparedPhoto[]) => Promise<PhotoProblem | null>;
   testID: string;
+  /** Told when photos are being picked and prepared, and when that ends (EP-111). */
+  onBusy?: (busy: boolean) => void;
 }) {
   const { t } = useLanguage();
-  const [busy, setBusy] = useState(false);
+  const [busy, setOwnBusy] = useState(false);
+  const setBusy = (value: boolean) => {
+    setOwnBusy(value);
+    onBusy?.(value);
+  };
   const [message, setMessage] = useState<string | null>(null);
   const run = (from: 'camera' | 'gallery') => {
     setMessage(null);
@@ -199,10 +206,13 @@ export function PhotoField({
   pending,
   onChange,
   existing,
+  onBusy,
 }: {
   pending: PreparedPhoto[];
   onChange: (photos: PreparedPhoto[]) => void;
   existing: number;
+  /** Photos still being prepared: the form keeps Save unavailable meanwhile (EP-111). */
+  onBusy: (busy: boolean) => void;
 }) {
   const { t } = useLanguage();
   const colors = useTheme();
@@ -230,6 +240,7 @@ export function PhotoField({
       <AddButtons
         room={room}
         testID="photo-add"
+        onBusy={onBusy}
         onPhotos={(photos) => {
           onChange([...pending, ...photos]);
           return Promise.resolve(null);
@@ -480,10 +491,15 @@ export function photosNotSaved(language: Parameters<typeof translate>[0], proble
   );
 }
 
-/** S04 and the refund form: chosen photos, added once the record is saved. */
+/**
+ * S04 and the refund form: chosen photos, added once the record is saved. While chosen photos
+ * are still being prepared (`preparing`), the form keeps Save unavailable: a save then would
+ * leave them out without a word (EP-111).
+ */
 export function usePendingPhotos(editingId: string | null) {
   const { deps, active } = useServices();
   const [pending, setPending] = useState<PreparedPhoto[]>([]);
+  const [preparing, setPreparing] = useState(false);
   const existing = useQuery({
     queryKey: ['photos', 'list', editingId],
     queryFn: () => listPhotos(active, editingId ?? ''),
@@ -499,7 +515,14 @@ export function usePendingPhotos(editingId: string | null) {
       return photoProblemOf(e);
     }
   };
-  return { pending, setPending, existing: existing.data?.length ?? 0, attach };
+  return {
+    pending,
+    setPending,
+    preparing,
+    setPreparing,
+    existing: existing.data?.length ?? 0,
+    attach,
+  };
 }
 
 /** How many photos each record has, for the S03 mark. */

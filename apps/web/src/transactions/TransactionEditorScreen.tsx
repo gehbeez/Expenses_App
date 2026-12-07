@@ -270,6 +270,8 @@ function EditorForm({ editor: loaded }: { editor: TransactionEditor }) {
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
+          // A photo still being prepared would be left out (EP-111).
+          if (photos.preparing) return;
           setProblem(null);
           setPhotosFailed(null);
           bound.save(
@@ -568,6 +570,8 @@ function EditorForm({ editor: loaded }: { editor: TransactionEditor }) {
           pending={photos.pending}
           onChange={photos.setPending}
           existing={photos.existing}
+          busy={photos.preparing}
+          setBusy={photos.setPreparing}
         />
 
         {!isTransfer && (
@@ -690,7 +694,7 @@ function EditorForm({ editor: loaded }: { editor: TransactionEditor }) {
           <button type="button" className="button-secondary" onClick={() => router.back()}>
             {t('common.cancel')}
           </button>
-          <button type="submit" className="button-primary" disabled={busy}>
+          <button type="submit" className="button-primary" disabled={busy || photos.preparing}>
             {t('common.save')}
           </button>
         </div>

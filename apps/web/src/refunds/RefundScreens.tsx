@@ -213,6 +213,8 @@ function RefundFormView({ editor: loaded }: { editor: RefundEditor }) {
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
+          // A photo still being prepared would be left out (EP-111).
+          if (photos.preparing) return;
           setIssue(null);
           setPhotosFailed(null);
           bound.save(
@@ -385,6 +387,8 @@ function RefundFormView({ editor: loaded }: { editor: RefundEditor }) {
           pending={photos.pending}
           onChange={photos.setPending}
           existing={photos.existing}
+          busy={photos.preparing}
+          setBusy={photos.setPreparing}
         />
 
         {photosFailed && <PhotosNotSaved problem={photosFailed.problem} href={photosFailed.href} />}
@@ -399,7 +403,7 @@ function RefundFormView({ editor: loaded }: { editor: RefundEditor }) {
           <button type="button" className="button-secondary" onClick={() => router.back()}>
             {t('common.cancel')}
           </button>
-          <button type="submit" className="button-primary" disabled={busy}>
+          <button type="submit" className="button-primary" disabled={busy || photos.preparing}>
             {t('common.save')}
           </button>
         </div>

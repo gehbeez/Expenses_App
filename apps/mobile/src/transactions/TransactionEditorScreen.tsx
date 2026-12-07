@@ -279,7 +279,8 @@ function EditorForm({
           <View style={styles.grow}>
             <Button
               label={t('common.save')}
-              disabled={busy}
+              // A photo still being prepared would be left out (EP-111).
+              disabled={busy || photos.preparing}
               testID="tx-save"
               onPress={() => {
                 setBusy(true);
@@ -634,6 +635,7 @@ function EditorForm({
         pending={photos.pending}
         onChange={photos.setPending}
         existing={photos.existing}
+        onBusy={photos.setPreparing}
       />
 
       {!isTransfer && (

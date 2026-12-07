@@ -1,0 +1,18 @@
+# Picks e2e/files/maestro-backup.epbackup from Downloads in the system file picker, which may
+# open on Recent or on Downloads. The drawer can take a moment to open, so the pick retries.
+appId: dev.expenseplanner.app
+---
+- waitForAnimationToEnd
+- retry:
+    maxRetries: 3
+    commands:
+      - runFlow:
+          when:
+            notVisible: 'maestro-backup.epbackup'
+          commands:
+            - tapOn: 'Show roots'
+            - waitForAnimationToEnd
+            - tapOn: 'Downloads'
+            - waitForAnimationToEnd
+      - assertVisible: 'maestro-backup.epbackup'
+- tapOn: 'maestro-backup.epbackup'

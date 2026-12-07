@@ -20,7 +20,7 @@ import type { Profile, ThemeChoice, Uuid, Wallet } from '@expense-planner/contra
 import { DEFAULT_LANGUAGE, translate, type Language } from '@expense-planner/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { Alert, Appearance } from 'react-native';
+import { Alert, Appearance, StyleSheet, View } from 'react-native';
 import {
   ensureDirection,
   nativeDirectionHost,
@@ -28,6 +28,7 @@ import {
   type DirectionHost,
 } from '../language/direction.ts';
 import { LanguageProvider } from '../language/LanguageProvider.tsx';
+import { ReplacingCover, type Replacing } from './ReplacingCover.tsx';
 
 export type AppStatus =
   | { status: 'loading' }
@@ -105,7 +106,15 @@ export function AppProvider({
   const [app, setApp] = useState<AppStatus>({ status: 'loading' });
   const [language, setLanguageState] = useState<Language>(DEFAULT_LANGUAGE);
   const [theme, setThemeState] = useState<ThemeChoice>('system');
-  const [queryClient] = useState(newQueryClient);
+  // EP-112 (as EP-108 on web): reset, restore and adopt replace this device's data and reopen
+  // its database. Each starts a new cache and remounts the screens, in the same update that hands
+  // them the new database, so a read begun through the closed one can never land in what they show.
+  const [generation, setGeneration] = useState(0);
+  const queryClient = useMemo(newQueryClient, [generation]);
+  // While the data is replaced, a cover takes every touch, so none can land on a screen that is
+  // about to be replaced. It lifts after the new screens are committed.
+  const [replacing, setReplacing] = useState<Replacing | null>(null);
+  useEffect(() => setReplacing(null), [generation]);
 
   useEffect(
     () =>
@@ -200,8 +209,18 @@ export function AppProvider({
     [deps, host, language, active],
   );
 
-  const value = useMemo<AppContextValue>(
-    () => ({
+  const value = useMemo<AppContextValue>(() => {
+    /** Runs a replacement under the cover; success lifts it with the new screens. */
+    const underCover = async (kind: Replacing, work: () => Promise<void>): Promise<void> => {
+      setReplacing(kind);
+      try {
+        await work();
+      } catch (error) {
+        setReplacing(null);
+        throw error;
+      }
+    };
+    return {
       app,
       deps,
       async createProfile(form) {
@@ -235,48 +254,72 @@ export function AppProvider({
             : current,
         );
       },
-      async resetApp() {
-        await resetData(deps, active);
-        queryClient.clear();
-        applyTheme('system');
-        setThemeState('system');
-        const started = await startApp(deps);
-        // Back to the default language: an Arabic layout restarts into LTR first (ADR-013).
-        if (ensureDirection(DEFAULT_LANGUAGE, host)) return;
-        setLanguageState(DEFAULT_LANGUAGE);
-        setApp({ status: 'onboarding', deviceId: started.deviceId, active: null });
-      },
-      async restoreApp(backup) {
-        const restored = await restoreBackup(deps, active, backup);
-        queryClient.clear();
-        // The registry already names the restored profile: a direction change restarts into it.
-        if (ensureDirection(restored.profile.locale, host)) return;
-        const { deviceId } = await deps.registry.load();
-        setLanguageState(restored.profile.locale);
-        setApp({ status: 'ready', deviceId: deviceId ?? '', active: restored });
-      },
-      async adoptedApp(adopted) {
-        queryClient.clear();
-        // The registry already names the adopted profile: a direction change restarts into it.
-        if (ensureDirection(adopted.profile.locale, host)) return;
-        const { deviceId } = await deps.registry.load();
-        setLanguageState(adopted.profile.locale);
-        setApp({ status: 'ready', deviceId: deviceId ?? '', active: adopted });
-      },
-    }),
-    [app, active, deps, theme, queryClient, host],
-  );
+      // A direction change restarts the app (ADR-013); the cover stays until the restart.
+      resetApp: () =>
+        underCover('reset', async () => {
+          await resetData(deps, active);
+          queryClient.clear();
+          applyTheme('system');
+          setThemeState('system');
+          const started = await startApp(deps);
+          // Back to the default language: an Arabic layout restarts into LTR first (ADR-013).
+          if (ensureDirection(DEFAULT_LANGUAGE, host)) return;
+          setLanguageState(DEFAULT_LANGUAGE);
+          setGeneration((n) => n + 1);
+          setApp({ status: 'onboarding', deviceId: started.deviceId, active: null });
+        }),
+      restoreApp: (backup) =>
+        underCover('restore', async () => {
+          const restored = await restoreBackup(deps, active, backup);
+          queryClient.clear();
+          // The registry already names the restored profile: a direction change restarts into it.
+          if (ensureDirection(restored.profile.locale, host)) return;
+          const { deviceId } = await deps.registry.load();
+          setLanguageState(restored.profile.locale);
+          setGeneration((n) => n + 1);
+          setApp({ status: 'ready', deviceId: deviceId ?? '', active: restored });
+        }),
+      adoptedApp: (adopted) =>
+        underCover('adopt', async () => {
+          queryClient.clear();
+          // The registry already names the adopted profile: a direction change restarts into it.
+          if (ensureDirection(adopted.profile.locale, host)) return;
+          const { deviceId } = await deps.registry.load();
+          setLanguageState(adopted.profile.locale);
+          setGeneration((n) => n + 1);
+          setApp({ status: 'ready', deviceId: deviceId ?? '', active: adopted });
+        }),
+    };
+  }, [app, active, deps, theme, queryClient, host]);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <AppContext value={value}>
-        <LanguageProvider language={language} setLanguage={setLanguage}>
-          {children}
-        </LanguageProvider>
-      </AppContext>
-    </QueryClientProvider>
+    <AppContext value={value}>
+      <LanguageProvider language={language} setLanguage={setLanguage}>
+        {/* The frame and the cover stay mounted; only the screens inside the frame start again.
+            Replacing every child of one native parent in one commit crashed Android's view
+            mounting ("addViewAt: failed to insert view"). Neither view may be flattened
+            (`collapsable={false}`): the wrapper is layout-only until the cover hides it from
+            TalkBack, and Fabric flattening it in the same commit that remounts the screens
+            crashed the same way (EP-112). */}
+        <View style={styles.fill} collapsable={false}>
+          <QueryClientProvider key={generation} client={queryClient}>
+            {/* Hidden from TalkBack while the cover is up, as `inert` does on web. */}
+            <View
+              style={styles.fill}
+              collapsable={false}
+              importantForAccessibility={replacing ? 'no-hide-descendants' : 'auto'}
+            >
+              {children}
+            </View>
+          </QueryClientProvider>
+          <ReplacingCover replacing={replacing} />
+        </View>
+      </LanguageProvider>
+    </AppContext>
   );
 }
+
+const styles = StyleSheet.create({ fill: { flex: 1 } });
 
 export function useApp(): AppContextValue {
   const value = useContext(AppContext);

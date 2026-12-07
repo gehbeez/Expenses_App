@@ -405,10 +405,13 @@ export function PersonEditorScreen() {
       </section>
     );
   }
-  return <PersonEditorForm key={loaded.data.id} {...loaded.data} />;
+  // EP-109: keyed by the address, not by the editor's id, so a refresh keeps what was typed.
+  return <PersonEditorForm key={id ?? 'new'} {...loaded.data} />;
 }
 
-function PersonEditorForm({ id, person }: { id: string; person: Person | null }) {
+function PersonEditorForm({ id: loadedId, person }: { id: string; person: Person | null }) {
+  // EP-109: a new person keeps the id the form opened with.
+  const [id] = useState(loadedId);
   const toast = useToast();
   const { deps, active } = useServices();
   const { t } = useLanguage();

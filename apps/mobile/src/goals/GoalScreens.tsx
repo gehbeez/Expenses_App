@@ -489,7 +489,9 @@ export function GoalEditorScreen({ id }: { id: string | null }) {
   return <GoalEditorForm {...loaded.data} />;
 }
 
-function GoalEditorForm({ id, editor }: { id: string; editor: GoalEditor }) {
+function GoalEditorForm({ id: loadedId, editor }: { id: string; editor: GoalEditor }) {
+  // EP-109: a new goal keeps the id the form opened with.
+  const [id] = useState(loadedId);
   const toast = useToast();
   const { deps, active } = useServices();
   const { t, language } = useLanguage();

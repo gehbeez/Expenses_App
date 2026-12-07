@@ -56,6 +56,7 @@ import { EntryNotFound } from '../transactions/EntryNotFound.tsx';
 import { PhotoField, PhotosNotSaved, PhotosSection, usePendingPhotos } from '../photos/Photos.tsx';
 import type { PhotoProblem } from '@expense-planner/application';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
+import { usePinned } from '../app-state/usePinned.ts';
 
 const OTHER_TYPES: readonly EntryType[] = ['expense', 'income', 'transfer'];
 const FIELD_ISSUES: ReadonlySet<RefundIssue> = new Set([
@@ -94,7 +95,9 @@ export function RefundEditorScreen({ request }: { request: RefundEditorRequest }
   return <RefundFormView key={JSON.stringify(request)} editor={editor.data} />;
 }
 
-function RefundFormView({ editor }: { editor: RefundEditor }) {
+function RefundFormView({ editor: loaded }: { editor: RefundEditor }) {
+  // EP-109: a new refund keeps the id the form opened with.
+  const editor = usePinned(loaded, ['refundId']);
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
   const dates = useDates();

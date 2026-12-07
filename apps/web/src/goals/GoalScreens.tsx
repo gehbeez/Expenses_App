@@ -561,10 +561,13 @@ export function GoalEditorScreen() {
       </section>
     );
   }
-  return <GoalEditorForm key={loaded.data.id} {...loaded.data} />;
+  // EP-109: keyed by the address, not by the editor's id, so a refresh keeps what was typed.
+  return <GoalEditorForm key={id ?? 'new'} {...loaded.data} />;
 }
 
-function GoalEditorForm({ id, editor }: { id: string; editor: GoalEditor }) {
+function GoalEditorForm({ id: loadedId, editor }: { id: string; editor: GoalEditor }) {
+  // EP-109: a new goal keeps the id the form opened with.
+  const [id] = useState(loadedId);
   const toast = useToast();
   const { deps, active } = useServices();
   const { t, language } = useLanguage();

@@ -306,7 +306,9 @@ export function PersonEditorScreen({ id }: { id: string | null }) {
   return <PersonEditorForm {...loaded.data} />;
 }
 
-function PersonEditorForm({ id, person }: { id: string; person: Person | null }) {
+function PersonEditorForm({ id: loadedId, person }: { id: string; person: Person | null }) {
+  // EP-109: a new person keeps the id the form opened with.
+  const [id] = useState(loadedId);
   const toast = useToast();
   const { deps, active } = useServices();
   const { t } = useLanguage();

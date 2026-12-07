@@ -67,6 +67,7 @@ import { AlertText } from '../components/AlertText.tsx';
 import { AwaitingDataNotice } from '../sync/CloudScreen.tsx';
 import { SplitLines } from './SplitLines.tsx';
 import { EventSelector, TagSelector } from '../tags/LabelFields.tsx';
+import { usePinned } from '../app-state/usePinned.ts';
 
 const TYPES: readonly EntryType[] = ['expense', 'income', 'transfer'];
 const PRIORITIES: readonly Priority[] = ['essential', 'normal', 'discretionary'];
@@ -138,7 +139,7 @@ export function TransactionEditorScreen({
 }
 
 function EditorForm({
-  editor,
+  editor: loaded,
   inTab,
   linkType,
   onSaved,
@@ -149,6 +150,8 @@ function EditorForm({
   linkType?: EntryType | undefined;
   onSaved: () => void;
 }) {
+  // EP-109: a new record keeps the ids the form opened with.
+  const editor = usePinned(loaded, ['ids']);
   const toast = useToast();
   const { deps, active } = useServices();
   const { language, t } = useLanguage();

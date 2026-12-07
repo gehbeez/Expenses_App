@@ -66,6 +66,7 @@ import {
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
 import { AwaitingDataNotice } from '../sync/CloudScreen.tsx';
+import { usePinned } from '../app-state/usePinned.ts';
 
 const TYPES: readonly EntryType[] = ['expense', 'income', 'transfer'];
 const PRIORITIES: readonly Priority[] = ['essential', 'normal', 'discretionary'];
@@ -117,7 +118,9 @@ function EntryEditorScreen({ params }: { params: URLSearchParams }) {
   return <EditorForm key={params.toString()} editor={editor.data} />;
 }
 
-function EditorForm({ editor }: { editor: TransactionEditor }) {
+function EditorForm({ editor: loaded }: { editor: TransactionEditor }) {
+  // EP-109: a new record keeps the ids the form opened with.
+  const editor = usePinned(loaded, ['ids']);
   const toast = useToast();
   const { deps, active } = useServices();
   const { t, language } = useLanguage();

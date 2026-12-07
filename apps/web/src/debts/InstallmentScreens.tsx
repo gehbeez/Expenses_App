@@ -70,6 +70,7 @@ import { useDates } from '../language/useDates.ts';
 import { ReminderField } from '../reminders/ReminderField.tsx';
 import { detailHref } from '../transactions/parts.ts';
 import { chargeHref, debtHref, debtMessageOf, scheduleHref, settleHref } from './parts.ts';
+import { usePinned } from '../app-state/usePinned.ts';
 
 const scheduleMessageOf = (issue: ScheduleIssue): MessageKey =>
   `schedule.error.${issue}` as MessageKey;
@@ -141,7 +142,14 @@ export function InstallmentPurchaseScreen() {
   return <InstallmentPurchaseForm editor={editor.data} />;
 }
 
-function InstallmentPurchaseForm({ editor }: { editor: InstallmentPurchaseEditor }) {
+function InstallmentPurchaseForm({ editor: loaded }: { editor: InstallmentPurchaseEditor }) {
+  const editor = usePinned(loaded, [
+    'transactionId',
+    'debtId',
+    'settlementId',
+    'movementId',
+    'chargeIds',
+  ]);
   const toast = useToast();
   const { deps, active } = useServices();
   const { t, language } = useLanguage();
@@ -1047,7 +1055,8 @@ export function ChargeScreen() {
   return <ChargeForm editor={editor.data} />;
 }
 
-function ChargeForm({ editor }: { editor: ChargeEditor }) {
+function ChargeForm({ editor: loaded }: { editor: ChargeEditor }) {
+  const editor = usePinned(loaded, ['chargeId', 'transactionId']);
   const toast = useToast();
   const { deps, active } = useServices();
   const { t } = useLanguage();

@@ -56,6 +56,7 @@ import { ErrorText } from '../wallets/parts.tsx';
 import { PhotoField, PhotosSection, photosNotSaved, usePendingPhotos } from '../photos/Photos.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { LabelFacts } from '../tags/LabelFacts.tsx';
+import { usePinned } from '../app-state/usePinned.ts';
 
 const FIELD_ISSUES: ReadonlySet<RefundIssue> = new Set([
   'amount',
@@ -92,7 +93,9 @@ export function RefundEditorScreen({ request }: { request: RefundEditorRequest }
   return <RefundFormView key={JSON.stringify(request)} editor={editor.data} />;
 }
 
-function RefundFormView({ editor }: { editor: RefundEditor }) {
+function RefundFormView({ editor: loaded }: { editor: RefundEditor }) {
+  // EP-109: a new refund keeps the id the form opened with.
+  const editor = usePinned(loaded, ['refundId']);
   const toast = useToast();
   const { deps, active } = useServices();
   const { language, t } = useLanguage();

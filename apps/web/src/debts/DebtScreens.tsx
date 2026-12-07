@@ -66,6 +66,7 @@ import {
   paymentHref,
   personHref,
 } from './parts.ts';
+import { usePinned } from '../app-state/usePinned.ts';
 
 const DIRECTIONS: readonly DebtDirection[] = ['receivable', 'payable'];
 
@@ -615,10 +616,12 @@ export function DebtEditorScreen() {
       </section>
     );
   }
-  return <DebtEditorForm key={editor.data.debtId} editor={editor.data} />;
+  // EP-109: keyed by the address, not by the editor's id, so a refresh keeps what was typed.
+  return <DebtEditorForm key={id ?? 'new'} editor={editor.data} />;
 }
 
-function DebtEditorForm({ editor }: { editor: DebtEditor }) {
+function DebtEditorForm({ editor: loaded }: { editor: DebtEditor }) {
+  const editor = usePinned(loaded, ['debtId', 'movementId']);
   const toast = useToast();
   const { deps, active } = useServices();
   const { t } = useLanguage();
@@ -906,7 +909,14 @@ export function PaymentScreen() {
   return <PaymentFormView editor={editor.data} />;
 }
 
-function PaymentFormView({ editor }: { editor: PaymentEditor }) {
+function PaymentFormView({ editor: loaded }: { editor: PaymentEditor }) {
+  const editor = usePinned(loaded, [
+    'settlementId',
+    'movementId',
+    'interestTransactionId',
+    'excessDebtId',
+    'excessMovementId',
+  ]);
   const toast = useToast();
   const { deps, active } = useServices();
   const { t, language } = useLanguage();

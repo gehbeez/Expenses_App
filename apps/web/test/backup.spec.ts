@@ -103,3 +103,67 @@ test('a file that is not a backup changes nothing', async ({ page }) => {
   );
   await expect(page.locator('[data-screen-id="S16"]')).toBeVisible();
 });
+
+// EP-108: a restore over this device's data closes and reopens its database. A screen opened
+// as it ran used to read through the closed one, and that error could stay on screen after the
+// restore. Now the screens start again with the restored data, under a cover that takes every
+// tap meanwhile. The timing decided it, so this repeats the restore: on the old code 2 of 18
+// runs of this test failed under load (Chromium and Firefox).
+test('a screen opened during a restore shows the restored data, never an error', async ({
+  page,
+}) => {
+  // Ten restores: WebKit takes up to about 3 minutes under load.
+  test.setTimeout(300_000);
+  await onboard(page, { opening: '100' });
+  await addExpense(page, '12.5', 'bread');
+  await openSettings(page, 'backup');
+  const card = page.getByTestId('backup');
+  await card.getByLabel('Passphrase', { exact: true }).fill(PASS);
+  await card.getByLabel('Repeat passphrase').fill(PASS);
+  await card.getByTestId('backup-understand').check();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    card.getByRole('button', { name: 'Create backup' }).click(),
+  ]);
+  const chunks: Buffer[] = [];
+  for await (const chunk of await download.createReadStream()) chunks.push(chunk as Buffer);
+  const file = Buffer.concat(chunks);
+
+  for (let i = 0; i < 10; i++) {
+    // A change after the backup, so the restored figures differ from the current ones.
+    await addExpense(page, '40', 'later');
+    await openSettings(page, 'backup');
+    await openFile(page, file, PASS);
+    await page.getByTestId('restore-understand').check();
+    // Records whether the cover showed, however short the restore is.
+    await page.evaluate(() => {
+      const cover = document.querySelector('[data-testid="replacing-cover"]')!;
+      const w = window as unknown as { coverShown: string | null };
+      w.coverShown = null;
+      new MutationObserver((_, observer) => {
+        if (cover.textContent) {
+          w.coverShown = cover.textContent;
+          observer.disconnect();
+        }
+      }).observe(cover, { childList: true, subtree: true, characterData: true });
+    });
+    await page.getByRole('button', { name: 'Restore', exact: true }).click();
+    // At once, while the restore runs: the tap waits for the cover to lift.
+    await tab(page, i % 2 === 0 ? 'wallets' : 'transactions');
+    expect(
+      await page.evaluate(() => (window as unknown as { coverShown: string | null }).coverShown),
+    ).toBe('Restoring your data…');
+    await expect(page.getByTestId('replacing-cover')).toBeEmpty();
+    if (i % 2 === 0) {
+      const s06 = page.locator('[data-screen-id="S06"]');
+      await expect(s06).toContainText('87.50');
+      await expect(s06).not.toContainText('47.50');
+    } else {
+      const rows = page.getByTestId('history-row');
+      await expect(rows).toHaveCount(1);
+      await expect(rows.first()).toContainText('bread');
+    }
+    await page.waitForTimeout(500);
+    await expect(page.getByTestId('screen-error')).toHaveCount(0);
+  }
+});

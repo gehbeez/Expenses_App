@@ -24,6 +24,7 @@ import type { Language } from '@expense-planner/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { LanguageProvider } from '../language/LanguageProvider.tsx';
+import { ReplacingCover, type Replacing } from './ReplacingCover.tsx';
 import { startPwa } from '../pwa/pwa.ts';
 import { createWebServices } from '../services/webServices.ts';
 
@@ -83,7 +84,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [app, setApp] = useState<AppStatus>({ status: 'loading' });
   const [language, setLanguageState] = useState<Language | null>(null);
   const [theme, setThemeState] = useState<ThemeChoice>('system');
-  const [queryClient] = useState(newQueryClient);
+  // EP-108: reset, restore and adopt replace this device's data and reopen its database. Each
+  // starts a new cache and remounts the screens, in the same update that hands them the new
+  // database, so a read begun through the closed one can never land in what they show.
+  const [generation, setGeneration] = useState(0);
+  const queryClient = useMemo(newQueryClient, [generation]);
+  // EP-108: while the data is replaced, a cover takes every tap and key, so none can land on a
+  // screen that is about to be replaced. It lifts after the new screens are committed.
+  const [replacing, setReplacing] = useState<Replacing | null>(null);
+  useEffect(() => setReplacing(null), [generation]);
   const [deps] = useState<AppDeps>(() =>
     createWebServices(() => setApp({ status: 'closedByBrowser' })),
   );
@@ -171,8 +180,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [deps, active],
   );
 
-  const value = useMemo<AppContextValue>(
-    () => ({
+  const value = useMemo<AppContextValue>(() => {
+    /** Runs a replacement under the cover; success lifts it with the new screens. */
+    const underCover = async (kind: Replacing, work: () => Promise<void>): Promise<void> => {
+      setReplacing(kind);
+      try {
+        await work();
+      } catch (error) {
+        setReplacing(null);
+        throw error;
+      }
+    };
+    return {
       app,
       deps,
       async requestPersistence() {
@@ -210,37 +229,46 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             : current,
         );
       },
-      async resetApp() {
-        await resetData(deps, active);
-        queryClient.clear();
-        applyTheme('system');
-        setThemeState('system');
-        const started = await startApp(deps);
-        setLanguageState(started.language ?? 'en');
-        setApp({ status: 'onboarding', deviceId: started.deviceId, active: null });
-      },
-      async restoreApp(backup) {
-        const restored = await restoreBackup(deps, active, backup);
-        queryClient.clear();
-        const { deviceId } = await deps.registry.load();
-        setLanguageState(restored.profile.locale);
-        setApp({ status: 'ready', deviceId: deviceId ?? '', active: restored });
-      },
-      async adoptedApp(adopted) {
-        queryClient.clear();
-        const { deviceId } = await deps.registry.load();
-        setLanguageState(adopted.profile.locale);
-        setApp({ status: 'ready', deviceId: deviceId ?? '', active: adopted });
-      },
-    }),
-    [app, active, deps, theme, queryClient],
-  );
+      resetApp: () =>
+        underCover('reset', async () => {
+          await resetData(deps, active);
+          queryClient.clear();
+          applyTheme('system');
+          setThemeState('system');
+          const started = await startApp(deps);
+          setLanguageState(started.language ?? 'en');
+          setGeneration((n) => n + 1);
+          setApp({ status: 'onboarding', deviceId: started.deviceId, active: null });
+        }),
+      restoreApp: (backup) =>
+        underCover('restore', async () => {
+          const restored = await restoreBackup(deps, active, backup);
+          queryClient.clear();
+          const { deviceId } = await deps.registry.load();
+          setLanguageState(restored.profile.locale);
+          setGeneration((n) => n + 1);
+          setApp({ status: 'ready', deviceId: deviceId ?? '', active: restored });
+        }),
+      adoptedApp: (adopted) =>
+        underCover('adopt', async () => {
+          queryClient.clear();
+          const { deviceId } = await deps.registry.load();
+          setLanguageState(adopted.profile.locale);
+          setGeneration((n) => n + 1);
+          setApp({ status: 'ready', deviceId: deviceId ?? '', active: adopted });
+        }),
+    };
+  }, [app, active, deps, theme, queryClient]);
 
   return (
-    <QueryClientProvider client={queryClient}>
+    <QueryClientProvider key={generation} client={queryClient}>
       <AppContext value={value}>
         <LanguageProvider language={language} setLanguage={setLanguage}>
-          {children}
+          {/* display: contents, so the layout is unchanged; inert keeps keys and taps out. */}
+          <div className="app-content" inert={replacing !== null} aria-busy={replacing !== null}>
+            {children}
+          </div>
+          <ReplacingCover replacing={replacing} />
         </LanguageProvider>
       </AppContext>
     </QueryClientProvider>

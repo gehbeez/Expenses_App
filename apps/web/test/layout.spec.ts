@@ -225,8 +225,14 @@ test('Keyboard: every control on More and S04 is reachable with visible focus', 
   // Safari-family browsers skip links on Tab unless the user changes a setting.
   test.skip(browserName === 'webkit', 'WebKit tabs through form controls only by default');
   await onboard(page, { opening: '100' });
-  for (const open of [() => tab(page, 'more'), () => tab(page, 'add')]) {
+  // EP-108: each screen's own controls must be drawn before tabbing. Without the wait the test
+  // tabbed from an empty S04 and passed only because Tab then wrapped to the skip link.
+  for (const [open, ready] of [
+    [() => tab(page, 'more'), page.locator('main [data-more="S06"]')],
+    [() => tab(page, 'add'), page.locator('[data-screen-id="S04"] form')],
+  ] as const) {
     await open();
+    await expect(ready).toBeVisible();
     await page.locator('main').evaluate((el) => (el as HTMLElement).focus());
     for (let i = 0; i < 6; i++) {
       await page.keyboard.press('Tab');

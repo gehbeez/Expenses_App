@@ -65,6 +65,7 @@ import type {
   AddDebtChargeCommand,
   CorrectFinancedPurchaseCommand,
   EarlySettlementInput,
+  LedgerCommand,
   FinancedPurchaseInput,
   RebateDebtChargeCommand,
   VoidDebtChargeCommand,
@@ -419,7 +420,49 @@ export interface DebtRepositoryPort {
     expectedVersion: number,
     idempotencyKey: Uuid,
   ): Promise<Debt>;
+  // ADR-048 (EP-104, EP-105): the Return, forgiveness and charges on money lent.
+  returnFinancedPurchase(
+    input: LedgerPayload<'financedPurchase.return'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<unknown>;
+  forgive(
+    input: LedgerPayload<'debt.forgive'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Debt>;
+  cancelForgiveness(
+    input: LedgerPayload<'debt.cancelForgiveness'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Debt>;
+  addLentCharge(
+    input: LedgerPayload<'debt.addLentCharge'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Debt>;
+  correctLentCharge(
+    input: LedgerPayload<'debt.correctLentCharge'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Debt>;
+  waiveLentCharge(
+    input: LedgerPayload<'debt.waiveLentCharge'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Debt>;
+  voidLentCharge(
+    input: LedgerPayload<'debt.voidLentCharge'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Debt>;
 }
+
+/** The payload of one ledger command type. */
+type LedgerPayload<T extends LedgerCommand['type']> = Extract<
+  LedgerCommand,
+  { type: T }
+>['payload'];
 
 /** Links between records (ADR-020). They never touch money. */
 export interface RecordLinkRepositoryPort {

@@ -180,6 +180,8 @@ export function principalOwedOf(debt: Debt, settlements: Iterable<DebtSettlement
 interface OwedEvent {
   at: string;
   deltaMinor: number;
+  /** Set on a payment's event, so S15 can show what was owed after it. */
+  settlementId?: Uuid;
 }
 
 /**
@@ -191,7 +193,7 @@ interface OwedEvent {
 export function owedTimeline(
   debt: Debt,
   settlements: Iterable<DebtSettlement>,
-): { at: string; owedMinor: MinorAmount }[] {
+): { at: string; owedMinor: MinorAmount; settlementId?: Uuid }[] {
   const events: OwedEvent[] = [];
   for (const c of debt.charges ?? []) {
     if (!c.addedToDebt || c.status !== 'posted') continue;
@@ -208,6 +210,7 @@ export function owedTimeline(
     events.push({
       at: s.occurredAt,
       deltaMinor: -checkedAdd(s.principalMinor, s.chargeMinor ?? 0),
+      settlementId: s.id,
     });
   }
   for (const r of debt.refunds ?? []) {
@@ -223,10 +226,16 @@ export function owedTimeline(
     a.at !== b.at ? (a.at < b.at ? -1 : 1) : Math.sign(b.deltaMinor) - Math.sign(a.deltaMinor),
   );
   let owed = debt.principalMinor;
-  const points = [{ at: debt.occurredAt, owedMinor: owed }];
+  const points: { at: string; owedMinor: MinorAmount; settlementId?: Uuid }[] = [
+    { at: debt.occurredAt, owedMinor: owed },
+  ];
   for (const e of events) {
     owed = checkedAdd(owed, e.deltaMinor);
-    points.push({ at: e.at, owedMinor: owed });
+    points.push(
+      e.settlementId === undefined
+        ? { at: e.at, owedMinor: owed }
+        : { at: e.at, owedMinor: owed, settlementId: e.settlementId },
+    );
   }
   return points;
 }

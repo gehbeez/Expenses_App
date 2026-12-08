@@ -1,6 +1,6 @@
 # Expense Planner - implementation backlog (v1.1, 2026-10-25)
 
-Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-028, ADR-030, ADR-035 to ADR-038, ADR-040 to ADR-047 are accepted and ADR-029, ADR-031 to ADR-034 and ADR-039 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
+Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-028, ADR-030, ADR-035 to ADR-038, ADR-040 to ADR-048 are accepted and ADR-029, ADR-031 to ADR-034 and ADR-039 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
 
 
 ## Foundation
@@ -211,8 +211,8 @@ The redesign changes how screens look and where things sit; it removes no featur
 
 ## Added with EP-038 (2026-12-03)
 
-- [ ] **EP-104** (P1, R2) Refunds of a financed purchase (EP-038, D10): full and partial, to a wallet or against what is owed, with their reporting treatment; never income (extends ADR-025 through a new ADR). Dependencies: EP-038,EP-063. **Done when:** a refund to a wallet and one against the debt each keep wallets, amount owed, expenses and budgets reconciled; the ADR-021 invariant holds after each; a correction and a refund stay separate events. **Status:** Not started; in the Batch 10 plan (docs/architecture/batch-10-plan.md, ADR-048 proposed), awaiting approval. Batch 11 (EP-040 and EP-041) follows (owner, 2026-12-08).
-- [ ] **EP-105** (P2, R2) Advanced debt adjustments (EP-038, Q4 and Q6): partial forgiveness of a debt while repayment continues, and charges on money lent. Dependencies: EP-038. **Done when:** a partial forgiveness lowers what is owed with no wallet effect and keeps the history; a charge on money lent is recognized once with an approved reporting rule. **Status:** Not started; in the Batch 10 plan with EP-104, awaiting approval.
+- [ ] **EP-104** (P1, R2) Refunds of a financed purchase (EP-038, D10): full and partial, to a wallet or against what is owed, with their reporting treatment; never income (extends ADR-025 through a new ADR). Dependencies: EP-038,EP-063. **Done when:** a refund to a wallet and one against the debt each keep wallets, amount owed, expenses and budgets reconciled; the ADR-021 invariant holds after each; a correction and a refund stay separate events. **Status:** In progress (Batch 10; plan revision 2 approved 2026-12-08 with D1 to D9 and A1 to A3: docs/architecture/batch-10-plan.md; ADR-048 accepted). Batch 11 (EP-040 and EP-041) follows (owner, 2026-12-08).
+- [ ] **EP-105** (P2, R2) Advanced debt adjustments (EP-038, Q4 and Q6): partial forgiveness of a debt while repayment continues, and charges on money lent. Dependencies: EP-038. **Done when:** a partial forgiveness lowers what is owed with no wallet effect and keeps the history; a charge on money lent is recognized once with an approved reporting rule. **Status:** In progress (Batch 10, with EP-104).
 
 ## Added with EP-038 PR C (2026-12-03)
 

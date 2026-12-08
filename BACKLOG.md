@@ -211,8 +211,8 @@ The redesign changes how screens look and where things sit; it removes no featur
 
 ## Added with EP-038 (2026-12-03)
 
-- [ ] **EP-104** (P1, R2) Refunds of a financed purchase (EP-038, D10): full and partial, to a wallet or against what is owed, with their reporting treatment; never income (extends ADR-025 through a new ADR). Dependencies: EP-038,EP-063. **Done when:** a refund to a wallet and one against the debt each keep wallets, amount owed, expenses and budgets reconciled; the ADR-021 invariant holds after each; a correction and a refund stay separate events. **Status:** Not started; needs its own plan.
-- [ ] **EP-105** (P2, R2) Advanced debt adjustments (EP-038, Q4 and Q6): partial forgiveness of a debt while repayment continues, and charges on money lent. Dependencies: EP-038. **Done when:** a partial forgiveness lowers what is owed with no wallet effect and keeps the history; a charge on money lent is recognized once with an approved reporting rule. **Status:** Not started; needs its own plan.
+- [ ] **EP-104** (P1, R2) Refunds of a financed purchase (EP-038, D10): full and partial, to a wallet or against what is owed, with their reporting treatment; never income (extends ADR-025 through a new ADR). Dependencies: EP-038,EP-063. **Done when:** a refund to a wallet and one against the debt each keep wallets, amount owed, expenses and budgets reconciled; the ADR-021 invariant holds after each; a correction and a refund stay separate events. **Status:** Not started; in the Batch 10 plan (docs/architecture/batch-10-plan.md, ADR-048 proposed), awaiting approval. Batch 11 (EP-040 and EP-041) follows (owner, 2026-12-08).
+- [ ] **EP-105** (P2, R2) Advanced debt adjustments (EP-038, Q4 and Q6): partial forgiveness of a debt while repayment continues, and charges on money lent. Dependencies: EP-038. **Done when:** a partial forgiveness lowers what is owed with no wallet effect and keeps the history; a charge on money lent is recognized once with an approved reporting rule. **Status:** Not started; in the Batch 10 plan with EP-104, awaiting approval.
 
 ## Added with EP-038 PR C (2026-12-03)
 

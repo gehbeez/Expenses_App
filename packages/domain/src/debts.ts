@@ -5,6 +5,7 @@ import type {
   DebtCharge,
   DebtDirection,
   DebtSettlement,
+  LentCharge,
   LocalDate,
   MinorAmount,
   Uuid,
@@ -16,6 +17,11 @@ export const EP038_DEBT_SCHEMA_VERSION = 2;
 
 /** Equals `FINANCED_TRANSACTION_SCHEMA_VERSION` in contracts (EP-038, D12). */
 export const FINANCED_SCHEMA_VERSION = 4;
+
+/** Equal the ADR-048 versions in contracts (EP-104, EP-105). */
+export const ADR048_DEBT_SCHEMA_VERSION = 3;
+export const ADR048_REFUND_SCHEMA_VERSION = 2;
+export const ADR048_SETTLEMENT_SCHEMA_VERSION = 2;
 
 /** Principal repaid by the debt's active settlements. */
 export function settledOf(debt: Debt, settlements: Iterable<DebtSettlement>): MinorAmount {
@@ -43,12 +49,107 @@ export function addedChargesOf(debt: Debt): MinorAmount {
   return total;
 }
 
+/** What a charge on money lent adds to what is owed: its amount less waives (ADR-048). */
+export function lentChargeAmountOf(charge: LentCharge): MinorAmount {
+  if (charge.status !== 'posted') return 0;
+  let left = charge.amountMinor;
+  for (const w of charge.waives) left = checkedSubtract(left, w.amountMinor);
+  return left;
+}
+
+/** Charges on money lent, after waives (ADR-048). */
+export function lentChargesOf(debt: Debt): MinorAmount {
+  let total = 0;
+  for (const c of debt.lentCharges ?? []) total = checkedAdd(total, lentChargeAmountOf(c));
+  return total;
+}
+
+/** Active refunds of a financed purchase taken off what is owed (ADR-048). */
+export function debtRefundsOf(debt: Debt): MinorAmount {
+  let total = 0;
+  for (const r of debt.refunds ?? []) {
+    if (r.status === 'posted') total = checkedAdd(total, r.amountMinor);
+  }
+  return total;
+}
+
+/** Active forgiveness (ADR-048); cancelled ones are kept but count for nothing. */
+export function forgivenOf(debt: Debt): MinorAmount {
+  let total = 0;
+  for (const f of debt.forgiveness ?? []) {
+    if (f.cancelledAt === null) total = checkedAdd(total, f.amountMinor);
+  }
+  return total;
+}
+
 /**
- * What payments go against: the principal plus charges added to the debt (EP-038). A payment
- * carries it as its device saw it, so a change from another device is noticed (ADR-021).
+ * What payments go against: the principal plus charges added to the debt (EP-038) and charges on
+ * money lent, less refunds off what is owed and forgiveness (ADR-048). A payment carries it as
+ * its device saw it, so a change from another device is noticed (ADR-021).
  */
 export function debtBasisOf(debt: Debt): MinorAmount {
-  return checkedAdd(debt.principalMinor, addedChargesOf(debt));
+  return checkedSubtract(
+    checkedSubtract(
+      checkedAdd(checkedAdd(debt.principalMinor, addedChargesOf(debt)), lentChargesOf(debt)),
+      debtRefundsOf(debt),
+    ),
+    forgivenOf(debt),
+  );
+}
+
+/** The charge parts of the debt's active payments received (ADR-048, A1). */
+export function lentChargesPaidOf(debt: Debt, settlements: Iterable<DebtSettlement>): MinorAmount {
+  let total = 0;
+  for (const s of settlements) {
+    if (s.debtId === debt.id && s.status === 'posted')
+      total = checkedAdd(total, s.chargeMinor ?? 0);
+  }
+  return total;
+}
+
+/** Charges on money lent still unpaid (ADR-048): after waives and the charge parts paid. */
+export function lentChargesUnpaidOf(
+  debt: Debt,
+  settlements: Iterable<DebtSettlement>,
+): MinorAmount {
+  return checkedSubtract(lentChargesOf(debt), lentChargesPaidOf(debt, settlements));
+}
+
+/** The order charges on money lent are paid in: oldest first (ADR-048, A1). */
+function byDate(a: LentCharge, b: LentCharge): number {
+  if (a.occurredAt !== b.occurredAt) return a.occurredAt < b.occurredAt ? -1 : 1;
+  if (a.recordedAt !== b.recordedAt) return a.recordedAt < b.recordedAt ? -1 : 1;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
+export interface LentChargeState {
+  charge: LentCharge;
+  /** Amount less waives (0 when cancelled). */
+  amountMinor: MinorAmount;
+  paidMinor: MinorAmount;
+  unpaidMinor: MinorAmount;
+}
+
+/**
+ * ADR-048 (A1): each charge on money lent with what is paid of it. The charge parts of payments
+ * fill the charges oldest first; derived on read, never stored.
+ */
+export function lentChargeStates(
+  debt: Debt,
+  settlements: Iterable<DebtSettlement>,
+): LentChargeState[] {
+  let paid = lentChargesPaidOf(debt, settlements);
+  return [...(debt.lentCharges ?? [])].sort(byDate).map((charge) => {
+    const amount = lentChargeAmountOf(charge);
+    const share = Math.min(amount, paid);
+    paid = checkedSubtract(paid, share);
+    return {
+      charge,
+      amountMinor: amount,
+      paidMinor: share,
+      unpaidMinor: checkedSubtract(amount, share),
+    };
+  });
 }
 
 /**
@@ -58,7 +159,8 @@ export function debtBasisOf(debt: Debt): MinorAmount {
  */
 export function outstandingOf(debt: Debt, settlements: Iterable<DebtSettlement>): MinorAmount {
   if (debt.status === 'void') return 0;
-  const repaid = settledOf(debt, settlements);
+  const list = [...settlements];
+  const repaid = checkedAdd(settledOf(debt, list), lentChargesPaidOf(debt, list));
   return checkedSubtract(
     checkedSubtract(debtBasisOf(debt), repaid),
     debt.writeOff?.amountMinor ?? 0,
@@ -66,9 +168,97 @@ export function outstandingOf(debt: Debt, settlements: Iterable<DebtSettlement>)
 }
 
 /**
+ * What is owed apart from charges on money lent (ADR-048): the part a payment's principal and a
+ * forgiveness may take (A2). Equals `outstandingOf` for a debt without such charges.
+ */
+export function principalOwedOf(debt: Debt, settlements: Iterable<DebtSettlement>): MinorAmount {
+  const list = [...settlements];
+  return checkedSubtract(outstandingOf(debt, list), lentChargesUnpaidOf(debt, list));
+}
+
+/** One dated change of what is owed, for the timeline check (ADR-048). */
+interface OwedEvent {
+  at: string;
+  deltaMinor: number;
+}
+
+/**
+ * ADR-048: what is owed after each dated event of the debt, oldest first: the principal at the
+ * start (corrections restate it), charges added and lent on their dates, rebates, waives,
+ * payments, refunds off what is owed, forgiveness and the write-off on theirs. At one time,
+ * increases come before decreases.
+ */
+export function owedTimeline(
+  debt: Debt,
+  settlements: Iterable<DebtSettlement>,
+): { at: string; owedMinor: MinorAmount }[] {
+  const events: OwedEvent[] = [];
+  for (const c of debt.charges ?? []) {
+    if (!c.addedToDebt || c.status !== 'posted') continue;
+    events.push({ at: c.occurredAt, deltaMinor: c.amountMinor });
+    for (const r of c.rebates) events.push({ at: r.occurredAt, deltaMinor: -r.amountMinor });
+  }
+  for (const c of debt.lentCharges ?? []) {
+    if (c.status !== 'posted') continue;
+    events.push({ at: c.occurredAt, deltaMinor: c.amountMinor });
+    for (const w of c.waives) events.push({ at: w.occurredAt, deltaMinor: -w.amountMinor });
+  }
+  for (const s of settlements) {
+    if (s.debtId !== debt.id || s.status !== 'posted') continue;
+    events.push({
+      at: s.occurredAt,
+      deltaMinor: -checkedAdd(s.principalMinor, s.chargeMinor ?? 0),
+    });
+  }
+  for (const r of debt.refunds ?? []) {
+    if (r.status === 'posted') events.push({ at: r.occurredAt, deltaMinor: -r.amountMinor });
+  }
+  for (const f of debt.forgiveness ?? []) {
+    if (f.cancelledAt === null) events.push({ at: f.occurredAt, deltaMinor: -f.amountMinor });
+  }
+  if (debt.writeOff) {
+    events.push({ at: debt.writeOff.occurredAt, deltaMinor: -debt.writeOff.amountMinor });
+  }
+  events.sort((a, b) =>
+    a.at !== b.at ? (a.at < b.at ? -1 : 1) : Math.sign(b.deltaMinor) - Math.sign(a.deltaMinor),
+  );
+  let owed = debt.principalMinor;
+  const points = [{ at: debt.occurredAt, owedMinor: owed }];
+  for (const e of events) {
+    owed = checkedAdd(owed, e.deltaMinor);
+    points.push({ at: e.at, owedMinor: owed });
+  }
+  return points;
+}
+
+/**
+ * ADR-048: the lowest amount owed at or after `from` (a UTC time), so a backdated reduction can
+ * be refused when it would take what is owed below zero on any later date.
+ */
+export function lowestOwedFrom(
+  debt: Debt,
+  settlements: Iterable<DebtSettlement>,
+  from: string,
+): MinorAmount {
+  let lowest = Number.POSITIVE_INFINITY;
+  for (const p of owedTimeline(debt, settlements)) {
+    if (p.at >= from && p.owedMinor < lowest) lowest = p.owedMinor;
+  }
+  return lowest === Number.POSITIVE_INFINITY ? outstandingOf(debt, settlements) : lowest;
+}
+
+/** True when a debt carries an ADR-048 field, so the timeline check applies to its changes. */
+export function hasAdr048Fields(debt: Debt): boolean {
+  return (
+    debt.refunds !== undefined || debt.forgiveness !== undefined || debt.lentCharges !== undefined
+  );
+}
+
+/**
  * EP-038 (Q2): a financed purchase's breakdown, from its records. Only figures the records state
  * exactly: payments are never split between principal and charges. Holds:
- * owed = originalObligation + corrections − rebates − repayments − writtenOff.
+ * owed = originalObligation + corrections − rebates − refundsOffDebt − forgiven − repayments −
+ * writtenOff (ADR-048 adds refunds off what is owed and forgiveness).
  */
 export interface FinancingBreakdown {
   originalPriceMinor: MinorAmount;
@@ -85,6 +275,10 @@ export interface FinancingBreakdown {
   /** Active payments' principal, the down payment left out. */
   repaymentsMinor: MinorAmount;
   rebatesMinor: MinorAmount;
+  /** ADR-048: active refunds of the purchase taken off what is owed. */
+  refundsOffDebtMinor: MinorAmount;
+  /** ADR-048: active forgiveness. */
+  forgivenMinor: MinorAmount;
   /** Price corrections, net: current price minus original price (may be negative). */
   correctionsMinor: number;
   writtenOffMinor: MinorAmount;
@@ -120,13 +314,18 @@ export function financingBreakdownOf(
     originalObligationMinor: checkedAdd(originalFinanced, chargesAdded),
     repaymentsMinor: checkedSubtract(settledOf(debt, active), down),
     rebatesMinor: rebates,
+    refundsOffDebtMinor: debtRefundsOf(debt),
+    forgivenMinor: forgivenOf(debt),
     correctionsMinor: checkedSubtract(debt.principalMinor, originalPrice),
     writtenOffMinor: debt.status === 'void' ? 0 : (debt.writeOff?.amountMinor ?? 0),
     owedMinor: outstandingOf(debt, active),
   };
 }
 
-/** `schemaVersion` a debt is stored at: 2 once it carries any EP-038 field (D12, Q4). */
+/**
+ * `schemaVersion` a debt is stored at: 2 once it carries any EP-038 field (D12, Q4), 3 once it
+ * carries an ADR-048 one.
+ */
 export function debtSchemaVersion(debt: Debt): number {
   const ep038 =
     debt.sourceTransactionId !== undefined ||
@@ -135,6 +334,7 @@ export function debtSchemaVersion(debt: Debt): number {
     debt.principalCorrections !== undefined ||
     debt.pastWriteOffs !== undefined ||
     debt.writeOff?.kind !== undefined;
+  if (hasAdr048Fields(debt)) return Math.max(debt.schemaVersion, ADR048_DEBT_SCHEMA_VERSION);
   return ep038 ? Math.max(debt.schemaVersion, EP038_DEBT_SCHEMA_VERSION) : debt.schemaVersion;
 }
 

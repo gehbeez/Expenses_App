@@ -23,6 +23,14 @@ import type {
   VoidDebtCommand,
   VoidSettlementCommand,
   WriteOffDebtCommand,
+  AddLentChargeCommand,
+  CancelForgivenessCommand,
+  CorrectLentChargeCommand,
+  ForgiveDebtCommand,
+  LentCharge,
+  ReturnFinancedPurchaseCommand,
+  VoidLentChargeCommand,
+  WaiveLentChargeCommand,
   AdjustmentKind,
   AnnotateTransactionCommand,
   AnnotateTransferCommand,
@@ -64,12 +72,18 @@ import type {
 } from '@expense-planner/contracts';
 import { checkAllocations, sameAllocations, transactionSchemaVersion } from '../allocations.ts';
 import {
-  addedChargesOf,
+  ADR048_REFUND_SCHEMA_VERSION,
+  ADR048_SETTLEMENT_SCHEMA_VERSION,
   chargeRemainingOf,
   debtBasisOf,
   debtSchemaVersion,
   FINANCED_SCHEMA_VERSION,
+  hasAdr048Fields,
+  lentChargeStates,
+  lentChargesUnpaidOf,
+  lowestOwedFrom,
   outstandingOf,
+  principalOwedOf,
   settledOf,
 } from '../debts.ts';
 import { DomainError } from '../errors.ts';
@@ -523,10 +537,9 @@ function refundableOriginal(state: LedgerState, id: Uuid): Transaction {
   if (!original || original.kind !== 'expense' || original.status !== 'posted') {
     throw refundError('originalNotExpense');
   }
-  // EP-038 (D10): a financed purchase and a debt charge take no refund until EP-104.
-  if (original.financedByDebtId !== undefined || original.debtCharge !== undefined) {
-    throw refundError('financed');
-  }
+  // ADR-048: a financed purchase is refunded only through its Return, and a charge added to the
+  // debt only by its rebate (EP-038, Q1). A charge paid now is refunded like any expense.
+  if (original.financedByDebtId !== undefined) throw refundError('financed');
   return original;
 }
 
@@ -922,6 +935,20 @@ function voidRefund(p: Posting, state: LedgerState, c: VoidRefundCommand): void 
   p.checkVersion(existing.version);
   p.reverse(existing.id);
   p.draft.refunds.push(p.voided(existing));
+  // ADR-048: a refund off what is owed is owed again from its date.
+  if (existing.againstDebtId !== undefined) {
+    const debt = existingDebt(state, existing.againstDebtId);
+    if (debt.writeOff !== null) throw debtError('writtenOff');
+    p.draft.debts.push({
+      ...debt,
+      refunds: (debt.refunds ?? []).map((r) =>
+        r.refundId === existing.id ? { ...r, status: 'void' as const } : r,
+      ),
+      version: debt.version + 1,
+      updatedAt: c.issuedAt,
+      deviceId: c.deviceId,
+    });
+  }
 }
 
 /**
@@ -1105,14 +1132,12 @@ function reviseDebt(p: Posting, state: LedgerState, c: ReviseDebtCommand): void 
   // EP-038: a financed purchase's debt changes through the purchase's correction (ADR-021).
   if (existing.sourceTransactionId !== undefined) throw debtError('purchaseLinked');
   const input = c.payload;
-  const repaid = activeSettlementsOf(state, existing.id).reduce(
-    (sum, s) => checkedAdd(sum, s.principalMinor),
-    0,
-  );
-  // ADR-021: what is owed never falls below what was already paid (charges count, EP-038).
-  if (checkedAdd(input.principalMinor, addedChargesOf(existing)) < repaid) {
-    throw debtError('belowSettled');
-  }
+  // ADR-021: what is owed never falls below what was already paid (charges count, EP-038; and
+  // forgiveness and charges on money lent, ADR-048: the principal part never goes below zero).
+  const settlements = activeSettlementsOf(state, existing.id);
+  const revised = { ...existing, principalMinor: input.principalMinor };
+  if (principalOwedOf(revised, settlements) < 0) throw debtError('belowSettled');
+  checkTimeline(revised, settlements, revised.occurredAt);
   if (input.cash && existing.movementId !== null && input.cash.movementId !== existing.movementId) {
     throw debtError('cashChanged');
   }
@@ -1223,12 +1248,18 @@ function settleDebt(p: Posting, state: LedgerState, c: SettleDebtCommand): void 
     throw new DomainError('VERSION_CONFLICT', `debt ${debt.id} changed since it was read`);
   }
   checkPaymentDate(debt, input.occurredAt);
-  checkNewMovement(state, input.movementId);
-  const outstanding = outstandingOf(debt, activeSettlementsOf(state, debt.id));
+  const settlements = activeSettlementsOf(state, debt.id);
+  // ADR-048 (A1): the principal takes what is owed apart from charges on money lent; the charge
+  // part takes only unpaid charges. With an excess, both must be paid in full.
+  const principalOwed = principalOwedOf(debt, settlements);
+  const chargesUnpaid = lentChargesUnpaidOf(debt, settlements);
+  const chargePart = input.charge?.amountMinor ?? 0;
+  if (input.charge && debt.direction !== 'receivable') throw debtError('lentChargePayable');
+  if (chargePart > chargesUnpaid) throw debtError('chargeOverpayment');
   if (
     input.excess === null
-      ? input.principalMinor > outstanding
-      : input.principalMinor !== outstanding
+      ? input.principalMinor > principalOwed
+      : input.principalMinor !== principalOwed || chargePart !== chargesUnpaid
   ) {
     throw debtError('overpayment');
   }
@@ -1238,6 +1269,8 @@ function settleDebt(p: Posting, state: LedgerState, c: SettleDebtCommand): void 
     occurredLocalDate: input.occurredLocalDate,
   };
   const wallet = writeSettlement(p, state, debt, input, c);
+  const paid = p.draft.debtSettlements.at(-1);
+  if (paid) checkTimeline(debt, [...settlements, paid], paid.occurredAt);
   if (input.excess) {
     const excess = input.excess;
     if (state.debts.has(excess.debtId)) {
@@ -1296,17 +1329,28 @@ function voidSettlement(p: Posting, state: LedgerState, c: VoidSettlementCommand
   p.checkVersion(existing.version);
   const debt = existingDebt(state, existing.debtId);
   if (debt.writeOff !== null) throw debtError('writtenOff');
-  const movement = existingMovement(state, existing.movementId);
-  p.reverse(movement.id);
-  p.draft.movements.push(p.voided(movement));
-  if (existing.interestTransactionId !== null) {
-    const interest = state.transactions.get(existing.interestTransactionId);
-    if (!interest) {
-      throw new DomainError('NOT_FOUND', `transaction ${existing.interestTransactionId} not found`);
-    }
-    if (interest.status === 'posted') {
-      p.reverse(interest.id);
-      p.draft.transactions.push(p.voided(interest));
+  // ADR-048 (D4): interest given back stays tied to the payment; void its refunds first. This
+  // also closes a gap on main, where the refund outlived its voided interest.
+  if (
+    existing.interestTransactionId !== null &&
+    activeRefundsOf(state, existing.interestTransactionId).length > 0
+  ) {
+    throw refundError('originalProtected');
+  }
+  // A payment of charges alone has no movement (ADR-048, A1).
+  if (existing.movementId !== null) {
+    const movement = existingMovement(state, existing.movementId);
+    p.reverse(movement.id);
+    p.draft.movements.push(p.voided(movement));
+  }
+  // The interest and, on money lent, the charge part's income are voided with the payment.
+  for (const id of [existing.interestTransactionId, existing.chargeTransactionId ?? null]) {
+    if (id === null) continue;
+    const part = state.transactions.get(id);
+    if (!part) throw new DomainError('NOT_FOUND', `transaction ${id} not found`);
+    if (part.status === 'posted') {
+      p.reverse(part.id);
+      p.draft.transactions.push(p.voided(part));
     }
   }
   p.draft.debtSettlements.push(p.voided(existing));
@@ -1356,19 +1400,20 @@ function reopenDebt(p: Posting, state: LedgerState, c: ReopenDebtCommand): void 
   });
 }
 
-/** Debt settlement fields every payment command shares. */
-type SettlementFields = Pick<
-  SettleDebtCommand['payload'],
-  | 'settlementId'
-  | 'walletId'
-  | 'movementId'
-  | 'principalMinor'
-  | 'interest'
-  | 'note'
-  | 'occurredAt'
-  | 'occurredTz'
-  | 'occurredLocalDate'
->;
+/** Debt settlement fields every payment command shares; ADR-048 adds the charge part (A1). */
+type SettlementFields = Pick<SettleDebtCommand['payload'], 'charge'> &
+  Pick<
+    SettleDebtCommand['payload'],
+    | 'settlementId'
+    | 'walletId'
+    | 'movementId'
+    | 'principalMinor'
+    | 'interest'
+    | 'note'
+    | 'occurredAt'
+    | 'occurredTz'
+    | 'occurredLocalDate'
+  >;
 
 /**
  * ADR-021: one payment: the repayment movement, the optional interest (an expense when paid,
@@ -1384,25 +1429,32 @@ function writeSettlement(
   if (state.debtSettlements.has(input.settlementId)) {
     throw new DomainError('VALIDATION_ERROR', `settlement ${input.settlementId} exists`);
   }
-  checkNewMovement(state, input.movementId);
   const when = {
     occurredAt: input.occurredAt,
     occurredTz: input.occurredTz,
     occurredLocalDate: input.occurredLocalDate,
   };
-  postDebtMovement(
-    p,
-    debt,
-    {
-      movementId: input.movementId,
-      walletId: input.walletId,
-      purpose: REPAYMENT_PURPOSE[debt.direction],
-      amountMinor: input.principalMinor,
-      note: null,
-      ...when,
-    },
-    undefined,
-  );
+  if (input.movementId !== null && input.principalMinor > 0) {
+    checkNewMovement(state, input.movementId);
+    postDebtMovement(
+      p,
+      debt,
+      {
+        movementId: input.movementId,
+        walletId: input.walletId,
+        purpose: REPAYMENT_PURPOSE[debt.direction],
+        amountMinor: input.principalMinor,
+        note: null,
+        ...when,
+      },
+      undefined,
+    );
+  } else if (input.movementId !== null || input.principalMinor > 0 || !input.charge) {
+    // ADR-048 (A1): only a payment of charges alone has no principal and no movement.
+    throw debtError('principalOrCharges');
+  } else if (p.activeWallet(input.walletId).currency !== debt.currency) {
+    throw debtError('currency');
+  }
   const wallet = p.activeWallet(input.walletId);
   if (input.interest) {
     checkNewTransaction(state, input.interest.transactionId);
@@ -1425,6 +1477,32 @@ function writeSettlement(
     );
     p.postTransaction({ ...interest, settlementId: input.settlementId }, wallet);
   }
+  // ADR-048 (A1): the part paying charges on money lent is income when received.
+  const charge = input.charge ?? null;
+  if (charge) {
+    checkNewTransaction(state, charge.transactionId);
+    if (charge.transactionId === input.interest?.transactionId) {
+      throw new DomainError('VALIDATION_ERROR', `transaction ${charge.transactionId} exists`);
+    }
+    const income = p.transactionRecord(
+      {
+        transactionId: charge.transactionId,
+        kind: 'income',
+        walletId: wallet.id,
+        categoryId: charge.categoryId,
+        amountMinor: charge.amountMinor,
+        note: null,
+        priority: null,
+        affectsBalance: true,
+        inReports: true,
+        ...when,
+      },
+      wallet,
+      undefined,
+      null,
+    );
+    p.postTransaction({ ...income, settlementId: input.settlementId }, wallet);
+  }
   p.draft.debtSettlements.push({
     id: input.settlementId,
     ownerId: debt.ownerId,
@@ -1439,9 +1517,12 @@ function writeSettlement(
     walletId: wallet.id,
     currency: debt.currency,
     principalMinor: input.principalMinor,
-    movementId: input.movementId,
+    movementId: input.principalMinor > 0 ? input.movementId : null,
     interestMinor: input.interest?.amountMinor ?? null,
     interestTransactionId: input.interest?.transactionId ?? null,
+    ...(charge
+      ? { chargeMinor: charge.amountMinor, chargeTransactionId: charge.transactionId }
+      : {}),
     note: input.note,
     status: 'posted',
   });
@@ -1697,6 +1778,10 @@ function voidedCharges(p: Posting, state: LedgerState, debt: Debt): Pick<Debt, '
   return {
     charges: debt.charges.map((charge) => {
       if (charge.status !== 'posted') return charge;
+      // ADR-048: a charge paid now that was refunded keeps its expense until the refund is voided.
+      if (activeRefundsOf(state, charge.transactionId).length > 0) {
+        throw refundError('originalProtected');
+      }
       const expense = state.transactions.get(charge.transactionId);
       if (expense && expense.status === 'posted') {
         p.reverse(expense.id);
@@ -1714,6 +1799,8 @@ function voidedCharges(p: Posting, state: LedgerState, debt: Debt): Pick<Debt, '
 function voidPurchase(p: Posting, state: LedgerState, purchase: Transaction): void {
   const debt = debtOfPurchase(state, purchase);
   if (activeSettlementsOf(state, debt.id).length > 0) throw debtError('purchaseHasPayments');
+  // ADR-048: never while the purchase has active refunds (ADR-025).
+  if (activeRefundsOf(state, purchase.id).length > 0) throw refundError('originalProtected');
   p.reverse(purchase.id);
   p.draft.transactions.push(p.voided(purchase));
   p.draft.debts.push(p.voided({ ...debt, ...voidedCharges(p, state, debt) }));
@@ -1742,12 +1829,15 @@ function correctFinancedPurchase(
   p.checkVersion(purchase.version);
   const debt = debtOfPurchase(state, purchase);
   if (debt.writeOff !== null) throw debtError('writtenOff');
-  const repaid = checkRepaid(state, debt, input.expectedRepaidMinor);
+  checkRepaid(state, debt, input.expectedRepaidMinor);
   if (input.amountMinor === purchase.amountMinor) throw debtError('nothingToCorrect');
-  // What is owed never goes below zero (ADR-021 "Limits").
-  if (checkedAdd(input.amountMinor, addedChargesOf(debt)) < repaid) {
-    throw debtError('belowSettled');
-  }
+  // ADR-048: never below what was refunded (ADR-025's protection of the original).
+  if (input.amountMinor < refundedOf(state, purchase.id)) throw refundError('originalProtected');
+  // What is owed never goes below zero (ADR-021 "Limits"), on any date (ADR-048).
+  const settlements = activeSettlementsOf(state, debt.id);
+  const corrected = { ...debt, principalMinor: input.amountMinor };
+  if (outstandingOf(corrected, settlements) < 0) throw debtError('belowSettled');
+  checkTimeline(corrected, settlements, corrected.occurredAt);
   if ((debt.principalCorrections ?? []).some((k) => k.id === input.correctionId)) {
     throw new DomainError('VALIDATION_ERROR', `correction ${input.correctionId} exists`);
   }
@@ -1822,8 +1912,17 @@ function voidDebtCharge(p: Posting, state: LedgerState, c: VoidDebtChargeCommand
   if (debt.writeOff !== null) throw debtError('writtenOff');
   const charge = postedCharge(debt, c.payload.chargeId);
   if (charge.addedToDebt) {
-    const owed = outstandingOf(debt, activeSettlementsOf(state, debt.id));
+    const settlements = activeSettlementsOf(state, debt.id);
+    const owed = outstandingOf(debt, settlements);
     if (chargeRemainingOf(charge) > owed) throw debtError('belowSettled');
+    checkTimeline(
+      { ...debt, charges: replaceCharge(debt, { ...charge, status: 'void' }) },
+      settlements,
+      charge.occurredAt,
+    );
+  } else if (activeRefundsOf(state, charge.transactionId).length > 0) {
+    // ADR-048: a charge paid now that was refunded is cancelled only after its refunds.
+    throw refundError('originalProtected');
   }
   const expense = state.transactions.get(charge.transactionId);
   if (expense && expense.status === 'posted') {
@@ -1909,6 +2008,11 @@ function rebateDebtCharge(p: Posting, state: LedgerState, c: RebateDebtChargeCom
     owed,
     c.issuedAt,
   );
+  checkTimeline(
+    { ...debt, charges: replaceCharge(debt, charge) },
+    activeSettlementsOf(state, debt.id),
+    input.occurredAt,
+  );
   p.draft.debts.push({
     ...debt,
     charges: replaceCharge(debt, charge),
@@ -1930,6 +2034,10 @@ function settleDebtEarly(p: Posting, state: LedgerState, c: SettleDebtEarlyComma
   if (debt.writeOff !== null) throw debtError('writtenOff');
   checkRepaid(state, debt, input.expectedRepaidMinor);
   checkPaymentDate(debt, input.occurredAt);
+  // ADR-048 (A1): charges on money lent are paid as income through a payment, never here.
+  if (lentChargesUnpaidOf(debt, activeSettlementsOf(state, debt.id)) > 0) {
+    throw debtError('lentChargesUnpaid');
+  }
   const owed = outstandingOf(debt, activeSettlementsOf(state, debt.id));
   let rebated = 0;
   for (const r of input.rebates) rebated = checkedAdd(rebated, r.amountMinor);
@@ -1972,6 +2080,408 @@ function settleDebtEarly(p: Posting, state: LedgerState, c: SettleDebtEarlyComma
     updatedAt: c.issuedAt,
     deviceId: c.deviceId,
   });
+}
+
+// ---------------------------------------------------------------------------------------------
+// ADR-048 (EP-104, EP-105): refunds of a financed purchase, partial forgiveness and charges on
+// money lent. None is income or expense except a refund (counted as one, ADR-025) and the charge
+// part of a payment received (income, A1). What is owed never goes below zero on any date.
+// ---------------------------------------------------------------------------------------------
+
+/** ADR-048: refuses a change that takes what is owed below zero at `from` or any later date. */
+function checkTimeline(debt: Debt, settlements: readonly DebtSettlement[], from: string): void {
+  if (!hasAdr048Fields(debt)) return;
+  if (lowestOwedFrom(debt, settlements, from) < 0) throw debtError('owedBelowZero');
+}
+
+/** The applied total of an expense's active refunds (ADR-025). */
+function refundedOf(state: LedgerState, originalId: Uuid): MinorAmount {
+  return activeRefundsOf(state, originalId).reduce(
+    (sum, r) => checkedAdd(sum, r.appliedAmountMinor),
+    0,
+  );
+}
+
+/** What was owed, as the command's device saw it; another device's change goes to review. */
+function checkOwed(debt: Debt, settlements: readonly DebtSettlement[], expected: number): void {
+  if (outstandingOf(debt, settlements) !== expected) {
+    throw new DomainError('VERSION_CONFLICT', `debt ${debt.id}: what is owed changed since read`);
+  }
+}
+
+function checkNewRefund(state: LedgerState, id: Uuid): void {
+  if (state.refunds.has(id)) throw new DomainError('VALIDATION_ERROR', `refund ${id} exists`);
+}
+
+function updatedDebt(debt: Debt, fields: Partial<Debt>, c: LedgerCommand): Debt {
+  return {
+    ...debt,
+    ...fields,
+    version: debt.version + 1,
+    updatedAt: c.issuedAt,
+    deviceId: c.deviceId,
+  };
+}
+
+/** A refund of a financed purchase, in its wallet part or its debt part (ADR-048). */
+function financedRefund(
+  p: Posting,
+  c: ReturnFinancedPurchaseCommand,
+  purchase: Transaction,
+  wallet: Wallet,
+  part: { refundId: Uuid; amountMinor: MinorAmount; appliedMinor: MinorAmount },
+  extra: Pick<Refund, 'rate' | 'rateDate'> & { againstDebtId?: Uuid },
+): void {
+  const input = c.payload;
+  const cash = extra.againstDebtId === undefined;
+  const refund: Refund = {
+    id: part.refundId,
+    ownerId: wallet.ownerId,
+    createdAt: c.issuedAt,
+    updatedAt: c.issuedAt,
+    schemaVersion: SCHEMA_VERSION,
+    version: 0,
+    deletedAt: null,
+    deviceId: c.deviceId,
+    ...whenOf(input),
+    walletId: wallet.id,
+    amountMinor: part.amountMinor,
+    currency: wallet.currency,
+    appliedAmountMinor: part.appliedMinor,
+    appliedCurrency: purchase.currency,
+    rate: extra.rate,
+    rateDate: extra.rateDate,
+    originalTransactionId: purchase.id,
+    categoryId: null,
+    note: input.note,
+    // Cash returned counts in the wallet's balance; a refund off what is owed moves no cash, the
+    // mirror of the purchase's own entry. Both always count in reports (ADR-021, ADR-048).
+    affectsBalance: cash,
+    inReports: true,
+    status: 'posted',
+    ...(cash ? {} : { againstDebtId: extra.againstDebtId }),
+    returnGroupId: input.returnId,
+  };
+  p.post(wallet, {
+    schemaVersion: REFUND_ENTRY_SCHEMA_VERSION,
+    deltaMinor: part.amountMinor,
+    entryType: 'REFUND',
+    sourceType: 'refund',
+    sourceId: refund.id,
+    affectsBalance: cash,
+    inReports: true,
+    ...whenOf(input),
+  });
+  p.draft.refunds.push(refund);
+}
+
+/**
+ * ADR-048 (D2, D3): one Return of a financed purchase: cash to a wallet, a reduction of what is
+ * owed, or both, all or nothing. The purchase's expense falls once, by the total, in the refund's
+ * month; the debt part never takes what is owed below zero on any date.
+ */
+function returnFinancedPurchase(
+  p: Posting,
+  state: LedgerState,
+  c: ReturnFinancedPurchaseCommand,
+): void {
+  const input = c.payload;
+  const purchase = existingTransaction(state, input.transactionId);
+  if (purchase.financedByDebtId === undefined || purchase.debtCharge !== undefined) {
+    throw debtError('notFinanced');
+  }
+  const debt = debtOfPurchase(state, purchase);
+  if (input.debt) {
+    p.checkVersion(debt.version);
+    if (debt.writeOff !== null) throw debtError('writtenOff');
+  }
+  const settlements = activeSettlementsOf(state, debt.id);
+  checkOwed(debt, settlements, input.expectedOwedMinor);
+  const refunded = refundedOf(state, purchase.id);
+  if (refunded !== input.expectedRefundedMinor) {
+    throw new DomainError(
+      'VERSION_CONFLICT',
+      `purchase ${purchase.id}: refunds changed since read`,
+    );
+  }
+  if (input.occurredLocalDate < purchase.occurredLocalDate) throw refundError('beforeOriginal');
+  if (input.wallet && input.debt && input.wallet.refundId === input.debt.refundId) {
+    throw new DomainError('VALIDATION_ERROR', `refund ${input.debt.refundId} exists`);
+  }
+  let total = 0;
+  if (input.wallet) {
+    const part = input.wallet;
+    checkNewRefund(state, part.refundId);
+    const wallet = p.activeWallet(part.walletId);
+    if (wallet.ownerId !== purchase.ownerId) {
+      throw new DomainError('FORBIDDEN', 'the refund and its original have different owners');
+    }
+    if (part.rate !== null && wallet.currency === purchase.currency) {
+      throw refundError('appliedMismatch');
+    }
+    const applied = appliedOf(part, wallet.currency, purchase.currency);
+    total = checkedAdd(total, applied);
+    financedRefund(
+      p,
+      c,
+      purchase,
+      wallet,
+      { refundId: part.refundId, amountMinor: part.amountMinor, appliedMinor: applied },
+      { rate: part.rate, rateDate: part.rateDate },
+    );
+  }
+  if (input.debt) {
+    const part = input.debt;
+    checkNewRefund(state, part.refundId);
+    // The no-cash entry sits in the purchase's wallet, in the debt's currency (ADR-021).
+    const wallet = p.activeWallet(purchase.walletId);
+    total = checkedAdd(total, part.amountMinor);
+    if (part.amountMinor > outstandingOf(debt, settlements)) throw debtError('refundOverOwed');
+    const reduced = updatedDebt(
+      debt,
+      {
+        refunds: [
+          ...(debt.refunds ?? []),
+          {
+            refundId: part.refundId,
+            amountMinor: part.amountMinor,
+            ...whenOf(input),
+            status: 'posted',
+          },
+        ],
+      },
+      c,
+    );
+    if (lowestOwedFrom(reduced, settlements, input.occurredAt) < 0) {
+      throw debtError('refundOverOwed');
+    }
+    financedRefund(
+      p,
+      c,
+      purchase,
+      wallet,
+      { refundId: part.refundId, amountMinor: part.amountMinor, appliedMinor: part.amountMinor },
+      { rate: null, rateDate: null, againstDebtId: debt.id },
+    );
+    p.draft.debts.push(reduced);
+  }
+  // ADR-025: active refunds never exceed the purchase's current price.
+  if (checkedAdd(refunded, total) > purchase.amountMinor) throw refundError('overCap');
+}
+
+function forgivenessOf(debt: Debt, id: Uuid) {
+  const item = debt.forgiveness?.find((f) => f.id === id);
+  if (!item) throw new DomainError('NOT_FOUND', `forgiveness ${id} not found`);
+  return item;
+}
+
+/**
+ * ADR-048 (D5, A2): lets part of a debt go, with no cash, income or expense. On money lent it
+ * takes principal only; charges have their own waive. Never above what is owed on any date.
+ */
+function forgiveDebt(p: Posting, state: LedgerState, c: ForgiveDebtCommand): void {
+  const input = c.payload;
+  const debt = existingDebt(state, input.debtId);
+  p.checkVersion(debt.version);
+  if (debt.writeOff !== null) throw debtError('writtenOff');
+  const settlements = activeSettlementsOf(state, debt.id);
+  checkOwed(debt, settlements, input.expectedOwedMinor);
+  if ((debt.forgiveness ?? []).some((f) => f.id === input.forgivenessId)) {
+    throw new DomainError('VALIDATION_ERROR', `forgiveness ${input.forgivenessId} exists`);
+  }
+  if (input.occurredLocalDate < debt.occurredLocalDate) throw debtError('beforeDebt');
+  const principalOwed = principalOwedOf(debt, settlements);
+  if (principalOwed === 0) throw debtError('nothingOwed');
+  if (input.amountMinor > principalOwed) throw debtError('forgiveTooLarge');
+  const forgiven = updatedDebt(
+    debt,
+    {
+      forgiveness: [
+        ...(debt.forgiveness ?? []),
+        {
+          id: input.forgivenessId,
+          amountMinor: input.amountMinor,
+          ...whenOf(input),
+          reason: input.reason,
+          recordedAt: c.issuedAt,
+          cancelledAt: null,
+        },
+      ],
+    },
+    c,
+  );
+  if (lowestOwedFrom(forgiven, settlements, input.occurredAt) < 0) {
+    throw debtError('forgiveTooLarge');
+  }
+  p.draft.debts.push(forgiven);
+}
+
+/** ADR-048 (D5): cancels a forgiveness; it stays in the history and is owed again. */
+function cancelForgiveness(p: Posting, state: LedgerState, c: CancelForgivenessCommand): void {
+  const debt = existingDebt(state, c.payload.debtId);
+  p.checkVersion(debt.version);
+  if (debt.writeOff !== null) throw debtError('writtenOff');
+  const item = forgivenessOf(debt, c.payload.forgivenessId);
+  if (item.cancelledAt !== null) throw debtError('forgivenessCancelled');
+  p.draft.debts.push(
+    updatedDebt(
+      debt,
+      {
+        forgiveness: (debt.forgiveness ?? []).map((f) =>
+          f.id === item.id ? { ...f, cancelledAt: c.issuedAt } : f,
+        ),
+      },
+      c,
+    ),
+  );
+}
+
+/** A receivable debt open to charges on money lent (EP-105, ADR-048). */
+function lentDebt(p: Posting, state: LedgerState, debtId: Uuid): Debt {
+  const debt = existingDebt(state, debtId);
+  p.checkVersion(debt.version);
+  if (debt.direction !== 'receivable') throw debtError('lentChargePayable');
+  if (debt.writeOff !== null) throw debtError('writtenOff');
+  return debt;
+}
+
+function lentChargeOf(debt: Debt, chargeId: Uuid): LentCharge {
+  const charge = debt.lentCharges?.find((k) => k.id === chargeId);
+  if (!charge) throw new DomainError('NOT_FOUND', `charge ${chargeId} not found`);
+  if (charge.status !== 'posted') {
+    throw new DomainError('VALIDATION_ERROR', `charge ${chargeId} is void`);
+  }
+  return charge;
+}
+
+function withLentCharge(debt: Debt, charge: LentCharge): LentCharge[] {
+  return (debt.lentCharges ?? []).map((k) => (k.id === charge.id ? charge : k));
+}
+
+/** What is already paid of a charge on money lent, oldest first (A1). */
+function paidOfLentCharge(
+  debt: Debt,
+  settlements: readonly DebtSettlement[],
+  chargeId: Uuid,
+): { paidMinor: MinorAmount; unpaidMinor: MinorAmount } {
+  const found = lentChargeStates(debt, settlements).find((k) => k.charge.id === chargeId);
+  return { paidMinor: found?.paidMinor ?? 0, unpaidMinor: found?.unpaidMinor ?? 0 };
+}
+
+/** ADR-048 (D6): a charge on money lent raises what is owed; no wallet effect and no income. */
+function addLentCharge(p: Posting, state: LedgerState, c: AddLentChargeCommand): void {
+  const input = c.payload;
+  const debt = lentDebt(p, state, input.debtId);
+  if ((debt.lentCharges ?? []).some((k) => k.id === input.chargeId)) {
+    throw new DomainError('VALIDATION_ERROR', `charge ${input.chargeId} exists`);
+  }
+  if (input.occurredLocalDate < debt.occurredLocalDate) throw debtError('beforeDebt');
+  p.draft.debts.push(
+    updatedDebt(
+      debt,
+      {
+        lentCharges: [
+          ...(debt.lentCharges ?? []),
+          {
+            id: input.chargeId,
+            kind: input.kind,
+            amountMinor: input.amountMinor,
+            ...whenOf(input),
+            note: input.note,
+            recordedAt: c.issuedAt,
+            status: 'posted',
+            waives: [],
+            corrections: [],
+          },
+        ],
+      },
+      c,
+    ),
+  );
+}
+
+/** ADR-048: a new amount or date for a charge on money lent; never below what is paid of it. */
+function correctLentCharge(p: Posting, state: LedgerState, c: CorrectLentChargeCommand): void {
+  const input = c.payload;
+  const debt = lentDebt(p, state, input.debtId);
+  const settlements = activeSettlementsOf(state, debt.id);
+  checkOwed(debt, settlements, input.expectedOwedMinor);
+  const charge = lentChargeOf(debt, input.chargeId);
+  if (input.amountMinor === charge.amountMinor && input.occurredAt === charge.occurredAt) {
+    throw debtError('nothingToCorrect');
+  }
+  if (input.occurredLocalDate < debt.occurredLocalDate) throw debtError('beforeDebt');
+  const waived = charge.waives.reduce((sum, w) => checkedAdd(sum, w.amountMinor), 0);
+  const { paidMinor } = paidOfLentCharge(debt, settlements, charge.id);
+  if (input.amountMinor < checkedAdd(waived, paidMinor)) throw debtError('belowPaid');
+  const corrected: LentCharge = {
+    ...charge,
+    amountMinor: input.amountMinor,
+    ...whenOf(input),
+    corrections: [
+      ...charge.corrections,
+      {
+        fromMinor: charge.amountMinor,
+        toMinor: input.amountMinor,
+        from: whenOf(charge),
+        recordedAt: c.issuedAt,
+      },
+    ],
+  };
+  const next = updatedDebt(debt, { lentCharges: withLentCharge(debt, corrected) }, c);
+  const from = input.occurredAt < charge.occurredAt ? input.occurredAt : charge.occurredAt;
+  if (lentChargesUnpaidOf(next, settlements) < 0) throw debtError('belowPaid');
+  checkTimeline(next, settlements, from);
+  p.draft.debts.push(next);
+}
+
+/** ADR-048 (A2): lets part of an unpaid charge on money lent go, with no income. */
+function waiveLentCharge(p: Posting, state: LedgerState, c: WaiveLentChargeCommand): void {
+  const input = c.payload;
+  const debt = lentDebt(p, state, input.debtId);
+  const settlements = activeSettlementsOf(state, debt.id);
+  checkOwed(debt, settlements, input.expectedOwedMinor);
+  const charge = lentChargeOf(debt, input.chargeId);
+  if (debt.lentCharges?.some((k) => k.waives.some((w) => w.id === input.waiveId))) {
+    throw new DomainError('VALIDATION_ERROR', `waive ${input.waiveId} exists`);
+  }
+  if (input.occurredLocalDate < charge.occurredLocalDate) throw debtError('beforeCharge');
+  const { unpaidMinor } = paidOfLentCharge(debt, settlements, charge.id);
+  if (input.amountMinor > unpaidMinor) throw debtError('waiveTooLarge');
+  const waived: LentCharge = {
+    ...charge,
+    waives: [
+      ...charge.waives,
+      {
+        id: input.waiveId,
+        amountMinor: input.amountMinor,
+        ...whenOf(input),
+        recordedAt: c.issuedAt,
+      },
+    ],
+  };
+  const next = updatedDebt(debt, { lentCharges: withLentCharge(debt, waived) }, c);
+  checkTimeline(next, settlements, input.occurredAt);
+  p.draft.debts.push(next);
+}
+
+/** ADR-048: cancels a charge on money lent entered by mistake, while nothing of it is paid. */
+function voidLentCharge(p: Posting, state: LedgerState, c: VoidLentChargeCommand): void {
+  const debt = lentDebt(p, state, c.payload.debtId);
+  const settlements = activeSettlementsOf(state, debt.id);
+  checkOwed(debt, settlements, c.payload.expectedOwedMinor);
+  const charge = lentChargeOf(debt, c.payload.chargeId);
+  if (paidOfLentCharge(debt, settlements, charge.id).paidMinor > 0) {
+    throw debtError('chargePaid');
+  }
+  const next = updatedDebt(
+    debt,
+    { lentCharges: withLentCharge(debt, { ...charge, status: 'void' }) },
+    c,
+  );
+  if (lentChargesUnpaidOf(next, settlements) < 0) throw debtError('chargePaid');
+  checkTimeline(next, settlements, charge.occurredAt);
+  p.draft.debts.push(next);
 }
 
 function run(p: Posting, state: LedgerState, command: LedgerCommand): void {
@@ -2042,6 +2552,20 @@ function run(p: Posting, state: LedgerState, command: LedgerCommand): void {
       return voidDebtCharge(p, state, command);
     case 'debt.rebateCharge':
       return rebateDebtCharge(p, state, command);
+    case 'financedPurchase.return':
+      return returnFinancedPurchase(p, state, command);
+    case 'debt.forgive':
+      return forgiveDebt(p, state, command);
+    case 'debt.cancelForgiveness':
+      return cancelForgiveness(p, state, command);
+    case 'debt.addLentCharge':
+      return addLentCharge(p, state, command);
+    case 'debt.correctLentCharge':
+      return correctLentCharge(p, state, command);
+    case 'debt.waiveLentCharge':
+      return waiveLentCharge(p, state, command);
+    case 'debt.voidLentCharge':
+      return voidLentCharge(p, state, command);
     case 'debt.settleEarly':
       return settleDebtEarly(p, state, command);
   }
@@ -2106,6 +2630,17 @@ export function applyLedgerCommand(
       : t,
   );
   draft.debts = draft.debts.map((d) => ({ ...d, schemaVersion: debtSchemaVersion(d) }));
+  // ADR-048: refunds off what is owed or from a Return, and payments with a charge part.
+  draft.refunds = draft.refunds.map((r) =>
+    r.againstDebtId !== undefined || r.returnGroupId !== undefined
+      ? { ...r, schemaVersion: Math.max(r.schemaVersion, ADR048_REFUND_SCHEMA_VERSION) }
+      : r,
+  );
+  draft.debtSettlements = draft.debtSettlements.map((d) =>
+    d.chargeMinor !== undefined
+      ? { ...d, schemaVersion: Math.max(d.schemaVersion, ADR048_SETTLEMENT_SCHEMA_VERSION) }
+      : d,
+  );
   const outcome: LedgerSuccess = {
     ok: true,
     entries: draft.entries,

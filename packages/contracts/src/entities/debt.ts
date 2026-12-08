@@ -91,6 +91,72 @@ export const PrincipalCorrectionSchema = z.strictObject({
 export const EP038_DEBT_SCHEMA_VERSION = 2;
 
 /**
+ * ADR-048: the part of a financed purchase's refund taken off what is owed, with no cash. The
+ * refund record holds the amount; the debt lists it so what is owed is read from the debt alone.
+ * `status` follows the refund's.
+ */
+export const DebtRefundSchema = z.strictObject({
+  refundId: UuidSchema,
+  amountMinor: PositiveMinorAmountSchema,
+  ...occurrence,
+  status: TransactionStatusSchema,
+});
+
+/**
+ * ADR-048: part of a debt let go while repayment continues, in either direction. Never income or
+ * expense. A cancelled one stays in the history with the time it was cancelled.
+ */
+export const DebtForgivenessSchema = z.strictObject({
+  id: UuidSchema,
+  amountMinor: PositiveMinorAmountSchema,
+  ...occurrence,
+  reason: WriteOffReasonSchema.nullable(),
+  recordedAt: UtcTimestampSchema,
+  cancelledAt: UtcTimestampSchema.nullable(),
+});
+
+/** ADR-048: part of a charge on money lent that the user let go, with no income. */
+export const LentChargeWaiveSchema = z.strictObject({
+  id: UuidSchema,
+  amountMinor: PositiveMinorAmountSchema,
+  ...occurrence,
+  recordedAt: UtcTimestampSchema,
+});
+
+/** ADR-048: an earlier amount and date of a charge on money lent, kept when it was corrected. */
+export const LentChargeCorrectionSchema = z.strictObject({
+  fromMinor: PositiveMinorAmountSchema,
+  toMinor: PositiveMinorAmountSchema,
+  from: z.strictObject(occurrence),
+  recordedAt: UtcTimestampSchema,
+});
+
+/**
+ * ADR-048 (EP-105): a charge on money lent, such as a late fee. It raises what the other person
+ * owes with no wallet effect and no income; the part of a payment received that pays charges is
+ * income then (A1). Charges are paid oldest first, derived from payments, never stored.
+ */
+export const LentChargeSchema = z
+  .strictObject({
+    id: UuidSchema,
+    kind: DebtChargeKindSchema,
+    amountMinor: PositiveMinorAmountSchema,
+    ...occurrence,
+    note: NoteSchema,
+    recordedAt: UtcTimestampSchema,
+    status: TransactionStatusSchema,
+    waives: z.array(LentChargeWaiveSchema),
+    corrections: z.array(LentChargeCorrectionSchema),
+  })
+  .refine((c) => c.waives.reduce((sum, w) => sum + w.amountMinor, 0) <= c.amountMinor, {
+    message: 'waives cannot exceed the charge',
+    path: ['waives'],
+  });
+
+/** `schemaVersion` of a debt that carries any ADR-048 field (EP-104, EP-105). */
+export const ADR048_DEBT_SCHEMA_VERSION = 3;
+
+/**
  * Money owed to or by the user (ADR-004). The debt is a record outside the ledger: only its
  * movements post, the opening one when cash moved (`DEBT_LEND` or `DEBT_BORROW`) and each
  * repayment's. The outstanding amount is never stored; it is the principal minus active
@@ -129,6 +195,12 @@ export const DebtSchema = z
     principalCorrections: z.array(PrincipalCorrectionSchema).optional(),
     /** EP-038 (Q4): earlier write-offs, each reopened, oldest first. Never removed. */
     pastWriteOffs: z.array(PastWriteOffSchema).optional(),
+    /** ADR-048: refunds of the financed purchase taken off what is owed. */
+    refunds: z.array(DebtRefundSchema).optional(),
+    /** ADR-048: partial forgiveness, oldest first, cancelled ones kept. */
+    forgiveness: z.array(DebtForgivenessSchema).optional(),
+    /** ADR-048: charges on money lent (receivable debts only). */
+    lentCharges: z.array(LentChargeSchema).optional(),
   })
   .refine((d) => (d.personId === null) !== (d.counterpartyName === null), {
     message: 'a debt names a person or a counterparty, not both',
@@ -150,17 +222,40 @@ export const DebtSettlementSchema = z
     debtId: UuidSchema,
     walletId: UuidSchema,
     currency: CurrencyCodeSchema,
-    principalMinor: PositiveMinorAmountSchema,
-    movementId: UuidSchema,
+    /** ADR-048 (A1): 0 only for a payment that pays charges on money lent alone. */
+    principalMinor: z.int().nonnegative(),
+    /** Null only when the principal is 0: no repayment movement then (ADR-048). */
+    movementId: UuidSchema.nullable(),
     interestMinor: PositiveMinorAmountSchema.nullable(),
     interestTransactionId: UuidSchema.nullable(),
+    /**
+     * ADR-048 (A1): the part of a payment received that pays charges on money lent, posted as an
+     * income transaction. Both or neither; absent on every other payment.
+     */
+    chargeMinor: PositiveMinorAmountSchema.optional(),
+    chargeTransactionId: UuidSchema.optional(),
     note: NoteSchema,
     status: TransactionStatusSchema,
   })
   .refine((s) => (s.interestMinor === null) === (s.interestTransactionId === null), {
     message: 'interest has both an amount and a transaction',
     path: ['interestTransactionId'],
+  })
+  .refine((s) => (s.chargeMinor === undefined) === (s.chargeTransactionId === undefined), {
+    message: 'a charge part has both an amount and a transaction',
+    path: ['chargeTransactionId'],
+  })
+  .refine((s) => (s.principalMinor === 0) === (s.movementId === null), {
+    message: 'a payment with principal has a movement, and only then',
+    path: ['movementId'],
+  })
+  .refine((s) => s.principalMinor > 0 || s.chargeMinor !== undefined, {
+    message: 'a payment pays principal or charges',
+    path: ['principalMinor'],
   });
+
+/** `schemaVersion` of a payment with a charge part (ADR-048, A1). */
+export const ADR048_SETTLEMENT_SCHEMA_VERSION = 2;
 
 export type DebtDirection = z.infer<typeof DebtDirectionSchema>;
 export type DebtWriteOff = z.infer<typeof DebtWriteOffSchema>;
@@ -170,5 +265,9 @@ export type DebtChargeKind = z.infer<typeof DebtChargeKindSchema>;
 export type DebtChargeRebate = z.infer<typeof DebtChargeRebateSchema>;
 export type DebtCharge = z.infer<typeof DebtChargeSchema>;
 export type PrincipalCorrection = z.infer<typeof PrincipalCorrectionSchema>;
+export type DebtRefund = z.infer<typeof DebtRefundSchema>;
+export type DebtForgiveness = z.infer<typeof DebtForgivenessSchema>;
+export type LentCharge = z.infer<typeof LentChargeSchema>;
+export type LentChargeWaive = z.infer<typeof LentChargeWaiveSchema>;
 export type Debt = z.infer<typeof DebtSchema>;
 export type DebtSettlement = z.infer<typeof DebtSettlementSchema>;

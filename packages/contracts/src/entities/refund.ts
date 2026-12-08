@@ -33,10 +33,24 @@ export const RefundSchema = z
     affectsBalance: z.boolean(),
     inReports: z.boolean(),
     status: TransactionStatusSchema,
+    /**
+     * ADR-048: a refund of a financed purchase taken off what is owed: no cash, its entry does
+     * not affect the balance, and the debt lists it.
+     */
+    againstDebtId: UuidSchema.optional(),
+    /** ADR-048: the parts of one Return share this id. */
+    returnGroupId: UuidSchema.optional(),
   })
   .refine((r) => (r.originalTransactionId === null) === (r.categoryId !== null), {
     message: 'a linked refund reads its category from the original; an unlinked one stores it',
     path: ['categoryId'],
+  })
+  .refine((r) => r.againstDebtId === undefined || r.originalTransactionId !== null, {
+    message: 'a refund off what is owed is linked to its purchase',
+    path: ['againstDebtId'],
   });
+
+/** `schemaVersion` of a refund with an ADR-048 field. */
+export const ADR048_REFUND_SCHEMA_VERSION = 2;
 
 export type Refund = z.infer<typeof RefundSchema>;

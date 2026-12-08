@@ -317,9 +317,16 @@ export const SettleDebtCommandSchema = commandSchema(
     settlementId: UuidSchema,
     debtId: UuidSchema,
     walletId: UuidSchema,
-    movementId: UuidSchema,
-    principalMinor: PositiveMinorAmountSchema,
+    /** Null only with a principal of 0 (ADR-048, A1). */
+    movementId: UuidSchema.nullable(),
+    /** 0 only for a payment of charges on money lent alone (ADR-048, A1). */
+    principalMinor: z.int().nonnegative(),
     interest: DebtInterestSchema.nullable(),
+    /**
+     * ADR-048 (A1): on money lent, the part paying charges, as the user split it: income in
+     * `categoryId`. Absent or null: none.
+     */
+    charge: DebtInterestSchema.nullable().optional(),
     excess: DebtExcessSchema.nullable(),
     note: NoteSchema,
     /**
@@ -330,7 +337,15 @@ export const SettleDebtCommandSchema = commandSchema(
     expectedBasisMinor: MinorAmountSchema.optional(),
     ...occurrence,
   }),
-);
+)
+  .refine((c) => (c.payload.principalMinor === 0) === (c.payload.movementId === null), {
+    message: 'a payment with principal has a movement, and only then',
+    path: ['payload', 'movementId'],
+  })
+  .refine(
+    (c) => c.payload.principalMinor > 0 || (c.payload.charge != null && c.payload.excess === null),
+    { message: 'a payment pays principal or charges', path: ['payload', 'principalMinor'] },
+  );
 
 /** Reverses a payment's movement and interest together; the debt is owed again (ADR-021). */
 export const VoidSettlementCommandSchema = commandSchema(
@@ -486,6 +501,121 @@ export const SettleDebtEarlyCommandSchema = commandSchema(
   }),
 ).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
 
+// ADR-048 (EP-104, EP-105): refunds of a financed purchase, partial forgiveness and charges on
+// money lent. Each carries what was owed as its device saw it (`expectedOwedMinor`); when another
+// device changed it, the server refuses the command and it waits for review (ADR-007).
+
+/** The cash part of a Return: an ADR-025 refund to a wallet, counted in its balance. */
+const ReturnWalletPartSchema = z.strictObject({
+  refundId: UuidSchema,
+  walletId: UuidSchema,
+  amountMinor: PositiveMinorAmountSchema,
+  /** In the purchase's currency; required when the wallet's differs (ADR-025). */
+  appliedAmountMinor: PositiveMinorAmountSchema.nullable(),
+  rate: DecimalRateSchema.nullable(),
+  rateDate: LocalDateSchema.nullable(),
+});
+
+/** The part of a Return taken off what is owed: no cash, in the debt's currency. */
+const ReturnDebtPartSchema = z.strictObject({
+  refundId: UuidSchema,
+  amountMinor: PositiveMinorAmountSchema,
+});
+
+/**
+ * ADR-048: one Return of a financed purchase, as one command: a refund to a wallet, one off what
+ * is owed, or both, on one date. All or nothing. `expectedRefundedMinor` is the purchase's
+ * refunded total as this device saw it.
+ */
+export const ReturnFinancedPurchaseCommandSchema = commandSchema(
+  'financedPurchase.return',
+  z.strictObject({
+    returnId: UuidSchema,
+    transactionId: UuidSchema,
+    wallet: ReturnWalletPartSchema.nullable(),
+    debt: ReturnDebtPartSchema.nullable(),
+    note: NoteSchema,
+    expectedOwedMinor: MinorAmountSchema,
+    expectedRefundedMinor: MinorAmountSchema,
+    ...occurrence,
+  }),
+)
+  .refine((c) => c.payload.wallet !== null || c.payload.debt !== null, {
+    message: 'a return has a wallet part, a debt part or both',
+    path: ['payload'],
+  })
+  .refine(
+    (c) => c.payload.debt === null || c.expectedVersion !== undefined,
+    requireExpectedVersion,
+  );
+
+/** ADR-048: lets part of a debt go, in either direction, with no cash, income or expense. */
+export const ForgiveDebtCommandSchema = commandSchema(
+  'debt.forgive',
+  z.strictObject({
+    debtId: UuidSchema,
+    forgivenessId: UuidSchema,
+    amountMinor: PositiveMinorAmountSchema,
+    reason: WriteOffReasonSchema.nullable(),
+    expectedOwedMinor: MinorAmountSchema,
+    ...occurrence,
+  }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+/** ADR-048: cancels a forgiveness; it stays in the history and what is owed rises again. */
+export const CancelForgivenessCommandSchema = commandSchema(
+  'debt.cancelForgiveness',
+  z.strictObject({ debtId: UuidSchema, forgivenessId: UuidSchema }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+/** ADR-048 (EP-105): a charge on money lent; no wallet effect and no income. */
+export const AddLentChargeCommandSchema = commandSchema(
+  'debt.addLentCharge',
+  z.strictObject({
+    debtId: UuidSchema,
+    chargeId: UuidSchema,
+    kind: DebtChargeKindSchema,
+    amountMinor: PositiveMinorAmountSchema,
+    note: NoteSchema,
+    ...occurrence,
+  }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+/** ADR-048: corrects a charge on money lent; never below what is paid of it. */
+export const CorrectLentChargeCommandSchema = commandSchema(
+  'debt.correctLentCharge',
+  z.strictObject({
+    debtId: UuidSchema,
+    chargeId: UuidSchema,
+    amountMinor: PositiveMinorAmountSchema,
+    expectedOwedMinor: MinorAmountSchema,
+    ...occurrence,
+  }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+/** ADR-048 (A2): lets part of an unpaid charge on money lent go, with no income. */
+export const WaiveLentChargeCommandSchema = commandSchema(
+  'debt.waiveLentCharge',
+  z.strictObject({
+    debtId: UuidSchema,
+    chargeId: UuidSchema,
+    waiveId: UuidSchema,
+    amountMinor: PositiveMinorAmountSchema,
+    expectedOwedMinor: MinorAmountSchema,
+    ...occurrence,
+  }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+/** ADR-048: cancels a charge on money lent entered by mistake, while nothing of it is paid. */
+export const VoidLentChargeCommandSchema = commandSchema(
+  'debt.voidLentCharge',
+  z.strictObject({
+    debtId: UuidSchema,
+    chargeId: UuidSchema,
+    expectedOwedMinor: MinorAmountSchema,
+  }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
 export const LedgerCommandSchema = z.discriminatedUnion('type', [
   PostOpeningCommandSchema,
   AdjustBalanceCommandSchema,
@@ -521,6 +651,13 @@ export const LedgerCommandSchema = z.discriminatedUnion('type', [
   VoidDebtChargeCommandSchema,
   RebateDebtChargeCommandSchema,
   SettleDebtEarlyCommandSchema,
+  ReturnFinancedPurchaseCommandSchema,
+  ForgiveDebtCommandSchema,
+  CancelForgivenessCommandSchema,
+  AddLentChargeCommandSchema,
+  CorrectLentChargeCommandSchema,
+  WaiveLentChargeCommandSchema,
+  VoidLentChargeCommandSchema,
 ]);
 
 export type PostOpeningCommand = z.infer<typeof PostOpeningCommandSchema>;
@@ -559,6 +696,14 @@ export type AddDebtChargeCommand = z.infer<typeof AddDebtChargeCommandSchema>;
 export type VoidDebtChargeCommand = z.infer<typeof VoidDebtChargeCommandSchema>;
 export type RebateDebtChargeCommand = z.infer<typeof RebateDebtChargeCommandSchema>;
 export type SettleDebtEarlyCommand = z.infer<typeof SettleDebtEarlyCommandSchema>;
+export type ReturnFinancedPurchaseCommand = z.infer<typeof ReturnFinancedPurchaseCommandSchema>;
+export type ForgiveDebtCommand = z.infer<typeof ForgiveDebtCommandSchema>;
+export type CancelForgivenessCommand = z.infer<typeof CancelForgivenessCommandSchema>;
+export type AddLentChargeCommand = z.infer<typeof AddLentChargeCommandSchema>;
+export type CorrectLentChargeCommand = z.infer<typeof CorrectLentChargeCommandSchema>;
+export type WaiveLentChargeCommand = z.infer<typeof WaiveLentChargeCommandSchema>;
+export type VoidLentChargeCommand = z.infer<typeof VoidLentChargeCommandSchema>;
+export type FinancedReturnInput = ReturnFinancedPurchaseCommand['payload'];
 export type DebtChargeInput = z.infer<typeof DebtChargeInputSchema>;
 export type DebtInterestInput = z.infer<typeof DebtInterestSchema>;
 export type FinancedPurchaseInput = CreateFinancedPurchaseCommand['payload'];

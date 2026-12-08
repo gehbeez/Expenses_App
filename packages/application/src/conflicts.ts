@@ -120,6 +120,10 @@ const EP038_DEBT_FIELDS: ReadonlySet<string> = new Set([
   'charges',
   'principalCorrections',
   'pastWriteOffs',
+  // ADR-048: refunds off what is owed, forgiveness and charges on money lent.
+  'refunds',
+  'forgiveness',
+  'lentCharges',
 ]);
 
 function classOf(table: SyncTable, field: string): FieldClass {
@@ -206,6 +210,10 @@ async function viewOf(open: OpenProfile, group: ConflictGroup): Promise<Conflict
       (r.table === 'debts' && r.fields.some((f) => EP038_DEBT_FIELDS.has(f.field))) ||
       (r.table === 'transactions' &&
         (r.mine['financedByDebtId'] != null || r.mine['debtCharge'] != null) &&
+        r.fields.some((f) => f.fieldClass === 'ledger')) ||
+      // ADR-048: a part of a Return changes only by being voided and entered again.
+      (r.table === 'refunds' &&
+        r.mine['returnGroupId'] != null &&
         r.fields.some((f) => f.fieldClass === 'ledger')),
   );
   return {

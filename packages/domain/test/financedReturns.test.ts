@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { Debt, LedgerCommand, Refund } from '@expense-planner/contracts';
 import {
   applyLedgerCommand,
+  checkBaselineRecord,
   countsInReports,
   debtStatus,
   emptyLedger,
@@ -1234,5 +1235,48 @@ describe('the extended ADR-021 invariant under random command sequences (ADR-048
         expect(cash(s)).toBe(START - 100000 + back);
       }
     }
+  });
+});
+
+describe('history uploaded at linking (EP-021 D2) with a Return (ADR-048)', () => {
+  it('each part is checked against its own entry; a part that does not fit is refused', () => {
+    let s = apply(start(), buy({ downPayment: downPayment(10000) }));
+    s = apply(s, giveBack(s, { wallet: 20000, debt: 30000 }, day(5)));
+    const parts = [...s.refunds.values()];
+    expect(parts).toHaveLength(2);
+    const purchase = s.transactions.get(PHONE)!;
+    const context = { wallets: s.wallets, transactions: new Map([[PHONE, purchase]]) };
+    const entries = (r: Refund) => s.entries.filter((e) => e.sourceId === r.id);
+    for (const r of parts) {
+      expect(checkBaselineRecord({ table: 'refunds', record: r }, entries(r), context)).toBeNull();
+    }
+    const offDebt = parts.find((r) => r.againstDebtId !== undefined)!;
+    const cash = parts.find((r) => r.againstDebtId === undefined)!;
+    // A cash part posted with no balance effect, or a debt part with one, does not match.
+    const flipped = (r: Refund) =>
+      entries(r).map((e) => ({ ...e, affectsBalance: !e.affectsBalance }));
+    for (const r of [cash, offDebt]) {
+      expect(checkBaselineRecord({ table: 'refunds', record: r }, flipped(r), context)).toMatch(
+        /do not match/,
+      );
+    }
+    // Off another debt, or off what is owed for an expense that is not financed.
+    expect(
+      checkBaselineRecord(
+        { table: 'refunds', record: { ...offDebt, againstDebtId: uuid(0x9999) } },
+        entries(offDebt),
+        context,
+      ),
+    ).toMatch(/purchase's debt/);
+    const plain = { ...purchase };
+    delete plain.financedByDebtId;
+    expect(
+      checkBaselineRecord({ table: 'refunds', record: offDebt }, entries(offDebt), {
+        ...context,
+        transactions: new Map([[PHONE, plain]]),
+      }),
+    ).toMatch(/purchase's debt/);
+    // A debt and a payment of a charge alone post no entries of their own.
+    expect(s.entries.some((e) => e.sourceId === DEBT)).toBe(false);
   });
 });

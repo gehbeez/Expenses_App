@@ -146,14 +146,18 @@ export function PhotoField({
   pending,
   onChange,
   existing,
+  busy,
+  setBusy,
 }: {
   pending: PreparedPhoto[];
   onChange: (photos: PreparedPhoto[]) => void;
   existing: number;
+  /** Photos still being prepared: the form keeps Save unavailable meanwhile (EP-111). */
+  busy: boolean;
+  setBusy: (busy: boolean) => void;
 }) {
   const { t } = useLanguage();
   const [problem, setProblem] = useState<PhotoProblem | null>(null);
-  const [busy, setBusy] = useState(false);
   const room = MAX_PHOTOS_PER_RECORD - existing - pending.length;
   const hintId = useId();
   return (
@@ -536,11 +540,14 @@ export function PhotoViewer({
 
 /**
  * S04 and the refund form (EP-094): photos chosen before saving, added once the record is saved.
- * `attach` returns the problem when the record saved but its photos did not.
+ * `attach` returns the problem when the record saved but its photos did not. While chosen photos
+ * are still being prepared (`preparing`), the form keeps Save unavailable: a save then would
+ * leave them out without a word (EP-111).
  */
 export function usePendingPhotos(editingId: string | null) {
   const { deps, active } = useServices();
   const [pending, setPending] = useState<PreparedPhoto[]>([]);
+  const [preparing, setPreparing] = useState(false);
   const existing = useQuery({
     queryKey: ['photos', 'list', editingId],
     queryFn: () => listPhotos(active, editingId ?? ''),
@@ -556,7 +563,14 @@ export function usePendingPhotos(editingId: string | null) {
       return photoProblemOf(e);
     }
   };
-  return { pending, setPending, existing: existing.data?.length ?? 0, attach };
+  return {
+    pending,
+    setPending,
+    preparing,
+    setPreparing,
+    existing: existing.data?.length ?? 0,
+    attach,
+  };
 }
 
 /** Shown when the record saved but its photos did not, with the way to its detail. */

@@ -548,7 +548,9 @@ export function EventEditorScreen({ id }: { id: string | null }) {
   return <EventEditorForm {...loaded.data} />;
 }
 
-function EventEditorForm({ id, editor }: { id: string; editor: EventEditor }) {
+function EventEditorForm({ id: loadedId, editor }: { id: string; editor: EventEditor }) {
+  // EP-109: a new event keeps the id the form opened with.
+  const [id] = useState(loadedId);
   const toast = useToast();
   const { deps, active } = useServices();
   const { t } = useLanguage();

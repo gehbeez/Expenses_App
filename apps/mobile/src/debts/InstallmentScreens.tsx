@@ -71,6 +71,7 @@ import { useDates } from '../language/useDates.ts';
 import { ReminderField } from '../reminders/ReminderField.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { chargeRoute, debtMessageOf, scheduleRoute, settleRoute } from './parts.ts';
+import { usePinned } from '../app-state/usePinned.ts';
 
 const scheduleMessageOf = (issue: ScheduleIssue): MessageKey =>
   `schedule.error.${issue}` as MessageKey;
@@ -148,7 +149,14 @@ export function InstallmentPurchaseScreen({ prefill }: { prefill: InstallmentPre
   return <InstallmentPurchaseFormView editor={editor.data} />;
 }
 
-function InstallmentPurchaseFormView({ editor }: { editor: InstallmentPurchaseEditor }) {
+function InstallmentPurchaseFormView({ editor: loaded }: { editor: InstallmentPurchaseEditor }) {
+  const editor = usePinned(loaded, [
+    'transactionId',
+    'debtId',
+    'settlementId',
+    'movementId',
+    'chargeIds',
+  ]);
   const toast = useToast();
   const { deps, active } = useServices();
   const { t, language } = useLanguage();
@@ -806,7 +814,8 @@ export function ChargeScreen({ id }: { id: string }) {
   return <ChargeFormView editor={editor.data} />;
 }
 
-function ChargeFormView({ editor }: { editor: ChargeEditor }) {
+function ChargeFormView({ editor: loaded }: { editor: ChargeEditor }) {
+  const editor = usePinned(loaded, ['chargeId', 'transactionId']);
   const toast = useToast();
   const { deps, active } = useServices();
   const { t } = useLanguage();

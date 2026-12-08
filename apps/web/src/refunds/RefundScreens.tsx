@@ -56,6 +56,7 @@ import { EntryNotFound } from '../transactions/EntryNotFound.tsx';
 import { PhotoField, PhotosNotSaved, PhotosSection, usePendingPhotos } from '../photos/Photos.tsx';
 import type { PhotoProblem } from '@expense-planner/application';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
+import { usePinned } from '../app-state/usePinned.ts';
 
 const OTHER_TYPES: readonly EntryType[] = ['expense', 'income', 'transfer'];
 const FIELD_ISSUES: ReadonlySet<RefundIssue> = new Set([
@@ -94,7 +95,9 @@ export function RefundEditorScreen({ request }: { request: RefundEditorRequest }
   return <RefundFormView key={JSON.stringify(request)} editor={editor.data} />;
 }
 
-function RefundFormView({ editor }: { editor: RefundEditor }) {
+function RefundFormView({ editor: loaded }: { editor: RefundEditor }) {
+  // EP-109: a new refund keeps the id the form opened with.
+  const editor = usePinned(loaded, ['refundId']);
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
   const dates = useDates();
@@ -210,6 +213,8 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
+          // A photo still being prepared would be left out (EP-111).
+          if (photos.preparing) return;
           setIssue(null);
           setPhotosFailed(null);
           bound.save(
@@ -382,6 +387,8 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
           pending={photos.pending}
           onChange={photos.setPending}
           existing={photos.existing}
+          busy={photos.preparing}
+          setBusy={photos.setPreparing}
         />
 
         {photosFailed && <PhotosNotSaved problem={photosFailed.problem} href={photosFailed.href} />}
@@ -396,7 +403,7 @@ function RefundFormView({ editor }: { editor: RefundEditor }) {
           <button type="button" className="button-secondary" onClick={() => router.back()}>
             {t('common.cancel')}
           </button>
-          <button type="submit" className="button-primary" disabled={busy}>
+          <button type="submit" className="button-primary" disabled={busy || photos.preparing}>
             {t('common.save')}
           </button>
         </div>

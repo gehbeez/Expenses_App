@@ -51,7 +51,9 @@ async function expenseWithPhotos(page: Page, colors: string[]) {
   await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
 }
 
-test('attach on S04, view, zoom, step and remove on S05; the S03 mark', async ({ page }) => {
+// EP-111: attaching, viewing, the S03 mark and removing were one test with two full-page axe
+// scans, which ran close to its 30 s limit under load; they are two tests now, checking the same.
+test('attach on S04, then view, zoom and step on S05', async ({ page }) => {
   await onboard(page, { opening: '100' });
   await expenseWithPhotos(page, ['#ff0000', '#00aa00']);
   const section = page.getByTestId('photos-section');
@@ -75,6 +77,13 @@ test('attach on S04, view, zoom, step and remove on S05; the S03 mark', async ({
   await page.keyboard.press('Escape');
   await expect(viewer).toHaveCount(0);
   await expect(first).toBeFocused();
+});
+
+test('the S03 mark, and remove on S05', async ({ page }) => {
+  await onboard(page, { opening: '100' });
+  await expenseWithPhotos(page, ['#ff0000', '#00aa00']);
+  const section = page.getByTestId('photos-section');
+  await expect(section.getByTestId('photo-item')).toHaveCount(2);
 
   // S03 shows the mark with a spoken count.
   await tab(page, 'transactions');
@@ -90,6 +99,27 @@ test('attach on S04, view, zoom, step and remove on S05; the S03 mark', async ({
   await expect(section.getByTestId('photo-item')).toHaveCount(1);
   const after = await new AxeBuilder({ page }).analyze();
   expect(after.violations).toEqual([]);
+});
+
+test('Save waits for a photo still being prepared, and keeps it (EP-111)', async ({ page }) => {
+  // A photo takes a moment to decode and resize; here every decode takes a second, so Save is
+  // always tapped while the photo is being prepared. Before EP-111 the record saved without the
+  // photo, and nothing said so.
+  await page.addInitScript(() => {
+    const decode = window.createImageBitmap.bind(window);
+    window.createImageBitmap = ((...args: Parameters<typeof createImageBitmap>) =>
+      new Promise((resolve) => setTimeout(resolve, 1000)).then(() =>
+        decode(...args),
+      )) as typeof createImageBitmap;
+  });
+  await onboard(page, { opening: '100' });
+  await tab(page, 'add');
+  await page.getByLabel('Amount').fill('25');
+  await pickCategory(page, 'Groceries');
+  await page.getByTestId('photo-add-input').setInputFiles([await image(page, '#3366cc')]);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
+  await expect(page.getByTestId('photos-section').getByTestId('photo-item')).toHaveCount(1);
 });
 
 test('adds photos on S05, refuses a sixth and a file that is not an image', async ({ page }) => {

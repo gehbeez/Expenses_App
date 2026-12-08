@@ -73,7 +73,7 @@ async function person(page: Page, name: string) {
     .getByRole('link', { name: t('people.add') })
     .first()
     .click();
-  await create(page, () => page.getByLabel(t('people.name')).fill(name), name);
+  await create(page, () => page.getByLabel(t('people.name'), { exact: true }).fill(name), name);
   return here(page);
 }
 

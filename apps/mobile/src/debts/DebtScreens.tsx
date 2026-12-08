@@ -68,6 +68,7 @@ import {
   paymentRoute,
   personRoute,
 } from './parts.ts';
+import { usePinned } from '../app-state/usePinned.ts';
 
 const DIRECTIONS: readonly DebtDirection[] = ['receivable', 'payable'];
 
@@ -516,7 +517,9 @@ export function DebtEditorScreen({
   return <DebtEditorForm editor={editor.data} />;
 }
 
-function DebtEditorForm({ editor }: { editor: DebtEditor }) {
+function DebtEditorForm({ editor: loaded }: { editor: DebtEditor }) {
+  // EP-109: a new debt keeps the ids the form opened with.
+  const editor = usePinned(loaded, ['debtId', 'movementId']);
   const toast = useToast();
   const { deps, active } = useServices();
   const { t } = useLanguage();
@@ -719,7 +722,14 @@ export function PaymentScreen({ id }: { id: string }) {
   return <PaymentFormView editor={editor.data} />;
 }
 
-function PaymentFormView({ editor }: { editor: PaymentEditor }) {
+function PaymentFormView({ editor: loaded }: { editor: PaymentEditor }) {
+  const editor = usePinned(loaded, [
+    'settlementId',
+    'movementId',
+    'interestTransactionId',
+    'excessDebtId',
+    'excessMovementId',
+  ]);
   const toast = useToast();
   const { deps, active } = useServices();
   const { t, language } = useLanguage();

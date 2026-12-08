@@ -1,7 +1,7 @@
 import * as application from '@expense-planner/application';
 import type { Attachment } from '@expense-planner/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Alert, type AlertButton } from 'react-native';
 import { AppContext, type AppContextValue } from '../src/app-state/AppProvider.tsx';
 import * as nativeImage from '../src/photos/nativeImage.ts';
@@ -155,16 +155,46 @@ describe('EP-094: photos on Android', () => {
     });
     native.prepareImage.mockResolvedValue(prepared);
     const onChange = jest.fn();
-    await renderWith(<PhotoField pending={[]} onChange={onChange} existing={4} />);
+    await renderWith(
+      <PhotoField pending={[]} onChange={onChange} existing={4} onBusy={jest.fn()} />,
+    );
     await fireEvent.press(screen.getByTestId('photo-add-gallery'));
     await waitFor(() => expect(onChange).toHaveBeenCalledWith([prepared]));
     expect(native.chooseFromGallery).toHaveBeenCalledWith(1);
     expect(mocked.addPhotos).not.toHaveBeenCalled();
     await screen.unmount();
-    await renderWith(<PhotoField pending={[prepared]} onChange={onChange} existing={4} />);
+    await renderWith(
+      <PhotoField pending={[prepared]} onChange={onChange} existing={4} onBusy={jest.fn()} />,
+    );
     expect(screen.getAllByTestId('photo-pending')).toHaveLength(1);
     expect(screen.getByTestId('photo-add-gallery')).toBeDisabled();
     expect(screen.getByTestId('photo-add-camera')).toBeDisabled();
+  });
+
+  it('S04 field: reports a photo being prepared, so the form keeps Save unavailable (EP-111)', async () => {
+    native.chooseFromGallery.mockResolvedValue({
+      status: 'picked',
+      images: [{ uri: 'file:///a.jpg', width: 10, height: 10 }],
+    });
+    let finish: (photo: typeof prepared) => void = () => undefined;
+    native.prepareImage.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const onChange = jest.fn();
+    const onBusy = jest.fn();
+    await renderWith(<PhotoField pending={[]} onChange={onChange} existing={0} onBusy={onBusy} />);
+    await fireEvent.press(screen.getByTestId('photo-add-gallery'));
+    await waitFor(() => expect(native.prepareImage).toHaveBeenCalled());
+    expect(onBusy).toHaveBeenLastCalledWith(true);
+    expect(onChange).not.toHaveBeenCalled();
+    await act(async () => {
+      finish(prepared);
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(onBusy).toHaveBeenLastCalledWith(false));
+    expect(onChange).toHaveBeenCalledWith([prepared]);
   });
 
   it('Arabic labels', async () => {

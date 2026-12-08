@@ -1,0 +1,108 @@
+# EP-112: a restore over this device's data closes its database and opens it again. A screen
+# opened while it runs must show the restored data, never "Something went wrong". The timing
+# decides it, so the restore repeats, each time over a later change, opening Transactions and
+# then Wallets straight after it (as backup.spec.ts does on web, EP-108).
+# Run `adb push apps/mobile/e2e/files/maestro-backup.epbackup /sdcard/Download/` first.
+# The fixture's passphrase is "correct horse 10"; it holds one wallet, Backup Cash, 487.50.
+appId: dev.expenseplanner.app
+---
+- setAirplaneMode: enabled
+- clearState
+- launchApp
+# First restore on S01, so this device's profile is the backup's: later restores replace it in place.
+- scrollUntilVisible:
+    element:
+      id: 'restore-start'
+- tapOn:
+    id: 'restore-start'
+- scrollUntilVisible:
+    element:
+      id: 'restore-pick'
+- tapOn:
+    id: 'restore-pick'
+- runFlow: subflows/pick-backup-file.yaml
+- tapOn:
+    id: 'restore-passphrase'
+- inputText: 'correct horse 10'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'restore-open'
+- tapOn:
+    id: 'restore-open'
+- extendedWaitUntil:
+    visible:
+      id: 'restore-confirm'
+    timeout: 60000
+- tapOn:
+    id: 'restore-confirm'
+- extendedWaitUntil:
+    visible:
+      id: 'tab-more'
+    timeout: 30000
+- repeat:
+    times: 10
+    commands:
+      # A change after the backup, so the restored figures differ from the current ones.
+      - runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '40' } }
+      - tapOn:
+          id: 'tab-more'
+      - runFlow:
+          when:
+            notVisible:
+              id: 'more-S16'
+          commands:
+            - tapOn:
+                id: 'tab-more'
+      - tapOn:
+          id: 'more-S16'
+      - runFlow: { file: subflows/open-setting.yaml, env: { ROW: 'settings-backup' } }
+      - scrollUntilVisible:
+          element:
+            id: 'restore-pick'
+      - tapOn:
+          id: 'restore-pick'
+      - runFlow: subflows/pick-backup-file.yaml
+      - tapOn:
+          id: 'restore-passphrase'
+      - inputText: 'correct horse 10'
+      - pressKey: Enter
+      - scrollUntilVisible:
+          element:
+            id: 'restore-open'
+      - tapOn:
+          id: 'restore-open'
+      - extendedWaitUntil:
+          visible:
+            id: 'restore-summary'
+          timeout: 60000
+      - scrollUntilVisible:
+          element:
+            id: 'restore-understand-understood'
+      - tapOn:
+          id: 'restore-understand-understood'
+      - scrollUntilVisible:
+          element:
+            id: 'restore-confirm'
+      - tapOn:
+          id: 'restore-confirm'
+      # At once, while the restore runs.
+      - tapOn:
+          id: 'tab-transactions'
+      - extendedWaitUntil:
+          notVisible: 'Working. This can take a few seconds.'
+          timeout: 30000
+      - waitForAnimationToEnd
+      - assertNotVisible:
+          id: 'screen-error'
+      - tapOn:
+          id: 'tab-home'
+      - waitForAnimationToEnd
+      - assertNotVisible:
+          id: 'screen-error'
+      - runFlow: subflows/open-wallets.yaml
+      - assertVisible: '.*487\.50.*'
+      - assertNotVisible: '.*447\.50.*'
+      - assertNotVisible:
+          id: 'screen-error'
+- setAirplaneMode: disabled

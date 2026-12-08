@@ -148,21 +148,13 @@ const byId = (hrefs: Record<string, string>) =>
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Fills a new record's form and saves it. Setup only: on `main` too, a new-record form can
- * remount and lose what was typed when a background change refreshes its data (found in PR B2,
- * reported to the owner), so setup tries once more. What this spec checks never retries.
+ * Fills a new record's form and saves it. A background refresh no longer starts the form again
+ * (EP-109), so setup does not retry.
  */
 async function create(page: Page, fill: () => Promise<void>, submit: Locator, name: string) {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    await fill();
-    await submit.click();
-    try {
-      await expect(h1(page, name)).toBeVisible({ timeout: 5_000 });
-      return;
-    } catch (error) {
-      if (attempt === 1) throw error;
-    }
-  }
+  await fill();
+  await submit.click();
+  await expect(h1(page, name)).toBeVisible();
 }
 
 async function goals(page: Page): Promise<Record<string, string>> {
@@ -229,7 +221,7 @@ async function people(page: Page): Promise<Record<string, string>> {
       .click();
     await create(
       page,
-      () => page.getByLabel(t('people.name')).fill(name),
+      () => page.getByLabel(t('people.name'), { exact: true }).fill(name),
       page.getByRole('button', { name: t('people.save') }),
       name,
     );

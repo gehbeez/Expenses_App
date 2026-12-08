@@ -77,9 +77,18 @@ async function link(page: Page, email: string) {
  * A second device renames a record of `table` from `from` to `to`, writing the way the sync-push
  * function does (apply_push at the current watermark, one version up), as the Android cloud flow.
  */
-async function renameOnServer(email: string, table: 'wallets' | 'people', from: string, to: string) {
+async function renameOnServer(
+  email: string,
+  table: 'wallets' | 'people',
+  from: string,
+  to: string,
+) {
   const key = serviceKey();
-  const headers = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
+  const headers = {
+    apikey: key,
+    Authorization: `Bearer ${key}`,
+    'Content-Type': 'application/json',
+  };
   const { users } = (await (
     await fetch(`${STACK}/auth/v1/admin/users?per_page=1000`, { headers })
   ).json()) as { users: { id: string; email: string }[] };
@@ -113,7 +122,13 @@ async function renameOnServer(email: string, table: 'wallets' | 'people', from: 
         expected_seq: mark,
         writes: {
           records: [
-            { table, id: record.id, version: next.version, baseVersion: record.version, data: next },
+            {
+              table,
+              id: record.id,
+              version: next.version,
+              baseVersion: record.version,
+              data: next,
+            },
           ],
           entries: [],
           revisions: [],

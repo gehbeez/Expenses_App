@@ -13,7 +13,7 @@ async function addPerson(page: Page, language: Language, name: string) {
   await more(page, 'people');
   await expect(page.locator('[data-screen-id="S14"]')).toBeVisible();
   await page.getByRole('link', { name: t('people.add') }).click();
-  await page.getByLabel(t('people.name')).fill(name);
+  await page.getByLabel(t('people.name'), { exact: true }).fill(name);
   await page.getByLabel(t('people.group')).selectOption('friends');
   await page.getByRole('button', { name: t('people.save') }).click();
   await expect(page.getByRole('heading', { name })).toBeVisible();

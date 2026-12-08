@@ -221,7 +221,7 @@ async function people(page: Page): Promise<Record<string, string>> {
       .click();
     await create(
       page,
-      () => page.getByLabel(t('people.name')).fill(name),
+      () => page.getByLabel(t('people.name'), { exact: true }).fill(name),
       page.getByRole('button', { name: t('people.save') }),
       name,
     );

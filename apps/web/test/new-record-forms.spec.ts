@@ -152,7 +152,7 @@ test.describe('EP-109: new-record forms through a sync pull', () => {
     if (person) {
       await openMore(page, 'S14');
       await page.locator('main a[href="/person/edit/"]').first().click();
-      await page.getByLabel(t('people.name')).fill(person);
+      await page.getByLabel(t('people.name'), { exact: true }).fill(person);
       await page.getByRole('button', { name: t('common.save'), exact: true }).click();
       await expect(page.getByRole('heading', { name: person })).toBeVisible();
     }
@@ -218,13 +218,13 @@ test.describe('EP-109: new-record forms through a sync pull', () => {
     const email = await linked(page, 'person', 'Omar');
     await openMore(page, 'S14');
     await page.locator('main a[href="/person/edit/"]').first().click();
-    await page.getByLabel(t('people.name')).fill('Sara');
+    await page.getByLabel(t('people.name'), { exact: true }).fill('Sara');
     await renameOnServer(email, 'people', 'Omar', 'Omar Ali');
     await nextSync(page);
     // Nothing on this form changes with the pull, so it waits for the screens to take it up;
     // before EP-109 the form started again within moments.
     await page.waitForTimeout(1500);
-    await expect(page.getByLabel(t('people.name'))).toHaveValue('Sara');
+    await expect(page.getByLabel(t('people.name'), { exact: true })).toHaveValue('Sara');
     await page.getByRole('button', { name: t('common.save'), exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Sara' })).toBeVisible();
   });

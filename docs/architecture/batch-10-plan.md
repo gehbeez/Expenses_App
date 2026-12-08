@@ -1,7 +1,7 @@
 # Batch 10 plan: EP-104 and EP-105 (revision 2, 2026-12-08)
 
 - Revision 1 (2026-12-08): D1 to D9.
-- Revision 2 (2026-12-08): the owner approved D1 to D9 in principle with clarifications and mandatory financial integrity requirements (sections 1 to 12 of the approval), and answered A1 to A3 (section 6) as recommended. ADR-048 is accepted with them. PR A may start; PR B needs the owner's approval after PR A.
+- Revision 2 (2026-12-08), amended the same day (a refund off what is owed posts a no-cash entry, not none): the owner approved D1 to D9 in principle with clarifications and mandatory financial integrity requirements (sections 1 to 12 of the approval), and answered A1 to A3 (section 6) as recommended. ADR-048 is accepted with them. PR A may start; PR B needs the owner's approval after PR A.
 
 The owner chose on 2026-12-08 to take the two debt follow-ups of EP-038 together, and EP-040 and EP-041 afterwards as Batch 11, which is not started in this batch.
 
@@ -19,7 +19,7 @@ Each accepted ADR and decision this batch touches, and what happens to it. Nothi
 | Source | Rule | Effect of Batch 10 |
 |---|---|---|
 | ADR-025 | "A purchase with `financedByDebtId` … a refund against it is blocked" | **Superseded** by ADR-048 for financed purchases and their paid charges and interest. |
-| ADR-025 | A refund posts exactly one `REFUND` entry | **Superseded in part**: a refund off what is owed posts no entry (no cash moved). A refund to a wallet is unchanged. |
+| ADR-025 | A refund posts exactly one `REFUND` entry | Kept. A refund off what is owed posts one `REFUND` entry with `affectsBalance: false` in the purchase's wallet (no cash, no balance change), the mirror of the purchase's own entry (owner, 2026-12-08, amending ADR-048 before any code). |
 | ADR-025 | A refund copies the original's `affectsBalance` and `inReports` | **Conflict, superseded for financed purchases**: the purchase has `affectsBalance: false` (ADR-021), but cash returned to a wallet is real, so a refund to a wallet counts in the balance. A refund off what is owed has no balance effect. Both always count in reports, like the purchase (ADR-021, "it always counts"), so the balance-excluded setting never hides one side of a financed purchase. |
 | ADR-025 | Cap: active refunds never exceed the expense; protection of the original | Kept, against the purchase's current price. Extended: what is owed never below zero on any date (section 2). |
 | ADR-025 | Refund counts in its own month; gross, refunds, net; income never changed by a refund; INV-D19 to D22 | Kept for every purchase refund. Income changes only through A3 (a returned charge on money lent), which is not a refund of an expense. |
@@ -42,12 +42,12 @@ Each accepted ADR and decision this batch touches, and what happens to it. Nothi
 
 **Return action (D2).** S05 offers Return on a financed purchase. The form allocates one refund total to:
 - **a wallet** (cash back; ADR-025 refund with one `REFUND` entry, counted in the balance), and/or
-- **off what is owed** (a refund with `againstDebtId`: no ledger entry, and a dated, no-cash entry on the debt).
+- **off what is owed** (a refund with `againstDebtId`: one `REFUND` entry with `affectsBalance: false`, no cash, and a dated entry on the debt).
 
 The form shows the allocation and its effects (wallet after, owed after, the purchase's net expense in the refund month) and the user confirms before submitting. One command, one idempotency key, atomic: if any part is refused, nothing is written.
 - The total equals the sum of the parts; both parts are refunds of the same purchase, each traceable to it (and the debt part to its debt).
 - The purchase's expense is reduced once, by the total, in the refund month.
-- The debt part creates no wallet entry; the wallet part does not lower what is owed.
+- The debt part moves no cash (its entry does not affect the balance); the wallet part does not lower what is owed.
 - A retry replays (idempotency key); a double tap is stopped by `runBound` (ADR-047).
 
 **Limits (D3).**

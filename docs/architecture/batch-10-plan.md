@@ -1,7 +1,7 @@
 # Batch 10 plan: EP-104 and EP-105 (revision 2, 2026-12-08)
 
 - Revision 1 (2026-12-08): D1 to D9.
-- Revision 2 (2026-12-08), amended the same day (a refund off what is owed posts a no-cash entry, not none): the owner approved D1 to D9 in principle with clarifications and mandatory financial integrity requirements (sections 1 to 12 of the approval), and answered A1 to A3 (section 6) as recommended. ADR-048 is accepted with them. PR A may start; PR B needs the owner's approval after PR A.
+- Revision 2 (2026-12-08), amended the same day (a refund off what is owed posts a no-cash entry, not none; the return of a paid charge deferred to EP-113): the owner approved D1 to D9 in principle with clarifications and mandatory financial integrity requirements (sections 1 to 12 of the approval), and answered A1 to A3 (section 6) as recommended. ADR-048 is accepted with them. PR A may start; PR B needs the owner's approval after PR A.
 
 The owner chose on 2026-12-08 to take the two debt follow-ups of EP-038 together, and EP-040 and EP-041 afterwards as Batch 11, which is not started in this batch.
 
@@ -10,7 +10,7 @@ The owner chose on 2026-12-08 to take the two debt follow-ups of EP-038 together
 | EP-104 (P1, R2) | Refunds of a purchase paid in installments: full and partial, to a wallet, off what is owed, or both | Blocked: S05 says a refund isn't available yet (EP-038, D10); ADR-025 blocks a refund on `financedByDebtId` |
 | EP-105 (P2, R2) | Partial forgiveness of a debt while repayment continues; charges on money lent | Only a full write-off exists (Batch 6, D8; EP-038, Q4); charges only on debts the user owes (EP-038, Q6) |
 
-Controls: stop at once on any financial integrity, data loss, sync or account isolation defect; ledger entries never change, only reversals and replacements (ADR-002); no unrelated refactoring; backward compatible (ADR-018); approved reporting rules unchanged unless the owner authorizes it (only A3 does, below); catalog counts only, no PDF and no review page; no merge without the owner's approval. Any unresolved financial rule, allocation, architectural conflict or backup gap found during the work stops for the owner before the affected part is built.
+Controls: stop at once on any financial integrity, data loss, sync or account isolation defect; ledger entries never change, only reversals and replacements (ADR-002); no unrelated refactoring; backward compatible (ADR-018); approved reporting rules unchanged; catalog counts only, no PDF and no review page; no merge without the owner's approval. Any unresolved financial rule, allocation, architectural conflict or backup gap found during the work stops for the owner before the affected part is built.
 
 ## 1. Compatibility review (before implementation)
 
@@ -22,7 +22,7 @@ Each accepted ADR and decision this batch touches, and what happens to it. Nothi
 | ADR-025 | A refund posts exactly one `REFUND` entry | Kept. A refund off what is owed posts one `REFUND` entry with `affectsBalance: false` in the purchase's wallet (no cash, no balance change), the mirror of the purchase's own entry (owner, 2026-12-08, amending ADR-048 before any code). |
 | ADR-025 | A refund copies the original's `affectsBalance` and `inReports` | **Conflict, superseded for financed purchases**: the purchase has `affectsBalance: false` (ADR-021), but cash returned to a wallet is real, so a refund to a wallet counts in the balance. A refund off what is owed has no balance effect. Both always count in reports, like the purchase (ADR-021, "it always counts"), so the balance-excluded setting never hides one side of a financed purchase. |
 | ADR-025 | Cap: active refunds never exceed the expense; protection of the original | Kept, against the purchase's current price. Extended: what is owed never below zero on any date (section 2). |
-| ADR-025 | Refund counts in its own month; gross, refunds, net; income never changed by a refund; INV-D19 to D22 | Kept for every purchase refund. Income changes only through A3 (a returned charge on money lent), which is not a refund of an expense. |
+| ADR-025 | Refund counts in its own month; gross, refunds, net; income never changed by a refund; INV-D19 to D22 | Kept for every purchase refund. Income is never lowered by a later event in this batch (A3's return is EP-113). |
 | ADR-021 | Recognition, invariant, correction | Kept. Invariant extended with refunds (section 2). Correction limit: not below principal repaid (as today) **and** not below the refunded total. Correction still moves the purchase month; a refund moves the refund month. |
 | ADR-004, ADR-019 | Repayments are movements, never income or expense; overpayment offers an opposite debt | Kept. D3: an excess refund is never turned into an opposite debt; it goes to a wallet the user picks and confirms. |
 | ADR-030 | Schedules never change what is owed; a repayment never rewrites past items | Kept. A refund or forgiveness off what is owed makes the schedule show "no longer matches", with the existing "Plan the rest again" that the user confirms (EP-038 PR B). Nothing is rescheduled by itself; past items and due dates never change. |
@@ -31,7 +31,7 @@ Each accepted ADR and decision this batch touches, and what happens to it. Nothi
 | Batch 6 D6 | Interest is typed on a payment; paid interest is an expense, received interest income | Kept. A1 adds a third typed part on payments received: charges. |
 | ADR-007, EP-021, EP-022 | Financial sync units; conflicts to review | New commands are ledger commands replayed by `sync-push`; each carries what was owed as the device saw it, so a change on another device sends it to review. |
 | ADR-018 | Older apps never lose data | New optional fields at higher schema versions (section 7). |
-| ADR-047 | Record identity and action binding | Every new form and action (Return, Forgive, Waive, Add a charge on money lent, Return a paid charge, cancel of any of them) is inside `RecordScope` and bound with `useRecordAction` / `runBound` to its purchase or debt; record-identity cases are added in PR B. |
+| ADR-047 | Record identity and action binding | Every new form and action (Return, Forgive, Waive, Add a charge on money lent, cancel of any of them) is inside `RecordScope` and bound with `useRecordAction` / `runBound` to its purchase or debt; record-identity cases are added in PR B. |
 | ADR-022, ADR-045, ADR-042 | Allocations; tags and events; photos | A financed purchase is never split (EP-038 D9). A refund follows the purchase's tags and event (EP-039). Photos may be added to a refund as today. |
 | ADR-024, EP-051 | Operating savings; amount owed and holdings shown apart | Net expenses fall in the refund month; charges on money lent count as operating income when paid. Amount owed on Home, S06 and S15 reads the debt's amount owed. Net worth is not built (EP-044); nothing to change there. |
 | EP-027, EP-028, EP-066 | CSV, backup, Excel | Section 7. |
@@ -81,7 +81,7 @@ The form shows the allocation and its effects (wallet after, owed after, the pur
 - **Add a charge** (late fee and the like): raises what the other person owes, no wallet effect, **no income**. Several charges per debt. Amount and date can be corrected while unpaid; a correction never goes below what is already paid of it.
 - **Payment received (A1):** the payment form has "Of which charges", prefilled with the unpaid charges (up to the amount), editable. That part is **income** in the month paid, in an income category the user picks (as received interest, Batch 6 D6), posted as one income transaction with the payment; the rest is the usual `DEBT_REPAYMENT_IN` movement, never income. Interest stays a separate typed part on top, as today. The charge part fills unpaid charges oldest first, derived on read (as installments, EP-038 D5), so each charge shows paid, partly paid or unpaid. It cannot exceed the unpaid charges. One command, one idempotency key; a retry or a second submit cannot record the income twice.
 - **Waive (A2):** an unpaid charge (or part of it) can be waived: what is owed falls, no income, history kept. Cancelling an unpaid charge is a full waive. Forgiveness never touches charges.
-- **Reversal and return (A3, authorized by the owner on 2026-12-08):** voiding a payment reverses its movement, its interest and its charge income together, as today. A later **Return a paid charge** gives back a fee already paid: cash out of a wallet and the charge's income lowered in the month returned, shown as its own line ("Charge returned"); the charge becomes unpaid-and-waived for that part, so it is not owed again. It cannot exceed what was paid of that charge less earlier returns. This is the only place income is lowered by a later event.
+- **Reversal (A3):** voiding a payment reverses its movement, its interest and its charge income together, as today. **Return a paid charge** (cash back later, lowering income in the month returned) is **deferred to EP-113** (owner, 2026-12-08): it needs gross income, charges returned and net income in every income figure, a reporting change of its own.
 - **Full settlement and write-off:** settling in full needs principal and charges both paid, waived or written off; a write-off of what is left takes unpaid charges too, never income.
 - **Payables are unchanged:** charges on debts the user owes stay as EP-038 (expense when added, rebate).
 
@@ -89,16 +89,16 @@ The form shows the allocation and its effects (wallet after, owed after, the pur
 
 - **S05 on a financed purchase**: Return (was hidden, D10), with the allocation form and confirmation. On an interest or paid-now charge transaction: Refund, to a wallet.
 - **Refund detail**: "Off what is owed" with a link to the debt, or the wallet as today.
-- **S15 debt detail**: the Financing card adds Refunds and Forgiven to the breakdown of what is owed; the history lists refunds, forgiveness (with cancelled ones), charges with their status, waives and returns, with dates; actions add Forgive part (both directions) and, on money lent, Add a charge.
+- **S15 debt detail**: the Financing card adds Refunds and Forgiven to the breakdown of what is owed; the history lists refunds, forgiveness (with cancelled ones), charges with their status and waives, with dates; actions add Forgive part (both directions) and, on money lent, Add a charge.
 - **S15 payment form on money lent** with unpaid charges: "Of which charges" and its income category (A1).
-- **S03**: a refund off what is owed shows as a refund row marked "Off what is owed" with no wallet amount; a returned charge as its own row.
+- **S03**: a refund off what is owed shows as a refund row marked "Off what is owed" with no wallet amount.
 - Web and Android, English and Arabic, light and dark, 200% text and font scale 1.3.
 
 ## 6. Owner answers (2026-12-08)
 
 - **A1** Payment allocation on money lent: user split on the form, "Of which charges" prefilled with what is unpaid; charges filled oldest first, derived. As recommended.
 - **A2** Forgiveness on money lent lowers principal only; charges have their own Waive. As recommended.
-- **A3** A paid charge can be reversed (void the payment) or later returned, lowering that income in the month returned. As recommended; this is the one authorized change to income reporting.
+- **A3** A paid charge can be reversed (void the payment). The later return, lowering income in the month returned, was approved, then deferred to EP-113 the same day, as it needs an income-returns line in every income figure (owner, 2026-12-08).
 
 ## 7. Data, backup, sync and compatibility (D7)
 
@@ -109,7 +109,6 @@ No table, no local migration and no cloud migration: every new field is optional
 | refund | `againstDebtId`, `returnGroupId` (the parts of one Return), `expectedBasisMinor` | 2 |
 | debt | `refunds` (refund id, amount, date), `forgiveness` (id, amount, date, reason, recorded, cancelled), charges on money lent with `waives` and `returns` | 3 |
 | debt payment | `chargeMinor`, `chargeTransactionId` (both or neither) | 2 |
-| transaction | a returned charge's income reversal: `chargeReturnOf` | 5 |
 
 - **Backup and restore (verified):** a backup copies every record whole, with its `data`, and every ledger entry and command, so the new fields and links are kept; its header lists each table's schema version, and an older app refuses a file with a newer one before reading it (`checkedHeaderFields`, ADR-018). No format change. PR A adds round-trip tests with every new record and an older-app refusal test. No gap found.
 - **Sync:** fields travel in `data`; `sync-push` replays the new commands with the shared domain code; pull keeps them. Cloud tests cover replay, review and isolation.
@@ -131,12 +130,12 @@ No table, no local migration and no cloud migration: every new field is optional
 
 Checked on stored records, ledger entries, debt histories and report results, not only on screens.
 
-- **Domain (PR A):** full and partial purchase refunds; to a wallet, off what is owed, and both in one Return; several refunds on one purchase; above the price or above what is owed (refused, nothing written); after partial and full settlement; backdated refunds against later payments, charges, rebates, corrections and forgiveness (no negative owed on any date); refunds of paid-now charges and of interest, within what was paid; correction and void blocked by refunds; voiding each part; forgiveness both directions, cancel, backdated, with a write-off after; charges on money lent: several, partly paid, paid with principal in one payment, corrected, waived, cancelled, returned, reversed by a voided payment, settled in full, written off; principal never income; charge income once only; the ADR-021 invariant as a property test across random sequences of all commands; reports across months (refund month, charge-paid month, purchase month for corrections), net expenses, income, operating savings, budgets; SAR, KWD and JPY rounding; currency mismatch refused; duplicate commands replay.
+- **Domain (PR A):** full and partial purchase refunds; to a wallet, off what is owed, and both in one Return; several refunds on one purchase; above the price or above what is owed (refused, nothing written); after partial and full settlement; backdated refunds against later payments, charges, rebates, corrections and forgiveness (no negative owed on any date); refunds of paid-now charges and of interest, within what was paid; correction and void blocked by refunds; voiding each part; forgiveness both directions, cancel, backdated, with a write-off after; charges on money lent: several, partly paid, paid with principal in one payment, corrected, waived, cancelled, reversed by a voided payment, settled in full, written off; principal never income; charge income once only; the ADR-021 invariant as a property test across random sequences of all commands; reports across months (refund month, charge-paid month, purchase month for corrections), net expenses, income, operating savings, budgets; SAR, KWD and JPY rounding; currency mismatch refused; duplicate commands replay.
 - **Application:** each use case's happy path, validation and retry; S15, S05, S03, Home and statistics loaders; offline (no network used); backup round trip with every new record and older-app refusal; CSV and Excel export, and import skipping with the reported reason.
 - **Adapters:** SQLite and IndexedDB conformance; atomic Return (a forced failure in the second part leaves nothing).
 - **Cloud (local stack):** `sync-push` replays every new command; Return or forgiveness against a payment from a second device goes to review; refunds over the cap from two devices: second to review; no duplicate entries after retries; a second account cannot read or write any of it (RLS, isolation).
 - **Regression:** the full unit suites; existing debt, refund, installment, split and report tests unchanged.
-- **E2E (PR B):** web specs in three browsers and Maestro flows, English and Arabic: Return to a wallet, off what is owed and both; forgiveness and cancel; a charge on money lent paid with income, waived and returned; record-identity cases for every new action (ADR-047), with stored data checked; axe, 200% text, font scale 1.3; screenshots for the owner's approval of the look; then the full suites once.
+- **E2E (PR B):** web specs in three browsers and Maestro flows, English and Arabic: Return to a wallet, off what is owed and both; forgiveness and cancel; a charge on money lent paid with income, waived, and reversed; record-identity cases for every new action (ADR-047), with stored data checked; axe, 200% text, font scale 1.3; screenshots for the owner's approval of the look; then the full suites once.
 
 ## 10. Commands
 

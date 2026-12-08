@@ -242,6 +242,10 @@ The redesign changes how screens look and where things sit; it removes no featur
 
 - [x] **EP-112** (P1, R1) Android: restore, reset and adopting a cloud profile start the screens and their read cache again, under a cover, as EP-108 did on web; the shared restore closes this device's session and opens it again, and Android keeps one read cache across it. Dependencies: EP-028,EP-108. **Done when:** a screen opened during a restore shows the restored data, never an error, in a repeated Maestro flow; a Jest test fails without the fix; restored data equals the backup; the cover takes every touch until the new screens show, in English and Arabic. **Status:** Done (PR #105 merged 2026-12-08, c017851, Batch 9; plan approved 2026-12-07). The Android error was not seen before the fix (10 restores passed on the old build); the fix ships under D3, proved by a Jest test that fails without it. Cover screenshots: docs/ep-112/screenshots. iOS not tested.
 
+## Added with Batch 10 (2026-12-08)
+
+- [ ] **EP-113** (P2, R2) Return a paid charge on money lent (EP-105, A3, deferred by the owner on 2026-12-08): cash back to the borrower lowers that charge's income in the month returned, shown as its own line; needs gross income, charges returned and net income in every income figure (Home, S03 day totals, statistics, savings, CSV and Excel). Dependencies: EP-105. **Done when:** a return lowers income only in its month, never above what was paid less earlier returns; every income figure shows gross, returned and net, reconciled across screens; voiding the return restores every figure. **Status:** Not started; needs its own plan.
+
 ## Added with Batch 8 (2026-12-01)
 
 - [ ] **EP-103** (P2, R2) Sync profile settings between devices: start of week, budget warning, balance-excluded entries and Hijri dates (today each device keeps its own, EP-021 D6). Follows the synced preferences record of EP-053. Dependencies: EP-021,EP-053. **Done when:** a setting changed on one device reaches the other; a clash follows an approved rule; older apps keep their settings. **Status:** Not started (Batch 8, D7); needs its own plan.

@@ -145,7 +145,7 @@ describe('loadAnalyticsData (EP-049)', () => {
         tx(3, { kind: 'loanPayment' as Transaction['kind'] }),
         tx(4, { schemaVersion: NEWER, occurredLocalDate: '2026-12-01' }), // outside the period
       ],
-      [refund(5), refund(6, { schemaVersion: 2 })],
+      [refund(5), refund(6, { schemaVersion: KNOWN_SCHEMA_VERSIONS.refunds + 1 })],
     );
     const data = await loadAnalyticsData(open, ['transactions', 'refunds'], PERIOD);
     expect(data.transactions.map((t) => t.id)).toEqual([uuid(1)]);

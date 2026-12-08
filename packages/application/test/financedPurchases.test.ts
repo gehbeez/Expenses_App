@@ -321,8 +321,9 @@ describe('exports and backups', () => {
     );
     const firstLine = new TextDecoder().decode(await file.read(0, 4096)).split('\n')[0]!;
     const header = JSON.parse(firstLine) as { tableVersions: Record<string, number> };
-    expect(header.tableVersions).toMatchObject({ transactions: 4, debts: 2 });
+    // ADR-048 raised debts to 3 (Batch 10); the header always carries this app's versions.
+    expect(header.tableVersions).toMatchObject({ transactions: 4, debts: 3 });
     expect((await openBackup(file, 'correct horse 10')).snapshot).toBeDefined();
-    expect(KNOWN_SCHEMA_VERSIONS).toMatchObject({ transactions: 4, debts: 2 });
+    expect(KNOWN_SCHEMA_VERSIONS).toMatchObject({ transactions: 4, debts: 3 });
   });
 });

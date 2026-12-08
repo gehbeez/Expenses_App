@@ -10,7 +10,7 @@
 |---|---|
 | Catalog version | 1.9 |
 | Last updated | 2026-12-04 |
-| Source Git commit | `8caf07c` on `main` |
+| Source Git commit | `c017851` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
 | Implemented | 95 |
@@ -471,7 +471,7 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Proposed | 18 |
 | Pending decision | 4 |
 | Blocked | 7 |
-| R1 completion | 72 of 100 features; 65 of 73 backlog items Done |
+| R1 completion | 72 of 100 features; 68 of 73 backlog items Done |
 | R2 completion | 23 of 86 features; 14 of 39 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 1 |

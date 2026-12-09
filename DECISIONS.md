@@ -1153,3 +1153,16 @@ The owner chose two batches: Batch 10 (EP-104, EP-105), then Batch 11 (EP-040, E
 - D9: targeted tests while building; PR A passes every financial, persistence, integration and regression suite; the full web and Android suites and an iOS assessment before Batch 10 is accepted.
 - ADR-048 amended (owner, 2026-12-08, before any code): a refund off what is owed posts one `REFUND` entry with `affectsBalance: false` in the purchase's wallet, mirroring the purchase's own entry, instead of no entry; no cash and no balance change, and ADR-025's one entry per refund stays.
 - A3 deferred (owner, 2026-12-08, before any code): returning a paid charge on money lent, lowering income in the month returned, needs gross income, charges returned and net income in every income figure (Home, S03 day totals, statistics, savings, CSV and Excel), a reporting change like ADR-025's for expenses. It moves to EP-113 with its own plan; Batch 10 keeps the reversal by voiding the payment.
+- CSV and Excel import of a Return (owner, 2026-12-09, Option 1): the cash part imports as an unlinked refund in the purchase's category, counted in the wallet's balance; the part off what is owed is skipped (D7). The preview reports both per currency and says what will not match. No reference to the purchase or debt is kept (no schema change); linking the imported refund to the purchase is refused with nothing changed. A backup stays the full copy. ADR-048 and the plan are updated.
+
+## Batch 10 PR A implementation notes (2026-12-09)
+Choices made within the approved plan; the owner reviews them with the PR.
+- A part of a Return is not revised (`refund:financed`): it is voided and entered again, so the cap and the timeline are checked once, on the new Return.
+- The part off what is owed needs the purchase's wallet to be active, as its no-cash entry is posted there (ADR-048 amendment).
+- A payment received may be its charge part alone (owner, 2026-12-08): principal 0 posts no `DEBT_REPAYMENT_IN` movement, only the charge income.
+- Found on `main` and fixed under D4: a debt payment whose interest had been refunded could be cancelled, leaving the refund with no original; it is now refused, as a voided expense with active refunds is.
+- A Return carries what was owed and the refunded total as its device saw them (`expectedOwedMinor`, `expectedRefundedMinor`); when another device changed either, the server refuses it and it waits for review.
+- History uploaded at linking (EP-021 D2) checks each part of a Return against its own entries; without this, a Return made before linking paused sync (`uploadRefused`). As before, a debt's derived figures are not rechecked at that upload; its payments and refunds are, one by one.
+- In conflict review, "Use my version" is not offered for a Return's parts, forgiveness or charges on money lent: they change only through their own commands, as EP-038's financed records do.
+- S05's Return, and Refund on a paid charge, come with the screens (PR B); PR A has the use cases and the form layer.
+- The local stack's functions container served code from before this PR until restarted (as in EP-095), and refused a history upload; after `docker restart supabase_edge_runtime_expense-planner` it passed. No app cause.

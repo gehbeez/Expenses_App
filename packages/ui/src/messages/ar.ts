@@ -1382,7 +1382,7 @@ export const ar: Record<MessageKey, string> = {
   'payment.charges': 'منها رسوم',
   'payment.chargesHint': 'الرسوم غير المدفوعة: {amount}. يُحسب هذا الجزء دخلًا في شهر الدفع.',
   'payment.chargeCategory': 'فئة الدخل للرسوم',
-  'payment.preview.charges': 'منها {amount} تسدد رسومًا، تُحسب دخلًا.',
+  'payment.preview.charges': 'وأيضًا {amount} للرسوم، تُستلم في المحفظة نفسها وتُحسب دخلًا.',
   'history.offDebt': 'خُصم من المستحق',
   'debt.error.refundOverOwed': 'هذا أكثر مما يمكن خصمه من المستحق.',
   'debt.error.beforeDebt': 'لا يمكن أن يسبق التاريخ تاريخ الدين.',

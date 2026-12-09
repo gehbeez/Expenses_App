@@ -10,6 +10,7 @@ import {
   changeReportSetting,
   createWallet,
   dashboard,
+  entryDetail,
   DebtError,
   debtDetail,
   forgiveDebt,
@@ -161,6 +162,21 @@ describe('EP-104: the Return of a financed purchase (D1 to D4)', () => {
     expect(detail.financing).toMatchObject({ refundsOffDebtMinor: 100000, owedMinor: 6000 });
     expect(detail.refundsOffDebt).toHaveLength(1);
     expect((await ctx.active.session.debts.get(debt.id))!.schemaVersion).toBe(3);
+    // S05 of the purchase lists both parts (PR B): nothing left to return.
+    const s05 = await entryDetail(ctx.active, { type: 'transaction', id: purchaseId });
+    const s05refunds = s05.type === 'transaction' ? s05.refunds : null;
+    expect(s05refunds?.refundableMinor).toBe(0);
+    expect(s05refunds?.refunds.map((r) => r.amountMinor).sort((x, y) => x - y)).toEqual([
+      20000, 100000,
+    ]);
+    // A charge added to what is owed is lowered only by its rebate (EP-038, Q1): no refunds.
+    const listed = await ctx.active.session.transactions.listByOccurred({});
+    const added = listed.items.find(
+      (r) => r.debtCharge !== undefined && r.financedByDebtId !== undefined,
+    );
+    expect(added).toBeDefined();
+    const charge = await entryDetail(ctx.active, { type: 'transaction', id: added!.id });
+    expect(charge.type === 'transaction' ? charge.refunds : 'other').toBeNull();
 
     // Reports: the purchase month is unchanged; the Return month shows gross, refunds, net.
     expect((await month(ctx, '2026-11-01', '2026-11-30'))?.expenseMinor).toBe(126000);

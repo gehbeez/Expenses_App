@@ -1422,7 +1422,8 @@ export const en = {
   'payment.charges': 'Of which charges',
   'payment.chargesHint': 'Unpaid charges: {amount}. This part is income in the month paid.',
   'payment.chargeCategory': 'Income category for charges',
-  'payment.preview.charges': '{amount} of it pays charges, counted as income.',
+  'payment.preview.charges':
+    'Also {amount} for charges, received into the same wallet and counted as income.',
   'history.offDebt': 'Off what is owed',
   'debt.error.refundOverOwed': 'That is more than can come off what is owed.',
   'debt.error.beforeDebt': 'The date cannot be before the debt.',

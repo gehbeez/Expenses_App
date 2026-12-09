@@ -969,6 +969,7 @@ export const en = {
   'export.column.split': 'Split',
   'export.column.tags': 'Tags',
   'export.column.event': 'Event',
+  'export.column.allocation': 'Allocation',
   'import.csv': 'Import CSV',
   'import.hint': 'You see what will be added before anything is saved.',
   'import.choose': 'Choose a CSV file',
@@ -985,6 +986,7 @@ export const en = {
   'import.outcome.sameValues': 'Looks like an existing record',
   'import.outcome.voided': 'Deleted entry, not imported',
   'import.outcome.existingWallet': 'Wallet already exists; its opening balance stays',
+  'import.outcome.appliesToDebt': 'Applies to a debt; restore a backup to bring it back',
   'import.anyway': 'Import anyway',
   'import.confirm': 'Import',
   'import.result': 'Records imported: {count}',
@@ -1358,6 +1360,14 @@ export const en = {
   'conflict.field.counterpartyName': 'Name',
   'conflict.field.dueDate': 'Due date',
   'conflict.field.writeOff': 'Written off',
+  // ADR-048 (D7, owner 2026-12-09): Returns of installment purchases in a CSV or Excel file.
+  'import.notice.unlinkedCashReturn':
+    'Cash back from an installment purchase. Imported as a refund not linked to the purchase.',
+  'import.notice.unlinkedCashReturnOtherCurrency':
+    "Cash back from an installment purchase. Imported as a refund not linked to the purchase; it lowers expenses in this wallet's currency.",
+  'import.returns.cashImported': 'Cash back from installment purchases, imported: {amounts}.',
+  'import.returns.debtSkipped':
+    'Taken off what was owed, not imported: {amounts}. Debts, and refunds reported by these amounts, will not match the file. A backup restores them in full.',
   'import.debtMovements':
     'Debt payments and loans: {count}. They import as wallet movements, not as debts. A backup restores debts in full.',
   'debt.dueDate.add': 'Add a due date',

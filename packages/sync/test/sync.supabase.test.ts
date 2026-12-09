@@ -1518,8 +1518,8 @@ describe('EP-021 sync against the local stack', () => {
       (await d1.debts.get(debtId))!.version,
       ids.newId(),
     );
-    let financed = (await d1.debts.get(debtId))!;
-    financed = await d1.debts.forgive(
+    const financed = (await d1.debts.get(debtId))!;
+    await d1.debts.forgive(
       {
         debtId,
         forgivenessId: ids.newId(),

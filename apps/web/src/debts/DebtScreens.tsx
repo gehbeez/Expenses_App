@@ -2,6 +2,7 @@
 
 import { ReminderField } from '../reminders/ReminderField.tsx';
 import { InstallmentActions, InstallmentSections } from './InstallmentScreens.tsx';
+import { DebtAdjustments } from './DebtAdjustments.tsx';
 import {
   DebtError,
   debtDetail,
@@ -375,6 +376,7 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
       </div>
 
       <InstallmentSections detail={detail} />
+      <DebtAdjustments detail={detail} />
 
       {cancelled && <ActionCancelled />}
       {problem !== null && (
@@ -1016,6 +1018,57 @@ function PaymentFormView({ editor: loaded }: { editor: PaymentEditor }) {
             </label>
           </div>
         )}
+        {/* ADR-048 (A1): the part paying charges on money lent, prefilled; income when paid. */}
+        {editor.unpaidChargesMinor > 0 && (
+          <div className="field-row" data-testid="payment-charges">
+            <div className="field">
+              <label className="label" htmlFor="payment-charges">
+                {t('payment.charges')}
+              </label>
+              <input
+                id="payment-charges"
+                className="input"
+                dir="ltr"
+                inputMode="decimal"
+                value={form.charge}
+                aria-invalid={
+                  problem === 'charge' ||
+                  problem === 'chargeOverpayment' ||
+                  problem === 'lentChargesUnpaid' ||
+                  undefined
+                }
+                aria-describedby="payment-charges-hint"
+                onChange={(e) => set({ charge: e.target.value })}
+              />
+              <p className="hint" id="payment-charges-hint">
+                {t('payment.chargesHint', { amount: text(editor.unpaidChargesMinor) })}
+              </p>
+              {fieldError('charge', 'chargeOverpayment', 'lentChargesUnpaid')}
+            </div>
+            {form.charge.trim() !== '' && (
+              <div className="field">
+                <label className="label" htmlFor="payment-charge-category">
+                  {t('payment.chargeCategory')}
+                </label>
+                <select
+                  id="payment-charge-category"
+                  className="input"
+                  value={form.chargeCategoryId}
+                  aria-invalid={problem === 'chargeCategory' || undefined}
+                  onChange={(e) => set({ chargeCategoryId: e.target.value })}
+                >
+                  <option value="">—</option>
+                  {editor.interestCategories.map((o) => (
+                    <option key={o.category.id} value={o.category.id}>
+                      {o.fullName}
+                    </option>
+                  ))}
+                </select>
+                {fieldError('chargeCategory')}
+              </div>
+            )}
+          </div>
+        )}
         <div className="field-row">
           <div className="field">
             <label className="label" htmlFor="payment-interest">
@@ -1104,6 +1157,9 @@ function PaymentFormView({ editor: loaded }: { editor: PaymentEditor }) {
                 })}
               </p>
             )}
+            {preview.chargeMinor > 0 && (
+              <p>{t('payment.preview.charges', { amount: text(preview.chargeMinor) })}</p>
+            )}
           </div>
         )}
 
@@ -1117,6 +1173,10 @@ function PaymentFormView({ editor: loaded }: { editor: PaymentEditor }) {
             'interest',
             'interestCategory',
             'date',
+            'charge',
+            'chargeOverpayment',
+            'lentChargesUnpaid',
+            'chargeCategory',
           ].includes(problem) && (
             <p className="field-error" role="alert">
               {t(debtMessageOf(problem))}

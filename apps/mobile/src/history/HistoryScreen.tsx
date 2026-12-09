@@ -368,7 +368,10 @@ export function historyRowParts(row: HistoryRow, t: ReturnType<typeof useLanguag
   const where =
     record.type === 'transfer'
       ? t('txlist.transferRow', { from: row.walletName, to: row.destinationName ?? '' })
-      : row.walletName;
+      : // ADR-048: a refund off what is owed moved no cash, so it names no wallet.
+        record.type === 'refund' && record.refund.againstDebtId !== undefined
+        ? t('history.offDebt')
+        : row.walletName;
   const money: Money =
     record.type === 'transfer'
       ? { currency: record.transfer.sourceCurrency, amountMinor: record.transfer.sourceAmountMinor }

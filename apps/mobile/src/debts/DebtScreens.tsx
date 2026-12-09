@@ -28,6 +28,7 @@ import {
   InstallmentSections,
   OverdueReminderSwitch,
 } from './InstallmentScreens.tsx';
+import { DebtAdjustments } from './DebtAdjustments.tsx';
 import type { DebtDirection, Money } from '@expense-planner/contracts';
 import {
   RADIUS,
@@ -420,6 +421,7 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
         </Card>
       )}
       <InstallmentSections detail={detail} />
+      <DebtAdjustments detail={detail} />
       <Card title={t('debt.payments')}>
         {detail.settlements.length === 0 ? (
           <Text style={{ color: colors.textMuted }}>{t('debt.noPayments')}</Text>
@@ -794,6 +796,34 @@ function PaymentFormView({ editor: loaded }: { editor: PaymentEditor }) {
           </View>
         </Card>
       )}
+      {/* ADR-048 (A1): the part paying charges on money lent, prefilled; income when paid. */}
+      {editor.unpaidChargesMinor > 0 && (
+        <>
+          <Field
+            label={t('payment.charges')}
+            hint={t('payment.chargesHint', { amount: text(editor.unpaidChargesMinor) })}
+            value={form.charge}
+            onChangeText={(charge) => set({ charge })}
+            keyboardType="decimal-pad"
+            ltr
+            error={err('charge', 'chargeOverpayment', 'lentChargesUnpaid')}
+            testID="payment-charges"
+          />
+          {form.charge.trim() !== '' && (
+            <ChoiceList
+              label={t('payment.chargeCategory')}
+              choices={editor.interestCategories.map((o) => ({
+                value: o.category.id,
+                label: o.fullName,
+              }))}
+              value={form.chargeCategoryId}
+              onChange={(chargeCategoryId) => set({ chargeCategoryId })}
+              error={err('chargeCategory')}
+              testID="payment-charge-category"
+            />
+          )}
+        </>
+      )}
       <Field
         label={t('payment.interest')}
         hint={t(`payment.interestHint.${debt.direction}`)}
@@ -849,6 +879,11 @@ function PaymentFormView({ editor: loaded }: { editor: PaymentEditor }) {
               })}
             </Text>
           )}
+          {preview.chargeMinor > 0 && (
+            <Text style={{ color: colors.text }} testID="payment-preview-charges">
+              {t('payment.preview.charges', { amount: text(preview.chargeMinor) })}
+            </Text>
+          )}
         </Card>
       )}
       {problem !== null &&
@@ -860,6 +895,10 @@ function PaymentFormView({ editor: loaded }: { editor: PaymentEditor }) {
           'interest',
           'interestCategory',
           'date',
+          'charge',
+          'chargeOverpayment',
+          'lentChargesUnpaid',
+          'chargeCategory',
         ].includes(problem) && (
           <AlertText style={{ color: colors.expense }}>{t(debtMessageOf(problem))}</AlertText>
         )}

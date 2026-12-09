@@ -27,7 +27,7 @@ import { Card } from '../components/Card.tsx';
 import { useCategoryLooks } from '../components/categoryLooks.ts';
 import { CategoryIcon } from '../components/premium.tsx';
 import { Screen } from '../components/Screen.tsx';
-import { debtRoute } from '../debts/parts.ts';
+import { debtRoute, returnRoute } from '../debts/parts.ts';
 import { ruleEditorRoute } from '../recurring/parts.ts';
 import { RecordConflicts } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -317,8 +317,8 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
               >
                 <Text style={{ color: colors.text }}>
                   {`${t('tx.type.refund')} · ${formatLocalDate(r.occurredLocalDate, language, dates)}${
-                    r.status === 'void' ? ` · ${t('tx.voided')}` : ''
-                  }`}
+                    r.againstDebtId !== undefined ? ` · ${t('refund.offDebt')}` : ''
+                  }${r.status === 'void' ? ` · ${t('tx.voided')}` : ''}`}
                 </Text>
                 <AmountText money={{ currency: r.currency, amountMinor: r.amountMinor }} />
               </Pressable>
@@ -348,7 +348,6 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         >
           <Text style={{ color: colors.textMuted }}>
             {financedDebtId ? t('inst.financedBadge') : t('inst.chargeBadge')}
-            {financedDebtId ? ` · ${t('refund.error.financed')}` : ''}
           </Text>
           <Button
             kind="secondary"
@@ -417,15 +416,27 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
               onPress={() => router.push(ruleEditorRoute({ entry }))}
             />
           )}
-        {refunds && !detail.voided && refunds.refundableMinor > 0 && (
-          <Button
-            kind="secondary"
-            size="compact"
-            label={t('refund.add')}
-            testID="tx-refund"
-            onPress={() => router.push(refundRoute(record.id))}
-          />
-        )}
+        {/* ADR-048: a financed purchase is refunded only through its Return (D2). */}
+        {refunds &&
+          !detail.voided &&
+          refunds.refundableMinor > 0 &&
+          (financedDebtId !== null ? (
+            <Button
+              kind="secondary"
+              size="compact"
+              label={t('return.action')}
+              testID="tx-return"
+              onPress={() => router.push(returnRoute(record.id))}
+            />
+          ) : (
+            <Button
+              kind="secondary"
+              size="compact"
+              label={t('refund.add')}
+              testID="tx-refund"
+              onPress={() => router.push(refundRoute(record.id))}
+            />
+          ))}
         {deletable && (
           <Button kind="secondary" size="compact" label={t('tx.delete')} onPress={confirmDelete} />
         )}

@@ -1,4 +1,5 @@
 'use client';
+import type { CurrencyCode } from '@expense-planner/contracts';
 
 import {
   ImportFileError,
@@ -14,7 +15,7 @@ import {
 } from '@expense-planner/application';
 import { exportReminder } from '@expense-planner/data-access';
 import { storageStatus } from '@expense-planner/data-access/indexeddb';
-import type { MessageKey } from '@expense-planner/ui';
+import { formatAmount, type MessageKey } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
@@ -65,7 +66,10 @@ function outcomeKey(line: ImportLine): MessageKey {
 /** S16 "Export and import" (EP-027): export, then import with a preview before saving. */
 export function DataCard() {
   const { deps, active } = useServices();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  // ADR-048 (D7): Return totals per currency, for the import summary.
+  const amountsText = (amounts: readonly { currency: CurrencyCode; amountMinor: number }[]) =>
+    amounts.map((a) => formatAmount(a, language).text).join(', ');
   const exportCsvNow = useExportCsv();
   const exportXlsxNow = useExportXlsx();
   const [exported, setExported] = useState<number | null>(null);
@@ -173,6 +177,18 @@ export function DataCard() {
               })}
             </p>
           )}
+          {plan.returns.cashImported.length > 0 && (
+            <p data-testid="import-returns-cash">
+              {t('import.returns.cashImported', {
+                amounts: amountsText(plan.returns.cashImported),
+              })}
+            </p>
+          )}
+          {plan.returns.debtSkipped.length > 0 && (
+            <p className="notice" data-testid="import-returns-skipped">
+              {t('import.returns.debtSkipped', { amounts: amountsText(plan.returns.debtSkipped) })}
+            </p>
+          )}
           {plan.debtMovements > 0 && (
             <p data-testid="import-debt-movements">
               {t('import.debtMovements', { count: String(plan.debtMovements) })}
@@ -180,7 +196,7 @@ export function DataCard() {
           )}
           <ul className="import-lines">
             {plan.lines
-              .filter((l) => l.outcome.kind !== 'new')
+              .filter((l) => l.outcome.kind !== 'new' || l.notice !== undefined)
               .map((l) => (
                 <li key={l.line} data-line={l.line}>
                   <span>
@@ -190,6 +206,11 @@ export function DataCard() {
                     </bdi>
                   </span>
                   <span className="hint">{t(outcomeKey(l))}</span>
+                  {l.notice && (
+                    <span className="hint" data-testid="import-notice">
+                      {t(`import.notice.${l.notice}`)}
+                    </span>
+                  )}
                   {l.outcome.kind === 'duplicate' && (
                     <label className="check">
                       <input

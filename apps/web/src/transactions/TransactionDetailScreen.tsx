@@ -20,7 +20,7 @@ import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { useCategoryLooks } from '../components/categoryLooks.ts';
 import { CategoryIcon } from '../components/premium.tsx';
-import { debtHref, personHref } from '../debts/parts.ts';
+import { debtHref, personHref, returnHref } from '../debts/parts.ts';
 import { LabelFacts } from '../tags/LabelFacts.tsx';
 import { ruleEditorHref } from '../recurring/parts.ts';
 import { RecordConflicts } from '../sync/ConflictReview.tsx';
@@ -295,6 +295,14 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
                 </span>
                 <span className="hint">
                   {formatLocalDate(r.occurredLocalDate, language, dates)}
+                  {r.againstDebtId !== undefined && (
+                    <>
+                      {' '}
+                      <span className="badge" data-testid="refund-off-debt">
+                        {t('refund.offDebt')}
+                      </span>
+                    </>
+                  )}
                   {r.status === 'void' && (
                     <>
                       {' '}
@@ -321,8 +329,6 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         <p className="hint" data-testid="financed-by-debt">
           <span className="badge">{t('inst.financedBadge')}</span>{' '}
           <Link href={debtHref(detail.financedByDebtId)}>{t('inst.openDebt')}</Link>
-          {' · '}
-          {t('refund.error.financed')}
         </p>
       )}
       {detail.type === 'transaction' && detail.chargeOfDebtId && (
@@ -400,14 +406,25 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
             {t('rec.make')}
           </Link>
         )}
-        {refunds && !detail.voided && refunds.refundableMinor > 0 && (
-          <Link
-            className="button-secondary button-compact link-button"
-            href={refundHref(record.id)}
-          >
-            {t('refund.add')}
-          </Link>
-        )}
+        {/* ADR-048: a financed purchase is refunded only through its Return (D2). */}
+        {refunds &&
+          !detail.voided &&
+          refunds.refundableMinor > 0 &&
+          (detail.type === 'transaction' && detail.financedByDebtId ? (
+            <Link
+              className="button-secondary button-compact link-button"
+              href={returnHref(record.id)}
+            >
+              {t('return.action')}
+            </Link>
+          ) : (
+            <Link
+              className="button-secondary button-compact link-button"
+              href={refundHref(record.id)}
+            >
+              {t('refund.add')}
+            </Link>
+          ))}
         {/* EP-038: a financed purchase is voided or corrected from its debt (plan, section 5). */}
         {!detail.voided &&
           !(

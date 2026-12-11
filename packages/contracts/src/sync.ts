@@ -27,6 +27,8 @@ export const SYNC_TABLES = [
   // EP-039: settings-class records (ADR-045), before the links that name them.
   'tags',
   'events',
+  // EP-041: cards are settings-class (ADR-032), before the `paidWith` links that name them.
+  'payment_cards',
   'record_links',
   // EP-095: settings-class records (ADR-041); never financial.
   'goals',
@@ -36,6 +38,8 @@ export const SYNC_TABLES = [
   // EP-038 PR B: schedules plan only and never post; after their debts.
   'debt_schedule_versions',
   'debt_schedule_items',
+  // EP-040: member budgets are settings-class (ADR-028), after the people they name.
+  'member_budgets',
 ] as const;
 
 export type SyncTable = (typeof SYNC_TABLES)[number];

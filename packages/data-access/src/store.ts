@@ -9,6 +9,8 @@ import {
   type DebtScheduleItem,
   type DebtScheduleVersion,
   DashboardPreferencesSchema,
+  MemberBudgetSchema,
+  PaymentCardSchema,
   CategorySchema,
   DebtSchema,
   DebtSettlementSchema,
@@ -36,6 +38,8 @@ import {
   type Tag,
   type Event,
   type DashboardPreferences,
+  type MemberBudget,
+  type PaymentCard,
   type Category,
   type Debt,
   type DebtSettlement,
@@ -93,6 +97,9 @@ export interface TableRecords {
   /** EP-038 PR B: repayment schedule versions and their items (ADR-021, ADR-030). */
   debt_schedule_versions: DebtScheduleVersion;
   debt_schedule_items: DebtScheduleItem;
+  /** EP-040 and EP-041: member budgets and payment cards (Batch 11, D6, D12). */
+  member_budgets: MemberBudget;
+  payment_cards: PaymentCard;
 }
 
 export type TableName = keyof TableRecords;
@@ -123,6 +130,8 @@ export const TABLE_NAMES = [
   'dashboard_preferences',
   'debt_schedule_versions',
   'debt_schedule_items',
+  'member_budgets',
+  'payment_cards',
 ] as const satisfies readonly TableName[];
 
 /** Every write is validated against its contract schema before it reaches storage. */
@@ -152,6 +161,8 @@ export const TABLE_SCHEMAS = {
   dashboard_preferences: DashboardPreferencesSchema,
   debt_schedule_versions: DebtScheduleVersionSchema,
   debt_schedule_items: DebtScheduleItemSchema,
+  member_budgets: MemberBudgetSchema,
+  payment_cards: PaymentCardSchema,
 } as const;
 
 export interface Page<T> {

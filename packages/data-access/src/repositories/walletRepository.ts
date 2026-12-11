@@ -5,6 +5,7 @@ import type {
   IanaTimeZone,
   LedgerEntry,
   LocalDate,
+  ReminderDays,
   UtcTimestamp,
   Uuid,
   Wallet,
@@ -40,6 +41,43 @@ export interface WalletChanges {
   /** ADR-026: classification only; never posts or changes a balance. */
   includeInAvailableCash?: boolean;
   isRestricted?: boolean;
+  /**
+   * EP-041 (ADR-032): bank details and a credit wallet's terms. Null removes the field. Never a
+   * full number; the terms only on a credit wallet. None of them posts or changes a balance.
+   */
+  bankName?: string | null;
+  accountLast4?: string | null;
+  creditLimitMinor?: number | null;
+  statementDay?: number | null;
+  paymentDueDay?: number | null;
+  dueReminderDaysBefore?: ReminderDays | null;
+}
+
+const OPTIONAL_DETAILS = [
+  'bankName',
+  'accountLast4',
+  'creditLimitMinor',
+  'statementDay',
+  'paymentDueDay',
+  'dueReminderDaysBefore',
+] as const;
+const CREDIT_TERMS = [
+  'creditLimitMinor',
+  'statementDay',
+  'paymentDueDay',
+  'dueReminderDaysBefore',
+] as const;
+
+/** Applies the EP-041 fields of `changes`: a value sets the field, null removes it. */
+function withDetails(wallet: Wallet, changes: WalletChanges): Wallet {
+  const next: Record<string, unknown> = { ...wallet };
+  for (const field of OPTIONAL_DETAILS) {
+    const value = changes[field];
+    if (value === undefined) continue;
+    if (value === null) delete next[field];
+    else next[field] = field === 'bankName' && typeof value === 'string' ? value.trim() : value;
+  }
+  return next as Wallet;
 }
 
 /**
@@ -201,16 +239,21 @@ export class WalletRepository {
   }
 
   update(id: Uuid, changes: WalletChanges, expectedVersion: number): Promise<Wallet> {
-    return this.write(id, expectedVersion, (w) => ({
-      ...w,
-      ...(changes.name === undefined ? {} : { name: changes.name.trim() }),
-      ...(changes.type === undefined ? {} : { type: changes.type }),
-      ...(changes.icon === undefined ? {} : { icon: changes.icon }),
-      ...(changes.includeInAvailableCash === undefined
-        ? {}
-        : { includeInAvailableCash: changes.includeInAvailableCash }),
-      ...(changes.isRestricted === undefined ? {} : { isRestricted: changes.isRestricted }),
-    }));
+    return this.write(id, expectedVersion, (w) =>
+      withDetails(
+        {
+          ...w,
+          ...(changes.name === undefined ? {} : { name: changes.name.trim() }),
+          ...(changes.type === undefined ? {} : { type: changes.type }),
+          ...(changes.icon === undefined ? {} : { icon: changes.icon }),
+          ...(changes.includeInAvailableCash === undefined
+            ? {}
+            : { includeInAvailableCash: changes.includeInAvailableCash }),
+          ...(changes.isRestricted === undefined ? {} : { isRestricted: changes.isRestricted }),
+        },
+        changes,
+      ),
+    );
   }
 
   /** Archived wallets stay in history and totals but take no new postings (S06). */
@@ -355,6 +398,16 @@ export class WalletRepository {
   private write(id: Uuid, expectedVersion: number, change: (w: Wallet) => Wallet): Promise<Wallet> {
     return this.store.transaction(async (tx) => {
       const changed = this.touched(change(await this.existing(tx, id)));
+      // ADR-032: a credit wallet's terms belong to credit wallets only, and its cards to its type.
+      if (changed.type !== 'credit' && CREDIT_TERMS.some((f) => changed[f] !== undefined)) {
+        throw new StoreError('VALIDATION_ERROR', 'credit terms are for credit wallets');
+      }
+      const cards = (await readAll(tx, 'payment_cards', this.ctx.ownerId)).filter(
+        (c) => c.walletId === id && c.deletedAt === null,
+      );
+      if (cards.some((c) => (c.kind === 'credit') !== (changed.type === 'credit'))) {
+        throw new StoreError('VALIDATION_ERROR', 'the wallet holds cards of another kind');
+      }
       await tx.put('wallets', changed, expectedVersion);
       await bumpLedgerRevision(tx);
       return changed;

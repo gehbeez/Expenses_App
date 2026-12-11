@@ -20,3 +20,5 @@ export * from './tagRepository.ts';
 export * from './eventRepository.ts';
 export * from './dashboardPreferencesRepository.ts';
 export * from './debtScheduleRepository.ts';
+export * from './memberBudgetRepository.ts';
+export * from './paymentCardRepository.ts';

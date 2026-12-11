@@ -1293,7 +1293,7 @@ export interface TransactionDetail extends DetailCommon {
   interestOfDebtId: Uuid | null;
   /**
    * EP-038: the debt that finances this purchase. Its amount changes only through the debt's price
-   * correction, and it takes no refund until EP-104; category and note still change.
+   * correction, and it is refunded only through a Return (ADR-048); category and note still change.
    */
   financedByDebtId: Uuid | null;
   /** EP-038: the debt this expense is a charge of; it changes only through the debt. */
@@ -1395,9 +1395,11 @@ export async function entryDetail(open: OpenProfile, ref: EntryRef): Promise<Ent
           note: l.note,
         })) ?? null,
       feeOfTransferId: t.transferId,
-      // EP-038 (D10): a financed purchase or a debt charge takes no refund until EP-104.
+      // ADR-048: a financed purchase shows its Returns' refunds (Return is its only way to one),
+      // and a charge paid now is refunded like any expense (D4). A charge added to what is owed
+      // is lowered only by its rebate (EP-038, Q1), so it has none.
       refunds:
-        t.kind === 'expense' && t.financedByDebtId === undefined && t.debtCharge === undefined
+        t.kind === 'expense' && !(t.debtCharge !== undefined && t.financedByDebtId !== undefined)
           ? await refundSummary(open, t)
           : null,
       financedByDebtId: t.debtCharge === undefined ? (t.financedByDebtId ?? null) : null,

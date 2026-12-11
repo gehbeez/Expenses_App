@@ -1,0 +1,175 @@
+# Batch 10 PR B (ADR-048, EP-104 and EP-105), offline, English. A 1,200 SAR phone bought in
+# installments (1,060.00 owed) is returned in part: 100 back to Cash and 300 off what is owed,
+# reviewed then confirmed: 760.00 owed. 50 of what is owed is then forgiven: 710.00. On money lent
+# to Omar (300), a 50 charge is added and paid with 100 of principal: 150 in, 50 of it income.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '5000'
+- runFlow: subflows/buy-phone.yaml
+# S05 of the purchase offers Return, not Refund.
+- scrollUntilVisible:
+    element:
+      id: 'financing-purchase'
+    direction: UP
+- tapOn:
+    id: 'financing-purchase'
+- scrollUntilVisible:
+    element:
+      id: 'tx-return'
+- tapOn:
+    id: 'tx-return'
+- assertVisible: '.*Owed on this purchase now: .*1,060\.00.*'
+- tapOn: 'Cash SAR'
+- tapOn:
+    id: 'return-wallet-amount'
+- inputText: '100'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'return-debt-amount'
+- tapOn:
+    id: 'return-debt-amount'
+- inputText: '300'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'return-review-button'
+- tapOn:
+    id: 'return-review-button'
+- scrollUntilVisible:
+    element:
+      text: '.*Still owed: .*760\.00.*'
+- takeScreenshot: docs/batch-10/screenshots/android-return-review-en
+- scrollUntilVisible:
+    element:
+      id: 'return-confirm'
+- tapOn:
+    id: 'return-confirm'
+# Back on S05: the refund off what is owed is marked.
+- scrollUntilVisible:
+    element:
+      text: '.*Off what is owed.*'
+- takeScreenshot: docs/batch-10/screenshots/android-return-s05-en
+- back
+# S15: the breakdown counts the part off what is owed.
+- scrollUntilVisible:
+    element:
+      id: 'financing-returns'
+- assertVisible: '.*760\.00.*'
+- scrollUntilVisible:
+    element:
+      id: 'debt-forgive'
+- tapOn:
+    id: 'debt-forgive'
+- scrollUntilVisible:
+    element:
+      id: 'adjust-amount'
+- tapOn:
+    id: 'adjust-amount'
+- inputText: '50'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'adjust-save'
+- tapOn:
+    id: 'adjust-save'
+- scrollUntilVisible:
+    element:
+      id: 'forgiveness-row'
+- scrollUntilVisible:
+    element:
+      id: 'financing-forgiven'
+    direction: UP
+- assertVisible: '.*710\.00.*'
+- takeScreenshot: docs/batch-10/screenshots/android-forgiven-en
+# Cash: 5,000 - 200 down + 100 back.
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: 'tab-home'
+    commands:
+      - back
+- runFlow: subflows/open-wallets.yaml
+- tapOn: 'Cash'
+- assertVisible: '.*4,900\.00.*'
+# Money lent to Omar, with a charge.
+- tapOn: 'More'
+- tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S15'
+- tapOn:
+    id: 'more-S15'
+- tapOn:
+    id: 'debt-add'
+- tapOn:
+    id: 'debt-name'
+- inputText: 'Omar'
+- pressKey: Enter
+- tapOn:
+    id: 'debt-amount'
+- inputText: '300'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'debt-save'
+- tapOn:
+    id: 'debt-save'
+- scrollUntilVisible:
+    element:
+      id: 'debt-lent-charge'
+- tapOn:
+    id: 'debt-lent-charge'
+- scrollUntilVisible:
+    element:
+      id: 'adjust-amount'
+- tapOn:
+    id: 'adjust-amount'
+- inputText: '50'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'adjust-save'
+- tapOn:
+    id: 'adjust-save'
+- scrollUntilVisible:
+    element:
+      id: 'lent-charge-row-unpaid'
+- takeScreenshot: docs/batch-10/screenshots/android-lent-charge-en
+- scrollUntilVisible:
+    element:
+      id: 'debt-pay'
+    direction: UP
+- tapOn:
+    id: 'debt-pay'
+- tapOn: 'Cash'
+- tapOn:
+    id: 'payment-amount'
+- inputText: '100'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Salary'
+- tapOn: 'Salary'
+- scrollUntilVisible:
+    element:
+      id: 'payment-preview-charges'
+- takeScreenshot: docs/batch-10/screenshots/android-payment-charges-en
+- scrollUntilVisible:
+    element:
+      id: 'payment-save'
+- tapOn:
+    id: 'payment-save'
+- scrollUntilVisible:
+    element:
+      id: 'lent-charge-row-paid'
+- scrollUntilVisible:
+    element:
+      id: 'debt-outstanding'
+    direction: UP
+- assertVisible: '.*200\.00.*'
+- setAirplaneMode: disabled

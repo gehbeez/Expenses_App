@@ -333,10 +333,13 @@ export function historyRowParts(row: HistoryRow, t: ReturnType<typeof useLanguag
           : row.split
             ? t('txlist.split')
             : (row.categoryName ?? t('txlist.noCategory'));
+  // ADR-048: a refund off what is owed moved no cash, so it names no wallet.
   const where =
     record.type === 'transfer'
       ? t('txlist.transferRow', { from: row.walletName, to: row.destinationName ?? '' })
-      : row.walletName;
+      : record.type === 'refund' && record.refund.againstDebtId !== undefined
+        ? t('history.offDebt')
+        : row.walletName;
   const money: Money =
     record.type === 'transfer'
       ? { currency: record.transfer.sourceCurrency, amountMinor: record.transfer.sourceAmountMinor }

@@ -1,3 +1,4 @@
+import type { CurrencyCode } from '@expense-planner/contracts';
 import {
   ImportFileError,
   applyImport,
@@ -9,7 +10,7 @@ import {
   type ImportPlan,
   type ImportResult,
 } from '@expense-planner/application';
-import { SPACE, TYPE, type MessageKey } from '@expense-planner/ui';
+import { SPACE, TYPE, formatAmount, type MessageKey } from '@expense-planner/ui';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text.tsx';
@@ -54,7 +55,10 @@ function outcomeKey(line: ImportLine): MessageKey {
 /** S16 "Export and import" on Android (EP-027): the same use cases as web. */
 export function DataCard() {
   const { deps, active } = useServices();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  // ADR-048 (D7): Return totals per currency, for the import summary.
+  const amountsText = (amounts: readonly { currency: CurrencyCode; amountMinor: number }[]) =>
+    amounts.map((a) => formatAmount(a, language).text).join(', ');
   const colors = useTheme();
   const exportCsvNow = useExportCsv();
   const exportXlsxNow = useExportXlsx();
@@ -73,7 +77,9 @@ export function DataCard() {
     );
   const muted = [styles.caption, { color: colors.textMuted }];
   const body = [styles.body, { color: colors.text }];
-  const flagged = plan ? plan.lines.filter((l) => l.outcome.kind !== 'new') : [];
+  const flagged = plan
+    ? plan.lines.filter((l) => l.outcome.kind !== 'new' || l.notice !== undefined)
+    : [];
 
   return (
     <Card>
@@ -145,6 +151,18 @@ export function DataCard() {
               })}
             </Text>
           )}
+          {plan.returns.cashImported.length > 0 && (
+            <Text style={body} testID="import-returns-cash">
+              {t('import.returns.cashImported', {
+                amounts: amountsText(plan.returns.cashImported),
+              })}
+            </Text>
+          )}
+          {plan.returns.debtSkipped.length > 0 && (
+            <Text style={body} testID="import-returns-skipped">
+              {t('import.returns.debtSkipped', { amounts: amountsText(plan.returns.debtSkipped) })}
+            </Text>
+          )}
           {plan.debtMovements > 0 && (
             <Text style={body} testID="import-debt-movements">
               {t('import.debtMovements', { count: String(plan.debtMovements) })}
@@ -157,6 +175,11 @@ export function DataCard() {
                 {l.currency}
               </Text>
               <Text style={muted}>{t(outcomeKey(l))}</Text>
+              {l.notice && (
+                <Text style={muted} testID="import-notice">
+                  {t(`import.notice.${l.notice}`)}
+                </Text>
+              )}
             </View>
           ))}
           {flagged.some((l) => l.outcome.kind === 'duplicate') && (

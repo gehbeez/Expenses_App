@@ -1310,6 +1310,20 @@ export function InstallmentSections({ detail }: { detail: DebtDetail }) {
             {(f.rebatesMinor > 0 || f.correctionsMinor !== 0) && (
               <Line label={t('inst.rebates')} value={money(f.correctionsMinor - f.rebatesMinor)} />
             )}
+            {f.refundsOffDebtMinor > 0 && (
+              <Line
+                label={t('inst.refundsOffDebt')}
+                value={money(f.refundsOffDebtMinor)}
+                testId="financing-returns"
+              />
+            )}
+            {f.forgivenMinor > 0 && (
+              <Line
+                label={t('inst.forgiven')}
+                value={money(f.forgivenMinor)}
+                testId="financing-forgiven"
+              />
+            )}
             {f.writtenOffMinor > 0 && (
               <Line label={t('inst.writtenOff')} value={money(f.writtenOffMinor)} />
             )}

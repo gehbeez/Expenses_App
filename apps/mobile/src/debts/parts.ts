@@ -21,6 +21,11 @@ export const scheduleRoute = (id: string) => ({
 });
 export const settleRoute = (id: string) => ({ pathname: '/debt-settle' as const, params: { id } });
 export const chargeRoute = (id: string) => ({ pathname: '/debt-charge' as const, params: { id } });
+// ADR-048: Return of an installment purchase, by the purchase's id.
+export const returnRoute = (purchaseId: string) => ({
+  pathname: '/debt-return' as const,
+  params: { id: purchaseId },
+});
 
 export function debtEditRoute(
   options: { id?: string; personId?: string; direction?: DebtDirection } = {},

@@ -42,7 +42,14 @@ async function stored(page: Page) {
             )
             .join(',');
           const writeOff = (d.writeOff as { amountMinor: number } | null)?.amountMinor ?? 0;
-          return `${String(d.counterpartyName)} ${String(d.principalMinor)} ${String(d.status)} wo${writeOff} [${charges}]`;
+          // ADR-048: forgiveness, with cancelled ones marked.
+          const forgiven = (
+            (d.forgiveness as { amountMinor: number; cancelledAt: string | null }[] | undefined) ??
+            []
+          )
+            .map((f) => `${f.amountMinor}${f.cancelledAt === null ? '' : 'x'}`)
+            .join(',');
+          return `${String(d.counterpartyName)} ${String(d.principalMinor)} ${String(d.status)} wo${writeOff} [${charges}] f[${forgiven}]`;
         })
         .sort(),
       payments: (await all('debt_settlements'))
@@ -105,7 +112,15 @@ async function pay(page: Page, amount: string) {
   await expect(page.getByTestId('payment-row')).toHaveCount(1);
 }
 
-type Extra = 'charge' | 'payment';
+type Extra = 'charge' | 'payment' | 'forgiveness';
+
+/** ADR-048: forgives part of the debt shown. */
+async function forgive(page: Page, amount: string) {
+  await page.getByRole('button', { name: t('forgive.action') }).click();
+  await page.getByLabel(t('forgive.amount')).fill(amount);
+  await page.getByRole('button', { name: t('forgive.save'), exact: true }).click();
+  await expect(page.getByTestId('forgiveness-row')).toHaveCount(1);
+}
 
 /** Two debts I owe, Ali (300) and Sara (500), each with a charge or a payment if asked. */
 async function debts(page: Page, extra: Extra[] = []): Promise<Record<string, string>> {
@@ -117,6 +132,7 @@ async function debts(page: Page, extra: Extra[] = []): Promise<Record<string, st
     await payable(page, name, amount);
     if (extra.includes('charge')) await charge(page, '25');
     if (extra.includes('payment')) await pay(page, '50');
+    if (extra.includes('forgiveness')) await forgive(page, '40');
   }
   await more(page, 'debts');
   const hrefs: Record<string, string> = {};
@@ -225,6 +241,20 @@ const DIALOGS: Record<
     open: (page) => page.getByRole('button', { name: t('inst.voidCharge') }).click(),
     shown: (page) => page.getByRole('alertdialog'),
   },
+  // ADR-048 (Batch 10 PR B).
+  forgive: {
+    extra: [],
+    open: async (page) => {
+      await page.getByRole('button', { name: t('forgive.action') }).click();
+      await page.getByLabel(t('forgive.amount')).fill('10');
+    },
+    shown: (page) => page.getByTestId('forgive-panel'),
+  },
+  'cancel forgiveness': {
+    extra: ['forgiveness'],
+    open: (page) => page.getByRole('button', { name: t('forgive.cancel') }).click(),
+    shown: (page) => page.getByRole('alertdialog'),
+  },
 };
 
 for (const [name, dialog] of Object.entries(DIALOGS)) {
@@ -260,8 +290,26 @@ test('S15 write-off on Sara after the move writes off Sara only', async ({ page 
     .click();
   await expect(page.getByTestId('debt-status')).toHaveAttribute('data-status', 'writtenOff');
   expect((await stored(page)).debts).toEqual([
-    'Ali 30000 posted wo0 []',
-    'Sara 50000 posted wo50000 []',
+    'Ali 30000 posted wo0 [] f[]',
+    'Sara 50000 posted wo50000 [] f[]',
+  ]);
+});
+
+test('S15 forgiveness on Sara after the move forgives Sara only (ADR-048)', async ({ page }) => {
+  test.setTimeout(90_000);
+  const hrefs = await debts(page);
+  const shown = detailOf(hrefs)(page);
+  await arrive(page, hrefs.Ali ?? '', hrefs.Sara ?? '', shown);
+  await page.getByRole('button', { name: t('forgive.action') }).click();
+  await page.getByLabel(t('forgive.amount')).fill('70');
+  await leave(page, 'back', hrefs.Sara ?? '', shown);
+  await page.getByRole('button', { name: t('forgive.action') }).click();
+  await page.getByLabel(t('forgive.amount')).fill('60');
+  await page.getByRole('button', { name: t('forgive.save'), exact: true }).click();
+  await expect(page.getByTestId('forgiveness-row')).toHaveCount(1);
+  expect((await stored(page)).debts).toEqual([
+    'Ali 30000 posted wo0 [] f[]',
+    'Sara 50000 posted wo0 [] f[6000]',
   ]);
 });
 

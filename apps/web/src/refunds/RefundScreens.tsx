@@ -32,6 +32,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { LabelFacts } from '../tags/LabelFacts.tsx';
+import { debtHref } from '../debts/parts.ts';
 import { useRouter } from 'next/navigation';
 import {
   ActionCancelled,
@@ -516,7 +517,16 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
       </div>
       <div className="card">
         <dl className="facts">
-          <Fact label={t('tx.wallet')}>{wallet?.name ?? '—'}</Fact>
+          {refund.againstDebtId !== undefined ? (
+            <Fact label={t('tx.wallet')}>
+              <span data-testid="refund-off-debt">
+                <span className="badge">{t('refund.offDebt')}</span>{' '}
+                <Link href={debtHref(refund.againstDebtId)}>{t('refund.openDebt')}</Link>
+              </span>
+            </Fact>
+          ) : (
+            <Fact label={t('tx.wallet')}>{wallet?.name ?? '—'}</Fact>
+          )}
           <Fact label={t('tx.category')}>{categoryName ?? '—'}</Fact>
           {cross && (
             <Fact label={t('refund.appliedLine')}>
@@ -556,6 +566,12 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
         </details>
       </div>
       <PhotosSection subject={{ kind: 'refund', id: refund.id }} />
+      {refund.againstDebtId !== undefined && <p className="hint">{t('refund.offDebtHint')}</p>}
+      {refund.returnGroupId !== undefined && !detail.voided && (
+        <p className="hint" data-testid="refund-return-part">
+          {t('refund.returnPartHint')}
+        </p>
+      )}
       <p className="hint">{t('refund.neverIncome')}</p>
       {original && (
         <p>
@@ -590,12 +606,15 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
 
       {!detail.voided && (
         <div className="actions actions-start">
-          <Link
-            className="button-secondary button-compact link-button"
-            href={refundEditHref(refund.id)}
-          >
-            {t('tx.edit')}
-          </Link>
+          {/* ADR-048: a part of a Return is not revised; it is deleted and entered again. */}
+          {refund.returnGroupId === undefined && (
+            <Link
+              className="button-secondary button-compact link-button"
+              href={refundEditHref(refund.id)}
+            >
+              {t('tx.edit')}
+            </Link>
+          )}
           {refund.originalTransactionId === null && (
             <button
               type="button"

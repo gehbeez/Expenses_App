@@ -50,6 +50,7 @@ import { RecordConflicts } from '../sync/ConflictReview.tsx';
 import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useDates } from '../language/useDates.ts';
+import { debtRoute } from '../debts/parts.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import { detailRoute, refundEditRoute, refundMessageOf } from '../transactions/parts.ts';
 import { ErrorText } from '../wallets/parts.tsx';
@@ -435,7 +436,9 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
         </View>
       </Card>
       <Card>
-        {fact(t('tx.wallet'), wallet?.name ?? '—')}
+        {refund.againstDebtId !== undefined
+          ? fact(t('tx.wallet'), t('refund.offDebt'), 'refund-off-debt')
+          : fact(t('tx.wallet'), wallet?.name ?? '—')}
         {fact(t('tx.category'), categoryName ?? '—')}
         {cross &&
           fact(
@@ -477,6 +480,22 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
         )}
       </Card>
       <PhotosSection subject={{ kind: 'refund', id: refund.id }} />
+      {refund.againstDebtId !== undefined && (
+        <View style={styles.actions}>
+          <Text style={{ color: colors.textMuted }}>{t('refund.offDebtHint')}</Text>
+          <Button
+            kind="secondary"
+            label={t('refund.openDebt')}
+            testID="refund-open-debt"
+            onPress={() => router.push(debtRoute(refund.againstDebtId!))}
+          />
+        </View>
+      )}
+      {refund.returnGroupId !== undefined && !detail.voided && (
+        <Text style={{ color: colors.textMuted }} testID="refund-return-part">
+          {t('refund.returnPartHint')}
+        </Text>
+      )}
       <Text style={{ color: colors.textMuted }}>{t('refund.neverIncome')}</Text>
       {original && (
         <View style={styles.actions}>
@@ -507,12 +526,15 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
 
       {!detail.voided && (
         <View style={styles.actions}>
-          <Button
-            kind="secondary"
-            label={t('tx.edit')}
-            testID="refund-edit"
-            onPress={() => router.push(refundEditRoute(refund.id))}
-          />
+          {/* ADR-048: a part of a Return is not revised; it is deleted and entered again. */}
+          {refund.returnGroupId === undefined && (
+            <Button
+              kind="secondary"
+              label={t('tx.edit')}
+              testID="refund-edit"
+              onPress={() => router.push(refundEditRoute(refund.id))}
+            />
+          )}
           {refund.originalTransactionId === null && (
             <Button
               kind="secondary"

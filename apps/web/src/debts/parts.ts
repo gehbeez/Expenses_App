@@ -18,6 +18,8 @@ export const installmentsHref = (
 export const scheduleHref = (id: string) => screenHref('debtSchedule', { id });
 export const settleHref = (id: string) => screenHref('debtSettle', { id });
 export const chargeHref = (id: string) => screenHref('debtCharge', { id });
+// ADR-048: Return of an installment purchase, by the purchase's id.
+export const returnHref = (purchaseId: string) => screenHref('debtReturn', { id: purchaseId });
 
 export function debtEditHref(
   options: { id?: string; personId?: string; direction?: DebtDirection } = {},

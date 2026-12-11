@@ -1176,3 +1176,7 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - The payment form on money lent with unpaid charges shows "Of which charges", prefilled with what is unpaid (A1), and asks for an income category once it holds an amount; the preview names the part counted as income.
 - The S16 import preview lists each Return line with its notice, and totals per currency the cash parts imported and the parts off what is owed skipped (Option 1, 2026-12-09).
 - Web binds every new action to its debt or purchase (ADR-047); `record-identity-debts.spec.ts` adds Forgive part and Cancel forgiveness to the four moves, and a forgiveness saved after a move changes the shown debt only. Android, whose record screens are separate stack routes, follows its existing screens.
+
+## Batch 10 review (product owner, 2026-12-11)
+- The owner reviewed Batch 10 and approved the merge of PR #106 and PR #107. The S15 order stays as built: "Forgive part" and "Add a charge" above the Charges card, the debt's main actions below it.
+- The full suites (D9) are recorded in docs/batch-10/verification.md: web 1310 passed, with 2 Firefox event failures that passed 110 of 110 on rerun; Android 82 of 82 runnable flows. One Firefox S04 save error is not explained.

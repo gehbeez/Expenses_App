@@ -26,6 +26,7 @@ import {
 } from '@expense-planner/contracts';
 import {
   DomainError,
+  checkedAdd,
   deriveTransferRate,
   instantOf,
   localDateOf,
@@ -90,7 +91,7 @@ export type ImportRowProblem =
 export type ImportOutcome =
   | { kind: 'new' }
   | { kind: 'duplicate'; reason: 'sameId' | 'sameValues' }
-  | { kind: 'skipped'; reason: 'voided' | 'existingWallet' }
+  | { kind: 'skipped'; reason: 'voided' | 'existingWallet' | 'appliesToDebt' }
   | { kind: 'error'; problem: ImportRowProblem };
 
 type When = { occurredAt: string; occurredTz: string; occurredLocalDate: string };
@@ -167,8 +168,20 @@ export interface ImportLine {
   currency: string;
   note: string;
   outcome: ImportOutcome;
+  /**
+   * ADR-048 (D7): the cash part of a Return of a financed purchase, imported as an unlinked
+   * refund in the purchase's category (owner, 2026-12-09); `otherCurrency` when it was applied to
+   * the purchase in another currency, so it now lowers expenses in the wallet's currency.
+   */
+  notice?: 'unlinkedCashReturn' | 'unlinkedCashReturnOtherCurrency';
   /** Kept for applying; not shown. */
   op: Op | null;
+}
+
+/** An amount per currency, for the import summary. */
+export interface CurrencyAmount {
+  currency: CurrencyCode;
+  amountMinor: number;
 }
 
 export interface ImportPlan {
@@ -198,6 +211,12 @@ export interface ImportPlan {
    * balances match, but no debt record is made; a backup restores debts in full.
    */
   debtMovements: number;
+  /**
+   * ADR-048 (D7): Returns of financed purchases in the file. Cash parts import as unlinked
+   * refunds; parts off what is owed are skipped, so the source's debts, and its reported refunds
+   * by those amounts, will not match after import. Per currency, posted rows only.
+   */
+  returns: { cashImported: CurrencyAmount[]; debtSkipped: CurrencyAmount[] };
 }
 
 const norm = (text: string) => text.normalize('NFKC').trim().toLocaleLowerCase('en');
@@ -536,6 +555,44 @@ export async function planImport(open: OpenProfile, text: string): Promise<Impor
       });
     }
     if (type === 'refund') {
+      // ADR-048 (D7): a refund off what is owed has no debt to apply to here; it is counted as
+      // skipped, never imported, and nothing of it is written.
+      const allocation = norm(row.allocation ?? '');
+      if (allocation === 'debt') {
+        const voided = ['voided', 'void'].includes(norm(row.status ?? ''));
+        return {
+          ...base,
+          outcome: { kind: 'skipped', reason: voided ? 'voided' : 'appliesToDebt' },
+          op: null,
+        };
+      }
+      if (allocation === 'wallet') {
+        // ADR-048 (D7, owner 2026-12-09): the cash part of a Return, as an unlinked refund in the
+        // purchase's category. Linked, it would take the imported purchase's "excluded from
+        // balance" flag (ADR-025) and the cash would never reach the wallet's balance.
+        const category = (row.category ?? '').trim();
+        if (category === '') return fail('category');
+        const otherCurrency =
+          ((row.applied_currency ?? '').trim().toUpperCase() || currency) !== currency;
+        ensureWallet(0, 'cash');
+        wanted('expense', category);
+        const line = done({
+          type: 'refund',
+          id,
+          walletKey,
+          amountMinor,
+          originalId: null,
+          category,
+          appliedMinor: null,
+          rate: null,
+          note: note === '' ? null : note,
+          when,
+        });
+        return {
+          ...line,
+          notice: otherCurrency ? 'unlinkedCashReturnOtherCurrency' : 'unlinkedCashReturn',
+        };
+      }
       const original = (row.original_id ?? '').trim();
       const originalId = original === '' ? null : UuidSchema.safeParse(original);
       if (originalId !== null && !originalId.success) return fail('original');
@@ -594,6 +651,14 @@ export async function planImport(open: OpenProfile, text: string): Promise<Impor
     newTags: [...newTags.values()],
     newEvents: [...newEvents.values()],
     counts,
+    returns: {
+      cashImported: sumByCurrency(
+        lines.filter((l) => l.outcome.kind === 'new' && l.notice !== undefined),
+      ),
+      debtSkipped: sumByCurrency(
+        lines.filter((l) => l.outcome.kind === 'skipped' && l.outcome.reason === 'appliesToDebt'),
+      ),
+    },
     debtMovements: lines.filter(
       (l) =>
         l.outcome.kind === 'new' && l.op?.type === 'movement' && l.op.purpose.startsWith('DEBT_'),
@@ -885,4 +950,17 @@ export async function applyImport(
   }
   deps.events.emit(['wallets', 'ledger', 'transactions', 'categories', 'tags', 'events']);
   return { imported, failed };
+}
+
+/** Totals of the lines' amounts per currency, in file order of first appearance. */
+function sumByCurrency(lines: readonly ImportLine[]): CurrencyAmount[] {
+  const totals = new Map<CurrencyCode, number>();
+  for (const l of lines) {
+    const currency = CURRENCY_CODES.find((c) => c === l.currency.trim().toUpperCase());
+    if (!currency) continue;
+    const minor = parseSignedAmountInput(l.amount.trim().replace(/^-/, ''), currency);
+    if (minor === null) continue;
+    totals.set(currency, checkedAdd(totals.get(currency) ?? 0, minor));
+  }
+  return [...totals].map(([currency, amountMinor]) => ({ currency, amountMinor }));
 }

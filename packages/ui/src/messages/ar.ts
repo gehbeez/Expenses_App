@@ -953,6 +953,7 @@ export const ar: Record<MessageKey, string> = {
   'export.column.split': 'التقسيم',
   'export.column.tags': 'الوسوم',
   'export.column.event': 'المناسبة',
+  'export.column.allocation': 'التوزيع',
   'import.csv': 'استيراد CSV',
   'import.hint': 'ترى ما سيُضاف قبل حفظ أي شيء.',
   'import.choose': 'اختر ملف CSV',
@@ -969,6 +970,7 @@ export const ar: Record<MessageKey, string> = {
   'import.outcome.sameValues': 'يشبه سجلًا موجودًا',
   'import.outcome.voided': 'قيد محذوف، لن يُستورد',
   'import.outcome.existingWallet': 'المحفظة موجودة؛ يبقى رصيدها الافتتاحي',
+  'import.outcome.appliesToDebt': 'يخص ديناً؛ استعد نسخة احتياطية لإرجاعه',
   'import.anyway': 'استورد على أي حال',
   'import.confirm': 'استيراد',
   'import.result': 'السجلات المستوردة: {count}',
@@ -1324,6 +1326,15 @@ export const ar: Record<MessageKey, string> = {
   'conflict.field.counterpartyName': 'الاسم',
   'conflict.field.dueDate': 'تاريخ الاستحقاق',
   'conflict.field.writeOff': 'مشطوب',
+  // ADR-048 (D7): إرجاعات مشتريات التقسيط في ملف CSV أو Excel.
+  'import.notice.unlinkedCashReturn':
+    'مبلغ نقدي مُعاد من شراء بالتقسيط. يُستورد استردادًا غير مرتبط بالشراء.',
+  'import.notice.unlinkedCashReturnOtherCurrency':
+    'مبلغ نقدي مُعاد من شراء بالتقسيط. يُستورد استردادًا غير مرتبط بالشراء، ويُخفض المصروفات بعملة هذه المحفظة.',
+  'import.returns.cashImported':
+    'المبالغ النقدية المُعادة من مشتريات التقسيط المستوردة: {amounts}.',
+  'import.returns.debtSkipped':
+    'ما خُصم من المبلغ المستحق ولم يُستورد: {amounts}. لن تطابق الديون، ولا الاستردادات المعروضة بهذه المبالغ، ما في الملف. النسخة الاحتياطية تستعيدها كاملة.',
   'import.debtMovements':
     'دفعات الديون والقروض: {count}. تُستورد حركات محافظ لا ديونًا. النسخة الاحتياطية تستعيد الديون كاملة.',
   'debt.dueDate.add': 'إضافة تاريخ استحقاق',

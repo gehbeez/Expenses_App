@@ -96,6 +96,8 @@ async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Prom
     for (const charge of debt?.charges ?? []) {
       scope.transactions.push(charge.transactionId);
       scope.entriesOf.push(charge.transactionId);
+      // ADR-048: a charge paid now that was refunded cannot be voided.
+      scope.refundsOf.push(charge.transactionId);
     }
   };
   // EP-038: a transaction tied to a debt brings the debt (and for a purchase, its charges).
@@ -163,6 +165,8 @@ async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Prom
       scope.entriesOf.push(command.payload.refundId);
       const refund = await ownedGet('refunds', command.payload.refundId);
       addOriginal(refund?.originalTransactionId ?? null);
+      // ADR-048: voiding a refund off what is owed updates its debt.
+      if (refund?.againstDebtId !== undefined) scope.debts.push(refund.againstDebtId);
       return scope;
     }
     case 'refund.annotate':
@@ -198,8 +202,9 @@ async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Prom
       const { payload } = command;
       scope.debts.push(payload.debtId);
       scope.settlements.push(payload.settlementId);
-      scope.movements.push(payload.movementId);
+      if (payload.movementId !== null) scope.movements.push(payload.movementId);
       if (payload.interest) scope.transactions.push(payload.interest.transactionId);
+      if (payload.charge) scope.transactions.push(payload.charge.transactionId);
       if (payload.excess) {
         scope.debts.push(payload.excess.debtId);
         scope.movements.push(payload.excess.movementId);
@@ -211,11 +216,19 @@ async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Prom
       const settlement = await ownedGet('debt_settlements', command.payload.settlementId);
       if (settlement) {
         scope.debts.push(settlement.debtId);
-        scope.movements.push(settlement.movementId);
-        scope.entriesOf.push(settlement.movementId);
+        if (settlement.movementId !== null) {
+          scope.movements.push(settlement.movementId);
+          scope.entriesOf.push(settlement.movementId);
+        }
         if (settlement.interestTransactionId !== null) {
           scope.transactions.push(settlement.interestTransactionId);
           scope.entriesOf.push(settlement.interestTransactionId);
+          // ADR-048 (D4): a payment whose interest was refunded cannot be voided.
+          scope.refundsOf.push(settlement.interestTransactionId);
+        }
+        if (settlement.chargeTransactionId !== undefined) {
+          scope.transactions.push(settlement.chargeTransactionId);
+          scope.entriesOf.push(settlement.chargeTransactionId);
         }
       }
       return scope;
@@ -234,7 +247,26 @@ async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Prom
     case 'financedPurchase.correct':
       scope.transactions.push(command.payload.transactionId);
       scope.entriesOf.push(command.payload.transactionId);
+      // ADR-048: never below what was refunded.
+      scope.refundsOf.push(command.payload.transactionId);
       await addTransactionDebt(command.payload.transactionId);
+      return scope;
+    case 'financedPurchase.return': {
+      const { payload } = command;
+      scope.transactions.push(payload.transactionId);
+      scope.refundsOf.push(payload.transactionId);
+      if (payload.wallet) scope.refunds.push(payload.wallet.refundId);
+      if (payload.debt) scope.refunds.push(payload.debt.refundId);
+      await addTransactionDebt(payload.transactionId);
+      return scope;
+    }
+    case 'debt.forgive':
+    case 'debt.cancelForgiveness':
+    case 'debt.addLentCharge':
+    case 'debt.correctLentCharge':
+    case 'debt.waiveLentCharge':
+    case 'debt.voidLentCharge':
+      scope.debts.push(command.payload.debtId);
       return scope;
     case 'debt.addCharge':
       scope.debts.push(command.payload.debtId);

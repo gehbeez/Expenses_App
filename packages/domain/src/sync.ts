@@ -219,9 +219,31 @@ export function checkBaselineRecord(
   );
   const transactions = new Map<Uuid, Transaction>();
   if (item.table === 'refunds' && item.record.originalTransactionId !== null) {
-    const original = context.transactions.get(item.record.originalTransactionId);
+    const refund = item.record;
+    const original = context.transactions.get(refund.originalTransactionId!);
     if (!original) return `refund ${r.id}: its expense is missing`;
-    transactions.set(original.id, original);
+    if (refund.againstDebtId !== undefined && original.financedByDebtId !== refund.againstDebtId) {
+      return `refund ${r.id}: not off its purchase's debt`;
+    }
+    if (original.financedByDebtId !== undefined && original.debtCharge === undefined) {
+      // ADR-048: a refund of a financed purchase came from a Return, which `refund.record` refuses.
+      // Its one entry is the same as a plain refund's of an expense whose flags it takes: cash
+      // counts in the wallet's balance; a part off what is owed sits in the purchase's wallet with
+      // no balance effect. Both always count in reports.
+      if (refund.againstDebtId !== undefined && refund.walletId !== original.walletId) {
+        return `refund ${r.id}: off what is owed, but not in the purchase's wallet`;
+      }
+      const plain: Transaction = { ...original };
+      delete plain.financedByDebtId;
+      transactions.set(original.id, {
+        ...plain,
+        affectsBalance: refund.againstDebtId === undefined,
+        inReports: true,
+      });
+    } else {
+      if (refund.againstDebtId !== undefined) return `refund ${r.id}: its expense is not financed`;
+      transactions.set(original.id, original);
+    }
   }
   const replay = applyLedgerCommand(
     { ...emptyLedger(open.values()), transactions },

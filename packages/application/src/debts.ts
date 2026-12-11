@@ -18,6 +18,7 @@ import {
   type DebtInterestInput,
   type EarlySettlementInput,
   type FinancedPurchaseInput,
+  type LentCharge,
 } from '@expense-planner/contracts';
 import {
   checkedAdd,
@@ -29,6 +30,11 @@ import {
   settledOf,
   debtTotals,
   instantOf,
+  lentChargeStates,
+  lentChargesUnpaidOf,
+  owedTimeline,
+  principalOwedOf,
+  type LentChargeState,
   localDateOf,
   localDateTimeOf,
   outstandingOf,
@@ -76,7 +82,21 @@ export type DebtProblem =
   | 'downPaymentTooLarge'
   | 'notFinanced'
   | 'nothingToCorrect'
-  | 'paymentBeforePurchase';
+  | 'paymentBeforePurchase'
+  // ADR-048 (EP-104, EP-105): Returns, forgiveness and charges on money lent.
+  | 'refundOverOwed'
+  | 'beforeDebt'
+  | 'forgiveTooLarge'
+  | 'forgivenessCancelled'
+  | 'lentChargePayable'
+  | 'lentChargesUnpaid'
+  | 'chargeOverpayment'
+  | 'principalOrCharges'
+  | 'belowPaid'
+  | 'beforeCharge'
+  | 'waiveTooLarge'
+  | 'chargePaid'
+  | 'owedBelowZero';
 
 const PROBLEMS: ReadonlySet<string> = new Set<DebtProblem>([
   'counterparty',
@@ -105,6 +125,19 @@ const PROBLEMS: ReadonlySet<string> = new Set<DebtProblem>([
   'notFinanced',
   'nothingToCorrect',
   'paymentBeforePurchase',
+  'refundOverOwed',
+  'beforeDebt',
+  'forgiveTooLarge',
+  'forgivenessCancelled',
+  'lentChargePayable',
+  'lentChargesUnpaid',
+  'chargeOverpayment',
+  'principalOrCharges',
+  'belowPaid',
+  'beforeCharge',
+  'waiveTooLarge',
+  'chargePaid',
+  'owedBelowZero',
 ]);
 
 /** The problem behind a rejected command, or null for any other failure. */
@@ -124,6 +157,10 @@ export type DebtIssue =
   | 'note'
   | 'interest'
   | 'interestCategory'
+  // ADR-048 (A1): the category of a payment's charge part ('charge' is its amount).
+  | 'chargeCategory'
+  // ADR-048 (D4): the record has active refunds (a payment whose interest was refunded).
+  | 'refunded'
   // EP-038 PR C: the installment purchase and charge forms.
   | 'category'
   | 'downPayment'
@@ -150,6 +187,7 @@ export function debtIssueOf(error: unknown): DebtIssue {
   if (error instanceof DebtError) return error.issue;
   const problem = debtProblemOf(error);
   if (problem) return problem;
+  if (error instanceof Error && error.message === 'refund:originalProtected') return 'refunded';
   const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : null;
   if (code === 'UPGRADE_REQUIRED') return 'upgradeRequired';
   if (code === 'VERSION_CONFLICT') return 'conflict';
@@ -270,34 +308,29 @@ export interface DebtDetail {
   pastWriteOffs: NonNullable<Debt['pastWriteOffs']>;
   /** EP-038 PR B: the repayment schedule as of today, or null without one. */
   schedule: DebtSchedule | null;
+  /** ADR-048: charges on money lent, oldest first, with what is paid of each (derived, A1). */
+  lentCharges: LentChargeState[];
+  /** ADR-048: forgiveness, cancelled ones kept and marked, oldest first. */
+  forgiveness: NonNullable<Debt['forgiveness']>;
+  /** ADR-048: refunds of the purchase taken off what is owed, voided ones marked. */
+  refundsOffDebt: NonNullable<Debt['refunds']>;
+  canForgive: boolean;
+  /** ADR-048 (Q6, D6): charges are added to money lent only; a payable keeps EP-038's. */
+  canAddLentCharge: boolean;
 }
 
 /**
- * What was owed after each active payment, in date order: the principal from the start, then
- * each charge added to the debt and each rebate on its own date (EP-038). Price corrections
- * restate the price, so they count from the start.
+ * What was owed after each active payment, from the debt's timeline (ADR-048): the principal,
+ * then charges, rebates, charges on money lent and their waives, refunds off what is owed and
+ * forgiveness, each on its own date. Price corrections restate the price from the start.
  */
-function owedAfterEachPayment(debt: Debt, active: readonly DebtSettlement[]): Map<Uuid, number> {
-  const events: { at: string; order: number; delta: number; settlementId?: Uuid }[] = [];
-  for (const c of debt.charges ?? []) {
-    if (c.status !== 'posted' || !c.addedToDebt) continue;
-    events.push({ at: c.occurredAt, order: 0, delta: c.amountMinor });
-    for (const r of c.rebates) events.push({ at: r.occurredAt, order: 1, delta: -r.amountMinor });
-  }
-  for (const s of active) {
-    events.push({ at: s.occurredAt, order: 2, delta: -s.principalMinor, settlementId: s.id });
-  }
-  events.sort(
-    (a, b) =>
-      a.at.localeCompare(b.at) ||
-      a.order - b.order ||
-      (a.settlementId ?? '').localeCompare(b.settlementId ?? ''),
-  );
-  let remaining = debt.principalMinor;
+function owedAfterEachPayment(
+  debt: Debt,
+  settlements: readonly DebtSettlement[],
+): Map<Uuid, number> {
   const after = new Map<Uuid, number>();
-  for (const e of events) {
-    remaining = checkedAdd(remaining, e.delta);
-    if (e.settlementId !== undefined) after.set(e.settlementId, remaining);
+  for (const p of owedTimeline(debt, settlements)) {
+    if (p.settlementId !== undefined) after.set(p.settlementId, p.owedMinor);
   }
   return after;
 }
@@ -319,7 +352,7 @@ export async function debtDetail(
   if (!summary) return null;
   const walletNames = new Map(wallets.map((w) => [w.id, w.name]));
   const active = settlements.filter((s) => s.status === 'posted');
-  const after = owedAfterEachPayment(debt, active);
+  const after = owedAfterEachPayment(debt, settlements);
   const purchase =
     debt.sourceTransactionId === undefined
       ? null
@@ -355,12 +388,22 @@ export async function debtDetail(
     canWriteOff: posted && debt.writeOff === null && summary.outstandingMinor > 0,
     canReopen: posted && debt.writeOff !== null,
     financing:
-      debt.sourceTransactionId !== undefined || (debt.charges ?? []).length > 0
+      debt.sourceTransactionId !== undefined ||
+      (debt.charges ?? []).length > 0 ||
+      (debt.refunds ?? []).length > 0 ||
+      (debt.forgiveness ?? []).length > 0
         ? financingBreakdownOf(debt, settlements)
         : null,
     purchase,
     pastWriteOffs: debt.pastWriteOffs ?? [],
     schedule,
+    lentCharges: lentChargeStates(debt, settlements),
+    forgiveness: [...(debt.forgiveness ?? [])].sort((a, b) =>
+      a.occurredAt.localeCompare(b.occurredAt),
+    ),
+    refundsOffDebt: debt.refunds ?? [],
+    canForgive: posted && debt.writeOff === null && summary.outstandingMinor > 0,
+    canAddLentCharge: posted && debt.writeOff === null && debt.direction === 'receivable',
   };
 }
 
@@ -652,16 +695,28 @@ export interface PaymentForm {
   note: string;
   /** When the amount is above what is owed: record the extra as a new debt the other way. */
   excessAsNewDebt: boolean;
+  /**
+   * ADR-048 (A1): the part that pays charges on money lent, prefilled with the unpaid charges;
+   * income in the month paid. '' for none.
+   */
+  charge: string;
+  /** The income category of the charge part (the user's choice). */
+  chargeCategoryId: string;
 }
 
 export interface PaymentEditor {
   debt: Debt;
   counterparty: string;
   outstandingMinor: number;
+  /** ADR-048: what is owed less unpaid charges on money lent; the most the amount pays. */
+  principalOwedMinor: number;
+  /** ADR-048: charges on money lent not yet paid, filled oldest first (A1). */
+  unpaidChargesMinor: number;
   /** Chosen once per form, so a repeated save refers to the same records. */
   settlementId: Uuid;
   movementId: Uuid;
   interestTransactionId: Uuid;
+  chargeTransactionId: Uuid;
   excessDebtId: Uuid;
   excessMovementId: Uuid;
   timeZone: IanaTimeZone;
@@ -688,6 +743,7 @@ export async function paymentEditor(
   ]);
   const outstandingMinor = outstandingOf(debt, settlements);
   if (outstandingMinor === 0) return null;
+  const unpaidChargesMinor = lentChargesUnpaidOf(debt, settlements);
   const usable = wallets.filter((w) => w.currency === debt.currency && w.archivedAt === null);
   const kind = debt.direction === 'payable' ? 'expense' : 'income';
   const interestCategories = categoryOptionsInTreeOrder(
@@ -702,9 +758,12 @@ export async function paymentEditor(
     debt,
     counterparty: summary?.counterparty ?? '',
     outstandingMinor,
+    principalOwedMinor: principalOwedOf(debt, settlements),
+    unpaidChargesMinor,
     settlementId: deps.ids.newId(),
     movementId: deps.ids.newId(),
     interestTransactionId: deps.ids.newId(),
+    chargeTransactionId: deps.ids.newId(),
     excessDebtId: deps.ids.newId(),
     excessMovementId: deps.ids.newId(),
     timeZone: profile.timeZone,
@@ -718,6 +777,8 @@ export async function paymentEditor(
       localDateTime: localDateTimeOf(deps.clock.now(), profile.timeZone),
       note: '',
       excessAsNewDebt: false,
+      charge: unpaidChargesMinor > 0 ? amountText(unpaidChargesMinor, debt.currency) : '',
+      chargeCategoryId: '',
     },
   };
 }
@@ -730,31 +791,40 @@ export interface PaymentPreview {
   /** The part above what is owed, or 0. */
   excessMinor: number;
   interestMinor: number;
+  /** ADR-048 (A1): the part paying charges on money lent, or 0. */
+  chargeMinor: number;
   /** Still owed after the payment. */
   remainingMinor: number;
   walletName: string;
-  /** Cash in (receivable) or out (payable) of the wallet, principal and interest together. */
+  /** Cash in (receivable) or out (payable) of the wallet: principal, interest and charges. */
   walletChangeMinor: number;
 }
 
 /** What the payment would do, before it is posted (DECISIONS.md, 2026-11-03). */
 export function paymentPreview(editor: PaymentEditor, form: PaymentForm): PaymentPreview {
-  const amountMinor = parsePositiveAmount(form.amount, editor.debt.currency);
+  const chargeMinor =
+    form.charge.trim() === '' ? 0 : (parsePositiveAmount(form.charge, editor.debt.currency) ?? 0);
+  // A payment of charges alone leaves the amount empty (ADR-048, A1).
+  const amountMinor =
+    form.amount.trim() === '' && chargeMinor > 0
+      ? 0
+      : parsePositiveAmount(form.amount, editor.debt.currency);
   const interestMinor =
     form.interest.trim() === ''
       ? 0
       : (parsePositiveAmount(form.interest, editor.debt.currency) ?? 0);
   const paid = amountMinor ?? 0;
-  const principalMinor = Math.min(paid, editor.outstandingMinor);
-  const excessMinor = paid > editor.outstandingMinor ? paid - editor.outstandingMinor : 0;
+  const principalMinor = Math.min(paid, editor.principalOwedMinor);
+  const excessMinor = paid > editor.principalOwedMinor ? paid - editor.principalOwedMinor : 0;
   return {
     amountMinor,
     principalMinor,
     excessMinor,
     interestMinor,
-    remainingMinor: editor.outstandingMinor - principalMinor,
+    chargeMinor,
+    remainingMinor: Math.max(0, editor.outstandingMinor - principalMinor - chargeMinor),
     walletName: editor.wallets.find((w) => w.id === form.walletId)?.name ?? '',
-    walletChangeMinor: paid + interestMinor,
+    walletChangeMinor: paid + interestMinor + chargeMinor,
   };
 }
 
@@ -775,6 +845,31 @@ export async function recordPayment(
   if (preview.amountMinor === null) throw new DebtError('amount', 'not a positive amount');
   if (preview.excessMinor > 0 && !form.excessAsNewDebt) {
     throw new DebtError('overpayment', 'more than is owed');
+  }
+  const chargeText = form.charge.trim();
+  let charge: { transactionId: Uuid; amountMinor: number; categoryId: Uuid } | null = null;
+  if (chargeText !== '') {
+    if (editor.debt.direction !== 'receivable') {
+      throw new DebtError('lentChargePayable', 'charges are paid on money lent only');
+    }
+    if (parsePositiveAmount(chargeText, editor.debt.currency) === null) {
+      throw new DebtError('charge', 'not a positive amount');
+    }
+    if (preview.chargeMinor > editor.unpaidChargesMinor) {
+      throw new DebtError('chargeOverpayment', 'more than the unpaid charges');
+    }
+    if (!editor.interestCategories.some((o) => o.category.id === form.chargeCategoryId)) {
+      throw new DebtError('chargeCategory', 'choose a category for the charges');
+    }
+    charge = {
+      transactionId: editor.chargeTransactionId,
+      amountMinor: preview.chargeMinor,
+      categoryId: form.chargeCategoryId,
+    };
+  }
+  // Extra beyond the principal becomes a new debt only once every charge is paid with it.
+  if (preview.excessMinor > 0 && preview.chargeMinor !== editor.unpaidChargesMinor) {
+    throw new DebtError('lentChargesUnpaid', 'pay the unpaid charges with it first');
   }
   const interestText = form.interest.trim();
   let interest: { transactionId: Uuid; amountMinor: number; categoryId: Uuid } | null = null;
@@ -805,9 +900,11 @@ export async function recordPayment(
         settlementId: editor.settlementId,
         debtId: editor.debt.id,
         walletId: wallet.id,
-        movementId: editor.movementId,
+        // A payment of charges alone moves no principal and has no movement (ADR-048, A1).
+        movementId: preview.principalMinor > 0 ? editor.movementId : null,
         principalMinor: preview.principalMinor,
         interest,
+        ...(charge === null ? {} : { charge }),
         excess:
           preview.excessMinor > 0
             ? {
@@ -1127,4 +1224,143 @@ export async function settleDebtEarly(
     ...whenIn(open.profile.timeZone, input.occurredAt),
   };
   return run(deps, () => open.session.debts.settleEarly(payload, debt.version, idempotencyKey));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Partial forgiveness and charges on money lent (ADR-048; EP-105). Each write is one ledger
+// command carrying what was owed as this device saw it, so a change from another device goes to
+// review (ADR-007). Record ids derive from the action's key, so a retry sends the same command.
+// ---------------------------------------------------------------------------------------------
+
+/** What is owed now, as this device sees it (the review check, ADR-048). */
+async function owedNow({ session }: OpenProfile, debt: Debt): Promise<number> {
+  return outstandingOf(debt, await session.debts.settlementsOf(debt.id));
+}
+
+function reasonOf(reason: string | null): string | null {
+  const text = reason?.trim() ?? '';
+  if (text.length > 200) throw new DebtError('note', 'reason is too long');
+  return text === '' ? null : text;
+}
+
+/** D5: lowers what is owed from its date with no wallet effect; never income or expense. */
+export async function forgiveDebt(
+  deps: AppDeps,
+  open: OpenProfile,
+  debt: Debt,
+  amountMinor: number,
+  reason: string | null,
+  when: DebtWhen,
+  idempotencyKey: Uuid,
+): Promise<Debt> {
+  const payload = {
+    debtId: debt.id,
+    forgivenessId: uuidV5(idempotencyKey, 'forgiveness'),
+    amountMinor,
+    reason: reasonOf(reason),
+    expectedOwedMinor: await owedNow(open, debt),
+    ...whenIn(open.profile.timeZone, when.occurredAt),
+  };
+  return run(deps, () => open.session.debts.forgive(payload, debt.version, idempotencyKey));
+}
+
+/** D5: the forgiveness stays in the history with its cancel time; what it took is owed again. */
+export function cancelDebtForgiveness(
+  deps: AppDeps,
+  { session }: OpenProfile,
+  debt: Pick<Debt, 'id' | 'version'>,
+  forgivenessId: Uuid,
+  idempotencyKey: Uuid,
+): Promise<Debt> {
+  return run(deps, () =>
+    session.debts.cancelForgiveness(
+      { debtId: debt.id, forgivenessId },
+      debt.version,
+      idempotencyKey,
+    ),
+  );
+}
+
+/** D6: a charge on money lent raises what is owed, with no wallet effect and no income. */
+export function addLentCharge(
+  deps: AppDeps,
+  { session, profile }: OpenProfile,
+  debt: Pick<Debt, 'id' | 'version'>,
+  charge: { kind: LentCharge['kind']; amountMinor: number; note: string | null },
+  when: DebtWhen,
+  idempotencyKey: Uuid,
+): Promise<Debt> {
+  const note = charge.note?.trim() ?? '';
+  if (!NoteSchema.safeParse(note === '' ? null : note).success) {
+    return Promise.reject(new DebtError('note', 'note is too long'));
+  }
+  return run(deps, () =>
+    session.debts.addLentCharge(
+      {
+        debtId: debt.id,
+        chargeId: uuidV5(idempotencyKey, 'lentCharge'),
+        kind: charge.kind,
+        amountMinor: charge.amountMinor,
+        note: note === '' ? null : note,
+        ...whenIn(profile.timeZone, when.occurredAt),
+      },
+      debt.version,
+      idempotencyKey,
+    ),
+  );
+}
+
+/** D6: an unpaid charge's amount or date, never below what is paid of it. */
+export async function correctLentCharge(
+  deps: AppDeps,
+  open: OpenProfile,
+  debt: Debt,
+  chargeId: Uuid,
+  amountMinor: number,
+  when: DebtWhen,
+  idempotencyKey: Uuid,
+): Promise<Debt> {
+  const payload = {
+    debtId: debt.id,
+    chargeId,
+    amountMinor,
+    expectedOwedMinor: await owedNow(open, debt),
+    ...whenIn(open.profile.timeZone, when.occurredAt),
+  };
+  return run(deps, () =>
+    open.session.debts.correctLentCharge(payload, debt.version, idempotencyKey),
+  );
+}
+
+/** A2: waives part of what is unpaid of a charge, with no income. */
+export async function waiveLentCharge(
+  deps: AppDeps,
+  open: OpenProfile,
+  debt: Debt,
+  chargeId: Uuid,
+  amountMinor: number,
+  when: DebtWhen,
+  idempotencyKey: Uuid,
+): Promise<Debt> {
+  const payload = {
+    debtId: debt.id,
+    chargeId,
+    waiveId: uuidV5(idempotencyKey, 'waive'),
+    amountMinor,
+    expectedOwedMinor: await owedNow(open, debt),
+    ...whenIn(open.profile.timeZone, when.occurredAt),
+  };
+  return run(deps, () => open.session.debts.waiveLentCharge(payload, debt.version, idempotencyKey));
+}
+
+/** Cancels a charge nothing of which is paid; it stays in the history, marked. */
+export async function voidLentCharge(
+  deps: AppDeps,
+  open: OpenProfile,
+  debt: Debt,
+  chargeId: Uuid,
+  idempotencyKey: Uuid,
+): Promise<Debt> {
+  const payload = { debtId: debt.id, chargeId, expectedOwedMinor: await owedNow(open, debt) };
+  return run(deps, () => open.session.debts.voidLentCharge(payload, debt.version, idempotencyKey));
 }

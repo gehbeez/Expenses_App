@@ -22,6 +22,7 @@ import {
   recordLinkId,
   tagId,
   uuidV5,
+  outstandingOf,
   walletBalance,
   walletDayTotalsOf,
   walletTotals,
@@ -3037,6 +3038,199 @@ const CASES: [string, Case][] = [
           items.some((i) => i.id === scheduleItemIdOf(version.id, 2)),
         'the items were not kept with derived ids',
       );
+    },
+  ],
+  [
+    'ADR-048: an atomic Return, forgiveness, and charges on money lent persist (EP-104, EP-105)',
+    async (open, db) => {
+      const store = await open(db);
+      const r = repos(store, 0x760000);
+      const cash = await r.wallets.create(newWallet('Cash', 100000));
+      const balance = async () => walletBalance(await r.wallets.entries(cash.id), cash.id);
+      const debtId = uuid(0x7601);
+      const purchaseId = uuid(0x7602);
+      await r.debts.createFinancedPurchase(
+        {
+          transactionId: purchaseId,
+          debtId,
+          walletId: cash.id,
+          categoryId: uuid(0x7603),
+          amountMinor: 120000,
+          note: null,
+          priority: null,
+          personId: null,
+          counterpartyName: 'Shop',
+          dueDate: null,
+          reminderDaysBefore: null,
+          debtNote: null,
+          downPayment: {
+            settlementId: uuid(0x7604),
+            movementId: uuid(0x7605),
+            walletId: cash.id,
+            amountMinor: 20000,
+          },
+          charges: [],
+          ...WHEN,
+        },
+        uuid(0x7606),
+      );
+      assert((await balance()) === 80000, 'the down payment did not move cash');
+      const owedNow = async () => {
+        const debt = await r.debts.get(debtId);
+        assert(debt !== null, 'debt is missing');
+        return { debt, owed: outstandingOf(debt, await r.debts.settlementsOf(debtId)) };
+      };
+      const giveBack = (n: number, walletMinor: number, debtMinor: number, owed: number) => ({
+        returnId: uuid(n),
+        transactionId: purchaseId,
+        wallet: {
+          refundId: uuid(n + 1),
+          walletId: cash.id,
+          amountMinor: walletMinor,
+          appliedAmountMinor: null,
+          rate: null,
+          rateDate: null,
+        },
+        debt: { refundId: uuid(n + 2), amountMinor: debtMinor },
+        note: null,
+        expectedOwedMinor: owed,
+        expectedRefundedMinor: 0,
+        ...WHEN,
+      });
+      // Atomic: the debt part is too large, so the valid wallet part is not written either.
+      const before = await owedNow();
+      const entriesBefore = (await r.wallets.entries(cash.id)).length;
+      await rejectsWith(
+        () =>
+          r.debts.returnFinancedPurchase(
+            giveBack(0x7610, 5000, 100001, before.owed),
+            before.debt.version,
+            uuid(0x7614),
+          ),
+        'VALIDATION_ERROR',
+      );
+      assert((await r.refunds.listForOriginal(purchaseId)).length === 0, 'a refused part was kept');
+      assert((await r.wallets.entries(cash.id)).length === entriesBefore, 'an entry was kept');
+      // The plan example: 200 to the wallet and 1,000 off what is owed.
+      await r.debts.returnFinancedPurchase(
+        giveBack(0x7620, 20000, 100000, before.owed),
+        before.debt.version,
+        uuid(0x7624),
+      );
+      await r.debts.returnFinancedPurchase(
+        giveBack(0x7620, 20000, 100000, before.owed),
+        before.debt.version,
+        uuid(0x7624),
+      );
+      const refunds = await r.refunds.listForOriginal(purchaseId);
+      assert(refunds.length === 2, 'a retried Return posted twice');
+      assert((await balance()) === 100000, 'the wallet part did not return the cash');
+      const after = await owedNow();
+      assert(after.owed === 0, 'the debt part did not lower what is owed');
+      assert(after.debt.schemaVersion === 3, 'the debt is not at schema version 3');
+      const offDebt = refunds.find((x) => x.againstDebtId === debtId);
+      assert(
+        offDebt !== undefined && !offDebt.affectsBalance && offDebt.schemaVersion === 2,
+        'the debt part is not stored as a no-cash refund',
+      );
+      await r.refunds.void(offDebt.id, offDebt.version, uuid(0x7630));
+      assert((await owedNow()).owed === 100000, 'voiding the debt part did not owe it again');
+      assert((await balance()) === 100000, 'voiding the debt part moved cash');
+
+      // Forgiveness, then its cancel, on the same debt.
+      const f = await owedNow();
+      const forgiven = await r.debts.forgive(
+        {
+          debtId,
+          forgivenessId: uuid(0x7640),
+          amountMinor: 30000,
+          reason: null,
+          expectedOwedMinor: f.owed,
+          ...WHEN,
+        },
+        f.debt.version,
+        uuid(0x7641),
+      );
+      assert(forgiven.forgiveness?.length === 1, 'the forgiveness was not kept');
+      assert((await owedNow()).owed === 70000, 'forgiveness did not lower what is owed');
+      const cancelled = await r.debts.cancelForgiveness(
+        { debtId, forgivenessId: uuid(0x7640) },
+        forgiven.version,
+        uuid(0x7642),
+      );
+      assert(cancelled.forgiveness?.[0]?.cancelledAt !== null, 'the cancel was not recorded');
+      assert((await owedNow()).owed === 100000, 'the cancel did not owe it again');
+
+      // Money lent with a late fee: principal repaid, then the fee alone, as income.
+      const lentId = uuid(0x7650);
+      await r.debts.open(
+        {
+          debtId: lentId,
+          direction: 'receivable',
+          personId: null,
+          counterpartyName: 'Sara',
+          principalMinor: 10000,
+          currency: 'SAR',
+          cash: null,
+          dueDate: null,
+          note: null,
+          ...WHEN,
+        },
+        uuid(0x7651),
+      );
+      const lent = await r.debts.addLentCharge(
+        {
+          debtId: lentId,
+          chargeId: uuid(0x7652),
+          kind: 'latePayment',
+          amountMinor: 500,
+          note: null,
+          ...WHEN,
+        },
+        0,
+        uuid(0x7653),
+      );
+      assert(lent.lentCharges?.length === 1, 'the charge was not kept');
+      await r.debts.settle(
+        {
+          settlementId: uuid(0x7660),
+          debtId: lentId,
+          walletId: cash.id,
+          movementId: uuid(0x7661),
+          principalMinor: 10000,
+          interest: null,
+          excess: null,
+          note: null,
+          ...WHEN,
+        },
+        uuid(0x7662),
+      );
+      const fee = await r.debts.settle(
+        {
+          settlementId: uuid(0x7670),
+          debtId: lentId,
+          walletId: cash.id,
+          movementId: null,
+          principalMinor: 0,
+          interest: null,
+          charge: { transactionId: uuid(0x7671), amountMinor: 500, categoryId: uuid(0x7672) },
+          excess: null,
+          note: null,
+          ...WHEN,
+        },
+        uuid(0x7673),
+      );
+      assert(fee.movementId === null && fee.chargeMinor === 500, 'the fee payment is wrong');
+      assert(fee.schemaVersion === 2, 'the fee payment is not at schema version 2');
+      assert((await balance()) === 110500, 'the payments did not reach the wallet');
+      const lentNow = await r.debts.get(lentId);
+      assert(
+        lentNow !== null && outstandingOf(lentNow, await r.debts.settlementsOf(lentId)) === 0,
+        'the money lent is not settled',
+      );
+      await r.debts.voidSettlement(fee.id, 0, uuid(0x7680));
+      assert((await balance()) === 110000, 'voiding the fee payment left its income');
+      await store.close();
     },
   ],
 ];

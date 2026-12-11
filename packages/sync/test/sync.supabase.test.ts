@@ -1461,4 +1461,181 @@ describe('EP-021 sync against the local stack', () => {
     // Preferences post nothing.
     expect((await d1.entries()).length).toBe(entriesBefore);
   });
+
+  it('24. ADR-048: a Return, forgiveness and a charge paid alone, made before linking, sync whole', async () => {
+    const cloud = await signedIn('adr048');
+    const d1 = await newProfileDevice(cloud);
+    const w = await wallet(d1);
+    const category = await expenseCategory(d1);
+    const income = (await d1.categories.list({ kind: 'income' }))[0]!.id;
+    const purchaseId = ids.newId();
+    const debtId = ids.newId();
+    await d1.debts.createFinancedPurchase(
+      {
+        transactionId: purchaseId,
+        debtId,
+        walletId: w.id,
+        categoryId: category,
+        amountMinor: 120_000,
+        note: null,
+        priority: null,
+        personId: null,
+        counterpartyName: 'Shop',
+        dueDate: null,
+        debtNote: null,
+        downPayment: {
+          settlementId: ids.newId(),
+          movementId: ids.newId(),
+          walletId: w.id,
+          amountMinor: 20_000,
+        },
+        charges: [],
+        ...when(3),
+      },
+      ids.newId(),
+    );
+    const owedOf = async (d: Device, id: Uuid) =>
+      outstandingOf((await d.debts.get(id))!, await d.debts.settlementsOf(id));
+    // Before linking, so both parts go up in the history upload (EP-021 D2).
+    await d1.debts.returnFinancedPurchase(
+      {
+        returnId: ids.newId(),
+        transactionId: purchaseId,
+        wallet: {
+          refundId: ids.newId(),
+          walletId: w.id,
+          amountMinor: 20_000,
+          appliedAmountMinor: null,
+          rate: null,
+          rateDate: null,
+        },
+        debt: { refundId: ids.newId(), amountMinor: 30_000 },
+        note: null,
+        expectedOwedMinor: 100_000,
+        expectedRefundedMinor: 0,
+        ...when(5),
+      },
+      (await d1.debts.get(debtId))!.version,
+      ids.newId(),
+    );
+    const financed = (await d1.debts.get(debtId))!;
+    await d1.debts.forgive(
+      {
+        debtId,
+        forgivenessId: ids.newId(),
+        amountMinor: 10_000,
+        reason: null,
+        expectedOwedMinor: await owedOf(d1, debtId),
+        ...when(6),
+      },
+      financed.version,
+      ids.newId(),
+    );
+    const lentId = ids.newId();
+    await d1.debts.open(
+      {
+        debtId: lentId,
+        direction: 'receivable',
+        personId: null,
+        counterpartyName: 'Sara',
+        principalMinor: 10_000,
+        currency: 'SAR',
+        cash: null,
+        dueDate: null,
+        note: null,
+        ...when(3),
+      },
+      ids.newId(),
+    );
+    await d1.debts.addLentCharge(
+      {
+        debtId: lentId,
+        chargeId: ids.newId(),
+        kind: 'latePayment',
+        amountMinor: 500,
+        note: null,
+        ...when(4),
+      },
+      0,
+      ids.newId(),
+    );
+    await d1.debts.settle(
+      {
+        settlementId: ids.newId(),
+        debtId: lentId,
+        walletId: w.id,
+        movementId: null,
+        principalMinor: 0,
+        interest: null,
+        charge: { transactionId: ids.newId(), amountMinor: 500, categoryId: income },
+        excess: null,
+        note: null,
+        ...when(7),
+      },
+      ids.newId(),
+    );
+    await linkNew(d1, cloud);
+    await d1.engine.sync();
+    // The history upload was accepted whole: nothing waits and nothing was refused.
+    expect(await d1.outbox()).toEqual([]);
+    expect((await d1.engine.status()).needsReview).toBe(0);
+    const d2 = await adopt(cloud, d1.profileId);
+    await d2.engine.sync();
+    for (const d of [d1, d2]) {
+      expect(await owedOf(d, debtId)).toBe(100_000 - 30_000 - 10_000);
+      expect(await owedOf(d, lentId)).toBe(10_000);
+      // 1,000.00 opening - 200.00 down + 200.00 cash back + 5.00 charge received.
+      expect(walletBalance(await d.entries(), w.id)).toBe(100_500);
+      expect(await totalsBalance(d, w.id)).toBe(100_500);
+      expect((await d.debts.get(debtId))!.schemaVersion).toBe(3);
+    }
+    const server = await serverEntries(cloud.user.id);
+    expect(sortedIds(server)).toEqual(sortedIds(await d1.entries()));
+    expect(sortedIds(server)).toEqual(sortedIds(await d2.entries()));
+    // The part off what is owed has one entry, with no balance effect.
+    const refunds = await service.select<{ id: string; data: Record<string, unknown> }>(
+      'refunds',
+      `select=id,data&owner_id=eq.${cloud.user.id}`,
+    );
+    const offDebt = refunds.find((r) => r.data['againstDebtId'] === debtId)!;
+    expect(server.filter((e) => e.sourceId === offDebt.id).map((e) => e.affectsBalance)).toEqual([
+      false,
+    ]);
+
+    // After linking: a forgiveness on d2 and a payment on d1 meet on the server.
+    const onD2 = (await d2.debts.get(debtId))!;
+    await d1.debts.settle(
+      {
+        settlementId: ids.newId(),
+        debtId,
+        walletId: w.id,
+        movementId: ids.newId(),
+        principalMinor: 10_000,
+        interest: null,
+        excess: null,
+        note: null,
+        ...when(8),
+      },
+      ids.newId(),
+    );
+    await d2.debts.forgive(
+      {
+        debtId,
+        forgivenessId: ids.newId(),
+        amountMinor: 5_000,
+        reason: null,
+        expectedOwedMinor: await owedOf(d2, debtId),
+        ...when(9),
+      },
+      onD2.version,
+      ids.newId(),
+    );
+    for (const d of [d1, d2, d1, d2]) await d.engine.sync();
+    // The forgiveness was made against what d2 saw; it waits for review and applies nothing.
+    expect((await d2.engine.status()).needsReview).toBeGreaterThan(0);
+    for (const d of [d1, d2]) {
+      expect(await owedOf(d, debtId)).toBe(50_000);
+      expect(walletBalance(await d.entries(), w.id)).toBe(90_500);
+    }
+  });
 });

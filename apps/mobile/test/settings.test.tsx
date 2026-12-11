@@ -310,6 +310,7 @@ describe('S16 export and import (EP-027)', () => {
       newCategories: [],
       counts: { new: 1, duplicate: 1, skipped: 0, error: 1 },
       debtMovements: 0,
+      returns: { cashImported: [], debtSkipped: [] },
       newTags: [],
       newEvents: [],
     });

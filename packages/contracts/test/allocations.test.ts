@@ -1,6 +1,9 @@
 // EP-048 (ADR-022): the stored shape of a split transaction.
 import { describe, expect, it } from 'vitest';
 import {
+  ADR048_DEBT_SCHEMA_VERSION,
+  ADR048_REFUND_SCHEMA_VERSION,
+  ADR048_SETTLEMENT_SCHEMA_VERSION,
   AllocationsSchema,
   EP038_DEBT_SCHEMA_VERSION,
   FINANCED_TRANSACTION_SCHEMA_VERSION,
@@ -11,6 +14,9 @@ import {
 } from '../src/index.ts';
 import { MAX_SPLIT_LINES, SPLIT_SCHEMA_VERSION } from '../../domain/src/allocations.ts';
 import {
+  ADR048_DEBT_SCHEMA_VERSION as DOMAIN_ADR048_DEBT,
+  ADR048_REFUND_SCHEMA_VERSION as DOMAIN_ADR048_REFUND,
+  ADR048_SETTLEMENT_SCHEMA_VERSION as DOMAIN_ADR048_SETTLEMENT,
   EP038_DEBT_SCHEMA_VERSION as DOMAIN_DEBT_VERSION,
   FINANCED_SCHEMA_VERSION,
 } from '../../domain/src/debts.ts';
@@ -68,6 +74,14 @@ describe('split transactions (ADR-022)', () => {
     expect(FINANCED_SCHEMA_VERSION).toBe(FINANCED_TRANSACTION_SCHEMA_VERSION);
     expect(DOMAIN_DEBT_VERSION).toBe(EP038_DEBT_SCHEMA_VERSION);
     expect(KNOWN_SCHEMA_VERSIONS.transactions).toBe(FINANCED_TRANSACTION_SCHEMA_VERSION);
-    expect(KNOWN_SCHEMA_VERSIONS.debts).toBe(EP038_DEBT_SCHEMA_VERSION);
+  });
+
+  it('domain uses the ADR-048 schema versions of contracts, the highest this app knows', () => {
+    expect(DOMAIN_ADR048_DEBT).toBe(ADR048_DEBT_SCHEMA_VERSION);
+    expect(DOMAIN_ADR048_REFUND).toBe(ADR048_REFUND_SCHEMA_VERSION);
+    expect(DOMAIN_ADR048_SETTLEMENT).toBe(ADR048_SETTLEMENT_SCHEMA_VERSION);
+    expect(KNOWN_SCHEMA_VERSIONS.debts).toBe(ADR048_DEBT_SCHEMA_VERSION);
+    expect(KNOWN_SCHEMA_VERSIONS.refunds).toBe(ADR048_REFUND_SCHEMA_VERSION);
+    expect(KNOWN_SCHEMA_VERSIONS.debt_settlements).toBe(ADR048_SETTLEMENT_SCHEMA_VERSION);
   });
 });

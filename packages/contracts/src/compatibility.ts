@@ -23,7 +23,8 @@ export const KNOWN_SCHEMA_VERSIONS = {
   templates: 1,
   budgets: 1,
   movements: 1,
-  refunds: 1,
+  // Version 2: a refund off what is owed or part of a Return (ADR-048).
+  refunds: 2,
   record_links: 1,
   // EP-018: recurring rules, their versions and occurrences (ADR-016, ADR-027).
   recurring_rules: 1,
@@ -34,8 +35,10 @@ export const KNOWN_SCHEMA_VERSIONS = {
   // EP-016: people, debts and debt payments (ADR-004, ADR-028).
   people: 1,
   // Version 2: a financed purchase's debt, charges, corrections, write-off history (EP-038).
-  debts: 2,
-  debt_settlements: 1,
+  // Version 3: refunds off what is owed, forgiveness, charges on money lent (ADR-048).
+  debts: 3,
+  // Version 2: a payment with a charge part (ADR-048, A1).
+  debt_settlements: 2,
   // EP-094: bill photos, device only (ADR-042).
   attachments: 1,
   // EP-095: savings goals and amounts set aside for them (ADR-041).

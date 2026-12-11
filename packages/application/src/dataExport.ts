@@ -58,6 +58,9 @@ export const CSV_COLUMNS = [
   // EP-039 (D7): an income or expense's tags (names joined by "; ") and its event's name.
   'tags',
   'event',
+  // ADR-048 (D7): where a refund of a financed purchase went: `wallet` (cash) or `debt` (off
+  // what is owed, no cash). Empty on every other row.
+  'allocation',
 ] as const;
 
 export type CsvColumn = (typeof CSV_COLUMNS)[number];
@@ -276,6 +279,18 @@ export function exportRows(data: ExportData, locale: 'en' | 'ar'): CsvRow[] {
     });
   }
   const transactionById = new Map(data.transactions.map((t) => [t.id, t]));
+  // ADR-048: a refund of a financed purchase names the purchase's debt and its allocation.
+  const financedRefundCells = (r: (typeof data.refunds)[number], original?: Transaction) => {
+    const debtId =
+      r.againstDebtId ??
+      (original?.debtCharge === undefined ? original?.financedByDebtId : undefined);
+    if (debtId === undefined) return {};
+    return {
+      debt_id: debtId,
+      counterparty: counterpartyOf(debtId),
+      allocation: r.againstDebtId === undefined ? 'wallet' : 'debt',
+    };
+  };
   for (const r of data.refunds) {
     if (r.deletedAt !== null) continue;
     const original =
@@ -296,6 +311,7 @@ export function exportRows(data: ExportData, locale: 'en' | 'ar'): CsvRow[] {
       original_id: r.originalTransactionId ?? '',
       applied_amount: amountText(r.appliedAmountMinor, r.appliedCurrency),
       applied_currency: r.appliedCurrency,
+      ...financedRefundCells(r, original),
     });
   }
   for (const m of data.movements) {
@@ -366,6 +382,7 @@ const XLSX_WIDTHS: Partial<Record<CsvColumn, number>> = {
   split: 40,
   tags: 28,
   event: 24,
+  allocation: 12,
 };
 
 /** The header labels and sheet name of a workbook, in the profile's language (D4). */

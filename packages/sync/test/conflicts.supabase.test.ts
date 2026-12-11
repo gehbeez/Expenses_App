@@ -848,4 +848,95 @@ describe('EP-022 conflicts against the local stack', () => {
       expect(await listConflicts(d.open)).toEqual([]);
     }
   });
+
+  // ADR-048 (EP-104): a Return carries what was owed and refunded as its device saw them.
+  const giveBack = async (
+    p: Awaited<ReturnType<typeof financedPair>>,
+    d: Device,
+    parts: { wallet?: number; debt?: number },
+    day: number,
+  ) => {
+    const debt = (await d.debts.get(p.debtId))!;
+    const refunded = (await d.refunds.listForOriginal(p.purchaseId))
+      .filter((r) => r.status === 'posted')
+      .reduce((a, r) => a + r.appliedAmountMinor, 0);
+    return d.debts.returnFinancedPurchase(
+      {
+        returnId: ids.newId(),
+        transactionId: p.purchaseId,
+        wallet:
+          parts.wallet === undefined
+            ? null
+            : {
+                refundId: ids.newId(),
+                walletId: p.w.id,
+                amountMinor: parts.wallet,
+                appliedAmountMinor: null,
+                rate: null,
+                rateDate: null,
+              },
+        debt: parts.debt === undefined ? null : { refundId: ids.newId(), amountMinor: parts.debt },
+        note: null,
+        expectedOwedMinor: await p.owed(d),
+        expectedRefundedMinor: refunded,
+        ...when(day),
+      },
+      debt.version,
+      ids.newId(),
+    );
+  };
+
+  it('21. ADR-048: a Return reaches the other device whole; one against a payment from elsewhere waits for review', async () => {
+    const p = await financedPair('return');
+    await giveBack(p, p.d1, { wallet: 20_000, debt: 30_000 }, 5);
+    await p.syncBoth();
+    for (const d of [p.d1, p.d2]) {
+      expect(await p.owed(d)).toBe(76_000);
+      expect(await d.refunds.listForOriginal(p.purchaseId)).toHaveLength(2);
+    }
+    // 700.00 before, plus 200.00 cash back; the part off what is owed moves no cash.
+    expect(await p.converged()).toBe(90_000);
+    // d2 returns more against what it saw while d1 pays: the Return goes to review.
+    const seen = await p.owed(p.d2);
+    expect(seen).toBe(76_000);
+    await p.pay(p.d1, 10_000, 6);
+    await giveBack(p, p.d2, { debt: 70_000 }, 7);
+    await p.syncBoth();
+    const views = await listConflicts(p.d2.open);
+    expect(views.length).toBeGreaterThan(0);
+    // A part of a Return changes only by a void and a new Return; "Use my version" is not offered.
+    expect(views.every((v) => !v.canUseMine)).toBe(true);
+    for (const view of views) {
+      await resolveConflict(p.d2.deps, p.d2.open, view.key, 'keepSynced');
+    }
+    // Less d1's 100.00 payment; d2's Return was not applied.
+    expect(await p.converged()).toBe(80_000);
+    for (const d of [p.d1, p.d2]) {
+      expect(await p.owed(d)).toBe(66_000);
+      const all = await d.refunds.listForOriginal(p.purchaseId);
+      expect(all.filter((r) => r.status === 'posted')).toHaveLength(2);
+      // The refused part stays void on d2 only (EP-022, D8); it never reached the account.
+      expect(all.filter((r) => r.status !== 'posted')).toHaveLength(d === p.d2 ? 1 : 0);
+    }
+  });
+
+  it('22. ADR-048: two Returns over the price from two devices: the second waits for review', async () => {
+    const p = await financedPair('returncap');
+    await giveBack(p, p.d1, { wallet: 80_000 }, 5);
+    await giveBack(p, p.d2, { wallet: 50_000 }, 5);
+    await p.syncBoth();
+    const views = await listConflicts(p.d2.open);
+    expect(views.length).toBeGreaterThan(0);
+    for (const view of views) {
+      await resolveConflict(p.d2.deps, p.d2.open, view.key, 'keepSynced');
+    }
+    for (const d of [p.d1, p.d2]) {
+      const active = (await d.refunds.listForOriginal(p.purchaseId)).filter(
+        (r) => r.status === 'posted',
+      );
+      expect(active.reduce((a, r) => a + r.appliedAmountMinor, 0)).toBe(80_000);
+    }
+    // 700.00 before, plus the 800.00 that came back once.
+    expect(await p.converged()).toBe(150_000);
+  });
 });

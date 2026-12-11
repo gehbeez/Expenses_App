@@ -258,7 +258,7 @@ describe('payments (ADR-021)', () => {
     expect(cash(s)).toBe(100000);
     expect(reported(s)).toEqual({ income: 0, expense: 0 });
     expect(s.transactions.get(uuid(0x720))?.status).toBe('void');
-    const movement = paid.debtSettlements.get(settlementId)!.movementId;
+    const movement = paid.debtSettlements.get(settlementId)!.movementId!;
     expect(activeEntries(s.entries, movement)).toHaveLength(0);
     // The history stays: the payment is voided, not removed.
     expect(s.debtSettlements.get(settlementId)?.status).toBe('void');

@@ -203,6 +203,84 @@ export class DebtRepository {
     return this.required(input.debtId);
   }
 
+  /**
+   * ADR-048: one Return of a financed purchase. `expectedVersion` is the debt's; it is checked
+   * when the Return has a part off what is owed.
+   */
+  async returnFinancedPurchase(
+    input: Payload<'financedPurchase.return'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<LedgerSuccess> {
+    return this.commit(
+      { type: 'financedPurchase.return', payload: input },
+      idempotencyKey,
+      expectedVersion,
+    );
+  }
+
+  async forgive(
+    input: Payload<'debt.forgive'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Debt> {
+    return this.debtCommand('debt.forgive', input, expectedVersion, idempotencyKey);
+  }
+
+  async cancelForgiveness(
+    input: Payload<'debt.cancelForgiveness'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Debt> {
+    return this.debtCommand('debt.cancelForgiveness', input, expectedVersion, idempotencyKey);
+  }
+
+  async addLentCharge(
+    input: Payload<'debt.addLentCharge'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Debt> {
+    return this.debtCommand('debt.addLentCharge', input, expectedVersion, idempotencyKey);
+  }
+
+  async correctLentCharge(
+    input: Payload<'debt.correctLentCharge'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Debt> {
+    return this.debtCommand('debt.correctLentCharge', input, expectedVersion, idempotencyKey);
+  }
+
+  async waiveLentCharge(
+    input: Payload<'debt.waiveLentCharge'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Debt> {
+    return this.debtCommand('debt.waiveLentCharge', input, expectedVersion, idempotencyKey);
+  }
+
+  async voidLentCharge(
+    input: Payload<'debt.voidLentCharge'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Debt> {
+    return this.debtCommand('debt.voidLentCharge', input, expectedVersion, idempotencyKey);
+  }
+
+  /** A command that changes one debt record and returns it (ADR-048). */
+  private async debtCommand<
+    T extends
+      | 'debt.forgive'
+      | 'debt.cancelForgiveness'
+      | 'debt.addLentCharge'
+      | 'debt.correctLentCharge'
+      | 'debt.waiveLentCharge'
+      | 'debt.voidLentCharge',
+  >(type: T, input: Payload<T>, expectedVersion: number, idempotencyKey: Uuid): Promise<Debt> {
+    await this.commit({ type, payload: input }, idempotencyKey, expectedVersion);
+    return this.required(input.debtId);
+  }
+
   private async commit(
     command: Pick<LedgerCommand, 'type' | 'payload'>,
     idempotencyKey: Uuid,

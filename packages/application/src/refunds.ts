@@ -374,7 +374,7 @@ interface Applied {
  * ADR-025: across currencies the user gives both amounts, or one amount and a rate. Entered
  * amounts win. A given rate is kept as typed; otherwise it is worked out for display.
  */
-function crossAmounts(
+export function crossAmounts(
   amountMinor: number,
   walletCurrency: CurrencyCode,
   originalCurrency: CurrencyCode,

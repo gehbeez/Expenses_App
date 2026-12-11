@@ -202,6 +202,6 @@ describe('EP-094: photos on Android', () => {
     mocked.readPhoto.mockResolvedValue(new Uint8Array([0xff]));
     await renderWith(<PhotosSection subject={subject} />, 'ar');
     expect(await screen.findByText('الصور')).toBeTruthy();
-    expect(screen.getByLabelText('الصورة 1 من 1')).toBeTruthy();
+    expect(await screen.findByLabelText('الصورة 1 من 1')).toBeTruthy();
   });
 });

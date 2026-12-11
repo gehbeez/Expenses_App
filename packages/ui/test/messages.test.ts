@@ -90,3 +90,32 @@ describe('category icon and color choices (EP-015)', () => {
     expect(categoryIconOf(null)).toBeNull();
   });
 });
+
+describe('ADR-048 import messages (owner, 2026-12-09)', () => {
+  const keys = [
+    'import.outcome.appliesToDebt',
+    'import.notice.unlinkedCashReturn',
+    'import.notice.unlinkedCashReturnOtherCurrency',
+    'import.returns.cashImported',
+    'import.returns.debtSkipped',
+    'export.column.allocation',
+  ] as const;
+
+  it('exist in English and Arabic, differ, and fill their amounts', () => {
+    for (const key of keys) {
+      const en = translate('en', key, { amounts: '1,000.00 SAR' });
+      const ar = translate('ar', key, { amounts: '1,000.00 SAR' });
+      expect(en.trim()).not.toBe('');
+      expect(ar.trim()).not.toBe('');
+      expect(ar).not.toBe(en);
+      expect(en).not.toMatch(/\{amounts\}/);
+      expect(ar).not.toMatch(/\{amounts\}/);
+    }
+    expect(translate('en', 'import.returns.debtSkipped', { amounts: '1,000.00 SAR' })).toContain(
+      '1,000.00 SAR',
+    );
+    expect(translate('ar', 'import.returns.debtSkipped', { amounts: '1,000.00 SAR' })).toContain(
+      '1,000.00 SAR',
+    );
+  });
+});

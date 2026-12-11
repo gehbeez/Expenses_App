@@ -285,13 +285,16 @@ export function countsInReports(t: Transaction, options: ReportingOptions): bool
   );
 }
 
-/** The ADR-002 reporting rule, applied to the flags a refund copied from its original. */
+/**
+ * The ADR-002 reporting rule, applied to the flags a refund copied from its original. ADR-048: a
+ * refund off what is owed always counts, as its financed purchase does (ADR-021).
+ */
 export function refundCountsInReports(r: Refund, options: ReportingOptions): boolean {
   return (
     r.status === 'posted' &&
     r.deletedAt === null &&
     r.inReports &&
-    (r.affectsBalance || options.includeBalanceExcluded)
+    (r.affectsBalance || options.includeBalanceExcluded || r.againstDebtId !== undefined)
   );
 }
 

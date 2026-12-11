@@ -95,7 +95,8 @@ export class PersonRepository {
       for (const person of all) {
         const wanted = person.id === id;
         if ((person.isSelf === true) === wanted) continue;
-        const { isSelf: _dropped, ...rest } = person;
+        const rest: Person = { ...person };
+        delete rest.isSelf;
         const next: Person = {
           ...rest,
           ...(wanted ? { isSelf: true } : {}),

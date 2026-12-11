@@ -312,6 +312,7 @@ describe('S16 export and import (EP-027)', () => {
       debtMovements: 0,
       returns: { cashImported: [], debtSkipped: [] },
       newTags: [],
+      newPeople: [],
       newEvents: [],
     });
     mocked.applyImport.mockResolvedValue({ imported: 2, failed: [] });

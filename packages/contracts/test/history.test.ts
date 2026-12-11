@@ -22,6 +22,9 @@ describe('HistoryFilterSchema (S19, EP-011)', () => {
       personIds: [],
       tagIds: [],
       eventIds: [],
+      forPersonIds: [],
+      forNotAttributed: false,
+      cardIds: [],
     });
     expect(isEmptyHistoryFilter(EMPTY_HISTORY_FILTER)).toBe(true);
     expect(isEmptyHistoryFilter(HistoryFilterSchema.parse({ currencies: ['SAR'] }))).toBe(false);

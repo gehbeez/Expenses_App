@@ -20,6 +20,7 @@ import {
 import { balanceFromDayTotals, type WalletDayTotal } from '@expense-planner/domain';
 import { StoreError, readAll, type LocalStore, type Page, type StoreTx } from '../store.ts';
 import { RECORD_SCHEMA_VERSION, bySortOrder, type RepositoryContext } from './context.ts';
+import { cardKindFor } from './paymentCardRepository.ts';
 
 export interface NewWallet {
   name: string;
@@ -405,7 +406,7 @@ export class WalletRepository {
       const cards = (await readAll(tx, 'payment_cards', this.ctx.ownerId)).filter(
         (c) => c.walletId === id && c.deletedAt === null,
       );
-      if (cards.some((c) => (c.kind === 'credit') !== (changed.type === 'credit'))) {
+      if (cards.some((c) => c.kind !== cardKindFor(changed.type))) {
         throw new StoreError('VALIDATION_ERROR', 'the wallet holds cards of another kind');
       }
       await tx.put('wallets', changed, expectedVersion);

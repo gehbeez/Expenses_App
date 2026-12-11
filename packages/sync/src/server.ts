@@ -356,7 +356,17 @@ async function checkChange(
       [record['targetType'], record['targetId']],
     ];
     for (const [type, id] of ends) {
-      const labelTable = type === 'tag' ? 'tags' : type === 'event' ? 'events' : null;
+      const labelTable =
+        type === 'tag'
+          ? 'tags'
+          : type === 'event'
+            ? 'events'
+            : // Batch 11: an attribution names a person (EP-040), "paid with" a card (EP-041).
+              type === 'person'
+              ? 'people'
+              : type === 'paymentInstrument'
+                ? 'payment_cards'
+                : null;
       if (labelTable === null || typeof id !== 'string') continue;
       const key = keyOf(labelTable, id);
       const found =
@@ -366,6 +376,30 @@ async function checkChange(
           'VALIDATION_ERROR',
           `link ${record.id}: ${String(type)} ${id} is missing`,
         );
+    }
+  }
+
+  // Batch 11: a live member budget needs its person, and a live card its wallet, in this account.
+  for (const { table, record } of change.records) {
+    if (record['deletedAt'] != null) continue;
+    const parent =
+      table === 'member_budgets'
+        ? (['people', record['personId']] as const)
+        : table === 'payment_cards'
+          ? (['wallets', record['walletId']] as const)
+          : null;
+    if (parent === null || typeof parent[1] !== 'string') continue;
+    const key = keyOf(parent[0], parent[1]);
+    const found =
+      change.records.find((r) => r.table === parent[0] && r.record.id === parent[1])?.record ??
+      pending.records.get(key) ??
+      overlay.records.get(key) ??
+      (await reader.get(parent[0], parent[1]));
+    if (!found) {
+      throw new Rejection(
+        'VALIDATION_ERROR',
+        `${table} ${record.id}: ${parent[0]} ${parent[1]} is missing`,
+      );
     }
   }
 

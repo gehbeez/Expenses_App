@@ -1,0 +1,540 @@
+// EP-040, EP-058 and EP-041 (Batch 11 PR A): attribution, the family view, member budgets, cards and
+// the credit panel. Every one of them is metadata or a view: it posts nothing and changes no balance.
+import { randomBytes } from 'node:crypto';
+import { HistoryFilterSchema, KNOWN_SCHEMA_VERSIONS } from '@expense-planner/contracts';
+import { describe, expect, it } from 'vitest';
+import {
+  AttributionError,
+  applyImport,
+  exportCsv,
+  planImport,
+  BACKUP_FORMAT,
+  bytesSource,
+  createBackup,
+  openBackup,
+  resetData,
+  restoreBackup,
+  sealBackup,
+  attributionOfTransaction,
+  budgetMonth,
+  CardError,
+  creditPanel,
+  createWallet,
+  familySpending,
+  markSelf,
+  memberBudgetMonth,
+  openRefundEditor,
+  openTransactionEditor,
+  saveCard,
+  saveMemberBudget,
+  savePerson,
+  saveRefund,
+  saveTransaction,
+  setTransactionAttribution,
+  setTransactionCard,
+  transactionHistory,
+  updateWallet,
+  walletOverview,
+  WalletError,
+  type EntryRef,
+  type TransactionForm,
+} from '../src/index.ts';
+import { onboardedProfile, uuid } from './sqliteDeps.ts';
+
+let n = 0x40000;
+const key = () => uuid(n++);
+const MONTH = { from: '2026-11-01', to: '2026-11-30' };
+
+async function setup() {
+  const ctx = await onboardedProfile('SAR', 'Asia/Riyadh'); // 2026-11-04, Riyadh
+  const { deps, active } = ctx;
+  const cash = await createWallet(
+    deps,
+    active,
+    { name: 'Cash', type: 'cash', currency: 'SAR', openingBalance: '1000' },
+    key(),
+  );
+  const bank = await createWallet(
+    deps,
+    active,
+    { name: 'Bank', type: 'bank', currency: 'SAR', openingBalance: '5000' },
+    key(),
+  );
+  const card = await createWallet(
+    deps,
+    active,
+    { name: 'Visa', type: 'credit', currency: 'SAR', openingBalance: '0' },
+    key(),
+  );
+  const editor = await openTransactionEditor(deps, active, { action: 'create' });
+  const seeded = (seed: string) => {
+    const found = editor.categories.expense.find((o) => o.category.seedKey === seed);
+    if (!found) throw new Error(`no category ${seed}`);
+    return found.category.id;
+  };
+  const person = (name: string) =>
+    savePerson(
+      deps,
+      active,
+      { id: key(), version: null },
+      { name, phone: '', note: '', group: 'family', customGroup: '' },
+    );
+  return {
+    ...ctx,
+    cash,
+    bank,
+    card,
+    dining: seeded('dining'),
+    transport: seeded('transport'),
+    salary: editor.categories.income.find((o) => o.category.seedKey === 'salary')!.category.id,
+    ali: await person('Ali'),
+    sara: await person('Sara'),
+  };
+}
+type Setup = Awaited<ReturnType<typeof setup>>;
+
+async function save(s: Setup, changes: Partial<TransactionForm>): Promise<EntryRef> {
+  const editor = await openTransactionEditor(s.deps, s.active, { action: 'create' });
+  return saveTransaction(
+    s.deps,
+    s.active,
+    editor,
+    { ...editor.form, walletId: s.cash.id, categoryId: s.dining, amount: '100', ...changes },
+    key(),
+  );
+}
+
+async function money(s: Setup) {
+  const overview = await walletOverview(s.active);
+  const snapshot = await s.active.session.snapshot();
+  return {
+    balances: overview.active.map((w) => [w.wallet.name, w.balanceMinor]),
+    entries: snapshot.entries.length,
+  };
+}
+
+const pct = (personId: string, shareBp: number) => ({ personId, shareBp, shareMinor: null });
+const amt = (personId: string, shareMinor: number) => ({ personId, shareBp: null, shareMinor });
+
+describe('EP-040: attribution', () => {
+  it('sets, changes and clears shares, posting nothing; a retry changes nothing', async () => {
+    const s = await setup();
+    const ref = await save(s, {});
+    const before = await money(s);
+    expect(
+      await setTransactionAttribution(s.deps, s.active, ref.id, [
+        pct(s.ali.id, 6000),
+        pct(s.sara.id, 4000),
+      ]),
+    ).toBe(true);
+    expect(
+      await setTransactionAttribution(s.deps, s.active, ref.id, [
+        pct(s.ali.id, 6000),
+        pct(s.sara.id, 4000),
+      ]),
+    ).toBe(false);
+    const view = await attributionOfTransaction(s.active, ref.id);
+    expect(view?.attribution.status).toBe('ok');
+    expect(view?.shares.map((x) => x.shareBp)).toEqual([6000, 4000]);
+    await setTransactionAttribution(s.deps, s.active, ref.id, [amt(s.ali.id, 10000)]);
+    expect((await attributionOfTransaction(s.active, ref.id))?.shares).toHaveLength(1);
+    await setTransactionAttribution(s.deps, s.active, ref.id, []);
+    expect((await attributionOfTransaction(s.active, ref.id))?.attribution.status).toBe('none');
+    expect(await money(s)).toEqual(before);
+  });
+
+  it('refuses sets that do not add up, income, and an archived person', async () => {
+    const s = await setup();
+    const ref = await save(s, {});
+    await expect(
+      setTransactionAttribution(s.deps, s.active, ref.id, [pct(s.ali.id, 5000)]),
+    ).rejects.toMatchObject({ problem: 'invalid', code: 'attribution:not100' });
+    await expect(
+      setTransactionAttribution(s.deps, s.active, ref.id, [amt(s.ali.id, 9999)]),
+    ).rejects.toMatchObject({ code: 'attribution:notAmount' });
+    const income = await save(s, { type: 'income', categoryId: s.salary });
+    await expect(
+      setTransactionAttribution(s.deps, s.active, income.id, [pct(s.ali.id, 10000)]),
+    ).rejects.toBeInstanceOf(AttributionError);
+    await s.active.session.people.archive(s.sara.id, s.sara.version);
+    await expect(
+      setTransactionAttribution(s.deps, s.active, ref.id, [pct(s.sara.id, 10000)]),
+    ).rejects.toMatchObject({ problem: 'missingPerson' });
+  });
+
+  it('an amount edited after amount shares: Needs review, never rescaled, never negative (D7)', async () => {
+    const s = await setup();
+    const ref = await save(s, {});
+    await setTransactionAttribution(s.deps, s.active, ref.id, [
+      amt(s.ali.id, 7000),
+      amt(s.sara.id, 3000),
+    ]);
+    const editor = await openTransactionEditor(s.deps, s.active, { action: 'edit', ref });
+    await saveTransaction(s.deps, s.active, editor, { ...editor.form, amount: '80' }, key());
+    const view = await attributionOfTransaction(s.active, ref.id);
+    expect(view?.attribution.status).toBe('needsReview');
+    expect(view?.shares.map((x) => x.shareMinor)).toEqual([7000, 3000]);
+    const family = await familySpending(s.active, {
+      period: MONTH,
+      currency: 'SAR',
+      personIds: [],
+      categoryIds: [],
+      walletIds: [],
+    });
+    expect(family.spending.needsReviewCount).toBe(1);
+    expect(family.spending.unallocated.netMinor).toBe(8000);
+    expect(family.spending.byPerson.get(s.ali.id)?.netMinor ?? 0).toBe(0);
+  });
+
+  it('marks one person as the user; the mark moves, and an edit keeps it (D2)', async () => {
+    const s = await setup();
+    await markSelf(s.deps, s.active, s.ali.id);
+    await markSelf(s.deps, s.active, s.sara.id);
+    const people = await s.active.session.people.list();
+    expect(people.filter((p) => p.isSelf === true).map((p) => p.name)).toEqual(['Sara']);
+    expect('isSelf' in (people.find((p) => p.name === 'Ali') ?? {})).toBe(false);
+    const sara = people.find((p) => p.name === 'Sara')!;
+    const edited = await savePerson(
+      s.deps,
+      s.active,
+      { id: sara.id, version: sara.version },
+      { name: 'Sara A', phone: '', note: '', group: 'family', customGroup: '' },
+    );
+    expect(edited.isSelf).toBe(true);
+    await markSelf(s.deps, s.active, null);
+    expect((await s.active.session.people.list()).some((p) => p.isSelf === true)).toBe(false);
+  });
+});
+
+describe('EP-058: the family view reconciles with S03 and S10', () => {
+  it('rows + Not attributed + Unallocated = eligible spending; refunds follow shares', async () => {
+    const s = await setup();
+    const shared = await save(s, { amount: '100' });
+    const aliOnly = await save(s, { amount: '30', categoryId: s.transport });
+    await save(s, { amount: '20' });
+    await setTransactionAttribution(s.deps, s.active, shared.id, [
+      pct(s.ali.id, 5000),
+      pct(s.sara.id, 5000),
+    ]);
+    await setTransactionAttribution(s.deps, s.active, aliOnly.id, [pct(s.ali.id, 10000)]);
+    const editor = await openRefundEditor(s.deps, s.active, {
+      action: 'create',
+      originalId: shared.id,
+    });
+    await saveRefund(s.deps, s.active, editor, { ...editor.form, amount: '10' }, key());
+    const view = await familySpending(s.active, {
+      period: MONTH,
+      currency: 'SAR',
+      personIds: [],
+      categoryIds: [],
+      walletIds: [],
+    });
+    expect(view.spending.total).toEqual({ grossMinor: 15000, refundsMinor: 1000, netMinor: 14000 });
+    expect(view.spending.byPerson.get(s.ali.id)).toEqual({
+      grossMinor: 8000,
+      refundsMinor: 500,
+      netMinor: 7500,
+    });
+    expect(view.spending.byPerson.get(s.sara.id)?.netMinor).toBe(4500);
+    expect(view.spending.notAttributed.netMinor).toBe(2000);
+    expect(view.people.map((p) => p.name).sort()).toEqual(['Ali', 'Sara']);
+
+    // S03 with the For filter lists Ali's expenses and the refund that follows them.
+    const page = await transactionHistory(
+      s.active,
+      HistoryFilterSchema.parse({ forPersonIds: [s.ali.id] }),
+    );
+    expect(page.rows.length).toBe(3);
+    const none = await transactionHistory(
+      s.active,
+      HistoryFilterSchema.parse({ forNotAttributed: true, types: ['expense'] }),
+    );
+    expect(none.rows.length).toBe(1);
+
+    // Category filter: transport only.
+    const transport = await familySpending(s.active, {
+      period: MONTH,
+      currency: 'SAR',
+      personIds: [],
+      categoryIds: [s.transport],
+      walletIds: [],
+    });
+    expect(transport.spending.total.netMinor).toBe(3000);
+    expect(transport.spending.byPerson.get(s.ali.id)?.netMinor).toBe(3000);
+  });
+
+  it('member budgets use the person share and stay out of "total budgeted" (D6)', async () => {
+    const s = await setup();
+    const shared = await save(s, { amount: '100' });
+    await setTransactionAttribution(s.deps, s.active, shared.id, [
+      pct(s.ali.id, 9000),
+      pct(s.sara.id, 1000),
+    ]);
+    const before = await budgetMonth(s.active, '2026-11');
+    const id = key();
+    const input = {
+      personId: s.ali.id,
+      name: 'Ali pocket money',
+      currency: 'SAR' as const,
+      limitMinor: 10000,
+      categoryIds: [],
+      period: 'month' as const,
+    };
+    await saveMemberBudget(s.deps, s.active, id, null, input);
+    await saveMemberBudget(s.deps, s.active, id, null, input); // retry: same record
+    expect(await s.active.session.memberBudgets.list()).toHaveLength(1);
+    const month = await memberBudgetMonth(s.active, '2026-11');
+    expect(month.cards[0]?.use).toMatchObject({
+      spentMinor: 9000,
+      leftMinor: 1000,
+      utilizationBp: 9000,
+      status: 'approaching',
+    });
+    expect((await budgetMonth(s.active, '2026-11')).totals).toEqual(before.totals);
+  });
+});
+
+describe('EP-041: cards and the credit panel', () => {
+  it('cards are labels: no balance, at most last four digits, kind follows the wallet', async () => {
+    const s = await setup();
+    const before = await money(s);
+    const debit = await saveCard(s.deps, s.active, key(), null, {
+      walletId: s.bank.id,
+      kind: 'debit',
+      nickname: 'Mada',
+      network: 'mada',
+      last4: '1234',
+      expiryMonth: 2,
+      expiryYear: 2026,
+    });
+    await expect(
+      saveCard(s.deps, s.active, key(), null, {
+        walletId: s.bank.id,
+        kind: 'debit',
+        nickname: 'Full 4111 1111 1111 1111',
+        network: 'visa',
+        last4: null,
+        expiryMonth: null,
+        expiryYear: null,
+      }),
+    ).rejects.toBeTruthy();
+    await expect(
+      saveCard(s.deps, s.active, key(), null, {
+        walletId: s.cash.id,
+        kind: 'debit',
+        nickname: 'Cash card',
+        network: 'other',
+        last4: null,
+        expiryMonth: null,
+        expiryYear: null,
+      }),
+    ).rejects.toBeInstanceOf(CardError);
+    expect(await money(s)).toEqual(before);
+
+    const ref = await save(s, { walletId: s.bank.id });
+    await setTransactionCard(s.deps, s.active, ref.id, debit.id);
+    expect(await setTransactionCard(s.deps, s.active, ref.id, debit.id)).toBe(false);
+    const byCard = await transactionHistory(
+      s.active,
+      HistoryFilterSchema.parse({ cardIds: [debit.id] }),
+    );
+    expect(byCard.rows.map((r) => r.ref.id)).toEqual([ref.id]);
+    const other = await save(s, {});
+    await expect(setTransactionCard(s.deps, s.active, other.id, debit.id)).rejects.toMatchObject({
+      problem: 'notPayable',
+    });
+    // A bank wallet holding a debit card cannot become cash or credit.
+    await expect(
+      updateWallet(s.deps, s.active, (await s.active.session.wallets.get(s.bank.id))!, {
+        name: 'Bank',
+        type: 'cash',
+      }),
+    ).rejects.toMatchObject({ problem: 'cardsOfOtherKind' });
+  });
+
+  it('credit terms only on a credit wallet; the panel follows O2', async () => {
+    const s = await setup();
+    await expect(
+      updateWallet(s.deps, s.active, s.bank, {
+        name: 'Bank',
+        type: 'bank',
+        details: { creditLimitMinor: 100000 },
+      }),
+    ).rejects.toBeInstanceOf(WalletError);
+    const visa = await updateWallet(s.deps, s.active, s.card, {
+      name: 'Visa',
+      type: 'credit',
+      details: {
+        bankName: 'My bank',
+        creditLimitMinor: 500000,
+        statementDay: 1,
+        paymentDueDay: 20,
+      },
+    });
+    expect(visa.creditLimitMinor).toBe(500000);
+    // Untouched save writes nothing new.
+    const same = await updateWallet(s.deps, s.active, visa, { name: 'Visa', type: 'credit' });
+    expect(same.creditLimitMinor).toBe(500000);
+    await save(s, { walletId: s.card.id, amount: '300' });
+    const panel = await creditPanel(s.deps, s.active, s.card.id);
+    expect(panel?.cycle?.lastStatement).toBe('2026-11-01');
+    expect(panel?.figures).toMatchObject({
+      outstandingMinor: 30000,
+      availableMinor: 470000,
+      statementBalanceMinor: 0,
+      leftToPayMinor: 0,
+    });
+    expect(await creditPanel(s.deps, s.active, s.cash.id)).toBeNull();
+  });
+});
+
+describe('backups (format 8)', () => {
+  const PASS = 'correct horse battery';
+  const crypto = { randomBytes: (k: number) => new Uint8Array(randomBytes(k)), iterations: 10_000 };
+
+  it('carry member budgets, cards, terms, shares and the self mark; older ones restore with none', async () => {
+    const a = await setup();
+    expect(BACKUP_FORMAT).toBe(8);
+    const ref = await save(a, {});
+    await setTransactionAttribution(a.deps, a.active, ref.id, [pct(a.ali.id, 10000)]);
+    await markSelf(a.deps, a.active, a.ali.id);
+    await saveMemberBudget(a.deps, a.active, key(), null, {
+      personId: a.ali.id,
+      name: 'Ali',
+      currency: 'SAR',
+      limitMinor: 5000,
+      categoryIds: [],
+      period: 'month',
+    });
+    const debit = await saveCard(a.deps, a.active, key(), null, {
+      walletId: a.bank.id,
+      kind: 'debit',
+      nickname: 'Mada',
+      network: 'mada',
+      last4: '1234',
+      expiryMonth: null,
+      expiryYear: null,
+    });
+    await updateWallet(a.deps, a.active, a.card, {
+      name: 'Visa',
+      type: 'credit',
+      details: { creditLimitMinor: 100000, statementDay: 3 },
+    });
+    const opened = await openBackup(
+      bytesSource((await createBackup(a.deps, a.active, PASS, crypto)).parts),
+      PASS,
+    );
+    const b = await onboardedProfile('SAR', 'Asia/Riyadh', 0x401000);
+    await resetData(b.deps, b.active);
+    const restored = await restoreBackup(b.deps, null, opened);
+    expect((await restored.session.memberBudgets.list()).map((x) => x.name)).toEqual(['Ali']);
+    expect((await restored.session.cards.list()).map((x) => x.id)).toEqual([debit.id]);
+    expect((await restored.session.wallets.get(a.card.id))?.creditLimitMinor).toBe(100000);
+    expect((await restored.session.people.get(a.ali.id))?.isSelf).toBe(true);
+    expect((await attributionOfTransaction(restored, ref.id))?.shares).toHaveLength(1);
+
+    const snapshot = await a.active.session.snapshot();
+    const records: Record<string, unknown> = { ...snapshot.records };
+    const versions: Record<string, number> = { ...KNOWN_SCHEMA_VERSIONS };
+    for (const table of ['member_budgets', 'payment_cards']) {
+      delete records[table];
+      delete versions[table];
+    }
+    const text = await sealBackup(
+      {
+        profileId: a.active.session.profileId,
+        snapshot: { ...snapshot, records: records as never },
+        attachments: [],
+      },
+      PASS,
+      crypto,
+      { format: 2, tableVersions: versions, createdAt: '2026-11-30T09:00:00.000Z' },
+    );
+    const c = await onboardedProfile('SAR', 'Asia/Riyadh', 0x402000);
+    await resetData(c.deps, c.active);
+    const older = await restoreBackup(c.deps, null, await openBackup(text, PASS));
+    expect(await older.session.memberBudgets.list({ includeArchived: true })).toEqual([]);
+    expect(await older.session.cards.list()).toEqual([]);
+    expect((await walletOverview(older)).active).toHaveLength(3);
+  });
+});
+
+describe('CSV: the for column (D8)', () => {
+  it('round trips shares, previews new people once, matches existing ones, and repeats safely', async () => {
+    const a = await setup();
+    const shared = await save(a, { amount: '100' });
+    const fixed = await save(a, { amount: '30' });
+    await save(a, { amount: '5' });
+    await setTransactionAttribution(a.deps, a.active, shared.id, [
+      pct(a.ali.id, 6667),
+      pct(a.sara.id, 3333),
+    ]);
+    await setTransactionAttribution(a.deps, a.active, fixed.id, [
+      amt(a.ali.id, 1000),
+      amt(a.sara.id, 2000),
+    ]);
+    const file = await exportCsv(a.deps, a.active);
+    expect(file.text).toContain('Ali=66.67%; Sara=33.33%');
+    expect(file.text).toContain('Ali=10.00; Sara=20.00');
+
+    // A profile that already has " ali " but no Sara: Sara is new, Ali is matched, not doubled.
+    const b = await onboardedProfile('SAR', 'Asia/Riyadh', 0x403000);
+    await savePerson(
+      b.deps,
+      b.active,
+      { id: uuid(0x403f00), version: null },
+      { name: ' ali ', phone: '', note: '', group: 'family', customGroup: '' },
+    );
+    const plan = await planImport(b.active, file.text);
+    expect(plan.lines.filter((l) => l.outcome.kind === 'error')).toEqual([]);
+    expect(plan.newPeople).toEqual(['Sara']);
+    expect((await applyImport(b.deps, b.active, plan)).failed).toEqual([]);
+    const people = await b.active.session.people.list();
+    expect(people.map((p) => p.name).sort()).toEqual(['Sara', 'ali']);
+    const view = await familySpending(b.active, {
+      period: MONTH,
+      currency: 'SAR',
+      personIds: [],
+      categoryIds: [],
+      walletIds: [],
+    });
+    const ali = people.find((p) => p.name === 'ali')!;
+    expect(view.spending.byPerson.get(ali.id)?.netMinor).toBe(6667 + 1000);
+    expect(view.spending.notAttributed.netMinor).toBe(500);
+
+    // The same file again: every row is a duplicate, no person is made.
+    const again = await planImport(b.active, file.text);
+    expect(again.newPeople).toEqual([]);
+    expect(again.counts.new).toBe(0);
+    await applyImport(b.deps, b.active, again);
+    expect(await b.active.session.people.list()).toHaveLength(2);
+  });
+
+  it('refuses rows that do not add up, are on income, or name a shared or archived name', async () => {
+    const s = await setup();
+    await savePerson(
+      s.deps,
+      s.active,
+      { id: key(), version: null },
+      { name: 'Sara', phone: '', note: '', group: 'family', customGroup: '' },
+    );
+    const header = 'type,local_date,wallet,currency,amount,category,for';
+    const text = [
+      header,
+      'expense,2026-11-04,Cash,SAR,10.00,Dining,Ali=50%',
+      'income,2026-11-04,Cash,SAR,10.00,Salary,Ali=100%',
+      'expense,2026-11-04,Cash,SAR,10.00,Dining,Sara=100%',
+      'expense,2026-11-04,Cash,SAR,10.00,Dining,Ali=4.00; Omar=6.00',
+      'expense,2026-11-04,Cash,SAR,10.00,Dining,Ali=60%; Omar=4.00',
+    ].join('\n');
+    const plan = await planImport(s.active, text);
+    expect(plan.lines.map((l) => (l.outcome.kind === 'error' ? l.outcome.problem : 'ok'))).toEqual([
+      'for',
+      'for',
+      'for',
+      'ok',
+      'for',
+    ]);
+    expect(plan.newPeople).toEqual(['Omar']);
+  });
+});

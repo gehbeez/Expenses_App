@@ -17,10 +17,19 @@ import type {
   Uuid,
   Wallet,
 } from '@expense-planner/contracts';
+import type { AttributionShare } from '@expense-planner/domain';
 import { encodeCsv } from './csv.ts';
 import { encodeXlsx, type XlsxCell, type XlsxSheet } from './xlsx.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
+import { loadShares } from './attribution.ts';
 import { splitToText, tagsToText } from './splitText.ts';
+
+/** A share in basis points as a percentage: 6000 → "60", 3333 → "33.33". */
+export function percentText(bp: number): string {
+  const whole = Math.trunc(bp / 100);
+  const rest = bp % 100;
+  return rest === 0 ? String(whole) : `${whole}.${String(rest).padStart(2, '0').replace(/0$/, '')}`;
+}
 import { amountText, categoryOptionOf } from './transactions.ts';
 
 /** Column names, in order. Never rename one: older files must keep importing. */
@@ -61,6 +70,8 @@ export const CSV_COLUMNS = [
   // ADR-048 (D7): where a refund of a financed purchase went: `wallet` (cash) or `debt` (off
   // what is owed, no cash). Empty on every other row.
   'allocation',
+  // EP-040 (Batch 11 D8): who an expense is for, `Name=60%; Name=40%` or `Name=70.00; Name=30.00`.
+  'for',
 ] as const;
 
 export type CsvColumn = (typeof CSV_COLUMNS)[number];
@@ -115,6 +126,8 @@ export interface ExportData {
   events?: Event[];
   /** Live `tagged` and `forEvent` links. */
   labelLinks?: RecordLink[];
+  /** EP-040: each expense's shares, by transaction. Absent in older callers. */
+  shares?: Map<Uuid, AttributionShare[]>;
 }
 
 /** Everything an export writes, read once. */
@@ -146,7 +159,9 @@ export async function readExportData({ session }: OpenProfile): Promise<ExportDa
       ),
     );
   }
+  const shares = await loadShares(session);
   return {
+    shares,
     wallets,
     entries,
     transactions,
@@ -204,6 +219,23 @@ export function exportRows(data: ExportData, locale: 'en' | 'ar'): CsvRow[] {
       ...(event === undefined ? {} : { event }),
     };
   };
+  // EP-040 (D8): an expense's people, in their stable order, with their share as stored.
+  const forOf = (t: Transaction): CsvRow => {
+    const lines = data.shares?.get(t.id) ?? [];
+    if (lines.length === 0) return {};
+    return {
+      for: splitToText(
+        lines.map((l) => ({
+          path: personName.get(l.personId) ?? '',
+          amount:
+            l.shareBp !== null
+              ? `${percentText(l.shareBp)}%`
+              : amountText(l.shareMinor ?? 0, t.currency),
+          note: '',
+        })),
+      ),
+    };
+  };
   const rows: { at: string; order: number; id: string; row: CsvRow }[] = [];
   const add = (at: string, order: number, id: string, row: CsvRow) =>
     rows.push({ at, order, id, row });
@@ -257,6 +289,7 @@ export function exportRows(data: ExportData, locale: 'en' | 'ar'): CsvRow[] {
       // EP-038: a financed purchase or a debt charge names its debt, as debt movements do.
       ...debtColumnsOf(t.financedByDebtId ?? t.debtCharge?.debtId),
       ...labelsOf(t.id),
+      ...forOf(t),
     });
   }
   for (const t of data.transfers) {
@@ -383,6 +416,7 @@ const XLSX_WIDTHS: Partial<Record<CsvColumn, number>> = {
   tags: 28,
   event: 24,
   allocation: 12,
+  for: 28,
 };
 
 /** The header labels and sheet name of a workbook, in the profile's language (D4). */

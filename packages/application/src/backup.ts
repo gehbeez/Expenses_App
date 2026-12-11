@@ -19,9 +19,10 @@ import type { BackupSnapshot } from './ports.ts';
  * (EP-095) keeps the format 3 layout and adds the savings goal tables (ADR-041); format 5
  * (EP-039) adds the tag and event tables (ADR-045); format 6 (EP-053, Batch 8 D6) keeps that
  * layout and adds Home preferences.
- * Format 7 (EP-038 PR B) keeps that layout and adds repayment schedules.
+ * Format 7 (EP-038 PR B) keeps that layout and adds repayment schedules. Format 8 (Batch 11)
+ * keeps it and adds member budgets and payment cards.
  */
-export const BACKUP_FORMAT = 7;
+export const BACKUP_FORMAT = 8;
 
 /**
  * Tables added after format 1: people and debts (format 2, EP-016), photos (format 3, EP-094),
@@ -42,6 +43,10 @@ const TABLES_ADDED_LATER: ReadonlySet<string> = new Set([
   // EP-038 PR B (format 7): repayment schedules; an earlier backup has none.
   'debt_schedule_versions',
   'debt_schedule_items',
+  // Batch 11 (format 8): member budgets (EP-040) and payment cards (EP-041); an earlier backup has
+  // none.
+  'member_budgets',
+  'payment_cards',
 ]);
 export const BACKUP_FILE_MARKER = 'expense-planner-backup';
 /**
@@ -731,6 +736,7 @@ export const ALL_ENTITIES = [
   'goals',
   'tags',
   'events',
+  'cards',
 ] as const;
 
 /**

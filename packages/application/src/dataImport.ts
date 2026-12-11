@@ -34,12 +34,14 @@ import {
   MAX_TAG_NAME,
   cleanTagName,
   normalizeTagName,
+  FULL_SHARE_BP,
 } from '@expense-planner/domain';
 import { parseSignedAmountInput } from './amountInput.ts';
 import { CsvSyntaxError, decodeCsv } from './csv.ts';
 import { CSV_COLUMNS, exportRows, readExportData, type CsvRow } from './dataExport.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import { setTransactionLabels } from './labels.ts';
+import { setTransactionAttribution } from './attribution.ts';
 import { splitFromText, tagsFromText } from './splitText.ts';
 import { categoryName, CATEGORY_PATH_SEPARATOR } from './transactions.ts';
 import { walletDetail } from './wallets.ts';
@@ -82,6 +84,11 @@ export type ImportRowProblem =
   | 'tags'
   /** EP-039: the event's name is longer than 80 characters. */
   | 'event'
+  /**
+   * EP-040 (D8): the `for` cell is not in its form, is on an income, does not add up (ADR-028), or
+   * names an archived person or a name two people share, so no duplicate person is made.
+   */
+  | 'for'
   | 'priority'
   | 'original'
   | 'applied'
@@ -95,6 +102,42 @@ export type ImportOutcome =
   | { kind: 'error'; problem: ImportRowProblem };
 
 type When = { occurredAt: string; occurredTz: string; occurredLocalDate: string };
+
+/** A line of the `for` column: a person's name and a percentage or an amount share. */
+type ForShare = { name: string; shareBp: number | null; shareMinor: number | null };
+
+/** "60%" or "33.33%" in basis points, or null. */
+function percentBp(text: string): number | null {
+  const m = /^(\d{1,3})(?:\.(\d{1,2}))?%$/.exec(text.trim());
+  if (!m) return null;
+  const bp = Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0') || '0');
+  return bp > 0 && bp <= FULL_SHARE_BP ? bp : null;
+}
+
+/**
+ * The lines of a `for` cell (D8), checked as ADR-028 checks a set: one share type, each above zero,
+ * one line per name, percentages totalling 100% or amounts adding up to the expense. Null when not.
+ */
+function parseFor(cell: string, amountMinor: number, currency: CurrencyCode): ForShare[] | null {
+  const lines = splitFromText(cell);
+  if (lines === null) return null;
+  const shares: ForShare[] = [];
+  const seen = new Set<string>();
+  for (const line of lines) {
+    if (line.note !== '' || seen.has(norm(line.path))) return null;
+    seen.add(norm(line.path));
+    const isPercent = line.amount.trim().endsWith('%');
+    const bp = isPercent ? percentBp(line.amount) : null;
+    const minor = isPercent ? null : positive(line.amount, currency);
+    if (bp === null && minor === null) return null;
+    shares.push({ name: line.path, shareBp: bp, shareMinor: minor });
+  }
+  const allBp = shares.every((x) => x.shareBp !== null);
+  const allMinor = shares.every((x) => x.shareMinor !== null);
+  if (!allBp && !allMinor) return null;
+  const total = shares.reduce((sum, x) => sum + (x.shareBp ?? x.shareMinor ?? 0), 0);
+  return total === (allBp ? FULL_SHARE_BP : amountMinor) ? shares : null;
+}
 
 type Op =
   | { type: 'opening'; walletKey: string; amountMinor: number; when: When }
@@ -121,6 +164,8 @@ type Op =
       /** EP-039 (D7): tag names and the event's name, as in the file. */
       tags: string[];
       event: string | null;
+      /** EP-040 (D8): who the expense is for, by name as in the file. */
+      forShares: ForShare[];
       when: When;
     }
   | {
@@ -200,6 +245,11 @@ export interface ImportPlan {
   newCategories: { kind: CategoryKind; path: string }[];
   /** EP-039 (D7): tags the import creates, by name. */
   newTags: string[];
+  /**
+   * EP-040 (D8): people the import creates for the `for` column, by name, each once. A name matches
+   * an existing person case- and space-insensitively, so importing never makes a second one.
+   */
+  newPeople: string[];
   /**
    * EP-039 (D7): events the import creates, by name, dated from the first to the last row that
    * names them (no end date when that is one day).
@@ -325,6 +375,16 @@ export async function planImport(open: OpenProfile, text: string): Promise<Impor
   const tagKeys = new Set((data.tags ?? []).map((t) => normalizeTagName(t.name)));
   const eventKeys = new Set((data.events ?? []).map((e) => norm(e.name)));
   const newTags = new Map<string, string>();
+  // EP-040 (D8): people by name. Live, unarchived people can be named; an archived one, or a name
+  // two people share, fails the row rather than making a duplicate.
+  const peopleByName = new Map<string, number>();
+  const archivedNames = new Set<string>();
+  for (const p of data.people ?? []) {
+    if (p.deletedAt !== null) continue;
+    if (p.archivedAt !== null) archivedNames.add(norm(p.name));
+    else peopleByName.set(norm(p.name), (peopleByName.get(norm(p.name)) ?? 0) + 1);
+  }
+  const newPeople = new Map<string, string>();
   const newEvents = new Map<string, ImportPlan['newEvents'][number]>();
   const seenIds = new Set<string>();
   /** A wallet name the file already uses with another currency. */
@@ -469,7 +529,25 @@ export async function planImport(open: OpenProfile, text: string): Promise<Impor
       }
       const eventName = (row.event ?? '').trim();
       if (eventName.length > 80) return fail('event');
+      const forCell = (row.for ?? '').trim();
+      let forShares: ForShare[] = [];
+      if (forCell !== '') {
+        if (type !== 'expense') return fail('for');
+        const parsed = parseFor(forCell, amountMinor, currency);
+        if (parsed === null) return fail('for');
+        for (const share of parsed) {
+          const k = norm(share.name);
+          if (share.name.trim() === '' || share.name.trim().length > 80) return fail('for');
+          if (archivedNames.has(k) && !peopleByName.has(k)) return fail('for');
+          if ((peopleByName.get(k) ?? 0) > 1) return fail('for');
+        }
+        forShares = parsed;
+      }
       ensureWallet(0, 'cash');
+      for (const share of forShares) {
+        const k = norm(share.name);
+        if (!peopleByName.has(k) && !newPeople.has(k)) newPeople.set(k, share.name.trim());
+      }
       for (const tag of tags) {
         const k = normalizeTagName(tag);
         if (!tagKeys.has(k) && !newTags.has(k)) newTags.set(k, cleanTagName(tag));
@@ -505,6 +583,7 @@ export async function planImport(open: OpenProfile, text: string): Promise<Impor
         inReports: yes(row.in_reports, true),
         tags,
         event: eventName === '' ? null : eventName,
+        forShares,
         when,
       });
     }
@@ -649,6 +728,7 @@ export async function planImport(open: OpenProfile, text: string): Promise<Impor
     newWallets: [...newWallets.values()],
     newCategories: [...newCategories.values()],
     newTags: [...newTags.values()],
+    newPeople: [...newPeople.values()],
     newEvents: [...newEvents.values()],
     counts,
     returns: {
@@ -803,6 +883,23 @@ export async function applyImport(
     return event.id;
   };
 
+  // EP-040 (D8): people by name, made when missing with an id from the profile and the name, so a
+  // repeated import, or two files naming the same person, finds the same one.
+  const peopleIds = new Map<string, Uuid>();
+  for (const p of await session.people.list()) {
+    if (p.archivedAt === null && !peopleIds.has(norm(p.name))) peopleIds.set(norm(p.name), p.id);
+  }
+  const personIdOf = async (name: string): Promise<Uuid> => {
+    const found = peopleIds.get(norm(name));
+    if (found) return found;
+    const person = await session.people.create(
+      uuidV5(IMPORT_NAMESPACE, `person/${session.profileId}/${norm(name)}`),
+      { name: name.trim(), phone: null, note: null, groupKey: null, customGroup: null },
+    );
+    peopleIds.set(norm(name), person.id);
+    return person.id;
+  };
+
   for (const l of chosen) {
     const op = l.op as Op;
     try {
@@ -865,6 +962,17 @@ export async function applyImport(
             { tagIds, eventId: op.event === null ? null : await eventIdOf(op.event) },
             { at: recorded.createdAt },
           );
+        }
+        if (op.forShares.length > 0) {
+          const lines = [];
+          for (const share of op.forShares) {
+            lines.push({
+              personId: await personIdOf(share.name),
+              shareBp: share.shareBp,
+              shareMinor: share.shareMinor,
+            });
+          }
+          await setTransactionAttribution(deps, open, id, lines, { at: recorded.createdAt });
         }
       } else if (op.type === 'transfer') {
         const id = idOf(l, op.id);

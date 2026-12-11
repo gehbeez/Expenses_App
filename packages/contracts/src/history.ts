@@ -47,6 +47,12 @@ export const HistoryFilterSchema = z
     tagIds: z.array(UuidSchema).default([]),
     /** EP-039: incomes and expenses linked to any of these events (`forEvent`, ADR-045). */
     eventIds: z.array(UuidSchema).default([]),
+    /** EP-040 (D5): expenses for any of these people (`attributedTo`), and refunds of them. */
+    forPersonIds: z.array(UuidSchema).default([]),
+    /** EP-040 (D3): expenses for no one ("Not attributed"); ORs with `forPersonIds`. */
+    forNotAttributed: z.boolean().default(false),
+    /** EP-041: incomes and expenses paid with any of these cards (`paidWith`, ADR-032). */
+    cardIds: z.array(UuidSchema).default([]),
   })
   .refine((f) => f.from === null || f.to === null || f.from <= f.to, {
     message: 'start date is after end date',
@@ -91,6 +97,9 @@ export function isEmptyHistoryFilter(f: HistoryFilter): boolean {
     f.currencies.length === 0 &&
     f.personIds.length === 0 &&
     f.tagIds.length === 0 &&
-    f.eventIds.length === 0
+    f.eventIds.length === 0 &&
+    f.forPersonIds.length === 0 &&
+    !f.forNotAttributed &&
+    f.cardIds.length === 0
   );
 }

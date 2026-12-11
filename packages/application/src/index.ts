@@ -39,3 +39,6 @@ export * from './sync.ts';
 export * from './conflicts.ts';
 export * from './debtSchedules.ts';
 export * from './installments.ts';
+export * from './attribution.ts';
+export * from './family.ts';
+export * from './cards.ts';

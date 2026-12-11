@@ -2,7 +2,7 @@
 // by the largest-remainder method, so the parts always add up to it. Shares never touch money; they
 // divide figures in reports only.
 import type { CurrencyCode, Refund, Transaction, Uuid } from '@expense-planner/contracts';
-import { allocateByLargestRemainder, matchingAmount } from './allocations.ts';
+import { allocateByLargestRemainder, categoryLines } from './allocations.ts';
 import {
   BUDGET_THRESHOLDS,
   budgetStatus,
@@ -64,7 +64,7 @@ export function attributionOf(
   if (!bp && !minor) return allUnallocated;
   const weights = shares.map((s) => (bp ? (s.shareBp ?? 0) : (s.shareMinor ?? 0)));
   if (weights.some((w) => !Number.isSafeInteger(w) || w <= 0)) return allUnallocated;
-  let total = 0;
+  let total: number;
   try {
     total = weights.reduce(checkedAdd, 0);
   } catch {
@@ -194,32 +194,99 @@ export function personSpending(input: PersonSpendingInput): PersonSpending {
     if (t.kind !== 'expense' || t.currency !== input.currency || seen.has(t.id)) continue;
     if (!countsInReports(t, options)) continue;
     seen.add(t.id);
-    const figure = input.categoryIds ? matchingAmount(t, input.categoryIds) : t.amountMinor;
     const attribution = attributionOf(t.amountMinor, input.sharesOf(t.id));
-    if (attribution.status === 'needsReview' && figure !== 0) result.needsReviewCount += 1;
-    apply(figure, attribution, false);
+    const figures = lineFigures(t, input.categoryIds);
+    if (attribution.status === 'needsReview' && figures.some((f) => f !== 0)) {
+      result.needsReviewCount += 1;
+    }
+    for (const figure of figures) apply(figure, attribution, false);
   }
   const lines = refundLines(input.refunds, input.originals, options).filter(
     (l) => l.currency === input.currency,
   );
-  const byRefund = new Map<Uuid, number>();
+  const refundsById = new Map(input.refunds.map((r) => [r.id, r]));
   for (const line of lines) {
     if (input.categoryIds && !input.categoryIds.has(line.categoryId)) continue;
-    byRefund.set(line.refundId, checkedAdd(byRefund.get(line.refundId) ?? 0, line.amountMinor));
-  }
-  for (const r of input.refunds) {
-    const figure = byRefund.get(r.id);
-    if (figure === undefined) continue;
-    byRefund.delete(r.id);
-    const original =
-      r.originalTransactionId === null ? null : input.originals.get(r.originalTransactionId);
-    // ADR-028: an unlinked refund is not attributed until linked.
-    const attribution = original
-      ? attributionOf(original.amountMinor, input.sharesOf(original.id))
-      : NONE;
-    apply(figure, attribution, true);
+    const r = refundsById.get(line.refundId);
+    if (!r) continue;
+    apply(line.amountMinor, refundAttribution(r, input.originals, input.sharesOf), true);
   }
   return result;
+}
+
+/**
+ * A transaction's figures, one per category line (ADR-022), only the lines in `categoryIds` when
+ * given. Shares divide each line on its own, so every screen rounds the same way (S03, S10, S22).
+ */
+function lineFigures(
+  t: Pick<Transaction, 'categoryId' | 'amountMinor' | 'allocations'>,
+  categoryIds?: ReadonlySet<Uuid>,
+): number[] {
+  const lines = categoryLines(t);
+  if (lines.length === 0) return categoryIds ? [] : [t.amountMinor];
+  return lines
+    .filter((l) => !categoryIds || categoryIds.has(l.categoryId))
+    .map((l) => l.amountMinor);
+}
+
+/** ADR-028: a linked refund follows its original's shares; an unlinked one is not attributed. */
+export function refundAttribution(
+  r: Pick<Refund, 'originalTransactionId'>,
+  originals: ReadonlyMap<Uuid, Pick<Transaction, 'id' | 'amountMinor'>>,
+  sharesOf: (transactionId: Uuid) => readonly AttributionShare[],
+): Attribution {
+  const original = r.originalTransactionId === null ? null : originals.get(r.originalTransactionId);
+  return original ? attributionOf(original.amountMinor, sharesOf(original.id)) : NONE;
+}
+
+/** The chosen people's part of one figure. */
+export function partFor(
+  figureMinor: number,
+  attribution: Attribution,
+  personIds: ReadonlySet<Uuid>,
+): number {
+  let part = 0;
+  for (const [personId, amount] of divideByAttribution(figureMinor, attribution).byPerson) {
+    if (personIds.has(personId)) part = checkedAdd(part, amount);
+  }
+  return part;
+}
+
+/**
+ * The chosen people's part of an expense (the S03 row's "x of y", the For filter), line by line as
+ * `personSpending` counts it, only the lines in `categoryIds` when given.
+ */
+export function personPartOf(
+  t: Pick<Transaction, 'categoryId' | 'amountMinor' | 'allocations'>,
+  attribution: Attribution,
+  personIds: ReadonlySet<Uuid>,
+  categoryIds?: ReadonlySet<Uuid>,
+): number {
+  let part = 0;
+  for (const figure of lineFigures(t, categoryIds)) {
+    part = checkedAdd(part, partFor(figure, attribution, personIds));
+  }
+  return part;
+}
+
+/**
+ * An expense cut down to the chosen people's part, each category line to its own part, for reports
+ * filtered by person (S10). Lines with no part are dropped. For reading only: never stored.
+ */
+export function narrowToPeople<
+  T extends Pick<Transaction, 'categoryId' | 'amountMinor' | 'allocations'>,
+>(t: T, attribution: Attribution, personIds: ReadonlySet<Uuid>): T {
+  if (t.allocations === undefined) {
+    return { ...t, amountMinor: partFor(t.amountMinor, attribution, personIds) };
+  }
+  const lines = t.allocations
+    .map((l) => ({ ...l, amountMinor: partFor(l.amountMinor, attribution, personIds) }))
+    .filter((l) => l.amountMinor !== 0);
+  return {
+    ...t,
+    allocations: lines,
+    amountMinor: lines.reduce((s, l) => checkedAdd(s, l.amountMinor), 0),
+  };
 }
 
 /** A share line as the S04 form gives it. */

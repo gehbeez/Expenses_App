@@ -1,0 +1,294 @@
+// EP-040 and EP-058 (ADR-028; Batch 11 D6, D7, D9, D11, O1): member budgets and spending by family
+// member. Read-only figures; member budgets never join "total budgeted" (S08) and never post.
+import {
+  KNOWN_SCHEMA_VERSIONS,
+  type Category,
+  type CurrencyCode,
+  type MemberBudget,
+  type Person,
+  type Refund,
+  type Transaction,
+  type Uuid,
+} from '@expense-planner/contracts';
+import {
+  expandCategoryIds,
+  memberBudgetUse,
+  periodOf,
+  personSpending,
+  type AttributionShare,
+  type BudgetThresholds,
+  type MemberBudgetUse,
+  type Period,
+  type PersonFigures,
+  type PersonSpending,
+  type ReportingOptions,
+} from '@expense-planner/domain';
+import { loadAnalyticsData } from './analytics.ts';
+import { loadShares } from './attribution.ts';
+import type { MemberBudgetInputPort } from './ports.ts';
+import type { AppDeps, OpenProfile } from './onboarding.ts';
+import { refundsInPeriod } from './refunds.ts';
+
+export type MemberBudgetProblem =
+  'name' | 'amount' | 'person' | 'conflict' | 'notFound' | 'upgradeRequired';
+
+export class MemberBudgetError extends Error {
+  constructor(
+    readonly problem: MemberBudgetProblem,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'MemberBudgetError';
+  }
+}
+
+const codeOf = (error: unknown): unknown =>
+  typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined;
+
+async function guarded<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    const code = codeOf(error);
+    if (code === 'UPGRADE_REQUIRED') throw new MemberBudgetError('upgradeRequired', String(error));
+    if (code === 'VERSION_CONFLICT') throw new MemberBudgetError('conflict', String(error));
+    if (code === 'NOT_FOUND') throw new MemberBudgetError('notFound', String(error));
+    throw error;
+  }
+}
+
+/**
+ * Saves a member budget (D6). A new one takes the id the form opened with (EP-109), so a retry
+ * finds it instead of making a second. The person is fixed once saved.
+ */
+export async function saveMemberBudget(
+  deps: AppDeps,
+  { session }: Pick<OpenProfile, 'session'>,
+  id: Uuid,
+  existing: MemberBudget | null,
+  input: MemberBudgetInputPort,
+): Promise<MemberBudget> {
+  const name = input.name.trim();
+  if (name === '' || name.length > 80) throw new MemberBudgetError('name', 'invalid name');
+  if (!Number.isSafeInteger(input.limitMinor) || input.limitMinor <= 0) {
+    throw new MemberBudgetError('amount', 'invalid amount');
+  }
+  const clean = { ...input, name, categoryIds: [...new Set(input.categoryIds)] };
+  if (!existing) {
+    const person = await session.people.get(input.personId);
+    if (!person || person.deletedAt !== null || person.archivedAt !== null) {
+      throw new MemberBudgetError('person', `person ${input.personId} not available`);
+    }
+  }
+  const saved = await guarded(() => {
+    if (!existing) return session.memberBudgets.create(id, clean);
+    return session.memberBudgets.update(
+      existing.id,
+      {
+        name: clean.name,
+        currency: clean.currency,
+        limitMinor: clean.limitMinor,
+        categoryIds: clean.categoryIds,
+        period: clean.period,
+      },
+      existing.version,
+    );
+  });
+  deps.events.emit(['budgets']);
+  return saved;
+}
+
+export async function archiveMemberBudget(
+  deps: AppDeps,
+  { session }: Pick<OpenProfile, 'session'>,
+  b: MemberBudget,
+): Promise<MemberBudget> {
+  const result = await guarded(() => session.memberBudgets.archive(b.id, b.version));
+  deps.events.emit(['budgets']);
+  return result;
+}
+
+export async function unarchiveMemberBudget(
+  deps: AppDeps,
+  { session }: Pick<OpenProfile, 'session'>,
+  b: MemberBudget,
+): Promise<MemberBudget> {
+  const result = await guarded(() => session.memberBudgets.unarchive(b.id, b.version));
+  deps.events.emit(['budgets']);
+  return result;
+}
+
+/** What the person view and member budgets read for one period, once. */
+interface SpendingInputs {
+  transactions: Transaction[];
+  refunds: Refund[];
+  originals: Map<Uuid, Transaction>;
+  sharesOf: (transactionId: Uuid) => readonly AttributionShare[];
+  categories: Category[];
+  unreadable: number;
+  options: ReportingOptions;
+  thresholds: BudgetThresholds;
+}
+
+async function spendingInputs(open: OpenProfile, period: Period): Promise<SpendingInputs> {
+  const data = await loadAnalyticsData(open, ['transactions', 'categories'], period);
+  const transactions = data.transactions.filter(
+    (t) => t.occurredLocalDate >= period.from && t.occurredLocalDate <= period.to,
+  );
+  const refunds = (await refundsInPeriod(open.session, period)).filter(
+    (r) => r.schemaVersion <= KNOWN_SCHEMA_VERSIONS.refunds,
+  );
+  const originals = new Map(transactions.map((t) => [t.id, t]));
+  for (const id of new Set(refunds.flatMap((r) => r.originalTransactionId ?? []))) {
+    if (originals.has(id)) continue;
+    const t = await open.session.transactions.get(id);
+    if (t) originals.set(id, t);
+  }
+  const shares = await loadShares(open.session);
+  return {
+    transactions,
+    refunds,
+    originals,
+    sharesOf: (id) => shares.get(id) ?? [],
+    categories: data.categories,
+    unreadable: data.unreadable,
+    options: data.settings.reporting,
+    thresholds: data.settings.thresholds,
+  };
+}
+
+/** S22 filters (Batch 11 D9, O1). Empty lists do not filter. */
+export interface FamilySpendingQuery {
+  period: Period;
+  currency: CurrencyCode;
+  /** People to show; the other rows still add up to the total (INV-D7). */
+  personIds: Uuid[];
+  /** Main categories include their subcategories (ADR-017). */
+  categoryIds: Uuid[];
+  /** Labelled "Wallets" (O1). */
+  walletIds: Uuid[];
+}
+
+export interface FamilyPersonRow {
+  personId: Uuid;
+  name: string;
+  archived: boolean;
+  isSelf: boolean;
+  figures: PersonFigures;
+}
+
+export interface FamilySpendingView {
+  spending: PersonSpending;
+  /** Rows of people with spending in scope, or chosen in the filter; archived kept (D11). */
+  people: FamilyPersonRow[];
+  /** Member budgets of the month when the period is one calendar month. */
+  budgets: MemberBudgetCard[];
+  unreadable: number;
+}
+
+/**
+ * S22 (EP-058): one currency's spending by person for the filters. The rows, Not attributed and
+ * Unallocated add up exactly to eligible spending, as S03 and S10 count it for the same filters.
+ */
+export async function familySpending(
+  open: OpenProfile,
+  query: FamilySpendingQuery,
+): Promise<FamilySpendingView> {
+  const inputs = await spendingInputs(open, query.period);
+  const wallets = query.walletIds.length > 0 ? new Set(query.walletIds) : null;
+  const categoryIds =
+    query.categoryIds.length > 0
+      ? new Set(expandCategoryIds(query.categoryIds, inputs.categories))
+      : undefined;
+  const spending = personSpending({
+    currency: query.currency,
+    expenses: inputs.transactions.filter((t) => !wallets || wallets.has(t.walletId)),
+    refunds: inputs.refunds.filter((r) => !wallets || wallets.has(r.walletId)),
+    originals: inputs.originals,
+    sharesOf: inputs.sharesOf,
+    ...(categoryIds ? { categoryIds } : {}),
+    options: inputs.options,
+  });
+  const people = await open.session.people.list();
+  const chosen = new Set(query.personIds);
+  const rows = people
+    .filter((p) => (chosen.size > 0 ? chosen.has(p.id) : spending.byPerson.has(p.id)))
+    .map((p) => rowOf(p, spending.byPerson.get(p.id)));
+  const month = singleMonth(query.period);
+  return {
+    spending,
+    people: rows,
+    budgets: month ? await memberBudgetCards(open, month, query.currency, inputs) : [],
+    unreadable: inputs.unreadable,
+  };
+}
+
+function rowOf(p: Person, figures: PersonFigures | undefined): FamilyPersonRow {
+  return {
+    personId: p.id,
+    name: p.name,
+    archived: p.archivedAt !== null,
+    isSelf: p.isSelf === true,
+    figures: figures ?? { grossMinor: 0, refundsMinor: 0, netMinor: 0 },
+  };
+}
+
+function singleMonth(period: Period): string | null {
+  const month = periodOf('month', period.from);
+  return month.from === period.from && month.to === period.to ? period.from.slice(0, 7) : null;
+}
+
+/** A member budget's month (D6): the person's share of spending in its categories and currency. */
+export interface MemberBudgetCard {
+  budget: MemberBudget;
+  personName: string;
+  use: MemberBudgetUse;
+}
+
+async function memberBudgetCards(
+  open: OpenProfile,
+  month: string,
+  currency: CurrencyCode | null,
+  inputs: SpendingInputs,
+): Promise<MemberBudgetCard[]> {
+  const budgets = (await open.session.memberBudgets.list()).filter(
+    (b) => b.archivedAt === null && (currency === null || b.currency === currency),
+  );
+  if (budgets.length === 0) return [];
+  const people = new Map((await open.session.people.list()).map((p) => [p.id, p]));
+  return budgets.map((budget) => {
+    const categoryIds =
+      budget.categoryIds.length > 0
+        ? new Set(expandCategoryIds(budget.categoryIds, inputs.categories))
+        : undefined;
+    const spending = personSpending({
+      currency: budget.currency,
+      expenses: inputs.transactions,
+      refunds: inputs.refunds,
+      originals: inputs.originals,
+      sharesOf: inputs.sharesOf,
+      ...(categoryIds ? { categoryIds } : {}),
+      options: inputs.options,
+    });
+    const spent = spending.byPerson.get(budget.personId)?.netMinor ?? 0;
+    return {
+      budget,
+      personName: people.get(budget.personId)?.name ?? '',
+      use: memberBudgetUse(budget.limitMinor, spent, inputs.thresholds),
+    };
+  });
+}
+
+/** S08's member budget section and S14's budget line (D6): every active member budget of a month. */
+export async function memberBudgetMonth(
+  open: OpenProfile,
+  month: string,
+): Promise<{ cards: MemberBudgetCard[]; archived: MemberBudget[]; unreadable: number }> {
+  const period = periodOf('month', `${month}-01`);
+  const inputs = await spendingInputs(open, period);
+  const cards = await memberBudgetCards(open, month, null, inputs);
+  const archived = (await open.session.memberBudgets.list({ includeArchived: true })).filter(
+    (b) => b.archivedAt !== null,
+  );
+  return { cards, archived, unreadable: inputs.unreadable };
+}

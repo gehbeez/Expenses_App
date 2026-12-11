@@ -970,6 +970,7 @@ export const en = {
   'export.column.tags': 'Tags',
   'export.column.event': 'Event',
   'export.column.allocation': 'Allocation',
+  'export.column.for': 'For',
   'import.csv': 'Import CSV',
   'import.hint': 'You see what will be added before anything is saved.',
   'import.choose': 'Choose a CSV file',
@@ -1009,6 +1010,8 @@ export const en = {
   'import.problem.split': 'Split lines that are incomplete or do not add up to the amount',
   'import.problem.tags': 'Tags that cannot be read, or a tag name longer than 40 characters',
   'import.problem.event': 'An event name longer than 80 characters',
+  'import.problem.for':
+    'Who it is for: shares that do not add up, on an income, or a name that is archived or used by two people',
   'import.problem.priority': 'Unknown priority',
   'import.problem.original': 'Invalid original entry',
   'import.problem.applied': 'Invalid refunded amount',

@@ -1,7 +1,8 @@
-# Batch 11 plan: EP-040, EP-058, EP-041 and EP-113 (revision 2, 2026-12-11)
+# Batch 11 plan: EP-040, EP-058, EP-041 and EP-113 (revision 3, 2026-12-11)
 
 - Revision 1 (2026-12-11): D1 to D14.
 - Revision 2 (2026-12-11): the owner approved the direction and the three PRs in principle, with clarifications and amendments for each item and execution controls. This revision applies them (marked **amended** below), answers each EP-113 return scenario (section 5.1) and lists what is still open (section 8). No code before the owner explicitly approves this revision and D1 to D14.
+- Revision 3 (2026-12-11): the owner approved revision 2 in principle and answered O1 (a multi-select filter labelled Wallets), O2 (payment due deducts eligible payments and credits, refunds included, with five conditions, section 4.4) and the move of credit terms to the credit wallet (ADR-032). ADR-049's direction is approved; its final approval waits for the owner's review of R1 to R14, which must keep income returns, expense refunds and debt principal repayments apart (section 5). PR A starts only on the owner's explicit go-ahead; PR C only after ADR-049 and R1 to R14 are explicitly approved.
 
 On 2026-12-08 the owner set Batch 11 as EP-040 and EP-041. On 2026-12-11 the owner added EP-058 (the Family Spending dashboard, which needs EP-040) and EP-113 (returning a paid charge on money lent, deferred from Batch 10 as A3).
 
@@ -73,7 +74,7 @@ There is no other conflict.
 ## 3. EP-058: S22 Family Spending dashboard (amended)
 
 - **Entry:** More (after People) and a Home link "Spending by person" that shows once any attribution exists. The route is `/more/family` on web and `more/family` on Android. "Preferred dashboard" (EP-053) stays out (D11).
-- **Filters (amended):** period, currency (no conversion, as everywhere), **family member** (one or more), **category** (main categories include their subcategories; a split counts its matching lines) and **portfolio**, whose meaning is open (O1; recommended: wallets). Every filter carries into the S03 drill-down.
+- **Filters (amended):** period, currency (no conversion, as everywhere), **family member** (one or more), **category** (main categories include their subcategories; a split counts its matching lines) and **Wallets** (one or more; O1, approved: labelled Wallets, not Portfolio, to keep the word free for investment portfolios, EP-043). Every filter carries into the S03 drill-down.
 - **Eligible spending:** the expenses S03 and S10 count for the same filters, net of refunds (section 1).
 - **Content:** eligible spending, then a row per person with attributed spending: Me first when marked, then Family, then others, each sorted by amount, with amount, share of the total and a bar. Then **Not attributed** and, when any exists, **Unallocated** (amount sets that need review). A line states: "Rows add up to total spending; a shared expense is divided, never counted twice."
 - **Budget figures (amended):** where a person has a member budget for the chosen month and currency, the row shows **Budget, Spent, Left** (or "Over by") and **Used %**, from the S08 calculation; where none applies, nothing is shown. They show only for a single calendar month, as budgets are monthly (ADR-006); over a longer period the row shows Spent only. With a category filter, budget figures show only when the filter matches the budget's own categories, so a figure never mixes two scopes.
@@ -110,8 +111,13 @@ For a credit wallet with terms, a card panel shows each figure under its own lab
 | **Outstanding balance** | Today's amount owed: the wallet's existing "Amount owed" (ADR-026). |
 | **Available credit** | Limit − outstanding balance; when the balance is above the limit, "Over limit by x" instead. Never in any total; never available cash (ADR-024). |
 | **Statement balance** | The amount owed at the end of the last statement date, from the ledger (a credit balance at that date reads "In credit"). |
-| **Payment due** | The statement balance less payments and credits into the wallet after the statement date (O2), never below zero, with the due date. It reads "Paid" once it reaches zero. |
+| **Left to pay on the last statement** | The statement balance less eligible payments and credits into the wallet after the statement date (O2), never below zero, with the due date. It reads "Paid" once it reaches zero. |
 
+- **Payment due rules (O2, approved with conditions):**
+  - Eligible credits are ledger entries into the credit wallet dated after the statement date: transfers in (payments), refunds and income. Balance adjustments and opening-balance corrections are not payments and are left out (assumption A5). Each entry counts once, by its id; a voided record's entry and its reversal cancel out, so nothing is deducted twice.
+  - Purchases and other debits after the statement date never raise what is left to pay on the last statement; they belong to the next statement.
+  - The figure never goes below zero. Credits beyond it are not lost: they are in the wallet's balance from the ledger, which may read "In credit", and lower the next statement balance.
+  - It is labelled as worked out ("Left to pay on the last statement, worked out from your entries"), apart from the bank's required or minimum payment, which the app does not know and never shows as a figure.
 - **Cycle:** from the day after the previous statement date to the next statement date. A missing day falls on the month's last day (ADR-016). The due date is the next due day after the statement date.
 - The current cycle's spending, payments and refunds are shown, each opening S03 filtered by wallet and dates; the figures match S03 (Done when).
 - Minimum payment is not supported: it is a bank's rule, and nothing comes from a bank. The panel says "Worked out from your entries; not from your bank." No statement record is stored.
@@ -125,31 +131,32 @@ For a credit wallet with terms, a card panel shows each figure under its own lab
 - **Recognition (amended):** in the month the return is dated, never the month of the payment.
 - **Audit trail (amended):** the payment, its charge income transaction and the charge are never changed. The return is a record of its own, with its date, amount, wallet, note and recording time, listed under the charge on S15 and in the wallet's history on S07. Voiding a return keeps it, marked voided, with a reversal entry (ADR-002).
 - **Reporting:** wherever income shows (Home balance card, S03 day totals, S10 totals, rankings and trend, operating savings, Statistics), **Gross income, Returned and Net income** show apart when a return exists in the period, as Gross, Refunds and Net do for expenses (EP-063). Net income = gross − returned, and the same figures are used everywhere (amended: reconciled across reports in tests). A category's net income may go below zero; S10 then shows its amount with no share, as it does for refunds. Expenses, budgets and member budgets never change. The cash-flow class is operating.
+- **Kept apart (amended, owner 2026-12-11):** an income return posts `INCOME_RETURN` and lowers income only; an expense refund posts `REFUND` and lowers expenses only (ADR-025); a debt principal repayment posts `DEBT_REPAYMENT_IN` or `_OUT`, a capital movement that is never income or expense (ADR-004, ADR-019). They are separate records, entry types, report lines and S15 history rows; no command creates more than one kind, and a return never changes principal or what is owed.
 - **No duplicates (amended):** one command with one idempotency key; a retry replays; a double tap is stopped by `runBound` (ADR-047); the server replays the command, so two devices cannot return more than was paid (the second goes to review). Exactly one `INCOME_RETURN` entry per return; no expense, income transaction or debt movement is ever added.
 - **Protection:** a payment whose charge part has active returns cannot be voided until they are voided (as interest refunds, Batch 10, D4).
 - **Sync:** a `debt.returnCharge` command, replayed by `sync-push`, carries the charge's paid and returned amounts as the device saw them; a change from another device sends it to review.
 - **CSV and Excel:** exported as rows of type `income_return` with `debt_id`. Import skips them by line with the reason, as it skips the debt parts of a Return (Batch 10, D7). A backup keeps them whole.
 - **Older apps:** they leave a version 3 refund out of reports and count it as incomplete (EP-049); their balances stay right through the unknown entry type (ADR-018).
 
-### 5.1 Return scenarios and their accounting (amended; for the owner to confirm, D14)
-In every row: what is owed is unchanged, expenses and budgets are unchanged, and the payment and its charge income stay as recorded.
+### 5.1 Return scenarios and their accounting (for the owner's final approval, D14)
+In every row the payment, its charge income and the charge stay as recorded, and debt principal is never touched.
 
-| # | Scenario | Supported | Ledger | Income | Wallet |
-|---|---|---|---|---|---|
-| R1 | Full return of a charge paid in full, in the payment's month | Yes | One `INCOME_RETURN` | Gross keeps the charge; Returned = amount; the month's Net falls by it | Falls by the amount |
-| R2 | Full return in a later month | Yes | One `INCOME_RETURN` | The payment's month is unchanged; the return month's Net falls (that category may go below zero) | Falls on the return date |
-| R3 | Partial return | Yes | One entry for the part | As R1 or R2, for the part | Falls by the part |
-| R4 | Several returns of one charge | Yes, up to what was paid | One entry each | Each in its own month | Each on its date |
-| R5 | Charge paid across several payments | Yes, up to the total paid | One entry | Category from the latest payment, changeable | As R1 |
-| R6 | Charge only partly paid | Yes, up to what was paid | One entry | As R1 | As R1 |
-| R7 | Return from a different wallet than the payment went to | Yes, in the same currency | One entry in the chosen wallet | As R1 | The chosen wallet falls |
-| R8 | Return in another currency | **No**: the wallet must be in the debt's currency | None | None | None |
-| R9 | Void a return | Yes | A `REVERSAL` of its entry; the return stays, voided | Every figure goes back | Restored |
-| R10 | Void the payment while a return of its charge part is active | **No**: refused until the returns are voided | None | None | None |
-| R11 | Return after the debt is settled, written off or partly forgiven | Yes: the charge was paid, so cash can go back | One entry | As R1 | As R1 |
-| R12 | Return of an unpaid or waived charge | **No**: nothing was received as income; waive it instead (ADR-048) | None | None | None |
-| R13 | Return dated before the payment, or in the future | **No** | None | None | None |
-| R14 | Same return sent twice, or from two devices | A retry replays; a second device's return beyond what was paid goes to review | One entry only | Counted once | Once |
+| # | Scenario | Wallet | Debt (what is owed) | Income | Expenses | Result |
+|---|---|---|---|---|---|---|
+| R1 | Full return of a charge paid in full, in the payment's month | Down by the amount (one `INCOME_RETURN`) | No change; charge shows "Returned" | Returned +amount; net that month down | None | Supported |
+| R2 | Full return in a later month | Down on the return date | No change | Payment's month unchanged; return month's net down (category may go below zero) | None | Supported |
+| R3 | Partial return | Down by the part | No change | Net down by the part, in the return month | None | Supported |
+| R4 | Several returns of one charge, up to what was paid | Down once per return | No change | Each in its own month | None | Supported |
+| R5 | Charge paid across several payments | Down by the amount | No change | Net down; category from the latest payment, changeable | None | Supported |
+| R6 | Charge only partly paid; return up to what was paid | Down by the amount | No change; the unpaid part stays owed | Net down | None | Supported |
+| R7 | Return from a different wallet than the payment went to (same currency) | The chosen wallet down | No change | Net down | None | Supported |
+| R8 | Return from a wallet in another currency | None | None | None | None | Rejected |
+| R9 | Void a return | Restored (a `REVERSAL`; the return stays, voided) | No change | Restored | None | Supported |
+| R10 | Void the payment while its charge part has an active return | None | None | None | None | Rejected until the returns are voided |
+| R11 | Return after the debt is settled, written off or partly forgiven | Down by the amount | No change; status stays | Net down | None | Supported |
+| R12 | Return of an unpaid or waived charge | None | None (waive instead, ADR-048) | None | None | Rejected |
+| R13 | Return dated before the payment, or in the future | None | None | None | None | Rejected |
+| R14 | Same return sent twice, or from two devices | Down once only | No change | Counted once | None | Supported once: a retry replays; a second device's return beyond what was paid goes to review |
 
 ## 6. Data, backup, sync and compatibility
 
@@ -189,15 +196,16 @@ D1 to D14 (revision 2), for explicit approval:
 - **D7** Amount sets that no longer add up show Needs review and Unallocated, are never rescaled, and the edit still saves (ADR-028).
 - **D8** CSV and Excel gain a `for` column; import creates missing people by name.
 - **D9** S29 gains "By person" from attributions; an event's participant list stays out.
-- **D10 (amended)** ADR-032 accepted with its text amended before acceptance: credit terms on the credit wallet, several cards per wallet, a due-date reminder (off by default), and an expired card kept on its records with a warning when chosen for a new one.
-- **D11 (amended)** S22 has filters for period, currency, family member, category and portfolio (O1); budget, spent, left and used % for members with a budget, in a single month; archived members keep their history. It is reached from More and Home; "preferred dashboard" stays out.
-- **D12 (amended)** Bank name and last four digits on bank and credit wallets; several cards of either kind per wallet; cards never hold a balance or a transaction; text fields reject 9 or more digits in a row and IBAN shapes; the five credit figures as defined in section 4.4.
+- **D10 (amended)** ADR-032 accepted with its text amended before acceptance: credit terms on the credit wallet (approved by the owner, 2026-12-11), several cards per wallet, a due-date reminder (off by default), and an expired card kept on its records with a warning when chosen for a new one.
+- **D11 (amended)** S22 has filters for period, currency, family member, category and Wallets (O1, multi-select); budget, spent, left and used % for members with a budget, in a single month; archived members keep their history. It is reached from More and Home; "preferred dashboard" stays out.
+- **D12 (amended)** Bank name and last four digits on bank and credit wallets; several cards of either kind per wallet; cards never hold a balance or a transaction; text fields reject 9 or more digits in a row and IBAN shapes; the five credit figures and the payment due rules (O2) of section 4.4.
 - **D13** Three PRs: core (A), screens (B), EP-113 (C), with a stop after each.
-- **D14 (amended)** ADR-049 accepted, with the return scenarios R1 to R14 in section 5.1 as its accounting treatment. Until then it stays proposed and PR C does not start.
+- **D14 (amended)** ADR-049 accepted, with the return scenarios R1 to R14 in section 5.1 as its accounting treatment and income returns, expense refunds and debt principal repayments kept apart. Direction approved; final approval reserved by the owner until R1 to R14 are reviewed. Until then it stays proposed and PR C does not start.
 
 **Still open:**
-- **O1** "Portfolio" on S22: the app has no portfolios yet (investments are EP-043). Recommended: read it as **wallets** (one or more), the closest existing grouping. Alternatives: leave it out until EP-043, or a meaning the owner names.
-- **O2** Payment due counts every payment and credit into the card after the statement date, refunds included. Recommended as written; the alternative counts payments (transfers in) only.
+- **O1** Answered: a multi-select filter labelled Wallets.
+- **O2** Answered: eligible payments and credits, refunds included, with the conditions of section 4.4.
+- **ADR-049 and R1 to R14:** direction approved; final approval reserved until the owner has reviewed R1 to R14 (section 5.1). PR C waits for it.
 
 ## 9. Tests
 

@@ -24,7 +24,13 @@ import {
   type ReportingOptions,
 } from '@expense-planner/domain';
 import { loadAnalyticsData } from './analytics.ts';
-import { loadShares } from './attribution.ts';
+import { loadShares, orderForPeople } from './attribution.ts';
+import {
+  amountText,
+  categoryOptionsInTreeOrder,
+  parsePositiveAmount,
+  type CategoryOption,
+} from './transactions.ts';
 import type { MemberBudgetInputPort } from './ports.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import { refundsInPeriod } from './refunds.ts';
@@ -296,4 +302,144 @@ export async function memberBudgetMonth(
     (b) => b.archivedAt !== null,
   );
   return { cards, archived, unreadable: inputs.unreadable };
+}
+
+/** S14 person detail (section 2.3): what was spent for the person this month, per currency. */
+export interface PersonMonthSpending {
+  month: string;
+  period: Period;
+  /** One entry per currency with any spending for the person; net of refunds by shares. */
+  byCurrency: { currency: CurrencyCode; figures: PersonFigures }[];
+  /** The person's active member budgets for the month (D6). */
+  budgets: MemberBudgetCard[];
+  isSelf: boolean;
+  /** The person now marked "This is me", when another one is (D2: moving it is confirmed). */
+  selfName: string | null;
+}
+
+export async function personMonthSpending(
+  open: OpenProfile,
+  personId: Uuid,
+  month: string,
+): Promise<PersonMonthSpending> {
+  const period = periodOf('month', `${month}-01`);
+  const inputs = await spendingInputs(open, period);
+  const currencies = new Set<CurrencyCode>([
+    ...inputs.transactions.map((t) => t.currency),
+    ...inputs.refunds.map((r) => r.currency),
+  ]);
+  const byCurrency: PersonMonthSpending['byCurrency'] = [];
+  for (const currency of [...currencies].sort()) {
+    const spending = personSpending({
+      currency,
+      expenses: inputs.transactions,
+      refunds: inputs.refunds,
+      originals: inputs.originals,
+      sharesOf: inputs.sharesOf,
+      options: inputs.options,
+    });
+    const figures = spending.byPerson.get(personId);
+    if (figures) byCurrency.push({ currency, figures });
+  }
+  const budgets = (await memberBudgetCards(open, month, null, inputs)).filter(
+    (c) => c.budget.personId === personId,
+  );
+  const selfId = await open.session.household.selfPersonId();
+  const self =
+    selfId === null || selfId === personId ? null : await open.session.people.get(selfId);
+  return {
+    month,
+    period,
+    byCurrency,
+    budgets,
+    isSelf: selfId === personId,
+    selfName: self?.name ?? null,
+  };
+}
+
+/** S08 and S14 member budget form (D6). The person is fixed once saved. */
+export interface MemberBudgetForm {
+  personId: string;
+  name: string;
+  amount: string;
+  currency: CurrencyCode;
+  categoryIds: Uuid[];
+}
+
+export interface MemberBudgetEditor {
+  budget: MemberBudget | null;
+  /** Active people, Me first, then Family, then others; plus the budget's own person. */
+  people: Person[];
+  selfPersonId: Uuid | null;
+  categories: CategoryOption[];
+  currencies: CurrencyCode[];
+  form: MemberBudgetForm;
+}
+
+export async function openMemberBudgetEditor(
+  { session, profile }: OpenProfile,
+  budgetId: Uuid | null,
+  personId: Uuid | null = null,
+): Promise<MemberBudgetEditor> {
+  const budget = budgetId === null ? null : await session.memberBudgets.get(budgetId);
+  if (budgetId !== null && !budget) throw new MemberBudgetError('notFound', 'no member budget');
+  const [people, all, wallets, selfId] = await Promise.all([
+    session.people.list(),
+    session.categories.list({ includeArchived: true }),
+    session.wallets.list({ includeArchived: true }),
+    session.household.selfPersonId(),
+  ]);
+  const keep = budget?.personId ?? null;
+  const choices = people.filter(
+    (p) => p.deletedAt === null && (p.archivedAt === null || p.id === keep),
+  );
+  const kept = new Set(budget?.categoryIds ?? []);
+  const preset = personId !== null && choices.some((p) => p.id === personId) ? personId : '';
+  return {
+    budget,
+    people: orderForPeople(choices, selfId),
+    selfPersonId: selfId,
+    categories: categoryOptionsInTreeOrder(
+      all,
+      'expense',
+      profile.locale,
+      (c) => c.archivedAt === null || kept.has(c.id),
+    ),
+    currencies: [
+      ...new Set([
+        profile.baseCurrency,
+        ...wallets.filter((w) => w.deletedAt === null).map((w) => w.currency),
+      ]),
+    ],
+    form: budget
+      ? {
+          personId: budget.personId,
+          name: budget.name,
+          amount: amountText(budget.limitMinor, budget.currency),
+          currency: budget.currency,
+          categoryIds: [...budget.categoryIds],
+        }
+      : { personId: preset, name: '', amount: '', currency: profile.baseCurrency, categoryIds: [] },
+  };
+}
+
+/** Checks the form and saves it with `saveMemberBudget`; `id` is the one the form opened with. */
+export async function saveMemberBudgetForm(
+  deps: AppDeps,
+  open: Pick<OpenProfile, 'session'>,
+  id: Uuid,
+  editor: MemberBudgetEditor,
+  form: MemberBudgetForm,
+): Promise<MemberBudget> {
+  if (form.personId === '') throw new MemberBudgetError('person', 'no person');
+  const limitMinor = parsePositiveAmount(form.amount, form.currency);
+  if (limitMinor === null) throw new MemberBudgetError('amount', 'invalid amount');
+  return saveMemberBudget(deps, open, editor.budget?.id ?? id, editor.budget, {
+    personId: editor.budget?.personId ?? form.personId,
+    name: form.name,
+    currency: form.currency,
+    limitMinor,
+    categoryIds: form.categoryIds,
+    period: 'month',
+  });
 }

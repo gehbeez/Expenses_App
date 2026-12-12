@@ -96,6 +96,8 @@ export const SCREENS = {
   template: { path: '/template/', params: { id: uuid } },
   /** Row 18: S09 budget form; no id creates a budget. */
   budgetEdit: { path: '/budget/edit/', params: { id: uuid } },
+  /** Batch 11 (EP-040, D6): S08 member budget form; no id adds one, `person` presets its person. */
+  memberBudgetEdit: { path: '/budget/member/', params: { id: uuid, person: uuid } },
   /** Row 19: S20 recurring rule detail. */
   ruleDetail: { path: '/recurring/', params: { id: uuid } },
   /** Row 20: S20 rule editor; `id` edits, the others start a rule ("Make recurring"). */

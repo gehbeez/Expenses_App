@@ -26,6 +26,11 @@ import {
   familySpending,
   markSelf,
   memberBudgetMonth,
+  entryDetail,
+  openMemberBudgetEditor,
+  peopleView,
+  personMonthSpending,
+  saveMemberBudgetForm,
   openRefundEditor,
   openTransactionEditor,
   saveCard,
@@ -632,6 +637,68 @@ describe('EP-041 PR B: the S07 form, cycle totals and the due reminder', () => {
     expect(notices).toEqual([]);
     // Reminders never post (ADR-043): only the payment added entries.
     expect((await money(s)).entries).toBe(before.entries + 2);
+  });
+});
+
+describe('EP-040 PR B: S14, S08 member budget form, S03 marks and S05', () => {
+  it('shows each person their part, marks Me, and saves a member budget from its form', async () => {
+    const s = await setup();
+    await markSelf(s.deps, s.active, s.ali.id);
+    const ref = await save(s, {
+      amount: '100',
+      forShares: {
+        mode: 'percent',
+        lines: [
+          { personId: s.ali.id, share: '33.33' },
+          { personId: s.sara.id, share: '66.67' },
+        ],
+      },
+    });
+    const ali = await personMonthSpending(s.active, s.ali.id, '2026-11');
+    expect(ali.isSelf).toBe(true);
+    expect(ali.byCurrency).toEqual([
+      { currency: 'SAR', figures: { grossMinor: 3333, refundsMinor: 0, netMinor: 3333 } },
+    ]);
+    const sara = await personMonthSpending(s.active, s.sara.id, '2026-11');
+    expect(sara.selfName).toBe('Ali');
+    expect(sara.byCurrency[0]?.figures.netMinor).toBe(6667);
+    expect((await peopleView(s.active, '2026-11-04')).selfPersonId).toBe(s.ali.id);
+
+    // S05: names, shares and parts; S03: the For mark, and the chosen person's part.
+    const detail = await entryDetail(s.active, ref);
+    if (detail.type !== 'transaction') throw new Error('not a transaction');
+    expect(detail.forStatus).toBe('ok');
+    expect(detail.forShares.map((x) => [x.name, x.isSelf, x.partMinor])).toEqual([
+      ['Ali', true, 3333],
+      ['Sara', false, 6667],
+    ]);
+    const page = await transactionHistory(
+      s.active,
+      HistoryFilterSchema.parse({ forPersonIds: [s.sara.id] }),
+    );
+    expect(page.rows.map((r) => [r.forNames, r.forMatchingMinor])).toEqual([
+      [['Ali', 'Sara'], 6667],
+    ]);
+
+    // The form refuses a missing person or amount before writing, then saves once per id.
+    const editor = await openMemberBudgetEditor(s.active, null, s.sara.id);
+    expect(editor.form.personId).toBe(s.sara.id);
+    expect(editor.people.map((p) => p.name)).toEqual(['Ali', 'Sara']);
+    const id = key();
+    await expect(
+      saveMemberBudgetForm(s.deps, s.active, id, editor, { ...editor.form, personId: '' }),
+    ).rejects.toMatchObject({ problem: 'person' });
+    await expect(
+      saveMemberBudgetForm(s.deps, s.active, id, editor, { ...editor.form, amount: '0' }),
+    ).rejects.toMatchObject({ problem: 'amount' });
+    const form = { ...editor.form, name: 'Sara', amount: '500' };
+    await saveMemberBudgetForm(s.deps, s.active, id, editor, form);
+    await saveMemberBudgetForm(s.deps, s.active, id, editor, form);
+    expect((await s.active.session.memberBudgets.list()).map((b) => b.limitMinor)).toEqual([
+      50000,
+    ]);
+    const month = await personMonthSpending(s.active, s.sara.id, '2026-11');
+    expect(month.budgets.map((c) => c.use.spentMinor)).toEqual([6667]);
   });
 });
 

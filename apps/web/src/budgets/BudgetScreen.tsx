@@ -26,6 +26,7 @@ import { ScreenError } from '../components/ScreenError.tsx';
 import { IncompleteNotice } from '../components/IncompleteNotice.tsx';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import { screenHref } from '../navigation/screenParams.ts';
+import { MemberBudgetsSection } from './MemberBudgets.tsx';
 
 export const budgetEditorHref = (id?: string) => screenHref('budgetEdit', id ? { id } : {});
 
@@ -168,6 +169,9 @@ export function BudgetScreen() {
           </ul>
         </>
       )}
+
+      {/* EP-040 (D6): member budgets, apart from the category budgets and their totals. */}
+      <MemberBudgetsSection month={month} />
 
       {view.data && view.data.archived.length > 0 && (
         <details className="card">

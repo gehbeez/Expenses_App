@@ -23,6 +23,8 @@ import {
   GoalRepository,
   MemberBudgetRepository,
   PaymentCardRepository,
+  WalletDetailsRepository,
+  HouseholdRepository,
   TagRepository,
   EventRepository,
   RecordLinkRepository,
@@ -181,6 +183,8 @@ async function device(profileId: Uuid, cloud: Account, options: DeviceOptions = 
     goals: new GoalRepository(store, ctx),
     memberBudgets: new MemberBudgetRepository(store, ctx),
     cards: new PaymentCardRepository(store, ctx),
+    walletDetails: new WalletDetailsRepository(store, ctx),
+    household: new HouseholdRepository(store, ctx),
     tags: new TagRepository(store, ctx),
     events: new EventRepository(store, ctx),
     links: new RecordLinkRepository(store, ctx),
@@ -1464,6 +1468,152 @@ describe('EP-021 sync against the local stack', () => {
     }
     // Preferences post nothing.
     expect((await d1.entries()).length).toBe(entriesBefore);
+  });
+
+  it('25. Batch 11: attribution, member budgets, cards, wallet details and the self mark sync; orphans are refused', async () => {
+    const cloud = await signedIn('batch11');
+    const d1 = await newProfileDevice(cloud);
+    const cash = await wallet(d1);
+    const visa = await d1.wallets.create({
+      name: 'Visa',
+      currency: 'SAR',
+      type: 'credit',
+      icon: null,
+      openingMinor: 0,
+      ...when(1),
+    });
+    const ali = await d1.people.create(ids.newId(), {
+      name: 'Ali',
+      phone: null,
+      note: null,
+      groupKey: 'family',
+      customGroup: null,
+    });
+    const t1 = await expense(d1, visa.id, await expenseCategory(d1), 6_000);
+    await linkNew(d1, cloud);
+    await d1.engine.sync();
+    const d2 = await adopt(cloud, d1.profileId);
+    await d2.engine.sync();
+    const entriesBefore = sortedIds(await d2.entries());
+
+    // Both devices add details to the same wallet offline: one record (derived id), fields merge.
+    const fromD1 = await d1.walletDetails.set(visa.id, { creditLimitMinor: 500_000 });
+    const fromD2 = await d2.walletDetails.set(visa.id, { bankName: 'Bank A', statementDay: 5 });
+    expect(fromD2.id).toBe(fromD1.id);
+    await d1.household.setSelf(ali.id);
+    await d1.links.link({
+      sourceType: 'transaction',
+      sourceId: t1.id,
+      linkType: 'attributedTo',
+      targetType: 'person',
+      targetId: ali.id,
+      shareBp: 10_000,
+      shareMinor: null,
+    });
+    const budget = await d1.memberBudgets.create(ids.newId(), {
+      personId: ali.id,
+      name: 'Ali',
+      currency: 'SAR',
+      limitMinor: 50_000,
+      categoryIds: [],
+      period: 'month',
+    });
+    const card = await d1.cards.create(ids.newId(), {
+      walletId: visa.id,
+      kind: 'credit',
+      nickname: 'Visa gold',
+      network: 'visa',
+      last4: '4242',
+      expiryMonth: 12,
+      expiryYear: 2030,
+    });
+    await d1.engine.sync();
+    // d2's create meets d1's: they merge, and the merged record goes up on d2's next sync.
+    await d2.engine.sync();
+    await d2.engine.sync();
+    await d1.engine.sync();
+    for (const d of [d1, d2]) {
+      const details = await d.walletDetails.get(visa.id);
+      expect(details).toMatchObject({
+        creditLimitMinor: 500_000,
+        bankName: 'Bank A',
+        statementDay: 5,
+      });
+      expect(await d.household.selfPersonId()).toBe(ali.id);
+      expect((await d.cards.list()).map((c) => c.id)).toEqual([card.id]);
+      expect((await d.memberBudgets.list()).map((b) => b.id)).toEqual([budget.id]);
+      expect((await d.links.listBySource(t1.id)).map((l) => l.targetId)).toEqual([ali.id]);
+      expect(await d.outbox()).toEqual([]);
+      expect((await d.engine.status()).needsReview).toBe(0);
+    }
+    expect(
+      await service.select('wallet_details', `select=id&wallet_id=eq.${visa.id}`),
+    ).toHaveLength(1);
+    // Labels, plans and terms post nothing (ADR-020, ADR-032).
+    expect(sortedIds(await d2.entries())).toEqual(entriesBefore);
+    // The wallet and person records keep the shape older apps read (option A).
+    const [walletRow] = await service.select<{ data: Record<string, unknown> }>(
+      'wallets',
+      `select=data&id=eq.${visa.id}`,
+    );
+    expect(Object.keys(walletRow!.data)).not.toContain('creditLimitMinor');
+    const [personRow] = await service.select<{ data: Record<string, unknown> }>(
+      'people',
+      `select=data&id=eq.${ali.id}`,
+    );
+    expect(Object.keys(personRow!.data)).not.toContain('isSelf');
+
+    // Archiving the wallet on one device keeps its details on both.
+    const v2 = (await d2.wallets.get(visa.id))!;
+    await d2.wallets.archive(visa.id, v2.version);
+    await d2.engine.sync();
+    await d1.engine.sync();
+    expect((await d1.wallets.get(visa.id))?.archivedAt).not.toBeNull();
+    expect((await d1.walletDetails.get(visa.id))?.creditLimitMinor).toBe(500_000);
+
+    // The same field set to different values on two devices is kept for review, never overwritten.
+    const reviewBefore = (await d2.engine.status()).needsReview;
+    await d1.walletDetails.set(cash.id, { bankName: 'One' });
+    await d2.walletDetails.set(cash.id, { bankName: 'Two' });
+    await d1.engine.sync();
+    await d2.engine.sync();
+    expect((await d2.engine.status()).needsReview).toBe(reviewBefore + 1);
+    expect((await d2.walletDetails.get(cash.id))?.bankName).toBe('One');
+
+    // A card or details record whose wallet never reached the server is refused; nothing is written.
+    const ghost = await d1.wallets.create({
+      name: 'Ghost',
+      currency: 'SAR',
+      type: 'bank',
+      icon: null,
+      openingMinor: 0,
+      ...when(1),
+    });
+    const orphanCard = await d1.cards.create(ids.newId(), {
+      walletId: ghost.id,
+      kind: 'debit',
+      nickname: 'Ghost card',
+      network: 'other',
+      last4: null,
+      expiryMonth: null,
+      expiryYear: null,
+    });
+    const orphanDetails = await d1.walletDetails.set(ghost.id, { bankName: 'Nowhere' });
+    d1.transport.tamper = (request) => ({
+      ...request,
+      changes: request.changes.map((c) => ({
+        ...c,
+        records: c.records.filter((r) => r.table !== 'wallets'),
+      })),
+    });
+    await d1.engine.sync();
+    d1.transport.tamper = null;
+    for (const [table, id] of [
+      ['payment_cards', orphanCard.id],
+      ['wallet_details', orphanDetails.id],
+    ] as const) {
+      expect(await service.select(table, `select=id&id=eq.${id}`), table).toEqual([]);
+    }
   });
 
   it('24. ADR-048: a Return, forgiveness and a charge paid alone, made before linking, sync whole', async () => {

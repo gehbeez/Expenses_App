@@ -91,6 +91,8 @@ class ExpenseDb extends Dexie {
   declare debt_schedule_items: Table<TableRecords['debt_schedule_items'], string>;
   declare member_budgets: Table<TableRecords['member_budgets'], string>;
   declare payment_cards: Table<TableRecords['payment_cards'], string>;
+  declare wallet_details: Table<TableRecords['wallet_details'], string>;
+  declare household: Table<TableRecords['household'], string>;
   declare recordRevisions: Table<RevisionRow, number>;
   declare ledgerEntries: Table<EntryRow, number>;
   declare walletDayTotals: Table<DayTotalRow, [string, string, string]>;
@@ -222,10 +224,12 @@ class ExpenseDb extends Dexie {
       debt_schedule_versions: 'id, [ownerId+id], debtId',
       debt_schedule_items: 'id, [ownerId+id], debtId',
     });
-    // EP-040 and EP-041: same as SQLite migration 20, member budgets and cards (Batch 11).
+    // EP-040 and EP-041: same as SQLite migration 20 (Batch 11, option A).
     this.version(20).stores({
       member_budgets: 'id, [ownerId+id], personId',
       payment_cards: 'id, [ownerId+id], walletId',
+      wallet_details: 'id, [ownerId+id], &walletId',
+      household: 'id, [ownerId+id]',
     });
   }
 

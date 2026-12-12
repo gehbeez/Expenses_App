@@ -1,8 +1,9 @@
-# Batch 11 plan: EP-040, EP-058, EP-041 and EP-113 (revision 3, 2026-12-11)
+# Batch 11 plan: EP-040, EP-058, EP-041 and EP-113 (revision 4, 2026-12-12)
 
 - Revision 1 (2026-12-11): D1 to D14.
 - Revision 2 (2026-12-11): the owner approved the direction and the three PRs in principle, with clarifications and amendments for each item and execution controls. This revision applies them (marked **amended** below), answers each EP-113 return scenario (section 5.1) and lists what is still open (section 8). No code before the owner explicitly approves this revision and D1 to D14.
 - Revision 3 (2026-12-11): the owner approved revision 2 in principle and answered O1 (a multi-select filter labelled Wallets), O2 (payment due deducts eligible payments and credits, refunds included, with five conditions, section 4.4) and the move of credit terms to the credit wallet (ADR-032). ADR-049's direction is approved; its final approval waits for the owner's review of R1 to R14, which must keep income returns, expense refunds and debt principal repayments apart (section 5). PR A starts only on the owner's explicit go-ahead; PR C only after ADR-049 and R1 to R14 are explicitly approved.
+- Revision 4 (2026-12-12): the owner approved revision 2 and D1 to D13 with safeguards for D2, D7 and D8 and amendments to R5, R9, R12 and R14 (2026-12-11), and authorized PR A. Testing for D2 showed that apps before Batch 11 refuse a person or wallet record carrying a field they do not know: they hold the whole record, stop receiving changes to it, and send their own edits of it to review. The owner chose option A (2026-12-12): the new fields live in two records of their own, `wallet_details` and `household`, and wallet and person records keep their shape. Option C, forward-compatible sync of unknown fields and records for future versions, is EP-114, not part of Batch 11.
 
 On 2026-12-08 the owner set Batch 11 as EP-040 and EP-041. On 2026-12-11 the owner added EP-058 (the Family Spending dashboard, which needs EP-040) and EP-113 (returning a paid charge on money lent, deferred from Batch 10 as A3).
 
@@ -46,7 +47,7 @@ There is no other conflict.
 
 ### 2.1 Family members (D2, amended)
 - A family member is a person in the **Family** group on S14 (Batch 6, D4). S14 adds a "Family" filter chip, and S04's "For" picker lists Family first, then everyone else.
-- **This is me (amended):** the user may mark one person as themselves ("This is me" on the person form). Nothing is created by itself. At most one live person carries the mark; setting it on another person moves it, after a confirmation. It is an optional person field, `isSelf`, with no schema version change. It only labels the person ("Me") and puts them first in pickers and on S22.
+- **This is me (amended):** the user may mark one person as themselves ("This is me" on the person form). Nothing is created by itself. At most one live person carries the mark; setting it on another person moves it, after a confirmation. It is stored in the profile's **household** record (`selfPersonId`), one per profile with an id derived from the profile's, so person records keep their shape and older apps keep editing them (option A, 2026-12-12). It only labels the person ("Me") and puts them first in pickers and on S22.
 - **No accounts (amended):** family members are people records only; they never get an app account, a sign-in or access to the data (AGENTS.md non-goal: no shared family ledgers).
 - **Archived members (amended):** archiving a person hides them from pickers for new records. Their links, shares and member budgets stay. S22, S29, S03 and S05 keep showing them by name, marked "Archived", for any period where they have spending; restoring brings them back to pickers.
 
@@ -87,8 +88,8 @@ There is no other conflict.
 ## 4. EP-041: banks and cards (ADR-032, amended)
 
 ### 4.1 Bank details and credit terms on a wallet (D12, amended)
-- New optional wallet fields, with no schema version change (as `isRestricted`, Batch 3, D1): `bankName` (up to 60 characters) and `accountLast4` (exactly 4 digits), on bank and credit wallets.
-- **Credit terms (amended):** on a credit wallet, optional `creditLimitMinor` (in the wallet's currency), `statementDay` (1 to 31), `paymentDueDay` (1 to 31) and the due reminder (off by default). They belong to the account, so a wallet with several cards has one limit and one cycle. Set on the S07 edit form.
+- A **wallet details** record (`wallet_details`, option A, 2026-12-12), at most one per wallet (its id is derived from the wallet's, and a unique index enforces it), so wallet records keep their shape and older apps keep editing them: `bankName` (up to 60 characters) and `accountLast4` (exactly 4 digits). It follows its wallet: kept while the wallet is archived or deleted, and refused on the server when its wallet is missing.
+- **Credit terms (amended):** on a credit wallet, optional `creditLimitMinor` (in the wallet's currency), `statementDay` (1 to 31), `paymentDueDay` (1 to 31) and the due reminder (off by default). They belong to the account, so a wallet with several cards has one limit and one cycle. Set on the S07 edit form. They live on the wallet details record and are cleared, in the same write, when the wallet's type changes away from credit; when an older app changes the type, they are not used while the wallet is not a credit wallet.
 
 ### 4.2 Cards (new table `payment_cards`; amended: several per wallet)
 - Fields: wallet, kind (`debit` on a bank or `other` wallet; `credit` on a credit wallet), nickname, network (Visa, Mastercard, Mada, American Express or Other), last four digits, expiry month and year (optional), archived.
@@ -147,30 +148,31 @@ In every row the payment, its charge income and the charge stay as recorded, and
 | R2 | Full return in a later month | Down on the return date | No change | Payment's month unchanged; return month's net down (category may go below zero) | None | Supported |
 | R3 | Partial return | Down by the part | No change | Net down by the part, in the return month | None | Supported |
 | R4 | Several returns of one charge, up to what was paid | Down once per return | No change | Each in its own month | None | Supported |
-| R5 | Charge paid across several payments | Down by the amount | No change | Net down; category from the latest payment, changeable | None | Supported |
+| R5 (amended) | Charge paid across several payments | Down by the amount | No change | Net down; the return names the payment it returns, or is spread across the payments that paid the charge, each part in that payment's income category; it never takes the latest payment's category by default | None | Supported |
 | R6 | Charge only partly paid; return up to what was paid | Down by the amount | No change; the unpaid part stays owed | Net down | None | Supported |
 | R7 | Return from a different wallet than the payment went to (same currency) | The chosen wallet down | No change | Net down | None | Supported |
 | R8 | Return from a wallet in another currency | None | None | None | None | Rejected |
-| R9 | Void a return | Restored (a `REVERSAL`; the return stays, voided) | No change | Restored | None | Supported |
+| R9 (amended) | Void a return | Restored (a `REVERSAL`; the return stays, voided, with its full history and void status in the audit trail) | No change | Restored | None | Supported |
 | R10 | Void the payment while its charge part has an active return | None | None | None | None | Rejected until the returns are voided |
 | R11 | Return after the debt is settled, written off or partly forgiven | Down by the amount | No change; status stays | Net down | None | Supported |
-| R12 | Return of an unpaid or waived charge | None | None (waive instead, ADR-048) | None | None | Rejected |
+| R12 (amended) | Return of an amount never received, or already fully returned | None | None | None | None | Rejected; the paid part of a charge stays returnable even when its unpaid part was waived |
 | R13 | Return dated before the payment, or in the future | None | None | None | None | Rejected |
-| R14 | Same return sent twice, or from two devices | Down once only | No change | Counted once | None | Supported once: a retry replays; a second device's return beyond what was paid goes to review |
+| R14 (amended) | Same return sent twice, or independent returns made offline on two devices | Down once per accepted return | No change | Counted once | None | A retry replays; returns from two devices that together exceed what was paid, or conflict, go to review and change no balance or report until resolved; tested for both cases |
+
+Also for ADR-049 (amended, 2026-12-11): net income for a month or category may go below zero and is shown as such; every other debt principal, refund and income rule stays as it is; gross, returned and net income reconcile across Home, S03, S10, savings, wallet balances, histories, CSV and Excel. ADR-049's text takes these amendments before PR C, for the owner's final approval.
 
 ## 6. Data, backup, sync and compatibility
 
 | Change | Where |
 |---|---|
 | `member_budgets`, `payment_cards` | SQLite migration 20, IndexedDB version 20, cloud migration `…_member_budgets_cards.sql` with RLS (without the copied one-active-row index, EP-100), added to `ep_sync_table` and `pull_changes`; the schema guard test lists them |
-| Wallet `bankName`, `accountLast4`, `creditLimitMinor`, `statementDay`, `paymentDueDay`, `dueReminder` | Optional, no version change; carried by older apps (ADR-018) |
-| Person `isSelf` | Optional, no version change; carried by older apps |
+| `wallet_details` (bank name, last four digits, credit terms) and `household` (who is "This is me") | Option A, 2026-12-12: their own settings-class tables in the same migration 20, IndexedDB version 20 and cloud migration, with RLS; one details record per wallet and one household per account, enforced by derived ids, unique indexes and `sync-push`. Wallet and person records are unchanged. An older app holds these two tables, as any unknown table, and keeps syncing and editing wallets and people with nothing for review (tested against `main`'s code on the local stack). Two devices that create the same record offline merge field by field; the same field set differently goes to review |
 | Refund `returnsIncome`, `chargeId` | Refund schema version 3; new entry type `INCOME_RETURN` |
 | Debt record | No change: what was returned of a charge is derived from the refund records that name it |
 | `attributedTo`, `paidWith` links | No change: `record_links` already syncs and stores both share fields |
 
 - **Migration safety:** the migration only adds two empty tables; no existing row is read, changed or deleted. It is tested on a database with data, which must be identical afterwards, on SQLite and IndexedDB, and on the local cloud stack.
-- **Backup format 8** with the two tables; formats 1 to 7 restore with none. An older app refuses format 8 (ADR-018).
+- **Backup format 8** with the four tables; formats 1 to 7 restore with none. An older app refuses format 8 (ADR-018).
 - **Offline:** everything works with no network; sync, when on, carries it.
 - **Account isolation:** the cloud tests cover both tables (RLS, `purge_owner`, a second account) and the new command.
 - **Card data and privacy:** card fields sync as metadata once sync is on (ADR-032), within the ADR-008 review, which already lists them.
@@ -193,8 +195,8 @@ D1 to D14 (revision 2), for explicit approval:
 - **D4** "For" is independent of "With" (`withPerson` stays as it is).
 - **D5** Attribution on expenses only (split, interest and financed purchases included), for the whole payment, by percentages or amounts across one or more people; refunds follow the original's shares.
 - **D6** Member budgets in their own `member_budgets` table, shown on S08 apart from category budgets, never in "total budgeted"; a shared expense counts in each member's budget by share only.
-- **D7** Amount sets that no longer add up show Needs review and Unallocated, are never rescaled, and the edit still saves (ADR-028).
-- **D8** CSV and Excel gain a `for` column; import creates missing people by name.
+- **D7** Amount sets that no longer add up show Needs review and Unallocated, are never rescaled, and the edit still saves (ADR-028). Safeguard (2026-12-11): an invalid set never gives a negative Unallocated or a misleading family total; reconciliation stays exact.
+- **D8** CSV and Excel gain a `for` column; import creates missing people by name. Safeguard (2026-12-11): the preview lists the people it will create; an existing person is matched by name, never duplicated; repeating an import creates nothing more.
 - **D9** S29 gains "By person" from attributions; an event's participant list stays out.
 - **D10 (amended)** ADR-032 accepted with its text amended before acceptance: credit terms on the credit wallet (approved by the owner, 2026-12-11), several cards per wallet, a due-date reminder (off by default), and an expired card kept on its records with a warning when chosen for a new one.
 - **D11 (amended)** S22 has filters for period, currency, family member, category and Wallets (O1, multi-select); budget, spent, left and used % for members with a budget, in a single month; archived members keep their history. It is reached from More and Home; "preferred dashboard" stays out.

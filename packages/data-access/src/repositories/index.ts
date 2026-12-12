@@ -22,3 +22,5 @@ export * from './dashboardPreferencesRepository.ts';
 export * from './debtScheduleRepository.ts';
 export * from './memberBudgetRepository.ts';
 export * from './paymentCardRepository.ts';
+export * from './walletDetailsRepository.ts';
+export * from './householdRepository.ts';

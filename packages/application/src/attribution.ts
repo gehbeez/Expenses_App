@@ -12,6 +12,9 @@ import {
 } from '@expense-planner/domain';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 
+const codeOf = (error: unknown): unknown =>
+  typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined;
+
 export type AttributionProblem =
   /** D5: only expenses carry "For"; not income, a transfer's fee or a refund. */
   | 'notAttributable'
@@ -176,6 +179,13 @@ export async function markSelf(
   { session }: Pick<OpenProfile, 'session'>,
   personId: Uuid | null,
 ): Promise<void> {
-  await session.people.markSelf(personId);
+  // Option A (2026-12-12): the mark is the household record's, so person records keep the shape
+  // older apps read and edit.
+  try {
+    await session.household.setSelf(personId);
+  } catch (error) {
+    if (codeOf(error) === 'NOT_FOUND') throw new AttributionError('notFound', String(error));
+    throw error;
+  }
   deps.events.emit(['people']);
 }

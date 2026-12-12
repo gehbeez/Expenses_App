@@ -253,3 +253,7 @@ The redesign changes how screens look and where things sit; it removes no featur
 ## First agent prompt
 
 > Read AGENTS.md, docs/adr/, DECISIONS.md and the master blueprint. Implement EP-001 only, then EP-003a, reporting commands run and actual results.
+
+## Added with Batch 11 (2026-12-12)
+
+- [ ] **EP-114** (P1, R2) Forward-compatible schema evolution and sync (Batch 11, option C, owner 2026-12-12). Found in Batch 11 PR A: an app refuses a pulled record that carries an optional field it does not know, holds the whole record, stops receiving changes to it and sends its own edits of it to review. Batch 11 avoids this with records of their own (option A). This item makes future versions tolerant: unknown optional fields, unknown record types, schema version compatibility, non-destructive sync and safe handling of unsupported data between app versions (ADR-018). It helps only apps released after it. Dependencies: EP-021,EP-034. **Done when:** an app with the change receives, keeps and re-sends a record with an unknown optional field and edits it without losing the field or raising a review; unknown tables and newer schema versions are kept without blocking sync; tests cover two app versions on the local stack. **Status:** Not started; not in Batch 11; needs its own plan and ADR.

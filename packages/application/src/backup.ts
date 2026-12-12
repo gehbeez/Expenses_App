@@ -43,10 +43,12 @@ const TABLES_ADDED_LATER: ReadonlySet<string> = new Set([
   // EP-038 PR B (format 7): repayment schedules; an earlier backup has none.
   'debt_schedule_versions',
   'debt_schedule_items',
-  // Batch 11 (format 8): member budgets (EP-040) and payment cards (EP-041); an earlier backup has
-  // none.
+  // Batch 11 (format 8): member budgets (EP-040), payment cards, wallet details (EP-041) and the
+  // household record (option A); an earlier backup has none.
   'member_budgets',
   'payment_cards',
+  'wallet_details',
+  'household',
 ]);
 export const BACKUP_FILE_MARKER = 'expense-planner-backup';
 /**

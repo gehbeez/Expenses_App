@@ -239,7 +239,7 @@ describe('SQLite adapter on node:sqlite', () => {
     await driver.close();
   });
 
-  it('migration 20 adds only the two empty member budget and card tables (Batch 11)', async () => {
+  it('migration 20 adds only the four empty Batch 11 tables and keeps wallets and people as they were', async () => {
     const driver = nodeSqliteDriver(file('from-19'));
     await migrate(
       driver,
@@ -266,10 +266,21 @@ describe('SQLite adapter on node:sqlite', () => {
     expect(await dump()).toEqual(before);
     const added = ((await tables()) as { name: string }[])
       .map((t) => t.name)
-      .filter((name) => !known.some((k) => k.name === name));
-    expect(added).toEqual(['member_budgets', 'payment_cards']);
-    expect(await driver.all('SELECT * FROM member_budgets')).toEqual([]);
-    expect(await driver.all('SELECT * FROM payment_cards')).toEqual([]);
+      .filter((name) => !known.some((k) => k.name === name))
+      .sort();
+    expect(added).toEqual(['household', 'member_budgets', 'payment_cards', 'wallet_details']);
+    for (const table of added) expect(await driver.all(`SELECT * FROM ${table}`)).toEqual([]);
+    // One details record per wallet (option A).
+    await driver.run(
+      "INSERT INTO wallet_details (id, owner_id, version, deleted_at, wallet_id, data) VALUES ('d1', 'o', 0, NULL, 'w1', '{}')",
+    );
+    await expect(
+      driver.run(
+        "INSERT INTO wallet_details (id, owner_id, version, deleted_at, wallet_id, data) VALUES ('d2', 'o', 0, NULL, 'w1', '{}')",
+      ),
+    ).rejects.toThrow();
+    // Running the migrations again changes nothing.
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 20, to: 20 });
     await driver.close();
   });
 

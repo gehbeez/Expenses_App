@@ -210,10 +210,11 @@ export async function familySpending(
     options: inputs.options,
   });
   const people = await open.session.people.list();
+  const selfId = await open.session.household.selfPersonId();
   const chosen = new Set(query.personIds);
   const rows = people
     .filter((p) => (chosen.size > 0 ? chosen.has(p.id) : spending.byPerson.has(p.id)))
-    .map((p) => rowOf(p, spending.byPerson.get(p.id)));
+    .map((p) => rowOf(p, spending.byPerson.get(p.id), selfId));
   const month = singleMonth(query.period);
   return {
     spending,
@@ -223,12 +224,16 @@ export async function familySpending(
   };
 }
 
-function rowOf(p: Person, figures: PersonFigures | undefined): FamilyPersonRow {
+function rowOf(
+  p: Person,
+  figures: PersonFigures | undefined,
+  selfId: Uuid | null,
+): FamilyPersonRow {
   return {
     personId: p.id,
     name: p.name,
     archived: p.archivedAt !== null,
-    isSelf: p.isSelf === true,
+    isSelf: p.id === selfId,
     figures: figures ?? { grossMinor: 0, refundsMinor: 0, netMinor: 0 },
   };
 }

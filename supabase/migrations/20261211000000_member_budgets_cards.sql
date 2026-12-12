@@ -1,4 +1,7 @@
--- Batch 11 PR A: member budgets (EP-040) and payment cards (EP-041). Plan:
+-- Batch 11 PR A: member budgets (EP-040), payment cards, wallet details (EP-041) and the
+-- household record (EP-040). Wallet details and the household hold what would otherwise be new
+-- fields on wallets and people (option A, owner 2026-12-12), so those records keep the shape older
+-- apps read and edit. Plan:
 -- docs/architecture/batch-11-plan.md (revision 3; D6, D10, D12). Settings-class records, never
 -- financial: a member budget is a view over attributed spending (ADR-028) and a card is a label on
 -- a wallet's transactions (ADR-032); neither posts or holds a balance.
@@ -24,11 +27,25 @@ DROP INDEX public.payment_cards_owner_id_idx;
 CREATE INDEX ON public.member_budgets (person_id);
 CREATE INDEX ON public.payment_cards (wallet_id);
 
+-- One details record per wallet: its id is derived from the wallet's, and the index makes sure.
+CREATE TABLE public.wallet_details (
+  LIKE public.profiles INCLUDING ALL,
+  wallet_id uuid NOT NULL GENERATED ALWAYS AS ((data ->> 'walletId')::uuid) STORED
+);
+DROP INDEX public.wallet_details_owner_id_idx;
+CREATE UNIQUE INDEX wallet_details_one_per_wallet ON public.wallet_details (owner_id, wallet_id);
+
+-- One household per account: its id is derived from the profile's, and an account holds one active
+-- profile. Here the copied "one active row per owner" index is the intended rule, so it is kept.
+CREATE TABLE public.household (
+  LIKE public.profiles INCLUDING ALL
+);
+
 DO $$
 DECLARE
   t text;
 BEGIN
-  FOREACH t IN ARRAY ARRAY['member_budgets', 'payment_cards'] LOOP
+  FOREACH t IN ARRAY ARRAY['member_budgets', 'payment_cards', 'wallet_details', 'household'] LOOP
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('ALTER TABLE public.%I FORCE ROW LEVEL SECURITY', t);
     EXECUTE format('REVOKE ALL ON public.%I FROM PUBLIC, anon, authenticated', t);
@@ -61,7 +78,8 @@ BEGIN
                        'recurring_occurrences', 'people', 'debts', 'debt_settlements',
                        'goals', 'goal_entries', 'tags', 'events',
                        'dashboard_preferences', 'debt_schedule_versions',
-                       'debt_schedule_items', 'member_budgets', 'payment_cards']) THEN
+                       'debt_schedule_items', 'member_budgets', 'payment_cards',
+                       'wallet_details', 'household']) THEN
     RETURN name;
   END IF;
   RAISE EXCEPTION 'unknown sync table %', name USING ERRCODE = '22023';
@@ -99,6 +117,8 @@ CREATE OR REPLACE FUNCTION public.pull_changes(after bigint, max_rows integer) R
       UNION ALL SELECT 'debt_schedule_items', server_seq, data FROM public.debt_schedule_items WHERE server_seq > after
       UNION ALL SELECT 'member_budgets', server_seq, data FROM public.member_budgets WHERE server_seq > after
       UNION ALL SELECT 'payment_cards', server_seq, data FROM public.payment_cards WHERE server_seq > after
+      UNION ALL SELECT 'wallet_details', server_seq, data FROM public.wallet_details WHERE server_seq > after
+      UNION ALL SELECT 'household', server_seq, data FROM public.household WHERE server_seq > after
       UNION ALL SELECT 'ledger_entries', server_seq, data FROM public.ledger_entries WHERE server_seq > after
       UNION ALL SELECT 'record_revisions', server_seq, data FROM public.record_revisions WHERE server_seq > after
       UNION ALL SELECT 'processed_commands', server_seq, data || jsonb_build_object('key', key)

@@ -34,6 +34,7 @@ import {
   setTransactionCard,
   transactionHistory,
   updateWallet,
+  walletDetailsOf,
   walletOverview,
   WalletError,
   type EntryRef,
@@ -186,23 +187,32 @@ describe('EP-040: attribution', () => {
     expect(family.spending.byPerson.get(s.ali.id)?.netMinor ?? 0).toBe(0);
   });
 
-  it('marks one person as the user; the mark moves, and an edit keeps it (D2)', async () => {
+  it('marks one person as the user in the household record; people records never change (D2, option A)', async () => {
     const s = await setup();
+    const before = JSON.stringify(await s.active.session.people.list());
     await markSelf(s.deps, s.active, s.ali.id);
     await markSelf(s.deps, s.active, s.sara.id);
-    const people = await s.active.session.people.list();
-    expect(people.filter((p) => p.isSelf === true).map((p) => p.name)).toEqual(['Sara']);
-    expect('isSelf' in (people.find((p) => p.name === 'Ali') ?? {})).toBe(false);
-    const sara = people.find((p) => p.name === 'Sara')!;
-    const edited = await savePerson(
+    expect(await s.active.session.household.selfPersonId()).toBe(s.sara.id);
+    expect(JSON.stringify(await s.active.session.people.list())).toBe(before);
+    const sara = (await s.active.session.people.get(s.sara.id))!;
+    await savePerson(
       s.deps,
       s.active,
       { id: sara.id, version: sara.version },
       { name: 'Sara A', phone: '', note: '', group: 'family', customGroup: '' },
     );
-    expect(edited.isSelf).toBe(true);
+    expect(await s.active.session.household.selfPersonId()).toBe(s.sara.id);
+    const view = await familySpending(s.active, {
+      period: MONTH,
+      currency: 'SAR',
+      personIds: [s.ali.id, s.sara.id],
+      categoryIds: [],
+      walletIds: [],
+    });
+    expect(view.people.filter((r) => r.isSelf).map((r) => r.personId)).toEqual([s.sara.id]);
     await markSelf(s.deps, s.active, null);
-    expect((await s.active.session.people.list()).some((p) => p.isSelf === true)).toBe(false);
+    expect(await s.active.session.household.selfPersonId()).toBeNull();
+    await expect(markSelf(s.deps, s.active, s.cash.id)).rejects.toBeInstanceOf(AttributionError);
   });
 });
 
@@ -371,10 +381,13 @@ describe('EP-041: cards and the credit panel', () => {
         paymentDueDay: 20,
       },
     });
-    expect(visa.creditLimitMinor).toBe(500000);
+    // Option A: the terms are their own record; the wallet record keeps its shape.
+    expect('creditLimitMinor' in visa).toBe(false);
+    const details = (await walletDetailsOf(s.active, s.card.id))!;
+    expect(details.creditLimitMinor).toBe(500000);
     // Untouched save writes nothing new.
-    const same = await updateWallet(s.deps, s.active, visa, { name: 'Visa', type: 'credit' });
-    expect(same.creditLimitMinor).toBe(500000);
+    await updateWallet(s.deps, s.active, visa, { name: 'Visa', type: 'credit' });
+    expect((await s.active.session.walletDetails.get(s.card.id))?.version).toBe(details.version);
     await save(s, { walletId: s.card.id, amount: '300' });
     const panel = await creditPanel(s.deps, s.active, s.card.id);
     expect(panel?.cycle?.lastStatement).toBe('2026-11-01');
@@ -429,14 +442,14 @@ describe('backups (format 8)', () => {
     const restored = await restoreBackup(b.deps, null, opened);
     expect((await restored.session.memberBudgets.list()).map((x) => x.name)).toEqual(['Ali']);
     expect((await restored.session.cards.list()).map((x) => x.id)).toEqual([debit.id]);
-    expect((await restored.session.wallets.get(a.card.id))?.creditLimitMinor).toBe(100000);
-    expect((await restored.session.people.get(a.ali.id))?.isSelf).toBe(true);
+    expect((await restored.session.walletDetails.get(a.card.id))?.creditLimitMinor).toBe(100000);
+    expect(await restored.session.household.selfPersonId()).toBe(a.ali.id);
     expect((await attributionOfTransaction(restored, ref.id))?.shares).toHaveLength(1);
 
     const snapshot = await a.active.session.snapshot();
     const records: Record<string, unknown> = { ...snapshot.records };
     const versions: Record<string, number> = { ...KNOWN_SCHEMA_VERSIONS };
-    for (const table of ['member_budgets', 'payment_cards']) {
+    for (const table of ['member_budgets', 'payment_cards', 'wallet_details', 'household']) {
       delete records[table];
       delete versions[table];
     }

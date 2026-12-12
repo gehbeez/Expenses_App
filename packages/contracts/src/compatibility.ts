@@ -55,6 +55,9 @@ export const KNOWN_SCHEMA_VERSIONS = {
   // EP-040 and EP-041: member budgets and payment cards (ADR-028, ADR-032; Batch 11 D6, D12).
   member_budgets: 1,
   payment_cards: 1,
+  // Batch 11 option A (2026-12-12): extension records, so wallets and people keep their shape.
+  wallet_details: 1,
+  household: 1,
 } as const;
 
 export type SyncCompatibility = 'ok' | 'upgradeRequired';

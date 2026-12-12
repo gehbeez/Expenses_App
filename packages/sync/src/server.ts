@@ -25,6 +25,8 @@ import {
   checkBaselineRecord,
   checkBaselineWalletEntries,
   fingerprint,
+  householdId,
+  walletDetailsId,
   type BaselineRecord,
   type IdGenerator,
   type WalletDayTotal,
@@ -379,15 +381,28 @@ async function checkChange(
     }
   }
 
-  // Batch 11: a live member budget needs its person, and a live card its wallet, in this account.
+  // Batch 11: a live member budget needs its person, a live card or wallet details its wallet, and
+  // the household's self mark its person, in this account (option A: no orphans).
   for (const { table, record } of change.records) {
     if (record['deletedAt'] != null) continue;
+    // One details record per wallet and one household per profile: their ids are derived.
+    if (table === 'wallet_details' && record.id !== walletDetailsId(String(record['walletId']))) {
+      throw new Rejection(
+        'VALIDATION_ERROR',
+        `wallet_details ${record.id}: id is not the wallet's`,
+      );
+    }
+    if (table === 'household' && record.id !== householdId(profileId)) {
+      throw new Rejection('VALIDATION_ERROR', `household ${record.id}: id is not the profile's`);
+    }
     const parent =
       table === 'member_budgets'
         ? (['people', record['personId']] as const)
-        : table === 'payment_cards'
+        : table === 'payment_cards' || table === 'wallet_details'
           ? (['wallets', record['walletId']] as const)
-          : null;
+          : table === 'household'
+            ? (['people', record['selfPersonId']] as const)
+            : null;
     if (parent === null || typeof parent[1] !== 'string') continue;
     const key = keyOf(parent[0], parent[1]);
     const found =

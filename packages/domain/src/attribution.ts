@@ -15,6 +15,7 @@ import { DEFAULT_REPORTING, countsInReports, type ReportingOptions } from './his
 import { checkedAdd, checkedSubtract } from './money.ts';
 import { FULL_SHARE_BP } from './recordLinks.ts';
 import { refundLines } from './refunds.ts';
+import { uuidV5 } from './uuidV5.ts';
 
 /** One live `attributedTo` link of a transaction. */
 export interface AttributionShare {
@@ -341,4 +342,11 @@ export function memberBudgetUse(
     utilizationBp,
     status: budgetStatus(utilizationBp, thresholds),
   };
+}
+
+const HOUSEHOLD_NAMESPACE = '3d9c7e52-8a14-5f06-b2e1-6c4a90f1d873';
+
+/** The id of a profile's household record (Batch 11, option A): one per profile, on every device. */
+export function householdId(profileId: Uuid): Uuid {
+  return uuidV5(HOUSEHOLD_NAMESPACE, `household/${profileId}`);
 }

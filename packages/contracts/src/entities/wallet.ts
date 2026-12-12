@@ -1,12 +1,6 @@
 import { z } from 'zod';
 import { recordMeta } from '../meta.ts';
-import {
-  CurrencyCodeSchema,
-  PositiveMinorAmountSchema,
-  UtcTimestampSchema,
-} from '../primitives.ts';
-import { Last4Schema, MonthDaySchema, safeLabel } from './paymentCard.ts';
-import { ReminderDaysSchema } from './reminder.ts';
+import { CurrencyCodeSchema, UtcTimestampSchema } from '../primitives.ts';
 
 /** S07 wallet types. */
 export const WalletTypeSchema = z.enum(['cash', 'bank', 'credit', 'other']);
@@ -32,21 +26,6 @@ export const WalletSchema = z.strictObject({
   includeInAvailableCash: z.boolean().optional(),
   /** ADR-026, EP-051: funds exist but are not available. Absent means false. */
   isRestricted: z.boolean().optional(),
-  /**
-   * EP-041 (ADR-032): the bank's name and the account's last four digits, on bank and credit
-   * wallets. Optional and additive under ADR-018; never a full number.
-   */
-  bankName: safeLabel(60).optional(),
-  accountLast4: Last4Schema.optional(),
-  /**
-   * EP-041 (ADR-032 as amended 2026-12-11): a credit wallet's terms, for the account and every card
-   * on it. The limit is never a balance and never available cash (ADR-024); the dates post nothing.
-   */
-  creditLimitMinor: PositiveMinorAmountSchema.optional(),
-  statementDay: MonthDaySchema.optional(),
-  paymentDueDay: MonthDaySchema.optional(),
-  /** Days before the payment due date to remind (ADR-043); absent or null means none. */
-  dueReminderDaysBefore: ReminderDaysSchema.nullable().optional(),
 });
 
 export type WalletType = z.infer<typeof WalletTypeSchema>;

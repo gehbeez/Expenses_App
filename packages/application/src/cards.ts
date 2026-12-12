@@ -8,6 +8,7 @@ import type {
   UtcTimestamp,
   Uuid,
   Wallet,
+  WalletDetails,
 } from '@expense-planner/contracts';
 import {
   cardExpired,
@@ -20,6 +21,7 @@ import {
 } from '@expense-planner/domain';
 import type { PaymentCardInputPort } from './ports.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
+import { walletDetailsOf } from './wallets.ts';
 
 export type CardProblem =
   | 'nickname'
@@ -206,6 +208,8 @@ export async function setTransactionCard(
 /** S07's credit panel (D12, O2): the terms and the five figures, worked out from the ledger. */
 export interface CreditPanel {
   wallet: Wallet;
+  /** The terms (option A: their own record); null when none were entered. */
+  details: WalletDetails | null;
   cycle: StatementCycle | null;
   figures: CreditFigures;
   cards: CardChoice[];
@@ -222,14 +226,15 @@ export async function creditPanel(
 ): Promise<CreditPanel | null> {
   const wallet = await open.session.wallets.get(walletId);
   if (!wallet || wallet.type !== 'credit') return null;
+  const details = await walletDetailsOf(open, walletId);
   const today = localDateOf(deps.clock.now(), open.profile.timeZone);
   const entries = await open.session.wallets.entries(walletId);
   const own = entries.filter((e) => e.walletId === walletId);
   let balance = 0;
   for (const e of own) if (e.affectsBalance) balance = checkedAdd(balance, e.deltaMinor);
   const cycle =
-    wallet.statementDay !== undefined && wallet.statementDay !== null
-      ? statementCycle(wallet.statementDay, wallet.paymentDueDay ?? wallet.statementDay, today)
+    details?.statementDay != null
+      ? statementCycle(details.statementDay, details.paymentDueDay ?? details.statementDay, today)
       : null;
   let statementEnd = 0;
   if (cycle) {
@@ -240,11 +245,11 @@ export async function creditPanel(
     }
   }
   const figures = creditFigures({
-    limitMinor: wallet.creditLimitMinor ?? null,
+    limitMinor: details?.creditLimitMinor ?? null,
     balanceMinor: balance,
     statementEndBalanceMinor: cycle ? statementEnd : balance,
     lastStatement: cycle?.lastStatement ?? today,
     entries: cycle ? own : [],
   });
-  return { wallet, cycle, figures, cards: await cardsForWallet(deps, open, walletId) };
+  return { wallet, details, cycle, figures, cards: await cardsForWallet(deps, open, walletId) };
 }

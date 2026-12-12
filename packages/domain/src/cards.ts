@@ -1,8 +1,9 @@
 // Credit card figures (EP-041, ADR-032 as amended 2026-12-11; Batch 11 D12, O2). Worked out from
 // the user's own ledger entries, never from a bank: nothing here posts or is stored.
-import type { LocalDate } from '@expense-planner/contracts';
+import type { LocalDate, Uuid } from '@expense-planner/contracts';
 import { addDays } from './recurrence.ts';
 import { checkedAdd } from './money.ts';
+import { uuidV5 } from './uuidV5.ts';
 
 function ymd(date: LocalDate): [number, number, number] {
   const [y, m, d] = date.split('-').map(Number);
@@ -143,4 +144,14 @@ export function cardExpired(
 ): boolean {
   if (card.expiryMonth === null || card.expiryYear === null) return false;
   return addDays(dayInMonth(card.expiryYear, card.expiryMonth, 31), 0) < today;
+}
+
+const WALLET_DETAILS_NAMESPACE = 'b6f2a1c4-41d3-5e8a-9c47-2f0d8e5a7b31';
+
+/**
+ * The id of a wallet's details record (Batch 11, option A): derived from the wallet, so a wallet
+ * has at most one, and two devices that add details offline make the same record.
+ */
+export function walletDetailsId(walletId: Uuid): Uuid {
+  return uuidV5(WALLET_DETAILS_NAMESPACE, `wallet-details/${walletId}`);
 }

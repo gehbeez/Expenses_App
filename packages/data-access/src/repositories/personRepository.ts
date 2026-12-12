@@ -79,36 +79,6 @@ export class PersonRepository {
     return this.change(id, expectedVersion, (p) => ({ ...p, archivedAt: null }));
   }
 
-  /**
-   * Marks one person as the user (EP-040, Batch 11 D2), or nobody with null. At most one live person
-   * carries the mark: it moves here in the same transaction. The field is left out, not set false,
-   * on everyone else, so their records are unchanged unless they carried it.
-   */
-  markSelf(id: Uuid | null): Promise<void> {
-    return this.store.transaction(async (tx) => {
-      const all = (await readAll(tx, 'people', this.ctx.ownerId)).filter(
-        (p) => p.deletedAt === null,
-      );
-      if (id !== null && !all.some((p) => p.id === id)) {
-        throw new StoreError('NOT_FOUND', `person ${id} not found`);
-      }
-      for (const person of all) {
-        const wanted = person.id === id;
-        if ((person.isSelf === true) === wanted) continue;
-        const rest: Person = { ...person };
-        delete rest.isSelf;
-        const next: Person = {
-          ...rest,
-          ...(wanted ? { isSelf: true } : {}),
-          version: person.version + 1,
-          updatedAt: this.ctx.now(),
-          deviceId: this.ctx.deviceId,
-        };
-        await tx.put('people', next, person.version);
-      }
-    });
-  }
-
   private change(
     id: Uuid,
     expectedVersion: number,

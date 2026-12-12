@@ -37,6 +37,8 @@ import {
   GoalRepository,
   MemberBudgetRepository,
   PaymentCardRepository,
+  WalletDetailsRepository,
+  HouseholdRepository,
   DashboardPreferencesRepository,
   DebtScheduleRepository,
   GoalRuleError,
@@ -197,6 +199,8 @@ function repos(store: LocalStore, start: number) {
     goals: new GoalRepository(store, ctx),
     memberBudgets: new MemberBudgetRepository(store, ctx),
     cards: new PaymentCardRepository(store, ctx),
+    walletDetails: new WalletDetailsRepository(store, ctx),
+    household: new HouseholdRepository(store, ctx),
     tags: new TagRepository(store, ctx),
     events: new EventRepository(store, ctx),
     dashboardPreferences: new DashboardPreferencesRepository(store, ctx),
@@ -3259,6 +3263,7 @@ const CASES: [string, Case][] = [
         groupKey: null,
         customGroup: null,
       });
+      const store2 = await r.wallets.create({ ...newWallet('Store card'), type: 'credit' });
       const entriesBefore = (await r.ledger.load()).state.entries.length;
       const budget = {
         personId: ali.id,
@@ -3314,26 +3319,57 @@ const CASES: [string, Case][] = [
         () => r.wallets.update(bank.id, { type: 'cash' }, bank.version),
         'VALIDATION_ERROR',
       );
+      // Option A (2026-12-12): bank details and terms are their own record, one per wallet.
       await rejectsAny(
-        () => r.wallets.update(cash.id, { creditLimitMinor: 1000 }, cash.version),
+        () => r.walletDetails.set(cash.id, { creditLimitMinor: 1000 }),
         'VALIDATION_ERROR',
       );
-      const terms = await r.wallets.update(
-        visa.id,
-        { creditLimitMinor: 500000, statementDay: 5, paymentDueDay: 25, bankName: 'Bank A' },
-        visa.version,
-      );
+      await rejectsAny(() => r.walletDetails.set(uuid(0x79ff), { bankName: 'X' }), 'NOT_FOUND');
+      const visaBefore = await r.wallets.get(visa.id);
+      const terms = await r.walletDetails.set(visa.id, {
+        creditLimitMinor: 500000,
+        statementDay: 5,
+        paymentDueDay: 25,
+        bankName: 'Bank A',
+      });
       assert(terms.creditLimitMinor === 500000 && terms.statementDay === 5, 'terms not saved');
-      const cleared = await r.wallets.update(visa.id, { bankName: null }, terms.version);
-      assert(!('bankName' in cleared), 'null did not remove the field');
+      const unchanged = await r.walletDetails.set(visa.id, {
+        statementDay: 5,
+        bankName: ' Bank A ',
+      });
+      assert(unchanged.version === terms.version, 'an unchanged save wrote the details');
+      const cleared = await r.walletDetails.set(visa.id, { bankName: null });
+      assert(cleared.bankName === null && cleared.id === terms.id, 'null did not clear the field');
+      assert(
+        JSON.stringify(await r.wallets.get(visa.id)) === JSON.stringify(visaBefore),
+        'details changed the wallet record',
+      );
+      assert(
+        (await store.transaction((tx) => readAll(tx, 'wallet_details', OWNER))).length === 1,
+        'a wallet must have at most one details record',
+      );
+      // Credit terms go with the credit type: changing the type clears them in the same write.
+      await r.walletDetails.set(store2.id, { creditLimitMinor: 1000, bankName: 'Shop' });
+      await r.wallets.update(store2.id, { type: 'bank' }, store2.version);
+      const left = await r.walletDetails.get(store2.id);
+      assert(
+        left?.creditLimitMinor === null && left.bankName === 'Shop',
+        'a type change left the credit terms or dropped the bank name',
+      );
       const archivedCard = await r.cards.archive(c.id, c.version);
       assert(archivedCard.archivedAt !== null, 'card archive did not archive');
       assert((await r.cards.get(c.id)) !== null, 'an archived card must stay readable');
 
-      await r.people.markSelf(ali.id);
-      await r.people.markSelf(sara.id);
-      const marked = (await r.people.list()).filter((p) => p.isSelf === true);
-      assert(marked.length === 1 && marked[0]?.id === sara.id, 'more than one person is the user');
+      const aliBefore = JSON.stringify(await r.people.get(ali.id));
+      const first = await r.household.setSelf(ali.id);
+      const second = await r.household.setSelf(sara.id);
+      assert(first.id === second.id, 'a profile must have one household record');
+      assert((await r.household.selfPersonId()) === sara.id, 'the mark did not move');
+      assert(
+        JSON.stringify(await r.people.get(ali.id)) === aliBefore,
+        'the mark changed a person record',
+      );
+      await rejectsAny(() => r.household.setSelf(uuid(0x79fe)), 'NOT_FOUND');
 
       assert(
         (await r.ledger.load()).state.entries.length === entriesBefore,

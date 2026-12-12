@@ -12,6 +12,8 @@ import type {
   Goal,
   GoalEntry,
   MemberBudget,
+  WalletDetails,
+  Household,
   PaymentCard,
   CardKind,
   CardNetwork,
@@ -137,13 +139,6 @@ export interface WalletChangesInput {
   type?: WalletType;
   includeInAvailableCash?: boolean;
   isRestricted?: boolean;
-  /** EP-041 (ADR-032): null removes the field; credit terms only on a credit wallet. */
-  bankName?: string | null;
-  accountLast4?: string | null;
-  creditLimitMinor?: number | null;
-  statementDay?: number | null;
-  paymentDueDay?: number | null;
-  dueReminderDaysBefore?: ReminderDays | null;
 }
 
 export interface Occurrence {
@@ -265,8 +260,29 @@ export interface PersonRepositoryPort {
   update(id: Uuid, input: PersonInputPort, expectedVersion: number): Promise<Person>;
   archive(id: Uuid, expectedVersion: number): Promise<Person>;
   restore(id: Uuid, expectedVersion: number): Promise<Person>;
-  /** EP-040 (D2): marks one person as the user, or nobody; at most one carries the mark. */
-  markSelf(id: Uuid | null): Promise<void>;
+}
+
+/** EP-041 (option A): a wallet's bank details and credit terms; null clears a field. */
+export interface WalletDetailsChangesPort {
+  bankName?: string | null;
+  accountLast4?: string | null;
+  creditLimitMinor?: number | null;
+  statementDay?: number | null;
+  paymentDueDay?: number | null;
+  dueReminderDaysBefore?: ReminderDays | null;
+}
+
+/** EP-041 (ADR-032, option A): one details record per wallet, never a balance. */
+export interface WalletDetailsRepositoryPort {
+  get(walletId: Uuid): Promise<WalletDetails | null>;
+  set(walletId: Uuid, changes: WalletDetailsChangesPort): Promise<WalletDetails>;
+}
+
+/** EP-040 (D2, option A): the profile's household record, which person is "This is me". */
+export interface HouseholdRepositoryPort {
+  get(): Promise<Household | null>;
+  selfPersonId(): Promise<Uuid | null>;
+  setSelf(personId: Uuid | null): Promise<Household>;
 }
 
 /** What a member budget form edits (EP-040, D6). The person is fixed once saved. */
@@ -909,6 +925,10 @@ export interface ProfileSession {
   readonly memberBudgets: MemberBudgetRepositoryPort;
   /** EP-041: debit and credit cards (ADR-032). */
   readonly cards: PaymentCardRepositoryPort;
+  /** EP-041: wallet bank details and credit terms (option A). */
+  readonly walletDetails: WalletDetailsRepositoryPort;
+  /** EP-040: the household record (option A). */
+  readonly household: HouseholdRepositoryPort;
   readonly links: RecordLinkRepositoryPort;
   /** EP-094: bill photo rows and their files. */
   readonly attachments: AttachmentRepositoryPort;

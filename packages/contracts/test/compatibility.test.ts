@@ -12,6 +12,8 @@ import {
   DebtScheduleItemSchema,
   MemberBudgetSchema,
   PaymentCardSchema,
+  WalletDetailsSchema,
+  HouseholdSchema,
   DebtScheduleVersionSchema,
   GoalSchema,
   TagSchema,
@@ -103,6 +105,8 @@ const current: Shapes = {
   debt_schedule_items: shapeOf(DebtScheduleItemSchema, KNOWN_SCHEMA_VERSIONS.debt_schedule_items),
   member_budgets: shapeOf(MemberBudgetSchema, KNOWN_SCHEMA_VERSIONS.member_budgets),
   payment_cards: shapeOf(PaymentCardSchema, KNOWN_SCHEMA_VERSIONS.payment_cards),
+  wallet_details: shapeOf(WalletDetailsSchema, KNOWN_SCHEMA_VERSIONS.wallet_details),
+  household: shapeOf(HouseholdSchema, KNOWN_SCHEMA_VERSIONS.household),
   // Old entries cannot be rewritten, so a raised version applies only to new entries. Version 2
   // adds the movement types (EP-035), and version 3 the refund type and source (EP-063).
   ledgerEntries: shapeOf(LedgerEntrySchema, 3),

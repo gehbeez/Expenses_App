@@ -35,4 +35,6 @@ export * from './entities/event.ts';
 export * from './entities/dashboardPreferences.ts';
 export * from './entities/paymentCard.ts';
 export * from './entities/memberBudget.ts';
+export * from './entities/walletDetails.ts';
+export * from './entities/household.ts';
 export * from './sync.ts';

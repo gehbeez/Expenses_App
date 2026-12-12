@@ -29,11 +29,6 @@ export const PersonSchema = z
     /** A group the user named; only when `groupKey` is null. */
     customGroup: z.string().trim().min(1).max(40).nullable(),
     archivedAt: UtcTimestampSchema.nullable(),
-    /**
-     * EP-040 (Batch 11, D2): the user marked this person as themselves. At most one live person
-     * carries it; it only labels them "Me". Optional and additive under ADR-018.
-     */
-    isSelf: z.boolean().optional(),
   })
   .refine((p) => p.groupKey === null || p.customGroup === null, {
     message: 'a person has one group',

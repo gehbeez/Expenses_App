@@ -11,6 +11,8 @@ import {
   DashboardPreferencesSchema,
   MemberBudgetSchema,
   PaymentCardSchema,
+  WalletDetailsSchema,
+  HouseholdSchema,
   CategorySchema,
   DebtSchema,
   DebtSettlementSchema,
@@ -40,6 +42,8 @@ import {
   type DashboardPreferences,
   type MemberBudget,
   type PaymentCard,
+  type WalletDetails,
+  type Household,
   type Category,
   type Debt,
   type DebtSettlement,
@@ -100,6 +104,8 @@ export interface TableRecords {
   /** EP-040 and EP-041: member budgets and payment cards (Batch 11, D6, D12). */
   member_budgets: MemberBudget;
   payment_cards: PaymentCard;
+  wallet_details: WalletDetails;
+  household: Household;
 }
 
 export type TableName = keyof TableRecords;
@@ -132,6 +138,8 @@ export const TABLE_NAMES = [
   'debt_schedule_items',
   'member_budgets',
   'payment_cards',
+  'wallet_details',
+  'household',
 ] as const satisfies readonly TableName[];
 
 /** Every write is validated against its contract schema before it reaches storage. */
@@ -163,6 +171,8 @@ export const TABLE_SCHEMAS = {
   debt_schedule_items: DebtScheduleItemSchema,
   member_budgets: MemberBudgetSchema,
   payment_cards: PaymentCardSchema,
+  wallet_details: WalletDetailsSchema,
+  household: HouseholdSchema,
 } as const;
 
 export interface Page<T> {

@@ -137,6 +137,7 @@ export function HistoryScreen() {
         person: (id) => find(data?.people, id),
         tag: (id) => find(data?.tags, id),
         event: (id) => find(data?.events, id),
+        card: (id) => find(data?.cards, id),
       },
       language,
       dates,
@@ -454,6 +455,30 @@ function Row({
     // EP-039: the event, by name (a refund follows its original's).
     ...(row.eventName !== undefined
       ? [{ label: t('txlist.event', { name: row.eventName }), testID: 'event-mark' }]
+      : []),
+    // EP-040: who it is for, and the chosen people's part with a For filter; EP-041: the card.
+    ...(row.forNames
+      ? [{ label: t('txlist.for', { names: row.forNames.join(', ') }), testID: 'for-mark' }]
+      : []),
+    ...(row.forNeedsReview ? [{ label: t('family.needsReview'), testID: 'for-review-mark' }] : []),
+    ...(row.forMatchingMinor !== undefined
+      ? [
+          {
+            label: t('txlist.forPart', {
+              part: toIsolatedText(
+                formatAmount(
+                  { currency: money.currency, amountMinor: row.forMatchingMinor },
+                  language,
+                ),
+              ),
+              total: toIsolatedText(formatAmount(money, language)),
+            }),
+            testID: 'for-part',
+          },
+        ]
+      : []),
+    ...(row.cardName
+      ? [{ label: t('txlist.card', { name: row.cardName }), testID: 'card-mark' }]
       : []),
     // EP-094: written out, as the other marks are.
     ...(photoCount > 0

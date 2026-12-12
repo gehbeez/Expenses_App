@@ -1,4 +1,5 @@
 'use client';
+import { cardLabel } from '@expense-planner/ui';
 
 import {
   entryDetail,
@@ -16,7 +17,6 @@ import {
 } from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import { cardLabel } from '../wallets/WalletCredit.tsx';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
@@ -288,7 +288,7 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
               )}
               {detail.card && (
                 <Fact label={t('card.paidWith.fact')}>
-                  <span data-testid="card-fact">{cardLabel(detail.card, t)}</span>
+                  <span data-testid="card-fact">{cardLabel(detail.card, language)}</span>
                 </Fact>
               )}
             </>

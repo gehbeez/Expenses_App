@@ -24,6 +24,9 @@ import {
   type ReportingOptions,
 } from '@expense-planner/domain';
 import { loadAnalyticsData } from './analytics.ts';
+import { rangePeriod, type StatisticsRange } from './statistics.ts';
+import { historyFilterOptions, type FilterOption } from './history.ts';
+import { localDateOf } from '@expense-planner/domain';
 import { loadShares, orderForPeople } from './attribution.ts';
 import {
   amountText,
@@ -218,8 +221,17 @@ export async function familySpending(
   const people = await open.session.people.list();
   const selfId = await open.session.household.selfPersonId();
   const chosen = new Set(query.personIds);
+  // Section 3: Me first when marked, then Family, then others, each by amount, then name.
+  const rank = (p: Person) => (p.id === selfId ? 0 : p.groupKey === 'family' ? 1 : 2);
   const rows = people
     .filter((p) => (chosen.size > 0 ? chosen.has(p.id) : spending.byPerson.has(p.id)))
+    .sort(
+      (a, b) =>
+        rank(a) - rank(b) ||
+        (spending.byPerson.get(b.id)?.netMinor ?? 0) -
+          (spending.byPerson.get(a.id)?.netMinor ?? 0) ||
+        a.name.localeCompare(b.name),
+    )
     .map((p) => rowOf(p, spending.byPerson.get(p.id), selfId));
   const month = singleMonth(query.period);
   return {
@@ -442,4 +454,119 @@ export async function saveMemberBudgetForm(
     categoryIds: form.categoryIds,
     period: 'month',
   });
+}
+
+/** S22 per person, expanded (section 3): top categories, and the last 6 months to the period's end. */
+export interface FamilyPersonDetail {
+  topCategories: { categoryId: Uuid; name: string; netMinor: number }[];
+  trend: { month: string; netMinor: number }[];
+}
+
+export async function familyPersonDetail(
+  open: OpenProfile,
+  query: FamilySpendingQuery,
+  personId: Uuid,
+): Promise<FamilyPersonDetail> {
+  const wallets = query.walletIds.length > 0 ? new Set(query.walletIds) : null;
+  const scoped = query.categoryIds.length > 0 ? query.categoryIds : null;
+  const spentIn = (inputs: SpendingInputs, categoryIds: Uuid[] | null) =>
+    personSpending({
+      currency: query.currency,
+      expenses: inputs.transactions.filter((t) => !wallets || wallets.has(t.walletId)),
+      refunds: inputs.refunds.filter((r) => !wallets || wallets.has(r.walletId)),
+      originals: inputs.originals,
+      sharesOf: inputs.sharesOf,
+      ...(categoryIds
+        ? { categoryIds: new Set(expandCategoryIds(categoryIds, inputs.categories)) }
+        : {}),
+      options: inputs.options,
+    }).byPerson.get(personId)?.netMinor ?? 0;
+  const inputs = await spendingInputs(open, query.period);
+  // Each main category with its subcategories, kept to the filter's categories when it has some.
+  const inScope = scoped === null ? null : new Set(expandCategoryIds(scoped, inputs.categories));
+  const options = categoryOptionsInTreeOrder(inputs.categories, 'expense', open.profile.locale);
+  const topCategories = options
+    .filter((o) => o.category.parentId === null)
+    .map((o) => {
+      const ids = expandCategoryIds([o.category.id], inputs.categories).filter(
+        (id) => inScope === null || inScope.has(id),
+      );
+      return {
+        categoryId: o.category.id,
+        name: o.fullName,
+        netMinor: ids.length === 0 ? 0 : spentIn(inputs, ids),
+      };
+    })
+    .filter((c) => c.netMinor !== 0)
+    .sort((a, b) => b.netMinor - a.netMinor || a.name.localeCompare(b.name))
+    .slice(0, 5);
+  const trend: FamilyPersonDetail['trend'] = [];
+  let month = query.period.to.slice(0, 7);
+  for (let i = 0; i < 6; i++) {
+    const period = periodOf('month', `${month}-01`);
+    trend.unshift({ month, netMinor: spentIn(await spendingInputs(open, period), scoped) });
+    const [y, m] = month.split('-').map(Number) as [number, number];
+    month = m === 1 ? `${String(y - 1)}-12` : `${String(y)}-${String(m - 1).padStart(2, '0')}`;
+  }
+  return { topCategories, trend };
+}
+
+/** S22 as the screen asks for it: a range and maybe a currency, resolved here (as S10 does). */
+export interface FamilyScreenQuery {
+  range: StatisticsRange;
+  currency: CurrencyCode | null;
+  personIds: Uuid[];
+  categoryIds: Uuid[];
+  walletIds: Uuid[];
+}
+
+export interface FamilyScreenView {
+  query: FamilySpendingQuery;
+  view: FamilySpendingView | null;
+  currencies: CurrencyCode[];
+  /** Filter choices: people (archived included), main expense categories, wallets. */
+  people: FilterOption[];
+  categories: FilterOption[];
+  wallets: FilterOption[];
+  selfPersonId: Uuid | null;
+  /** Section 3: budget figures only for one calendar month (ADR-006). */
+  singleMonth: string | null;
+}
+
+export async function familyScreen(
+  deps: AppDeps,
+  open: OpenProfile,
+  q: FamilyScreenQuery,
+): Promise<FamilyScreenView> {
+  const options = await historyFilterOptions(open);
+  const currency =
+    q.currency !== null && options.currencies.includes(q.currency)
+      ? q.currency
+      : options.currencies[0];
+  const today = localDateOf(deps.clock.now(), open.profile.timeZone);
+  const period = rangePeriod(q.range, today);
+  const query: FamilySpendingQuery = {
+    period,
+    currency: currency ?? open.profile.baseCurrency,
+    personIds: q.personIds,
+    categoryIds: q.categoryIds,
+    walletIds: q.walletIds,
+  };
+  const allCategories = await open.session.categories.list({ includeArchived: true });
+  const mains = new Set(allCategories.filter((c) => c.parentId === null).map((c) => c.id));
+  return {
+    query,
+    view: currency === undefined ? null : await familySpending(open, query),
+    currencies: options.currencies,
+    people: options.people,
+    categories: options.categories.expense.filter((o) => mains.has(o.id)),
+    wallets: options.wallets,
+    selfPersonId: options.selfPersonId,
+    singleMonth: singleMonth(period),
+  };
+}
+
+/** Section 3: Home links to S22 once any expense is for someone. */
+export async function anyAttribution(open: Pick<OpenProfile, 'session'>): Promise<boolean> {
+  return (await loadShares(open.session)).size > 0;
 }

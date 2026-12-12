@@ -19,7 +19,7 @@ describe('navigation model (blueprint §5, §19)', () => {
   });
 
   it('describes all 23 screens with a title and a backlog item', () => {
-    expect(SCREEN_IDS).toHaveLength(23);
+    expect(SCREEN_IDS).toHaveLength(24);
     for (const id of SCREEN_IDS) {
       expect(MESSAGES.en[SCREENS[id].titleKey], id).toBeTruthy();
       expect(SCREENS[id].backlogItem, id).toMatch(/^EP-\d{3}$/);

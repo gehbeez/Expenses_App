@@ -4238,3 +4238,31 @@ a.record-title {
 .card-form {
   margin-block-start: var(--space-md);
 }
+
+/* S22 (EP-058): one row per person, then Not attributed and Unallocated. */
+.family-rows {
+  display: grid;
+  gap: var(--space-md);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.family-row {
+  display: grid;
+  gap: var(--space-sm);
+}
+.family-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  align-items: baseline;
+}
+.family-row-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.family-details {
+  display: grid;
+  gap: var(--space-sm);
+}

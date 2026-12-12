@@ -60,6 +60,7 @@ import {
   EVENT_FIELDS,
   eventEditHref,
   eventHistoryHref,
+  eventPersonHref,
   eventHref,
   eventMessageOf,
   eventsHref,
@@ -451,6 +452,51 @@ function EventDetailView({ detail }: { detail: EventDetail }) {
               })}
             </ul>
           ))}
+        </div>
+      )}
+
+      {/* EP-040 (D9): by person; rows add up to the event's net spending. */}
+      {detail.byPerson.length > 0 && (
+        <div className="card" data-testid="event-by-person">
+          <h2 className="card-title">{t('event.byPerson')}</h2>
+          {detail.byPerson.map((group) => (
+            <ul key={group.currency} className="history">
+              {group.rows.map((row) => (
+                <li key={row.personId} className="history-item" data-testid="event-person">
+                  <Link
+                    className="history-label"
+                    href={eventPersonHref(event.id, group.currency, row.personId)}
+                  >
+                    {row.isSelf ? t('family.me', { name: row.name }) : row.name}
+                    {row.archived && ` (${t('family.archived')})`}
+                  </Link>
+                  <span className="history-delta">
+                    <AmountText money={money(group.currency, row.figures.netMinor)} />
+                  </span>
+                </li>
+              ))}
+              <li className="history-item" data-testid="event-person-none">
+                <Link
+                  className="history-label"
+                  href={eventPersonHref(event.id, group.currency, null)}
+                >
+                  {t('family.notAttributed')}
+                </Link>
+                <span className="history-delta">
+                  <AmountText money={money(group.currency, group.notAttributed.netMinor)} />
+                </span>
+              </li>
+              {group.unallocated.netMinor !== 0 && (
+                <li className="history-item" data-testid="event-person-unallocated">
+                  <span className="history-label">{t('family.unallocated')}</span>
+                  <span className="history-delta">
+                    <AmountText money={money(group.currency, group.unallocated.netMinor)} />
+                  </span>
+                </li>
+              )}
+            </ul>
+          ))}
+          <p className="hint">{t('family.reconcile')}</p>
         </div>
       )}
 

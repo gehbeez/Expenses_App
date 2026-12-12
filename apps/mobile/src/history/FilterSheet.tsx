@@ -38,6 +38,9 @@ function toggle<T>(list: readonly T[], value: T): T[] {
  * S19 search and filter sheet (EP-011); nothing applies until "Apply". It opens in the
  * shared Sheet (Phase 2E, D1), with Reset and Apply kept in view at its bottom.
  */
+/** The For facet's "Not attributed" choice, apart from people's ids. */
+const NOT_ATTRIBUTED = 'not-attributed';
+
 export function FilterSheet({
   open,
   filter,
@@ -174,6 +177,37 @@ export function FilterSheet({
             selected={draft.categoryIds}
             onToggle={(v) => setDraft({ ...draft, categoryIds: toggle(draft.categoryIds, v) })}
             testID="filter-category"
+          />
+        )}
+        {/* EP-040 (D3): who expenses are for, with "Not attributed"; once a person exists. */}
+        {options.data && (options.data.people.length > 0 || draft.forPersonIds.length > 0) && (
+          <CheckList
+            label={t('filter.for')}
+            items={[
+              { value: NOT_ATTRIBUTED, label: t('family.notAttributed') },
+              ...options.data.people.map((o) => ({
+                value: o.id,
+                label:
+                  o.id === options.data?.selfPersonId ? t('family.me', { name: o.name }) : o.name,
+              })),
+            ]}
+            selected={[...draft.forPersonIds, ...(draft.forNotAttributed ? [NOT_ATTRIBUTED] : [])]}
+            onToggle={(v) =>
+              v === NOT_ATTRIBUTED
+                ? setDraft({ ...draft, forNotAttributed: !draft.forNotAttributed })
+                : setDraft({ ...draft, forPersonIds: toggle(draft.forPersonIds, v) })
+            }
+            testID="filter-for"
+          />
+        )}
+        {/* EP-041: only once a card exists. */}
+        {options.data && (options.data.cards.length > 0 || draft.cardIds.length > 0) && (
+          <CheckList
+            label={t('filter.cards')}
+            items={options.data.cards.map((o) => ({ value: o.id, label: o.name }))}
+            selected={draft.cardIds}
+            onToggle={(v) => setDraft({ ...draft, cardIds: toggle(draft.cardIds, v) })}
+            testID="filter-card"
           />
         )}
         {/* EP-039: only once a tag or an event exists. */}

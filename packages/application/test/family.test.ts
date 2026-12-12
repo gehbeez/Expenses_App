@@ -24,6 +24,10 @@ import {
   walletDetailsInputOf,
   createWallet,
   familySpending,
+  eventDetail,
+  saveEvent,
+  setTransactionLabels,
+  familyPersonDetail,
   markSelf,
   memberBudgetMonth,
   entryDetail,
@@ -694,11 +698,105 @@ describe('EP-040 PR B: S14, S08 member budget form, S03 marks and S05', () => {
     const form = { ...editor.form, name: 'Sara', amount: '500' };
     await saveMemberBudgetForm(s.deps, s.active, id, editor, form);
     await saveMemberBudgetForm(s.deps, s.active, id, editor, form);
-    expect((await s.active.session.memberBudgets.list()).map((b) => b.limitMinor)).toEqual([
-      50000,
-    ]);
+    expect((await s.active.session.memberBudgets.list()).map((b) => b.limitMinor)).toEqual([50000]);
     const month = await personMonthSpending(s.active, s.sara.id, '2026-11');
     expect(month.budgets.map((c) => c.use.spentMinor)).toEqual([6667]);
+  });
+});
+
+describe('EP-058 PR B: S22 order and per-person details', () => {
+  it('puts Me first, then Family by amount, and adds up top categories and the trend', async () => {
+    const s = await setup();
+    const omar = await savePerson(
+      s.deps,
+      s.active,
+      { id: key(), version: null },
+      { name: 'Omar', phone: '', note: '', group: 'friends', customGroup: '' },
+    );
+    await markSelf(s.deps, s.active, s.sara.id);
+    const one = await save(s, { amount: '100' });
+    const two = await save(s, { amount: '40', categoryId: s.transport });
+    const three = await save(s, { amount: '500' });
+    await setTransactionAttribution(s.deps, s.active, one.id, [pct(s.ali.id, 10000)]);
+    await setTransactionAttribution(s.deps, s.active, two.id, [pct(s.sara.id, 10000)]);
+    await setTransactionAttribution(s.deps, s.active, three.id, [pct(omar.id, 10000)]);
+    const query = {
+      period: MONTH,
+      currency: 'SAR' as const,
+      personIds: [],
+      categoryIds: [],
+      walletIds: [],
+    };
+    const view = await familySpending(s.active, query);
+    expect(view.people.map((p) => [p.name, p.isSelf])).toEqual([
+      ['Sara', true],
+      ['Ali', false],
+      ['Omar', false],
+    ]);
+    const ali = await familyPersonDetail(s.active, query, s.ali.id);
+    expect(ali.topCategories.map((c) => c.netMinor)).toEqual([10000]);
+    expect(ali.trend.map((m) => m.month)).toEqual([
+      '2026-06',
+      '2026-07',
+      '2026-08',
+      '2026-09',
+      '2026-10',
+      '2026-11',
+    ]);
+    expect(ali.trend.at(-1)?.netMinor).toBe(10000);
+    // A category filter keeps the details to it.
+    const transportOnly = await familyPersonDetail(
+      s.active,
+      { ...query, categoryIds: [s.transport] },
+      s.ali.id,
+    );
+    expect(transportOnly.topCategories).toEqual([]);
+    expect(transportOnly.trend.at(-1)?.netMinor).toBe(0);
+  });
+});
+
+describe('EP-040 PR B: S29 by person (D9)', () => {
+  it('adds the rows, Not attributed and Unallocated up to the event net spending', async () => {
+    const s = await setup();
+    const trip = await saveEvent(
+      s.deps,
+      s.active,
+      { id: key(), version: null },
+      {
+        name: 'Trip',
+        startDate: '2026-11-01',
+        endDate: '2026-11-10',
+        note: '',
+        budget: '',
+        budgetCurrency: '',
+        participantIds: [],
+      },
+    );
+    const shared = await save(s, { amount: '90' });
+    const plain = await save(s, { amount: '15' });
+    for (const ref of [shared, plain]) {
+      await setTransactionLabels(s.deps, s.active, ref.id, { eventId: trip.id });
+    }
+    expect((await eventDetail(s.deps, s.active, trip.id))?.byPerson).toEqual([]);
+    await setTransactionAttribution(s.deps, s.active, shared.id, [
+      pct(s.ali.id, 5000),
+      pct(s.sara.id, 5000),
+    ]);
+    const editor = await openRefundEditor(s.deps, s.active, {
+      action: 'create',
+      originalId: shared.id,
+    });
+    await saveRefund(s.deps, s.active, editor, { ...editor.form, amount: '10' }, key());
+    const detail = await eventDetail(s.deps, s.active, trip.id);
+    const sar = detail?.byPerson[0];
+    expect(sar?.rows.map((r) => [r.name, r.figures.netMinor])).toEqual([
+      ['Ali', 4000],
+      ['Sara', 4000],
+    ]);
+    expect(sar?.notAttributed.netMinor).toBe(1500);
+    const net = detail?.summary.currencies[0];
+    expect(sar?.total.netMinor).toBe(9500);
+    expect(net && net.grossMinor - net.refundsMinor).toBe(9500);
   });
 });
 

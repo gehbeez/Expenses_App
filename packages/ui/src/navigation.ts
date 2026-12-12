@@ -24,7 +24,9 @@ export const SCREEN_IDS = [
   'S18',
   'S19',
   'S20',
-  // EP-095: savings goals. S21 to S27 stay reserved for dashboards.
+  // EP-058: Family Spending dashboard; S21 and S23 to S27 stay reserved for dashboards.
+  'S22',
+  // EP-095: savings goals.
   'S28',
   // EP-039: events and tags.
   'S29',
@@ -61,6 +63,7 @@ const SCREEN_BACKLOG: Record<ScreenId, [string, ScreenInfo['release']]> = {
   S18: ['EP-017', 'Later'],
   S19: ['EP-011', 'MVP'],
   S20: ['EP-018', 'MVP'],
+  S22: ['EP-058', 'MVP'],
   S28: ['EP-095', 'MVP'],
   S29: ['EP-039', 'MVP'],
   S30: ['EP-039', 'MVP'],
@@ -163,6 +166,8 @@ export const MORE_ITEMS: readonly { screen: ScreenId; path: string; icon: IconNa
   { screen: 'S20', path: '/more/recurring', icon: 'recurring' },
   { screen: 'S15', path: '/more/debts', icon: 'money' },
   { screen: 'S14', path: '/more/people', icon: 'people' },
+  // EP-058 (section 3): after People.
+  { screen: 'S22', path: '/more/family', icon: 'people' },
   { screen: 'S16', path: '/more/settings', icon: 'settings' },
   { screen: 'S17', path: '/more/sync', icon: 'sync' },
 ];

@@ -364,7 +364,7 @@ function PersonDetailView({ detail }: { detail: PersonDetail }) {
                 <dt className="hint">
                   <Link
                     href={historyHref(
-                      drillDownFilter(month.data!.period, currency, {
+                      drillDownFilter(month.data.period, currency, {
                         types: ['expense', 'refund'],
                         forPersonIds: [person.id],
                       }),
@@ -389,7 +389,7 @@ function PersonDetailView({ detail }: { detail: PersonDetail }) {
               <MemberBudgetItem
                 key={card.budget.id}
                 card={card}
-                month={month.data!.month}
+                month={month.data.month}
                 showPerson={false}
               />
             ))}

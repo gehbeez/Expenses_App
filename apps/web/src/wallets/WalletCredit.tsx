@@ -24,7 +24,7 @@ import {
   type PaymentCard,
   type Wallet,
 } from '@expense-planner/contracts';
-import { formatLocalDate, type MessageKey } from '@expense-planner/ui';
+import { cardLabel, formatLocalDate, type MessageKey } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -271,18 +271,10 @@ const CARD_ERRORS: Partial<Record<CardProblem | 'generic', MessageKey>> = {
 const problemOfCard = (error: unknown): CardProblem | 'generic' =>
   error instanceof CardError ? error.problem : 'generic';
 
-/** A card's label: its name, network and last four digits. */
-export function cardLabel(card: PaymentCard, t: (key: MessageKey) => string): string {
-  const network = t(`card.network.${card.network}` as MessageKey);
-  return card.last4
-    ? `${card.nickname} · ${network} ·•${card.last4}`
-    : `${card.nickname} · ${network}`;
-}
-
 /** S07's cards (D10): several per wallet, archived ones kept and marked. */
 export function WalletCardsSection({ wallet }: { wallet: Wallet }) {
   const { deps, active } = useServices();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const toast = useToast();
   const action = useRecordAction(wallet.id);
   const cards = useQuery({
@@ -324,7 +316,7 @@ export function WalletCardsSection({ wallet }: { wallet: Wallet }) {
         {list.map(({ card, expired }) => (
           <li key={card.id} className="card-row" data-testid="card-row">
             <span>
-              {cardLabel(card, t)}
+              {cardLabel(card, language)}
               {card.expiryMonth !== null && card.expiryYear !== null && (
                 <span className="hint">
                   {' '}

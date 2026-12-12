@@ -247,6 +247,8 @@ describe('S03 history (EP-011)', () => {
       categories: { expense: [], income: [] },
       tags: [],
       events: [],
+      cards: [],
+      selfPersonId: null,
     });
     await renderScreen();
     await fireEvent.press(await screen.findByTestId('history-filters'));

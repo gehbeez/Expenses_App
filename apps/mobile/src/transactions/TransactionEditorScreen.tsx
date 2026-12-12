@@ -35,7 +35,7 @@ import {
 } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
 import { Text } from '../components/Text.tsx';
 import {
@@ -67,6 +67,7 @@ import { AlertText } from '../components/AlertText.tsx';
 import { AwaitingDataNotice } from '../sync/CloudScreen.tsx';
 import { SplitLines } from './SplitLines.tsx';
 import { EventSelector, TagSelector } from '../tags/LabelFields.tsx';
+import { CardField, ForField } from './ForField.tsx';
 import { usePinned } from '../app-state/usePinned.ts';
 
 const TYPES: readonly EntryType[] = ['expense', 'income', 'transfer'];
@@ -180,7 +181,9 @@ function EditorForm({
       !!editor.form.personId ||
       editor.form.excludeFromBalance ||
       (editor.form.tagIds?.length ?? 0) > 0 ||
-      !!editor.form.eventId,
+      !!editor.form.eventId ||
+      (editor.form.forShares?.lines.length ?? 0) > 0 ||
+      !!editor.form.cardId,
   );
   // EP-039 (B1): tags added from the S04 sheet join the editor's list until it reloads.
   const [tags, setTags] = useState(editor.tags ?? []);
@@ -189,6 +192,7 @@ function EditorForm({
   // One key per form: a repeated save posts once (S04 acceptance).
   const [key] = useState(() => deps.ids.newId());
   const set = (changes: Partial<TransactionForm>) => setForm((f) => ({ ...f, ...changes }));
+  const setCardId = useCallback((cardId: string) => setForm((f) => ({ ...f, cardId })), []);
   // EP-094: photos chosen here are added once the record is saved.
   const photos = usePendingPhotos(editor.editing?.ref.id ?? null);
 
@@ -663,6 +667,28 @@ function EditorForm({
                   value={form.priority ?? ''}
                   onChange={(p) => set({ priority: (p || null) as Priority | null })}
                   testID="tx-priority"
+                />
+              )}
+
+              {form.type === 'expense' && (editor.people?.length ?? 0) > 0 && (
+                <ForField
+                  people={editor.people ?? []}
+                  selfId={editor.selfPersonId ?? null}
+                  value={form.forShares ?? { mode: 'percent', lines: [] }}
+                  onChange={(forShares) => set({ forShares })}
+                  amountMinor={preview}
+                  currency={wallet?.currency ?? 'SAR'}
+                  error={message('for')}
+                />
+              )}
+              {(form.type === 'income' || form.type === 'expense') && (
+                <CardField
+                  cards={editor.cards ?? []}
+                  walletId={form.walletId}
+                  value={form.cardId ?? ''}
+                  initial={editor.form.cardId ?? ''}
+                  onChange={setCardId}
+                  error={message('card')}
                 />
               )}
 

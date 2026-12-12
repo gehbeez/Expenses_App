@@ -1,4 +1,5 @@
 'use client';
+import { cardLabel } from '@expense-planner/ui';
 
 // EP-040 (ADR-028; Batch 11 D4, D5, D7) and EP-041 (D10): who an expense is for, and the card an
 // income or expense was paid with, on S04. Both are links saved after the record; nothing posts.
@@ -16,7 +17,6 @@ import { useEffect, useId, useState } from 'react';
 import { AmountText } from '../components/AmountText.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
-import { cardLabel } from '../wallets/WalletCredit.tsx';
 
 const SPLIT = '__split__';
 
@@ -226,7 +226,7 @@ export function CardField({
   onChange: (cardId: string) => void;
   invalid: boolean;
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const id = useId();
   const own = cards.filter((c) => c.card.walletId === walletId);
   // A card belongs to its wallet: choosing another wallet leaves no card.
@@ -250,7 +250,7 @@ export function CardField({
         <option value="">{t('card.noCard')}</option>
         {own.map(({ card }) => (
           <option key={card.id} value={card.id}>
-            {cardLabel(card, t)}
+            {cardLabel(card, language)}
           </option>
         ))}
       </select>

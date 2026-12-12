@@ -1,6 +1,6 @@
 // EP-040 (ADR-028; Batch 11 D4, D5, D7): the S04 "For" field as typed. A set is either
 // percentages that total exactly 100% or amounts that add up exactly to the amount; never both.
-import { currencyInfo, type CurrencyCode, type Uuid } from '@expense-planner/contracts';
+import { currencyInfo, type CurrencyCode } from '@expense-planner/contracts';
 import {
   checkAttribution,
   DomainError,
@@ -23,7 +23,7 @@ export interface ForForm {
   lines: ForLineForm[];
 }
 
-export const NO_FOR: ForForm = Object.freeze({ mode: 'percent', lines: [] }) as ForForm;
+export const NO_FOR: ForForm = Object.freeze({ mode: 'percent', lines: [] });
 
 /** One person at 100%, the one-tap choice (D5). */
 export const forOnePerson = (personId: string): ForForm => ({
@@ -92,11 +92,11 @@ export function sharesOfForm(form: ForForm, currency: CurrencyCode): ShareInput[
     if (form.mode === 'percent') {
       const bp = basisPoints(line.share);
       if (bp === null) return null;
-      out.push({ personId: line.personId as Uuid, shareBp: bp, shareMinor: null });
+      out.push({ personId: line.personId, shareBp: bp, shareMinor: null });
     } else {
       const minor = minorOf(line.share, currency);
       if (minor === null) return null;
-      out.push({ personId: line.personId as Uuid, shareBp: null, shareMinor: minor });
+      out.push({ personId: line.personId, shareBp: null, shareMinor: minor });
     }
   }
   return out;

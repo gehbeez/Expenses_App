@@ -13,6 +13,8 @@ export const APP_ROUTES: readonly string[] = [
   '/transaction',
   '/template',
   '/budget/edit',
+  // EP-040: the member budget form (S08).
+  '/budget/member',
   '/recurring',
   '/recurring/edit',
   '/more/settings/rates',

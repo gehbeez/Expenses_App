@@ -1197,3 +1197,16 @@ Choices made within that approval (PR A); the owner reviews them with the PR.
 - Both records have ids derived from their wallet or profile. When two devices create the same one offline, the second merges with the first field by field, keeping the first creation time; the same field set to different values goes to review, as for other settings records.
 - A wallet's credit terms are cleared in the same write that changes its type away from credit. When an older app changes the type, the terms stay on the details record but are not used while the wallet is not a credit wallet.
 - Wallet details stay while the wallet is archived or deleted, so a restored wallet has them back. `sync-push` refuses a card or details record whose wallet is missing, and a household whose person is missing.
+
+## Batch 11 PR B implementation notes (2026-12-13)
+Choices made within the approved plan (screens for EP-040, EP-058 and EP-041, web and Android); the owner reviews them with the PR.
+- S04 puts "For" (expenses only) and the card (income and expenses) under More details, which opens by itself when either is set. "For" offers nobody, one person, or "Split between people…" in percent or amounts, with what is left shown as it changes; a save is refused until the shares add up, as with split lines (EP-048, D8).
+- "This is me" is a check box on the person form, saved right after the person as its own write (as the person on a transaction is, EP-016); moving it from another person asks first. A failure of that write leaves the person saved without the mark.
+- S14 gains a "Family only" chip, "Me (name)" on the marked person, and on the person's detail what was spent for them this month and their member budgets, with Add a member budget.
+- S08 lists member budgets in their own section below the category budgets, never in its totals. The member budget form chooses the person once (fixed after saving), a monthly limit, a currency and optional categories in the tree picker.
+- S22 sits under More, after People; Home links to it once any expense is for someone. Rows are ordered Me, then Family, then others, each by amount. A member budget's figures show on S22 only for one calendar month, and with a category filter only when it matches the budget's own categories; never with a wallet filter, which budgets do not have.
+- S29 adds "By person" only when a linked expense has shares; each row opens S03 for the event, the currency and that person.
+- S07 shows a credit wallet's panel and a wallet's cards; bank name and last four digits of the account sit in the edit form, on bank and credit wallets. The cycle figures link to S03 for the cycle's dates: Spent to expenses, Payments to transfers and income, Refunds to refunds. Spent counts all money out of the wallet (transfers out and downward adjustments too) and Payments all money in, so a list can differ from its figure when the cycle holds a transfer out or an adjustment; S03 has no filter for a transfer's direction. Reported to the owner, not changed.
+- S03 rows name the card by nickname and last four digits; S05 and S07 add its network.
+- The member budget form is a record screen (ADR-047); its route is prefetched for offline use without the service worker, which the offline E2E test caught missing.
+- Android: Button takes an optional `expanded` state for the S22 filter and detail toggles.

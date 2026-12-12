@@ -343,6 +343,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
             <Button
               label={t('common.save')}
               disabled={locked}
+              testID="wallet-edit-save"
               onPress={() =>
                 run(
                   () =>

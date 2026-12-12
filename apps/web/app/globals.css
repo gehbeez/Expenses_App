@@ -4256,11 +4256,16 @@ a.record-title {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-sm);
-  align-items: baseline;
+  align-items: center;
 }
 .family-row-name {
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+a.family-row-name {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch-target);
 }
 .family-details {
   display: grid;

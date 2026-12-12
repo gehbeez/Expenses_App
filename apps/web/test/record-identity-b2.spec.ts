@@ -66,6 +66,9 @@ async function stored(page: Page) {
       budgets: (await all('budgets'))
         .map((b) => `${String(b.name)} ${String(b.limitMinor)} ${state(b)}`)
         .sort(),
+      memberBudgets: (await all('member_budgets'))
+        .map((b) => `${String(b.name)} ${String(b.limitMinor)} ${state(b)}`)
+        .sort(),
       rules: rules.map((r) => `${String(r.title)} ${state(r)}`).sort(),
       versions: (await all('recurring_rule_versions'))
         .map((v) => rule[String(v.ruleId)] ?? '?')
@@ -286,6 +289,38 @@ async function budgets(page: Page): Promise<Record<string, string>> {
     const href = await page
       .locator(`[data-budget="${name}"] a[href*="/budget/edit/"]`)
       .first()
+      .getAttribute('href');
+    hrefs[name] = href ?? '';
+  }
+  return hrefs;
+}
+
+/** EP-040: two member budgets for one person, Food and Fun; their form addresses. */
+async function memberBudgets(page: Page): Promise<Record<string, string>> {
+  await onboard(page, { opening: '5000' });
+  await more(page, 'people');
+  await page.getByRole('link', { name: t('people.add') }).click();
+  await page.getByLabel(t('people.name'), { exact: true }).fill('Sara');
+  await save(page).click();
+  await expect(h1(page, 'Sara')).toBeVisible();
+  for (const name of ['Food', 'Fun']) {
+    await tab(page, 'budget');
+    await page.getByRole('link', { name: t('member.add') }).click();
+    await page.locator('#member-person').selectOption({ label: 'Sara' });
+    await page.locator('#member-name').fill(name);
+    await page.locator('#member-amount').fill('100');
+    await save(page).click();
+    await expect(
+      page.locator(`[data-testid="member-budget-card"][data-budget="${name}"]`),
+    ).toBeVisible();
+  }
+  const hrefs: Record<string, string> = {};
+  for (const name of ['Food', 'Fun']) {
+    const href = await page
+      .locator(
+        `[data-testid="member-budget-card"][data-budget="${name}"] a[href*="/budget/member/"]`,
+      )
+      .last()
       .getAttribute('href');
     hrefs[name] = href ?? '';
   }
@@ -637,7 +672,26 @@ const FORMS: {
   },
   { screen: 'S13 template', make: templates, form: (h) => h, field: '#template-title' },
   { screen: 'S09 budget', make: budgets, form: (h) => h, field: '#budget-name' },
+  { screen: 'S08 member budget', make: memberBudgets, form: (h) => h, field: '#member-name' },
 ];
+
+// EP-040, the member budget form: Archive is bound to the budget its confirmation opened on.
+for (const move of MOVES) {
+  test(`S08 member budget archive opened on Food does not survive a move to Fun (${move})`, async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    const hrefs = await memberBudgets(page);
+    const shown = formOf('#member-name', byId(hrefs))(page);
+    await arrive(page, hrefs.Food ?? '', hrefs.Fun ?? '', shown);
+    const before = await stored(page);
+    await page.getByRole('button', { name: t('member.archive') }).click();
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    await leave(page, move, hrefs.Fun ?? '', shown);
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    expect(await stored(page)).toEqual(before);
+  });
+}
 
 for (const spec of FORMS) {
   test(`${spec.screen} form typed for one record starts fresh on another, nothing written`, async ({

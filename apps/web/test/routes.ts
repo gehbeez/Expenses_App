@@ -64,6 +64,15 @@ export const ROUTES: Route[] = [
     },
   },
   {
+    name: 'S08 member budget',
+    screen: 'S08',
+    open: async (page) => {
+      await tab(page, 'budget');
+      await page.locator('a[href^="/budget/member"]').first().click();
+      await expect(page.locator('#member-person')).toBeVisible();
+    },
+  },
+  {
     name: 'S13',
     open: async (page) => {
       await more(page, 'templates');
@@ -87,6 +96,7 @@ export const ROUTES: Route[] = [
   },
   { name: 'S15', open: (page) => more(page, 'debts') },
   { name: 'S14', open: (page) => more(page, 'people') },
+  { name: 'S22', open: (page) => more(page, 'family') },
   { name: 'S28', open: (page) => more(page, 'goals') },
   { name: 'S29', open: (page) => more(page, 'events') },
   { name: 'S30', open: (page) => more(page, 'tags') },

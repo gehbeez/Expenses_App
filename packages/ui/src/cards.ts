@@ -9,6 +9,6 @@ export function cardLabel(
 ): string {
   const network = translate(language, `card.network.${card.network}` as MessageKey);
   return card.last4
-    ? `${card.nickname} · ${network} ·•${card.last4}`
+    ? `${card.nickname} · ${network} ··${card.last4}`
     : `${card.nickname} · ${network}`;
 }

@@ -1,6 +1,6 @@
 # Expense Planner - implementation backlog (v1.1, 2026-10-25)
 
-Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-028, ADR-030, ADR-035 to ADR-038, ADR-040 to ADR-048 are accepted and ADR-029, ADR-031 to ADR-034 and ADR-039 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
+Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-028, ADR-030, ADR-035 to ADR-038, ADR-040 to ADR-048 and ADR-032 are accepted and ADR-029, ADR-031, ADR-033, ADR-034 and ADR-039 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
 
 
 ## Foundation

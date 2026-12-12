@@ -157,7 +157,11 @@ test('a person on S04 shows on S05 and S14, and S19 filters by person (D5)', asy
 
   await more(page, 'transactions');
   await page.getByRole('button', { name: t('txlist.filters') }).click();
-  await page.getByRole('checkbox', { name: 'Huda' }).check();
+  // EP-040: S19's For group lists people too; this is the People filter (EP-016, D5).
+  await page
+    .getByRole('group', { name: t('filter.people'), exact: true })
+    .getByRole('checkbox', { name: 'Huda' })
+    .check();
   await page.getByRole('button', { name: t('filter.apply') }).click();
   await expect(page.getByTestId('history-row')).toHaveCount(1);
   await expect(page.getByTestId('history-row')).toContainText('12.00');

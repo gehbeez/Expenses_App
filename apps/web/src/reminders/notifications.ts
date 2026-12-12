@@ -6,6 +6,7 @@ import type { ReminderNotice } from '@expense-planner/application';
 import { reminderText, type Language } from '@expense-planner/ui';
 import { debtHref } from '../debts/parts.ts';
 import { ruleHref } from '../recurring/parts.ts';
+import { walletHref } from '../transactions/parts.ts';
 
 export type PermissionState = 'granted' | 'denied' | 'default' | 'unsupported';
 
@@ -45,9 +46,11 @@ function writeShown(shown: Record<string, string>): void {
   }
 }
 
-/** Where a reminder opens: the rule's detail on S20, or the debt on S15. */
+/** Where a reminder opens: the rule's detail on S20, the debt on S15, or the credit wallet (S07). */
 export function reminderUrl(r: ReminderNotice): string {
-  return r.kind === 'debt' ? debtHref(r.debtId) : ruleHref(r.ruleId);
+  if (r.kind === 'debt') return debtHref(r.debtId);
+  if (r.kind === 'cardDue') return walletHref(r.walletId);
+  return ruleHref(r.ruleId);
 }
 
 /** The reminders to show now: their time has come, their date has not, and none was shown. */

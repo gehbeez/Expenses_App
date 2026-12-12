@@ -38,7 +38,9 @@ import {
   mainCategoryOf,
   deriveTransferRate,
   instantOf,
+  cardExpired,
   localDateOf,
+  type AttributionShare,
   localDateTimeOf,
   parseAmount,
   refundsOutstanding,
@@ -53,6 +55,14 @@ import { conflictCopySource } from './conflicts.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import { personOfTransaction, setTransactionPerson } from './personLinks.ts';
 import { NO_LABELS, labelsEdited, labelsOfTransaction, setTransactionLabels } from './labels.ts';
+import {
+  carriesAttribution,
+  setTransactionAttribution,
+  sharesOfTransaction,
+} from './attribution.ts';
+import { cardOfTransaction, carriesCard, setTransactionCard, type CardChoice } from './cards.ts';
+import { checkForForm, forFormOf, sameShares, sharesOfForm, type ForForm } from './forShares.ts';
+import type { ShareInput } from '@expense-planner/domain';
 import type { TransferWithFeePort } from './ports.ts';
 import {
   RecurringError,
@@ -107,6 +117,13 @@ export interface TransactionForm {
   tagIds?: Uuid[] | undefined;
   /** EP-039: the event of an income or expense (D5: one), an event's id or ''. Absent: unchanged. */
   eventId?: string | undefined;
+  /**
+   * EP-040 (D4, D5): who an expense is for, by percentages or amounts. Absent leaves the record's
+   * shares as they are; no lines clears them. Never posts anything (ADR-020).
+   */
+  forShares?: ForForm | undefined;
+  /** EP-041 (D10): the card an income or expense was paid with, a card's id or ''. Absent: unchanged. */
+  cardId?: string | undefined;
 }
 
 /** One line of a split on S04 (EP-048). */
@@ -127,7 +144,11 @@ export type TransactionField =
   | 'fee'
   | 'rate'
   /** EP-048: a split line is incomplete, repeats a category, or the lines do not add up. */
-  | 'split';
+  | 'split'
+  /** EP-040: the "For" shares are incomplete or do not add up (ADR-028). */
+  | 'for'
+  /** EP-041: the card is not one of the wallet's live cards. */
+  | 'card';
 
 /**
  * Why a transaction action did not happen. `conflict`: it changed elsewhere since the screen
@@ -260,6 +281,13 @@ export interface TransactionEditor {
    * form's date first (`sortEventChoices` again when the date changes).
    */
   events?: Event[];
+  /**
+   * EP-041: live cards of every wallet, plus the record's own card if it is archived, each with its
+   * expired mark for today (an expired card warns when chosen).
+   */
+  cards?: CardChoice[];
+  /** EP-040: the record's stored shares, so an unchanged set that needs review still saves (D7). */
+  storedShares?: AttributionShare[];
   occurrence: {
     id: Uuid;
     ruleTitle: string;
@@ -490,6 +518,20 @@ export async function openTransactionEditor(
     personSource?.type === 'transaction'
       ? await labelsOfTransaction(open, personSource.id)
       : NO_LABELS;
+  // EP-040, EP-041: an edited or copied income or expense keeps who it is for and its card.
+  const sourceTransaction =
+    personSource?.type === 'transaction' ? await session.transactions.get(personSource.id) : null;
+  const storedShares =
+    sourceTransaction && carriesAttribution(sourceTransaction)
+      ? await sharesOfTransaction(open, sourceTransaction.id)
+      : [];
+  const storedCardId = sourceTransaction
+    ? await cardOfTransaction(open, sourceTransaction.id)
+    : null;
+  const today = localDateOf(deps.clock.now(), open.profile.timeZone);
+  const cards = (await session.cards.list())
+    .filter((c) => c.archivedAt === null || c.id === storedCardId)
+    .map((card) => ({ card, expired: cardExpired(card, today) }));
   // ADR-017: archived categories (or subcategories of archived mains) are not offered for new
   // use; an edited record keeps its own category and that category's main category.
   const kept = new Set<Uuid>();
@@ -664,11 +706,15 @@ export async function openTransactionEditor(
       (await session.events.list()).filter((e) => e.archivedAt === null || e.id === labels.eventId),
       form.localDateTime.slice(0, 10),
     ),
+    cards,
+    storedShares: editing ? storedShares : [],
     form: {
       ...form,
       personId: personId ?? '',
       tagIds: [...labels.tagIds],
       eventId: labels.eventId ?? '',
+      forShares: forFormOf(storedShares, sourceTransaction?.currency ?? 'SAR'),
+      cardId: storedCardId ?? '',
     },
   };
 }
@@ -821,6 +867,43 @@ export function previewTransferRate(
 
 type Built =
   { type: 'transaction'; input: TransactionInput } | { type: 'transfer'; input: TransferInput };
+
+/**
+ * EP-040 (D5, D7): the shares to save, or null to leave them. Only an expense carries "For". An
+ * unchanged set on an edit is left as it is even when it no longer adds up (Needs review, never
+ * rescaled); a changed set must add up to the amount.
+ */
+function sharesToSave(
+  editor: TransactionEditor,
+  form: TransactionForm,
+  built: Built,
+): ShareInput[] | null {
+  if (form.forShares === undefined || built.type !== 'transaction') return null;
+  const isExpense = carriesAttribution({ kind: built.input.kind, transferId: null });
+  if (!isExpense) return form.forShares.lines.length === 0 ? null : fail('for');
+  const currency = editor.wallets.find((w) => w.id === built.input.walletId)?.currency;
+  if (!currency) return fail('wallet');
+  const stored = editor.storedShares ?? [];
+  const typed = sharesOfForm(form.forShares, currency);
+  if (typed !== null && sameShares(typed, stored)) return null;
+  return checkForForm(form.forShares, built.input.amountMinor, currency) ?? fail('for');
+}
+
+/** EP-041 (D10): the card to save ('' for none), or null to leave it. */
+function cardToSave(editor: TransactionEditor, form: TransactionForm, built: Built): string | null {
+  if (form.cardId === undefined || built.type !== 'transaction') return null;
+  if (!carriesCard({ kind: built.input.kind, transferId: null })) {
+    return form.cardId === '' ? null : fail('card');
+  }
+  if (form.cardId === '') return '';
+  const choice = editor.cards?.find((c) => c.card.id === form.cardId);
+  if (!choice || choice.card.walletId !== built.input.walletId) fail('card');
+  return form.cardId;
+}
+
+function fail(field: TransactionField): never {
+  throw new TransactionError(field, `invalid ${field}`);
+}
 
 /** Checks the form and builds the ledger command payload; throws the first problem. */
 function build(editor: TransactionEditor, form: TransactionForm, now: string | null): Built {
@@ -1137,6 +1220,10 @@ export async function saveTransaction(
     built.type === 'transfer'
       ? { type: 'transfer', id: built.input.transferId }
       : { type: 'transaction', id: built.input.transactionId };
+  // EP-040, EP-041: "For" and the card are checked before anything is written, so a refused set
+  // or card leaves the record as it was; they are saved after it, as the person is (EP-016).
+  const shares = sharesToSave(editor, form, built);
+  const cardId = cardToSave(editor, form, built);
   const committed = await guarded(async (): Promise<boolean> => {
     if (editing) return saveEdit(open, editor, built, editing.version, idempotencyKey);
     if (built.type === 'transfer') {
@@ -1169,6 +1256,14 @@ export async function saveTransaction(
       },
       saved ? { at: saved.createdAt } : {},
     );
+  }
+  if (shares !== null || cardId !== null) {
+    const saved = editing ? null : await session.transactions.get(ref.id);
+    const at = saved ? { at: saved.createdAt } : {};
+    if (shares !== null) await setTransactionAttribution(deps, open, ref.id, shares, at);
+    if (cardId !== null) {
+      await setTransactionCard(deps, open, ref.id, cardId === '' ? null : cardId, at);
+    }
   }
   if (editor.conflictKey !== null && !editing) {
     // EP-022, D4: the user's version now lives on as a new record.

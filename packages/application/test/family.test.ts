@@ -404,6 +404,133 @@ describe('EP-041: cards and the credit panel', () => {
   });
 });
 
+describe('EP-040, EP-041 PR B: For and the card on S04', () => {
+  it('saves For with the record, refuses a set that does not add up before writing anything', async () => {
+    const s = await setup();
+    const before = await money(s);
+    const editor = await openTransactionEditor(s.deps, s.active, { action: 'create' });
+    const form = {
+      ...editor.form,
+      walletId: s.cash.id,
+      categoryId: s.dining,
+      amount: '100',
+    };
+    await expect(
+      saveTransaction(
+        s.deps,
+        s.active,
+        editor,
+        {
+          ...form,
+          forShares: {
+            mode: 'percent',
+            lines: [
+              { personId: s.ali.id, share: '60' },
+              { personId: s.sara.id, share: '30' },
+            ],
+          },
+        },
+        key(),
+      ),
+    ).rejects.toMatchObject({ problem: 'for' });
+    expect(await money(s)).toEqual(before);
+    const ref = await saveTransaction(
+      s.deps,
+      s.active,
+      editor,
+      {
+        ...form,
+        forShares: {
+          mode: 'amount',
+          lines: [
+            { personId: s.ali.id, share: '70' },
+            { personId: s.sara.id, share: '30.00' },
+          ],
+        },
+      },
+      key(),
+    );
+    const view = await attributionOfTransaction(s.active, ref.id);
+    expect(view?.shares.map((x) => [x.shareMinor, x.shareBp])).toEqual([
+      [7000, null],
+      [3000, null],
+    ]);
+    // Reopened, the form shows the set; an unchanged save changes no link.
+    const again = await openTransactionEditor(s.deps, s.active, { action: 'edit', ref });
+    expect(again.form.forShares).toEqual({
+      mode: 'amount',
+      lines: [
+        { personId: s.ali.id, share: '70.00' },
+        { personId: s.sara.id, share: '30.00' },
+      ],
+    });
+    const links = await s.active.session.links.listBySource(ref.id);
+    await saveTransaction(s.deps, s.active, again, again.form, key());
+    expect(await s.active.session.links.listBySource(ref.id)).toEqual(links);
+    // No lines clears it.
+    await saveTransaction(
+      s.deps,
+      s.active,
+      again,
+      { ...again.form, forShares: { mode: 'percent', lines: [] } },
+      key(),
+    );
+    expect((await attributionOfTransaction(s.active, ref.id))?.attribution.status).toBe('none');
+    // Income carries no For.
+    const incomeEditor = await openTransactionEditor(s.deps, s.active, { action: 'create' });
+    await expect(
+      saveTransaction(
+        s.deps,
+        s.active,
+        incomeEditor,
+        {
+          ...incomeEditor.form,
+          type: 'income',
+          walletId: s.cash.id,
+          categoryId: s.salary,
+          amount: '10',
+          forShares: { mode: 'percent', lines: [{ personId: s.ali.id, share: '100' }] },
+        },
+        key(),
+      ),
+    ).rejects.toMatchObject({ problem: 'for' });
+  });
+
+  it('saves the card of the wallet, refuses another wallet card, keeps balances unchanged', async () => {
+    const s = await setup();
+    const card = await saveCard(s.deps, s.active, key(), null, {
+      walletId: s.bank.id,
+      kind: 'debit',
+      nickname: 'Mada',
+      network: 'mada',
+      last4: '1234',
+      expiryMonth: 1,
+      expiryYear: 2020,
+    });
+    const editor = await openTransactionEditor(s.deps, s.active, { action: 'create' });
+    expect(editor.cards?.find((c) => c.card.id === card.id)?.expired).toBe(true);
+    const form = { ...editor.form, categoryId: s.dining, amount: '25', cardId: card.id };
+    await expect(
+      saveTransaction(s.deps, s.active, editor, { ...form, walletId: s.cash.id }, key()),
+    ).rejects.toMatchObject({ problem: 'card' });
+    const before = await money(s);
+    // An expired card still saves (Batch 11 amendment); the screen only warns.
+    const ref = await saveTransaction(
+      s.deps,
+      s.active,
+      editor,
+      { ...form, walletId: s.bank.id },
+      key(),
+    );
+    expect((await money(s)).entries).toBe(before.entries + 1);
+    const again = await openTransactionEditor(s.deps, s.active, { action: 'edit', ref });
+    expect(again.form.cardId).toBe(card.id);
+    await saveTransaction(s.deps, s.active, again, { ...again.form, cardId: '' }, key());
+    const after = await openTransactionEditor(s.deps, s.active, { action: 'edit', ref });
+    expect(after.form.cardId).toBe('');
+  });
+});
+
 describe('EP-041 PR B: the S07 form, cycle totals and the due reminder', () => {
   it('checks each field before anything is written; a full number never reaches the wallet', async () => {
     const s = await setup();

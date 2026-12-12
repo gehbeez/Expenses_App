@@ -75,7 +75,17 @@ export function RemindersProvider({ children }: { children: React.ReactNode }) {
     };
     document.addEventListener('visibilitychange', onVisible);
     const unsubscribe = deps.events.subscribe((entities) => {
-      if (entities.some((e) => e === 'recurring' || e === 'debts' || e === 'people')) check();
+      if (
+        entities.some(
+          (e) =>
+            e === 'recurring' ||
+            e === 'debts' ||
+            e === 'people' ||
+            e === 'wallets' ||
+            e === 'transactions',
+        )
+      )
+        check();
     });
     return () => {
       window.clearInterval(timer);

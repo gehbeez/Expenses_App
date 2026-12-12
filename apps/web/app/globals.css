@@ -4216,3 +4216,25 @@ a.record-title {
   flex: none;
   accent-color: var(--color-accent);
 }
+
+/* EP-041: S07 credit panel and cards. */
+.link-list,
+.plain-list {
+  display: grid;
+  gap: var(--space-sm);
+  margin: var(--space-sm) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.card-form {
+  margin-block-start: var(--space-md);
+}

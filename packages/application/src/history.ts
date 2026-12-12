@@ -14,6 +14,9 @@ import {
 } from '@expense-planner/contracts';
 import {
   DEFAULT_REPORTING,
+  attributionOf,
+  checkedAdd,
+  divideByAttribution,
   compareNewestFirst,
   expandCategoryIds,
   matchingAmount,
@@ -29,6 +32,7 @@ import {
   type Period,
   type ReportingOptions,
 } from '@expense-planner/domain';
+import { loadShares } from './attribution.ts';
 import type { OpenProfile } from './onboarding.ts';
 import type { OccurredRangePort, PagePort } from './ports.ts';
 import { reportSettings } from './settings.ts';
@@ -74,6 +78,16 @@ export interface HistoryRow {
    * shown as a mark on S03. Absent when there is none.
    */
   eventName?: string;
+  /**
+   * EP-040 (Batch 11 PR B): who an expense is for, or a refund's original, by name in share order,
+   * and whether its amounts need review (D7). Absent when nobody is chosen.
+   */
+  forNames?: string[];
+  forNeedsReview?: boolean;
+  /** EP-040: with a For filter on, the chosen people's part of the row, beside the full amount. */
+  forMatchingMinor?: number;
+  /** EP-041: the card an income or expense was paid with (its label). */
+  cardName?: string;
 }
 
 export interface HistoryDayView {
@@ -322,7 +336,42 @@ export async function transactionHistory(
     const name = transactionId === null ? undefined : eventNames.get(transactionId);
     return name === undefined ? {} : { eventName: name };
   };
-  const rowOf = (record: HistoryRecord): HistoryRow => {
+  // EP-040, EP-041: who each expense is for and the card it was paid with, read once per page.
+  const shares = await loadShares(session);
+  const people = new Map((await session.people.list()).map((p) => [p.id, p.name]));
+  const cardNames = new Map<Uuid, string>();
+  for (const card of await session.cards.list()) {
+    const label = card.last4 ? `${card.nickname} ··${card.last4}` : card.nickname;
+    for (const link of await session.links.listByTarget(card.id)) {
+      if (link.linkType === 'paidWith' && link.deletedAt === null)
+        cardNames.set(link.sourceId, label);
+    }
+  }
+  const chosenFor = new Set(filter.forPersonIds);
+  const forOf = async (
+    originalId: Uuid | null,
+    figureMinor: number,
+  ): Promise<Pick<HistoryRow, 'forNames' | 'forNeedsReview' | 'forMatchingMinor'>> => {
+    const own = originalId === null ? undefined : shares.get(originalId);
+    if (originalId === null || !own || own.length === 0) return {};
+    const original = await session.transactions.get(originalId);
+    if (!original) return {};
+    const attribution = attributionOf(original.amountMinor, own);
+    const result: Pick<HistoryRow, 'forNames' | 'forNeedsReview' | 'forMatchingMinor'> = {
+      forNames: own.map((x) => people.get(x.personId) ?? ''),
+      ...(attribution.status === 'needsReview' ? { forNeedsReview: true } : {}),
+    };
+    if (chosenFor.size > 0) {
+      const divided = divideByAttribution(figureMinor, attribution);
+      let part = 0;
+      for (const [personId, minor] of divided.byPerson) {
+        if (chosenFor.has(personId)) part = checkedAdd(part, minor);
+      }
+      result.forMatchingMinor = part;
+    }
+    return result;
+  };
+  const rowOf = async (record: HistoryRecord): Promise<HistoryRow> => {
     if (record.type === 'refund') {
       return {
         record,
@@ -332,6 +381,7 @@ export async function transactionHistory(
         categoryName: record.categoryId === null ? null : ctx.categoryLabel(record.categoryId),
         isFee: false,
         ...eventOf(record.refund.originalTransactionId),
+        ...(await forOf(record.refund.originalTransactionId, record.refund.amountMinor)),
       };
     }
     if (record.type === 'transfer') {
@@ -355,6 +405,8 @@ export async function transactionHistory(
       categoryName: first === null ? null : ctx.categoryLabel(first),
       isFee: t.transferId !== null,
       ...eventOf(t.id),
+      ...(t.kind === 'expense' && t.transferId === null ? await forOf(t.id, t.amountMinor) : {}),
+      ...(cardNames.has(t.id) ? { cardName: cardNames.get(t.id) ?? '' } : {}),
       ...(t.allocations === undefined
         ? {}
         : {
@@ -364,9 +416,9 @@ export async function transactionHistory(
     };
   };
   const { reporting } = await reportSettings(session);
-  const done = (items: HistoryRecord[], next: string | null): HistoryPage => ({
+  const done = async (items: HistoryRecord[], next: string | null): Promise<HistoryPage> => ({
     items,
-    rows: items.map(rowOf),
+    rows: await Promise.all(items.map(rowOf)),
     next,
     reporting,
   });
@@ -469,6 +521,10 @@ export interface HistoryFilterOptions {
   tags: FilterOption[];
   /** EP-039: events, archived ones included, latest start first. Empty until an event exists. */
   events: FilterOption[];
+  /** EP-041: cards, archived ones included, as "Name ··1234". Empty until a card exists. */
+  cards: FilterOption[];
+  /** EP-040 (D2): the person marked "This is me", for the For facet's "Me". */
+  selfPersonId: Uuid | null;
 }
 
 /** S19 choices: wallets (archived included) and categories in list order. */
@@ -493,6 +549,11 @@ export async function historyFilterOptions({
     people: people.map((p) => ({ id: p.id, name: p.name })),
     tags: (await session.tags.list()).map((t) => ({ id: t.id, name: t.name })),
     events: (await session.events.list()).map((e) => ({ id: e.id, name: e.name })),
+    cards: (await session.cards.list()).map((c) => ({
+      id: c.id,
+      name: c.last4 ? `${c.nickname} ··${c.last4}` : c.nickname,
+    })),
+    selfPersonId: await session.household.selfPersonId(),
   };
 }
 
@@ -507,6 +568,9 @@ const LIST_PARAMS = {
   person: 'personIds',
   tag: 'tagIds',
   event: 'eventIds',
+  /** EP-040: S19 "For" people, and EP-041: cards. */
+  for: 'forPersonIds',
+  card: 'cardIds',
 } as const;
 const VALUE_PARAMS = {
   q: 'text',
@@ -525,6 +589,8 @@ export function historyFilterToParams(filter: HistoryFilter): Record<string, str
   for (const [param, key] of Object.entries(LIST_PARAMS)) {
     if (filter[key].length > 0) params[param] = filter[key].join(',');
   }
+  // EP-040 (D3): "For: Not attributed".
+  if (filter.forNotAttributed) params.forNone = '1';
   return params;
 }
 
@@ -545,6 +611,7 @@ export function historyFilterFromParams(
     const value = first(params[param]);
     if (value) raw[key] = [...new Set(value.split(',').filter((v) => v !== ''))];
   }
+  if (first(params.forNone) === '1') raw.forNotAttributed = true;
   for (;;) {
     const result = HistoryFilterSchema.safeParse(raw);
     if (result.success) return result.data;

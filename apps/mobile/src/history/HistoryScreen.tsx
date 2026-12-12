@@ -57,6 +57,9 @@ const PARAM_KEYS = [
   'person',
   'tag',
   'event',
+  'for',
+  'forNone',
+  'card',
 ];
 
 /** Route parameters for a filter; every key is set so that cleared ones are removed. */

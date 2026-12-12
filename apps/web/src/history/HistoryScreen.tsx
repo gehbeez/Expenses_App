@@ -86,7 +86,9 @@ export function HistoryScreen() {
     filter.maxAmount !== null ||
     filter.types.length + filter.walletIds.length + filter.categoryIds.length > 0 ||
     filter.priorities.length + filter.currencies.length + filter.personIds.length > 0 ||
-    filter.tagIds.length + filter.eventIds.length > 0;
+    filter.tagIds.length + filter.eventIds.length > 0 ||
+    filter.forPersonIds.length + filter.cardIds.length > 0 ||
+    filter.forNotAttributed;
   const chips = useMemo(() => {
     const find = (list: readonly { id: string; name: string }[] | undefined, id: string) =>
       list?.find((o) => o.id === id)?.name ?? null;
@@ -99,6 +101,7 @@ export function HistoryScreen() {
         person: (id) => find(data?.people, id),
         tag: (id) => find(data?.tags, id),
         event: (id) => find(data?.events, id),
+        card: (id) => find(data?.cards, id),
       },
       language,
       dates,
@@ -378,6 +381,10 @@ function Row({ row, looks }: { row: HistoryRow; looks: ReadonlyMap<string, Categ
   if (record.type === 'transaction' && record.transaction.financedByDebtId !== undefined) {
     marks.push(t('txlist.financed'));
   }
+  // EP-040: who it is for; EP-041: the card.
+  if (row.forNames) marks.push(t('txlist.for', { names: row.forNames.join(', ') }));
+  if (row.forNeedsReview) marks.push(t('family.needsReview'));
+  if (row.cardName) marks.push(t('txlist.card', { name: row.cardName }));
   const marked =
     marks.length > 0 || recurring || voided || conflicted || photos > 0 || !!row.eventName;
   return (
@@ -399,6 +406,19 @@ function Row({ row, looks }: { row: HistoryRow; looks: ReadonlyMap<string, Categ
               {formatTime(at.occurredAt, at.occurredTz, language)}
             </span>
             {at.note && <span className="tx-col-note note-preview">{at.note}</span>}
+            {row.forMatchingMinor !== undefined && (
+              <span className="tx-col-note" data-testid="for-part">
+                {t('txlist.forPart', {
+                  part: toIsolatedText(
+                    formatAmount(
+                      { currency: money.currency, amountMinor: row.forMatchingMinor },
+                      language,
+                    ),
+                  ),
+                  total: toIsolatedText(formatAmount(money, language)),
+                })}
+              </span>
+            )}
             {row.matchingMinor !== undefined && (
               <span className="tx-col-note" data-testid="split-part">
                 {t('txlist.splitPart', {

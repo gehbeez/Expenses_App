@@ -33,6 +33,9 @@ function toggle<T>(list: readonly T[], value: T): T[] {
  * applies until "Apply"; "Reset" clears the draft. Facets combine with AND, choices
  * within one with OR (shown as checkboxes).
  */
+/** The For facet's "Not attributed" choice, apart from people's ids. */
+const NOT_ATTRIBUTED = 'not-attributed';
+
 export function FilterSheet({
   filter,
   onApply,
@@ -202,6 +205,31 @@ export function FilterSheet({
           (options.data.people.length > 0 || draft.personIds.length > 0) &&
           checks(t('filter.people'), options.data.people, draft.personIds, (id) =>
             setDraft({ ...draft, personIds: toggle(draft.personIds, id) }),
+          )}
+        {/* EP-040 (D3): who expenses are for, with "Not attributed"; once a person exists. */}
+        {options.data &&
+          (options.data.people.length > 0 || draft.forPersonIds.length > 0) &&
+          checks(
+            t('filter.for'),
+            [
+              { id: NOT_ATTRIBUTED, name: t('family.notAttributed') },
+              ...options.data.people.map((p) => ({
+                id: p.id,
+                name:
+                  p.id === options.data?.selfPersonId ? t('family.me', { name: p.name }) : p.name,
+              })),
+            ],
+            [...draft.forPersonIds, ...(draft.forNotAttributed ? [NOT_ATTRIBUTED] : [])],
+            (id) =>
+              id === NOT_ATTRIBUTED
+                ? setDraft({ ...draft, forNotAttributed: !draft.forNotAttributed })
+                : setDraft({ ...draft, forPersonIds: toggle(draft.forPersonIds, id) }),
+          )}
+        {/* EP-041: only once a card exists. */}
+        {options.data &&
+          (options.data.cards.length > 0 || draft.cardIds.length > 0) &&
+          checks(t('filter.cards'), options.data.cards, draft.cardIds, (id) =>
+            setDraft({ ...draft, cardIds: toggle(draft.cardIds, id) }),
           )}
         {/* EP-039: only once a tag or an event exists. */}
         {options.data &&

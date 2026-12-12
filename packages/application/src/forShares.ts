@@ -31,7 +31,8 @@ export const forOnePerson = (personId: string): ForForm => ({
   lines: [{ personId, share: '100' }],
 });
 
-function percentText(bp: number): string {
+/** Basis points as percent text: 6000 is "60", 3333 is "33.33". */
+export function sharePercentText(bp: number): string {
   const whole = Math.trunc(bp / 100);
   const rest = bp % 100;
   return rest === 0 ? String(whole) : `${String(whole)}.${String(rest).padStart(2, '0')}`;
@@ -54,7 +55,7 @@ export function forFormOf(shares: readonly AttributionShare[], currency: Currenc
       personId: s.personId,
       share:
         s.shareBp !== null
-          ? percentText(s.shareBp)
+          ? sharePercentText(s.shareBp)
           : s.shareMinor !== null
             ? minorText(s.shareMinor, currency)
             : '',

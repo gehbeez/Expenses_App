@@ -15,6 +15,7 @@ import {
   type Locale,
   type Allocation,
   type OccurrenceBlock,
+  type PaymentCard,
   type Person,
   type Tag,
   type Event,
@@ -38,7 +39,9 @@ import {
   mainCategoryOf,
   deriveTransferRate,
   instantOf,
+  attributionOf,
   cardExpired,
+  divideByAttribution,
   localDateOf,
   type AttributionShare,
   localDateTimeOf,
@@ -288,6 +291,8 @@ export interface TransactionEditor {
   cards?: CardChoice[];
   /** EP-040: the record's stored shares, so an unchanged set that needs review still saves (D7). */
   storedShares?: AttributionShare[];
+  /** EP-040 (D2): the person marked "This is me", listed first as "Me"; null when none. */
+  selfPersonId?: Uuid | null;
   occurrence: {
     id: Uuid;
     ruleTitle: string;
@@ -708,6 +713,7 @@ export async function openTransactionEditor(
     ),
     cards,
     storedShares: editing ? storedShares : [],
+    selfPersonId: await session.household.selfPersonId(),
     form: {
       ...form,
       personId: personId ?? '',
@@ -1399,6 +1405,25 @@ export interface TransactionDetail extends DetailCommon {
   tags: Tag[];
   /** EP-039: its event, or null; an archived event is shown, a deleted one is not. */
   event: Event | null;
+  /** EP-040 (D5, D7): who the expense is for, each with the part worked out from the amount. */
+  forShares: ForShareDetail[];
+  /** `needsReview` when amount shares no longer add up; `unallocatedMinor` is the difference. */
+  forStatus: 'none' | 'ok' | 'needsReview';
+  unallocatedMinor: number;
+  /** EP-041 (D10): the card it was paid with, archived ones included. */
+  card: PaymentCard | null;
+}
+
+/** One person of an expense's "For" on S05. */
+export interface ForShareDetail {
+  personId: Uuid;
+  name: string;
+  archived: boolean;
+  isSelf: boolean;
+  shareBp: number | null;
+  shareMinor: number | null;
+  /** The person's part of the amount (largest remainder, ADR-028). */
+  partMinor: number;
 }
 
 /** One line of a split on S05. The category is null when it is no longer in this profile. */
@@ -1461,6 +1486,36 @@ export async function labelsDetailOf(
   return { tags, event };
 }
 
+/** EP-040: an expense's "For" on S05, with each person's part and any amount left unallocated. */
+async function forDetailOf(
+  open: OpenProfile,
+  t: Transaction,
+): Promise<Pick<TransactionDetail, 'forShares' | 'forStatus' | 'unallocatedMinor'>> {
+  if (!carriesAttribution(t)) return { forShares: [], forStatus: 'none', unallocatedMinor: 0 };
+  const shares = await sharesOfTransaction(open, t.id);
+  const attribution = attributionOf(t.amountMinor, shares);
+  const divided = divideByAttribution(t.amountMinor, attribution);
+  const selfId = await open.session.household.selfPersonId();
+  const forShares: ForShareDetail[] = [];
+  for (const share of shares) {
+    const person = await open.session.people.get(share.personId);
+    forShares.push({
+      personId: share.personId,
+      name: person?.name ?? '',
+      archived: person?.archivedAt != null,
+      isSelf: share.personId === selfId,
+      shareBp: share.shareBp,
+      shareMinor: share.shareMinor,
+      partMinor: divided.byPerson.get(share.personId) ?? 0,
+    });
+  }
+  return {
+    forShares,
+    forStatus: attribution.status,
+    unallocatedMinor: attribution.status === 'needsReview' ? divided.unallocatedMinor : 0,
+  };
+}
+
 async function walletOf(open: OpenProfile, id: Uuid): Promise<Wallet | null> {
   return (await open.session.wallets.get(id)) ?? null;
 }
@@ -1505,6 +1560,11 @@ export async function entryDetail(open: OpenProfile, ref: EntryRef): Promise<Ent
           : ((await session.debts.getSettlement(t.settlementId))?.debtId ?? null),
       person: await personOf(open, t.id),
       ...(await labelsDetailOf(open, t.id)),
+      ...(await forDetailOf(open, t)),
+      card: await (async () => {
+        const id = await cardOfTransaction(open, t.id);
+        return id === null ? null : await session.cards.get(id);
+      })(),
       edited: t.status === 'posted' && (t.version > 0 || (await labelsEdited(open, t))),
       voided: t.status === 'void',
       createdAt: t.createdAt,

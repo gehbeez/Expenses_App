@@ -128,6 +128,9 @@ export const SCREENS = {
       person: filter,
       tag: filter,
       event: filter,
+      for: filter,
+      forNone: filter,
+      card: filter,
     },
   },
   /** Row 22: S20 list and its tabs. */

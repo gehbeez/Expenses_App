@@ -30,7 +30,7 @@ import { useRouter } from 'next/navigation';
 import { RecordNotFound } from '../navigation/RecordNotFound.tsx';
 import { ActionCancelled, useBoundSave } from '../navigation/recordIdentity.tsx';
 import { useMalformedParam, useScreenParams } from '../navigation/screenParams.ts';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   createTag,
   recurringFormOfTransaction,
@@ -52,6 +52,7 @@ import { HijriHint } from '../language/HijriHint.tsx';
 import { useDates } from '../language/useDates.ts';
 import { RefundEditorScreen } from '../refunds/RefundScreens.tsx';
 import { SplitLines } from './SplitLines.tsx';
+import { CardField, ForField } from './ForField.tsx';
 import { EventSelector, TagSelector } from '../tags/LabelFields.tsx';
 import { AmountField } from '../wallets/parts.tsx';
 import {
@@ -142,11 +143,14 @@ function EditorForm({ editor: loaded }: { editor: TransactionEditor }) {
       !!editor.form.personId ||
       editor.form.excludeFromBalance ||
       (editor.form.tagIds?.length ?? 0) > 0 ||
-      !!editor.form.eventId,
+      !!editor.form.eventId ||
+      (editor.form.forShares?.lines.length ?? 0) > 0 ||
+      !!editor.form.cardId,
   );
   // EP-039 (B1): tags added from the S04 sheet join the editor's list until it reloads.
   const [tags, setTags] = useState(editor.tags ?? []);
   const set = (changes: Partial<TransactionForm>) => setForm((f) => ({ ...f, ...changes }));
+  const setCardId = useCallback((cardId: string) => setForm((f) => ({ ...f, cardId })), []);
   // EP-094: photos chosen here are added once the record is saved.
   const photos = usePendingPhotos(editor.editing?.ref.id ?? null);
   const [photosFailed, setPhotosFailed] = useState<{ problem: PhotoProblem; href: string } | null>(
@@ -602,6 +606,27 @@ function EditorForm({ editor: loaded }: { editor: TransactionEditor }) {
               </div>
             )}
 
+            {form.type === 'expense' && (editor.people?.length ?? 0) > 0 && (
+              <ForField
+                people={editor.people ?? []}
+                selfId={editor.selfPersonId ?? null}
+                value={form.forShares ?? { mode: 'percent', lines: [] }}
+                onChange={(forShares) => set({ forShares })}
+                amountMinor={amountPreview}
+                currency={wallet?.currency ?? 'SAR'}
+                invalid={problem === 'for'}
+              />
+            )}
+            {(form.type === 'income' || form.type === 'expense') && (
+              <CardField
+                cards={editor.cards ?? []}
+                walletId={form.walletId}
+                value={form.cardId ?? ''}
+                initial={editor.form.cardId ?? ''}
+                onChange={setCardId}
+                invalid={problem === 'card'}
+              />
+            )}
             {!isTransfer && (editor.people?.length ?? 0) > 0 && (
               <div className="field">
                 <label className="label" htmlFor="tx-person">

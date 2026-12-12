@@ -15,7 +15,7 @@ export function reminderChoiceLabel(days: ReminderDays | null | undefined, langu
 }
 
 export interface ReminderTextInput {
-  kind: 'occurrence' | 'debt';
+  kind: 'occurrence' | 'debt' | 'cardDue';
   title: string;
   daysBefore: ReminderDays;
   automatic?: boolean;
@@ -42,6 +42,8 @@ export function reminderText(
       ? t(r.direction === 'receivable' ? 'reminder.title.owed' : 'reminder.title.owe', {
           name: r.title,
         })
-      : r.title;
+      : r.kind === 'cardDue'
+        ? t('reminder.title.cardDue', { name: r.title })
+        : r.title;
   return { title, body };
 }

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cardExpired,
   creditFigures,
+  cycleTotals,
   dayInMonth,
   statementCycle,
   type CardEntry,
@@ -148,5 +149,55 @@ describe('cardExpired', () => {
     expect(cardExpired(card, '2028-02-29')).toBe(false);
     expect(cardExpired(card, '2028-03-01')).toBe(true);
     expect(cardExpired({ expiryMonth: null, expiryYear: null }, '2099-01-01')).toBe(false);
+  });
+});
+
+describe('cycleTotals', () => {
+  const e = (
+    id: string,
+    date: string,
+    deltaMinor: number,
+    entryType = 'POSTING',
+    sourceType = 'transaction',
+  ): CardEntry => ({
+    id,
+    occurredLocalDate: date,
+    deltaMinor,
+    entryType,
+    affectsBalance: true,
+    sourceType,
+  });
+
+  it('counts spending, payments and refunds of the dates, each entry once', () => {
+    const entries = [
+      e('a', '2026-12-06', -30000),
+      e('b', '2026-12-07', -5000),
+      e('b-rev', '2026-12-07', 5000, 'REVERSAL'),
+      e('c', '2026-12-08', 20000, 'POSTING', 'transfer'),
+      e('d', '2026-12-09', 1000, 'REFUND', 'refund'),
+      e('d', '2026-12-09', 1000, 'REFUND', 'refund'),
+      e('adj', '2026-12-09', -700, 'ADJUSTMENT', 'wallet'),
+      e('before', '2026-12-05', -999),
+      e('after', '2027-01-06', -999),
+    ];
+    expect(cycleTotals(entries, '2026-12-06', '2027-01-05')).toEqual({
+      spentMinor: 30000,
+      paymentsMinor: 20000,
+      refundsMinor: 1000,
+    });
+  });
+
+  it('a voided payment and refund cancel out', () => {
+    const entries = [
+      e('p', '2026-12-08', 20000, 'POSTING', 'transfer'),
+      e('p-rev', '2026-12-08', -20000, 'REVERSAL', 'transfer'),
+      e('r', '2026-12-09', 1000, 'REFUND', 'refund'),
+      e('r-rev', '2026-12-09', -1000, 'REVERSAL', 'refund'),
+    ];
+    expect(cycleTotals(entries, '2026-12-06', '2027-01-05')).toEqual({
+      spentMinor: 0,
+      paymentsMinor: 0,
+      refundsMinor: 0,
+    });
   });
 });

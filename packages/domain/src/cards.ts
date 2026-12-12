@@ -65,6 +65,8 @@ export interface CardEntry {
   deltaMinor: number;
   entryType: string;
   affectsBalance: boolean;
+  /** What posted it; a refund's entries count as refunds in the cycle totals. */
+  sourceType?: string;
 }
 
 export interface CreditFigures {
@@ -135,6 +137,45 @@ export function creditFigures(input: {
     leftToPayMinor: Math.max(0, statementBalanceMinor - creditsAfter),
     creditsAfterStatementMinor: creditsAfter,
   };
+}
+
+/** The current cycle's movements on S07's card panel (D12): each opens S03 for the same dates. */
+export interface CycleTotals {
+  /** Purchases and other money out, less their reversals. */
+  spentMinor: number;
+  /** Payments and other money in that is not a refund, less their reversals. */
+  paymentsMinor: number;
+  /** Refunds into the card, less their reversals (ADR-025). */
+  refundsMinor: number;
+}
+
+/**
+ * Totals of the entries dated from `from` to `to` (inclusive). Balance adjustments and opening
+ * corrections are left out, as they are not spending or payments (O2, A5); each entry counts once.
+ */
+export function cycleTotals(
+  entries: readonly CardEntry[],
+  from: LocalDate,
+  to: LocalDate,
+): CycleTotals {
+  let spent = 0;
+  let payments = 0;
+  let refunds = 0;
+  const seen = new Set<string>();
+  for (const e of entries) {
+    if (!e.affectsBalance || seen.has(e.id)) continue;
+    if (e.occurredLocalDate < from || e.occurredLocalDate > to) continue;
+    if (e.entryType === 'OPENING' || e.entryType === 'ADJUSTMENT') continue;
+    seen.add(e.id);
+    if (e.sourceType === 'refund') refunds = checkedAdd(refunds, e.deltaMinor);
+    else if (e.entryType === 'REVERSAL') {
+      // A reversal undoes the entry it mirrors: money back undoes a purchase, money out a payment.
+      if (e.deltaMinor > 0) spent = checkedAdd(spent, -e.deltaMinor);
+      else payments = checkedAdd(payments, e.deltaMinor);
+    } else if (e.deltaMinor < 0) spent = checkedAdd(spent, -e.deltaMinor);
+    else payments = checkedAdd(payments, e.deltaMinor);
+  }
+  return { spentMinor: spent, paymentsMinor: payments, refundsMinor: refunds };
 }
 
 /** Whether a card has expired by `today` (after the last day of its expiry month). */

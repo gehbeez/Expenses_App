@@ -4,16 +4,22 @@
 import type { DebtDirection, RemindersSwitch, Uuid } from '@expense-planner/contracts';
 import {
   isOpenDebt,
+  statementCycle,
+  type CardDueReminderInput,
   occurrenceIdOf,
   reminderSchedule,
   type InstallmentReminderInput,
   type Reminder,
   type RuleReminderInput,
 } from '@expense-planner/domain';
+import { creditPanel } from './cards.ts';
 import { schedulesByDebt } from './debtSchedules.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 
-/** A reminder with what its notification names: the rule's title or the debt's person (D6). */
+/**
+ * A reminder with what its notification names: the rule's title, the debt's person (D6) or the
+ * credit wallet's name (EP-041).
+ */
 export type ReminderNotice = Reminder & {
   title: string;
   /** Debts only. */
@@ -102,16 +108,46 @@ export async function reminderNotices(
       debtInfo.set(debt.id, { title: name ?? '', direction: debt.direction });
     }
   }
+  // EP-041 (D12): a credit wallet with a statement day, a due day and a reminder choice reminds
+  // of its next payment due dates, naming the wallet and no amount.
+  const cardDues: CardDueReminderInput[] = [];
+  const walletNames = new Map<Uuid, string>();
+  for (const wallet of await session.wallets.list()) {
+    if (wallet.type !== 'credit' || wallet.archivedAt !== null || wallet.deletedAt !== null)
+      continue;
+    const details = await session.walletDetails.get(wallet.id);
+    const days = details?.dueReminderDaysBefore;
+    if (!details || days == null || details.statementDay == null) continue;
+    const panel = await creditPanel(deps, open, wallet.id);
+    if (!panel?.cycle) continue;
+    walletNames.set(wallet.id, wallet.name);
+    // The last statement's due date reminds until what is left on it is paid; the next one's
+    // statement is not out yet, so it always reminds.
+    if (panel.figures.leftToPayMinor > 0) {
+      cardDues.push({
+        walletId: wallet.id,
+        dueDate: panel.cycle.dueDate,
+        reminderDaysBefore: days,
+      });
+    }
+    const due = details.paymentDueDay ?? details.statementDay;
+    const next = statementCycle(details.statementDay, due, panel.cycle.nextStatement);
+    if (next.dueDate !== panel.cycle.dueDate) {
+      cardDues.push({ walletId: wallet.id, dueDate: next.dueDate, reminderDaysBefore: days });
+    }
+  }
   return reminderSchedule(
-    { rules: inputs, debts: openDebts, installments, timeZone: profile.timeZone },
+    { rules: inputs, debts: openDebts, installments, cardDues, timeZone: profile.timeZone },
     now,
   ).map((r): ReminderNotice =>
     r.kind === 'occurrence'
       ? { ...r, title: titles.get(r.ruleId) ?? '', direction: null }
-      : {
-          ...r,
-          title: debtInfo.get(r.debtId)?.title ?? '',
-          direction: debtInfo.get(r.debtId)?.direction ?? null,
-        },
+      : r.kind === 'cardDue'
+        ? { ...r, title: walletNames.get(r.walletId) ?? '', direction: null }
+        : {
+            ...r,
+            title: debtInfo.get(r.debtId)?.title ?? '',
+            direction: debtInfo.get(r.debtId)?.direction ?? null,
+          },
   );
 }

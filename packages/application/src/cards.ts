@@ -13,10 +13,13 @@ import type {
 import {
   cardExpired,
   checkedAdd,
+  addDays,
   creditFigures,
+  cycleTotals,
   localDateOf,
   statementCycle,
   type CreditFigures,
+  type CycleTotals,
   type StatementCycle,
 } from '@expense-planner/domain';
 import type { PaymentCardInputPort } from './ports.ts';
@@ -212,6 +215,11 @@ export interface CreditPanel {
   details: WalletDetails | null;
   cycle: StatementCycle | null;
   figures: CreditFigures;
+  /**
+   * The current cycle, from the day after the last statement to today, with its spending,
+   * payments and refunds (D12); each opens S03 for the wallet and these dates. Null without a cycle.
+   */
+  current: { from: string; to: string; totals: CycleTotals } | null;
   cards: CardChoice[];
 }
 
@@ -251,5 +259,18 @@ export async function creditPanel(
     lastStatement: cycle?.lastStatement ?? today,
     entries: cycle ? own : [],
   });
-  return { wallet, details, cycle, figures, cards: await cardsForWallet(deps, open, walletId) };
+  const current = cycle
+    ? (() => {
+        const from = addDays(cycle.lastStatement, 1);
+        return { from, to: today, totals: cycleTotals(own, from, today) };
+      })()
+    : null;
+  return {
+    wallet,
+    details,
+    cycle,
+    figures,
+    current,
+    cards: await cardsForWallet(deps, open, walletId),
+  };
 }

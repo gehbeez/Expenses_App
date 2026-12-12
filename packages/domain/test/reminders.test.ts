@@ -219,6 +219,43 @@ describe('reminders of debts (D2)', () => {
   });
 });
 
+describe('credit card payment due (EP-041, D12)', () => {
+  const card = (dueDate: string, reminderDaysBefore: ReminderDays) => ({
+    walletId: uuid(77),
+    dueDate,
+    reminderDaysBefore,
+  });
+
+  it('comes at 09:00 in the profile zone, the chosen days before, naming no amount', () => {
+    const [r] = reminderSchedule(
+      { rules: [], debts: [], cardDues: [card('2026-12-10', 2)], timeZone: TZ },
+      NOW,
+    );
+    expect(r).toEqual({
+      kind: 'cardDue',
+      id: `card-due/${uuid(77)}/2026-12-10/2`,
+      fireAt: '2026-12-08T06:00:00.000Z',
+      dueAt: '2026-12-10T21:00:00.000Z',
+      date: '2026-12-10',
+      daysBefore: 2,
+      walletId: uuid(77),
+    });
+  });
+
+  it('has none once the due date has passed, or beyond the window', () => {
+    const none = reminderSchedule(
+      {
+        rules: [],
+        debts: [],
+        cardDues: [card('2026-11-30', 0), card('2027-02-20', 1)],
+        timeZone: TZ,
+      },
+      NOW,
+    );
+    expect(none).toEqual([]);
+  });
+});
+
 describe('pause until a date (ADR-027)', () => {
   it('resumes just before the date starts, so that date is generated', () => {
     const resumedAt = resumeInstantOf('2026-12-14', TZ);

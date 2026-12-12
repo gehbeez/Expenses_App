@@ -54,7 +54,24 @@ export type Reminder =
        * reminder 1 day after its due date. Absent for a debt's single due date (EP-033).
        */
       installment?: { itemId: Uuid; overdue: boolean };
+    }
+  | {
+      /** EP-041 (D12): a credit wallet's payment due date. Names no amount (ADR-043, D6). */
+      kind: 'cardDue';
+      id: string;
+      fireAt: UtcTimestamp;
+      dueAt: UtcTimestamp;
+      date: LocalDate;
+      daysBefore: ReminderDays;
+      walletId: Uuid;
     };
+
+/** EP-041: a credit wallet's next payment due date with its reminder choice. */
+export interface CardDueReminderInput {
+  walletId: Uuid;
+  dueDate: LocalDate;
+  reminderDaysBefore: ReminderDays;
+}
 
 export interface RuleReminderInput {
   scan: ScanInput & {
@@ -221,7 +238,9 @@ export interface ReminderScheduleInput {
   debts: readonly DebtReminderInput[];
   /** EP-038: unpaid installments of open debts' schedules in force. */
   installments?: readonly InstallmentReminderInput[];
-  /** The profile's zone, for debts. */
+  /** EP-041: credit wallets' payment due dates. */
+  cardDues?: readonly CardDueReminderInput[];
+  /** The profile's zone, for debts and cards. */
   timeZone: IanaTimeZone;
 }
 
@@ -245,6 +264,21 @@ export function reminderSchedule(input: ReminderScheduleInput, now: UtcTimestamp
     for (const r of installmentReminders(installment, input.timeZone)) {
       if (r.dueAt > now) all.push(r);
     }
+  }
+  for (const card of input.cardDues ?? []) {
+    const r: Reminder = {
+      kind: 'cardDue',
+      id: `card-due/${card.walletId}/${card.dueDate}/${String(card.reminderDaysBefore)}`,
+      fireAt: instantOf(
+        `${addDays(card.dueDate, -card.reminderDaysBefore)}T${DEBT_REMINDER_TIME}`,
+        input.timeZone,
+      ),
+      dueAt: instantOf(`${addDays(card.dueDate, 1)}T00:00`, input.timeZone),
+      date: card.dueDate,
+      daysBefore: card.reminderDaysBefore,
+      walletId: card.walletId,
+    };
+    if (r.dueAt > now) all.push(r);
   }
   return all
     .filter((r) => r.fireAt < horizonInstant)

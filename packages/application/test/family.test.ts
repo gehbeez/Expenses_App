@@ -19,6 +19,9 @@ import {
   budgetMonth,
   CardError,
   creditPanel,
+  reminderNotices,
+  walletDetailsFormOf,
+  walletDetailsInputOf,
   createWallet,
   familySpending,
   markSelf,
@@ -398,6 +401,110 @@ describe('EP-041: cards and the credit panel', () => {
       leftToPayMinor: 0,
     });
     expect(await creditPanel(s.deps, s.active, s.cash.id)).toBeNull();
+  });
+});
+
+describe('EP-041 PR B: the S07 form, cycle totals and the due reminder', () => {
+  it('checks each field before anything is written; a full number never reaches the wallet', async () => {
+    const s = await setup();
+    const form = walletDetailsFormOf(null, s.card);
+    expect(form).toEqual({
+      bankName: '',
+      accountLast4: '',
+      creditLimit: '',
+      statementDay: '',
+      paymentDueDay: '',
+      dueReminderDaysBefore: null,
+    });
+    const bad = (changes: Partial<typeof form>, type = 'credit') => {
+      try {
+        walletDetailsInputOf({ ...form, ...changes }, type, 'SAR');
+        return null;
+      } catch (error) {
+        return error instanceof WalletError ? error.problem : 'other';
+      }
+    };
+    expect(bad({ bankName: '1234 5678 9012 3456' })).toBe('bankName');
+    expect(bad({ bankName: 'SA03 8000 0000 6080 1016 7519' })).toBe('bankName');
+    expect(bad({ accountLast4: '123' })).toBe('accountLast4');
+    expect(bad({ creditLimit: '-5' })).toBe('creditLimit');
+    expect(bad({ creditLimit: '1.234' })).toBe('creditLimit');
+    expect(bad({ statementDay: '32' })).toBe('statementDay');
+    expect(bad({ paymentDueDay: '20' })).toBe('statementDay');
+    expect(bad({ paymentDueDay: '0', statementDay: '1' })).toBe('paymentDueDay');
+    // A bank wallet sends no credit terms, whatever the form holds.
+    expect(walletDetailsInputOf({ ...form, creditLimit: '5000' }, 'bank', 'SAR')).toEqual({
+      bankName: null,
+      accountLast4: null,
+    });
+    expect(
+      walletDetailsInputOf(
+        { ...form, creditLimit: '5000.5', statementDay: '1', paymentDueDay: '20' },
+        'credit',
+        'SAR',
+      ),
+    ).toMatchObject({ creditLimitMinor: 500050, statementDay: 1, paymentDueDay: 20 });
+    // The wallet keeps its name when the details are refused.
+    await expect(
+      updateWallet(s.deps, s.active, s.card, {
+        name: 'Renamed',
+        type: 'credit',
+        details: { bankName: '4111111111111111' },
+      }),
+    ).rejects.toMatchObject({ problem: 'bankName' });
+    expect((await s.active.session.wallets.get(s.card.id))?.name).toBe('Visa');
+    expect(await s.active.session.walletDetails.get(s.card.id)).toBeNull();
+    // The form shows a stored limit as exact text.
+    await updateWallet(s.deps, s.active, s.card, {
+      name: 'Visa',
+      type: 'credit',
+      details: { creditLimitMinor: 500005 },
+    });
+    expect(
+      walletDetailsFormOf(await walletDetailsOf(s.active, s.card.id), s.card).creditLimit,
+    ).toBe('5000.05');
+  });
+
+  it('cycle totals and the due reminder follow the last statement; paid means no reminder', async () => {
+    const s = await setup();
+    await updateWallet(s.deps, s.active, s.card, {
+      name: 'Visa',
+      type: 'credit',
+      details: { statementDay: 1, paymentDueDay: 20, dueReminderDaysBefore: 2 },
+    });
+    await save(s, { walletId: s.card.id, amount: '300', localDateTime: '2026-10-15T12:00' });
+    await save(s, { walletId: s.card.id, amount: '40', localDateTime: '2026-11-02T12:00' });
+    const before = await money(s);
+    let notices = (await reminderNotices(s.deps, s.active)).filter((r) => r.kind === 'cardDue');
+    expect(notices.map((r) => [r.date, r.daysBefore, r.title])).toEqual([
+      ['2026-11-20', 2, 'Visa'],
+    ]);
+    const panel = await creditPanel(s.deps, s.active, s.card.id);
+    expect(panel?.current).toEqual({
+      from: '2026-11-02',
+      to: '2026-11-04',
+      totals: { spentMinor: 4000, paymentsMinor: 0, refundsMinor: 0 },
+    });
+    // A payment of the statement balance: "Paid", so the reminder of that due date goes.
+    await save(s, {
+      type: 'transfer',
+      walletId: s.bank.id,
+      destinationWalletId: s.card.id,
+      categoryId: '',
+      amount: '300',
+      localDateTime: '2026-11-03T12:00',
+    });
+    const paid = await creditPanel(s.deps, s.active, s.card.id);
+    expect(paid?.figures.leftToPayMinor).toBe(0);
+    expect(paid?.current?.totals).toEqual({
+      spentMinor: 4000,
+      paymentsMinor: 30000,
+      refundsMinor: 0,
+    });
+    notices = (await reminderNotices(s.deps, s.active)).filter((r) => r.kind === 'cardDue');
+    expect(notices).toEqual([]);
+    // Reminders never post (ADR-043): only the payment added entries.
+    expect((await money(s)).entries).toBe(before.entries + 2);
   });
 });
 

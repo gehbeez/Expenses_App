@@ -3,7 +3,7 @@ import {
   type EventIssue,
   type TagIssue,
 } from '@expense-planner/application';
-import { EMPTY_HISTORY_FILTER } from '@expense-planner/contracts';
+import { EMPTY_HISTORY_FILTER, type CurrencyCode } from '@expense-planner/contracts';
 import type { MessageKey } from '@expense-planner/ui';
 
 // Routes of S29 and S30 (EP-039): the lists on the More stack, an event and its form above the
@@ -20,6 +20,17 @@ export const eventEditRoute = (id?: string) => ({
 export const eventHistoryRoute = (id: string) => ({
   pathname: '/transactions' as const,
   params: historyFilterToParams({ ...EMPTY_HISTORY_FILTER, eventIds: [id] }),
+});
+/** EP-040 (D9): the event's expenses for one person, or Not attributed. */
+export const eventPersonRoute = (id: string, currency: CurrencyCode, personId: string | null) => ({
+  pathname: '/transactions' as const,
+  params: historyFilterToParams({
+    ...EMPTY_HISTORY_FILTER,
+    eventIds: [id],
+    currencies: [currency],
+    types: ['expense', 'refund'],
+    ...(personId === null ? { forNotAttributed: true } : { forPersonIds: [personId] }),
+  }),
 });
 export const tagHistoryRoute = (id: string) => ({
   pathname: '/transactions' as const,

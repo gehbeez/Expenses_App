@@ -13,6 +13,7 @@ export function Button({
   disabled = false,
   testID,
   accessibilityLabel,
+  expanded,
 }: {
   label: string;
   onPress: () => void;
@@ -23,6 +24,8 @@ export function Button({
   testID?: string;
   /** Spoken name when the visible label is a symbol (e.g. "‹"). */
   accessibilityLabel?: string;
+  /** For a button that shows or hides a section. */
+  expanded?: boolean;
 }) {
   const colors = useTheme();
   const primary = kind === 'primary';
@@ -46,7 +49,7 @@ export function Button({
       onPressOut={() => press(1)}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled }}
+      accessibilityState={expanded === undefined ? { disabled } : { disabled, expanded }}
       disabled={disabled}
       onPress={onPress}
       testID={testID}

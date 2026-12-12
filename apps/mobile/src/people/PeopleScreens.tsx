@@ -2,6 +2,10 @@ import {
   EMPTY_PERSON_FORM,
   PersonError,
   archivePerson,
+  drillDownFilter,
+  historyFilterToParams,
+  markSelf,
+  personMonthSpending,
   filterPeople,
   peopleView,
   personDetail,
@@ -33,6 +37,7 @@ import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { DebtList } from '../debts/DebtScreens.tsx';
+import { MemberBudgetItem, memberBudgetEditRoute } from '../budgets/MemberBudgets.tsx';
 import { debtEditRoute, personEditRoute, personMessageOf, personRoute } from '../debts/parts.ts';
 import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -124,6 +129,23 @@ export function PeopleScreen() {
               onValueChange={setArchived}
             />
           </View>
+          {/* EP-040 (section 2.1): family members are the people in the Family group. */}
+          <View style={styles.actions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: group === 'family' }}
+              onPress={() => setGroup(group === 'family' ? '' : 'family')}
+              testID="family-chip"
+              style={[
+                styles.chip,
+                group === 'family'
+                  ? { borderColor: colors.accent, backgroundColor: colors.accentSoft }
+                  : { borderColor: colors.border },
+              ]}
+            >
+              <Text style={{ color: colors.text }}>{t('people.familyChip')}</Text>
+            </Pressable>
+          </View>
           {rows.length === 0 ? (
             <Text style={[styles.empty, { color: colors.text }]}>{t('people.noResults')}</Text>
           ) : (
@@ -136,7 +158,11 @@ export function PeopleScreen() {
                 <RecordRow
                   key={person.id}
                   icon={<CategoryIcon icon="people" />}
-                  title={person.name}
+                  title={
+                    person.id === view.data.selfPersonId
+                      ? t('family.me', { name: person.name })
+                      : person.name
+                  }
                   meta={details.length > 0 ? [details.join(' · ')] : []}
                   onPress={() => router.push(personRoute(person.id))}
                   testID={`person-row-${person.name}`}
@@ -187,8 +213,16 @@ function PersonDetailView({ detail }: { detail: PersonDetail }) {
     work().catch((error: unknown) => setProblem(personIssueOf(error)));
   };
   const group = groupLabel(person, t);
+  const thisMonth = todayOf(active.profile.timeZone).slice(0, 7);
+  const month = useQuery({
+    queryKey: ['family', 'person', person.id, thisMonth],
+    queryFn: () => personMonthSpending(active, person.id, thisMonth),
+  });
   return (
-    <Screen title={person.name} testID="screen-S14-detail">
+    <Screen
+      title={month.data?.isSelf ? t('family.me', { name: person.name }) : person.name}
+      testID="screen-S14-detail"
+    >
       <Card>
         {group && <Text style={{ color: colors.text }}>{`${t('people.group')}: ${group}`}</Text>}
         {person.phone && (
@@ -242,6 +276,64 @@ function PersonDetailView({ detail }: { detail: PersonDetail }) {
           />
         )}
       </View>
+      {/* EP-040 (section 2.3, D6): what was spent for the person this month, and their budgets. */}
+      <Card title={t('people.spentFor')}>
+        <View testID="person-spent">
+          {month.data === undefined ? (
+            <Text style={{ color: colors.textMuted }}>{t('common.loading')}</Text>
+          ) : month.data.byCurrency.length === 0 ? (
+            <Text style={{ color: colors.textMuted }}>{t('people.spentFor.none')}</Text>
+          ) : (
+            month.data.byCurrency.map(({ currency, figures }) => (
+              <View key={currency} style={styles.inline}>
+                <Button
+                  kind="secondary"
+                  size="compact"
+                  label={t('people.spentFor.see')}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/transactions',
+                      params: historyFilterToParams(
+                        drillDownFilter(month.data.period, currency, {
+                          types: ['expense', 'refund'],
+                          forPersonIds: [person.id],
+                        }),
+                      ),
+                    })
+                  }
+                  testID={`person-spent-see-${currency}`}
+                />
+                <View testID="person-spent-amount">
+                  <AmountText money={{ currency, amountMinor: figures.netMinor }} />
+                </View>
+              </View>
+            ))
+          )}
+        </View>
+      </Card>
+      <Card title={t('people.memberBudgets')}>
+        <View testID="person-member-budgets">
+          {month.data?.budgets.map((card) => (
+            <MemberBudgetItem
+              key={card.budget.id}
+              card={card}
+              month={month.data.month}
+              showPerson={false}
+            />
+          ))}
+          {!archived && (
+            <View style={styles.actions}>
+              <Button
+                kind="secondary"
+                size="compact"
+                label={t('people.addMemberBudget')}
+                onPress={() => router.push(memberBudgetEditRoute({ personId: person.id }))}
+                testID="person-add-member-budget"
+              />
+            </View>
+          )}
+        </View>
+      </Card>
       <Card title={t('people.debts')}>
         {detail.debts.length === 0 ? (
           <Text style={{ color: colors.textMuted }}>{t('people.noDebts')}</Text>
@@ -287,10 +379,14 @@ export function PersonEditorScreen({ id }: { id: string | null }) {
   const loaded = useQuery({
     queryKey: ['people', 'editor', id ?? 'new'],
     queryFn: async () => {
-      if (id === null) return { id: deps.ids.newId(), person: null };
+      // EP-040 (D2): who is marked "This is me" now, so moving the mark can be confirmed.
+      const selfId = await active.session.household.selfPersonId();
+      const self = selfId === null ? null : await active.session.people.get(selfId);
+      const selfName = self?.name ?? null;
+      if (id === null) return { id: deps.ids.newId(), person: null, selfId, selfName };
       const person = await active.session.people.get(id);
       if (!person) throw new PersonError('notFound', `person ${id} not found`);
-      return { id, person };
+      return { id, person, selfId, selfName };
     },
     staleTime: Infinity,
     gcTime: 0,
@@ -306,7 +402,17 @@ export function PersonEditorScreen({ id }: { id: string | null }) {
   return <PersonEditorForm {...loaded.data} />;
 }
 
-function PersonEditorForm({ id: loadedId, person }: { id: string; person: Person | null }) {
+function PersonEditorForm({
+  id: loadedId,
+  person,
+  selfId,
+  selfName,
+}: {
+  id: string;
+  person: Person | null;
+  selfId: string | null;
+  selfName: string | null;
+}) {
   // EP-109: a new person keeps the id the form opened with.
   const [id] = useState(loadedId);
   const toast = useToast();
@@ -317,6 +423,20 @@ function PersonEditorForm({ id: loadedId, person }: { id: string; person: Person
   const [form, setForm] = useState<PersonForm>(person ? personFormOf(person) : EMPTY_PERSON_FORM);
   const [problem, setProblem] = useState<PersonIssue | null>(null);
   const [busy, setBusy] = useState(false);
+  const wasSelf = selfId !== null && selfId === loadedId;
+  const [isSelf, setIsSelf] = useState(wasSelf);
+  const submit = () => {
+    setBusy(true);
+    setProblem(null);
+    savePerson(deps, active, { id, version: person?.version ?? null }, form)
+      .then(async (saved) => {
+        if (isSelf !== wasSelf) await markSelf(deps, active, isSelf ? saved.id : null);
+        toast.saved();
+        router.replace(personRoute(saved.id));
+      })
+      .catch((e: unknown) => setProblem(personIssueOf(e)))
+      .finally(() => setBusy(false));
+  };
   const set = (changes: Partial<PersonForm>) => setForm((f) => ({ ...f, ...changes }));
   const err = (issue: PersonIssue) => (problem === issue ? t(personMessageOf(issue)) : null);
   return (
@@ -372,6 +492,17 @@ function PersonEditorForm({ id: loadedId, person }: { id: string; person: Person
         error={err('note')}
         testID="person-note"
       />
+      <View style={styles.switchRow}>
+        <Text style={{ color: colors.text, flex: 1 }}>{t('people.isSelf')}</Text>
+        <Switch
+          accessibilityLabel={t('people.isSelf')}
+          accessibilityHint={t('people.isSelf.hint')}
+          value={isSelf}
+          onValueChange={setIsSelf}
+          testID="person-self"
+        />
+      </View>
+      <Text style={{ color: colors.textMuted }}>{t('people.isSelf.hint')}</Text>
       {problem !== null && !['name', 'phone', 'customGroup', 'note'].includes(problem) && (
         <AlertText style={{ color: colors.expense }}>{t(personMessageOf(problem))}</AlertText>
       )}
@@ -381,15 +512,19 @@ function PersonEditorForm({ id: loadedId, person }: { id: string; person: Person
           disabled={busy}
           testID="person-save"
           onPress={() => {
-            setBusy(true);
-            setProblem(null);
-            savePerson(deps, active, { id, version: person?.version ?? null }, form)
-              .then((saved) => {
-                toast.saved();
-                router.replace(personRoute(saved.id));
-              })
-              .catch((e: unknown) => setProblem(personIssueOf(e)))
-              .finally(() => setBusy(false));
+            // D2: moving "This is me" from another person is confirmed first.
+            if (isSelf && !wasSelf && selfId !== null) {
+              Alert.alert(
+                t('people.moveSelf', { other: selfName ?? '', name: form.name.trim() }),
+                undefined,
+                [
+                  { text: t('common.cancel'), style: 'cancel' },
+                  { text: t('people.moveSelf.confirm'), onPress: submit },
+                ],
+              );
+              return;
+            }
+            submit();
           }}
         />
         <Button kind="secondary" label={t('common.cancel')} onPress={() => router.back()} />
@@ -417,5 +552,12 @@ const styles = StyleSheet.create({
   caption: { fontSize: TYPE.caption.size, lineHeight: TYPE.caption.lineHeight },
   empty: { marginTop: SPACE.lg, fontSize: TYPE.body.size },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.md },
+  chip: {
+    borderWidth: 1,
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: SPACE.md,
+    minHeight: 40,
+    justifyContent: 'center',
+  },
   switchRow: { flexDirection: 'row', alignItems: 'center', marginTop: SPACE.lg, gap: SPACE.md },
 });

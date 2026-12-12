@@ -11,6 +11,8 @@ jest.mock('@expense-planner/application', () => ({
   ...jest.requireActual<typeof application>('@expense-planner/application'),
   budgetMonth: jest.fn(),
   currentMonth: () => '2026-11',
+  // EP-040: S08's member budgets section, empty here.
+  memberBudgetMonth: () => Promise.resolve({ cards: [], archived: [] }),
   openBudgetEditor: jest.fn(),
   saveBudget: jest.fn(),
 }));

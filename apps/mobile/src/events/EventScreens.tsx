@@ -22,7 +22,7 @@ import { RADIUS, SPACE, TYPE, formatAmount, formatLocalDate } from '@expense-pla
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Animated, I18nManager, StyleSheet, View } from 'react-native';
+import { Alert, Animated, I18nManager, Pressable, StyleSheet, View } from 'react-native';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AlertText } from '../components/AlertText.tsx';
 import { AmountText } from '../components/AmountText.tsx';
@@ -56,6 +56,7 @@ import {
   EVENT_FIELDS,
   eventEditRoute,
   eventHistoryRoute,
+  eventPersonRoute,
   eventMessageOf,
   eventRoute,
 } from './parts.ts';
@@ -469,6 +470,55 @@ function EventDetailView({ detail }: { detail: EventDetail }) {
           </Card>
         </View>
       )}
+      {/* EP-040 (D9): by person; rows add up to the event's net spending. */}
+      {detail.byPerson.length > 0 && (
+        <View testID="event-by-person">
+          <Card title={t('event.byPerson')}>
+            {detail.byPerson.map((group) => (
+              <View key={group.currency}>
+                {group.rows.map((row) => (
+                  <Pressable
+                    key={row.personId}
+                    accessibilityRole="link"
+                    onPress={() =>
+                      router.push(eventPersonRoute(event.id, group.currency, row.personId))
+                    }
+                    style={styles.personRow}
+                    testID={`event-person-${row.name}`}
+                  >
+                    <Text style={[styles.title, { color: colors.text }]}>
+                      {`${row.isSelf ? t('family.me', { name: row.name }) : row.name}${
+                        row.archived ? ` (${t('family.archived')})` : ''
+                      }`}
+                    </Text>
+                    <AmountText money={moneyOf(group.currency, row.figures.netMinor)} />
+                  </Pressable>
+                ))}
+                <Pressable
+                  accessibilityRole="link"
+                  onPress={() => router.push(eventPersonRoute(event.id, group.currency, null))}
+                  style={styles.personRow}
+                  testID="event-person-none"
+                >
+                  <Text style={[styles.title, { color: colors.text }]}>
+                    {t('family.notAttributed')}
+                  </Text>
+                  <AmountText money={moneyOf(group.currency, group.notAttributed.netMinor)} />
+                </Pressable>
+                {group.unallocated.netMinor !== 0 && (
+                  <View style={styles.personRow} testID="event-person-unallocated">
+                    <Text style={[styles.title, { color: colors.text }]}>
+                      {t('family.unallocated')}
+                    </Text>
+                    <AmountText money={moneyOf(group.currency, group.unallocated.netMinor)} />
+                  </View>
+                )}
+              </View>
+            ))}
+            <Text style={{ color: colors.textMuted }}>{t('family.reconcile')}</Text>
+          </Card>
+        </View>
+      )}
       {participants.length > 0 && (
         <View testID="event-participants">
           <Card title={t('event.participantsTitle')}>
@@ -698,6 +748,14 @@ function EventEditorForm({ id: loadedId, editor }: { id: string; editor: EventEd
 }
 
 const styles = StyleSheet.create({
+  personRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: SPACE.sm,
+    minHeight: 48,
+  },
   progress: { gap: SPACE.xs, marginTop: SPACE.sm },
   track: { height: 8, borderRadius: RADIUS.pill, overflow: 'hidden' },
   fill: { height: 8, borderRadius: RADIUS.pill },

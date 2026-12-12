@@ -1,5 +1,6 @@
 import { GoalsCard } from '../goals/GoalScreens.tsx';
 import {
+  anyAttribution,
   drillDownFilter,
   expenseHistoryTypes,
   dashboard,
@@ -225,6 +226,11 @@ function Summary({
     queryKey: ['transactions', 'home-recent', recentFilter],
     queryFn: () => transactionHistory(active, recentFilter, null, HOME_RECENT),
   });
+  // EP-058 (section 3): the link to S22 shows once any expense is for someone.
+  const attributed = useQuery({
+    queryKey: ['family', 'exists'],
+    queryFn: () => anyAttribution(active),
+  });
   const empty = s.incomeMinor === 0 && s.grossExpenseMinor === 0 && s.refundsMinor === 0;
   const muted = { color: colors.textMuted };
   const widgets = widgetMap(view.widgets);
@@ -362,6 +368,17 @@ function Summary({
               testID="home-apply"
             />
           </View>
+        </View>
+      )}
+      {attributed.data === true && (
+        <View style={styles.actions}>
+          <Button
+            kind="secondary"
+            size="compact"
+            label={t('family.homeLink')}
+            onPress={() => router.push('/more/family')}
+            testID="home-family-link"
+          />
         </View>
       )}
       {view.currencies.length > 1 && (

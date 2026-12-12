@@ -23,7 +23,7 @@ describe('SQLite adapter on node:sqlite', () => {
       (name, records) => writeSqliteV1Records(nodeSqliteDriver(file(name)), records),
     );
     expect(results.filter((r) => !r.ok)).toEqual([]);
-    expect(results.length).toBe(58);
+    expect(results.length).toBe(59);
     // The whole suite runs in one test, and slow CI runners passed the 5 s default.
   }, 60_000);
 
@@ -39,8 +39,8 @@ describe('SQLite adapter on node:sqlite', () => {
 
   it('migrates to the latest schema once and records it in user_version', async () => {
     const driver = nodeSqliteDriver(file('migrate'));
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 0, to: 19 });
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 19, to: 19 });
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 0, to: 20 });
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 20, to: 20 });
     await driver.close();
   });
 
@@ -50,12 +50,12 @@ describe('SQLite adapter on node:sqlite', () => {
     await store.transaction((tx) => tx.setMeta('kept', 'yes'));
     await store.close();
 
-    const next = { version: 20, sql: 'ALTER TABLE wallets ADD COLUMN color TEXT;' };
-    const broken = { version: 21, sql: 'CREATE TABLE extra (x); SELECT no_such_function();' };
+    const next = { version: 21, sql: 'ALTER TABLE wallets ADD COLUMN color TEXT;' };
+    const broken = { version: 22, sql: 'CREATE TABLE extra (x); SELECT no_such_function();' };
     const driver = nodeSqliteDriver(path);
     await expect(migrate(driver, [...SQLITE_MIGRATIONS, next, broken])).rejects.toThrow();
     const [row] = await driver.all<{ user_version: number }>('PRAGMA user_version');
-    expect(row?.user_version).toBe(20);
+    expect(row?.user_version).toBe(21);
     expect(await driver.all("SELECT name FROM sqlite_master WHERE name = 'extra'")).toEqual([]);
     expect(await driver.all("SELECT value FROM meta WHERE key = 'kept'")).toEqual([
       { value: 'yes' },
@@ -224,13 +224,63 @@ describe('SQLite adapter on node:sqlite', () => {
     const tables = () => driver.all("SELECT name FROM sqlite_master WHERE type = 'table'");
     const before = await dump();
     const known = (await tables()) as { name: string }[];
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 18, to: 19 });
+    expect(
+      await migrate(
+        driver,
+        SQLITE_MIGRATIONS.filter((m) => m.version <= 19),
+      ),
+    ).toEqual({ from: 18, to: 19 });
     expect(await dump()).toEqual(before);
     const added = ((await tables()) as { name: string }[])
       .map((t) => t.name)
       .filter((name) => !known.some((k) => k.name === name));
     expect(added).toEqual(['debt_schedule_versions', 'debt_schedule_items']);
     expect(await driver.all('SELECT * FROM debt_schedule_items')).toEqual([]);
+    await driver.close();
+  });
+
+  it('migration 20 adds only the four empty Batch 11 tables and keeps wallets and people as they were', async () => {
+    const driver = nodeSqliteDriver(file('from-19'));
+    await migrate(
+      driver,
+      SQLITE_MIGRATIONS.filter((m) => m.version <= 19),
+    );
+    await driver.run(
+      "INSERT INTO ledger_entries (id, owner_id, wallet_id, source_id, occurred_at, data) VALUES ('e1', 'o', 'w', 's', '2026-01-01T00:00:00.000Z', '{}')",
+    );
+    await driver.run(
+      "INSERT INTO people (id, owner_id, version, deleted_at, data) VALUES ('p1', 'o', 0, NULL, '{}')",
+    );
+    await driver.run(
+      "INSERT INTO wallets (id, owner_id, version, deleted_at, data) VALUES ('w1', 'o', 0, NULL, '{}')",
+    );
+    const dump = async () => [
+      await driver.all('SELECT * FROM ledger_entries'),
+      await driver.all('SELECT * FROM people'),
+      await driver.all('SELECT * FROM wallets'),
+    ];
+    const tables = () => driver.all("SELECT name FROM sqlite_master WHERE type = 'table'");
+    const before = await dump();
+    const known = (await tables()) as { name: string }[];
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 19, to: 20 });
+    expect(await dump()).toEqual(before);
+    const added = ((await tables()) as { name: string }[])
+      .map((t) => t.name)
+      .filter((name) => !known.some((k) => k.name === name))
+      .sort();
+    expect(added).toEqual(['household', 'member_budgets', 'payment_cards', 'wallet_details']);
+    for (const table of added) expect(await driver.all(`SELECT * FROM ${table}`)).toEqual([]);
+    // One details record per wallet (option A).
+    await driver.run(
+      "INSERT INTO wallet_details (id, owner_id, version, deleted_at, wallet_id, data) VALUES ('d1', 'o', 0, NULL, 'w1', '{}')",
+    );
+    await expect(
+      driver.run(
+        "INSERT INTO wallet_details (id, owner_id, version, deleted_at, wallet_id, data) VALUES ('d2', 'o', 0, NULL, 'w1', '{}')",
+      ),
+    ).rejects.toThrow();
+    // Running the migrations again changes nothing.
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 20, to: 20 });
     await driver.close();
   });
 

@@ -11,6 +11,12 @@ import type {
   FormFactor,
   Goal,
   GoalEntry,
+  MemberBudget,
+  WalletDetails,
+  Household,
+  PaymentCard,
+  CardKind,
+  CardNetwork,
   GoalSource,
   PersonGroupKey,
   Category,
@@ -254,6 +260,78 @@ export interface PersonRepositoryPort {
   update(id: Uuid, input: PersonInputPort, expectedVersion: number): Promise<Person>;
   archive(id: Uuid, expectedVersion: number): Promise<Person>;
   restore(id: Uuid, expectedVersion: number): Promise<Person>;
+}
+
+/** EP-041 (option A): a wallet's bank details and credit terms; null clears a field. */
+export interface WalletDetailsChangesPort {
+  bankName?: string | null;
+  accountLast4?: string | null;
+  creditLimitMinor?: number | null;
+  statementDay?: number | null;
+  paymentDueDay?: number | null;
+  dueReminderDaysBefore?: ReminderDays | null;
+}
+
+/** EP-041 (ADR-032, option A): one details record per wallet, never a balance. */
+export interface WalletDetailsRepositoryPort {
+  get(walletId: Uuid): Promise<WalletDetails | null>;
+  set(walletId: Uuid, changes: WalletDetailsChangesPort): Promise<WalletDetails>;
+}
+
+/** EP-040 (D2, option A): the profile's household record, which person is "This is me". */
+export interface HouseholdRepositoryPort {
+  get(): Promise<Household | null>;
+  selfPersonId(): Promise<Uuid | null>;
+  setSelf(personId: Uuid | null): Promise<Household>;
+}
+
+/** What a member budget form edits (EP-040, D6). The person is fixed once saved. */
+export interface MemberBudgetInputPort {
+  personId: Uuid;
+  name: string;
+  currency: CurrencyCode;
+  limitMinor: number;
+  categoryIds: Uuid[];
+  period: 'month';
+}
+
+/** Member budgets (EP-040, ADR-028): never in "total budgeted". */
+export interface MemberBudgetRepositoryPort {
+  list(options?: { includeArchived?: boolean }): Promise<MemberBudget[]>;
+  get(id: Uuid): Promise<MemberBudget | null>;
+  create(id: Uuid, input: MemberBudgetInputPort): Promise<MemberBudget>;
+  update(
+    id: Uuid,
+    input: Omit<MemberBudgetInputPort, 'personId'>,
+    expectedVersion: number,
+  ): Promise<MemberBudget>;
+  archive(id: Uuid, expectedVersion: number): Promise<MemberBudget>;
+  unarchive(id: Uuid, expectedVersion: number): Promise<MemberBudget>;
+}
+
+/** What the card form edits (EP-041). Wallet and kind are fixed once saved. */
+export interface PaymentCardInputPort {
+  walletId: Uuid;
+  kind: CardKind;
+  nickname: string;
+  network: CardNetwork;
+  last4: string | null;
+  expiryMonth: number | null;
+  expiryYear: number | null;
+}
+
+/** Cards (EP-041, ADR-032): labels only, never a balance. */
+export interface PaymentCardRepositoryPort {
+  list(): Promise<PaymentCard[]>;
+  get(id: Uuid): Promise<PaymentCard | null>;
+  create(id: Uuid, input: PaymentCardInputPort): Promise<PaymentCard>;
+  update(
+    id: Uuid,
+    input: Omit<PaymentCardInputPort, 'walletId' | 'kind'>,
+    expectedVersion: number,
+  ): Promise<PaymentCard>;
+  archive(id: Uuid, expectedVersion: number): Promise<PaymentCard>;
+  restore(id: Uuid, expectedVersion: number): Promise<PaymentCard>;
 }
 
 /** What S28 edits on a goal (ADR-041). Currency and source are fixed once saved (D2). */
@@ -843,6 +921,14 @@ export interface ProfileSession {
   readonly dashboardPreferences: DashboardPreferencesPort;
   /** EP-038 PR B: repayment schedules (ADR-021, ADR-030). */
   readonly debtSchedules: DebtSchedulePort;
+  /** EP-040: member budgets (Batch 11, D6). */
+  readonly memberBudgets: MemberBudgetRepositoryPort;
+  /** EP-041: debit and credit cards (ADR-032). */
+  readonly cards: PaymentCardRepositoryPort;
+  /** EP-041: wallet bank details and credit terms (option A). */
+  readonly walletDetails: WalletDetailsRepositoryPort;
+  /** EP-040: the household record (option A). */
+  readonly household: HouseholdRepositoryPort;
   readonly links: RecordLinkRepositoryPort;
   /** EP-094: bill photo rows and their files. */
   readonly attachments: AttachmentRepositoryPort;

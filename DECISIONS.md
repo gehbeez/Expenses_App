@@ -1180,3 +1180,20 @@ Choices made within the approved plan; the owner reviews them with the PR.
 ## Batch 10 review (product owner, 2026-12-11)
 - The owner reviewed Batch 10 and approved the merge of PR #106 and PR #107. The S15 order stays as built: "Forgive part" and "Add a charge" above the Charges card, the debt's main actions below it.
 - The full suites (D9) are recorded in docs/batch-10/verification.md: web 1310 passed, with 2 Firefox event failures that passed 110 of 110 on rerun; Android 82 of 82 runnable flows. One Firefox S04 save error is not explained.
+
+## Batch 11 plan (product owner, 2026-12-11)
+The owner added EP-058 and EP-113 to Batch 11 (EP-040, EP-041). The plan in docs/architecture/batch-11-plan.md (revision 3) is approved in principle, with amendments applied in revisions 2 and 3; implementation starts only on the owner's explicit approval of D1 to D14.
+- O1: S22's filter is a multi-select labelled Wallets, not Portfolio, to keep the word for investment portfolios (EP-043).
+- O2: "left to pay on the last statement" deducts eligible payments and credits after the statement date, refunds included; never below zero; extra credit stays in the wallet balance; later purchases never raise it; labelled as worked out, apart from the bank's required payment; each entry counted once.
+- ADR-032: credit limit, statement day and payment due day belong to the credit wallet, not to a card; a wallet may hold several cards.
+- ADR-049: direction approved; final approval reserved until the owner reviews the return scenarios R1 to R14. Income returns, expense refunds and debt principal repayments stay apart. PR C waits for it.
+- PR A, PR B and PR C stay separate, with a stop for review after each; no automatic merge.
+
+## Batch 11 PR A approval and option A (product owner, 2026-12-11 and 2026-12-12)
+- Revision 2 and D1 to D13 approved with safeguards (D2 tested across app versions; D7 never a negative Unallocated or misleading totals, no rescaling; D8 import previews new people, never duplicates, safe to repeat) and amendments to R5, R9, R12 and R14 and negative net income, written into ADR-049 before PR C. PR A authorized; PR B needs its own authorization; PR C needs ADR-049 and R1 to R14 approved. Testing follows the risk-based strategy: targeted tests while building, a fixed set before each merge, full suites at batch end.
+- D2 test: an app before Batch 11 refuses a person or wallet record carrying a field it does not know, holds the record, stops receiving its changes and sends its own edits of it to review. Option A chosen (2026-12-12): bank details and credit terms move to a `wallet_details` record (at most one per wallet) and "This is me" to a `household` record (one per account); wallet and person records keep their shape; same migration 20, as it was applied only to the local stack. Option B (accept it) rejected. Option C (forward-compatible sync for future versions) is EP-114, not in Batch 11.
+
+Choices made within that approval (PR A); the owner reviews them with the PR.
+- Both records have ids derived from their wallet or profile. When two devices create the same one offline, the second merges with the first field by field, keeping the first creation time; the same field set to different values goes to review, as for other settings records.
+- A wallet's credit terms are cleared in the same write that changes its type away from credit. When an older app changes the type, the terms stay on the details record but are not used while the wallet is not a credit wallet.
+- Wallet details stay while the wallet is archived or deleted, so a restored wallet has them back. `sync-push` refuses a card or details record whose wallet is missing, and a household whose person is missing.

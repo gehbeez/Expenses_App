@@ -35,6 +35,10 @@ import {
   DebtRepository,
   PersonRepository,
   GoalRepository,
+  MemberBudgetRepository,
+  PaymentCardRepository,
+  WalletDetailsRepository,
+  HouseholdRepository,
   DashboardPreferencesRepository,
   DebtScheduleRepository,
   GoalRuleError,
@@ -193,6 +197,10 @@ function repos(store: LocalStore, start: number) {
     people: new PersonRepository(store, ctx),
     debts: new DebtRepository(store, ledger, ctx),
     goals: new GoalRepository(store, ctx),
+    memberBudgets: new MemberBudgetRepository(store, ctx),
+    cards: new PaymentCardRepository(store, ctx),
+    walletDetails: new WalletDetailsRepository(store, ctx),
+    household: new HouseholdRepository(store, ctx),
     tags: new TagRepository(store, ctx),
     events: new EventRepository(store, ctx),
     dashboardPreferences: new DashboardPreferencesRepository(store, ctx),
@@ -3230,6 +3238,143 @@ const CASES: [string, Case][] = [
       );
       await r.debts.voidSettlement(fee.id, 0, uuid(0x7680));
       assert((await balance()) === 110000, 'voiding the fee payment left its income');
+      await store.close();
+    },
+  ],
+  [
+    'member budgets and cards: idempotent create, rules, archive; nothing posts (Batch 11)',
+    async (open, db) => {
+      const store = await open(db);
+      const r = repos(store, 0x790000);
+      const cash = await r.wallets.create(newWallet('Cash', 50000));
+      const bank = await r.wallets.create({ ...newWallet('Bank', 10000), type: 'bank' });
+      const visa = await r.wallets.create({ ...newWallet('Visa'), type: 'credit' });
+      const ali = await r.people.create(uuid(0x7901), {
+        name: 'Ali',
+        phone: null,
+        note: null,
+        groupKey: null,
+        customGroup: null,
+      });
+      const sara = await r.people.create(uuid(0x7902), {
+        name: 'Sara',
+        phone: null,
+        note: null,
+        groupKey: null,
+        customGroup: null,
+      });
+      const store2 = await r.wallets.create({ ...newWallet('Store card'), type: 'credit' });
+      const entriesBefore = (await r.ledger.load()).state.entries.length;
+      const budget = {
+        personId: ali.id,
+        name: 'Ali',
+        currency: 'SAR' as const,
+        limitMinor: 10000,
+        categoryIds: [],
+        period: 'month' as const,
+      };
+      const b = await r.memberBudgets.create(uuid(0x7910), budget);
+      const again = await r.memberBudgets.create(uuid(0x7910), { ...budget, name: 'Other' });
+      assert(again.name === 'Ali' && again.version === 0, 'a retried create changed the budget');
+      await rejectsAny(
+        () => r.memberBudgets.create(uuid(0x7911), { ...budget, personId: uuid(0x79ff) }),
+        'NOT_FOUND',
+      );
+      const same = await r.memberBudgets.update(b.id, budget, 0);
+      assert(same.version === 0, 'an unchanged save made a new version');
+      const archived = await r.memberBudgets.archive(b.id, 0);
+      assert(archived.archivedAt !== null, 'archive did not archive');
+      assert((await r.memberBudgets.list()).length === 0, 'an archived budget is listed');
+      assert(
+        (await r.memberBudgets.list({ includeArchived: true })).length === 1,
+        'the archived budget is lost',
+      );
+
+      const card = {
+        walletId: bank.id,
+        kind: 'debit' as const,
+        nickname: 'Mada',
+        network: 'mada' as const,
+        last4: '1234',
+        expiryMonth: 1,
+        expiryYear: 2030,
+      };
+      const c = await r.cards.create(uuid(0x7920), card);
+      await r.cards.create(uuid(0x7921), { ...card, nickname: 'Second' });
+      assert((await r.cards.list()).length === 2, 'a wallet must hold several cards');
+      await rejectsAny(
+        () => r.cards.create(uuid(0x7922), { ...card, walletId: cash.id }),
+        'VALIDATION_ERROR',
+      );
+      await rejectsAny(
+        () => r.cards.create(uuid(0x7923), { ...card, kind: 'credit' }),
+        'VALIDATION_ERROR',
+      );
+      await rejectsAny(
+        () => r.cards.create(uuid(0x7924), { ...card, nickname: '4111111111111111' }),
+        'VALIDATION_ERROR',
+      );
+      await r.cards.create(uuid(0x7925), { ...card, walletId: visa.id, kind: 'credit' });
+      await rejectsAny(
+        () => r.wallets.update(bank.id, { type: 'cash' }, bank.version),
+        'VALIDATION_ERROR',
+      );
+      // Option A (2026-12-12): bank details and terms are their own record, one per wallet.
+      await rejectsAny(
+        () => r.walletDetails.set(cash.id, { creditLimitMinor: 1000 }),
+        'VALIDATION_ERROR',
+      );
+      await rejectsAny(() => r.walletDetails.set(uuid(0x79ff), { bankName: 'X' }), 'NOT_FOUND');
+      const visaBefore = await r.wallets.get(visa.id);
+      const terms = await r.walletDetails.set(visa.id, {
+        creditLimitMinor: 500000,
+        statementDay: 5,
+        paymentDueDay: 25,
+        bankName: 'Bank A',
+      });
+      assert(terms.creditLimitMinor === 500000 && terms.statementDay === 5, 'terms not saved');
+      const unchanged = await r.walletDetails.set(visa.id, {
+        statementDay: 5,
+        bankName: ' Bank A ',
+      });
+      assert(unchanged.version === terms.version, 'an unchanged save wrote the details');
+      const cleared = await r.walletDetails.set(visa.id, { bankName: null });
+      assert(cleared.bankName === null && cleared.id === terms.id, 'null did not clear the field');
+      assert(
+        JSON.stringify(await r.wallets.get(visa.id)) === JSON.stringify(visaBefore),
+        'details changed the wallet record',
+      );
+      assert(
+        (await store.transaction((tx) => readAll(tx, 'wallet_details', OWNER))).length === 1,
+        'a wallet must have at most one details record',
+      );
+      // Credit terms go with the credit type: changing the type clears them in the same write.
+      await r.walletDetails.set(store2.id, { creditLimitMinor: 1000, bankName: 'Shop' });
+      await r.wallets.update(store2.id, { type: 'bank' }, store2.version);
+      const left = await r.walletDetails.get(store2.id);
+      assert(
+        left?.creditLimitMinor === null && left.bankName === 'Shop',
+        'a type change left the credit terms or dropped the bank name',
+      );
+      const archivedCard = await r.cards.archive(c.id, c.version);
+      assert(archivedCard.archivedAt !== null, 'card archive did not archive');
+      assert((await r.cards.get(c.id)) !== null, 'an archived card must stay readable');
+
+      const aliBefore = JSON.stringify(await r.people.get(ali.id));
+      const first = await r.household.setSelf(ali.id);
+      const second = await r.household.setSelf(sara.id);
+      assert(first.id === second.id, 'a profile must have one household record');
+      assert((await r.household.selfPersonId()) === sara.id, 'the mark did not move');
+      assert(
+        JSON.stringify(await r.people.get(ali.id)) === aliBefore,
+        'the mark changed a person record',
+      );
+      await rejectsAny(() => r.household.setSelf(uuid(0x79fe)), 'NOT_FOUND');
+
+      assert(
+        (await r.ledger.load()).state.entries.length === entriesBefore,
+        'a budget, card, term or mark posted entries',
+      );
       await store.close();
     },
   ],

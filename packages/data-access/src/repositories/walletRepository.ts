@@ -19,6 +19,8 @@ import {
 import { balanceFromDayTotals, type WalletDayTotal } from '@expense-planner/domain';
 import { StoreError, readAll, type LocalStore, type Page, type StoreTx } from '../store.ts';
 import { RECORD_SCHEMA_VERSION, bySortOrder, type RepositoryContext } from './context.ts';
+import { cardKindFor } from './paymentCardRepository.ts';
+import { clearCreditTerms } from './walletDetailsRepository.ts';
 
 export interface NewWallet {
   name: string;
@@ -355,6 +357,17 @@ export class WalletRepository {
   private write(id: Uuid, expectedVersion: number, change: (w: Wallet) => Wallet): Promise<Wallet> {
     return this.store.transaction(async (tx) => {
       const changed = this.touched(change(await this.existing(tx, id)));
+      // EP-041 (ADR-032): a wallet's cards follow its type.
+      const cards = (await readAll(tx, 'payment_cards', this.ctx.ownerId)).filter(
+        (c) => c.walletId === id && c.deletedAt === null,
+      );
+      if (cards.some((c) => c.kind !== cardKindFor(changed.type))) {
+        throw new StoreError('VALIDATION_ERROR', 'the wallet holds cards of another kind');
+      }
+      // Credit terms exist only on a credit wallet: changing the type away clears them, in the same
+      // transaction. An older app, which does not know the details, cannot; the terms are then read
+      // only while the wallet is a credit wallet.
+      if (changed.type !== 'credit') await clearCreditTerms(tx, id, this.ctx);
       await tx.put('wallets', changed, expectedVersion);
       await bumpLedgerRevision(tx);
       return changed;

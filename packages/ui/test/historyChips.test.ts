@@ -68,6 +68,9 @@ describe('historyChips (Phase 2E)', () => {
     expect(chips.find((c) => c.key === 'event-e1')?.remove(filter)).toEqual({
       ...filter,
       eventIds: [],
+      forPersonIds: [],
+      forNotAttributed: false,
+      cardIds: [],
     });
     // Callers that pass no tag or event names still get chips, never a crash.
     expect(historyChips(filter, names, 'en')[0]?.label).toBe('From a newer version');

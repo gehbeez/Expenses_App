@@ -79,6 +79,9 @@ const CLEARED = {
   personIds: [],
   tagIds: [],
   eventIds: [],
+  forPersonIds: [],
+  forNotAttributed: false,
+  cardIds: [],
 } satisfies HistoryFilter;
 
 /**

@@ -52,6 +52,12 @@ export const KNOWN_SCHEMA_VERSIONS = {
   // EP-038 PR B: repayment schedule versions and their items (ADR-021, ADR-030).
   debt_schedule_versions: 1,
   debt_schedule_items: 1,
+  // EP-040 and EP-041: member budgets and payment cards (ADR-028, ADR-032; Batch 11 D6, D12).
+  member_budgets: 1,
+  payment_cards: 1,
+  // Batch 11 option A (2026-12-12): extension records, so wallets and people keep their shape.
+  wallet_details: 1,
+  household: 1,
 } as const;
 
 export type SyncCompatibility = 'ok' | 'upgradeRequired';

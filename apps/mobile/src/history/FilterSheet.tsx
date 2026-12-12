@@ -100,6 +100,9 @@ export function FilterSheet({
             personIds: [],
             tagIds: [],
             eventIds: [],
+            forPersonIds: [],
+            forNotAttributed: false,
+            cardIds: [],
           });
           setFrom('');
           setTo('');

@@ -20,7 +20,9 @@ export type ChangedEntity =
   | 'goals'
   /** EP-039: tags and events (ADR-045). */
   | 'tags'
-  | 'events';
+  | 'events'
+  /** EP-041: payment cards (ADR-032). Member budgets publish 'budgets'. */
+  | 'cards';
 
 export type ChangeListener = (entities: readonly ChangedEntity[]) => void;
 

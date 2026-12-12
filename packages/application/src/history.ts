@@ -215,6 +215,53 @@ export async function linkedTransactions(
   return ids;
 }
 
+/**
+ * EP-040 and EP-041: the For and Card facets' transactions. Read only when the filter uses them.
+ * "Not attributed" needs every attributed expense, so it reads the links of every person.
+ */
+export async function attributionContext(
+  session: OpenProfile['session'],
+  filter: Pick<HistoryFilter, 'forPersonIds' | 'forNotAttributed' | 'cardIds'>,
+): Promise<Pick<FilterContext, 'forTransactions' | 'attributedTransactions' | 'cardTransactions'>> {
+  const ctx: Pick<
+    FilterContext,
+    'forTransactions' | 'attributedTransactions' | 'cardTransactions'
+  > = {};
+  if (filter.forPersonIds.length > 0) {
+    const ids = new Set<Uuid>();
+    for (const personId of filter.forPersonIds) {
+      for (const link of await session.links.listByTarget(personId)) {
+        if (link.linkType === 'attributedTo' && link.sourceType === 'transaction') {
+          ids.add(link.sourceId);
+        }
+      }
+    }
+    ctx.forTransactions = ids;
+  }
+  if (filter.forNotAttributed) {
+    const ids = new Set<Uuid>();
+    for (const person of await session.people.list()) {
+      for (const link of await session.links.listByTarget(person.id)) {
+        if (link.linkType === 'attributedTo' && link.sourceType === 'transaction') {
+          ids.add(link.sourceId);
+        }
+      }
+    }
+    ctx.attributedTransactions = ids;
+  }
+  if (filter.cardIds.length > 0) {
+    const ids = new Set<Uuid>();
+    for (const cardId of filter.cardIds) {
+      for (const link of await session.links.listByTarget(cardId)) {
+        if (link.linkType === 'paidWith' && link.sourceType === 'transaction')
+          ids.add(link.sourceId);
+      }
+    }
+    ctx.cardTransactions = ids;
+  }
+  return ctx;
+}
+
 /** EP-039: each linked transaction's event name, from the events that are not deleted. */
 async function eventNamesOf(session: OpenProfile['session']): Promise<Map<Uuid, string>> {
   const names = new Map<Uuid, string>();
@@ -255,6 +302,7 @@ export async function transactionHistory(
   }
   const ctx: FilterContext = {
     personTransactions,
+    ...(await attributionContext(session, filter)),
     tagTransactions: await linkedTransactions(session, filter.tagIds, 'tagged'),
     eventTransactions: await linkedTransactions(session, filter.eventIds, 'forEvent'),
     exponentOf: (currency) => currencyInfo(currency).exponent,

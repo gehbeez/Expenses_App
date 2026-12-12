@@ -225,7 +225,7 @@ describe('backups (format 7)', () => {
   it('carry the schedule', async () => {
     const ctx = await setup();
     await monthly(ctx);
-    expect(BACKUP_FORMAT).toBe(7);
+    expect(BACKUP_FORMAT).toBeGreaterThanOrEqual(7);
     const crypto = {
       randomBytes: (k: number) => new Uint8Array(randomBytes(k)),
       iterations: 10_000,

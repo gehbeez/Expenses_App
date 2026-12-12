@@ -417,4 +417,50 @@ CREATE INDEX IF NOT EXISTS debt_schedule_items_owner ON debt_schedule_items (own
 CREATE INDEX IF NOT EXISTS debt_schedule_items_debt ON debt_schedule_items (debt_id);
 `,
   },
+  {
+    // EP-040 and EP-041: member budgets, payment cards, wallet details and the household
+    // (Batch 11, D6, D12, option A). New tables only; existing data and shapes are untouched.
+    // One details record per wallet: its id is derived from the wallet's, and wallet_id is unique.
+    version: 20,
+    sql: `
+CREATE TABLE IF NOT EXISTS member_budgets (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  person_id TEXT NOT NULL,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS member_budgets_owner ON member_budgets (owner_id, id);
+CREATE INDEX IF NOT EXISTS member_budgets_person ON member_budgets (person_id);
+CREATE TABLE IF NOT EXISTS payment_cards (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  wallet_id TEXT NOT NULL,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS payment_cards_owner ON payment_cards (owner_id, id);
+CREATE INDEX IF NOT EXISTS payment_cards_wallet ON payment_cards (wallet_id);
+CREATE TABLE IF NOT EXISTS wallet_details (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  wallet_id TEXT NOT NULL,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS wallet_details_owner ON wallet_details (owner_id, id);
+CREATE UNIQUE INDEX IF NOT EXISTS wallet_details_wallet ON wallet_details (wallet_id);
+CREATE TABLE IF NOT EXISTS household (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS household_owner ON household (owner_id);
+`,
+  },
 ];

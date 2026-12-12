@@ -25,6 +25,8 @@ import {
   checkBaselineRecord,
   checkBaselineWalletEntries,
   fingerprint,
+  householdId,
+  walletDetailsId,
   type BaselineRecord,
   type IdGenerator,
   type WalletDayTotal,
@@ -356,7 +358,17 @@ async function checkChange(
       [record['targetType'], record['targetId']],
     ];
     for (const [type, id] of ends) {
-      const labelTable = type === 'tag' ? 'tags' : type === 'event' ? 'events' : null;
+      const labelTable =
+        type === 'tag'
+          ? 'tags'
+          : type === 'event'
+            ? 'events'
+            : // Batch 11: an attribution names a person (EP-040), "paid with" a card (EP-041).
+              type === 'person'
+              ? 'people'
+              : type === 'paymentInstrument'
+                ? 'payment_cards'
+                : null;
       if (labelTable === null || typeof id !== 'string') continue;
       const key = keyOf(labelTable, id);
       const found =
@@ -366,6 +378,43 @@ async function checkChange(
           'VALIDATION_ERROR',
           `link ${record.id}: ${String(type)} ${id} is missing`,
         );
+    }
+  }
+
+  // Batch 11: a live member budget needs its person, a live card or wallet details its wallet, and
+  // the household's self mark its person, in this account (option A: no orphans).
+  for (const { table, record } of change.records) {
+    if (record['deletedAt'] != null) continue;
+    // One details record per wallet and one household per profile: their ids are derived.
+    if (table === 'wallet_details' && record.id !== walletDetailsId(String(record['walletId']))) {
+      throw new Rejection(
+        'VALIDATION_ERROR',
+        `wallet_details ${record.id}: id is not the wallet's`,
+      );
+    }
+    if (table === 'household' && record.id !== householdId(profileId)) {
+      throw new Rejection('VALIDATION_ERROR', `household ${record.id}: id is not the profile's`);
+    }
+    const parent =
+      table === 'member_budgets'
+        ? (['people', record['personId']] as const)
+        : table === 'payment_cards' || table === 'wallet_details'
+          ? (['wallets', record['walletId']] as const)
+          : table === 'household'
+            ? (['people', record['selfPersonId']] as const)
+            : null;
+    if (parent === null || typeof parent[1] !== 'string') continue;
+    const key = keyOf(parent[0], parent[1]);
+    const found =
+      change.records.find((r) => r.table === parent[0] && r.record.id === parent[1])?.record ??
+      pending.records.get(key) ??
+      overlay.records.get(key) ??
+      (await reader.get(parent[0], parent[1]));
+    if (!found) {
+      throw new Rejection(
+        'VALIDATION_ERROR',
+        `${table} ${record.id}: ${parent[0]} ${parent[1]} is missing`,
+      );
     }
   }
 

@@ -5,8 +5,10 @@ import {
   WalletTypeSchema,
   type CurrencyCode,
   type LedgerEntry,
+  type ReminderDays,
   type Uuid,
   type Wallet,
+  type WalletDetails,
   type WalletType,
 } from '@expense-planner/contracts';
 import {
@@ -26,14 +28,21 @@ import { parseSignedAmountInput } from './amountInput.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import { walletsEstimate } from './rates.ts';
 
-export type WalletField = 'name' | 'type' | 'currency' | 'amount';
+export type WalletField = 'name' | 'type' | 'currency' | 'amount' | 'accountLast4' | 'details';
 
 /**
  * Why a wallet action did not happen. `conflict`: the wallet changed elsewhere since the
  * screen loaded (ADR-007); `inUse`: it has financial history, so it can only be archived;
  * `upgradeRequired`: a newer app wrote it, so this one cannot change it (ADR-018).
  */
-export type WalletProblem = WalletField | 'conflict' | 'inUse' | 'notFound' | 'upgradeRequired';
+export type WalletProblem =
+  | WalletField
+  | 'conflict'
+  | 'inUse'
+  | 'notFound'
+  | 'upgradeRequired'
+  /** EP-041: a type change the wallet's cards do not allow (ADR-032). */
+  | 'cardsOfOtherKind';
 
 export class WalletError extends Error {
   constructor(
@@ -57,6 +66,12 @@ async function guarded<T>(work: () => Promise<T>): Promise<T> {
     if (code === 'UPGRADE_REQUIRED') throw new WalletError('upgradeRequired', String(error));
     if (code === 'VERSION_CONFLICT') throw new WalletError('conflict', String(error));
     if (code === 'NOT_FOUND') throw new WalletError('notFound', String(error));
+    if (code === 'VALIDATION_ERROR' && /cards of another kind/.test(String(error))) {
+      throw new WalletError('cardsOfOtherKind', String(error));
+    }
+    if (code === 'VALIDATION_ERROR' && /invalid wallet_details record/.test(String(error))) {
+      throw new WalletError('details', String(error));
+    }
     throw error;
   }
 }
@@ -337,12 +352,18 @@ export async function updateWallet(
   deps: AppDeps,
   { session }: OpenProfile,
   wallet: Wallet,
-  changes: { name: string; type: string } & Partial<WalletClassification>,
+  changes: { name: string; type: string } & Partial<WalletClassification> & {
+      details?: WalletDetailsInput;
+    },
 ): Promise<Wallet> {
   const name = changes.name.trim();
   if (name === '' || name.length > 80) throw new WalletError('name', 'invalid name');
   const type = WalletTypeSchema.safeParse(changes.type);
   if (!type.success) throw new WalletError('type', 'invalid type');
+  const details =
+    changes.details === undefined
+      ? {}
+      : detailChanges(await session.walletDetails.get(wallet.id), type.data, changes.details);
   const offered = walletClassificationOptions(type.data);
   const current = walletClassificationOf(wallet);
   const field = (key: keyof WalletClassification) => {
@@ -361,8 +382,81 @@ export async function updateWallet(
       wallet.version,
     ),
   );
+  // Option A (2026-12-12): the details are their own record, so the wallet record keeps the shape
+  // older apps read. They are checked above, before the wallet is written; a type change away from
+  // credit already cleared the terms in the wallet's own transaction.
+  if (Object.keys(details).length > 0) {
+    await guarded(() => session.walletDetails.set(wallet.id, details));
+  }
   deps.events.emit(['wallets']);
   return updated;
+}
+
+/** EP-041: a wallet's bank details and credit terms, or null when it has none. */
+export async function walletDetailsOf(
+  { session }: Pick<OpenProfile, 'session'>,
+  walletId: Uuid,
+): Promise<WalletDetails | null> {
+  const wallet = await session.wallets.get(walletId);
+  const details = await session.walletDetails.get(walletId);
+  if (!wallet || !details) return null;
+  // Credit terms count only while the wallet is a credit wallet: an older app can change the type
+  // without knowing the details record.
+  return wallet.type === 'credit'
+    ? details
+    : {
+        ...details,
+        creditLimitMinor: null,
+        statementDay: null,
+        paymentDueDay: null,
+        dueReminderDaysBefore: null,
+      };
+}
+
+/**
+ * EP-041 (ADR-032 as amended): a wallet's bank details and credit terms, as the S07 form gives them.
+ * Null clears a field. Credit terms exist only on a credit wallet; at most four account digits.
+ */
+export interface WalletDetailsInput {
+  bankName?: string | null;
+  accountLast4?: string | null;
+  creditLimitMinor?: number | null;
+  statementDay?: number | null;
+  paymentDueDay?: number | null;
+  dueReminderDaysBefore?: ReminderDays | null;
+}
+
+const CREDIT_TERMS = [
+  'creditLimitMinor',
+  'statementDay',
+  'paymentDueDay',
+  'dueReminderDaysBefore',
+] as const;
+
+/**
+ * The detail fields that change. A field the form leaves out, or sets to what is stored, adds
+ * nothing, so an untouched save writes no new field (ADR-018). Changing a wallet away from credit
+ * clears its credit terms.
+ */
+function detailChanges(
+  current: WalletDetails | null,
+  type: Wallet['type'],
+  details: WalletDetailsInput | undefined,
+): WalletDetailsInput {
+  const result: Record<string, unknown> = {};
+  const stored: Record<string, unknown> = { ...current };
+  for (const [key, value] of Object.entries(details ?? {}) as [string, unknown][]) {
+    if (value === undefined) continue;
+    const next: unknown = typeof value === 'string' ? value.trim() || null : value;
+    if (CREDIT_TERMS.includes(key as (typeof CREDIT_TERMS)[number]) && type !== 'credit') {
+      if (next !== null) throw new WalletError('type', `${key} only on a credit wallet`);
+    }
+    if ((stored[key] ?? null) !== next) result[key] = next;
+  }
+  if (typeof result.accountLast4 === 'string' && !/^[0-9]{4}$/.test(result.accountLast4)) {
+    throw new WalletError('accountLast4', 'last four digits only');
+  }
+  return result;
 }
 
 function amountOf(text: string, wallet: Wallet): number {

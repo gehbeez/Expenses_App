@@ -105,6 +105,9 @@ const NO_FILTER: HistoryFilter = {
   personIds: [],
   tagIds: [],
   eventIds: [],
+  forPersonIds: [],
+  forNotAttributed: false,
+  cardIds: [],
 };
 const filter = (f: Partial<HistoryFilter>): HistoryFilter => ({ ...NO_FILTER, ...f });
 const match = (item: HistoryRecord, f: Partial<HistoryFilter>) =>

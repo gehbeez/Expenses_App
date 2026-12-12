@@ -460,7 +460,15 @@ async function applyRecord(
   }
   const [only] = waiting;
   const item = only && waiting.length === 1 ? outboxOf(only) : null;
-  const base = item?.bases[key];
+  // A record with a derived id that both devices created offline (Batch 11, option A): the second
+  // create merges against an empty record, so different fields combine; the same field set to
+  // different values still waits for review.
+  const base =
+    item?.bases[key] ??
+    (DERIVED_ID_TABLES.has(table) && sent?.baseVersion === null && local
+      ? // Only the creation time differs by nature; the merged record keeps the server's.
+        { createdAt: local['createdAt'] }
+      : undefined);
   if (only && item && local && base && item.change.command === null && !isFinancialTable(table)) {
     const merge = mergeFields(base, local, server);
     if (merge.ok) {
@@ -503,6 +511,9 @@ async function applyRecord(
  * again (Batch 8, D5).
  */
 const NEWER_WINS_TABLES: ReadonlySet<SyncTable> = new Set(['dashboard_preferences']);
+
+/** Settings tables whose ids are derived, one record per wallet or per profile (Batch 11). */
+const DERIVED_ID_TABLES: ReadonlySet<SyncTable> = new Set(['wallet_details', 'household']);
 
 /**
  * D5: fields only one side changed keep that change; a field both changed takes the newer side's

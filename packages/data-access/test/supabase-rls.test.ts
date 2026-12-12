@@ -46,6 +46,11 @@ const SETTINGS = [
   // EP-038 PR B: repayment schedules plan only and never post.
   'debt_schedule_versions',
   'debt_schedule_items',
+  // Batch 11: member budgets, cards, wallet details and the household are settings-class records.
+  'member_budgets',
+  'payment_cards',
+  'wallet_details',
+  'household',
 ] as const;
 const FINANCIAL = [
   'transactions',
@@ -129,6 +134,9 @@ function recordData(table: Table, extra: Record<string, unknown> = {}): Record<s
     debt_schedule_versions: { debtId: crypto.randomUUID() },
     debt_schedule_items: { debtId: crypto.randomUUID() },
     goal_entries: { goalId: crypto.randomUUID() },
+    member_budgets: { personId: crypto.randomUUID() },
+    payment_cards: { walletId: crypto.randomUUID() },
+    wallet_details: { walletId: crypto.randomUUID() },
   };
   return { ...base, ...byTable[table], ...extra };
 }
@@ -359,7 +367,11 @@ describe('EP-019 cloud schema', () => {
   it('13. EP-100: only the intended unique indexes exist, and no index is there twice', () => {
     // Each table's primary key, plus the rules a table is meant to have. A copied rule (for
     // example through LIKE ... INCLUDING ALL) fails here.
-    const intended = new Set(['profiles.profiles_one_active_per_owner']);
+    const intended = new Set([
+      'household.household_owner_id_idx',
+      'profiles.profiles_one_active_per_owner',
+      'wallet_details.wallet_details_one_per_wallet',
+    ]);
     const unique = catalog(
       `SELECT tablename, indexname FROM pg_indexes
         WHERE schemaname = 'public' AND indexdef LIKE 'CREATE UNIQUE INDEX%'

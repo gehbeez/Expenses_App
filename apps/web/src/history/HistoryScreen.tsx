@@ -270,6 +270,9 @@ const CLEARED = {
   personIds: [],
   tagIds: [],
   eventIds: [],
+  forPersonIds: [],
+  forNotAttributed: false,
+  cardIds: [],
 } satisfies HistoryFilter;
 
 function Day({ day, looks }: { day: HistoryDayView; looks: ReadonlyMap<string, CategoryLook> }) {

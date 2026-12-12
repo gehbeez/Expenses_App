@@ -1,6 +1,6 @@
 # Expense Planner - implementation backlog (v1.1, 2026-10-25)
 
-Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-028, ADR-030, ADR-035 to ADR-038, ADR-040 to ADR-048 are accepted and ADR-029, ADR-031 to ADR-034 and ADR-039 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
+Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-028, ADR-030, ADR-035 to ADR-038, ADR-040 to ADR-048 and ADR-032 are accepted and ADR-029, ADR-031, ADR-033, ADR-034 and ADR-039 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
 
 
 ## Foundation
@@ -211,8 +211,8 @@ The redesign changes how screens look and where things sit; it removes no featur
 
 ## Added with EP-038 (2026-12-03)
 
-- [ ] **EP-104** (P1, R2) Refunds of a financed purchase (EP-038, D10): full and partial, to a wallet or against what is owed, with their reporting treatment; never income (extends ADR-025 through a new ADR). Dependencies: EP-038,EP-063. **Done when:** a refund to a wallet and one against the debt each keep wallets, amount owed, expenses and budgets reconciled; the ADR-021 invariant holds after each; a correction and a refund stay separate events. **Status:** In progress (Batch 10; plan revision 2 approved 2026-12-08 with D1 to D9 and A1 to A3: docs/architecture/batch-10-plan.md; ADR-048 accepted, amended 2026-12-09 for CSV import). PR A (core, #106) and PR B (screens, web and Android) in draft PRs. Batch 11 (EP-040 and EP-041) follows (owner, 2026-12-08).
-- [ ] **EP-105** (P2, R2) Advanced debt adjustments (EP-038, Q4 and Q6): partial forgiveness of a debt while repayment continues, and charges on money lent. Dependencies: EP-038. **Done when:** a partial forgiveness lowers what is owed with no wallet effect and keeps the history; a charge on money lent is recognized once with an approved reporting rule. **Status:** In progress (Batch 10, with EP-104; PR A core (#106) and PR B screens in draft PRs).
+- [x] **EP-104** (P1, R2) Refunds of a financed purchase (EP-038, D10): full and partial, to a wallet or against what is owed, with their reporting treatment; never income (extends ADR-025 through a new ADR). Dependencies: EP-038,EP-063. **Done when:** a refund to a wallet and one against the debt each keep wallets, amount owed, expenses and budgets reconciled; the ADR-021 invariant holds after each; a correction and a refund stay separate events. **Status:** Done (PR #106, core, merged 2026-12-11, 4b0cc48, and PR #107, screens on web and Android, merged 2026-12-11, 410dc2c; Batch 10; plan revision 2 approved 2026-12-08 with D1 to D9 and A1 to A3: docs/architecture/batch-10-plan.md; ADR-048 accepted, amended 2026-12-09 for CSV import; full suites: docs/batch-10/verification.md; iOS not tested). Returning a paid charge on money lent (A3) is EP-113. Batch 11 (EP-040 and EP-041) follows (owner, 2026-12-08).
+- [x] **EP-105** (P2, R2) Advanced debt adjustments (EP-038, Q4 and Q6): partial forgiveness of a debt while repayment continues, and charges on money lent. Dependencies: EP-038. **Done when:** a partial forgiveness lowers what is owed with no wallet effect and keeps the history; a charge on money lent is recognized once with an approved reporting rule. **Status:** Done (PR #106 and PR #107 merged 2026-12-11, Batch 10, with EP-104; charges on money lent count as income when paid (D6, A1); iOS not tested).
 
 ## Added with EP-038 PR C (2026-12-03)
 
@@ -253,3 +253,7 @@ The redesign changes how screens look and where things sit; it removes no featur
 ## First agent prompt
 
 > Read AGENTS.md, docs/adr/, DECISIONS.md and the master blueprint. Implement EP-001 only, then EP-003a, reporting commands run and actual results.
+
+## Added with Batch 11 (2026-12-12)
+
+- [ ] **EP-114** (P1, R2) Forward-compatible schema evolution and sync (Batch 11, option C, owner 2026-12-12). Found in Batch 11 PR A: an app refuses a pulled record that carries an optional field it does not know, holds the whole record, stops receiving changes to it and sends its own edits of it to review. Batch 11 avoids this with records of their own (option A). This item makes future versions tolerant: unknown optional fields, unknown record types, schema version compatibility, non-destructive sync and safe handling of unsupported data between app versions (ADR-018). It helps only apps released after it. Dependencies: EP-021,EP-034. **Done when:** an app with the change receives, keeps and re-sends a record with an unknown optional field and edits it without losing the field or raising a review; unknown tables and newer schema versions are kept without blocking sync; tests cover two app versions on the local stack. **Status:** Not started; not in Batch 11; needs its own plan and ADR.

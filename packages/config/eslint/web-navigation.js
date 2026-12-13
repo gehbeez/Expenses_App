@@ -14,6 +14,7 @@ const MIGRATED = [
   'debt/settle',
   'debt/charge',
   'debt/return',
+  'debt/charge-return',
   'debt/installments',
   'person',
   'person/edit',

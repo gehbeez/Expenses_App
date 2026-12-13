@@ -70,6 +70,7 @@ import {
   personRoute,
 } from './parts.ts';
 import { usePinned } from '../app-state/usePinned.ts';
+import { useFormInstance } from '../app-state/useFormInstance.ts';
 
 const DIRECTIONS: readonly DebtDirection[] = ['receivable', 'payable'];
 
@@ -488,8 +489,9 @@ export function DebtEditorScreen({
 }) {
   const { deps, active } = useServices();
   const { t } = useLanguage();
+  const instance = useFormInstance();
   const editor = useQuery({
-    queryKey: ['debts', 'editor', id ?? 'new', personId, direction],
+    queryKey: ['debts', 'editor', id ?? 'new', personId, direction, instance],
     queryFn: async () => {
       const found = await debtEditor(
         deps,
@@ -703,8 +705,9 @@ function DebtEditorForm({ editor: loaded }: { editor: DebtEditor }) {
 export function PaymentScreen({ id }: { id: string }) {
   const { deps, active } = useServices();
   const { t } = useLanguage();
+  const instance = useFormInstance();
   const editor = useQuery({
-    queryKey: ['debts', 'payment', id],
+    queryKey: ['debts', 'payment', id, instance],
     queryFn: async () => {
       const found = await paymentEditor(deps, active, id);
       if (!found) throw new DebtError('nothingOwed', `debt ${id} takes no payment`);

@@ -74,6 +74,7 @@ import { ScreenError } from '../components/ScreenError.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
 import { AwaitingDataNotice } from '../sync/CloudScreen.tsx';
 import { usePinned } from '../app-state/usePinned.ts';
+import { useFormInstance } from '../app-state/useFormInstance.ts';
 
 const TYPES: readonly EntryType[] = ['expense', 'income', 'transfer'];
 const PRIORITIES: readonly Priority[] = ['essential', 'normal', 'discretionary'];
@@ -104,8 +105,9 @@ function EntryEditorScreen({ params }: { params: URLSearchParams }) {
   const request = requestFromParams(params);
   const { deps, active } = useServices();
   const { t } = useLanguage();
+  const instance = useFormInstance();
   const editor = useQuery({
-    queryKey: ['transactions', 'editor', params.toString()],
+    queryKey: ['transactions', 'editor', params.toString(), instance],
     queryFn: () => openTransactionEditor(deps, active, request),
     staleTime: Infinity,
     gcTime: 0,

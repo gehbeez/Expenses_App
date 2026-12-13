@@ -58,6 +58,7 @@ import { PhotoField, PhotosSection, photosNotSaved, usePendingPhotos } from '../
 import { ScreenError } from '../components/ScreenError.tsx';
 import { LabelFacts } from '../tags/LabelFacts.tsx';
 import { usePinned } from '../app-state/usePinned.ts';
+import { useFormInstance } from '../app-state/useFormInstance.ts';
 
 const FIELD_ISSUES: ReadonlySet<RefundIssue> = new Set([
   'amount',
@@ -74,8 +75,9 @@ const FIELD_ISSUES: ReadonlySet<RefundIssue> = new Set([
 export function RefundEditorScreen({ request }: { request: RefundEditorRequest }) {
   const { deps, active } = useServices();
   const { t } = useLanguage();
+  const instance = useFormInstance();
   const editor = useQuery({
-    queryKey: ['transactions', 'refundEditor', JSON.stringify(request)],
+    queryKey: ['transactions', 'refundEditor', JSON.stringify(request), instance],
     queryFn: () => openRefundEditor(deps, active, request),
     staleTime: Infinity,
     gcTime: 0,

@@ -44,6 +44,7 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useDates } from '../language/useDates.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import { detailRoute } from '../transactions/parts.ts';
+import { useFormInstance } from '../app-state/useFormInstance.ts';
 
 const BUILT_IN_GROUPS = ['family', 'relatives', 'friends'] as const;
 
@@ -376,8 +377,9 @@ function PersonDetailView({ detail }: { detail: PersonDetail }) {
 export function PersonEditorScreen({ id }: { id: string | null }) {
   const { deps, active } = useServices();
   const { t } = useLanguage();
+  const instance = useFormInstance();
   const loaded = useQuery({
-    queryKey: ['people', 'editor', id ?? 'new'],
+    queryKey: ['people', 'editor', id ?? 'new', instance],
     queryFn: async () => {
       // EP-040 (D2): who is marked "This is me" now, so moving the mark can be confirmed.
       const selfId = await active.session.household.selfPersonId();

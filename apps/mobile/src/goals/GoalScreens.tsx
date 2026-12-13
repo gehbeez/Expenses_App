@@ -52,6 +52,7 @@ import {
   goalsRoute,
   todayOf,
 } from './parts.ts';
+import { useFormInstance } from '../app-state/useFormInstance.ts';
 
 /**
  * A goal's progress (ADR-041): the bar, what is reached of the target, and what is left or
@@ -472,8 +473,9 @@ function GoalEntryFormView({ detail }: { detail: GoalDetail }) {
 export function GoalEditorScreen({ id }: { id: string | null }) {
   const { deps, active } = useServices();
   const { t } = useLanguage();
+  const instance = useFormInstance();
   const loaded = useQuery({
-    queryKey: ['goals', 'editor', id ?? 'new'],
+    queryKey: ['goals', 'editor', id ?? 'new', instance],
     queryFn: async () => ({ id: id ?? deps.ids.newId(), editor: await openGoalEditor(active, id) }),
     staleTime: Infinity,
     gcTime: 0,

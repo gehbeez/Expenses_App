@@ -54,6 +54,7 @@ import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useDates } from '../language/useDates.ts';
 import { detailHref } from '../transactions/parts.ts';
+import { useFormInstance } from '../app-state/useFormInstance.ts';
 
 const BUILT_IN_GROUPS = ['family', 'relatives', 'friends'] as const;
 
@@ -463,8 +464,9 @@ export function PersonEditorScreen() {
   const malformed = useMalformedId('personEdit');
   const { deps, active } = useServices();
   const { t } = useLanguage();
+  const instance = useFormInstance();
   const loaded = useQuery({
-    queryKey: ['people', 'editor', id ?? 'new'],
+    queryKey: ['people', 'editor', id ?? 'new', instance],
     queryFn: async () => {
       // EP-040 (D2): who is marked "This is me" now, so moving the mark can be confirmed.
       const selfId = await active.session.household.selfPersonId();

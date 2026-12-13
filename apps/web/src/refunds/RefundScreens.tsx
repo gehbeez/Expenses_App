@@ -58,6 +58,7 @@ import { PhotoField, PhotosNotSaved, PhotosSection, usePendingPhotos } from '../
 import type { PhotoProblem } from '@expense-planner/application';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
 import { usePinned } from '../app-state/usePinned.ts';
+import { useFormInstance } from '../app-state/useFormInstance.ts';
 
 const OTHER_TYPES: readonly EntryType[] = ['expense', 'income', 'transfer'];
 const FIELD_ISSUES: ReadonlySet<RefundIssue> = new Set([
@@ -75,8 +76,9 @@ const FIELD_ISSUES: ReadonlySet<RefundIssue> = new Set([
 export function RefundEditorScreen({ request }: { request: RefundEditorRequest }) {
   const { deps, active } = useServices();
   const { t } = useLanguage();
+  const instance = useFormInstance();
   const editor = useQuery({
-    queryKey: ['transactions', 'refundEditor', JSON.stringify(request)],
+    queryKey: ['transactions', 'refundEditor', JSON.stringify(request), instance],
     queryFn: () => openRefundEditor(deps, active, request),
     staleTime: Infinity,
     gcTime: 0,

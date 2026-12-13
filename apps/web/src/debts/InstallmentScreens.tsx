@@ -71,6 +71,7 @@ import { ReminderField } from '../reminders/ReminderField.tsx';
 import { detailHref } from '../transactions/parts.ts';
 import { chargeHref, debtHref, debtMessageOf, scheduleHref, settleHref } from './parts.ts';
 import { usePinned } from '../app-state/usePinned.ts';
+import { useFormInstance } from '../app-state/useFormInstance.ts';
 
 const scheduleMessageOf = (issue: ScheduleIssue): MessageKey =>
   `schedule.error.${issue}` as MessageKey;
@@ -124,8 +125,9 @@ export function InstallmentPurchaseScreen() {
     description: params.note,
     localDateTime: params.at,
   };
+  const instance = useFormInstance();
   const editor = useQuery({
-    queryKey: ['debts', 'installments', screenHref('debtInstallments', params)],
+    queryKey: ['debts', 'installments', screenHref('debtInstallments', params), instance],
     queryFn: () => installmentPurchaseEditor(deps, active, prefill),
     staleTime: Infinity,
     gcTime: 0,
@@ -802,8 +804,9 @@ export function EarlySettlementScreen() {
   const id = useScreenParams('debtSettle').id;
   const { deps, active } = useServices();
   const { t } = useLanguage();
+  const instance = useFormInstance();
   const screen = useQuery({
-    queryKey: ['debts', 'settle', id],
+    queryKey: ['debts', 'settle', id, instance],
     queryFn: async () => {
       const found = await earlySettlementScreen(deps, active, id ?? '');
       if (!found) throw new DebtError('nothingOwed', `debt ${id} owes nothing`);
@@ -1031,8 +1034,9 @@ export function ChargeScreen() {
   const id = useScreenParams('debtCharge').id;
   const { deps, active } = useServices();
   const { t } = useLanguage();
+  const instance = useFormInstance();
   const editor = useQuery({
-    queryKey: ['debts', 'charge', id],
+    queryKey: ['debts', 'charge', id, instance],
     queryFn: async () => {
       const found = await chargeEditor(deps, active, id ?? '');
       if (!found) throw new DebtError('chargeReceivable', `debt ${id} takes no charge`);

@@ -70,6 +70,7 @@ import { SplitLines } from './SplitLines.tsx';
 import { EventSelector, TagSelector } from '../tags/LabelFields.tsx';
 import { CardField, ForField } from './ForField.tsx';
 import { usePinned } from '../app-state/usePinned.ts';
+import { useFormInstance } from '../app-state/useFormInstance.ts';
 
 const TYPES: readonly EntryType[] = ['expense', 'income', 'transfer'];
 const PRIORITIES: readonly Priority[] = ['essential', 'normal', 'discretionary'];
@@ -112,8 +113,9 @@ export function TransactionEditorScreen({
     request.occurrenceId === undefined;
   const base: EditorRequest = typeOnly ? { action: 'create' } : request;
   const linkType = typeOnly && request.action === 'create' ? request.type : undefined;
+  const instance = useFormInstance();
   const editor = useQuery({
-    queryKey: ['transactions', 'editor', JSON.stringify(base), round],
+    queryKey: ['transactions', 'editor', JSON.stringify(base), round, instance],
     queryFn: () => openTransactionEditor(deps, active, base),
     staleTime: Infinity,
     gcTime: 0,

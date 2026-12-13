@@ -72,6 +72,7 @@ import { ReminderField } from '../reminders/ReminderField.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { chargeRoute, debtMessageOf, scheduleRoute, settleRoute } from './parts.ts';
 import { usePinned } from '../app-state/usePinned.ts';
+import { useFormInstance } from '../app-state/useFormInstance.ts';
 
 const scheduleMessageOf = (issue: ScheduleIssue): MessageKey =>
   `schedule.error.${issue}` as MessageKey;
@@ -131,8 +132,9 @@ function useCategoryField(options: readonly CategoryOption[], selectedId: string
 export function InstallmentPurchaseScreen({ prefill }: { prefill: InstallmentPrefill }) {
   const { deps, active } = useServices();
   const { t } = useLanguage();
+  const instance = useFormInstance();
   const editor = useQuery({
-    queryKey: ['debts', 'installments', JSON.stringify(prefill)],
+    queryKey: ['debts', 'installments', JSON.stringify(prefill), instance],
     queryFn: () => installmentPurchaseEditor(deps, active, prefill),
     staleTime: Infinity,
     gcTime: 0,
@@ -636,8 +638,9 @@ function ScheduleFormView({ editor }: { editor: ScheduleEditor }) {
 export function EarlySettlementScreen({ id }: { id: string }) {
   const { deps, active } = useServices();
   const { t } = useLanguage();
+  const instance = useFormInstance();
   const screen = useQuery({
-    queryKey: ['debts', 'settle', id],
+    queryKey: ['debts', 'settle', id, instance],
     queryFn: async () => {
       const found = await earlySettlementScreen(deps, active, id);
       if (!found) throw new DebtError('nothingOwed', `debt ${id} owes nothing`);
@@ -792,8 +795,9 @@ function EarlySettlementFormView({ screen }: { screen: Settlement }) {
 export function ChargeScreen({ id }: { id: string }) {
   const { deps, active } = useServices();
   const { t } = useLanguage();
+  const instance = useFormInstance();
   const editor = useQuery({
-    queryKey: ['debts', 'charge', id],
+    queryKey: ['debts', 'charge', id, instance],
     queryFn: async () => {
       const found = await chargeEditor(deps, active, id);
       if (!found) throw new DebtError('chargeReceivable', `debt ${id} takes no charge`);

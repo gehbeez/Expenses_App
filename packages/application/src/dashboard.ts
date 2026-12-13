@@ -147,6 +147,7 @@ export async function dashboard(
     transactions: data.transactions,
     categories,
     refunds: data.refunds,
+    incomeReturns: data.incomeReturns,
     options: data.settings.reporting,
   });
   const byId = new Map(categories.map((c) => [c.id, c]));

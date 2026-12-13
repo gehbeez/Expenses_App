@@ -214,7 +214,9 @@ async function viewOf(open: OpenProfile, group: ConflictGroup): Promise<Conflict
       // ADR-048: a part of a Return changes only by being voided and entered again.
       (r.table === 'refunds' &&
         r.mine['returnGroupId'] != null &&
-        r.fields.some((f) => f.fieldClass === 'ledger')),
+        r.fields.some((f) => f.fieldClass === 'ledger')) ||
+      // ADR-049 (EP-113): an income return changes only by being voided and entered again.
+      (r.table === 'refunds' && r.mine['returnsIncome'] === true),
   );
   return {
     key: group.key,

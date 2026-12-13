@@ -18,6 +18,7 @@ export * from './refunds.ts';
 export * from './people.ts';
 export * from './debts.ts';
 export * from './financedReturns.ts';
+export * from './chargeReturns.ts';
 export * from './goals.ts';
 export * from './labels.ts';
 export * from './tags.ts';

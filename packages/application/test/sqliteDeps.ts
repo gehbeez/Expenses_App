@@ -72,6 +72,8 @@ export async function onboardedProfile(
   baseCurrency = 'SAR',
   timeZone = 'Asia/Riyadh',
   firstId = 1,
+  /** Where the clock starts; a later start lets a test date records after today's fixtures. */
+  clockStart = '2026-11-04T09:00:00.000Z',
 ) {
   let state: RegistryState = {
     deviceId: null,
@@ -87,7 +89,7 @@ export async function onboardedProfile(
   const photoFiles = new Map<string, MemoryPhotoFiles>();
   let next = firstId;
   const ids = { newId: () => uuid(next++) };
-  const clock = movingClock();
+  const clock = movingClock(Date.parse(clockStart));
   const events = new ChangeEvents();
   const emitted: (readonly ChangedEntity[])[] = [];
   events.subscribe((e) => emitted.push(e));

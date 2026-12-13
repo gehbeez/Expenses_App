@@ -4,6 +4,7 @@
 import type {
   Category,
   Debt,
+  DebtSettlement,
   Person,
   CurrencyCode,
   Event,
@@ -72,6 +73,8 @@ export const CSV_COLUMNS = [
   'allocation',
   // EP-040 (Batch 11 D8): who an expense is for, `Name=60%; Name=40%` or `Name=70.00; Name=30.00`.
   'for',
+  // ADR-049 (EP-113, P8): an `income_return` row's parts, `paymentId=amount; paymentId=amount`.
+  'return_parts',
 ] as const;
 
 export type CsvColumn = (typeof CSV_COLUMNS)[number];
@@ -79,7 +82,15 @@ export type CsvRow = Partial<Record<CsvColumn, string>>;
 
 /** Row types: records, plus each wallet's opening balance and adjustments. */
 export type CsvRowType =
-  'opening' | 'adjustment' | 'income' | 'expense' | 'transfer' | 'refund' | 'movement';
+  | 'opening'
+  | 'adjustment'
+  | 'income'
+  | 'expense'
+  | 'transfer'
+  | 'refund'
+  | 'movement'
+  // ADR-049 (EP-113): a paid charge on money lent given back; import skips it.
+  | 'income_return';
 
 /** Signed amount text: "-12.50" for a negative balance change. */
 function signedText(minor: number, currency: CurrencyCode): string {
@@ -128,6 +139,8 @@ export interface ExportData {
   labelLinks?: RecordLink[];
   /** EP-040: each expense's shares, by transaction. Absent in older callers. */
   shares?: Map<Uuid, AttributionShare[]>;
+  /** EP-113: debt payments, for the income category of a return's parts. */
+  settlements?: DebtSettlement[];
 }
 
 /** Everything an export writes, read once. */
@@ -148,7 +161,11 @@ export async function readExportData({ session }: OpenProfile): Promise<ExportDa
     entries.push(...(await session.wallets.entries(wallet.id)));
     movements.push(...(await session.movements.listForWallet(wallet.id)));
   }
-  const [debts, people] = await Promise.all([session.debts.list(), session.people.list()]);
+  const [debts, people, settlements] = await Promise.all([
+    session.debts.list(),
+    session.people.list(),
+    session.debts.listSettlements(),
+  ]);
   const [tags, events] = await Promise.all([session.tags.list(), session.events.list()]);
   const labelLinks: RecordLink[] = [];
   for (const target of [...tags, ...events]) {
@@ -162,6 +179,7 @@ export async function readExportData({ session }: OpenProfile): Promise<ExportDa
   const shares = await loadShares(session);
   return {
     shares,
+    settlements,
     wallets,
     entries,
     transactions,
@@ -324,8 +342,41 @@ export function exportRows(data: ExportData, locale: 'en' | 'ar'): CsvRow[] {
       allocation: r.againstDebtId === undefined ? 'wallet' : 'debt',
     };
   };
+  const settlementById = new Map((data.settlements ?? []).map((p) => [p.id, p]));
+  const returnCategories = (r: (typeof data.refunds)[number]) => {
+    const paths = (r.parts ?? []).flatMap((part) => {
+      const income = transactionById.get(
+        settlementById.get(part.paymentId)?.chargeTransactionId ?? '',
+      );
+      return income?.categoryId ? [categoryPath(income.categoryId)] : [];
+    });
+    return [...new Set(paths)].join('; ');
+  };
   for (const r of data.refunds) {
     if (r.deletedAt !== null) continue;
+    if (r.returnsIncome === true) {
+      // ADR-049 (P8): one row per return; the cash it took out shows as a negative amount.
+      add(r.occurredAt, 3, r.id, {
+        id: r.id,
+        type: 'income_return',
+        status: statusText(r.status),
+        ...when(r),
+        wallet: walletName(r.walletId),
+        currency: r.currency,
+        amount: amountText(r.amountMinor, r.currency),
+        category: returnCategories(r),
+        note: r.note ?? '',
+        excluded_from_balance: yesNo(!r.affectsBalance),
+        in_reports: yesNo(r.inReports),
+        ...(r.againstDebtId === undefined
+          ? {}
+          : { debt_id: r.againstDebtId, counterparty: counterpartyOf(r.againstDebtId) }),
+        return_parts: (r.parts ?? [])
+          .map((part) => `${part.paymentId}=${amountText(part.amountMinor, r.currency)}`)
+          .join('; '),
+      });
+      continue;
+    }
     const original =
       r.originalTransactionId === null ? undefined : transactionById.get(r.originalTransactionId);
     add(r.occurredAt, 3, r.id, {

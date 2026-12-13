@@ -504,6 +504,8 @@ export interface DebtRepositoryPort {
     expectedVersion: number,
     idempotencyKey: Uuid,
   ): Promise<unknown>;
+  /** ADR-049 (EP-113): a paid charge on money lent given back. */
+  returnCharge(input: LedgerPayload<'debt.returnCharge'>, idempotencyKey: Uuid): Promise<unknown>;
   forgive(
     input: LedgerPayload<'debt.forgive'>,
     expectedVersion: number,
@@ -739,6 +741,8 @@ export interface RefundRepositoryPort {
   /** Newest first, voided included. */
   listByOccurred(range?: OccurredRangePort): Promise<PagePort<Refund>>;
   listForOriginal(transactionId: Uuid): Promise<Refund[]>;
+  /** ADR-048 and ADR-049: refunds that name a debt, voided ones included. */
+  listAgainstDebt(debtId: Uuid): Promise<Refund[]>;
   listForWallet(walletId: Uuid): Promise<Refund[]>;
   record(input: RefundInput, idempotencyKey: Uuid): Promise<Refund>;
   revise(input: RefundInput, expectedVersion: number, idempotencyKey: Uuid): Promise<Refund>;

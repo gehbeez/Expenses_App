@@ -959,6 +959,19 @@ Choices made within that approval; the owner reviews them with the PR.
 - The web tab bar labels lose their side padding, so a bold "Transactions" fits a 390 px phone without breaking inside the word (seen while checking S03). At 200% text the labels still wrap inside words, as since EP-025.
 - Tests: the history spec finds the search box by its role, as the chips also carry "Search" in their names.
 
+## PR #109 decisions (product owner, 2026-12-13)
+- **Credit card cycle:** every figure reconciles exactly with the S03 list it opens, with one shared rule for both. Spent is purchases and charges paid with the card (its expenses, transfer fees and debt interest included). Payments and credits are money paid into the card: transfers into it (repayments) and income credited to it. Refunds are cash refunds into it. Transfers out of the card, balance adjustments, opening corrections, debt and capital movements, voided and balance-excluded records are in none of the three; they still count in the balance. The statement figures (O2) are unchanged.
+- **"Me (name)":** the person marked "This is me" reads "Me (name)" on every screen, the Transactions list included, through one shared formatter, in English and Arabic.
+- **Percentages:** S22 keeps rounding down, as the app's other percentages do, so shares may total 99% while the amounts reconcile exactly. No global rounding change.
+- **ADR-049 accepted** with R1 to R14, after confirming the amendments to R5, R9, R12 and R14 and to negative net income are in its text. Income returns, expense refunds and debt principal repayments stay apart.
+- **A return's category:** never chosen or changed on its own after saving; each part takes the income category of its payment's charge income. A correction is a void and a new return (R9). Written into ADR-049 on acceptance.
+- PR C (EP-113) starts only after PR #109 is approved and merged and the owner authorizes it.
+
+Choices made within that approval; the owner reviews them with the PR.
+- The figures are summed from the same records S03 lists, through a new S19 facet, `walletCash` (money into or out of the filtered wallets; voided and balance-excluded records never match). It lives in links only, like every filter, and shows as a "Money in" or "Money out" chip that can be removed. A transfer counts in the wallet's own currency (its arriving amount on a payment).
+- S07 adds a line under the cycle figures saying what each counts.
+- The formatter also names the marked person in the S04 Person picker, S05's "With", S08 member budget cards, the S19 People group and the S03 person chips.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)
@@ -1206,7 +1219,7 @@ Choices made within the approved plan (screens for EP-040, EP-058 and EP-041, we
 - S08 lists member budgets in their own section below the category budgets, never in its totals. The member budget form chooses the person once (fixed after saving), a monthly limit, a currency and optional categories in the tree picker.
 - S22 sits under More, after People; Home links to it once any expense is for someone. Rows are ordered Me, then Family, then others, each by amount. A member budget's figures show on S22 only for one calendar month, and with a category filter only when it matches the budget's own categories; never with a wallet filter, which budgets do not have.
 - S29 adds "By person" only when a linked expense has shares; each row opens S03 for the event, the currency and that person.
-- S07 shows a credit wallet's panel and a wallet's cards; bank name and last four digits of the account sit in the edit form, on bank and credit wallets. The cycle figures link to S03 for the cycle's dates: Spent to expenses, Payments to transfers and income, Refunds to refunds. Spent counts all money out of the wallet (transfers out and downward adjustments too) and Payments all money in, so a list can differ from its figure when the cycle holds a transfer out or an adjustment; S03 has no filter for a transfer's direction. Reported to the owner, not changed.
-- S03 rows name the card by nickname and last four digits; S05 and S07 add its network. S03 marks name people plainly ("For: Omar, Sara"); S05, S14, S22 and the For picker label the marked person "Me (Omar)"; the Person picker on S04 keeps plain names.
+- S07 shows a credit wallet's panel and a wallet's cards; bank name and last four digits of the account sit in the edit form, on bank and credit wallets. The cycle figures each open S03 on their own filter (changed on the owner's decision of 2026-12-13, below).
+- S03 rows name the card by nickname and last four digits; S05 and S07 add its network. The person marked "This is me" reads "Me (Omar)" on every screen (owner, 2026-12-13, below).
 - The member budget form is a record screen (ADR-047); its route is prefetched for offline use without the service worker, which the offline E2E test caught missing.
 - Android: Button takes an optional `expanded` state for the S22 filter and detail toggles.

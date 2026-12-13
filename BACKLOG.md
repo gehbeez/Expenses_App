@@ -1,6 +1,6 @@
 # Expense Planner - implementation backlog (v1.1, 2026-10-25)
 
-Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-028, ADR-030, ADR-035 to ADR-038, ADR-040 to ADR-048 and ADR-032 are accepted and ADR-029, ADR-031, ADR-033, ADR-034 and ADR-039 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
+Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-028, ADR-030, ADR-035 to ADR-038, ADR-040 to ADR-049 and ADR-032 are accepted and ADR-029, ADR-031, ADR-033, ADR-034 and ADR-039 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
 
 
 ## Foundation
@@ -244,7 +244,7 @@ The redesign changes how screens look and where things sit; it removes no featur
 
 ## Added with Batch 10 (2026-12-08)
 
-- [ ] **EP-113** (P2, R2) Return a paid charge on money lent (EP-105, A3, deferred by the owner on 2026-12-08): cash back to the borrower lowers that charge's income in the month returned, shown as its own line; needs gross income, charges returned and net income in every income figure (Home, S03 day totals, statistics, savings, CSV and Excel). Dependencies: EP-105. **Done when:** a return lowers income only in its month, never above what was paid less earlier returns; every income figure shows gross, returned and net, reconciled across screens; voiding the return restores every figure. **Status:** Not started; needs its own plan.
+- [ ] **EP-113** (P2, R2) Return a paid charge on money lent (EP-105, A3, deferred by the owner on 2026-12-08): cash back to the borrower lowers that charge's income in the month returned, shown as its own line; needs gross income, charges returned and net income in every income figure (Home, S03 day totals, statistics, savings, CSV and Excel). Dependencies: EP-105. **Done when:** a return lowers income only in its month, never above what was paid less earlier returns; every income figure shows gross, returned and net, reconciled across screens; voiding the return restores every figure. **Status:** Not started. Planned as Batch 11 PR C; ADR-049 accepted with R1 to R14 (owner, 2026-12-13). Starts only after PR #109 is approved and merged and the owner authorizes it.
 
 ## Added with Batch 8 (2026-12-01)
 

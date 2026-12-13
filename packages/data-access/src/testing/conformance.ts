@@ -926,7 +926,7 @@ const CASES: [string, Case][] = [
     },
   ],
   [
-    'transactions: a retry later in time posts nothing more',
+    'transactions: a retry later in time posts nothing more; a reused key is refused',
     async (open, db) => {
       const store = await open(db);
       let tick = 0;
@@ -942,9 +942,18 @@ const CASES: [string, Case][] = [
       const cash = await wallets.create(newWallet('Cash', 20000));
       const key = uuid(0xa400);
       const first = await transactions.record(expenseInput(0xa401, cash.id, 5000), key);
-      // The retry is built again with a new transaction id, as a second tap would be.
-      const again = await transactions.record(expenseInput(0xa402, cash.id, 5000), key);
+      // The retry is the same command issued later (S04 keeps its record ids, EP-109).
+      const again = await transactions.record(expenseInput(0xa401, cash.id, 5000), key);
       assert(again.id === first.id, 'the retry returns the first transaction');
+      // EP-115 (F3): the same key with another command (here a new record id) is refused.
+      let refused = false;
+      try {
+        await transactions.record(expenseInput(0xa402, cash.id, 5000), key);
+      } catch (error) {
+        refused = error instanceof StoreError && error.code === 'IDEMPOTENCY_REPLAY';
+      }
+      assert(refused, 'a reused key with another command was not refused');
+      assert((await transactions.get(uuid(0xa402))) === null, 'the refused command wrote a record');
       const entries = await wallets.entries(cash.id);
       assert(entries.length === 2, `exactly one posting (AT-01), got ${entries.length - 1}`);
       assert(walletBalance(entries, cash.id) === 15000, 'balance 150');

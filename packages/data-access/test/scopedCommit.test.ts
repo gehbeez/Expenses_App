@@ -337,3 +337,66 @@ describe('scoped commits match the full ledger (EP-037)', () => {
     }
   }, 180_000);
 });
+
+// EP-115 (F3): the scoped commit, which the apps use, refuses a reused key with a different
+// command, with nothing written and nothing run alongside; a retry issued later replays.
+describe('EP-115: one command per idempotency key in the scoped commit', () => {
+  const record = (id: string, amountMinor: number, key: string, issuedAt = NOW) =>
+    ({
+      type: 'transaction.record',
+      idempotencyKey: key,
+      actorId: OWNER,
+      deviceId: DEVICE,
+      issuedAt,
+      payload: {
+        transactionId: id,
+        kind: 'expense',
+        walletId: SAR[0],
+        categoryId: CATEGORY,
+        amountMinor,
+        note: null,
+        priority: null,
+        affectsBalance: true,
+        inReports: true,
+        occurredAt: NOW,
+        occurredTz: 'Asia/Riyadh',
+        occurredLocalDate: '2026-11-02',
+      },
+    }) as LedgerCommand;
+
+  it('replays a retry, refuses other content under the same key, and writes nothing then', async () => {
+    const store = await openSqliteStore(nodeSqliteDriver(':memory:'));
+    let n = 0x200000;
+    const ledger = new LedgerStore(
+      store,
+      OWNER,
+      { newId: () => uuid(n++) },
+      {
+        compareWithFullLedger: true,
+      },
+    );
+    await store.transaction(async (tx) => {
+      await tx.put('wallets', wallet(SAR[0] as string, 0), null);
+    });
+    const key = uuid(0x1150);
+    const first = await ledger.commit(record(uuid(0x1151), 1500, key));
+    expect(first.status).toBe('committed');
+    const before = await store.snapshot();
+
+    const later = await ledger.commit(record(uuid(0x1151), 1500, key, '2026-11-02T09:05:00.000Z'));
+    expect(later.status).toBe('replayed');
+
+    let ranAlongside = false;
+    const reused = await ledger.commit(record(uuid(0x1151), 500, key), {
+      alongside: () => {
+        ranAlongside = true;
+        return Promise.resolve();
+      },
+    });
+    expect(reused).toMatchObject({ status: 'rejected', code: 'IDEMPOTENCY_REPLAY' });
+    expect(ranAlongside).toBe(false);
+    const otherRecord = await ledger.commit(record(uuid(0x1152), 1500, key));
+    expect(otherRecord).toMatchObject({ status: 'rejected', code: 'IDEMPOTENCY_REPLAY' });
+    expect(await store.snapshot()).toEqual(before);
+  });
+});

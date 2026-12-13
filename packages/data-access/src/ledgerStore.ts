@@ -8,6 +8,7 @@ import type {
 import {
   applyLedgerCommand,
   emptyLedger,
+  isRetryOf,
   type ApplyResult,
   type IdGenerator,
   type LedgerState,
@@ -171,6 +172,15 @@ export class LedgerStore {
     return this.store.transaction(async (tx) => {
       const done = await tx.getCommand(command.idempotencyKey);
       if (done) {
+        // EP-115: the same key with a different command is refused, with nothing written and
+        // nothing run alongside it; only a genuine retry replays the first outcome.
+        if (!isRetryOf(command, done)) {
+          return {
+            status: 'rejected',
+            code: 'IDEMPOTENCY_REPLAY',
+            message: 'idempotency key reused with a different command',
+          };
+        }
         if (done.outcome.ok) await alongside?.(tx, done.outcome);
         return { status: 'replayed', outcome: done.outcome };
       }

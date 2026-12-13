@@ -6,6 +6,9 @@ appId: dev.expenseplanner.app
     env:
       OPENING: '100'
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - tapOn:
@@ -13,6 +16,9 @@ appId: dev.expenseplanner.app
 - tapOn: 'Restart'
 - assertVisible: 'المزيد'
 - tapOn: 'المزيد'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - runFlow: { file: subflows/open-setting.yaml, env: { ROW: 'settings-csv' } }

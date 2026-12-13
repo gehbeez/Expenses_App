@@ -20,6 +20,7 @@ import {
   historyChips,
   toIsolatedText,
   type CategoryLook,
+  personDisplayName,
 } from '@expense-planner/ui';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -57,6 +58,10 @@ const PARAM_KEYS = [
   'person',
   'tag',
   'event',
+  'for',
+  'forNone',
+  'card',
+  'cash',
 ];
 
 /** Route parameters for a filter; every key is set so that cleared ones are removed. */
@@ -82,6 +87,7 @@ const CLEARED = {
   forPersonIds: [],
   forNotAttributed: false,
   cardIds: [],
+  walletCash: null,
 } satisfies HistoryFilter;
 
 /**
@@ -131,9 +137,15 @@ export function HistoryScreen() {
       {
         wallet: (id) => find(data?.wallets, id),
         category: (id) => find(data?.categories.expense, id) ?? find(data?.categories.income, id),
-        person: (id) => find(data?.people, id),
+        person: (id) => {
+          const name = find(data?.people, id);
+          return name === null
+            ? null
+            : personDisplayName(name, id === data?.selfPersonId, language);
+        },
         tag: (id) => find(data?.tags, id),
         event: (id) => find(data?.events, id),
+        card: (id) => find(data?.cards, id),
       },
       language,
       dates,
@@ -451,6 +463,39 @@ function Row({
     // EP-039: the event, by name (a refund follows its original's).
     ...(row.eventName !== undefined
       ? [{ label: t('txlist.event', { name: row.eventName }), testID: 'event-mark' }]
+      : []),
+    // EP-040: who it is for, and the chosen people's part with a For filter; EP-041: the card.
+    ...(row.forPeople
+      ? [
+          {
+            label: t('txlist.for', {
+              names: row.forPeople
+                .map((p) => personDisplayName(p.name, p.isSelf, language))
+                .join(', '),
+            }),
+            testID: 'for-mark',
+          },
+        ]
+      : []),
+    ...(row.forNeedsReview ? [{ label: t('family.needsReview'), testID: 'for-review-mark' }] : []),
+    ...(row.forMatchingMinor !== undefined
+      ? [
+          {
+            label: t('txlist.forPart', {
+              part: toIsolatedText(
+                formatAmount(
+                  { currency: money.currency, amountMinor: row.forMatchingMinor },
+                  language,
+                ),
+              ),
+              total: toIsolatedText(formatAmount(money, language)),
+            }),
+            testID: 'for-part',
+          },
+        ]
+      : []),
+    ...(row.cardName
+      ? [{ label: t('txlist.card', { name: row.cardName }), testID: 'card-mark' }]
       : []),
     // EP-094: written out, as the other marks are.
     ...(photoCount > 0

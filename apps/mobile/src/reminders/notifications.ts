@@ -9,10 +9,15 @@ export type PermissionState = 'granted' | 'denied' | 'default';
 
 export const CHANNEL_ID = 'reminders';
 
-/** Where a reminder opens: the rule's detail on S20, or the debt on S15. */
+/** Where a reminder opens: the rule's detail on S20, the debt on S15, or the card's wallet on S07. */
 export function reminderTarget(
-  r: Pick<ReminderNotice, 'kind'> & { ruleId?: string | undefined; debtId?: string | undefined },
-): { pathname: '/recurring-rule' | '/debt'; params: { id: string } } {
+  r: Pick<ReminderNotice, 'kind'> & {
+    ruleId?: string | undefined;
+    debtId?: string | undefined;
+    walletId?: string | undefined;
+  },
+): { pathname: '/recurring-rule' | '/debt'; params: { id: string } } | string {
+  if (r.kind === 'cardDue') return `/wallets/${r.walletId ?? ''}`;
   return r.kind === 'debt'
     ? { pathname: '/debt', params: { id: r.debtId ?? '' } }
     : { pathname: '/recurring-rule', params: { id: r.ruleId ?? '' } };
@@ -80,7 +85,11 @@ export async function scheduleReminders(
         body,
         data: {
           kind: r.kind,
-          ...(r.kind === 'debt' ? { debtId: r.debtId } : { ruleId: r.ruleId }),
+          ...(r.kind === 'debt'
+            ? { debtId: r.debtId }
+            : r.kind === 'cardDue'
+              ? { walletId: r.walletId }
+              : { ruleId: r.ruleId }),
         },
       },
       trigger: {

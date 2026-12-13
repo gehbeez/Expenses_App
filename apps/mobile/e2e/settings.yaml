@@ -36,6 +36,9 @@ appId: dev.expenseplanner.app
 - assertVisible: 'No combined estimate yet: add a rate for USD.'
 # A rate on S16.
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - assertVisible: 'Theme'
@@ -109,6 +112,9 @@ appId: dev.expenseplanner.app
 # returns to the menu.
 - tapOn: 'More'
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - tapOn:
@@ -118,6 +124,9 @@ appId: dev.expenseplanner.app
 - runFlow: subflows/open-wallets.yaml
 - assertVisible: '.*375\.00.*'
 - tapOn: 'المزيد'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - assertVisible: 'السمة'
@@ -136,6 +145,9 @@ appId: dev.expenseplanner.app
 - assertVisible: '.*SAR.375\.00.*'
 # Reset data: the checkbox first, then Erase; the app starts again at S01.
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - runFlow: { file: subflows/open-setting.yaml, env: { ROW: 'settings-reset-link' } }

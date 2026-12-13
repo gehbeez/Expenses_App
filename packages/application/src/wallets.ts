@@ -2,6 +2,7 @@
 // ledger entries; screens never compute or store them (AGENTS.md).
 import {
   CurrencyCodeSchema,
+  looksLikeFullNumber,
   WalletTypeSchema,
   type CurrencyCode,
   type LedgerEntry,
@@ -24,11 +25,22 @@ import {
 } from '@expense-planner/domain';
 
 export { walletBalanceView, type WalletBalanceView } from '@expense-planner/domain';
-import { parseSignedAmountInput } from './amountInput.ts';
+import { currencyDecimals, parseSignedAmountInput } from './amountInput.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import { walletsEstimate } from './rates.ts';
 
-export type WalletField = 'name' | 'type' | 'currency' | 'amount' | 'accountLast4' | 'details';
+export type WalletField =
+  | 'name'
+  | 'type'
+  | 'currency'
+  | 'amount'
+  | 'accountLast4'
+  | 'details'
+  /** EP-041: the S07 bank and credit fields, so the form marks the one at fault. */
+  | 'bankName'
+  | 'creditLimit'
+  | 'statementDay'
+  | 'paymentDueDay';
 
 /**
  * Why a wallet action did not happen. `conflict`: the wallet changed elsewhere since the
@@ -456,7 +468,100 @@ function detailChanges(
   if (typeof result.accountLast4 === 'string' && !/^[0-9]{4}$/.test(result.accountLast4)) {
     throw new WalletError('accountLast4', 'last four digits only');
   }
+  // Checked before the wallet is written, so a refused bank name changes nothing (ADR-032).
+  const bank = result.bankName;
+  if (typeof bank === 'string' && (bank.length > 60 || looksLikeFullNumber(bank))) {
+    throw new WalletError('bankName', 'never a full account number');
+  }
   return result;
+}
+
+/** The S07 form's bank and credit fields as typed (EP-041). Empty text clears a field. */
+export interface WalletDetailsForm {
+  bankName: string;
+  accountLast4: string;
+  creditLimit: string;
+  statementDay: string;
+  paymentDueDay: string;
+  dueReminderDaysBefore: ReminderDays | null;
+}
+
+export function walletDetailsFormOf(
+  details: WalletDetails | null,
+  wallet: Wallet,
+): WalletDetailsForm {
+  const digits = currencyDecimals(wallet.currency);
+  const limit = details?.creditLimitMinor ?? null;
+  const padded = limit === null ? '' : String(limit).padStart(digits + 1, '0');
+  return {
+    bankName: details?.bankName ?? '',
+    accountLast4: details?.accountLast4 ?? '',
+    creditLimit:
+      limit === null
+        ? ''
+        : digits === 0
+          ? padded
+          : `${padded.slice(0, -digits)}.${padded.slice(-digits)}`,
+    statementDay: details?.statementDay == null ? '' : String(details.statementDay),
+    paymentDueDay: details?.paymentDueDay == null ? '' : String(details.paymentDueDay),
+    dueReminderDaysBefore: details?.dueReminderDaysBefore ?? null,
+  };
+}
+
+function dayOf(text: string, field: WalletField): number | null {
+  const trimmed = text.trim();
+  if (trimmed === '') return null;
+  const day = /^[0-9]{1,2}$/.test(trimmed) ? Number(trimmed) : NaN;
+  if (!(day >= 1 && day <= 31)) throw new WalletError(field, 'a day from 1 to 31');
+  return day;
+}
+
+/**
+ * The details the S07 form asks for, checked field by field (ADR-032): bank details on bank and
+ * credit wallets, credit terms on credit wallets only. A type without them sends nothing for them,
+ * and a change away from credit clears the terms in the same write (updateWallet).
+ */
+export function walletDetailsInputOf(
+  form: WalletDetailsForm,
+  type: string,
+  currency: CurrencyCode,
+): WalletDetailsInput {
+  const input: WalletDetailsInput = {};
+  if (type === 'bank' || type === 'credit') {
+    const bank = form.bankName.trim();
+    if (bank.length > 60 || looksLikeFullNumber(bank)) {
+      throw new WalletError('bankName', 'never a full account number');
+    }
+    const last4 = form.accountLast4.trim();
+    if (last4 !== '' && !/^[0-9]{4}$/.test(last4)) {
+      throw new WalletError('accountLast4', 'last four digits only');
+    }
+    input.bankName = bank === '' ? null : bank;
+    input.accountLast4 = last4 === '' ? null : last4;
+  }
+  if (type === 'credit') {
+    const limitText = form.creditLimit.trim();
+    let limit: number | null = null;
+    if (limitText !== '') {
+      limit = parsePositiveMinor(limitText, currency);
+      if (limit === null) throw new WalletError('creditLimit', 'a positive amount');
+    }
+    const statementDay = dayOf(form.statementDay, 'statementDay');
+    const paymentDueDay = dayOf(form.paymentDueDay, 'paymentDueDay');
+    if (paymentDueDay !== null && statementDay === null) {
+      throw new WalletError('statementDay', 'a due day needs a statement day');
+    }
+    input.creditLimitMinor = limit;
+    input.statementDay = statementDay;
+    input.paymentDueDay = paymentDueDay;
+    input.dueReminderDaysBefore = statementDay === null ? null : form.dueReminderDaysBefore;
+  }
+  return input;
+}
+
+function parsePositiveMinor(text: string, currency: CurrencyCode): number | null {
+  const minor = parseSignedAmountInput(text, currency);
+  return minor !== null && minor > 0 ? minor : null;
 }
 
 function amountOf(text: string, wallet: Wallet): number {

@@ -1,0 +1,127 @@
+# Batch 11 PR B (EP-041), offline, English. A credit wallet Visa with a 5,000 limit and a
+# statement day; a card "Travel ··4242" on it; a 300 SAR expense on that card. S07's panel shows
+# 300.00 outstanding and 4,700.00 available; S05 and S03 name the card.
+appId: dev.expenseplanner.app
+# Screenshot suffix: en, or at font scale 1.3 run with -e SHOT=en-text130 (adb shell settings
+# put system font_scale 1.3 first, and 1.0 after).
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1000'
+- runFlow: subflows/open-wallets.yaml
+- tapOn: 'Add wallet'
+- tapOn:
+    id: 'wallet-name'
+- inputText: 'Visa'
+- pressKey: Enter
+- tapOn:
+    id: 'type-credit'
+- scrollUntilVisible:
+    element:
+      text: 'Create wallet'
+- tapOn: 'Create wallet'
+- assertVisible: 'Visa'
+- tapOn: 'Edit details'
+- scrollUntilVisible:
+    element:
+      id: 'wallet-creditLimit'
+- tapOn:
+    id: 'wallet-creditLimit'
+- inputText: '5000'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'wallet-statementDay'
+- tapOn:
+    id: 'wallet-statementDay'
+- inputText: '25'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'wallet-edit-save'
+- tapOn:
+    id: 'wallet-edit-save'
+- scrollUntilVisible:
+    element:
+      id: 'credit-limit'
+- assertVisible: '.*5,000\.00.*'
+- scrollUntilVisible:
+    element:
+      id: 'card-add'
+- tapOn:
+    id: 'card-add'
+# At large text the card form opens below the screen.
+- scrollUntilVisible:
+    element:
+      id: 'card-nickname'
+- tapOn:
+    id: 'card-nickname'
+- inputText: 'Travel'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'card-last4'
+- tapOn:
+    id: 'card-last4'
+- inputText: '4242'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'card-save'
+- tapOn:
+    id: 'card-save'
+- scrollUntilVisible:
+    element:
+      id: 'card-row'
+- assertVisible: '.*Travel.*4242.*'
+- takeScreenshot: "docs/batch-11/screenshots/android-s07-credit-${typeof SHOT === 'undefined' ? 'en' : SHOT}"
+
+# An expense on the card.
+- tapOn: 'Add'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '300'
+- pressKey: Enter
+- runFlow: { file: subflows/pick-category.yaml, env: { NAME: 'Groceries' } }
+- runFlow: { file: subflows/pick-wallet.yaml, env: { NAME: 'Visa', FIELD: 'tx-wallet' } }
+- scrollUntilVisible:
+    element:
+      id: 'tx-more-details'
+- tapOn:
+    id: 'tx-more-details'
+- scrollUntilVisible:
+    element:
+      text: '.*Travel.*4242.*'
+- tapOn: '.*Travel.*4242.*'
+- tapOn:
+    id: 'tx-save'
+- scrollUntilVisible:
+    element:
+      id: 'card-fact'
+- assertVisible: '.*Travel.*4242.*'
+- back
+- tapOn: 'Transactions'
+- assertVisible: 'Card: .*4242.*'
+- takeScreenshot: "docs/batch-11/screenshots/android-s03-card-${typeof SHOT === 'undefined' ? 'en' : SHOT}"
+- runFlow: subflows/open-wallets.yaml
+- tapOn: 'Visa'
+- scrollUntilVisible:
+    element:
+      id: 'credit-outstanding'
+- assertVisible: '.*300\.00.*'
+- scrollUntilVisible:
+    element:
+      id: 'credit-available'
+- assertVisible: '.*4,700\.00.*'
+# The cycle's Spent opens S03 on exactly its rows: money out of the card (owner, 2026-12-13).
+- scrollUntilVisible:
+    element:
+      id: 'credit-spent'
+- assertVisible:
+    id: 'credit-spent'
+    text: '.*300\.00.*'
+- tapOn:
+    id: 'credit-spent'
+- assertVisible: 'Money out'
+- assertVisible: 'Card: .*4242.*'

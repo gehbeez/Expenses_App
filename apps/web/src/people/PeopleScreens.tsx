@@ -4,6 +4,9 @@ import {
   EMPTY_PERSON_FORM,
   PersonError,
   archivePerson,
+  drillDownFilter,
+  markSelf,
+  personMonthSpending,
   filterPeople,
   peopleView,
   personDetail,
@@ -17,7 +20,7 @@ import {
   type PersonIssue,
 } from '@expense-planner/application';
 import type { Person } from '@expense-planner/contracts';
-import { formatLocalDate, type ActionBinding } from '@expense-planner/ui';
+import { formatLocalDate, type ActionBinding, personDisplayName } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -29,6 +32,9 @@ import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
 import { DebtList } from '../debts/DebtScreens.tsx';
+import { MemberBudgetItem } from '../budgets/MemberBudgets.tsx';
+import { memberBudgetHref } from '../budgets/MemberBudgetEditor.tsx';
+import { historyHref } from '../history/HistoryScreen.tsx';
 import {
   debtEditHref,
   peopleHref,
@@ -62,7 +68,7 @@ function groupLabel(person: Person, t: ReturnType<typeof useLanguage>['t']): str
 /** S14 people (EP-016, ADR-028): search, group filter, archived people. */
 export function PeopleScreen() {
   const { active } = useServices();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [text, setText] = useState('');
   const [group, setGroup] = useState('');
   const [archived, setArchived] = useState(false);
@@ -151,6 +157,18 @@ export function PeopleScreen() {
             />
             <span>{t('people.showArchived')}</span>
           </label>
+          {/* EP-040 (section 2.1): family members are the people in the Family group. */}
+          <div className="filter-chips">
+            <button
+              type="button"
+              className="filter-chip"
+              aria-pressed={group === 'family'}
+              data-testid="family-chip"
+              onClick={() => setGroup(group === 'family' ? '' : 'family')}
+            >
+              {t('people.familyChip')}
+            </button>
+          </div>
           {rows.length === 0 ? (
             <p className="empty card">{t('people.noResults')}</p>
           ) : (
@@ -169,7 +187,11 @@ export function PeopleScreen() {
                   >
                     <CategoryIcon icon="people" size="md" />
                     <Link className="record-title" href={personHref(person.id)}>
-                      {person.name}
+                      {personDisplayName(
+                        person.name,
+                        person.id === view.data.selfPersonId,
+                        language,
+                      )}
                     </Link>
                     <span />
                     {details.length > 0 && (
@@ -237,6 +259,11 @@ function PersonDetailView({ detail }: { detail: PersonDetail }) {
   const [problem, setProblem] = useState<PersonIssue | null>(null);
   const { person } = detail;
   const archived = person.archivedAt !== null;
+  const thisMonth = todayOf(active.profile.timeZone).slice(0, 7);
+  const month = useQuery({
+    queryKey: ['family', 'person', person.id, thisMonth],
+    queryFn: () => personMonthSpending(active, person.id, thisMonth),
+  });
   // EP-107 (ADR-047): Archive is bound to this person when its confirmation opens, Restore at
   // the tap; each is checked again before it runs.
   const action = useRecordAction(person.id);
@@ -255,7 +282,7 @@ function PersonDetailView({ detail }: { detail: PersonDetail }) {
   return (
     <section className="screen" data-screen-id="S14" aria-labelledby="screen-title">
       <h1 id="screen-title" className="screen-title">
-        {person.name}
+        {personDisplayName(person.name, month.data?.isSelf ?? false, language)}
       </h1>
       <div className="card">
         <dl className="facts">
@@ -325,6 +352,60 @@ function PersonDetailView({ detail }: { detail: PersonDetail }) {
         )}
       </div>
 
+      {/* EP-040 (section 2.3, D6): what was spent for the person this month, and their budgets. */}
+      <div className="card" data-testid="person-spent">
+        <h2 className="card-title">{t('people.spentFor')}</h2>
+        {month.data === undefined ? (
+          <p role="status">{t('common.loading')}</p>
+        ) : month.data.byCurrency.length === 0 ? (
+          <p className="hint">{t('people.spentFor.none')}</p>
+        ) : (
+          <dl className="facts">
+            {month.data.byCurrency.map(({ currency, figures }) => (
+              <div className="fact" key={currency}>
+                <dt className="hint">
+                  <Link
+                    href={historyHref(
+                      drillDownFilter(month.data.period, currency, {
+                        types: ['expense', 'refund'],
+                        forPersonIds: [person.id],
+                      }),
+                    )}
+                  >
+                    {t('people.spentFor.see')}
+                  </Link>
+                </dt>
+                <dd data-testid="person-spent-amount">
+                  <AmountText money={{ currency, amountMinor: figures.netMinor }} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
+      <div className="card" data-testid="person-member-budgets">
+        <h2 className="card-title">{t('people.memberBudgets')}</h2>
+        {month.data && month.data.budgets.length > 0 && (
+          <ul className="budget-grid">
+            {month.data.budgets.map((card) => (
+              <MemberBudgetItem
+                key={card.budget.id}
+                card={card}
+                month={month.data.month}
+                showPerson={false}
+              />
+            ))}
+          </ul>
+        )}
+        {!archived && (
+          <Link
+            className="button-secondary button-compact link-button"
+            href={memberBudgetHref({ personId: person.id })}
+          >
+            {t('people.addMemberBudget')}
+          </Link>
+        )}
+      </div>
       <div className="card">
         <h2 className="card-title">{t('people.debts')}</h2>
         {detail.debts.length === 0 ? (
@@ -385,10 +466,14 @@ export function PersonEditorScreen() {
   const loaded = useQuery({
     queryKey: ['people', 'editor', id ?? 'new'],
     queryFn: async () => {
-      if (id === null) return { id: deps.ids.newId(), person: null };
+      // EP-040 (D2): who is marked "This is me" now, so moving the mark can be confirmed.
+      const selfId = await active.session.household.selfPersonId();
+      const self = selfId === null ? null : await active.session.people.get(selfId);
+      const selfName = self?.name ?? null;
+      if (id === null) return { id: deps.ids.newId(), person: null, selfId, selfName };
       const person = await active.session.people.get(id);
       if (!person) throw new PersonError('notFound', `person ${id} not found`);
-      return { id, person };
+      return { id, person, selfId, selfName };
     },
     staleTime: Infinity,
     gcTime: 0,
@@ -409,7 +494,17 @@ export function PersonEditorScreen() {
   return <PersonEditorForm key={id ?? 'new'} {...loaded.data} />;
 }
 
-function PersonEditorForm({ id: loadedId, person }: { id: string; person: Person | null }) {
+function PersonEditorForm({
+  id: loadedId,
+  person,
+  selfId,
+  selfName,
+}: {
+  id: string;
+  person: Person | null;
+  selfId: string | null;
+  selfName: string | null;
+}) {
   // EP-109: a new person keeps the id the form opened with.
   const [id] = useState(loadedId);
   const toast = useToast();
@@ -417,10 +512,34 @@ function PersonEditorForm({ id: loadedId, person }: { id: string; person: Person
   const { t } = useLanguage();
   const router = useRouter();
   const [form, setForm] = useState<PersonForm>(person ? personFormOf(person) : EMPTY_PERSON_FORM);
+  const wasSelf = selfId !== null && selfId === loadedId;
+  const [isSelf, setIsSelf] = useState(wasSelf);
+  const [confirmSelf, setConfirmSelf] = useState(false);
   const [problem, setProblem] = useState<PersonIssue | null>(null);
   const [busy, setBusy] = useState(false);
   const { save, cancelled } = useBoundSave(id, setBusy);
   useFocusFirstInvalid(problem, busy);
+  const submit = () => {
+    setConfirmSelf(false);
+    setProblem(null);
+    save(
+      async () => {
+        const saved = await savePerson(
+          deps,
+          active,
+          { id, version: person?.version ?? null },
+          form,
+        );
+        if (isSelf !== wasSelf) await markSelf(deps, active, isSelf ? saved.id : null);
+        return saved;
+      },
+      (saved) => {
+        toast.saved();
+        router.replace(personHref(saved.id));
+      },
+      (err) => setProblem(personIssueOf(err)),
+    );
+  };
   const set = (changes: Partial<PersonForm>) => setForm((f) => ({ ...f, ...changes }));
   const error = (issue: PersonIssue) =>
     problem === issue ? (
@@ -437,15 +556,12 @@ function PersonEditorForm({ id: loadedId, person }: { id: string; person: Person
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          setProblem(null);
-          save(
-            () => savePerson(deps, active, { id, version: person?.version ?? null }, form),
-            (saved) => {
-              toast.saved();
-              router.replace(personHref(saved.id));
-            },
-            (err) => setProblem(personIssueOf(err)),
-          );
+          // D2: moving "This is me" from another person is confirmed first.
+          if (isSelf && !wasSelf && selfId !== null && !confirmSelf) {
+            setConfirmSelf(true);
+            return;
+          }
+          submit();
         }}
       >
         <div className="field">
@@ -527,6 +643,21 @@ function PersonEditorForm({ id: loadedId, person }: { id: string; person: Person
           />
           {error('note')}
         </div>
+        <div className="field">
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={isSelf}
+              aria-describedby="person-self-hint"
+              data-testid="person-self"
+              onChange={(e) => setIsSelf(e.target.checked)}
+            />
+            <span>{t('people.isSelf')}</span>
+          </label>
+          <p className="hint" id="person-self-hint">
+            {t('people.isSelf.hint')}
+          </p>
+        </div>
         {cancelled && <ActionCancelled />}
         {problem !== null && !['name', 'phone', 'customGroup', 'note'].includes(problem) && (
           <p className="field-error" role="alert">
@@ -539,6 +670,14 @@ function PersonEditorForm({ id: loadedId, person }: { id: string; person: Person
           </button>
         </div>
       </form>
+      {confirmSelf && (
+        <ConfirmDialog
+          message={t('people.moveSelf', { other: selfName ?? '', name: form.name.trim() })}
+          confirmLabel={t('people.moveSelf.confirm')}
+          onCancel={() => setConfirmSelf(false)}
+          onConfirm={submit}
+        />
+      )}
     </section>
   );
 }

@@ -33,6 +33,9 @@ appId: dev.expenseplanner.app
     file: subflows/event-expense.yaml
     env: { AMOUNT: '15', EVENT: 'Trip', TAG: 'Travel' }
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - tapOn:

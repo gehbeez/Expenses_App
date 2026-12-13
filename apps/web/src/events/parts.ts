@@ -1,5 +1,5 @@
 import type { EventIssue, TagIssue } from '@expense-planner/application';
-import { EMPTY_HISTORY_FILTER } from '@expense-planner/contracts';
+import { EMPTY_HISTORY_FILTER, type CurrencyCode } from '@expense-planner/contracts';
 import type { MessageKey } from '@expense-planner/ui';
 import { historyHref } from '../history/HistoryScreen.tsx';
 import { screenHref } from '../navigation/screenParams.ts';
@@ -13,6 +13,15 @@ export const eventEditHref = (id?: string) => screenHref('eventEdit', id ? { id 
 /** S03 filtered to one event or one tag, every date (B3). */
 export const eventHistoryHref = (id: string) =>
   historyHref({ ...EMPTY_HISTORY_FILTER, eventIds: [id] });
+/** EP-040 (D9): the event's expenses for one person, or Not attributed. */
+export const eventPersonHref = (id: string, currency: CurrencyCode, personId: string | null) =>
+  historyHref({
+    ...EMPTY_HISTORY_FILTER,
+    eventIds: [id],
+    currencies: [currency],
+    types: ['expense', 'refund'],
+    ...(personId === null ? { forNotAttributed: true } : { forPersonIds: [personId] }),
+  });
 export const tagHistoryHref = (id: string) =>
   historyHref({ ...EMPTY_HISTORY_FILTER, tagIds: [id] });
 

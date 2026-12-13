@@ -24,6 +24,19 @@ export type ChangedEntity =
   /** EP-041: payment cards (ADR-032). Member budgets publish 'budgets'. */
   | 'cards';
 
+/**
+ * EP-040 and EP-058: what the family figures (S08 member budgets, S14 spending, S22) read, so a
+ * screen showing them refreshes when any of it changes.
+ */
+export const FAMILY_ENTITIES: readonly ChangedEntity[] = [
+  'transactions',
+  'ledger',
+  'categories',
+  'budgets',
+  'people',
+  'wallets',
+];
+
 export type ChangeListener = (entities: readonly ChangedEntity[]) => void;
 
 export class ChangeEvents {

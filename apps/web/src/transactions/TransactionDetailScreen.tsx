@@ -1,7 +1,9 @@
 'use client';
+import { cardLabel, personDisplayName } from '@expense-planner/ui';
 
 import {
   entryDetail,
+  sharePercentText,
   voidEntry,
   voidTransferWithFeeRefunds,
   type EntryDetail,
@@ -237,10 +239,60 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
               )}
               {detail.person && (
                 <Fact label={t('tx.person.with')}>
-                  <Link href={personHref(detail.person.id)}>{detail.person.name}</Link>
+                  <Link href={personHref(detail.person.id)}>
+                    {personDisplayName(detail.person.name, detail.personIsSelf, language)}
+                  </Link>
                 </Fact>
               )}
               <LabelFacts tags={detail.tags} event={detail.event} />
+              {/* EP-040: who it is for, each with their part; Needs review never rescales (D7). */}
+              {detail.forShares.length > 0 && (
+                <Fact label={t('for.facts')}>
+                  <ul className="plain-list" data-testid="for-facts">
+                    {detail.forShares.map((share) => (
+                      <li key={share.personId}>
+                        <Link href={personHref(share.personId)}>
+                          {personDisplayName(share.name, share.isSelf, language)}
+                        </Link>
+                        {share.archived && ` (${t('family.archived')})`}
+                        {share.shareBp !== null && ` · ${sharePercentText(share.shareBp)}%`} ·{' '}
+                        <AmountText
+                          money={{
+                            currency: detail.transaction.currency,
+                            amountMinor: share.partMinor,
+                          }}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                  {detail.forStatus === 'needsReview' && (
+                    <p className="badge-warning" role="note" data-testid="for-needs-review">
+                      {t('for.needsReview')}{' '}
+                      <AmountText
+                        money={{
+                          currency: detail.transaction.currency,
+                          amountMinor: detail.unallocatedMinor,
+                        }}
+                      />{' '}
+                      {detail.transaction.status === 'posted' && (
+                        <Link
+                          href={editorHref({
+                            action: 'edit',
+                            ref: { type: 'transaction', id: detail.transaction.id },
+                          })}
+                        >
+                          {t('for.fix')}
+                        </Link>
+                      )}
+                    </p>
+                  )}
+                </Fact>
+              )}
+              {detail.card && (
+                <Fact label={t('card.paidWith.fact')}>
+                  <span data-testid="card-fact">{cardLabel(detail.card, language)}</span>
+                </Fact>
+              )}
             </>
           )}
           <Fact label={t('tx.dateTime')}>{when(record.occurredAt, record.occurredTz)}</Fact>

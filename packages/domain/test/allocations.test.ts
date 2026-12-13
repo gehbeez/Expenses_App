@@ -369,6 +369,7 @@ describe('reports count each line once (ADR-022)', () => {
       forPersonIds: [],
       forNotAttributed: false,
       cardIds: [],
+      walletCash: null,
       minAmount: null,
       maxAmount: null,
     };

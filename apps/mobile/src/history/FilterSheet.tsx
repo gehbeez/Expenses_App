@@ -6,7 +6,7 @@ import {
   type HistoryFilterType,
   type PriorityFilter,
 } from '@expense-planner/contracts';
-import { SPACE, TYPE, type MessageKey } from '@expense-planner/ui';
+import { SPACE, TYPE, type MessageKey, personDisplayName } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -38,6 +38,9 @@ function toggle<T>(list: readonly T[], value: T): T[] {
  * S19 search and filter sheet (EP-011); nothing applies until "Apply". It opens in the
  * shared Sheet (Phase 2E, D1), with Reset and Apply kept in view at its bottom.
  */
+/** The For facet's "Not attributed" choice, apart from people's ids. */
+const NOT_ATTRIBUTED = 'not-attributed';
+
 export function FilterSheet({
   open,
   filter,
@@ -50,7 +53,7 @@ export function FilterSheet({
   onClose: () => void;
 }) {
   const { active } = useServices();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const colors = useTheme();
   const options = useQuery({
     queryKey: ['categories', 'filter-options'],
@@ -103,6 +106,7 @@ export function FilterSheet({
             forPersonIds: [],
             forNotAttributed: false,
             cardIds: [],
+            walletCash: null,
           });
           setFrom('');
           setTo('');
@@ -176,6 +180,36 @@ export function FilterSheet({
             testID="filter-category"
           />
         )}
+        {/* EP-040 (D3): who expenses are for, with "Not attributed"; once a person exists. */}
+        {options.data && (options.data.people.length > 0 || draft.forPersonIds.length > 0) && (
+          <CheckList
+            label={t('filter.for')}
+            items={[
+              { value: NOT_ATTRIBUTED, label: t('family.notAttributed') },
+              ...options.data.people.map((o) => ({
+                value: o.id,
+                label: personDisplayName(o.name, o.id === options.data?.selfPersonId, language),
+              })),
+            ]}
+            selected={[...draft.forPersonIds, ...(draft.forNotAttributed ? [NOT_ATTRIBUTED] : [])]}
+            onToggle={(v) =>
+              v === NOT_ATTRIBUTED
+                ? setDraft({ ...draft, forNotAttributed: !draft.forNotAttributed })
+                : setDraft({ ...draft, forPersonIds: toggle(draft.forPersonIds, v) })
+            }
+            testID="filter-for"
+          />
+        )}
+        {/* EP-041: only once a card exists. */}
+        {options.data && (options.data.cards.length > 0 || draft.cardIds.length > 0) && (
+          <CheckList
+            label={t('filter.cards')}
+            items={options.data.cards.map((o) => ({ value: o.id, label: o.name }))}
+            selected={draft.cardIds}
+            onToggle={(v) => setDraft({ ...draft, cardIds: toggle(draft.cardIds, v) })}
+            testID="filter-card"
+          />
+        )}
         {/* EP-039: only once a tag or an event exists. */}
         {options.data && (options.data.tags.length > 0 || draft.tagIds.length > 0) && (
           <CheckList
@@ -199,7 +233,10 @@ export function FilterSheet({
         {options.data && (options.data.people.length > 0 || draft.personIds.length > 0) && (
           <CheckList
             label={t('filter.people')}
-            items={options.data.people.map((p) => ({ value: p.id, label: p.name }))}
+            items={options.data.people.map((p) => ({
+              value: p.id,
+              label: personDisplayName(p.name, p.id === options.data?.selfPersonId, language),
+            }))}
             selected={draft.personIds}
             onToggle={(v) => setDraft({ ...draft, personIds: toggle(draft.personIds, v) })}
             testID="filter-person"

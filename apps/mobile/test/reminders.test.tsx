@@ -89,5 +89,7 @@ describe('Android reminders (EP-033)', () => {
       pathname: '/debt',
       params: { id: 'd' },
     });
+    // EP-041: a card's due date opens its wallet on S07.
+    expect(reminderTarget({ kind: 'cardDue', walletId: 'w' })).toBe('/wallets/w');
   });
 });

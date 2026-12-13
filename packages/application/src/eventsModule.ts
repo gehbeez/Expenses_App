@@ -11,7 +11,15 @@ import {
   type Transaction,
   type Uuid,
 } from '@expense-planner/contracts';
-import { eventCovers, eventSummary, localDateOf, type EventSummary } from '@expense-planner/domain';
+import {
+  eventCovers,
+  eventSummary,
+  localDateOf,
+  personSpending,
+  type EventSummary,
+  type PersonFigures,
+} from '@expense-planner/domain';
+import { loadShares } from './attribution.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import { reportSettings } from './settings.ts';
 import { amountText, parsePositiveAmount } from './transactions.ts';
@@ -301,6 +309,26 @@ export interface EventDetail {
   participants: Person[];
   /** Linked incomes and expenses, newest first, voided ones included. */
   transactions: Transaction[];
+  /**
+   * EP-040 (D9): the event's spending by person, per currency, from its expenses' shares. Rows,
+   * Not attributed and Unallocated add up to the event's net spending. Empty when no linked
+   * expense is for anyone.
+   */
+  byPerson: EventByPerson[];
+}
+
+export interface EventByPerson {
+  currency: CurrencyCode;
+  rows: {
+    personId: Uuid;
+    name: string;
+    archived: boolean;
+    isSelf: boolean;
+    figures: PersonFigures;
+  }[];
+  notAttributed: PersonFigures;
+  unallocated: PersonFigures;
+  total: PersonFigures;
 }
 
 /** S29 detail, or null when the event is gone. */
@@ -315,13 +343,15 @@ export async function eventDetail(
   const people = await Promise.all(
     (await participantsOf(open, id)).map((pid) => open.session.people.get(pid)),
   );
-  const { transactions } = await eventRecords(open, id);
+  const { transactions, refunds } = await eventRecords(open, id);
+  const summary = await eventSummaryOf(open, event);
   return {
     event,
     timing: eventTiming(event, today),
-    summary: await eventSummaryOf(open, event),
+    summary,
     participants: people.filter((p): p is Person => p !== null),
     transactions,
+    byPerson: await eventByPerson(open, summary, transactions, refunds),
   };
 }
 
@@ -383,4 +413,53 @@ export async function openEventEditor(
   // The currency is ready for a budget; with no budget typed, none is saved.
   if (form.budgetCurrency === '') form.budgetCurrency = profile.baseCurrency;
   return { event, form, people, currencies };
+}
+
+async function eventByPerson(
+  open: OpenProfile,
+  summary: EventSummary,
+  transactions: readonly Transaction[],
+  refunds: readonly Refund[],
+): Promise<EventByPerson[]> {
+  const shares = await loadShares(open.session);
+  if (!transactions.some((t) => (shares.get(t.id)?.length ?? 0) > 0)) return [];
+  const settings = await reportSettings(open.session);
+  const originals = new Map(transactions.map((t) => [t.id, t]));
+  const people = new Map((await open.session.people.list()).map((p) => [p.id, p]));
+  const selfId = await open.session.household.selfPersonId();
+  const rank = (id: Uuid) => (id === selfId ? 0 : people.get(id)?.groupKey === 'family' ? 1 : 2);
+  return summary.currencies.map(({ currency }) => {
+    const spending = personSpending({
+      currency,
+      expenses: transactions,
+      refunds,
+      originals,
+      sharesOf: (tid) => shares.get(tid) ?? [],
+      options: settings.reporting,
+    });
+    const rows = [...spending.byPerson]
+      .map(([personId, figures]) => {
+        const p = people.get(personId);
+        return {
+          personId,
+          name: p?.name ?? '',
+          archived: p?.archivedAt != null,
+          isSelf: personId === selfId,
+          figures,
+        };
+      })
+      .sort(
+        (a, b) =>
+          rank(a.personId) - rank(b.personId) ||
+          b.figures.netMinor - a.figures.netMinor ||
+          a.name.localeCompare(b.name),
+      );
+    return {
+      currency,
+      rows,
+      notAttributed: spending.notAttributed,
+      unallocated: spending.unallocated,
+      total: spending.total,
+    };
+  });
 }

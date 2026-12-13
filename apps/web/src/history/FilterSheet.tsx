@@ -13,6 +13,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { personDisplayName } from '@expense-planner/ui';
 
 const TYPES: readonly HistoryFilterType[] = ['expense', 'income', 'transfer', 'refund'];
 const PRIORITIES: readonly PriorityFilter[] = ['essential', 'normal', 'discretionary', 'none'];
@@ -33,6 +34,9 @@ function toggle<T>(list: readonly T[], value: T): T[] {
  * applies until "Apply"; "Reset" clears the draft. Facets combine with AND, choices
  * within one with OR (shown as checkboxes).
  */
+/** The For facet's "Not attributed" choice, apart from people's ids. */
+const NOT_ATTRIBUTED = 'not-attributed';
+
 export function FilterSheet({
   filter,
   onApply,
@@ -41,7 +45,7 @@ export function FilterSheet({
   onApply: (filter: HistoryFilter) => void;
 }) {
   const { active } = useServices();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const options = useQuery({
     queryKey: ['categories', 'filter-options'],
     queryFn: () => historyFilterOptions(active),
@@ -200,8 +204,38 @@ export function FilterSheet({
         {/* EP-016: only once a person exists. */}
         {options.data &&
           (options.data.people.length > 0 || draft.personIds.length > 0) &&
-          checks(t('filter.people'), options.data.people, draft.personIds, (id) =>
-            setDraft({ ...draft, personIds: toggle(draft.personIds, id) }),
+          checks(
+            t('filter.people'),
+            options.data.people.map((p) => ({
+              ...p,
+              name: personDisplayName(p.name, p.id === options.data?.selfPersonId, language),
+            })),
+            draft.personIds,
+            (id) => setDraft({ ...draft, personIds: toggle(draft.personIds, id) }),
+          )}
+        {/* EP-040 (D3): who expenses are for, with "Not attributed"; once a person exists. */}
+        {options.data &&
+          (options.data.people.length > 0 || draft.forPersonIds.length > 0) &&
+          checks(
+            t('filter.for'),
+            [
+              { id: NOT_ATTRIBUTED, name: t('family.notAttributed') },
+              ...options.data.people.map((p) => ({
+                id: p.id,
+                name: personDisplayName(p.name, p.id === options.data?.selfPersonId, language),
+              })),
+            ],
+            [...draft.forPersonIds, ...(draft.forNotAttributed ? [NOT_ATTRIBUTED] : [])],
+            (id) =>
+              id === NOT_ATTRIBUTED
+                ? setDraft({ ...draft, forNotAttributed: !draft.forNotAttributed })
+                : setDraft({ ...draft, forPersonIds: toggle(draft.forPersonIds, id) }),
+          )}
+        {/* EP-041: only once a card exists. */}
+        {options.data &&
+          (options.data.cards.length > 0 || draft.cardIds.length > 0) &&
+          checks(t('filter.cards'), options.data.cards, draft.cardIds, (id) =>
+            setDraft({ ...draft, cardIds: toggle(draft.cardIds, id) }),
           )}
         {/* EP-039: only once a tag or an event exists. */}
         {options.data &&
@@ -248,6 +282,7 @@ export function FilterSheet({
                 forPersonIds: [],
                 forNotAttributed: false,
                 cardIds: [],
+                walletCash: null,
               });
               setFrom('');
               setTo('');

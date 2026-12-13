@@ -144,6 +144,8 @@ export interface PeopleView {
   rows: PersonRow[];
   /** Custom group names in use, offered back as choices (D4). */
   customGroups: string[];
+  /** EP-040 (D2): the person marked "This is me", shown as "Me". */
+  selfPersonId: Uuid | null;
 }
 
 export async function peopleView({ session }: OpenProfile, today: LocalDate): Promise<PeopleView> {
@@ -161,7 +163,7 @@ export async function peopleView({ session }: OpenProfile, today: LocalDate): Pr
   const customGroups = [
     ...new Set(people.flatMap((p) => (p.customGroup === null ? [] : [p.customGroup]))),
   ].sort((a, b) => a.localeCompare(b));
-  return { rows, customGroups };
+  return { rows, customGroups, selfPersonId: await session.household.selfPersonId() };
 }
 
 export interface PeopleFilter {

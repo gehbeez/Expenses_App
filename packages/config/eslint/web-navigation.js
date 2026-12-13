@@ -23,6 +23,7 @@ const MIGRATED = [
   'event/edit',
   'template',
   'budget/edit',
+  'budget/member',
   'recurring',
   'add',
   'recurring/edit',

@@ -42,6 +42,9 @@ appId: dev.expenseplanner.app
 - assertVisible: 'مرحبًا، Sara'
 - assertVisible: 'لنبدأ'
 - tapOn: 'المزيد'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - tapOn:

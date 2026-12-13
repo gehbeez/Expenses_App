@@ -1,5 +1,6 @@
 import {
   entryDetail,
+  sharePercentText,
   voidEntry,
   voidTransferWithFeeRefunds,
   type EntryDetail,
@@ -10,10 +11,14 @@ import {
   RADIUS,
   SPACE,
   TYPE,
+  cardLabel,
+  formatAmount,
+  toIsolatedText,
   formatDateTime,
   formatLocalDate,
   translate,
   type CategoryLook,
+  personDisplayName,
 } from '@expense-planner/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -262,8 +267,65 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
             {detail.transaction.priority &&
               fact(t('tx.priority'), t(`priority.${detail.transaction.priority}`))}
             {!detail.transaction.affectsBalance && fact(t('tx.exclude'), t('tx.excluded'))}
-            {detail.person && fact(t('tx.person.with'), detail.person.name)}
+            {detail.person &&
+              fact(
+                t('tx.person.with'),
+                personDisplayName(detail.person.name, detail.personIsSelf, language),
+              )}
             <LabelFacts tags={detail.tags} event={detail.event} />
+            {/* EP-040: who it is for, with each part; Needs review never rescales (D7). */}
+            {detail.forShares.length > 0 &&
+              fact(
+                t('for.facts'),
+                <View testID="for-facts">
+                  {detail.forShares.map((share) => (
+                    <Text key={share.personId} style={{ color: colors.text }}>
+                      {`${personDisplayName(share.name, share.isSelf, language)}${
+                        share.archived ? ` (${t('family.archived')})` : ''
+                      }${share.shareBp !== null ? ` · ${sharePercentText(share.shareBp)}%` : ''} · ${toIsolatedText(
+                        formatAmount(
+                          { currency: detail.transaction.currency, amountMinor: share.partMinor },
+                          language,
+                        ),
+                      )}`}
+                    </Text>
+                  ))}
+                  {detail.forStatus === 'needsReview' && (
+                    <View testID="for-needs-review">
+                      <Text style={{ color: colors.warning }}>
+                        {`${t('for.needsReview')} ${toIsolatedText(
+                          formatAmount(
+                            {
+                              currency: detail.transaction.currency,
+                              amountMinor: detail.unallocatedMinor,
+                            },
+                            language,
+                          ),
+                        )}`}
+                      </Text>
+                      {detail.transaction.status === 'posted' && (
+                        <Button
+                          kind="secondary"
+                          size="compact"
+                          label={t('for.fix')}
+                          onPress={() =>
+                            router.push(
+                              editorRoute({
+                                action: 'edit',
+                                ref: { type: 'transaction', id: detail.transaction.id },
+                              }),
+                            )
+                          }
+                          testID="for-fix"
+                        />
+                      )}
+                    </View>
+                  )}
+                </View>,
+                'for-facts-row',
+              )}
+            {detail.card &&
+              fact(t('card.paidWith.fact'), cardLabel(detail.card, language), 'card-fact')}
           </>
         )}
         {fact(t('tx.dateTime'), when(record.occurredAt))}

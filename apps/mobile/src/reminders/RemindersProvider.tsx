@@ -83,7 +83,9 @@ export function RemindersProvider({ children }: { children: React.ReactNode }) {
       if (state === 'active') sync();
     });
     const unsubscribe = deps.events.subscribe((entities) => {
-      if (entities.some((e) => e === 'recurring' || e === 'debts' || e === 'people')) sync();
+      // EP-041: a card's due reminder follows its wallet's terms and payments.
+      const relevant = ['recurring', 'debts', 'people', 'wallets', 'ledger', 'transactions'];
+      if (entities.some((e) => relevant.includes(e))) sync();
     });
     return () => {
       subscription.remove();
@@ -126,12 +128,20 @@ export function ReminderOpener() {
     if (opened.current === id) return;
     opened.current = id;
     const data = response.notification.request.content.data as {
-      kind?: 'occurrence' | 'debt';
+      kind?: 'occurrence' | 'debt' | 'cardDue';
       ruleId?: string;
       debtId?: string;
+      walletId?: string;
     };
-    if (data.kind !== 'occurrence' && data.kind !== 'debt') return;
-    router.push(reminderTarget({ kind: data.kind, ruleId: data.ruleId, debtId: data.debtId }));
+    if (data.kind !== 'occurrence' && data.kind !== 'debt' && data.kind !== 'cardDue') return;
+    router.push(
+      reminderTarget({
+        kind: data.kind,
+        ruleId: data.ruleId,
+        debtId: data.debtId,
+        walletId: data.walletId,
+      }),
+    );
     void Notifications.clearLastNotificationResponseAsync();
   }, [response, router]);
   return null;

@@ -6,6 +6,9 @@ import {
   previewDifference,
   unarchiveWallet,
   updateWallet,
+  walletDetailsFormOf,
+  walletDetailsInputOf,
+  walletDetailsOf,
   walletClassificationOf,
   walletClassificationOptions,
   walletBalanceView,
@@ -43,6 +46,12 @@ import { useTheme } from '../theme/useTheme.ts';
 import { ErrorText, TypeChoice, problemOf, useProblemText, type Problem } from './parts.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { CheckList } from '../components/CheckList.tsx';
+import {
+  CreditPanelCard,
+  DETAIL_PROBLEMS,
+  WalletCardsSection,
+  WalletDetailsFields,
+} from './WalletCredit.tsx';
 
 const BALANCE_LABELS = {
   balance: 'wallet.balance',
@@ -107,6 +116,12 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
   const [type, setType] = useState<string>(wallet.type);
   const [classification, setClassification] = useState(() => walletClassificationOf(wallet));
   const offered = walletClassificationOptions(type);
+  // EP-041: bank details and credit terms, in their own record (option A).
+  const storedDetails = useQuery({
+    queryKey: ['wallets', 'details', wallet.id],
+    queryFn: () => walletDetailsOf(active, wallet.id),
+  });
+  const [detailsForm, setDetailsForm] = useState(() => walletDetailsFormOf(null, wallet));
   const [amount, setAmount] = useState('');
   // New key each time a posting panel opens: one confirmation posts at most once.
   const [key, setKey] = useState(() => deps.ids.newId());
@@ -126,6 +141,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
     setName(wallet.name);
     setType(wallet.type);
     setClassification(walletClassificationOf(wallet));
+    setDetailsForm(walletDetailsFormOf(storedDetails.data ?? null, wallet));
     setKey(deps.ids.newId());
   };
 
@@ -315,14 +331,28 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
               <Text style={[styles.body, muted]}>{t('wallet.restricted.hint')}</Text>
             </>
           )}
+          <WalletDetailsFields
+            type={type}
+            currency={wallet.currency}
+            value={detailsForm}
+            onChange={setDetailsForm}
+            problem={problem}
+          />
           <View style={styles.actions}>
             <Button kind="secondary" label={t('common.cancel')} onPress={() => setPanel(null)} />
             <Button
               label={t('common.save')}
               disabled={locked}
+              testID="wallet-edit-save"
               onPress={() =>
                 run(
-                  () => updateWallet(deps, active, opened, { name, type, ...classification }),
+                  () =>
+                    updateWallet(deps, active, opened, {
+                      name,
+                      type,
+                      ...classification,
+                      details: walletDetailsInputOf(detailsForm, type, opened.currency),
+                    }),
                   toast.saved,
                 )
               }
@@ -373,9 +403,24 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
           </View>
         </Card>
       )}
-      {problem !== null && !['conflict', 'name', 'amount'].includes(problem) && (
-        <ErrorText text={problemText(problem)} />
+      {problem !== null &&
+        !['conflict', 'name', 'amount', ...DETAIL_PROBLEMS].includes(problem) && (
+          <ErrorText text={problemText(problem)} />
+        )}
+
+      {/* EP-041: the credit panel, a bank's details, and the wallet's cards. */}
+      {wallet.type === 'credit' && <CreditPanelCard walletId={wallet.id} />}
+      {storedDetails.data && (storedDetails.data.bankName || storedDetails.data.accountLast4) && (
+        <Text style={[styles.body, muted]} testID="bank-meta">
+          {[
+            storedDetails.data.bankName,
+            storedDetails.data.accountLast4 ? `··${storedDetails.data.accountLast4}` : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </Text>
       )}
+      <WalletCardsSection wallet={wallet} />
 
       <Text accessibilityRole="header" style={[styles.section, { color: colors.text }]}>
         {t('wallet.history')}

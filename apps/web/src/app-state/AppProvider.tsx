@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  FAMILY_ENTITIES,
   dashboardRefreshesOn,
   changeLanguage,
   changeTheme,
@@ -114,10 +115,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           // Balances are derived from the ledger, so wallet views refresh with it.
           if (entity === 'ledger') void queryClient.invalidateQueries({ queryKey: ['wallets'] });
           // EP-039: tag and event names show on S03 rows, chips and filter lists.
-          if (entity === 'tags' || entity === 'events') {
+          // EP-040, EP-041: card and person names show on S03 rows, S05 and S07.
+          if (entity === 'cards') void queryClient.invalidateQueries({ queryKey: ['wallets'] });
+          if (
+            entity === 'tags' ||
+            entity === 'events' ||
+            entity === 'cards' ||
+            entity === 'people'
+          ) {
             void queryClient.invalidateQueries({ queryKey: ['transactions'] });
             void queryClient.invalidateQueries({ queryKey: ['categories', 'filter-options'] });
           }
+        }
+        // EP-040, EP-058: member budgets, a person's spending and S22.
+        if (entities.some((e) => FAMILY_ENTITIES.includes(e))) {
+          void queryClient.invalidateQueries({ queryKey: ['family'] });
         }
         // The dashboard refreshes only when what its widgets read changed (EP-050).
         if (dashboardRefreshesOn('main', entities)) {

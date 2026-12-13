@@ -140,6 +140,7 @@ describe('EP-039: S29 events on Android', () => {
       timing: 'current',
       summary: summary(6500, 1000),
       participants: [],
+      byPerson: [],
       transactions: [],
     });
     await renderWith(<EventDetailScreen id="e1" />);

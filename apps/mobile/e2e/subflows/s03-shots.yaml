@@ -10,6 +10,9 @@ appId: dev.expenseplanner.app
     commands:
       - tapOn:
           id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - tapOn:

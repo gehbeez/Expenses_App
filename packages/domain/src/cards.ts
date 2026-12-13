@@ -65,6 +65,8 @@ export interface CardEntry {
   deltaMinor: number;
   entryType: string;
   affectsBalance: boolean;
+  /** What posted it; a refund's entries count as refunds in the cycle totals. */
+  sourceType?: string;
 }
 
 export interface CreditFigures {

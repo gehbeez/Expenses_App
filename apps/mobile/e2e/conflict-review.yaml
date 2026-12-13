@@ -32,6 +32,9 @@ appId: dev.expenseplanner.app
       AMOUNT: '4'
 - tapOn: 'More'
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S17'
 - tapOn:
     id: 'more-S17'
 - runScript:
@@ -81,6 +84,9 @@ appId: dev.expenseplanner.app
 - setAirplaneMode: disabled
 - tapOn: 'More'
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S17'
 - tapOn:
     id: 'more-S17'
 - extendedWaitUntil:
@@ -113,6 +119,9 @@ appId: dev.expenseplanner.app
 # The choice syncs: the server holds this device's name.
 - tapOn: 'More'
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S17'
 - tapOn:
     id: 'more-S17'
 - extendedWaitUntil:

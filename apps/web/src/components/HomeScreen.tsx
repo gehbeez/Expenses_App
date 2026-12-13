@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  anyAttribution,
   drillDownFilter,
   expenseHistoryTypes,
   dashboard,
@@ -158,6 +159,11 @@ function Summary({
     queryKey: ['transactions', 'home-recent', recentFilter],
     queryFn: () => transactionHistory(active, recentFilter, null, HOME_RECENT),
   });
+  // EP-058 (section 3): the link to S22 shows once any expense is for someone.
+  const attributed = useQuery({
+    queryKey: ['family', 'exists'],
+    queryFn: () => anyAttribution(active),
+  });
   const empty = s.incomeMinor === 0 && s.grossExpenseMinor === 0 && s.refundsMinor === 0;
   const widgets = widgetMap(view.widgets);
   const ctx: WidgetContext = {
@@ -198,6 +204,11 @@ function Summary({
           onChange={(kind) => onPeriod(kind === 'custom' ? { kind, period: s.period } : { kind })}
           wrap
         />
+        {attributed.data === true && (
+          <Link className="section-link" href="/more/family/" data-testid="home-family-link">
+            {t('family.homeLink')}
+          </Link>
+        )}
         {view.currencies.length > 1 && (
           <div className="field field-compact">
             <label className="label" htmlFor="home-currency">

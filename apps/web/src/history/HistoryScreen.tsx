@@ -19,6 +19,7 @@ import {
   historyChips,
   toIsolatedText,
   type CategoryLook,
+  personDisplayName,
 } from '@expense-planner/ui';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -86,7 +87,10 @@ export function HistoryScreen() {
     filter.maxAmount !== null ||
     filter.types.length + filter.walletIds.length + filter.categoryIds.length > 0 ||
     filter.priorities.length + filter.currencies.length + filter.personIds.length > 0 ||
-    filter.tagIds.length + filter.eventIds.length > 0;
+    filter.tagIds.length + filter.eventIds.length > 0 ||
+    filter.forPersonIds.length + filter.cardIds.length > 0 ||
+    filter.forNotAttributed ||
+    filter.walletCash !== null;
   const chips = useMemo(() => {
     const find = (list: readonly { id: string; name: string }[] | undefined, id: string) =>
       list?.find((o) => o.id === id)?.name ?? null;
@@ -96,9 +100,15 @@ export function HistoryScreen() {
       {
         wallet: (id) => find(data?.wallets, id),
         category: (id) => find(data?.categories.expense, id) ?? find(data?.categories.income, id),
-        person: (id) => find(data?.people, id),
+        person: (id) => {
+          const name = find(data?.people, id);
+          return name === null
+            ? null
+            : personDisplayName(name, id === data?.selfPersonId, language);
+        },
         tag: (id) => find(data?.tags, id),
         event: (id) => find(data?.events, id),
+        card: (id) => find(data?.cards, id),
       },
       language,
       dates,
@@ -273,6 +283,7 @@ const CLEARED = {
   forPersonIds: [],
   forNotAttributed: false,
   cardIds: [],
+  walletCash: null,
 } satisfies HistoryFilter;
 
 function Day({ day, looks }: { day: HistoryDayView; looks: ReadonlyMap<string, CategoryLook> }) {
@@ -378,6 +389,16 @@ function Row({ row, looks }: { row: HistoryRow; looks: ReadonlyMap<string, Categ
   if (record.type === 'transaction' && record.transaction.financedByDebtId !== undefined) {
     marks.push(t('txlist.financed'));
   }
+  // EP-040: who it is for; EP-041: the card.
+  if (row.forPeople) {
+    marks.push(
+      t('txlist.for', {
+        names: row.forPeople.map((p) => personDisplayName(p.name, p.isSelf, language)).join(', '),
+      }),
+    );
+  }
+  if (row.forNeedsReview) marks.push(t('family.needsReview'));
+  if (row.cardName) marks.push(t('txlist.card', { name: row.cardName }));
   const marked =
     marks.length > 0 || recurring || voided || conflicted || photos > 0 || !!row.eventName;
   return (
@@ -399,6 +420,19 @@ function Row({ row, looks }: { row: HistoryRow; looks: ReadonlyMap<string, Categ
               {formatTime(at.occurredAt, at.occurredTz, language)}
             </span>
             {at.note && <span className="tx-col-note note-preview">{at.note}</span>}
+            {row.forMatchingMinor !== undefined && (
+              <span className="tx-col-note" data-testid="for-part">
+                {t('txlist.forPart', {
+                  part: toIsolatedText(
+                    formatAmount(
+                      { currency: money.currency, amountMinor: row.forMatchingMinor },
+                      language,
+                    ),
+                  ),
+                  total: toIsolatedText(formatAmount(money, language)),
+                })}
+              </span>
+            )}
             {row.matchingMinor !== undefined && (
               <span className="tx-col-note" data-testid="split-part">
                 {t('txlist.splitPart', {

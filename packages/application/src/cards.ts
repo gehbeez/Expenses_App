@@ -1,24 +1,31 @@
 // EP-041 (ADR-032 as amended 2026-12-11; Batch 11 D10, D12, O2): debit and credit cards as labels
 // on their wallet's transactions, and the credit panel of a credit wallet. Nothing here posts: a
 // card holds no balance, and "paid with" is a metadata link (ADR-020).
-import type {
-  PaymentCard,
-  RecordLink,
-  Transaction,
-  UtcTimestamp,
-  Uuid,
-  Wallet,
-  WalletDetails,
+import {
+  EMPTY_HISTORY_FILTER,
+  looksLikeFullNumber,
+  type CardNetwork,
+  type HistoryFilter,
+  type PaymentCard,
+  type RecordLink,
+  type Transaction,
+  type UtcTimestamp,
+  type Uuid,
+  type Wallet,
+  type WalletDetails,
 } from '@expense-planner/contracts';
 import {
   cardExpired,
   checkedAdd,
+  addDays,
   creditFigures,
   localDateOf,
   statementCycle,
+  walletCashTotal,
   type CreditFigures,
   type StatementCycle,
 } from '@expense-planner/domain';
+import { transactionHistory } from './history.ts';
 import type { PaymentCardInputPort } from './ports.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import { walletDetailsOf } from './wallets.ts';
@@ -74,7 +81,9 @@ export async function saveCard(
   input: PaymentCardInputPort,
 ): Promise<PaymentCard> {
   const nickname = input.nickname.trim();
-  if (nickname === '') throw new CardError('nickname', 'enter a name');
+  if (nickname === '' || nickname.length > 60) throw new CardError('nickname', 'enter a name');
+  // Checked here so a full number is named as such, never stored (ADR-032).
+  if (looksLikeFullNumber(nickname)) throw new CardError('nickname', 'never a full card number');
   if (input.last4 !== null && !/^[0-9]{4}$/.test(input.last4)) {
     throw new CardError('last4', 'last four digits only');
   }
@@ -98,6 +107,73 @@ export async function saveCard(
   });
   deps.events.emit(['cards']);
   return saved;
+}
+
+/** The S07 card form as typed (D10). */
+export interface CardForm {
+  nickname: string;
+  network: CardNetwork;
+  last4: string;
+  /** "1" to "12", or empty with the year empty. */
+  expiryMonth: string;
+  /** Four digits, or empty with the month empty. */
+  expiryYear: string;
+}
+
+export function cardFormOf(card: PaymentCard | null): CardForm {
+  return {
+    nickname: card?.nickname ?? '',
+    network: card?.network ?? 'visa',
+    last4: card?.last4 ?? '',
+    expiryMonth: card?.expiryMonth == null ? '' : String(card.expiryMonth),
+    expiryYear: card?.expiryYear == null ? '' : String(card.expiryYear),
+  };
+}
+
+/**
+ * The kind of card a wallet holds (ADR-032): credit on a credit wallet, debit on a bank or `other`
+ * wallet, none on cash.
+ */
+export function walletCardKind(wallet: Pick<Wallet, 'type'>): 'debit' | 'credit' | null {
+  if (wallet.type === 'credit') return 'credit';
+  if (wallet.type === 'bank' || wallet.type === 'other') return 'debit';
+  return null;
+}
+
+/**
+ * Saves the S07 card form for `wallet`. The month and year come together; nothing else of a number
+ * than its last four digits is kept (ADR-032).
+ */
+export async function saveCardForm(
+  deps: AppDeps,
+  open: Pick<OpenProfile, 'session'>,
+  id: Uuid,
+  existing: PaymentCard | null,
+  wallet: Wallet,
+  form: CardForm,
+): Promise<PaymentCard> {
+  const last4 = form.last4.trim();
+  const month = form.expiryMonth.trim();
+  const year = form.expiryYear.trim();
+  const expiryMonth = month === '' ? null : /^[0-9]{1,2}$/.test(month) ? Number(month) : NaN;
+  const expiryYear = year === '' ? null : /^[0-9]{4}$/.test(year) ? Number(year) : NaN;
+  if (
+    (expiryMonth !== null && !(expiryMonth >= 1 && expiryMonth <= 12)) ||
+    (expiryYear !== null && !(expiryYear >= 2000 && expiryYear <= 2100))
+  ) {
+    throw new CardError('expiry', 'a month from 1 to 12 and a four-digit year');
+  }
+  const kind = walletCardKind(wallet);
+  if (kind === null) throw new CardError('kind', `a ${wallet.type} wallet holds no card`);
+  return saveCard(deps, open, id, existing, {
+    walletId: wallet.id,
+    kind,
+    nickname: form.nickname,
+    network: form.network,
+    last4: last4 === '' ? null : last4,
+    expiryMonth,
+    expiryYear,
+  });
 }
 
 export async function archiveCard(
@@ -135,6 +211,29 @@ export async function cardsForWallet(
   const today = localDateOf(deps.clock.now(), open.profile.timeZone);
   return (await open.session.cards.list())
     .filter((c) => c.walletId === walletId && c.archivedAt === null)
+    .map((card) => ({ card, expired: cardExpired(card, today) }));
+}
+
+/** S07's card list (D10): every card of a wallet, archived ones last, each with its expired mark. */
+export async function walletCards(
+  deps: AppDeps,
+  open: OpenProfile,
+  walletId: Uuid,
+): Promise<CardChoice[]> {
+  const today = localDateOf(deps.clock.now(), open.profile.timeZone);
+  return (await open.session.cards.list())
+    .filter((c) => c.walletId === walletId)
+    .sort((a, b) =>
+      (a.archivedAt === null) !== (b.archivedAt === null)
+        ? a.archivedAt === null
+          ? -1
+          : 1
+        : a.createdAt < b.createdAt
+          ? -1
+          : a.createdAt > b.createdAt
+            ? 1
+            : 0,
+    )
     .map((card) => ({ card, expired: cardExpired(card, today) }));
 }
 
@@ -205,6 +304,59 @@ export async function setTransactionCard(
   return changed;
 }
 
+/** One figure of the current cycle and the S03 filter that lists exactly its records. */
+export interface CycleFigure {
+  amountMinor: number;
+  filter: HistoryFilter;
+}
+
+/**
+ * The current cycle's figures (D12; owner, 2026-12-13): spent is purchases and charges paid with
+ * the card (its expenses, fees and interest included); payments are money paid into the card
+ * (transfers into it, and income credited to it); refunds are refunds into it (ADR-025). Transfers
+ * out, balance adjustments, opening corrections, debt and capital movements, voided and
+ * balance-excluded records are in none of them; they still count in the balance.
+ */
+export interface CycleTotals {
+  spent: CycleFigure;
+  payments: CycleFigure;
+  refunds: CycleFigure;
+}
+
+/** The S03 filters of the cycle's figures: one wallet, the cycle's dates, one direction of cash. */
+export function cycleFilters(
+  walletId: Uuid,
+  from: string,
+  to: string,
+): Record<keyof CycleTotals, HistoryFilter> {
+  const base = { ...EMPTY_HISTORY_FILTER, walletIds: [walletId], from, to };
+  return {
+    spent: { ...base, types: ['expense'], walletCash: 'out' },
+    payments: { ...base, types: ['transfer', 'income'], walletCash: 'in' },
+    refunds: { ...base, types: ['refund'], walletCash: 'in' },
+  };
+}
+
+/** Each figure is summed from the rows its S03 filter lists, so the two always agree. */
+async function cycleTotals(
+  open: OpenProfile,
+  walletId: Uuid,
+  from: string,
+  to: string,
+): Promise<CycleTotals> {
+  const filters = cycleFilters(walletId, from, to);
+  const figure = async (filter: HistoryFilter): Promise<CycleFigure> => {
+    const page = await transactionHistory(open, filter, null, Number.MAX_SAFE_INTEGER);
+    const direction = filter.walletCash ?? 'out';
+    return { amountMinor: walletCashTotal(page.items, direction, [walletId]), filter };
+  };
+  return {
+    spent: await figure(filters.spent),
+    payments: await figure(filters.payments),
+    refunds: await figure(filters.refunds),
+  };
+}
+
 /** S07's credit panel (D12, O2): the terms and the five figures, worked out from the ledger. */
 export interface CreditPanel {
   wallet: Wallet;
@@ -212,6 +364,11 @@ export interface CreditPanel {
   details: WalletDetails | null;
   cycle: StatementCycle | null;
   figures: CreditFigures;
+  /**
+   * The current cycle, from the day after the last statement to today, with its spending,
+   * payments and refunds (D12); each opens S03 on its own filter. Null without a cycle.
+   */
+  current: { from: string; to: string; totals: CycleTotals } | null;
   cards: CardChoice[];
 }
 
@@ -251,5 +408,17 @@ export async function creditPanel(
     lastStatement: cycle?.lastStatement ?? today,
     entries: cycle ? own : [],
   });
-  return { wallet, details, cycle, figures, cards: await cardsForWallet(deps, open, walletId) };
+  const from = cycle ? addDays(cycle.lastStatement, 1) : null;
+  const current =
+    from === null
+      ? null
+      : { from, to: today, totals: await cycleTotals(open, walletId, from, today) };
+  return {
+    wallet,
+    details,
+    cycle,
+    figures,
+    current,
+    cards: await cardsForWallet(deps, open, walletId),
+  };
 }

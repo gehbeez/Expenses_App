@@ -32,6 +32,9 @@ appId: dev.expenseplanner.app
       AMOUNT: '4'
 - tapOn: 'More'
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S17'
 - tapOn:
     id: 'more-S17'
 - runScript:
@@ -87,6 +90,9 @@ appId: dev.expenseplanner.app
 # A second sync sends nothing: the server still holds two entries. The More tab keeps its stack.
 - tapOn: 'More'
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S17'
 - tapOn:
     id: 'more-S17'
 - extendedWaitUntil:

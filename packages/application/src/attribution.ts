@@ -189,3 +189,15 @@ export async function markSelf(
   }
   deps.events.emit(['people']);
 }
+
+/**
+ * D2 and section 2.1: people in pickers for "For" and member budgets: the user ("Me") first, then
+ * the Family group, then everyone else, each by name.
+ */
+export function orderForPeople<P extends { id: Uuid; name: string; groupKey: string | null }>(
+  people: readonly P[],
+  selfId: Uuid | null,
+): P[] {
+  const rank = (p: P) => (p.id === selfId ? 0 : p.groupKey === 'family' ? 1 : 2);
+  return [...people].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+}

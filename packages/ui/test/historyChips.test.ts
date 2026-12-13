@@ -9,6 +9,41 @@ const names = {
 };
 
 describe('historyChips (Phase 2E)', () => {
+  it('EP-040, EP-041: For people, Not attributed and cards, each removed on its own', () => {
+    const filter: HistoryFilter = {
+      ...EMPTY_HISTORY_FILTER,
+      forPersonIds: ['p1'],
+      forNotAttributed: true,
+      cardIds: ['k1'],
+    };
+    const chips = historyChips(
+      filter,
+      { ...names, person: (id) => (id === 'p1' ? 'Ali' : null), card: () => 'Mada ··1234' },
+      'en',
+    );
+    expect(chips.map((c) => c.label)).toEqual(['For: Ali', 'For: Not attributed', 'Mada ··1234']);
+    expect(chips[1]?.remove(filter)).toEqual({ ...filter, forNotAttributed: false });
+    expect(chips[2]?.remove(filter)).toEqual({ ...filter, cardIds: [] });
+  });
+
+  it('EP-041: an S07 cycle link shows Money in or Money out after its wallet, removable', () => {
+    const filter: HistoryFilter = {
+      ...EMPTY_HISTORY_FILTER,
+      walletIds: ['w1'],
+      types: ['transfer', 'income'],
+      walletCash: 'in',
+    };
+    const labels = historyChips(filter, names, 'en').map((c) => c.label);
+    expect(labels.slice(-2)).toEqual(['Cash', 'Money in']);
+    const chip = historyChips(filter, names, 'ar').find((c) => c.key === 'cash');
+    expect(chip?.label).toBe('أموال واردة');
+    expect(chip?.remove(filter)).toEqual({ ...filter, walletCash: null });
+    expect(
+      historyChips({ ...filter, walletCash: 'out' }, names, 'en').find((c) => c.key === 'cash')
+        ?.label,
+    ).toBe('Money out');
+  });
+
   it('lists no chip for an empty filter', () => {
     expect(historyChips(EMPTY_HISTORY_FILTER, names, 'en')).toEqual([]);
   });
@@ -71,6 +106,7 @@ describe('historyChips (Phase 2E)', () => {
       forPersonIds: [],
       forNotAttributed: false,
       cardIds: [],
+      walletCash: null,
     });
     // Callers that pass no tag or event names still get chips, never a crash.
     expect(historyChips(filter, names, 'en')[0]?.label).toBe('From a newer version');

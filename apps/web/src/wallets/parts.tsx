@@ -34,7 +34,21 @@ export function ProblemText({
   id?: string;
 }) {
   const { t } = useLanguage();
-  if (!problem || problem === 'type') return null;
+  // EP-041: the bank and credit fields show their own errors beside them.
+  if (
+    !problem ||
+    problem === 'type' ||
+    problem === 'cardsOfOtherKind' ||
+    [
+      'bankName',
+      'accountLast4',
+      'creditLimit',
+      'statementDay',
+      'paymentDueDay',
+      'details',
+    ].includes(problem)
+  )
+    return null;
   const text =
     problem === 'amount'
       ? t('onboarding.error.openingBalance', {

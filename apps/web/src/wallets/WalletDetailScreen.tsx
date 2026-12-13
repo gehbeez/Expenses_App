@@ -10,6 +10,9 @@ import {
   updateWallet,
   walletClassificationOf,
   walletClassificationOptions,
+  walletDetailsFormOf,
+  walletDetailsInputOf,
+  walletDetailsOf,
   walletBalanceView,
   walletDetail,
   type WalletDetail,
@@ -46,6 +49,7 @@ import {
 } from './parts.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
+import { CreditPanelCard, WalletCardsSection, WalletDetailsFields } from './WalletCredit.tsx';
 
 const BALANCE_LABELS = {
   balance: 'wallet.balance',
@@ -120,6 +124,12 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
   const [name, setName] = useState(wallet.name);
   const [type, setType] = useState<string>(wallet.type);
   const [classification, setClassification] = useState(() => walletClassificationOf(wallet));
+  // EP-041: bank details and credit terms, in their own record (option A).
+  const storedDetails = useQuery({
+    queryKey: ['wallets', 'details', wallet.id],
+    queryFn: () => walletDetailsOf(active, wallet.id),
+  });
+  const [detailsForm, setDetailsForm] = useState(() => walletDetailsFormOf(null, wallet));
   const offered = walletClassificationOptions(type);
   const [amount, setAmount] = useState('');
   // New key each time a posting panel opens: one confirmation posts at most once.
@@ -146,6 +156,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
     setName(wallet.name);
     setType(wallet.type);
     setClassification(walletClassificationOf(wallet));
+    setDetailsForm(walletDetailsFormOf(storedDetails.data ?? null, wallet));
     setKey(deps.ids.newId());
   };
 
@@ -214,6 +225,18 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
           </p>
         )}
       </PremiumBalanceCard>
+
+      {wallet.type === 'credit' && <CreditPanelCard walletId={wallet.id} />}
+      {storedDetails.data && (storedDetails.data.bankName || storedDetails.data.accountLast4) && (
+        <p className="meta-line" data-testid="wallet-bank">
+          {[
+            storedDetails.data.bankName,
+            storedDetails.data.accountLast4 ? `••${storedDetails.data.accountLast4}` : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+      )}
 
       {problem === 'conflict' && (
         <div role="alert" className="card notice">
@@ -315,7 +338,13 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
             run(
               bound,
               opened.id,
-              () => updateWallet(deps, active, opened, { name, type, ...classification }),
+              async () =>
+                updateWallet(deps, active, opened, {
+                  name,
+                  type,
+                  ...classification,
+                  details: walletDetailsInputOf(detailsForm, type, opened.currency),
+                }),
               toast.saved,
             );
           }}
@@ -357,6 +386,18 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
                   </p>
                 </div>
               ),
+          )}
+          <WalletDetailsFields
+            type={type}
+            currency={wallet.currency}
+            value={detailsForm}
+            onChange={setDetailsForm}
+            problem={problem}
+          />
+          {problem === 'cardsOfOtherKind' && (
+            <p className="field-error" role="alert">
+              {t('card.error.typeChange')}
+            </p>
           )}
           {problem !== 'conflict' && <ProblemText problem={problem} />}
           <div className="actions">
@@ -448,6 +489,8 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
           </div>
         </div>
       )}
+
+      <WalletCardsSection wallet={wallet} />
 
       <h2 className="card-title section-title">{t('wallet.history')}</h2>
       {/* D4: the shared row, keeping the movement labels and "balance after". */}

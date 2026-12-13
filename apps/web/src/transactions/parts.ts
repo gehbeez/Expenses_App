@@ -23,6 +23,8 @@ export const TX_MESSAGES: Record<TxProblem, MessageKey> = {
   rate: 'tx.error.rate',
   category: 'tx.error.category',
   split: 'tx.error.split',
+  for: 'tx.error.for',
+  card: 'tx.error.card',
   date: 'tx.error.date',
   note: 'tx.error.note',
   fee: 'tx.error.fee',

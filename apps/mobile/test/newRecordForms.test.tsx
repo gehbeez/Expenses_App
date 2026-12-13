@@ -57,7 +57,8 @@ const value: AppContextValue = {
     deviceId: 'd',
     active: {
       profile: { timeZone: 'Asia/Riyadh', baseCurrency: 'SAR' } as never,
-      session: {} as never,
+      // EP-040: the person form reads who is marked "This is me".
+      session: { household: { selfPersonId: () => Promise.resolve(null) } } as never,
     },
   },
   deps: { ids: { newId } } as never,

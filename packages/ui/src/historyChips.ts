@@ -20,6 +20,8 @@ export interface HistoryChipNames {
   /** EP-039: optional, so callers without tags or events need not pass them. */
   tag?(id: string): string | null;
   event?(id: string): string | null;
+  /** EP-041: optional, as tags and events. */
+  card?(id: string): string | null;
 }
 
 const without = <T>(list: readonly T[], value: T): T[] => list.filter((v) => v !== value);
@@ -76,6 +78,14 @@ export function historyChips(
       remove: (f) => ({ ...f, walletIds: without(f.walletIds, id) }),
     });
   }
+  // EP-041: S07 card cycle drill-downs list only money into or out of the wallet.
+  if (filter.walletCash !== null) {
+    chips.push({
+      key: 'cash',
+      label: t(filter.walletCash === 'in' ? 'txlist.chip.cashIn' : 'txlist.chip.cashOut'),
+      remove: (f) => ({ ...f, walletCash: null }),
+    });
+  }
   for (const currency of filter.currencies) {
     chips.push({
       key: `currency-${currency}`,
@@ -109,6 +119,28 @@ export function historyChips(
       key: `event-${id}`,
       label: names.event?.(id) ?? t('common.newerValue'),
       remove: (f) => ({ ...f, eventIds: without(f.eventIds, id) }),
+    });
+  }
+  // EP-040: who it is for, after the people it was with; EP-041: cards.
+  for (const id of filter.forPersonIds) {
+    chips.push({
+      key: `for-${id}`,
+      label: t('txlist.chip.for', { name: names.person(id) ?? t('common.newerValue') }),
+      remove: (f) => ({ ...f, forPersonIds: without(f.forPersonIds, id) }),
+    });
+  }
+  if (filter.forNotAttributed) {
+    chips.push({
+      key: 'for-none',
+      label: t('txlist.chip.for', { name: t('family.notAttributed') }),
+      remove: (f) => ({ ...f, forNotAttributed: false }),
+    });
+  }
+  for (const id of filter.cardIds) {
+    chips.push({
+      key: `card-${id}`,
+      label: names.card?.(id) ?? t('common.newerValue'),
+      remove: (f) => ({ ...f, cardIds: without(f.cardIds, id) }),
     });
   }
   for (const priority of filter.priorities) {

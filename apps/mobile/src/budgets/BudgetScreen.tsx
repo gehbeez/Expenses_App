@@ -16,6 +16,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text.tsx';
+import { MemberBudgetsSection } from './MemberBudgets.tsx';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
@@ -160,6 +161,8 @@ export function BudgetScreen() {
           ))}
         </Card>
       )}
+      {/* EP-040 (D6): member budgets, never in the totals above. */}
+      <MemberBudgetsSection month={month} />
     </Screen>
   );
 }

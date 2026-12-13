@@ -28,6 +28,9 @@ appId: dev.expenseplanner.app
 - tapOn: 'Create wallet'
 - assertVisible: 'Getting started'
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S17'
 - tapOn:
     id: 'more-S17'
 - assertVisible:

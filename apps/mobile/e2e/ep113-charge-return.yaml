@@ -1,0 +1,169 @@
+# EP-113 (ADR-049), offline, English. Money lent to Omar (300) with a 50 charge, paid with 100 of
+# principal: 150 in, 50 of it income. 20 of the charge is given back from Cash, reviewed then
+# confirmed: what is owed stays at 200.00, Cash drops by 20, Home's income reads 30.00 net with
+# its gross and returned lines. Deleting the return restores Home's 50.00.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1000'
+# Home shows its figures once an expense exists (EP-012 checklist).
+- runFlow:
+    file: subflows/expense.yaml
+    env:
+      AMOUNT: '10'
+- tapOn: 'More'
+- tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S15'
+- tapOn:
+    id: 'more-S15'
+- tapOn:
+    id: 'debt-add'
+- tapOn:
+    id: 'debt-name'
+- inputText: 'Omar'
+- pressKey: Enter
+- tapOn:
+    id: 'debt-amount'
+- inputText: '300'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'debt-save'
+- tapOn:
+    id: 'debt-save'
+- scrollUntilVisible:
+    element:
+      id: 'debt-lent-charge'
+- tapOn:
+    id: 'debt-lent-charge'
+- scrollUntilVisible:
+    element:
+      id: 'adjust-amount'
+- tapOn:
+    id: 'adjust-amount'
+- inputText: '50'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'adjust-save'
+- tapOn:
+    id: 'adjust-save'
+- scrollUntilVisible:
+    element:
+      id: 'debt-pay'
+    direction: UP
+- tapOn:
+    id: 'debt-pay'
+- tapOn: 'Cash'
+- tapOn:
+    id: 'payment-amount'
+- inputText: '100'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Salary'
+- tapOn: 'Salary'
+- scrollUntilVisible:
+    element:
+      id: 'payment-save'
+- tapOn:
+    id: 'payment-save'
+# Give back 20 of the paid charge.
+- scrollUntilVisible:
+    element:
+      id: 'charge-return-action'
+- tapOn:
+    id: 'charge-return-action'
+- assertVisible:
+    id: 'charge-returnable'
+- assertVisible: '.*50\.00.*'
+- tapOn:
+    id: 'charge-return-amount'
+- inputText: '20'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'charge-return-review-button'
+- tapOn:
+    id: 'charge-return-review-button'
+- scrollUntilVisible:
+    element:
+      id: 'charge-return-review'
+- takeScreenshot: docs/ep-113/screenshots/android-charge-return-review-en
+- scrollUntilVisible:
+    element:
+      id: 'charge-return-confirm'
+- tapOn:
+    id: 'charge-return-confirm'
+# Back on S15: what is owed is unchanged; the return is listed.
+- scrollUntilVisible:
+    element:
+      id: 'charge-return-row'
+- takeScreenshot: docs/ep-113/screenshots/android-s15-returns-en
+- scrollUntilVisible:
+    element:
+      id: 'debt-outstanding'
+    direction: UP
+- assertVisible: '.*200\.00.*'
+# 1,000 - 10 spent + 150 received - 20 given back.
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: 'tab-home'
+    commands:
+      - back
+- runFlow: subflows/open-wallets.yaml
+- tapOn: 'Cash'
+- assertVisible: '.*1,120\.00.*'
+- tapOn: 'Home'
+- tapOn: 'Home'
+- scrollUntilVisible:
+    element:
+      id: 'income-return-lines'
+- assertVisible:
+    id: 'tile-income'
+- assertVisible: '.*30\.00.*'
+- takeScreenshot: docs/ep-113/screenshots/android-home-income-en
+# Delete the return from its detail: Home's income is 50.00 again.
+- tapOn: 'More'
+- tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S15'
+- tapOn:
+    id: 'more-S15'
+- tapOn: '.*Omar.*'
+- scrollUntilVisible:
+    element:
+      id: 'charge-return-row'
+- tapOn:
+    id: 'charge-return-row'
+- assertVisible:
+    id: 'screen-S05-income-return'
+- assertNotVisible:
+    id: 'refund-edit'
+- takeScreenshot: docs/ep-113/screenshots/android-return-detail-en
+- scrollUntilVisible:
+    element:
+      id: 'refund-delete'
+- tapOn:
+    id: 'refund-delete'
+- tapOn: 'DELETE RETURN|Delete return'
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: 'tab-home'
+    commands:
+      - back
+- tapOn: 'Home'
+- tapOn: 'Home'
+- assertNotVisible:
+    id: 'income-return-lines'
+- assertVisible: '.*50\.00.*'
+- setAirplaneMode: disabled

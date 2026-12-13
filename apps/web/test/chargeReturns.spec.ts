@@ -78,6 +78,7 @@ for (const language of ['en', 'ar'] as const) {
     await expect(page.getByTestId('tile-income')).toContainText('30.00');
     await expect(page.getByTestId('income-return-lines')).toContainText('50.00');
     await expect(page.getByTestId('income-return-lines')).toContainText('20.00');
+    await axe(page);
 
     // The income figure drills down to the charge income and the return (P4).
     await page.getByTestId('tile-income').click();

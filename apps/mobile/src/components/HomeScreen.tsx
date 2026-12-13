@@ -493,6 +493,7 @@ function HeroCard({ ctx, widgets }: { ctx: WidgetContext; widgets: WidgetMap }) 
           currency={s.currency}
           grossMinor={s.grossIncomeMinor}
           returnedMinor={s.incomeReturnsMinor}
+          onHero
         />
       </Pressable>
       <Pressable
@@ -511,6 +512,7 @@ function HeroCard({ ctx, widgets }: { ctx: WidgetContext; widgets: WidgetMap }) 
           currency={s.currency}
           grossMinor={s.grossExpenseMinor}
           refundsMinor={s.refundsMinor}
+          onHero
         />
       </Pressable>
       <View style={[styles.heroLines, { borderTopColor: HERO_RULE }]}>

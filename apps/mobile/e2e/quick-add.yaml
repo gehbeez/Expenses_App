@@ -33,6 +33,9 @@ appId: dev.expenseplanner.app
     text: '.*12.*'
 # The app lock, "Immediately": a link from the home screen shows the lock first.
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - runFlow: { file: subflows/open-setting.yaml, env: { ROW: 'settings-lock' } }

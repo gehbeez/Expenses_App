@@ -17,6 +17,9 @@ appId: dev.expenseplanner.app
       AMOUNT: '120'
 # English, light
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - tapOn:
@@ -49,6 +52,9 @@ appId: dev.expenseplanner.app
 - tapOn: 'إضافة'
 - takeScreenshot: docs/design/screenshots/premium-phase1/android-add-ar-dark
 - tapOn: 'المزيد'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - takeScreenshot: docs/design/screenshots/premium-phase1/android-settings-ar-dark

@@ -3,6 +3,8 @@
 # part, S03 the For mark, S22 Me 60, Sara 40, Not attributed 50 and the 150 total, and a member
 # budget for Sara on S08 counts her 40 of the month.
 appId: dev.expenseplanner.app
+# Screenshot suffix: en, or at font scale 1.3 run with -e SHOT=en-text130 (adb shell settings
+# put system font_scale 1.3 first, and 1.0 after).
 ---
 - runFlow:
     file: subflows/onboard.yaml
@@ -52,7 +54,7 @@ appId: dev.expenseplanner.app
     id: 'family-chip'
 - assertVisible: 'Sara'
 - assertNotVisible: 'Me \(Omar\)'
-- takeScreenshot: docs/batch-11/screenshots/android-s14-family-en
+- takeScreenshot: "docs/batch-11/screenshots/android-s14-family-${typeof SHOT === 'undefined' ? 'en' : SHOT}"
 
 # A 100 SAR expense split 60/40.
 - tapOn: 'Add'
@@ -74,20 +76,19 @@ appId: dev.expenseplanner.app
     element:
       id: 'for-line-0'
 - tapOn:
+    id: 'for-person-0-.+'
     text: 'Me \(Omar\)'
-    childOf:
-      id: 'for-line-0'
 - tapOn:
     id: 'for-share-0'
 - inputText: '60'
 - pressKey: Enter
 - scrollUntilVisible:
     element:
-      id: 'for-line-1'
+      id: 'for-person-1-.+'
+      text: 'Sara'
 - tapOn:
+    id: 'for-person-1-.+'
     text: 'Sara'
-    childOf:
-      id: 'for-line-1'
 - scrollUntilVisible:
     element:
       id: 'for-share-1'
@@ -99,7 +100,7 @@ appId: dev.expenseplanner.app
     element:
       id: 'for-remainder'
 - assertVisible: 'All shared'
-- takeScreenshot: docs/batch-11/screenshots/android-s04-for-en
+- takeScreenshot: "docs/batch-11/screenshots/android-s04-for-${typeof SHOT === 'undefined' ? 'en' : SHOT}"
 - tapOn:
     id: 'tx-save'
 - scrollUntilVisible:
@@ -107,7 +108,7 @@ appId: dev.expenseplanner.app
       id: 'for-facts'
 - assertVisible: '.*Me \(Omar\) · 60% · .*60\.00.*'
 - assertVisible: '.*Sara · 40% · .*40\.00.*'
-- takeScreenshot: docs/batch-11/screenshots/android-s05-for-en
+- takeScreenshot: "docs/batch-11/screenshots/android-s05-for-${typeof SHOT === 'undefined' ? 'en' : SHOT}"
 - back
 - runFlow:
     file: subflows/expense.yaml
@@ -116,8 +117,8 @@ appId: dev.expenseplanner.app
 
 # S03: the For mark.
 - tapOn: 'Transactions'
-- assertVisible: 'For: Me \(Omar\), Sara'
-- takeScreenshot: docs/batch-11/screenshots/android-s03-for-en
+- assertVisible: 'For: Omar, Sara'
+- takeScreenshot: "docs/batch-11/screenshots/android-s03-for-${typeof SHOT === 'undefined' ? 'en' : SHOT}"
 
 # S22: rows add up to the total.
 - tapOn: 'More'
@@ -136,7 +137,7 @@ appId: dev.expenseplanner.app
       id: 'family-not-attributed'
 - assertVisible: 'Not attributed'
 - assertVisible: '.*50\.00.*'
-- takeScreenshot: docs/batch-11/screenshots/android-s22-en
+- takeScreenshot: "docs/batch-11/screenshots/android-s22-${typeof SHOT === 'undefined' ? 'en' : SHOT}"
 
 # A member budget for Sara: her 40 of 100.
 - tapOn: 'Budgets'
@@ -161,6 +162,7 @@ appId: dev.expenseplanner.app
     id: 'member-save'
 - scrollUntilVisible:
     element:
-      id: 'member-budget-Sara'
+      id: 'member-budget-spent'
 - assertVisible: '40% used'
-- takeScreenshot: docs/batch-11/screenshots/android-s08-member-en
+- assertVisible: '.*40\.00.*'
+- takeScreenshot: "docs/batch-11/screenshots/android-s08-member-${typeof SHOT === 'undefined' ? 'en' : SHOT}"

@@ -77,6 +77,10 @@ appId: dev.expenseplanner.app
 # Settings, Reminders.
 - tapOn: 'More'
 - tapOn: 'More'
+# Batch 11: Spending by person pushed Settings below the fold.
+- scrollUntilVisible:
+    element:
+      text: 'Settings'
 - tapOn: 'Settings'
 - runFlow: { file: subflows/open-setting.yaml, env: { ROW: 'settings-reminders' } }
 - assertVisible: 'Notifications: allowed'

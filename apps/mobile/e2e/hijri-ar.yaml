@@ -7,6 +7,9 @@ appId: dev.expenseplanner.app
       OPENING: '100'
 - runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '25' } }
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - tapOn:
@@ -14,6 +17,9 @@ appId: dev.expenseplanner.app
 - tapOn: 'Restart'
 - assertVisible: 'المزيد'
 - tapOn: 'المزيد'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - assertVisible: 'التاريخ الهجري'

@@ -20,6 +20,9 @@ appId: dev.expenseplanner.app
 - assertNotVisible: '.*EP-[0-9]+.*'
 - takeScreenshot: docs/ep-069/android-en-more
 # The language switch moved from More to S16 in Batch 4 (PR #44).
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - scrollUntilVisible:

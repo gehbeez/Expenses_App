@@ -7,6 +7,9 @@ appId: dev.expenseplanner.app
       OPENING: '1000'
 - runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '85' } }
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - tapOn:

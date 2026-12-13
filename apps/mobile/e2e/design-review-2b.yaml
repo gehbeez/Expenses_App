@@ -15,6 +15,9 @@ appId: dev.expenseplanner.app
 # English, light
 - tapOn:
     id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - tapOn:
@@ -48,6 +51,9 @@ appId: dev.expenseplanner.app
     commands:
       - tapOn:
           id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - tapOn:
@@ -70,6 +76,9 @@ appId: dev.expenseplanner.app
     commands:
       - tapOn:
           id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - scrollUntilVisible:
@@ -109,6 +118,9 @@ appId: dev.expenseplanner.app
     commands:
       - tapOn:
           id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - tapOn:

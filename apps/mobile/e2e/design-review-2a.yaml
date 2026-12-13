@@ -10,6 +10,9 @@ appId: dev.expenseplanner.app
       OPENING: '1000'
 # English, light
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - tapOn:
@@ -34,6 +37,9 @@ appId: dev.expenseplanner.app
 # English, dark
 - back
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - tapOn:
@@ -50,6 +56,9 @@ appId: dev.expenseplanner.app
 # Arabic, dark
 - back
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - scrollUntilVisible:
@@ -72,6 +81,9 @@ appId: dev.expenseplanner.app
 # Arabic, light
 - back
 - tapOn: 'المزيد'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - tapOn:

@@ -64,6 +64,9 @@ appId: dev.expenseplanner.app
 - takeScreenshot: docs/ep-028/android-restored-wallets
 # Create a backup on S16.
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - runFlow: { file: subflows/open-setting.yaml, env: { ROW: 'settings-backup' } }

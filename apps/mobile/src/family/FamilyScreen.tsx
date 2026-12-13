@@ -27,11 +27,7 @@ import { CheckList } from '../components/CheckList.tsx';
 import { ChoiceList } from '../components/ChoiceList.tsx';
 import { DateField } from '../components/DateField.tsx';
 import { IncompleteNotice } from '../components/IncompleteNotice.tsx';
-import {
-  BalanceLines,
-  FinancialTrendChart,
-  PremiumBalanceCard,
-} from '../components/premium.tsx';
+import { BalanceLines, FinancialTrendChart, PremiumBalanceCard } from '../components/premium.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { Text } from '../components/Text.tsx';
@@ -103,7 +99,12 @@ export function FamilyScreen() {
       />
       {query.range.kind === 'custom' && (
         <View>
-          <DateField label={t('filter.from')} value={from} onChange={setFrom} testID="family-from" />
+          <DateField
+            label={t('filter.from')}
+            value={from}
+            onChange={setFrom}
+            testID="family-from"
+          />
           <DateField label={t('filter.to')} value={to} onChange={setTo} testID="family-to" />
           {from > to && (
             <AlertText style={{ color: colors.expense }}>{t('home.error.dates')}</AlertText>
@@ -431,7 +432,8 @@ function PersonDetails({ query, personId }: { query: FamilySpendingQuery; person
     queryKey: ['family', 'person-detail', query, personId],
     queryFn: () => familyPersonDetail(active, query, personId),
   });
-  if (detail.isPending) return <Text style={{ color: colors.textMuted }}>{t('common.loading')}</Text>;
+  if (detail.isPending)
+    return <Text style={{ color: colors.textMuted }}>{t('common.loading')}</Text>;
   if (detail.isError) {
     return <ScreenError message={t('error.generic')} onRetry={() => void detail.refetch()} />;
   }

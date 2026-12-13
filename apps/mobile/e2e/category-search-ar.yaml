@@ -7,6 +7,9 @@ appId: dev.expenseplanner.app
     env:
       OPENING: '500'
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
 - tapOn:
     id: 'more-S16'
 - tapOn:

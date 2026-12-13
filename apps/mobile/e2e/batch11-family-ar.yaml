@@ -1,0 +1,181 @@
+# Batch 11 PR B (EP-040, EP-058), offline, Arabic: the batch11-family scenario on an Arabic
+# profile. Omar (عمر) is "This is me" and Sara (سارة) is Family.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1000'
+- tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- tapOn: 'المزيد'
+- scrollUntilVisible:
+    element:
+      id: 'more-S14'
+- tapOn:
+    id: 'more-S14'
+- tapOn:
+    id: 'person-add'
+- tapOn:
+    id: 'person-name'
+- inputText: 'عمر'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'person-self'
+- tapOn:
+    id: 'person-self'
+- scrollUntilVisible:
+    element:
+      id: 'person-save'
+- tapOn:
+    id: 'person-save'
+- assertVisible: 'أنا \(عمر\)'
+- back
+- tapOn:
+    id: 'person-add'
+- tapOn:
+    id: 'person-name'
+- inputText: 'سارة'
+- pressKey: Enter
+- tapOn:
+    id: 'person-group-family'
+- scrollUntilVisible:
+    element:
+      id: 'person-save'
+- tapOn:
+    id: 'person-save'
+- assertVisible: '.*العائلة.*'
+- back
+- tapOn:
+    id: 'family-chip'
+- assertVisible: 'سارة'
+- assertNotVisible: 'أنا \(عمر\)'
+- takeScreenshot: docs/batch-11/screenshots/android-s14-family-ar
+
+# A 100 SAR expense split 60/40.
+- tapOn: 'إضافة'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '100'
+- pressKey: Enter
+- runFlow: { file: subflows/pick-category.yaml, env: { NAME: 'البقالة' } }
+- scrollUntilVisible:
+    element:
+      id: 'tx-more-details'
+- tapOn:
+    id: 'tx-more-details'
+- scrollUntilVisible:
+    element:
+      text: 'تقسيم بين أشخاص…'
+- tapOn: 'تقسيم بين أشخاص…'
+- scrollUntilVisible:
+    element:
+      id: 'for-line-0'
+- tapOn:
+    id: 'for-person-0-.+'
+    text: 'أنا \(عمر\)'
+- tapOn:
+    id: 'for-share-0'
+- inputText: '60'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'for-person-1-.+'
+      text: 'سارة'
+- tapOn:
+    id: 'for-person-1-.+'
+    text: 'سارة'
+- scrollUntilVisible:
+    element:
+      id: 'for-share-1'
+- tapOn:
+    id: 'for-share-1'
+- inputText: '40'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'for-remainder'
+- assertVisible: 'مقسَّم بالكامل'
+- takeScreenshot: docs/batch-11/screenshots/android-s04-for-ar
+- tapOn:
+    id: 'tx-save'
+- scrollUntilVisible:
+    element:
+      id: 'for-facts'
+- assertVisible: '.*أنا \(عمر\) · 60% · .*60\.00.*'
+- assertVisible: '.*سارة · 40% · .*40\.00.*'
+- takeScreenshot: docs/batch-11/screenshots/android-s05-for-ar
+- back
+- tapOn: 'إضافة'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '50'
+- pressKey: Enter
+- runFlow: { file: subflows/pick-category.yaml, env: { NAME: 'البقالة' } }
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- back
+
+# S03: the For mark.
+- tapOn: 'المعاملات'
+- assertVisible: 'لـ: عمر، سارة|لـ: عمر, سارة'
+- takeScreenshot: docs/batch-11/screenshots/android-s03-for-ar
+
+# S22: rows add up to the total.
+- tapOn: 'المزيد'
+- tapOn: 'المزيد'
+- scrollUntilVisible:
+    element:
+      id: 'more-S22'
+- tapOn:
+    id: 'more-S22'
+- assertVisible: 'الإنفاق حسب الشخص'
+- assertVisible:
+    id: 'family-total'
+- assertVisible: '.*150\.00.*'
+- scrollUntilVisible:
+    element:
+      id: 'family-not-attributed'
+- assertVisible: 'غير مخصَّص'
+- assertVisible: '.*50\.00.*'
+- takeScreenshot: docs/batch-11/screenshots/android-s22-ar
+
+# A member budget for Sara: her 40 of 100.
+- tapOn: 'الميزانيات'
+- scrollUntilVisible:
+    element:
+      id: 'member-budget-add'
+- tapOn:
+    id: 'member-budget-add'
+- tapOn: 'سارة'
+- tapOn:
+    id: 'member-name'
+- inputText: 'سارة'
+- pressKey: Enter
+- tapOn:
+    id: 'member-amount'
+- inputText: '100'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'member-save'
+- tapOn:
+    id: 'member-save'
+- scrollUntilVisible:
+    element:
+      id: 'member-budget-spent'
+- assertVisible: 'تم استخدام 40%'
+- assertVisible: '.*40\.00.*'
+- takeScreenshot: docs/batch-11/screenshots/android-s08-member-ar

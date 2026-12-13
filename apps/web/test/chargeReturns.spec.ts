@@ -137,3 +137,47 @@ test('a move to another debt’s charge restarts the return form (ADR-047)', asy
   await expect(page.getByRole('heading', { level: 1, name: 'Omar' })).toBeVisible();
   await expect(page.getByTestId('charge-return-row')).toHaveCount(0);
 });
+
+for (const language of ['en', 'ar'] as const) {
+  test(`200% text (${language}): the return form, S15 and Home have no sideways scroll or clipped text`, async ({
+    page,
+  }) => {
+    const t = (key: Key) => translate(language, key);
+    await onboard(page, { language, opening: '1000' });
+    await lendAndPayCharge(page, language, 'Omar', '50');
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    const check = async (where: string) => {
+      for (const width of [320, 375, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        const problems = await page.evaluate(() => {
+          const clipped: string[] = [];
+          for (const el of document.querySelectorAll<HTMLElement>('main *')) {
+            const style = getComputedStyle(el);
+            const hides = ['hidden', 'clip'].includes(style.overflowX);
+            if (el.clientWidth <= 1) continue;
+            if (el.matches('input, select, textarea')) continue;
+            if (hides && el.scrollWidth > el.clientWidth + 1 && style.textOverflow !== 'ellipsis') {
+              clipped.push(`${el.tagName}.${el.className}: ${el.textContent?.trim().slice(0, 30)}`);
+            }
+          }
+          const root = document.documentElement;
+          return { clipped, sideways: root.scrollWidth - root.clientWidth };
+        });
+        expect(problems, `${where} at ${width} px`).toEqual({ clipped: [], sideways: 0 });
+      }
+    };
+    await page.getByTestId('charge-return-action').click();
+    await page.getByLabel(t('chargeReturn.amount'), { exact: false }).fill('20');
+    await page.getByRole('button', { name: t('chargeReturn.review') }).click();
+    await expect(page.getByTestId('charge-return-review')).toBeVisible();
+    await check('return form');
+    await page.getByRole('button', { name: t('chargeReturn.confirm') }).click();
+    await expect(page.getByTestId('charge-return-row')).toHaveCount(1);
+    await check('S15');
+    await tab(page, 'home');
+    await expect(page.getByTestId('income-return-lines')).toBeVisible();
+    await check('Home');
+  });
+}

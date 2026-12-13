@@ -794,6 +794,11 @@ details > summary {
   min-inline-size: 0;
 }
 
+/* A fieldset is as wide as its content by default; it must shrink with the page (EP-113). */
+fieldset {
+  min-inline-size: 0;
+}
+
 .field-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));

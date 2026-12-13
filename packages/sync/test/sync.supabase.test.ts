@@ -32,6 +32,7 @@ import {
   DebtScheduleRepository,
   CategoryRepository,
   DebtRepository,
+  RefundRepository,
   LedgerStore,
   PersonRepository,
   ProfileRepository,
@@ -192,6 +193,7 @@ async function device(profileId: Uuid, cloud: Account, options: DeviceOptions = 
     debtSchedules: new DebtScheduleRepository(store, ctx),
     people: new PersonRepository(store, ctx),
     debts: new DebtRepository(store, ledger, ctx),
+    refunds: new RefundRepository(store, ledger, ctx),
     cloud: new CloudStateRepository(store, ids),
     engine: new SyncEngine(store.unrecorded, transport, clock, options),
     outbox: () => raw.transaction((tx) => tx.listSyncItems('outbox')),
@@ -1791,5 +1793,104 @@ describe('EP-021 sync against the local stack', () => {
       expect(await owedOf(d, debtId)).toBe(50_000);
       expect(walletBalance(await d.entries(), w.id)).toBe(90_500);
     }
+  });
+
+  it('26. EP-113: a charge return syncs whole; two devices returning too much send one to review', async () => {
+    const cloud = await signedIn('ep113');
+    const d1 = await newProfileDevice(cloud);
+    const w = await wallet(d1);
+    const income = (await d1.categories.list({ kind: 'income' }))[0]!.id;
+    const lentId = ids.newId();
+    const chargeId = ids.newId();
+    await d1.debts.open(
+      {
+        debtId: lentId,
+        direction: 'receivable',
+        personId: null,
+        counterpartyName: 'Sara',
+        principalMinor: 10_000,
+        currency: 'SAR',
+        cash: null,
+        dueDate: null,
+        note: null,
+        ...when(3),
+      },
+      ids.newId(),
+    );
+    await d1.debts.addLentCharge(
+      { debtId: lentId, chargeId, kind: 'latePayment', amountMinor: 500, note: null, ...when(4) },
+      0,
+      ids.newId(),
+    );
+    const payment = await d1.debts.settle(
+      {
+        settlementId: ids.newId(),
+        debtId: lentId,
+        walletId: w.id,
+        movementId: null,
+        principalMinor: 0,
+        interest: null,
+        charge: { transactionId: ids.newId(), amountMinor: 500, categoryId: income },
+        excess: null,
+        note: null,
+        ...when(7),
+      },
+      ids.newId(),
+    );
+    const giveBack = (d: Device, amountMinor: number, returnedMinor: number, day: number) =>
+      d.debts.returnCharge(
+        {
+          debtId: lentId,
+          chargeId,
+          refundId: ids.newId(),
+          walletId: w.id,
+          amountMinor,
+          parts: [
+            {
+              paymentId: payment.id,
+              amountMinor,
+              expectedPaidMinor: 500,
+              expectedReturnedMinor: returnedMinor,
+            },
+          ],
+          note: null,
+          ...when(day),
+        },
+        ids.newId(),
+      );
+    // Before linking, so the return goes up in the history upload (EP-021 D2).
+    await giveBack(d1, 200, 0, 8);
+    await linkNew(d1, cloud);
+    await d1.engine.sync();
+    expect(await d1.outbox()).toEqual([]);
+    expect((await d1.engine.status()).needsReview).toBe(0);
+    const d2 = await adopt(cloud, d1.profileId);
+    await d2.engine.sync();
+    const returnsOf = async (d: Device) =>
+      (await d.refunds.listAgainstDebt(lentId)).filter((r) => r.status === 'posted');
+    for (const d of [d1, d2]) {
+      expect((await returnsOf(d)).map((r) => r.amountMinor)).toEqual([200]);
+      // 1,000.00 opening + 5.00 charge received - 2.00 given back.
+      expect(walletBalance(await d.entries(), w.id)).toBe(100_300);
+      expect(await totalsBalance(d, w.id)).toBe(100_300);
+    }
+    const server = await serverEntries(cloud.user.id);
+    expect(sortedIds(server)).toEqual(sortedIds(await d2.entries()));
+    expect(server.filter((e) => e.entryType === 'INCOME_RETURN').map((e) => e.deltaMinor)).toEqual([
+      -200,
+    ]);
+
+    // Each device gives back 2.00 more of the 3.00 left; together they would pass what was paid.
+    await giveBack(d1, 200, 200, 9);
+    await giveBack(d2, 200, 200, 9);
+    for (const d of [d1, d2, d1, d2]) await d.engine.sync();
+    expect((await d2.engine.status()).needsReview).toBeGreaterThan(0);
+    for (const d of [d1, d2]) {
+      expect((await returnsOf(d)).map((r) => r.amountMinor)).toEqual([200, 200]);
+      // d2's refused return is voided and kept out of its balance (EP-022 D8).
+      expect(await totalsBalance(d, w.id)).toBe(100_100);
+    }
+    const after = await serverEntries(cloud.user.id);
+    expect(after.filter((e) => e.entryType === 'INCOME_RETURN')).toHaveLength(2);
   });
 });

@@ -43,7 +43,13 @@ import { AmountText } from '../components/AmountText.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { CategoryIcon, CurrencyAmountInput } from '../components/premium.tsx';
 import { CategorySelector, WalletSelector, type WalletChoice } from '../components/selectors.tsx';
-import { categoryLook, formatAmount, formatLocalDate, toIsolatedText } from '@expense-planner/ui';
+import {
+  categoryLook,
+  formatAmount,
+  formatLocalDate,
+  toIsolatedText,
+  personDisplayName,
+} from '@expense-planner/ui';
 import { useToast } from '../components/Toast.tsx';
 import { PhotoField, PhotosNotSaved, usePendingPhotos } from '../photos/Photos.tsx';
 import type { PhotoProblem } from '@expense-planner/application';
@@ -641,7 +647,7 @@ function EditorForm({ editor: loaded }: { editor: TransactionEditor }) {
                   <option value="">{t('tx.person.none')}</option>
                   {editor.people?.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name}
+                      {personDisplayName(p.name, p.id === editor.selfPersonId, language)}
                     </option>
                   ))}
                 </select>

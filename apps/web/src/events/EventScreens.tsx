@@ -24,6 +24,7 @@ import {
   formatLocalDate,
   toIsolatedText,
   type ActionBinding,
+  personDisplayName,
 } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -284,7 +285,7 @@ const LATEST = 5;
 
 function EventDetailView({ detail }: { detail: EventDetail }) {
   const { deps, active } = useServices();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const router = useRouter();
   const datesOf = useEventDates();
   const looks = useCategoryLooks();
@@ -467,7 +468,7 @@ function EventDetailView({ detail }: { detail: EventDetail }) {
                     className="history-label"
                     href={eventPersonHref(event.id, group.currency, row.personId)}
                   >
-                    {row.isSelf ? t('family.me', { name: row.name }) : row.name}
+                    {personDisplayName(row.name, row.isSelf, language)}
                     {row.archived && ` (${t('family.archived')})`}
                   </Link>
                   <span className="history-delta">

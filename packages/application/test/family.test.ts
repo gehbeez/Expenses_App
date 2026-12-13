@@ -3,6 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import { HistoryFilterSchema, KNOWN_SCHEMA_VERSIONS } from '@expense-planner/contracts';
 import { describe, expect, it } from 'vitest';
+import { walletCashMinor } from '@expense-planner/domain';
 import {
   AttributionError,
   applyImport,
@@ -15,8 +16,12 @@ import {
   resetData,
   restoreBackup,
   sealBackup,
+  adjustWalletBalance,
   attributionOfTransaction,
   budgetMonth,
+  historyFilterFromParams,
+  historyFilterToParams,
+  voidEntry,
   CardError,
   creditPanel,
   reminderNotices,
@@ -125,6 +130,17 @@ async function money(s: Setup) {
     entries: snapshot.entries.length,
   };
 }
+
+const amounts = (panel: Awaited<ReturnType<typeof creditPanel>>) => {
+  const totals = panel?.current?.totals;
+  return totals
+    ? {
+        spent: totals.spent.amountMinor,
+        payments: totals.payments.amountMinor,
+        refunds: totals.refunds.amountMinor,
+      }
+    : null;
+};
 
 const pct = (personId: string, shareBp: number) => ({ personId, shareBp, shareMinor: null });
 const amt = (personId: string, shareMinor: number) => ({ personId, shareBp: null, shareMinor });
@@ -601,6 +617,93 @@ describe('EP-041 PR B: the S07 form, cycle totals and the due reminder', () => {
     ).toBe('5000.05');
   });
 
+  it('each cycle figure equals the rows its S03 filter lists; transfers out and adjustments in none', async () => {
+    const s = await setup();
+    await updateWallet(s.deps, s.active, s.card, {
+      name: 'Visa',
+      type: 'credit',
+      details: { statementDay: 1, paymentDueDay: 20 },
+    });
+    const at = (day: string) => `2026-11-0${day}T12:00`;
+    // Spending: a purchase, and a fee charged when cash is drawn from the card (ADR-003).
+    const purchase = await save(s, { walletId: s.card.id, amount: '120', localDateTime: at('2') });
+    await save(s, {
+      type: 'transfer',
+      walletId: s.card.id,
+      destinationWalletId: s.cash.id,
+      categoryId: '',
+      amount: '200',
+      fee: '5',
+      localDateTime: at('2'),
+    });
+    // A purchase voided, and one excluded from the balance: no cash moved.
+    const voided = await save(s, { walletId: s.card.id, amount: '77', localDateTime: at('3') });
+    await voidEntry(s.deps, s.active, await entryDetail(s.active, voided), key());
+    await save(s, {
+      walletId: s.card.id,
+      amount: '66',
+      excludeFromBalance: true,
+      localDateTime: at('3'),
+    });
+    // Payments: a repayment from the bank, and a credit (cashback) to the card.
+    await save(s, {
+      type: 'transfer',
+      walletId: s.bank.id,
+      destinationWalletId: s.card.id,
+      categoryId: '',
+      amount: '150',
+      localDateTime: at('3'),
+    });
+    await save(s, {
+      type: 'income',
+      walletId: s.card.id,
+      categoryId: s.salary,
+      amount: '10',
+      localDateTime: at('3'),
+    });
+    // A cash refund of the purchase into the card.
+    const refundEditor = await openRefundEditor(s.deps, s.active, {
+      action: 'create',
+      originalId: purchase.id,
+    });
+    await saveRefund(
+      s.deps,
+      s.active,
+      refundEditor,
+      { ...refundEditor.form, amount: '20', walletId: s.card.id },
+      key(),
+    );
+    // A balance adjustment, neither spending nor a payment.
+    const card = await s.active.session.wallets.get(s.card.id);
+    if (!card) throw new Error('no card');
+    const overview = await walletOverview(s.active);
+    const balance = overview.active.find((w) => w.wallet.id === s.card.id)?.balanceMinor ?? 0;
+    await adjustWalletBalance(s.deps, s.active, card, String((balance - 900) / 100), key());
+
+    const panel = await creditPanel(s.deps, s.active, s.card.id);
+    const current = panel?.current;
+    if (!current) throw new Error('no cycle');
+    // Purchase 120 + fee 5; the cash advance (200), voided 77, excluded 66 and the adjustment out.
+    expect(amounts(panel)).toEqual({ spent: 12500, payments: 16000, refunds: 2000 });
+    for (const figure of [current.totals.spent, current.totals.payments, current.totals.refunds]) {
+      const rows = (await transactionHistory(s.active, figure.filter)).items;
+      const direction = figure.filter.walletCash ?? 'out';
+      let sum = 0;
+      for (const row of rows) {
+        const cash = walletCashMinor(row, direction, [s.card.id]);
+        expect(cash).not.toBeNull();
+        sum += cash ?? 0;
+      }
+      expect(sum).toBe(figure.amountMinor);
+    }
+    // The link carries the same filter, so S03 opens on exactly these rows.
+    expect(historyFilterFromParams(historyFilterToParams(current.totals.payments.filter))).toEqual(
+      current.totals.payments.filter,
+    );
+    // The statement figures are unchanged by the cycle rules (O2).
+    expect(panel?.figures.outstandingMinor).toBe(-balance + 900);
+  });
+
   it('cycle totals and the due reminder follow the last statement; paid means no reminder', async () => {
     const s = await setup();
     await updateWallet(s.deps, s.active, s.card, {
@@ -616,11 +719,9 @@ describe('EP-041 PR B: the S07 form, cycle totals and the due reminder', () => {
       ['2026-11-20', 2, 'Visa'],
     ]);
     const panel = await creditPanel(s.deps, s.active, s.card.id);
-    expect(panel?.current).toEqual({
-      from: '2026-11-02',
-      to: '2026-11-04',
-      totals: { spentMinor: 4000, paymentsMinor: 0, refundsMinor: 0 },
-    });
+    expect(panel?.current?.from).toBe('2026-11-02');
+    expect(panel?.current?.to).toBe('2026-11-04');
+    expect(amounts(panel)).toEqual({ spent: 4000, payments: 0, refunds: 0 });
     // A payment of the statement balance: "Paid", so the reminder of that due date goes.
     await save(s, {
       type: 'transfer',
@@ -632,11 +733,7 @@ describe('EP-041 PR B: the S07 form, cycle totals and the due reminder', () => {
     });
     const paid = await creditPanel(s.deps, s.active, s.card.id);
     expect(paid?.figures.leftToPayMinor).toBe(0);
-    expect(paid?.current?.totals).toEqual({
-      spentMinor: 4000,
-      paymentsMinor: 30000,
-      refundsMinor: 0,
-    });
+    expect(amounts(paid)).toEqual({ spent: 4000, payments: 30000, refunds: 0 });
     notices = (await reminderNotices(s.deps, s.active)).filter((r) => r.kind === 'cardDue');
     expect(notices).toEqual([]);
     // Reminders never post (ADR-043): only the payment added entries.
@@ -680,8 +777,14 @@ describe('EP-040 PR B: S14, S08 member budget form, S03 marks and S05', () => {
       s.active,
       HistoryFilterSchema.parse({ forPersonIds: [s.sara.id] }),
     );
-    expect(page.rows.map((r) => [r.forNames, r.forMatchingMinor])).toEqual([
-      [['Ali', 'Sara'], 6667],
+    expect(page.rows.map((r) => [r.forPeople, r.forMatchingMinor])).toEqual([
+      [
+        [
+          { name: 'Ali', isSelf: true },
+          { name: 'Sara', isSelf: false },
+        ],
+        6667,
+      ],
     ]);
 
     // The form refuses a missing person or amount before writing, then saves once per id.
@@ -701,6 +804,7 @@ describe('EP-040 PR B: S14, S08 member budget form, S03 marks and S05', () => {
     expect((await s.active.session.memberBudgets.list()).map((b) => b.limitMinor)).toEqual([50000]);
     const month = await personMonthSpending(s.active, s.sara.id, '2026-11');
     expect(month.budgets.map((c) => c.use.spentMinor)).toEqual([6667]);
+    expect(month.budgets.map((c) => c.isSelf)).toEqual([false]);
   });
 });
 

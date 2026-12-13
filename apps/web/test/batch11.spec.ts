@@ -1,7 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { translate, type Language } from '@expense-planner/ui';
-import { expect, goOffline, moreDetails, onboard, pickCategory, test } from './fixtures.ts';
+import {
+  expect,
+  goOffline,
+  moreDetails,
+  onboard,
+  pickCategory,
+  pickWallet,
+  test,
+} from './fixtures.ts';
 import { more, tab } from './routes.ts';
 
 // Batch 11 PR B (EP-040, EP-058, EP-041): who an expense is for, S03 marks and the For filter,
@@ -108,6 +116,10 @@ for (const language of ['en', 'ar'] as const) {
       .click();
     await expect(page.getByTestId('history-row')).toHaveCount(1);
     await expect(page.getByTestId('for-part')).toContainText('40.00');
+    // The mark names the person marked "This is me" as on every screen (owner, 2026-12-13).
+    await expect(page.getByTestId('history-row')).toContainText(
+      t('txlist.for', { names: `${me}, Sara` }),
+    );
 
     // S22: Me 60, Sara 40, Not attributed 50, total 150 (section 3).
     await more(page, 'family');
@@ -207,5 +219,30 @@ for (const language of ['en', 'ar'] as const) {
     await page.locator('.wallet-row[data-wallet="Visa"]').getByRole('link').click();
     await expect(page.getByTestId('credit-outstanding')).toContainText('300.00');
     await expect(page.getByTestId('credit-available')).toContainText('4,700.00');
+
+    // A cash withdrawal from the card is a transfer out: in the balance, not in Spent or Payments.
+    await tab(page, 'add');
+    await page.getByRole('radio', { name: t('tx.type.transfer') }).check();
+    await page.getByLabel(t('tx.amount')).fill('200');
+    await pickWallet(page, 'Visa');
+    await pickWallet(page, t('onboarding.wallet.defaultName'), 'tx-destination');
+    await page.getByRole('button', { name: t('common.save'), exact: true }).click();
+    await expect(page.locator('[data-screen-id="S05"]')).toBeVisible();
+    await tab(page, 'wallets');
+    await page.locator('.wallet-row[data-wallet="Visa"]').getByRole('link').click();
+    await expect(page.getByTestId('credit-outstanding')).toContainText('500.00');
+    const cycle = page.getByTestId('credit-cycle');
+    const spent = cycle.getByRole('link', { name: new RegExp(t('credit.cycle.spent')) });
+    await expect(spent).toContainText('300.00');
+    await expect(
+      cycle.getByRole('link', { name: new RegExp(t('credit.cycle.payments')) }),
+    ).toContainText('0.00');
+    // Spent opens S03 on exactly its rows: the purchase, not the withdrawal.
+    await spent.click();
+    await expect(page.locator('[data-screen-id="S03"]')).toBeVisible();
+    await expect(page.getByTestId('history-row')).toHaveCount(1);
+    await expect(page.getByTestId('history-row')).toContainText('300.00');
+    await expect(page.getByTestId('chip-cash')).toContainText(t('txlist.chip.cashOut'));
+    await axe(page);
   });
 }

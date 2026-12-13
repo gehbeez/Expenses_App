@@ -19,7 +19,7 @@ import {
 } from '@expense-planner/application';
 import type { CurrencyCode } from '@expense-planner/contracts';
 import { normalizeSearchText, periodOf } from '@expense-planner/domain';
-import { RADIUS, SPACE, TYPE, categoryLook } from '@expense-planner/ui';
+import { RADIUS, SPACE, TYPE, categoryLook, personDisplayName } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -116,7 +116,7 @@ export function MemberBudgetItem({
   month: string;
   showPerson?: boolean;
 }) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const colors = useTheme();
   const router = useRouter();
   const { budget, use } = card;
@@ -165,7 +165,9 @@ export function MemberBudgetItem({
       </View>
       {showPerson && (
         <Text style={{ color: colors.textMuted }}>
-          {t('member.for', { name: card.personName })}
+          {t('member.for', {
+            name: personDisplayName(card.personName, card.isSelf, language),
+          })}
         </Text>
       )}
       <View

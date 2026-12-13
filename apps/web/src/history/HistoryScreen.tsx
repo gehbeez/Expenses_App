@@ -19,6 +19,7 @@ import {
   historyChips,
   toIsolatedText,
   type CategoryLook,
+  personDisplayName,
 } from '@expense-planner/ui';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -88,7 +89,8 @@ export function HistoryScreen() {
     filter.priorities.length + filter.currencies.length + filter.personIds.length > 0 ||
     filter.tagIds.length + filter.eventIds.length > 0 ||
     filter.forPersonIds.length + filter.cardIds.length > 0 ||
-    filter.forNotAttributed;
+    filter.forNotAttributed ||
+    filter.walletCash !== null;
   const chips = useMemo(() => {
     const find = (list: readonly { id: string; name: string }[] | undefined, id: string) =>
       list?.find((o) => o.id === id)?.name ?? null;
@@ -98,7 +100,12 @@ export function HistoryScreen() {
       {
         wallet: (id) => find(data?.wallets, id),
         category: (id) => find(data?.categories.expense, id) ?? find(data?.categories.income, id),
-        person: (id) => find(data?.people, id),
+        person: (id) => {
+          const name = find(data?.people, id);
+          return name === null
+            ? null
+            : personDisplayName(name, id === data?.selfPersonId, language);
+        },
         tag: (id) => find(data?.tags, id),
         event: (id) => find(data?.events, id),
         card: (id) => find(data?.cards, id),
@@ -276,6 +283,7 @@ const CLEARED = {
   forPersonIds: [],
   forNotAttributed: false,
   cardIds: [],
+  walletCash: null,
 } satisfies HistoryFilter;
 
 function Day({ day, looks }: { day: HistoryDayView; looks: ReadonlyMap<string, CategoryLook> }) {
@@ -382,7 +390,13 @@ function Row({ row, looks }: { row: HistoryRow; looks: ReadonlyMap<string, Categ
     marks.push(t('txlist.financed'));
   }
   // EP-040: who it is for; EP-041: the card.
-  if (row.forNames) marks.push(t('txlist.for', { names: row.forNames.join(', ') }));
+  if (row.forPeople) {
+    marks.push(
+      t('txlist.for', {
+        names: row.forPeople.map((p) => personDisplayName(p.name, p.isSelf, language)).join(', '),
+      }),
+    );
+  }
   if (row.forNeedsReview) marks.push(t('family.needsReview'));
   if (row.cardName) marks.push(t('txlist.card', { name: row.cardName }));
   const marked =

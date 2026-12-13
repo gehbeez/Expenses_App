@@ -18,7 +18,14 @@ import {
 } from '@expense-planner/application';
 import type { CurrencyCode, Event, Money } from '@expense-planner/contracts';
 import type { EventCurrencyFigures, EventSummary } from '@expense-planner/domain';
-import { RADIUS, SPACE, TYPE, formatAmount, formatLocalDate } from '@expense-planner/ui';
+import {
+  RADIUS,
+  SPACE,
+  TYPE,
+  formatAmount,
+  formatLocalDate,
+  personDisplayName,
+} from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -299,7 +306,7 @@ const LATEST = 5;
 
 function EventDetailView({ detail }: { detail: EventDetail }) {
   const { deps, active } = useServices();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const colors = useTheme();
   const router = useRouter();
   const datesOf = useEventDates();
@@ -487,7 +494,7 @@ function EventDetailView({ detail }: { detail: EventDetail }) {
                     testID={`event-person-${row.name}`}
                   >
                     <Text style={[styles.title, { color: colors.text }]}>
-                      {`${row.isSelf ? t('family.me', { name: row.name }) : row.name}${
+                      {`${personDisplayName(row.name, row.isSelf, language)}${
                         row.archived ? ` (${t('family.archived')})` : ''
                       }`}
                     </Text>

@@ -265,6 +265,8 @@ function singleMonth(period: Period): string | null {
 export interface MemberBudgetCard {
   budget: MemberBudget;
   personName: string;
+  /** The person is the one marked "This is me" (shown as "Me (name)"). */
+  isSelf: boolean;
   use: MemberBudgetUse;
 }
 
@@ -279,6 +281,7 @@ async function memberBudgetCards(
   );
   if (budgets.length === 0) return [];
   const people = new Map((await open.session.people.list()).map((p) => [p.id, p]));
+  const selfId = await open.session.household.selfPersonId();
   return budgets.map((budget) => {
     const categoryIds =
       budget.categoryIds.length > 0
@@ -297,6 +300,7 @@ async function memberBudgetCards(
     return {
       budget,
       personName: people.get(budget.personId)?.name ?? '',
+      isSelf: budget.personId === selfId,
       use: memberBudgetUse(budget.limitMinor, spent, inputs.thresholds),
     };
   });

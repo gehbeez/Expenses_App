@@ -1,5 +1,5 @@
 'use client';
-import { cardLabel } from '@expense-planner/ui';
+import { cardLabel, personDisplayName } from '@expense-planner/ui';
 
 import {
   entryDetail,
@@ -239,7 +239,9 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
               )}
               {detail.person && (
                 <Fact label={t('tx.person.with')}>
-                  <Link href={personHref(detail.person.id)}>{detail.person.name}</Link>
+                  <Link href={personHref(detail.person.id)}>
+                    {personDisplayName(detail.person.name, detail.personIsSelf, language)}
+                  </Link>
                 </Fact>
               )}
               <LabelFacts tags={detail.tags} event={detail.event} />
@@ -250,7 +252,7 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
                     {detail.forShares.map((share) => (
                       <li key={share.personId}>
                         <Link href={personHref(share.personId)}>
-                          {share.isSelf ? t('family.me', { name: share.name }) : share.name}
+                          {personDisplayName(share.name, share.isSelf, language)}
                         </Link>
                         {share.archived && ` (${t('family.archived')})`}
                         {share.shareBp !== null && ` · ${sharePercentText(share.shareBp)}%`} ·{' '}

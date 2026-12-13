@@ -1,5 +1,5 @@
 'use client';
-import { cardLabel } from '@expense-planner/ui';
+import { cardLabel, personDisplayName } from '@expense-planner/ui';
 
 // EP-040 (ADR-028; Batch 11 D4, D5, D7) and EP-041 (D10): who an expense is for, and the card an
 // income or expense was paid with, on S04. Both are links saved after the record; nothing posts.
@@ -22,9 +22,9 @@ const SPLIT = '__split__';
 
 /** A person's name in pickers: "Me" for the marked person, and "Archived" when archived. */
 export function usePersonLabel(selfId: string | null) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   return (p: Pick<Person, 'id' | 'name' | 'archivedAt'>) => {
-    const name = p.id === selfId ? t('family.me', { name: p.name }) : p.name;
+    const name = personDisplayName(p.name, p.id === selfId, language);
     return p.archivedAt !== null ? `${name} (${t('family.archived')})` : name;
   };
 }

@@ -11,7 +11,7 @@ import {
   type ForMode,
 } from '@expense-planner/application';
 import type { CurrencyCode, Person } from '@expense-planner/contracts';
-import { cardLabel, formatAmount, toIsolatedText } from '@expense-planner/ui';
+import { cardLabel, formatAmount, toIsolatedText, personDisplayName } from '@expense-planner/ui';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button } from '../components/Button.tsx';
@@ -26,9 +26,9 @@ const SPLIT = '__split__';
 
 /** A person's name in pickers: "Me" for the marked person, and "Archived" when archived. */
 export function usePersonLabel(selfId: string | null) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   return (p: Pick<Person, 'id' | 'name' | 'archivedAt'>) => {
-    const name = p.id === selfId ? t('family.me', { name: p.name }) : p.name;
+    const name = personDisplayName(p.name, p.id === selfId, language);
     return p.archivedAt !== null ? `${name} (${t('family.archived')})` : name;
   };
 }

@@ -20,7 +20,7 @@ import {
   type PersonIssue,
 } from '@expense-planner/application';
 import type { Person } from '@expense-planner/contracts';
-import { formatLocalDate, type ActionBinding } from '@expense-planner/ui';
+import { formatLocalDate, type ActionBinding, personDisplayName } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -68,7 +68,7 @@ function groupLabel(person: Person, t: ReturnType<typeof useLanguage>['t']): str
 /** S14 people (EP-016, ADR-028): search, group filter, archived people. */
 export function PeopleScreen() {
   const { active } = useServices();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [text, setText] = useState('');
   const [group, setGroup] = useState('');
   const [archived, setArchived] = useState(false);
@@ -187,9 +187,11 @@ export function PeopleScreen() {
                   >
                     <CategoryIcon icon="people" size="md" />
                     <Link className="record-title" href={personHref(person.id)}>
-                      {person.id === view.data.selfPersonId
-                        ? t('family.me', { name: person.name })
-                        : person.name}
+                      {personDisplayName(
+                        person.name,
+                        person.id === view.data.selfPersonId,
+                        language,
+                      )}
                     </Link>
                     <span />
                     {details.length > 0 && (
@@ -280,7 +282,7 @@ function PersonDetailView({ detail }: { detail: PersonDetail }) {
   return (
     <section className="screen" data-screen-id="S14" aria-labelledby="screen-title">
       <h1 id="screen-title" className="screen-title">
-        {month.data?.isSelf ? t('family.me', { name: person.name }) : person.name}
+        {personDisplayName(person.name, month.data?.isSelf ?? false, language)}
       </h1>
       <div className="card">
         <dl className="facts">

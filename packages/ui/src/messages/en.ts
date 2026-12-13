@@ -2022,6 +2022,8 @@ export const en = {
   'credit.cycle.spent': 'Spent',
   'credit.cycle.payments': 'Payments and credits',
   'credit.cycle.refunds': 'Refunds',
+  'credit.cycle.hint':
+    'Spent is purchases and charges paid with the card. Payments and credits are money paid into it. Transfers out of the card and balance adjustments count only in the balance.',
   'card.title': 'Cards',
   'card.none': 'No cards on this wallet.',
   'card.add': 'Add card',
@@ -2070,6 +2072,8 @@ export const en = {
   'tx.error.card': 'Choose a card of this wallet, or no card.',
   'common.remove': 'Remove',
   'txlist.chip.for': 'For: {name}',
+  'txlist.chip.cashIn': 'Money in',
+  'txlist.chip.cashOut': 'Money out',
   'family.notAttributed': 'Not attributed',
   'family.unallocated': 'Unallocated',
   'filter.for': 'For',

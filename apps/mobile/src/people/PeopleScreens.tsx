@@ -19,7 +19,7 @@ import {
   type PersonIssue,
 } from '@expense-planner/application';
 import type { Person } from '@expense-planner/contracts';
-import { RADIUS, SPACE, TYPE, formatLocalDate } from '@expense-planner/ui';
+import { RADIUS, SPACE, TYPE, formatLocalDate, personDisplayName } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -58,7 +58,7 @@ function groupLabel(person: Person, t: ReturnType<typeof useLanguage>['t']): str
 /** S14 people (EP-016, ADR-028) on the More stack. */
 export function PeopleScreen() {
   const { active } = useServices();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const colors = useTheme();
   const router = useRouter();
   const [text, setText] = useState('');
@@ -158,11 +158,11 @@ export function PeopleScreen() {
                 <RecordRow
                   key={person.id}
                   icon={<CategoryIcon icon="people" />}
-                  title={
-                    person.id === view.data.selfPersonId
-                      ? t('family.me', { name: person.name })
-                      : person.name
-                  }
+                  title={personDisplayName(
+                    person.name,
+                    person.id === view.data.selfPersonId,
+                    language,
+                  )}
                   meta={details.length > 0 ? [details.join(' · ')] : []}
                   onPress={() => router.push(personRoute(person.id))}
                   testID={`person-row-${person.name}`}
@@ -220,7 +220,7 @@ function PersonDetailView({ detail }: { detail: PersonDetail }) {
   });
   return (
     <Screen
-      title={month.data?.isSelf ? t('family.me', { name: person.name }) : person.name}
+      title={personDisplayName(person.name, month.data?.isSelf ?? false, language)}
       testID="screen-S14-detail"
     >
       <Card>

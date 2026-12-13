@@ -79,10 +79,11 @@ export interface HistoryRow {
    */
   eventName?: string;
   /**
-   * EP-040 (Batch 11 PR B): who an expense is for, or a refund's original, by name in share order,
-   * and whether its amounts need review (D7). Absent when nobody is chosen.
+   * EP-040 (Batch 11 PR B): who an expense is for, or a refund's original, in share order, with
+   * the person marked "This is me" flagged; and whether its amounts need review (D7). Absent when
+   * nobody is chosen.
    */
-  forNames?: string[];
+  forPeople?: { name: string; isSelf: boolean }[];
   forNeedsReview?: boolean;
   /** EP-040: with a For filter on, the chosen people's part of the row, beside the full amount. */
   forMatchingMinor?: number;
@@ -339,6 +340,7 @@ export async function transactionHistory(
   // EP-040, EP-041: who each expense is for and the card it was paid with, read once per page.
   const shares = await loadShares(session);
   const people = new Map((await session.people.list()).map((p) => [p.id, p.name]));
+  const selfId = await session.household.selfPersonId();
   const cardNames = new Map<Uuid, string>();
   for (const card of await session.cards.list()) {
     const label = card.last4 ? `${card.nickname} ··${card.last4}` : card.nickname;
@@ -351,14 +353,17 @@ export async function transactionHistory(
   const forOf = async (
     originalId: Uuid | null,
     figureMinor: number,
-  ): Promise<Pick<HistoryRow, 'forNames' | 'forNeedsReview' | 'forMatchingMinor'>> => {
+  ): Promise<Pick<HistoryRow, 'forPeople' | 'forNeedsReview' | 'forMatchingMinor'>> => {
     const own = originalId === null ? undefined : shares.get(originalId);
     if (originalId === null || !own || own.length === 0) return {};
     const original = await session.transactions.get(originalId);
     if (!original) return {};
     const attribution = attributionOf(original.amountMinor, own);
-    const result: Pick<HistoryRow, 'forNames' | 'forNeedsReview' | 'forMatchingMinor'> = {
-      forNames: own.map((x) => people.get(x.personId) ?? ''),
+    const result: Pick<HistoryRow, 'forPeople' | 'forNeedsReview' | 'forMatchingMinor'> = {
+      forPeople: own.map((x) => ({
+        name: people.get(x.personId) ?? '',
+        isSelf: x.personId === selfId,
+      })),
       ...(attribution.status === 'needsReview' ? { forNeedsReview: true } : {}),
     };
     if (chosenFor.size > 0) {
@@ -591,6 +596,8 @@ export function historyFilterToParams(filter: HistoryFilter): Record<string, str
   }
   // EP-040 (D3): "For: Not attributed".
   if (filter.forNotAttributed) params.forNone = '1';
+  // EP-041: S07 card cycle drill-downs, money into or out of the wallet.
+  if (filter.walletCash !== null) params.cash = filter.walletCash;
   return params;
 }
 
@@ -612,6 +619,8 @@ export function historyFilterFromParams(
     if (value) raw[key] = [...new Set(value.split(',').filter((v) => v !== ''))];
   }
   if (first(params.forNone) === '1') raw.forNotAttributed = true;
+  const cash = first(params.cash);
+  if (cash !== undefined && cash !== '') raw.walletCash = cash;
   for (;;) {
     const result = HistoryFilterSchema.safeParse(raw);
     if (result.success) return result.data;

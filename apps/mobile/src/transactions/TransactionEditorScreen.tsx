@@ -32,6 +32,7 @@ import {
   formatDateTime,
   formatLocalDate,
   toIsolatedText,
+  personDisplayName,
 } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -697,7 +698,10 @@ function EditorForm({
                   label={t('tx.person')}
                   choices={[
                     { value: '', label: t('tx.person.none') },
-                    ...(editor.people ?? []).map((p) => ({ value: p.id, label: p.name })),
+                    ...(editor.people ?? []).map((p) => ({
+                      value: p.id,
+                      label: personDisplayName(p.name, p.id === editor.selfPersonId, language),
+                    })),
                   ]}
                   value={form.personId ?? ''}
                   onChange={(personId) => set({ personId })}

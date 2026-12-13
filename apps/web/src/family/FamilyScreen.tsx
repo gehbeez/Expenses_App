@@ -15,7 +15,7 @@ import {
 } from '@expense-planner/application';
 import type { CurrencyCode, HistoryFilter } from '@expense-planner/contracts';
 import type { PersonFigures } from '@expense-planner/domain';
-import { formatMonth } from '@expense-planner/ui';
+import { formatMonth, personDisplayName } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -32,7 +32,7 @@ const RANGES = ['thisMonth', 'last3Months', 'thisYear', 'custom'] as const;
 
 export function FamilyScreen() {
   const { deps, active } = useServices();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [query, setQuery] = useState<FamilyScreenQuery>({
     range: { kind: 'thisMonth' },
     currency: null,
@@ -186,7 +186,7 @@ export function FamilyScreen() {
             t('family.people'),
             data.people.map((p) => ({
               id: p.id,
-              name: p.id === data.selfPersonId ? t('family.me', { name: p.name }) : p.name,
+              name: personDisplayName(p.name, p.id === data.selfPersonId, language),
             })),
             'personIds',
           )}
@@ -373,9 +373,9 @@ function PersonRowView({
   budget: MemberBudgetCard | undefined;
   href: string;
 }) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [open, setOpen] = useState(false);
-  const name = `${row.isSelf ? t('family.me', { name: row.name }) : row.name}${
+  const name = `${personDisplayName(row.name, row.isSelf, language)}${
     row.archived ? ` (${t('family.archived')})` : ''
   }`;
   const share = shareOf(row.figures.netMinor, total);

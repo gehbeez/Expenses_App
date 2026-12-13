@@ -115,9 +115,9 @@ appId: dev.expenseplanner.app
     env:
       AMOUNT: '50'
 
-# S03: the For mark.
+# S03: the For mark names the person marked "This is me" as every screen does.
 - tapOn: 'Transactions'
-- assertVisible: 'For: Omar, Sara'
+- assertVisible: 'For: Me \(Omar\), Sara'
 - takeScreenshot: "docs/batch-11/screenshots/android-s03-for-${typeof SHOT === 'undefined' ? 'en' : SHOT}"
 
 # S22: rows add up to the total.

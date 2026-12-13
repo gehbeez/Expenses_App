@@ -17,6 +17,7 @@ import { ScreenError } from '../components/ScreenError.tsx';
 import { historyHref } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { memberBudgetHref } from './MemberBudgetEditor.tsx';
+import { personDisplayName } from '@expense-planner/ui';
 
 export function MemberBudgetsSection({ month }: { month: string }) {
   const { active } = useServices();
@@ -82,7 +83,7 @@ export function MemberBudgetItem({
   month: string;
   showPerson?: boolean;
 }) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const { budget, use } = card;
   const money = (amountMinor: number) => ({ currency: budget.currency, amountMinor });
   const percent = Math.floor(use.utilizationBp / 100);
@@ -114,7 +115,11 @@ export function MemberBudgetItem({
         </span>
       </div>
       {showPerson && (
-        <span className="hint budget-categories">{t('member.for', { name: card.personName })}</span>
+        <span className="hint budget-categories">
+          {t('member.for', {
+            name: personDisplayName(card.personName, card.isSelf, language),
+          })}
+        </span>
       )}
       <div
         className="meter"

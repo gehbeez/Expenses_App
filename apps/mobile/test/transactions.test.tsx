@@ -439,6 +439,7 @@ describe('S05 detail', () => {
     financedByDebtId: null,
     chargeOfDebtId: null,
     person: null,
+    personIsSelf: false,
     tags: [],
     event: null,
     forShares: [],

@@ -1963,6 +1963,8 @@ export const ar: Record<MessageKey, string> = {
   'credit.cycle.spent': 'المصروف',
   'credit.cycle.payments': 'المدفوعات والإضافات',
   'credit.cycle.refunds': 'المستردات',
+  'credit.cycle.hint':
+    'المصروف هو المشتريات والرسوم المدفوعة بالبطاقة. المدفوعات والإضافات هي الأموال المدفوعة إليها. التحويلات من البطاقة وتعديلات الرصيد تُحسب في الرصيد فقط.',
   'card.title': 'البطاقات',
   'card.none': 'لا بطاقات على هذه المحفظة.',
   'card.add': 'إضافة بطاقة',
@@ -2010,6 +2012,8 @@ export const ar: Record<MessageKey, string> = {
   'tx.error.card': 'اختر بطاقة من هذه المحفظة، أو بلا بطاقة.',
   'common.remove': 'إزالة',
   'txlist.chip.for': 'لـ: {name}',
+  'txlist.chip.cashIn': 'أموال واردة',
+  'txlist.chip.cashOut': 'أموال صادرة',
   'family.notAttributed': 'غير مخصَّص',
   'family.unallocated': 'غير موزَّع',
   'filter.for': 'لمن',

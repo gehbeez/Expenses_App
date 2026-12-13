@@ -1401,6 +1401,8 @@ export interface TransactionDetail extends DetailCommon {
   chargeOfDebtId: Uuid | null;
   /** EP-016 (D5): who the income or expense was with. */
   person: Person | null;
+  /** Batch 11: that person is the one marked "This is me" (shown as "Me (name)"). */
+  personIsSelf: boolean;
   /** EP-039 (ADR-045): its tags, by name; a deleted tag is left out. */
   tags: Tag[];
   /** EP-039: its event, or null; an archived event is shown, a deleted one is not. */
@@ -1558,7 +1560,11 @@ export async function entryDetail(open: OpenProfile, ref: EntryRef): Promise<Ent
         t.settlementId === undefined
           ? null
           : ((await session.debts.getSettlement(t.settlementId))?.debtId ?? null),
-      person: await personOf(open, t.id),
+      ...(await (async () => {
+        const person = await personOf(open, t.id);
+        const selfId = person ? await session.household.selfPersonId() : null;
+        return { person, personIsSelf: person !== null && person.id === selfId };
+      })()),
       ...(await labelsDetailOf(open, t.id)),
       ...(await forDetailOf(open, t)),
       card: await (async () => {

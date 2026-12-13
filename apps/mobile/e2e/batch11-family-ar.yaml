@@ -128,9 +128,9 @@ appId: dev.expenseplanner.app
     id: 'tx-save'
 - back
 
-# S03: the For mark.
+# S03: the For mark names the person marked "This is me" as every screen does.
 - tapOn: 'المعاملات'
-- assertVisible: 'لـ: عمر، سارة|لـ: عمر, سارة'
+- assertVisible: 'لـ: أنا \(عمر\)، سارة|لـ: أنا \(عمر\), سارة'
 - takeScreenshot: docs/batch-11/screenshots/android-s03-for-ar
 
 # S22: rows add up to the total.

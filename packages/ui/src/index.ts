@@ -15,3 +15,4 @@ export * from './tree.ts';
 export * from './historyChips.ts';
 export * from './recordAction.ts';
 export * from './cards.ts';
+export * from './people.ts';

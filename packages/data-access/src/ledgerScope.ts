@@ -260,6 +260,10 @@ async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Prom
       await addTransactionDebt(payload.transactionId);
       return scope;
     }
+    case 'debt.returnCharge':
+      scope.debts.push(command.payload.debtId);
+      scope.refunds.push(command.payload.refundId);
+      return scope;
     case 'debt.forgive':
     case 'debt.cancelForgiveness':
     case 'debt.addLentCharge':
@@ -338,6 +342,14 @@ export async function loadScopedState(
   );
   for (const debtId of debts.keys()) {
     for (const s of await tx.listSettlementsFor({ ownerId, debtId })) debtSettlements.set(s.id, s);
+  }
+  // ADR-049 (EP-113): a debt with charges on money lent comes with its income returns, so a
+  // command never leaves one above what its payment paid of the charge (P2).
+  for (const debt of debts.values()) {
+    if ((debt.lentCharges?.length ?? 0) === 0) continue;
+    for (const r of await tx.listRefundsFor({ ownerId, againstDebtId: debt.id })) {
+      if (r.returnsIncome === true) refunds.set(r.id, r);
+    }
   }
   return {
     ...emptyLedger(wallets),

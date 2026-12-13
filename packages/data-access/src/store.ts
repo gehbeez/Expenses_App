@@ -217,7 +217,10 @@ export interface OccurredListOptions extends OccurredRange {
 }
 
 export type RefundLookup =
-  { ownerId: Uuid; originalTransactionId: Uuid } | { ownerId: Uuid; walletId: Uuid };
+  | { ownerId: Uuid; originalTransactionId: Uuid }
+  | { ownerId: Uuid; walletId: Uuid }
+  /** ADR-048 and ADR-049: refunds that name a debt. Not indexed; a debt has few. */
+  | { ownerId: Uuid; againstDebtId: Uuid };
 
 /** Payments of one debt (EP-016). */
 export interface SettlementLookup {
@@ -292,7 +295,7 @@ export interface StoreTx {
     table: N,
     options: OccurredListOptions,
   ): Promise<Page<TableRecords[N]>>;
-  /** Refunds of one expense or one wallet by index, voided ones included, in id order. */
+  /** Refunds of one expense, one wallet or one debt, voided ones included, in id order. */
   listRefundsFor(options: RefundLookup): Promise<TableRecords['refunds'][]>;
   /** Payments of one debt by index, voided ones included, in id order (EP-016). */
   listSettlementsFor(options: SettlementLookup): Promise<TableRecords['debt_settlements'][]>;

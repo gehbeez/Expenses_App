@@ -75,6 +75,7 @@ export class PostgrestService {
       wallets: () => data<Wallet>('wallets', 'id=not.is.null'),
       entriesOf: (sourceId) => data<LedgerEntry>('ledger_entries', `source_id=eq.${sourceId}`),
       refundsOf: (id) => data<Refund>('refunds', `original_transaction_id=eq.${id}`),
+      refundsAgainstDebt: (id) => data<Refund>('refunds', `data->>againstDebtId=eq.${id}`),
       settlementsOf: (id) => data<DebtSettlement>('debt_settlements', `debt_id=eq.${id}`),
       transactionsAt: (at) =>
         data<Transaction>('transactions', `occurred_at=eq.${encodeURIComponent(at)}`),

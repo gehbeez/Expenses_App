@@ -198,7 +198,9 @@ class SqliteTx implements StoreTx {
     const [column, value] =
       'originalTransactionId' in o
         ? ['original_transaction_id', o.originalTransactionId]
-        : ['wallet_id', o.walletId];
+        : 'walletId' in o
+          ? ['wallet_id', o.walletId]
+          : ["json_extract(data, '$.againstDebtId')", o.againstDebtId];
     const rows = await this.db.all<{ data: string }>(
       `SELECT data FROM refunds WHERE ${column} = ? AND owner_id = ? ORDER BY id`,
       [value, o.ownerId],

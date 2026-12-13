@@ -3245,6 +3245,37 @@ const CASES: [string, Case][] = [
         lentNow !== null && outstandingOf(lentNow, await r.debts.settlementsOf(lentId)) === 0,
         'the money lent is not settled',
       );
+      // EP-113 (ADR-049): 2 of the fee given back; found by its debt in either adapter.
+      const chargeBack = {
+        debtId: lentId,
+        chargeId: uuid(0x7652),
+        refundId: uuid(0x7690),
+        walletId: cash.id,
+        amountMinor: 200,
+        parts: [
+          {
+            paymentId: fee.id,
+            amountMinor: 200,
+            expectedPaidMinor: 500,
+            expectedReturnedMinor: 0,
+          },
+        ],
+        note: null,
+        ...WHEN,
+      };
+      await r.debts.returnCharge(chargeBack, uuid(0x7691));
+      await r.debts.returnCharge(chargeBack, uuid(0x7691));
+      assert((await balance()) === 110300, 'the return did not leave the wallet once');
+      const returned = await r.refunds.listAgainstDebt(lentId);
+      assert(
+        returned.length === 1 && returned[0]?.returnsIncome === true,
+        'the return is not found by its debt',
+      );
+      // P2: cancelling the payment would leave the return above what it paid.
+      await rejectsWith(() => r.debts.voidSettlement(fee.id, 0, uuid(0x7692)), 'VALIDATION_ERROR');
+      assert((await balance()) === 110300, 'a refused cancel moved cash');
+      await r.refunds.void(returned[0].id, returned[0].version, uuid(0x7693));
+      assert((await balance()) === 110500, 'voiding the return did not restore the wallet');
       await r.debts.voidSettlement(fee.id, 0, uuid(0x7680));
       assert((await balance()) === 110000, 'voiding the fee payment left its income');
       await store.close();

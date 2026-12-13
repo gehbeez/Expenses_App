@@ -45,6 +45,13 @@ export class RefundRepository {
     );
   }
 
+  /** ADR-048 and ADR-049: refunds that name a debt, voided ones included. */
+  listAgainstDebt(debtId: Uuid): Promise<Refund[]> {
+    return this.store.transaction((tx) =>
+      tx.listRefundsFor({ ownerId: this.ctx.ownerId, againstDebtId: debtId }),
+    );
+  }
+
   listForWallet(walletId: Uuid): Promise<Refund[]> {
     return this.store.transaction((tx) =>
       tx.listRefundsFor({ ownerId: this.ctx.ownerId, walletId }),

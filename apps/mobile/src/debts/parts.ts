@@ -26,6 +26,11 @@ export const returnRoute = (purchaseId: string) => ({
   pathname: '/debt-return' as const,
   params: { id: purchaseId },
 });
+// ADR-049 (EP-113): return a paid charge on money lent.
+export const chargeReturnRoute = (debtId: string, chargeId: string) => ({
+  pathname: '/debt-charge-return' as const,
+  params: { id: debtId, charge: chargeId },
+});
 
 export function debtEditRoute(
   options: { id?: string; personId?: string; direction?: DebtDirection } = {},

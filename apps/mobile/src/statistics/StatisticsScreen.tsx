@@ -1,6 +1,7 @@
 import {
   drillDownFilter,
   expenseHistoryTypes,
+  incomeHistoryTypes,
   historyFilterToParams,
   statisticsView,
   type StatisticsQuery,
@@ -38,7 +39,7 @@ import { DateField } from '../components/DateField.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
-import { RefundLines } from '../refunds/RefundLines.tsx';
+import { IncomeReturnLines, RefundLines } from '../refunds/RefundLines.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { AlertText } from '../components/AlertText.tsx';
@@ -99,7 +100,9 @@ export function StatisticsScreen() {
     const top = Math.max(1, ...totals.map((c) => c.totalMinor));
     const nameOf = (id: string) => view.data?.categoryNames[id] ?? '';
     const typesOf = (k: 'income' | 'expense') =>
-      k === 'expense' ? expenseHistoryTypes(s?.refundsMinor ?? 0) : [k];
+      k === 'expense'
+        ? expenseHistoryTypes(s?.refundsMinor ?? 0)
+        : incomeHistoryTypes(s?.incomeReturnsMinor ?? 0);
     return (
       <View testID={`ranking-${kind}`}>
         <Card title={title}>
@@ -265,13 +268,20 @@ export function StatisticsScreen() {
             <Pressable
               accessibilityRole="link"
               testID="stats-income"
-              onPress={() => open({ types: ['income'] })}
+              onPress={() => open({ types: incomeHistoryTypes(s.incomeReturnsMinor) })}
               style={[styles.tile, { borderColor: colors.border, backgroundColor: colors.surface }]}
             >
-              <Text style={[styles.caption, muted]}>{t('stats.income')}</Text>
+              <Text style={[styles.caption, muted]}>
+                {t(s.incomeReturnsMinor > 0 ? 'report.netIncome' : 'stats.income')}
+              </Text>
               <AmountText
                 money={{ currency: s.currency, amountMinor: s.incomeMinor }}
                 kind="income"
+              />
+              <IncomeReturnLines
+                currency={s.currency}
+                grossMinor={s.grossIncomeMinor}
+                returnedMinor={s.incomeReturnsMinor}
               />
             </Pressable>
             <Pressable

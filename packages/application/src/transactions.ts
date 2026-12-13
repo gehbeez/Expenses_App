@@ -27,6 +27,7 @@ import {
   type Transfer,
   type TransferInput,
   type Uuid,
+  type UtcTimestamp,
   type Wallet,
 } from '@expense-planner/contracts';
 import {
@@ -1207,7 +1208,7 @@ export async function saveTransaction(
   editor: TransactionEditor,
   form: TransactionForm,
   idempotencyKey: Uuid,
-): Promise<EntryRef> {
+): Promise<SavedEntry> {
   const { session } = open;
   if (editor.occurrence) return confirmFromForm(deps, open, editor, form);
   const built = build(editor, form, deps.clock.now());
@@ -1242,35 +1243,25 @@ export async function saveTransaction(
     return true;
   });
   if (committed) deps.events.emit(['transactions', 'ledger']);
-  if (built.type === 'transaction' && form.personId !== undefined) {
-    // EP-016 (D5): a link, saved after the record; it posts nothing and a retry changes nothing.
-    await setTransactionPerson(deps, open, ref.id, form.personId === '' ? null : form.personId);
-  }
-  if (built.type === 'transaction' && (form.tagIds !== undefined || form.eventId !== undefined)) {
-    // EP-039 (ADR-045): links saved after the record, as the person is. A new record's links
-    // carry its creation time, so they do not show it as Edited.
-    const saved = editing ? null : await session.transactions.get(ref.id);
-    await setTransactionLabels(
-      deps,
-      open,
-      ref.id,
-      {
-        ...(form.tagIds === undefined ? {} : { tagIds: form.tagIds }),
-        ...(form.eventId === undefined
-          ? {}
-          : { eventId: form.eventId === '' ? null : form.eventId }),
-      },
-      saved ? { at: saved.createdAt } : {},
-    );
-  }
-  if (shares !== null || cardId !== null) {
-    const saved = editing ? null : await session.transactions.get(ref.id);
-    const at = saved ? { at: saved.createdAt } : {};
-    if (shares !== null) await setTransactionAttribution(deps, open, ref.id, shares, at);
-    if (cardId !== null) {
-      await setTransactionCard(deps, open, ref.id, cardId === '' ? null : cardId, at);
+  // EP-115 (F2): the record is saved; its links follow as their own writes (EP-016, EP-039,
+  // EP-040, EP-041). A failed one never reports the record as failed: it is returned as
+  // unsaved, for S05 to name and retry, and nothing posts or is recorded again.
+  const links: TransactionLinks = {};
+  if (built.type === 'transaction') {
+    // A new record has no links yet: an empty choice has nothing to save, so it is not tried
+    // and never named as unsaved. An edit may be taking one away, so it is always written.
+    if (form.personId !== undefined && (editing || form.personId !== '')) {
+      links.personId = form.personId === '' ? null : form.personId;
+    }
+    if (form.tagIds !== undefined && (editing || form.tagIds.length > 0))
+      links.tagIds = form.tagIds;
+    if (form.eventId !== undefined && (editing || form.eventId !== '')) {
+      links.eventId = form.eventId === '' ? null : form.eventId;
     }
   }
+  if (shares !== null) links.shares = shares;
+  if (cardId !== null) links.cardId = cardId === '' ? null : cardId;
+  const unsaved = await writeTransactionLinks(deps, open, ref.id, links, editing === null);
   if (editor.conflictKey !== null && !editing) {
     // EP-022, D4: the user's version now lives on as a new record.
     await session.sync.dismiss(editor.conflictKey);
@@ -1283,7 +1274,121 @@ export async function saveTransaction(
       () => undefined,
     );
   }
-  return ref;
+  return unsaved === null ? ref : { ...ref, unsaved };
+}
+
+/** EP-115 (F2): the links of a transaction saved with S04, apart from the record itself. */
+export interface TransactionLinks {
+  personId?: Uuid | null;
+  tagIds?: readonly Uuid[];
+  eventId?: Uuid | null;
+  shares?: readonly ShareInput[];
+  cardId?: Uuid | null;
+}
+
+/** EP-115 (F2): which links of a saved transaction were not saved, and what they hold. */
+export type TransactionLinkPart = 'person' | 'tags' | 'event' | 'for' | 'card';
+
+export interface UnsavedLinks {
+  readonly parts: readonly TransactionLinkPart[];
+  readonly links: TransactionLinks;
+}
+
+/** What S04 saved: the record, and any of its links that could not be saved. */
+export type SavedEntry = EntryRef & { readonly unsaved?: UnsavedLinks };
+
+/**
+ * Writes a transaction's links one group at a time; a group that fails is returned, the others
+ * stay saved. Each write is idempotent, so running it again changes nothing that is in place.
+ * A new record's links carry its creation time, so they do not show it as Edited.
+ */
+async function writeTransactionLinks(
+  deps: AppDeps,
+  open: OpenProfile,
+  transactionId: Uuid,
+  links: TransactionLinks,
+  isNew: boolean,
+): Promise<UnsavedLinks | null> {
+  const parts: TransactionLinkPart[] = [];
+  const failed: TransactionLinks = {};
+  const attempt = async (work: () => Promise<unknown>, onFail: () => void): Promise<void> => {
+    try {
+      await work();
+    } catch {
+      onFail();
+    }
+  };
+  let at: { at?: UtcTimestamp } = {};
+  if (isNew) {
+    const saved = await open.session.transactions.get(transactionId).catch(() => null);
+    if (saved) at = { at: saved.createdAt };
+  }
+  if (links.personId !== undefined) {
+    const personId = links.personId;
+    await attempt(
+      () => setTransactionPerson(deps, open, transactionId, personId),
+      () => {
+        parts.push('person');
+        failed.personId = personId;
+      },
+    );
+  }
+  if (links.tagIds !== undefined || links.eventId !== undefined) {
+    const labels = {
+      ...(links.tagIds === undefined ? {} : { tagIds: [...links.tagIds] }),
+      ...(links.eventId === undefined ? {} : { eventId: links.eventId }),
+    };
+    await attempt(
+      () => setTransactionLabels(deps, open, transactionId, labels, at),
+      () => {
+        if (links.tagIds !== undefined) {
+          parts.push('tags');
+          failed.tagIds = links.tagIds;
+        }
+        if (links.eventId !== undefined) {
+          parts.push('event');
+          failed.eventId = links.eventId;
+        }
+      },
+    );
+  }
+  if (links.shares !== undefined) {
+    const shares = links.shares;
+    await attempt(
+      () => setTransactionAttribution(deps, open, transactionId, [...shares], at),
+      () => {
+        parts.push('for');
+        failed.shares = shares;
+      },
+    );
+  }
+  if (links.cardId !== undefined) {
+    const cardId = links.cardId;
+    await attempt(
+      () => setTransactionCard(deps, open, transactionId, cardId, at),
+      () => {
+        parts.push('card');
+        failed.cardId = cardId;
+      },
+    );
+  }
+  return parts.length === 0 ? null : { parts, links: failed };
+}
+
+/**
+ * EP-115 (F2): S05 "Try again" for links S04 could not save. Writes only those links to the
+ * saved transaction; the record itself is never recorded again. Returns what is still unsaved.
+ */
+export async function retryTransactionLinks(
+  deps: AppDeps,
+  open: OpenProfile,
+  transactionId: Uuid,
+  unsaved: UnsavedLinks,
+): Promise<UnsavedLinks | null> {
+  const t = await open.session.transactions.get(transactionId);
+  if (!t) throw new TransactionError('notFound', `transaction ${transactionId} not found`);
+  // The links are dated as the record when it has not changed since it was made.
+  return writeTransactionLinks(deps, open, transactionId, unsaved.links, t.version === 0);
 }
 
 const RECURRING_PROBLEMS: Partial<Record<RecurringProblem, TransactionProblem>> = {

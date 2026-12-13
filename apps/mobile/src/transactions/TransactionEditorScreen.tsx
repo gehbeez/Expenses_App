@@ -71,6 +71,7 @@ import { EventSelector, TagSelector } from '../tags/LabelFields.tsx';
 import { CardField, ForField } from './ForField.tsx';
 import { usePinned } from '../app-state/usePinned.ts';
 import { useFormInstance } from '../app-state/useFormInstance.ts';
+import { keepUnsavedLinks } from './UnsavedLinksNotice.tsx';
 
 const TYPES: readonly EntryType[] = ['expense', 'income', 'transfer'];
 const PRIORITIES: readonly Priority[] = ['essential', 'normal', 'discretionary'];
@@ -295,6 +296,8 @@ function EditorForm({
                 saveTransaction(deps, active, editor, form, key)
                   .then(async (ref) => {
                     Keyboard.dismiss();
+                    // EP-115 (F2): the record is saved; links it could not save are named on S05.
+                    if (ref.unsaved) keepUnsavedLinks(active.profile.id, ref.id, ref.unsaved);
                     const failed = await photos.attach({ kind: ref.type, id: ref.id });
                     // The record is saved either way; a photo problem is said, then S05 opens.
                     if (failed) photosNotSaved(language, failed);

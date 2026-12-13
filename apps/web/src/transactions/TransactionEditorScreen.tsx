@@ -54,6 +54,7 @@ import { useToast } from '../components/Toast.tsx';
 import { PhotoField, PhotosNotSaved, usePendingPhotos } from '../photos/Photos.tsx';
 import type { PhotoProblem } from '@expense-planner/application';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { keepUnsavedLinks } from './UnsavedLinksNotice.tsx';
 import { HijriHint } from '../language/HijriHint.tsx';
 import { useDates } from '../language/useDates.ts';
 import { RefundEditorScreen } from '../refunds/RefundScreens.tsx';
@@ -294,6 +295,8 @@ function EditorForm({ editor: loaded }: { editor: TransactionEditor }) {
             // An edit returns to the S05 it came from (refreshed by the change event); a new
             // entry or a duplicate replaces the editor with its own S05.
             ({ ref, failed }) => {
+              // EP-115 (F2): the record is saved; links it could not save are named on S05.
+              if (ref.unsaved) keepUnsavedLinks(active.profile.id, ref.id, ref.unsaved);
               if (failed) {
                 setPhotosFailed({ problem: failed, href: detailHref(ref) });
                 return;

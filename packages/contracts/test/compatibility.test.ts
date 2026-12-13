@@ -109,7 +109,7 @@ const current: Shapes = {
   household: shapeOf(HouseholdSchema, KNOWN_SCHEMA_VERSIONS.household),
   // Old entries cannot be rewritten, so a raised version applies only to new entries. Version 2
   // adds the movement types (EP-035), and version 3 the refund type and source (EP-063).
-  ledgerEntries: shapeOf(LedgerEntrySchema, 3),
+  ledgerEntries: shapeOf(LedgerEntrySchema, 4),
   // Append-only like ledger entries, so an app never changes a stored one.
   recordRevisions: shapeOf(RecordRevisionSchema, 1),
 };

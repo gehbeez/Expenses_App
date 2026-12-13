@@ -624,7 +624,7 @@
     }
   },
   "refunds": {
-    "version": 2,
+    "version": 3,
     "fields": {
       "affectsBalance": {
         "required": true,
@@ -649,6 +649,10 @@
       "categoryId": {
         "required": true,
         "definition": "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"anyOf\":[{\"type\":\"string\",\"format\":\"uuid\",\"pattern\":\"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$\"},{\"type\":\"null\"}]}"
+      },
+      "chargeId": {
+        "required": false,
+        "definition": "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"string\",\"format\":\"uuid\",\"pattern\":\"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$\"}"
       },
       "createdAt": {
         "required": true,
@@ -698,6 +702,10 @@
         "required": true,
         "definition": "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"string\",\"format\":\"uuid\",\"pattern\":\"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$\"}"
       },
+      "parts": {
+        "required": false,
+        "definition": "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"minItems\":1,\"maxItems\":50,\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"paymentId\":{\"type\":\"string\",\"format\":\"uuid\",\"pattern\":\"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$\"},\"amountMinor\":{\"type\":\"integer\",\"exclusiveMinimum\":0,\"maximum\":9007199254740991}},\"required\":[\"paymentId\",\"amountMinor\"],\"additionalProperties\":false}}"
+      },
       "rate": {
         "required": true,
         "definition": "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"anyOf\":[{\"type\":\"string\",\"pattern\":\"^\\\\d+(\\\\.\\\\d+)?$\"},{\"type\":\"null\"}]}"
@@ -709,6 +717,10 @@
       "returnGroupId": {
         "required": false,
         "definition": "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"string\",\"format\":\"uuid\",\"pattern\":\"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$\"}"
+      },
+      "returnsIncome": {
+        "required": false,
+        "definition": "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"boolean\",\"const\":true}"
       },
       "schemaVersion": {
         "required": true,
@@ -2053,7 +2065,7 @@
     }
   },
   "ledgerEntries": {
-    "version": 3,
+    "version": 4,
     "fields": {
       "adjustmentKind": {
         "required": false,
@@ -2081,7 +2093,7 @@
       },
       "entryType": {
         "required": true,
-        "definition": "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"string\",\"enum\":[\"OPENING\",\"ADJUSTMENT\",\"POSTING\",\"REVERSAL\",\"DEBT_LEND\",\"DEBT_BORROW\",\"DEBT_REPAYMENT_IN\",\"DEBT_REPAYMENT_OUT\",\"ASSET_BUY\",\"ASSET_SELL\",\"HOLDING_BUY\",\"HOLDING_SELL\",\"REFUND\"]}"
+        "definition": "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"string\",\"enum\":[\"OPENING\",\"ADJUSTMENT\",\"POSTING\",\"REVERSAL\",\"DEBT_LEND\",\"DEBT_BORROW\",\"DEBT_REPAYMENT_IN\",\"DEBT_REPAYMENT_OUT\",\"ASSET_BUY\",\"ASSET_SELL\",\"HOLDING_BUY\",\"HOLDING_SELL\",\"REFUND\",\"INCOME_RETURN\"]}"
       },
       "id": {
         "required": true,

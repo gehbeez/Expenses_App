@@ -24,6 +24,8 @@ export const LedgerEntryTypeSchema = z.enum([
   'REVERSAL',
   ...MOVEMENT_PURPOSES,
   'REFUND',
+  /** ADR-049 (EP-113): a paid charge on money lent given back; cash out, income down. */
+  'INCOME_RETURN',
 ]);
 export const LedgerSourceTypeSchema = z.enum([
   'wallet',

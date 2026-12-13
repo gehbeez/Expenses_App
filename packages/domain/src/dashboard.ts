@@ -73,11 +73,16 @@ export interface DashboardSummary {
   openingMinor: number;
   /** Balance at the end of the last day. closing − opening = the period's ledger movement. */
   closingMinor: number;
+  /** Net of income returns (ADR-049): gross minus returned, and it may be negative. */
   incomeMinor: number;
+  grossIncomeMinor: number;
+  incomeReturnsMinor: number;
   /** Net of refunds (ADR-025): gross minus refunds, and it may be negative. */
   expenseMinor: number;
   grossExpenseMinor: number;
   refundsMinor: number;
+  /** ADR-049: income roll-up by main category, net of returns, largest first. */
+  incomeCategories: MainCategoryTotal[];
   /** Expenses by priority, "none" last; only priorities with spending. */
   priorities: PriorityTotal[];
   /** Expense roll-up by main category (ADR-017), largest first. */
@@ -97,6 +102,8 @@ export interface DashboardInput {
   options?: ReportingOptions;
   /** ADR-025. */
   refunds?: readonly RefundLine[];
+  /** ADR-049: income given back, one line per part. */
+  incomeReturns?: readonly RefundLine[];
 }
 
 const PRIORITY_ORDER: (Priority | null)[] = ['essential', 'normal', 'discretionary', null];
@@ -149,7 +156,7 @@ export function dashboardSummary(input: DashboardInput): DashboardSummary {
       byPriority.set(t.priority, checkedAdd(byPriority.get(t.priority) ?? 0, t.amountMinor));
     }
   }
-  // ADR-025: refunds lower expenses in the period they are dated. Income never changes.
+  // ADR-025: refunds lower expenses in the period they are dated.
   const grossExpenseMinor = expenseMinor;
   let refundsMinor = 0;
   const refunds = (input.refunds ?? []).filter(
@@ -165,12 +172,37 @@ export function dashboardSummary(input: DashboardInput): DashboardSummary {
     if (bucket) bucket.expenseMinor = checkedSubtract(bucket.expenseMinor, r.amountMinor);
     byPriority.set(r.priority, checkedSubtract(byPriority.get(r.priority) ?? 0, r.amountMinor));
   }
+  // ADR-049: income returns lower income in the period they are dated. Expenses never change.
+  const grossIncomeMinor = incomeMinor;
+  let incomeReturnsMinor = 0;
+  const returns = (input.incomeReturns ?? []).filter(
+    (r) =>
+      r.currency === currency &&
+      r.occurredLocalDate >= period.from &&
+      r.occurredLocalDate <= period.to,
+  );
+  for (const r of returns) {
+    incomeReturnsMinor = checkedAdd(incomeReturnsMinor, r.amountMinor);
+    const index = Math.floor((dayNumber(r.occurredLocalDate) - start) / (weekly ? 7 : 1));
+    const bucket = buckets[index];
+    if (bucket) bucket.incomeMinor = checkedSubtract(bucket.incomeMinor, r.amountMinor);
+  }
   return {
     currency,
     period,
     openingMinor,
     closingMinor,
-    incomeMinor,
+    incomeMinor: checkedSubtract(grossIncomeMinor, incomeReturnsMinor),
+    grossIncomeMinor,
+    incomeReturnsMinor,
+    incomeCategories: rollUpByCategory(
+      inPeriod,
+      input.categories,
+      'income',
+      options,
+      [],
+      returns,
+    ).filter((c) => c.currency === currency),
     expenseMinor: checkedSubtract(grossExpenseMinor, refundsMinor),
     grossExpenseMinor,
     refundsMinor,

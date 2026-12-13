@@ -214,6 +214,31 @@ export function checkBaselineRecord(
       return `movement ${r.id}: not in its debt's currency`;
   }
 
+  // ADR-049 (EP-113): an income return posts through `debt.returnCharge`, whose limits read the
+  // debt's payments; as for other debt records, those derived figures are not rechecked here.
+  // Its one active entry must be the cash it took out of its wallet, in its debt's currency.
+  if (item.table === 'refunds' && item.record.returnsIncome === true) {
+    const refund = item.record;
+    const debt =
+      refund.againstDebtId === undefined ? undefined : context.debts?.get(refund.againstDebtId);
+    if (!debt) return `refund ${r.id}: its debt is missing`;
+    if (debt.currency !== refund.currency) return `refund ${r.id}: not in its debt's currency`;
+    const wallet = context.wallets.get(refund.walletId);
+    if (!wallet || wallet.currency !== refund.currency) return `refund ${r.id}: wallet mismatch`;
+    const [entry, ...more] = active;
+    const fits =
+      entry !== undefined &&
+      more.length === 0 &&
+      entry.entryType === 'INCOME_RETURN' &&
+      entry.walletId === refund.walletId &&
+      entry.currency === refund.currency &&
+      entry.deltaMinor === -refund.amountMinor &&
+      entry.affectsBalance &&
+      entry.inReports &&
+      entry.occurredLocalDate === refund.occurredLocalDate;
+    return fits ? null : `${r.id}: entries do not match its values`;
+  }
+
   const open = new Map(
     [...context.wallets].map(([id, w]) => [id, { ...w, archivedAt: null, deletedAt: null }]),
   );

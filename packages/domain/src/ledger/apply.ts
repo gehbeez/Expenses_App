@@ -29,6 +29,7 @@ import type {
   ForgiveDebtCommand,
   LentCharge,
   ReturnFinancedPurchaseCommand,
+  ReturnLentChargeCommand,
   VoidLentChargeCommand,
   WaiveLentChargeCommand,
   AdjustmentKind,
@@ -87,6 +88,13 @@ import {
   settledOf,
 } from '../debts.ts';
 import { DomainError } from '../errors.ts';
+import {
+  INCOME_RETURN_SCHEMA_VERSION,
+  activeIncomeReturns,
+  returnablePayments,
+  strandedReturns,
+} from '../incomeReturns.ts';
+import { localDateOf } from '../time.ts';
 import { checkedAdd, checkedSubtract } from '../money.ts';
 import type { IdGenerator } from '../ports.ts';
 import { activeEntries, openingBalance, walletBalance } from './balance.ts';
@@ -102,6 +110,9 @@ const MOVEMENT_ENTRY_SCHEMA_VERSION = 2;
 
 /** Ledger entries with the refund type are version 3 (ADR-018); older entries keep theirs. */
 const REFUND_ENTRY_SCHEMA_VERSION = 3;
+
+/** ADR-049: an `INCOME_RETURN` entry is version 4, a type older apps do not know (ADR-018). */
+const INCOME_RETURN_ENTRY_SCHEMA_VERSION = 4;
 
 const MOVEMENT_INFLOWS: ReadonlySet<MovementPurpose> = new Set([
   'DEBT_BORROW',
@@ -912,8 +923,14 @@ function recordRefund(p: Posting, state: LedgerState, c: RecordRefundCommand): v
   );
 }
 
+/** ADR-049 (R9): an income return changes only by being voided and entered again. */
+function notIncomeReturn(refund: Refund): void {
+  if (refund.returnsIncome === true) throw refundError('incomeReturn');
+}
+
 function reviseRefund(p: Posting, state: LedgerState, c: ReviseRefundCommand): void {
   const existing = existingRefund(state, c.payload.refundId);
+  notIncomeReturn(existing);
   p.checkVersion(existing.version);
   // EP-078: the same digits in another currency would be a different amount.
   if (p.wallet(c.payload.walletId).currency !== existing.currency) {
@@ -935,8 +952,9 @@ function voidRefund(p: Posting, state: LedgerState, c: VoidRefundCommand): void 
   p.checkVersion(existing.version);
   p.reverse(existing.id);
   p.draft.refunds.push(p.voided(existing));
-  // ADR-048: a refund off what is owed is owed again from its date.
-  if (existing.againstDebtId !== undefined) {
+  // ADR-048: a refund off what is owed is owed again from its date. An income return (ADR-049)
+  // never changed what is owed, so voiding it changes no debt.
+  if (existing.againstDebtId !== undefined && existing.returnsIncome !== true) {
     const debt = existingDebt(state, existing.againstDebtId);
     if (debt.writeOff !== null) throw debtError('writtenOff');
     p.draft.debts.push({
@@ -958,6 +976,7 @@ function voidRefund(p: Posting, state: LedgerState, c: VoidRefundCommand): void 
  */
 function annotateRefund(p: Posting, state: LedgerState, c: AnnotateRefundCommand): void {
   const existing = existingRefund(state, c.payload.refundId);
+  notIncomeReturn(existing);
   p.checkVersion(existing.version);
   if (existing.originalTransactionId !== null && c.payload.categoryId !== null) {
     throw refundError('categoryRules');
@@ -979,6 +998,7 @@ function annotateRefund(p: Posting, state: LedgerState, c: AnnotateRefundCommand
 /** ADR-025: attaches an unlinked refund to its expense. Posts nothing; the refund keeps its month. */
 function linkRefund(p: Posting, state: LedgerState, c: LinkRefundCommand): void {
   const existing = existingRefund(state, c.payload.refundId);
+  notIncomeReturn(existing);
   p.checkVersion(existing.version);
   if (existing.originalTransactionId !== null) throw refundError('alreadyLinked');
   const original = refundableOriginal(state, c.payload.originalTransactionId);
@@ -2484,6 +2504,121 @@ function voidLentCharge(p: Posting, state: LedgerState, c: VoidLentChargeCommand
   p.draft.debts.push(next);
 }
 
+/**
+ * ADR-049 (EP-113): gives back a paid charge on money lent. One `INCOME_RETURN` entry takes the
+ * cash out of a wallet in the debt's currency; what is owed, the charge, the payments and their
+ * income stay as recorded. Each part returns one payment's share of the charge (P1, R5) and never
+ * more than that share less its earlier returns (R12). Allowed after the debt is settled, written
+ * off or forgiven (R11).
+ */
+function returnLentCharge(p: Posting, state: LedgerState, c: ReturnLentChargeCommand): void {
+  const input = c.payload;
+  checkNewRefund(state, input.refundId);
+  const debt = existingDebt(state, input.debtId);
+  if (debt.direction !== 'receivable') throw debtError('lentChargePayable');
+  const charge = debt.lentCharges?.find((k) => k.id === input.chargeId);
+  if (!charge) throw new DomainError('NOT_FOUND', `charge ${input.chargeId} not found`);
+  const wallet = p.activeWallet(input.walletId);
+  if (wallet.ownerId !== debt.ownerId) {
+    throw new DomainError('FORBIDDEN', 'the wallet and the debt have different owners');
+  }
+  // R8: no conversion; the wallet is in the debt's currency.
+  if (wallet.currency !== debt.currency) throw refundError('currency');
+  // R13: not in the future, as the device saw its own date.
+  if (input.occurredLocalDate > localDateOf(c.issuedAt, input.occurredTz)) {
+    throw refundError('future');
+  }
+  const settlements = activeSettlementsOf(state, debt.id);
+  const shares = returnablePayments(debt, settlements, state.refunds.values()).filter(
+    (row) => row.chargeId === charge.id,
+  );
+  for (const part of input.parts) {
+    const share = shares.find((row) => row.paymentId === part.paymentId);
+    const paid = share?.paidMinor ?? 0;
+    const returned = share?.returnedMinor ?? 0;
+    // Another device changed the payments or returns: review, never a silent trim (ADR-007).
+    if (paid !== part.expectedPaidMinor || returned !== part.expectedReturnedMinor) {
+      throw new DomainError('VERSION_CONFLICT', `charge ${charge.id}: payments or returns changed`);
+    }
+    // R12: only what this payment paid of the charge, less its earlier returns.
+    if (paid === 0 || part.amountMinor > checkedSubtract(paid, returned)) {
+      throw refundError('overPaid');
+    }
+    // R13: never before the payment it returns.
+    if (share && input.occurredLocalDate < share.paymentLocalDate) {
+      throw refundError('beforeOriginal');
+    }
+  }
+  const refund: Refund = {
+    id: input.refundId,
+    ownerId: debt.ownerId,
+    createdAt: c.issuedAt,
+    updatedAt: c.issuedAt,
+    schemaVersion: INCOME_RETURN_SCHEMA_VERSION,
+    version: 0,
+    deletedAt: null,
+    deviceId: c.deviceId,
+    ...whenOf(input),
+    walletId: wallet.id,
+    amountMinor: input.amountMinor,
+    currency: wallet.currency,
+    appliedAmountMinor: input.amountMinor,
+    appliedCurrency: wallet.currency,
+    rate: null,
+    rateDate: null,
+    originalTransactionId: null,
+    categoryId: null,
+    note: input.note,
+    affectsBalance: true,
+    inReports: true,
+    status: 'posted',
+    againstDebtId: debt.id,
+    returnsIncome: true,
+    chargeId: charge.id,
+    parts: input.parts.map((part) => ({
+      paymentId: part.paymentId,
+      amountMinor: part.amountMinor,
+    })),
+  };
+  p.post(wallet, {
+    schemaVersion: INCOME_RETURN_ENTRY_SCHEMA_VERSION,
+    deltaMinor: checkedSubtract(0, input.amountMinor),
+    entryType: 'INCOME_RETURN',
+    sourceType: 'refund',
+    sourceId: refund.id,
+    affectsBalance: true,
+    inReports: true,
+    ...whenOf(input),
+  });
+  p.draft.refunds.push(refund);
+}
+
+/**
+ * EP-113 (P2): no command may leave an active income return above what its payment paid of the
+ * charge, whatever it changed: a payment voided (R10), a charge corrected, waived or voided, the
+ * debt voided. Checked on the state the command would leave.
+ */
+function checkIncomeReturns(state: LedgerState, draft: Posting['draft']): void {
+  const debtIds = new Set<Uuid>();
+  for (const d of draft.debts) debtIds.add(d.id);
+  for (const s of draft.debtSettlements) debtIds.add(s.debtId);
+  for (const r of draft.refunds) if (r.againstDebtId !== undefined) debtIds.add(r.againstDebtId);
+  if (debtIds.size === 0) return;
+  const refunds = new Map(state.refunds);
+  for (const r of draft.refunds) refunds.set(r.id, r);
+  const settlements = new Map(state.debtSettlements);
+  for (const s of draft.debtSettlements) settlements.set(s.id, s);
+  for (const debtId of debtIds) {
+    const debt = [...draft.debts].reverse().find((d) => d.id === debtId) ?? state.debts.get(debtId);
+    if (!debt) continue;
+    if (activeIncomeReturns(debtId, refunds.values()).length === 0) continue;
+    const own = [...settlements.values()].filter((s) => s.debtId === debtId);
+    if (strandedReturns(debt, own, refunds.values()).length > 0) {
+      throw refundError('incomeReturnProtected');
+    }
+  }
+}
+
 function run(p: Posting, state: LedgerState, command: LedgerCommand): void {
   switch (command.type) {
     case 'wallet.postOpening':
@@ -2566,6 +2701,8 @@ function run(p: Posting, state: LedgerState, command: LedgerCommand): void {
       return waiveLentCharge(p, state, command);
     case 'debt.voidLentCharge':
       return voidLentCharge(p, state, command);
+    case 'debt.returnCharge':
+      return returnLentCharge(p, state, command);
     case 'debt.settleEarly':
       return settleDebtEarly(p, state, command);
   }
@@ -2605,6 +2742,7 @@ export function applyLedgerCommand(
   const warnings: NegativeBalanceWarning[] = [];
   try {
     run(posting, state, command);
+    checkIncomeReturns(state, draft);
     entries = [...state.entries, ...draft.entries];
     // Inside the try: a balance that leaves the safe-integer range rejects the command.
     for (const walletId of draft.wallets) {
@@ -2635,9 +2773,11 @@ export function applyLedgerCommand(
   draft.debts = draft.debts.map((d) => ({ ...d, schemaVersion: debtSchemaVersion(d) }));
   // ADR-048: refunds off what is owed or from a Return, and payments with a charge part.
   draft.refunds = draft.refunds.map((r) =>
-    r.againstDebtId !== undefined || r.returnGroupId !== undefined
-      ? { ...r, schemaVersion: Math.max(r.schemaVersion, ADR048_REFUND_SCHEMA_VERSION) }
-      : r,
+    r.returnsIncome === true
+      ? { ...r, schemaVersion: Math.max(r.schemaVersion, INCOME_RETURN_SCHEMA_VERSION) }
+      : r.againstDebtId !== undefined || r.returnGroupId !== undefined
+        ? { ...r, schemaVersion: Math.max(r.schemaVersion, ADR048_REFUND_SCHEMA_VERSION) }
+        : r,
   );
   draft.debtSettlements = draft.debtSettlements.map((d) =>
     d.chargeMinor !== undefined

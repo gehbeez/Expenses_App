@@ -15,6 +15,7 @@ export * from './statistics.ts';
 export * from './uuidV5.ts';
 export * from './recordLinks.ts';
 export * from './refunds.ts';
+export * from './incomeReturns.ts';
 export * from './debts.ts';
 export * from './wallets.ts';
 export * from './recurrence.ts';

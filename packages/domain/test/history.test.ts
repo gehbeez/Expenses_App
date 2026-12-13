@@ -209,8 +209,20 @@ describe('totals (S03, ADR-002)', () => {
       transfer(6),
     ];
     expect(flowTotals(items)).toEqual([
-      { currency: 'SAR', incomeMinor: 50000, expenseMinor: 1250, refundsMinor: 0 },
-      { currency: 'USD', incomeMinor: 0, expenseMinor: 700, refundsMinor: 0 },
+      {
+        currency: 'SAR',
+        incomeMinor: 50000,
+        expenseMinor: 1250,
+        refundsMinor: 0,
+        incomeReturnsMinor: 0,
+      },
+      {
+        currency: 'USD',
+        incomeMinor: 0,
+        expenseMinor: 700,
+        refundsMinor: 0,
+        incomeReturnsMinor: 0,
+      },
     ]);
   });
 
@@ -242,7 +254,13 @@ describe('ordering and day groups', () => {
     expect(days.map((d) => d.date)).toEqual(['2026-11-03', '2026-11-02']);
     expect(days[0]?.items).toHaveLength(2);
     expect(days[0]?.totals).toEqual([
-      { currency: 'SAR', incomeMinor: 0, expenseMinor: 400, refundsMinor: 0 },
+      {
+        currency: 'SAR',
+        incomeMinor: 0,
+        expenseMinor: 400,
+        refundsMinor: 0,
+        incomeReturnsMinor: 0,
+      },
     ]);
   });
 });

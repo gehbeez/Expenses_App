@@ -668,14 +668,16 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
             className="button-secondary button-compact"
             onClick={() => openPanel('delete')}
           >
-            {t('refund.delete')}
+            {t(isReturn ? 'chargeReturn.delete' : 'refund.delete')}
           </button>
         </div>
       )}
 
       {panel === 'delete' && (
         <div className="card notice" role="alertdialog" aria-labelledby="delete-text">
-          <p id="delete-text">{t('refund.deleteConfirm')}</p>
+          <p id="delete-text">
+            {t(isReturn ? 'chargeReturn.deleteConfirm' : 'refund.deleteConfirm')}
+          </p>
           <div className="actions">
             <button type="button" className="button-secondary" onClick={() => setPanel(null)}>
               {t('common.cancel')}
@@ -695,7 +697,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
                 );
               }}
             >
-              {t('refund.delete')}
+              {t(isReturn ? 'chargeReturn.delete' : 'refund.delete')}
             </button>
           </div>
         </div>

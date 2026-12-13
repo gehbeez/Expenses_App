@@ -295,6 +295,9 @@ export const ar: Record<MessageKey, string> = {
   'chargeReturn.parts.detail': 'المُعاد من كل دفعة',
   'chargeReturn.partRow': 'دفعة في {date}',
   'chargeReturn.noEdit': 'لا يمكن تعديل الإرجاع. احذفه وأدخله من جديد.',
+  'chargeReturn.delete': 'حذف الإرجاع',
+  'chargeReturn.deleteConfirm':
+    'حذف هذا الإرجاع؟ يعود رصيد المحفظة ودخلك إلى ما كانا عليه، ويبقى الإرجاع في السجل كمحذوف.',
   'chargeReturn.error.amount': 'أدخل مبلغاً أكبر من صفر، بما لا يزيد على {digits} منازل عشرية.',
   'chargeReturn.error.wallet': 'اختر محفظة نشطة بعملة الدين.',
   'chargeReturn.error.date': 'أدخل تاريخاً ووقتاً صحيحين.',

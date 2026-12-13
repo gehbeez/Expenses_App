@@ -303,6 +303,9 @@ export const en = {
   'chargeReturn.parts.detail': 'Returned of each payment',
   'chargeReturn.partRow': 'Payment on {date}',
   'chargeReturn.noEdit': "A return can't be edited. Delete it and enter it again.",
+  'chargeReturn.delete': 'Delete return',
+  'chargeReturn.deleteConfirm':
+    'Delete this return? The wallet balance and your income go back to how they were, and the return stays in the history as deleted.',
   'chargeReturn.error.amount': 'Enter an amount above zero, with up to {digits} decimal places.',
   'chargeReturn.error.wallet': "Choose an active wallet in the debt's currency.",
   'chargeReturn.error.date': 'Enter a valid date and time.',

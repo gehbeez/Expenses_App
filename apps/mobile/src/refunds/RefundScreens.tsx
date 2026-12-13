@@ -385,19 +385,23 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
     </View>
   );
   const confirmDelete = () =>
-    Alert.alert(translate(language, 'refund.delete'), translate(language, 'refund.deleteConfirm'), [
-      { text: translate(language, 'common.cancel'), style: 'cancel' },
-      {
-        text: translate(language, 'refund.delete'),
-        style: 'destructive',
-        onPress: () => {
-          setIssue(null);
-          voidRefund(deps, active, refund, deps.ids.newId()).catch((e: unknown) =>
-            setIssue(refundIssueOf(e)),
-          );
+    Alert.alert(
+      translate(language, isReturn ? 'chargeReturn.delete' : 'refund.delete'),
+      translate(language, isReturn ? 'chargeReturn.deleteConfirm' : 'refund.deleteConfirm'),
+      [
+        { text: translate(language, 'common.cancel'), style: 'cancel' },
+        {
+          text: translate(language, isReturn ? 'chargeReturn.delete' : 'refund.delete'),
+          style: 'destructive',
+          onPress: () => {
+            setIssue(null);
+            voidRefund(deps, active, refund, deps.ids.newId()).catch((e: unknown) =>
+              setIssue(refundIssueOf(e)),
+            );
+          },
         },
-      },
-    ]);
+      ],
+    );
 
   return (
     <Screen
@@ -576,7 +580,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
           )}
           <Button
             kind="secondary"
-            label={t('refund.delete')}
+            label={t(isReturn ? 'chargeReturn.delete' : 'refund.delete')}
             testID="refund-delete"
             onPress={confirmDelete}
           />

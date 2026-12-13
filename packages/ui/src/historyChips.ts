@@ -78,6 +78,14 @@ export function historyChips(
       remove: (f) => ({ ...f, walletIds: without(f.walletIds, id) }),
     });
   }
+  // EP-041: S07 card cycle drill-downs list only money into or out of the wallet.
+  if (filter.walletCash !== null) {
+    chips.push({
+      key: 'cash',
+      label: t(filter.walletCash === 'in' ? 'txlist.chip.cashIn' : 'txlist.chip.cashOut'),
+      remove: (f) => ({ ...f, walletCash: null }),
+    });
+  }
   for (const currency of filter.currencies) {
     chips.push({
       key: `currency-${currency}`,

@@ -114,3 +114,14 @@ appId: dev.expenseplanner.app
     element:
       id: 'credit-available'
 - assertVisible: '.*4,700\.00.*'
+# The cycle's Spent opens S03 on exactly its rows: money out of the card (owner, 2026-12-13).
+- scrollUntilVisible:
+    element:
+      id: 'credit-spent'
+- assertVisible:
+    id: 'credit-spent'
+    text: '.*300\.00.*'
+- tapOn:
+    id: 'credit-spent'
+- assertVisible: 'Money out'
+- assertVisible: 'Card: .*4242.*'

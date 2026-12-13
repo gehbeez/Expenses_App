@@ -1,6 +1,7 @@
 import type {
   CurrencyCode,
   HistoryFilter,
+  Refund,
   Transaction,
   Transfer,
 } from '@expense-planner/contracts';
@@ -12,6 +13,8 @@ import {
   groupByDay,
   matchesHistoryFilter,
   normalizeSearchText,
+  walletCashMinor,
+  walletCashTotal,
   type FilterContext,
   type HistoryRecord,
 } from '../src/index.ts';
@@ -108,6 +111,7 @@ const NO_FILTER: HistoryFilter = {
   forPersonIds: [],
   forNotAttributed: false,
   cardIds: [],
+  walletCash: null,
 };
 const filter = (f: Partial<HistoryFilter>): HistoryFilter => ({ ...NO_FILTER, ...f });
 const match = (item: HistoryRecord, f: Partial<HistoryFilter>) =>
@@ -255,5 +259,129 @@ describe('currency facet (EP-052)', () => {
     expect(match(cross, { currencies: ['EUR'] })).toBe(false);
     // An empty facet does not filter.
     expect(match(usd, { currencies: [] })).toBe(true);
+  });
+});
+
+describe('walletCash (EP-041, S07 card cycle; owner 2026-12-13)', () => {
+  const CARD = uuid(3);
+  const refundTo = (n: number, over: Partial<Refund> = {}): HistoryRecord => ({
+    type: 'refund',
+    refund: {
+      ...meta(n),
+      occurredAt: '2026-11-02T09:00:00.000Z',
+      occurredTz: 'Asia/Riyadh',
+      occurredLocalDate: '2026-11-02',
+      walletId: CARD,
+      amountMinor: 700,
+      currency: 'SAR',
+      appliedAmountMinor: 700,
+      appliedCurrency: 'SAR',
+      rate: null,
+      rateDate: null,
+      originalTransactionId: null,
+      categoryId: GROCERIES,
+      note: null,
+      affectsBalance: true,
+      inReports: true,
+      status: 'posted',
+      ...over,
+    },
+    categoryId: GROCERIES,
+    priority: null,
+  });
+  const records: Record<string, HistoryRecord> = {
+    purchase: tx(1, { walletId: CARD, amountMinor: 30000 }),
+    fee: tx(2, { walletId: CARD, amountMinor: 500, transferId: uuid(0x2000) }),
+    voidedPurchase: tx(3, { walletId: CARD, amountMinor: 999, status: 'void' }),
+    excludedPurchase: tx(4, { walletId: CARD, amountMinor: 888, affectsBalance: false }),
+    otherWallet: tx(5, { walletId: CASH, amountMinor: 777 }),
+    cashback: tx(6, { walletId: CARD, kind: 'income', categoryId: SALARY, amountMinor: 300 }),
+    repayment: transfer(7, {
+      sourceWalletId: BANK,
+      destinationWalletId: CARD,
+      sourceAmountMinor: 20000,
+      destinationAmountMinor: 20000,
+    }),
+    cashAdvance: transfer(8, { sourceWalletId: CARD, destinationWalletId: CASH }),
+    voidedRepayment: transfer(9, {
+      sourceWalletId: BANK,
+      destinationWalletId: CARD,
+      status: 'void',
+    }),
+    refund: refundTo(10),
+    refundOffDebt: refundTo(11, { affectsBalance: false }),
+  };
+  const filter = (over: Partial<HistoryFilter>): HistoryFilter => ({
+    ...NO_FILTER_FOR_CASH,
+    walletIds: [CARD],
+    ...over,
+  });
+  const NO_FILTER_FOR_CASH: HistoryFilter = {
+    text: '',
+    from: null,
+    to: null,
+    minAmount: null,
+    maxAmount: null,
+    types: [],
+    walletIds: [],
+    categoryIds: [],
+    priorities: [],
+    currencies: [],
+    personIds: [],
+    tagIds: [],
+    eventIds: [],
+    forPersonIds: [],
+    forNotAttributed: false,
+    cardIds: [],
+    walletCash: null,
+  };
+  const listed = (f: HistoryFilter) =>
+    Object.entries(records)
+      .filter(([, r]) => matchesHistoryFilter(r, f, ctx))
+      .map(([name]) => name);
+
+  it('spent lists purchases and charges paid with the card, and adds up to them', () => {
+    const f = filter({ types: ['expense'], walletCash: 'out' });
+    expect(listed(f)).toEqual(['purchase', 'fee']);
+    const rows = Object.values(records).filter((r) => matchesHistoryFilter(r, f, ctx));
+    expect(walletCashTotal(rows, 'out', [CARD])).toBe(30500);
+  });
+
+  it('payments list transfers into the card and credits, never a transfer out of it', () => {
+    const f = filter({ types: ['transfer', 'income'], walletCash: 'in' });
+    expect(listed(f)).toEqual(['cashback', 'repayment']);
+    const rows = Object.values(records).filter((r) => matchesHistoryFilter(r, f, ctx));
+    expect(walletCashTotal(rows, 'in', [CARD])).toBe(20300);
+  });
+
+  it('refunds list cash refunds into the card, not a refund taken off what is owed', () => {
+    const f = filter({ types: ['refund'], walletCash: 'in' });
+    expect(listed(f)).toEqual(['refund']);
+  });
+
+  it('without the facet, the wallet filter still lists both sides and voided rows', () => {
+    expect(listed(filter({ types: ['transfer'] }))).toEqual([
+      'repayment',
+      'cashAdvance',
+      'voidedRepayment',
+    ]);
+  });
+
+  it('a transfer counts on the side the wallet is on, in that side’s amount', () => {
+    const across = transfer(12, {
+      sourceWalletId: BANK,
+      destinationWalletId: CARD,
+      sourceAmountMinor: 5000,
+      sourceCurrency: 'USD',
+      destinationAmountMinor: 18750,
+    });
+    expect(walletCashMinor(across, 'in', [CARD])).toBe(18750);
+    expect(walletCashMinor(across, 'out', [CARD])).toBeNull();
+    expect(walletCashMinor(across, 'out', [BANK])).toBe(5000);
+  });
+
+  it('counts each record once', () => {
+    const r = records.purchase as HistoryRecord;
+    expect(walletCashTotal([r, r], 'out', [CARD])).toBe(30000);
   });
 });

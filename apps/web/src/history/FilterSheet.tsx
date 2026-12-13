@@ -13,6 +13,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { personDisplayName } from '@expense-planner/ui';
 
 const TYPES: readonly HistoryFilterType[] = ['expense', 'income', 'transfer', 'refund'];
 const PRIORITIES: readonly PriorityFilter[] = ['essential', 'normal', 'discretionary', 'none'];
@@ -44,7 +45,7 @@ export function FilterSheet({
   onApply: (filter: HistoryFilter) => void;
 }) {
   const { active } = useServices();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const options = useQuery({
     queryKey: ['categories', 'filter-options'],
     queryFn: () => historyFilterOptions(active),
@@ -203,8 +204,14 @@ export function FilterSheet({
         {/* EP-016: only once a person exists. */}
         {options.data &&
           (options.data.people.length > 0 || draft.personIds.length > 0) &&
-          checks(t('filter.people'), options.data.people, draft.personIds, (id) =>
-            setDraft({ ...draft, personIds: toggle(draft.personIds, id) }),
+          checks(
+            t('filter.people'),
+            options.data.people.map((p) => ({
+              ...p,
+              name: personDisplayName(p.name, p.id === options.data?.selfPersonId, language),
+            })),
+            draft.personIds,
+            (id) => setDraft({ ...draft, personIds: toggle(draft.personIds, id) }),
           )}
         {/* EP-040 (D3): who expenses are for, with "Not attributed"; once a person exists. */}
         {options.data &&
@@ -215,8 +222,7 @@ export function FilterSheet({
               { id: NOT_ATTRIBUTED, name: t('family.notAttributed') },
               ...options.data.people.map((p) => ({
                 id: p.id,
-                name:
-                  p.id === options.data?.selfPersonId ? t('family.me', { name: p.name }) : p.name,
+                name: personDisplayName(p.name, p.id === options.data?.selfPersonId, language),
               })),
             ],
             [...draft.forPersonIds, ...(draft.forNotAttributed ? [NOT_ATTRIBUTED] : [])],
@@ -276,6 +282,7 @@ export function FilterSheet({
                 forPersonIds: [],
                 forNotAttributed: false,
                 cardIds: [],
+                walletCash: null,
               });
               setFrom('');
               setTo('');

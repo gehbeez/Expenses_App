@@ -11,6 +11,7 @@ import type {
   Transfer,
   UtcTimestamp,
   Uuid,
+  WalletCash,
 } from '@expense-planner/contracts';
 import { categoryLines } from './allocations.ts';
 import { checkedAdd } from './money.ts';
@@ -97,6 +98,58 @@ function linkedThrough(item: HistoryRecord, linked: ReadonlySet<Uuid> | undefine
     return original !== null && linked.has(original);
   }
   return false;
+}
+
+/**
+ * EP-041: the cash a record moved into (`in`) or out of (`out`) one of `walletIds` (any wallet
+ * when empty), in that wallet's currency, or null when it moved none that way. Expenses move cash
+ * out of their wallet and incomes and refunds into it; a transfer moves cash out of its source and
+ * into its destination. Voided, deleted and balance-excluded records move none (ADR-002), so the
+ * rows a `walletCash` filter lists add up to the figure built from them.
+ */
+export function walletCashMinor(
+  item: HistoryRecord,
+  direction: WalletCash,
+  walletIds: readonly Uuid[],
+): number | null {
+  const inWallets = (id: Uuid) => walletIds.length === 0 || walletIds.includes(id);
+  if (item.type === 'transfer') {
+    const t = item.transfer;
+    if (t.status !== 'posted' || t.deletedAt !== null) return null;
+    if (direction === 'out') return inWallets(t.sourceWalletId) ? t.sourceAmountMinor : null;
+    return inWallets(t.destinationWalletId) ? t.destinationAmountMinor : null;
+  }
+  if (item.type === 'refund') {
+    const r = item.refund;
+    if (r.status !== 'posted' || r.deletedAt !== null || !r.affectsBalance) return null;
+    return direction === 'in' && inWallets(r.walletId) ? r.amountMinor : null;
+  }
+  const t = item.transaction;
+  if (t.status !== 'posted' || t.deletedAt !== null || !t.affectsBalance) return null;
+  if (!inWallets(t.walletId)) return null;
+  if (t.kind === 'expense') return direction === 'out' ? t.amountMinor : null;
+  if (t.kind === 'income') return direction === 'in' ? t.amountMinor : null;
+  return null;
+}
+
+/**
+ * EP-041: the total cash the records moved that way, each record once; the S07 card cycle
+ * figures, summed from the same rows their S03 drill-down lists.
+ */
+export function walletCashTotal(
+  items: readonly HistoryRecord[],
+  direction: WalletCash,
+  walletIds: readonly Uuid[],
+): number {
+  const seen = new Set<Uuid>();
+  let total = 0;
+  for (const item of items) {
+    const id = historyIdOf(item);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    total = checkedAdd(total, walletCashMinor(item, direction, walletIds) ?? 0);
+  }
+  return total;
 }
 
 /** ADR-002 reporting option (DECISIONS.md 2026-11-03): default include. */
@@ -242,6 +295,12 @@ export function matchesHistoryFilter(
   if (
     filter.cardIds.length > 0 &&
     (item.type !== 'transaction' || !(ctx.cardTransactions?.has(item.transaction.id) ?? false))
+  ) {
+    return false;
+  }
+  if (
+    filter.walletCash !== null &&
+    walletCashMinor(item, filter.walletCash, filter.walletIds) === null
   ) {
     return false;
   }

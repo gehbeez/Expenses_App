@@ -17,13 +17,7 @@ import {
   type WalletDetailsForm,
   type WalletProblem,
 } from '@expense-planner/application';
-import {
-  CardNetworkSchema,
-  EMPTY_HISTORY_FILTER,
-  type HistoryFilterType,
-  type PaymentCard,
-  type Wallet,
-} from '@expense-planner/contracts';
+import { CardNetworkSchema, type PaymentCard, type Wallet } from '@expense-planner/contracts';
 import { cardLabel, formatLocalDate, type MessageKey } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -135,11 +129,6 @@ export function WalletDetailsFields({
   );
 }
 
-/** S03 for this wallet and dates, with the given types. */
-function cycleHref(walletId: string, from: string, to: string, types: HistoryFilterType[]) {
-  return historyHref({ ...EMPTY_HISTORY_FILTER, walletIds: [walletId], from, to, types });
-}
-
 /** S07's credit panel (D12, O2): five figures under their own labels, worked out from entries. */
 export function CreditPanelCard({ walletId }: { walletId: string }) {
   const { deps, active } = useServices();
@@ -234,23 +223,25 @@ export function CreditPanelCard({ walletId }: { walletId: string }) {
           </h3>
           <ul className="link-list" data-testid="credit-cycle">
             <li>
-              <Link href={cycleHref(walletId, current.from, current.to, ['expense'])}>
-                {t('credit.cycle.spent')}: <AmountText money={money(current.totals.spentMinor)} />
+              <Link href={historyHref(current.totals.spent.filter)}>
+                {t('credit.cycle.spent')}:{' '}
+                <AmountText money={money(current.totals.spent.amountMinor)} />
               </Link>
             </li>
             <li>
-              <Link href={cycleHref(walletId, current.from, current.to, ['transfer', 'income'])}>
+              <Link href={historyHref(current.totals.payments.filter)}>
                 {t('credit.cycle.payments')}:{' '}
-                <AmountText money={money(current.totals.paymentsMinor)} />
+                <AmountText money={money(current.totals.payments.amountMinor)} />
               </Link>
             </li>
             <li>
-              <Link href={cycleHref(walletId, current.from, current.to, ['refund'])}>
+              <Link href={historyHref(current.totals.refunds.filter)}>
                 {t('credit.cycle.refunds')}:{' '}
-                <AmountText money={money(current.totals.refundsMinor)} />
+                <AmountText money={money(current.totals.refunds.amountMinor)} />
               </Link>
             </li>
           </ul>
+          <p className="hint">{t('credit.cycle.hint')}</p>
         </>
       )}
     </section>

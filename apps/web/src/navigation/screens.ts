@@ -133,6 +133,8 @@ export const SCREENS = {
       for: filter,
       forNone: filter,
       card: filter,
+      /** EP-041: S07 card cycle drill-downs, money into or out of the wallet. */
+      cash: filter,
     },
   },
   /** Row 22: S20 list and its tabs. */

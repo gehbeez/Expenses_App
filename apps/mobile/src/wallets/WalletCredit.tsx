@@ -17,8 +17,7 @@ import {
 } from '@expense-planner/application';
 import {
   CardNetworkSchema,
-  EMPTY_HISTORY_FILTER,
-  type HistoryFilterType,
+  type HistoryFilter,
   type PaymentCard,
   type Wallet,
 } from '@expense-planner/contracts';
@@ -174,15 +173,9 @@ export function CreditPanelCard({ walletId }: { walletId: string }) {
       {typeof value === 'string' ? <Text style={{ color: colors.text }}>{value}</Text> : value}
     </View>
   );
-  const cycleRoute = (types: HistoryFilterType[]) => ({
+  const cycleRoute = (filter: HistoryFilter) => ({
     pathname: '/transactions' as const,
-    params: historyFilterToParams({
-      ...EMPTY_HISTORY_FILTER,
-      walletIds: [walletId],
-      from: current?.from ?? null,
-      to: current?.to ?? null,
-      types,
-    }),
+    params: historyFilterToParams(filter),
   });
   return (
     <Card>
@@ -243,20 +236,21 @@ export function CreditPanelCard({ walletId }: { walletId: string }) {
             </Text>
             {(
               [
-                ['credit.cycle.spent', current.totals.spentMinor, ['expense']],
-                ['credit.cycle.payments', current.totals.paymentsMinor, ['transfer', 'income']],
-                ['credit.cycle.refunds', current.totals.refundsMinor, ['refund']],
+                ['credit.cycle.spent', current.totals.spent],
+                ['credit.cycle.payments', current.totals.payments],
+                ['credit.cycle.refunds', current.totals.refunds],
               ] as const
-            ).map(([key, amountMinor, types]) => (
+            ).map(([key, { amountMinor, filter }]) => (
               <Button
                 key={key}
                 kind="secondary"
                 size="compact"
                 label={`${t(key)}: ${toIsolatedText(formatAmount(money(amountMinor), language))}`}
-                onPress={() => router.push(cycleRoute([...types]))}
+                onPress={() => router.push(cycleRoute(filter))}
                 testID={`credit-${key.slice('credit.cycle.'.length)}`}
               />
             ))}
+            <Text style={muted}>{t('credit.cycle.hint')}</Text>
           </View>
         )}
       </View>

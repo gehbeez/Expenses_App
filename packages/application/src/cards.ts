@@ -2,8 +2,10 @@
 // on their wallet's transactions, and the credit panel of a credit wallet. Nothing here posts: a
 // card holds no balance, and "paid with" is a metadata link (ADR-020).
 import {
+  EMPTY_HISTORY_FILTER,
   looksLikeFullNumber,
   type CardNetwork,
+  type HistoryFilter,
   type PaymentCard,
   type RecordLink,
   type Transaction,
@@ -17,13 +19,13 @@ import {
   checkedAdd,
   addDays,
   creditFigures,
-  cycleTotals,
   localDateOf,
   statementCycle,
+  walletCashTotal,
   type CreditFigures,
-  type CycleTotals,
   type StatementCycle,
 } from '@expense-planner/domain';
+import { transactionHistory } from './history.ts';
 import type { PaymentCardInputPort } from './ports.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import { walletDetailsOf } from './wallets.ts';
@@ -302,6 +304,59 @@ export async function setTransactionCard(
   return changed;
 }
 
+/** One figure of the current cycle and the S03 filter that lists exactly its records. */
+export interface CycleFigure {
+  amountMinor: number;
+  filter: HistoryFilter;
+}
+
+/**
+ * The current cycle's figures (D12; owner, 2026-12-13): spent is purchases and charges paid with
+ * the card (its expenses, fees and interest included); payments are money paid into the card
+ * (transfers into it, and income credited to it); refunds are refunds into it (ADR-025). Transfers
+ * out, balance adjustments, opening corrections, debt and capital movements, voided and
+ * balance-excluded records are in none of them; they still count in the balance.
+ */
+export interface CycleTotals {
+  spent: CycleFigure;
+  payments: CycleFigure;
+  refunds: CycleFigure;
+}
+
+/** The S03 filters of the cycle's figures: one wallet, the cycle's dates, one direction of cash. */
+export function cycleFilters(
+  walletId: Uuid,
+  from: string,
+  to: string,
+): Record<keyof CycleTotals, HistoryFilter> {
+  const base = { ...EMPTY_HISTORY_FILTER, walletIds: [walletId], from, to };
+  return {
+    spent: { ...base, types: ['expense'], walletCash: 'out' },
+    payments: { ...base, types: ['transfer', 'income'], walletCash: 'in' },
+    refunds: { ...base, types: ['refund'], walletCash: 'in' },
+  };
+}
+
+/** Each figure is summed from the rows its S03 filter lists, so the two always agree. */
+async function cycleTotals(
+  open: OpenProfile,
+  walletId: Uuid,
+  from: string,
+  to: string,
+): Promise<CycleTotals> {
+  const filters = cycleFilters(walletId, from, to);
+  const figure = async (filter: HistoryFilter): Promise<CycleFigure> => {
+    const page = await transactionHistory(open, filter, null, Number.MAX_SAFE_INTEGER);
+    const direction = filter.walletCash ?? 'out';
+    return { amountMinor: walletCashTotal(page.items, direction, [walletId]), filter };
+  };
+  return {
+    spent: await figure(filters.spent),
+    payments: await figure(filters.payments),
+    refunds: await figure(filters.refunds),
+  };
+}
+
 /** S07's credit panel (D12, O2): the terms and the five figures, worked out from the ledger. */
 export interface CreditPanel {
   wallet: Wallet;
@@ -311,7 +366,7 @@ export interface CreditPanel {
   figures: CreditFigures;
   /**
    * The current cycle, from the day after the last statement to today, with its spending,
-   * payments and refunds (D12); each opens S03 for the wallet and these dates. Null without a cycle.
+   * payments and refunds (D12); each opens S03 on its own filter. Null without a cycle.
    */
   current: { from: string; to: string; totals: CycleTotals } | null;
   cards: CardChoice[];
@@ -353,12 +408,11 @@ export async function creditPanel(
     lastStatement: cycle?.lastStatement ?? today,
     entries: cycle ? own : [],
   });
-  const current = cycle
-    ? (() => {
-        const from = addDays(cycle.lastStatement, 1);
-        return { from, to: today, totals: cycleTotals(own, from, today) };
-      })()
-    : null;
+  const from = cycle ? addDays(cycle.lastStatement, 1) : null;
+  const current =
+    from === null
+      ? null
+      : { from, to: today, totals: await cycleTotals(open, walletId, from, today) };
   return {
     wallet,
     details,

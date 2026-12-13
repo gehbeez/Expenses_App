@@ -6,7 +6,7 @@ import {
   type HistoryFilterType,
   type PriorityFilter,
 } from '@expense-planner/contracts';
-import { SPACE, TYPE, type MessageKey } from '@expense-planner/ui';
+import { SPACE, TYPE, type MessageKey, personDisplayName } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -53,7 +53,7 @@ export function FilterSheet({
   onClose: () => void;
 }) {
   const { active } = useServices();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const colors = useTheme();
   const options = useQuery({
     queryKey: ['categories', 'filter-options'],
@@ -106,6 +106,7 @@ export function FilterSheet({
             forPersonIds: [],
             forNotAttributed: false,
             cardIds: [],
+            walletCash: null,
           });
           setFrom('');
           setTo('');
@@ -187,8 +188,7 @@ export function FilterSheet({
               { value: NOT_ATTRIBUTED, label: t('family.notAttributed') },
               ...options.data.people.map((o) => ({
                 value: o.id,
-                label:
-                  o.id === options.data?.selfPersonId ? t('family.me', { name: o.name }) : o.name,
+                label: personDisplayName(o.name, o.id === options.data?.selfPersonId, language),
               })),
             ]}
             selected={[...draft.forPersonIds, ...(draft.forNotAttributed ? [NOT_ATTRIBUTED] : [])]}
@@ -233,7 +233,10 @@ export function FilterSheet({
         {options.data && (options.data.people.length > 0 || draft.personIds.length > 0) && (
           <CheckList
             label={t('filter.people')}
-            items={options.data.people.map((p) => ({ value: p.id, label: p.name }))}
+            items={options.data.people.map((p) => ({
+              value: p.id,
+              label: personDisplayName(p.name, p.id === options.data?.selfPersonId, language),
+            }))}
             selected={draft.personIds}
             onToggle={(v) => setDraft({ ...draft, personIds: toggle(draft.personIds, v) })}
             testID="filter-person"

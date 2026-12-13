@@ -10,6 +10,13 @@ export const HistoryFilterTypeSchema = z.enum(['expense', 'income', 'transfer', 
 /** S19 priority facet: the three FR-003 priorities, or expenses without one. */
 export const PriorityFilterSchema = z.enum(['essential', 'normal', 'discretionary', 'none']);
 
+/**
+ * EP-041 (S07 card panel): money into (`in`) or out of (`out`) the filtered wallets. It keeps
+ * only posted records that moved cash that way: expenses out, incomes and refunds in, transfers
+ * by the side the wallet is on. Voided and balance-excluded records never match.
+ */
+export const WalletCashSchema = z.enum(['in', 'out']);
+
 /** Amount bound as typed by the user, in major units of each entry's own currency. */
 export const FilterAmountSchema = z.string().regex(/^\d{1,15}(\.\d{1,6})?$/, 'not an amount');
 
@@ -53,6 +60,8 @@ export const HistoryFilterSchema = z
     forNotAttributed: z.boolean().default(false),
     /** EP-041: incomes and expenses paid with any of these cards (`paidWith`, ADR-032). */
     cardIds: z.array(UuidSchema).default([]),
+    /** EP-041: only money into or out of the filtered wallets (S07 card cycle drill-downs). */
+    walletCash: WalletCashSchema.nullable().default(null),
   })
   .refine((f) => f.from === null || f.to === null || f.from <= f.to, {
     message: 'start date is after end date',
@@ -69,6 +78,7 @@ export const HistoryFilterSchema = z
 export type HistoryType = z.infer<typeof HistoryTypeSchema>;
 export type HistoryFilterType = z.infer<typeof HistoryFilterTypeSchema>;
 export type PriorityFilter = z.infer<typeof PriorityFilterSchema>;
+export type WalletCash = z.infer<typeof WalletCashSchema>;
 export type HistoryFilter = z.output<typeof HistoryFilterSchema>;
 
 /**
@@ -100,6 +110,7 @@ export function isEmptyHistoryFilter(f: HistoryFilter): boolean {
     f.eventIds.length === 0 &&
     f.forPersonIds.length === 0 &&
     !f.forNotAttributed &&
-    f.cardIds.length === 0
+    f.cardIds.length === 0 &&
+    f.walletCash === null
   );
 }

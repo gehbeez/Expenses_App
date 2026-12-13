@@ -32,6 +32,7 @@ import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { debtMessageOf } from './parts.ts';
+import { useFormInstance } from '../app-state/useFormInstance.ts';
 
 /** Issues the refund form already words; the rest are a debt's or the Return's own. */
 const REFUND_ISSUES: ReadonlySet<string> = new Set([
@@ -58,8 +59,9 @@ const returnMessageOf = (issue: ReturnIssue): MessageKey =>
 export function ReturnScreen({ id }: { id: string }) {
   const { deps, active } = useServices();
   const { t } = useLanguage();
+  const instance = useFormInstance();
   const editor = useQuery({
-    queryKey: ['debts', 'return', id],
+    queryKey: ['debts', 'return', id, instance],
     queryFn: async () => {
       const found = await returnEditor(deps, active, id);
       if (!found) throw new Error(`purchase ${id} cannot be returned`);

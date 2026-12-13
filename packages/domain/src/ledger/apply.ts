@@ -91,7 +91,7 @@ import { checkedAdd, checkedSubtract } from '../money.ts';
 import type { IdGenerator } from '../ports.ts';
 import { activeEntries, openingBalance, walletBalance } from './balance.ts';
 import { earlierTransactionValues, earlierTransferValues } from './fieldClass.ts';
-import { fingerprint } from './fingerprint.ts';
+import { fingerprint, isRetryOf } from './fingerprint.ts';
 import type { ApplyResult, LedgerState, LedgerSuccess, NegativeBalanceWarning } from './state.ts';
 
 const SCHEMA_VERSION = 1;
@@ -2584,7 +2584,10 @@ export function applyLedgerCommand(
   const print = fingerprint(command);
   const prior = state.processed.get(command.idempotencyKey);
   if (prior) {
-    if (prior.fingerprint === print) return { state, outcome: prior.outcome, replayed: true };
+    // EP-115: a retry issued later is still the same command (isRetryOf).
+    if (prior.fingerprint === print || isRetryOf(command, prior)) {
+      return { state, outcome: prior.outcome, replayed: true };
+    }
     return {
       state,
       outcome: {

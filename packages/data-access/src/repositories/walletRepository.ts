@@ -78,6 +78,22 @@ export class WalletRepository {
       const createdId = done.outcome.entries[0]?.walletId;
       const existing = createdId ? await this.get(createdId) : null;
       if (!existing) throw new StoreError('NOT_FOUND', 'the wallet of this command is gone');
+      // EP-115: a retry asks for the same wallet; a reused key with other values is refused.
+      const opening = done.outcome.entries[0];
+      const same =
+        existing.name === input.name.trim() &&
+        existing.currency === input.currency &&
+        existing.type === input.type &&
+        existing.icon === input.icon &&
+        opening !== undefined &&
+        opening.deltaMinor === input.openingMinor &&
+        opening.occurredLocalDate === input.occurredLocalDate;
+      if (!same) {
+        throw new StoreError(
+          'IDEMPOTENCY_REPLAY',
+          'idempotency key reused with a different wallet',
+        );
+      }
       return existing;
     }
     const now = this.ctx.now();

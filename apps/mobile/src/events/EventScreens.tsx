@@ -67,6 +67,7 @@ import {
   eventMessageOf,
   eventRoute,
 } from './parts.ts';
+import { useFormInstance } from '../app-state/useFormInstance.ts';
 
 /** "1 Dec 2026 to 5 Dec 2026", or "From 1 Dec 2026" for an open-ended event. */
 function useEventDates() {
@@ -585,8 +586,9 @@ function EventDetailView({ detail }: { detail: EventDetail }) {
 export function EventEditorScreen({ id }: { id: string | null }) {
   const { deps, active } = useServices();
   const { t } = useLanguage();
+  const instance = useFormInstance();
   const loaded = useQuery({
-    queryKey: ['events', 'editor', id ?? 'new'],
+    queryKey: ['events', 'editor', id ?? 'new', instance],
     queryFn: async () => ({
       id: id ?? deps.ids.newId(),
       editor: await openEventEditor(deps, active, id),

@@ -4,6 +4,7 @@ import {
   adjustmentKindOf,
   applyLedgerCommand,
   emptyLedger,
+  isRetryOf,
   openingBalance,
   walletBalance,
   walletTotals,
@@ -430,6 +431,41 @@ describe('idempotency and versions (ADR-007)', () => {
     const s = ok(state, first, ids).state;
     const reused = { ...expense(71, A, 9999), idempotencyKey: first.idempotencyKey };
     expect(failureCode(s, reused, ids)).toBe('IDEMPOTENCY_REPLAY');
+  });
+
+  it('EP-115: a retry issued later replays; a later issue time with other content is refused', () => {
+    const { state, ids } = start();
+    const first = expense(73, A, 5000);
+    const applied = ok(state, first, ids);
+    const later = { ...first, issuedAt: '2026-11-02T10:00:00.000Z' };
+    const retried = applyLedgerCommand(applied.state, later, ids);
+    expect(retried.replayed).toBe(true);
+    expect(retried.state).toBe(applied.state);
+    const changed = { ...expense(73, A, 4000), idempotencyKey: first.idempotencyKey };
+    expect(failureCode(applied.state, { ...changed, issuedAt: later.issuedAt }, ids)).toBe(
+      'IDEMPOTENCY_REPLAY',
+    );
+  });
+
+  it('EP-115: isRetryOf lets only clock times differ', () => {
+    const { state, ids } = start();
+    const first = expense(74, A, 5000);
+    const applied = ok(state, first, ids);
+    const stored = applied.state.processed.get(first.idempotencyKey);
+    if (!stored) throw new Error('not recorded');
+    expect(isRetryOf(first, stored)).toBe(true);
+    expect(isRetryOf({ ...first, issuedAt: '2026-12-01T00:00:00.000Z' }, stored)).toBe(true);
+    const laterDate = {
+      ...first,
+      issuedAt: '2026-12-01T00:00:00.000Z',
+      payload: { ...first.payload, occurredAt: '2026-11-02T09:00:05.000Z' },
+    };
+    expect(isRetryOf(laterDate, stored)).toBe(true);
+    const otherId = { ...first, payload: { ...first.payload, transactionId: uuid(999) } };
+    expect(isRetryOf(otherId, stored)).toBe(false);
+    const other = { ...expense(74, A, 5001), idempotencyKey: first.idempotencyKey };
+    expect(isRetryOf(other, stored)).toBe(false);
+    expect(isRetryOf({ ...other, issuedAt: first.issuedAt }, stored)).toBe(false);
   });
 
   it('rejects a stale or missing expected version', () => {

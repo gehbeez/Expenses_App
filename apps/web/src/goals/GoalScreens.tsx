@@ -48,6 +48,7 @@ import {
 import { useMalformedId, useScreenParams } from '../navigation/screenParams.ts';
 import { walletHref } from '../transactions/parts.ts';
 import { GOAL_FIELDS, goalEditHref, goalHref, goalMessageOf, goalsHref, todayOf } from './parts.ts';
+import { useFormInstance } from '../app-state/useFormInstance.ts';
 
 /**
  * A goal's progress (ADR-041): the bar, what is reached of the target, and what is left or
@@ -540,8 +541,9 @@ export function GoalEditorScreen() {
   const malformed = useMalformedId('goalEdit');
   const { deps, active } = useServices();
   const { t } = useLanguage();
+  const instance = useFormInstance();
   const loaded = useQuery({
-    queryKey: ['goals', 'editor', id ?? 'new'],
+    queryKey: ['goals', 'editor', id ?? 'new', instance],
     queryFn: async () => ({
       id: id ?? deps.ids.newId(),
       editor: await openGoalEditor(active, id),

@@ -36,6 +36,7 @@ import { debtRoute, returnRoute } from '../debts/parts.ts';
 import { ruleEditorRoute } from '../recurring/parts.ts';
 import { RecordConflicts } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { UnsavedLinksNotice } from './UnsavedLinksNotice.tsx';
 import { useDates } from '../language/useDates.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import { ErrorText } from '../wallets/parts.tsx';
@@ -168,6 +169,9 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
       <RecordConflicts
         id={detail.type === 'transfer' ? detail.transfer.id : detail.transaction.id}
       />
+      {detail.type === 'transaction' && (
+        <UnsavedLinksNotice transactionId={detail.transaction.id} />
+      )}
       {/* Batch 2: the record at a glance, then its facts (spec 5.8). */}
       <Card>
         <View style={styles.hero}>

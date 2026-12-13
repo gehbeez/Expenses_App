@@ -3,6 +3,7 @@
 import {
   drillDownFilter,
   expenseHistoryTypes,
+  incomeHistoryTypes,
   statisticsView,
   type StatisticsQuery,
   type StatisticsRange,
@@ -28,7 +29,7 @@ import {
 } from '../components/premium.tsx';
 import { historyHref } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
-import { RefundLines } from '../refunds/RefundLines.tsx';
+import { IncomeReturnLines, RefundLines } from '../refunds/RefundLines.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { IncompleteNotice } from '../components/IncompleteNotice.tsx';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';
@@ -96,7 +97,10 @@ export function StatisticsScreen() {
                 <Link
                   className="bar-row"
                   href={link({
-                    types: kind === 'expense' ? expenseHistoryTypes(s?.refundsMinor ?? 0) : [kind],
+                    types:
+                      kind === 'expense'
+                        ? expenseHistoryTypes(s?.refundsMinor ?? 0)
+                        : incomeHistoryTypes(s?.incomeReturnsMinor ?? 0),
                     categoryIds: [c.categoryId],
                   })}
                 >
@@ -130,7 +134,7 @@ export function StatisticsScreen() {
                               types:
                                 kind === 'expense'
                                   ? expenseHistoryTypes(s?.refundsMinor ?? 0)
-                                  : [kind],
+                                  : incomeHistoryTypes(s?.incomeReturnsMinor ?? 0),
                               categoryIds: [sub.categoryId],
                             })}
                           >
@@ -370,15 +374,22 @@ export function StatisticsScreen() {
             <Link
               className="card tile"
               data-testid="stats-income"
-              href={link({ types: ['income'] })}
+              href={link({ types: incomeHistoryTypes(s.incomeReturnsMinor) })}
             >
-              <span className="label">{t('stats.income')}</span>
+              <span className="label">
+                {t(s.incomeReturnsMinor > 0 ? 'report.netIncome' : 'stats.income')}
+              </span>
               <span className="balance">
                 <AmountText
                   money={{ currency: s.currency, amountMinor: s.incomeMinor }}
                   kind="income"
                 />
               </span>
+              <IncomeReturnLines
+                currency={s.currency}
+                grossMinor={s.grossIncomeMinor}
+                returnedMinor={s.incomeReturnsMinor}
+              />
             </Link>
             <Link
               className="card tile"

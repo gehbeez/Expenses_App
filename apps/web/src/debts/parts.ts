@@ -20,6 +20,9 @@ export const settleHref = (id: string) => screenHref('debtSettle', { id });
 export const chargeHref = (id: string) => screenHref('debtCharge', { id });
 // ADR-048: Return of an installment purchase, by the purchase's id.
 export const returnHref = (purchaseId: string) => screenHref('debtReturn', { id: purchaseId });
+// ADR-049 (EP-113): return a paid charge on money lent.
+export const chargeReturnHref = (debtId: string, chargeId: string) =>
+  screenHref('debtChargeReturn', { id: debtId, charge: chargeId });
 
 export function debtEditHref(
   options: { id?: string; personId?: string; direction?: DebtDirection } = {},

@@ -27,7 +27,7 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useDates } from '../language/useDates.ts';
 import { ActionCancelled, runBound, useRecordAction } from '../navigation/recordIdentity.tsx';
 import { detailHref } from '../transactions/parts.ts';
-import { debtMessageOf } from './parts.ts';
+import { chargeReturnHref, debtMessageOf } from './parts.ts';
 
 type Panel =
   | { kind: 'forgive' }
@@ -271,6 +271,9 @@ export function DebtAdjustments({ detail }: { detail: DebtDetail }) {
             {detail.lentCharges.map((state) => {
               const c = state.charge;
               const waived = c.waives.reduce((sum, w) => sum + w.amountMinor, 0);
+              const returns = detail.chargeReturns.find((r) => r.chargeId === c.id);
+              const returned = returns?.returnedMinor ?? 0;
+              const returnable = returns?.returnableMinor ?? 0;
               const status =
                 c.status === 'void'
                   ? 'cancelled'
@@ -299,8 +302,21 @@ export function DebtAdjustments({ detail }: { detail: DebtDetail }) {
                         amount: money(state.amountMinor),
                       })}`}
                     {waived > 0 && ` · ${t('lent.waived', { amount: money(waived) })}`}
+                    {returned > 0 && ` · ${t('lent.returned', { amount: money(returned) })}`}
                     {c.note ? ` · ${c.note}` : ''}
                   </span>
+                  {returnable > 0 && (
+                    // ADR-049 (R11): a paid charge can be returned, also once the debt is closed.
+                    <div className="actions actions-start">
+                      <Link
+                        className="button-secondary"
+                        href={chargeReturnHref(debt.id, c.id)}
+                        data-testid="charge-return-action"
+                      >
+                        {t('chargeReturn.action')}
+                      </Link>
+                    </div>
+                  )}
                   {open && c.status === 'posted' && state.unpaidMinor > 0 && (
                     <div className="actions actions-start">
                       <button
@@ -522,6 +538,35 @@ export function DebtAdjustments({ detail }: { detail: DebtDetail }) {
                 {r.status === 'void' && (
                   <span className="hint">
                     <span className="badge badge-voided">{t('tx.voided')}</span>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {detail.incomeReturns.length > 0 && (
+        <div className="card" data-testid="charge-returns">
+          <h2 className="card-title">{t('chargeReturn.history')}</h2>
+          <ul className="history">
+            {detail.incomeReturns.map((r) => (
+              <li
+                key={r.id}
+                className="history-item"
+                data-testid="charge-return-row"
+                data-voided={r.status === 'void' || undefined}
+              >
+                <Link className="history-label" href={detailHref({ type: 'refund', id: r.id })}>
+                  {date(r.occurredLocalDate)}
+                </Link>
+                <span className="history-delta">{money(r.amountMinor)}</span>
+                {(r.status === 'void' || r.note) && (
+                  <span className="hint">
+                    {r.status === 'void' && (
+                      <span className="badge badge-voided">{t('tx.voided')}</span>
+                    )}
+                    {r.note && `${r.status === 'void' ? ' · ' : ''}${r.note}`}
                   </span>
                 )}
               </li>

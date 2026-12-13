@@ -65,7 +65,7 @@ function historyIcon(kind: string, deltaMinor: number): IconName {
   if (kind === 'opening') return 'wallet';
   if (kind === 'reconcile' || kind === 'openingCorrection') return 'edit';
   if (kind === 'reversal') return 'back';
-  if (kind === 'refund') return 'refund';
+  if (kind === 'refund' || kind === 'incomeReturn') return 'refund';
   if (kind.startsWith('debt')) return 'people';
   if (kind.startsWith('asset')) return 'house';
   if (kind.startsWith('holding')) return 'reports';

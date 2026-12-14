@@ -3,6 +3,7 @@
 import {
   KNOWN_SCHEMA_VERSIONS,
   UNKNOWN_ENTRY_DATES_META,
+  HELD_UNDATED_META,
   parseUnknownEntryDates,
   TransactionKindSchema,
   type Budget,
@@ -103,6 +104,7 @@ export async function loadAnalyticsData(
     unknown,
     debts,
     goals,
+    heldUndated,
   ] = await Promise.all([
     wanted.has('wallets')
       ? session.wallets
@@ -118,6 +120,7 @@ export async function loadAnalyticsData(
     period ? session.settings.get(UNKNOWN_ENTRY_DATES_META) : null,
     wanted.has('debts') ? debtTotalsOf(open) : [],
     wanted.has('goals') ? activeGoalSummaries(open) : [],
+    period ? session.settings.get(HELD_UNDATED_META) : null,
   ]);
   const refunds = allRefunds.filter((r) => r.schemaVersion <= KNOWN_SCHEMA_VERSIONS.refunds);
   const unreadable = !period
@@ -130,7 +133,9 @@ export async function loadAnalyticsData(
       ) +
       unreadableRecordCount(allRefunds, KNOWN_SCHEMA_VERSIONS.refunds, period) +
       // EP-021 (D9): pulled entries of a type or source this app does not know.
-      parseUnknownEntryDates(unknown).filter((d) => d >= period.from && d <= period.to).length;
+      parseUnknownEntryDates(unknown).filter((d) => d >= period.from && d <= period.to).length +
+      // ADR-051: a held wallet, category or budget may change figures on any date.
+      (Number(heldUndated ?? '0') || 0);
   return {
     period,
     wallets: [...wallets],

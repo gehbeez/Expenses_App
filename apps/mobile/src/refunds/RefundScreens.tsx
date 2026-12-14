@@ -47,6 +47,7 @@ import { DateTimeField } from '../components/DateTimeField.tsx';
 import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { RecordConflicts } from '../sync/ConflictReview.tsx';
+import { NewerVersionNotice } from '../sync/NewerVersionNotice.tsx';
 import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useDates } from '../language/useDates.ts';
@@ -433,6 +434,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
         )}
       </View>
       <RecordConflicts id={refund.id} />
+      <NewerVersionNotice id={refund.id} />
       {/* Batch 2: the refund at a glance, as S05 shows other records. */}
       <Card>
         <View style={styles.hero}>

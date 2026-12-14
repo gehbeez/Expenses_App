@@ -4,6 +4,9 @@
 // (D5, D6), and applies the user's choice (D4, D8) through the normal commands, so a resolution
 // syncs like any other change and keeps both originals in the audit trail.
 import {
+  knownFieldsOf,
+  HELD_IDS_META,
+  parseHeldIds,
   isFinancialTable,
   type ConflictGroup,
   type ConflictReason,
@@ -151,8 +154,10 @@ export function differences(
 ): ConflictField[] {
   const out: ConflictField[] = [];
   const fields = new Set([...Object.keys(a ?? {}), ...Object.keys(b)]);
+  // ADR-051 (F3): fields a newer app added are not shown; both choices keep the synced values.
+  const knownFields = knownFieldsOf(table);
   for (const field of fields) {
-    if (SYSTEM.has(field)) continue;
+    if (SYSTEM.has(field) || !knownFields.has(field)) continue;
     const was = a?.[field] ?? null;
     const now = b[field] ?? null;
     if (fingerprint({ v: was }) === fingerprint({ v: now })) continue;
@@ -614,4 +619,12 @@ export async function autoResolveConflicts(deps: AppDeps, open: OpenProfile): Pr
   }
   if (closed > 0) deps.events.emit(ALL_ENTITIES);
   return closed;
+}
+
+/**
+ * True when this device holds a newer app's copy of the record (ADR-051): its own copy is
+ * read-only until an app update can store the newer one, and its screen says so.
+ */
+export async function heldForUpdate(open: OpenProfile, id: string): Promise<boolean> {
+  return parseHeldIds(await open.session.settings.get(HELD_IDS_META)).has(id);
 }

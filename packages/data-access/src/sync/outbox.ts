@@ -16,6 +16,7 @@ import {
   DEVICE_ONLY_META_PREFIX,
   readAll,
   type AppendOptions,
+  type PutOptions,
   type LocalStore,
   type Page,
   type StoreTx,
@@ -99,9 +100,14 @@ class Recorder {
     return new Proxy(inner, {
       get(target, prop, receiver) {
         if (prop === 'put') {
-          return async (table: TableName, record: { id: Uuid }, expectedVersion: number | null) => {
+          return async (
+            table: TableName,
+            record: { id: Uuid },
+            expectedVersion: number | null,
+            options?: PutOptions,
+          ) => {
             const before = SYNC_TABLE_SET.has(table) ? await target.get(table, record.id) : null;
-            await target.put(table, record as never, expectedVersion);
+            await target.put(table, record as never, expectedVersion, options);
             if (!SYNC_TABLE_SET.has(table)) return;
             const stored = await target.get(table, record.id);
             if (stored === null) return;
@@ -123,8 +129,8 @@ class Recorder {
           };
         }
         if (prop === 'appendRevisions') {
-          return async (revisions: readonly RecordRevision[]) => {
-            await target.appendRevisions(revisions);
+          return async (revisions: readonly RecordRevision[], options?: AppendOptions) => {
+            await target.appendRevisions(revisions, options);
             recorder.revisions.push(...revisions);
           };
         }

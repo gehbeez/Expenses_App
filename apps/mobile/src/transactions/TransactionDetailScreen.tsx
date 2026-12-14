@@ -35,6 +35,7 @@ import { Screen } from '../components/Screen.tsx';
 import { debtRoute, returnRoute } from '../debts/parts.ts';
 import { ruleEditorRoute } from '../recurring/parts.ts';
 import { RecordConflicts } from '../sync/ConflictReview.tsx';
+import { NewerVersionNotice } from '../sync/NewerVersionNotice.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { UnsavedLinksNotice } from './UnsavedLinksNotice.tsx';
 import { useDates } from '../language/useDates.ts';
@@ -170,6 +171,9 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         )}
       </View>
       <RecordConflicts
+        id={detail.type === 'transfer' ? detail.transfer.id : detail.transaction.id}
+      />
+      <NewerVersionNotice
         id={detail.type === 'transfer' ? detail.transfer.id : detail.transaction.id}
       />
       {detail.type === 'transaction' && (

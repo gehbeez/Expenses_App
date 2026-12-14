@@ -234,6 +234,26 @@ export const HELD_OUT_ENTRIES_META = 'sync.heldOutEntries';
  */
 export const REPLACED_ENTRIES_META = 'sync.replacedEntries';
 
+/**
+ * Ids of pulled records this app holds because it cannot store them (ADR-018, ADR-051): a newer
+ * `schemaVersion`, or a field it knows with a value it does not. As a JSON array in meta. The
+ * device's own copy of such a record, and records that depend on it, are read-only until an
+ * update stores the held copy. Kept with the data, so backups carry it.
+ */
+export const HELD_IDS_META = 'sync.heldIds';
+
+/**
+ * How many held records of tables that reports read but that carry no date (wallets, categories,
+ * budgets, member budgets, exchange rates), as a number in meta. While above zero, every report
+ * says it may be incomplete (ADR-051).
+ */
+export const HELD_UNDATED_META = 'sync.heldUndated';
+
+/** Parses the stored id list; anything unreadable counts as empty. */
+export function parseHeldIds(raw: string | null): Set<string> {
+  return new Set(parseUnknownEntryDates(raw));
+}
+
 /** Parses the stored list; anything unreadable counts as empty. */
 export function parseHeldOutEntries(raw: string | null): string[] {
   return parseUnknownEntryDates(raw);

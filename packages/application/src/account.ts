@@ -6,6 +6,7 @@ import {
   KNOWN_SCHEMA_VERSIONS,
   OtpCodeSchema,
   ProfileSchema,
+  splitKnownFields,
   type CloudLink,
   type Profile,
   type Uuid,
@@ -218,9 +219,13 @@ export async function hasLocalRecords(session: ProfileSession): Promise<boolean>
 function accountProfile(rows: CloudProfileRow[]): Profile {
   if (rows.length !== 1) throw new AccountError('accountConflict');
   const row = rows[0] as CloudProfileRow;
-  const parsed = ProfileSchema.safeParse(row.data);
-  if (parsed.success) return parsed.data;
+  // ADR-051: a profile from a newer app keeps the fields this one does not know.
   const version = (row.data as { schemaVersion?: unknown }).schemaVersion;
+  const parts = splitKnownFields('profile', row.data);
+  const parsed = ProfileSchema.safeParse(parts.known);
+  if (parsed.success && !(typeof version === 'number' && version > KNOWN_SCHEMA_VERSIONS.profile)) {
+    return { ...parsed.data, ...parts.unknown };
+  }
   throw new AccountError(
     typeof version === 'number' && version > KNOWN_SCHEMA_VERSIONS.profile
       ? 'upgradeRequired'

@@ -14,6 +14,8 @@ import {
   occurredCursor,
   parseOccurredCursor,
   recordForWrite,
+  checkNotHeld,
+  type PutOptions,
   validatedRevision,
   type DatedTableName,
   type OccurredListOptions,
@@ -390,10 +392,12 @@ class DexieTx implements StoreTx {
     table: N,
     record: TableRecords[N],
     expectedVersion: number | null,
+    options?: PutOptions,
   ): Promise<void> {
     const stored = (await this.records(table).get(record.id)) ?? null;
     checkExpectedVersion(table, record.id, stored, expectedVersion);
-    await this.records(table).put(recordForWrite(table, record, stored));
+    await checkNotHeld((key) => this.getMeta(key), table, record, options);
+    await this.records(table).put(recordForWrite(table, record, stored, options));
   }
 
   async appendEntries(entries: readonly LedgerEntry[], options?: AppendOptions): Promise<void> {
@@ -485,9 +489,12 @@ class DexieTx implements StoreTx {
     };
   }
 
-  async appendRevisions(revisions: readonly RecordRevision[]): Promise<void> {
+  async appendRevisions(
+    revisions: readonly RecordRevision[],
+    options?: AppendOptions,
+  ): Promise<void> {
     const table = this.trans.table('recordRevisions') as Table<RevisionRow, number>;
-    for (const revision of revisions) await table.add({ ...validatedRevision(revision) });
+    for (const revision of revisions) await table.add({ ...validatedRevision(revision, options) });
   }
 
   async listRevisions(o: RevisionListOptions): Promise<RecordRevision[]> {

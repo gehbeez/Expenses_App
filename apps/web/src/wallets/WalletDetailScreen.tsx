@@ -50,6 +50,7 @@ import {
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
 import { CreditPanelCard, WalletCardsSection, WalletDetailsFields } from './WalletCredit.tsx';
+import { NewerVersionNotice } from '../sync/NewerVersionNotice.tsx';
 
 const BALANCE_LABELS = {
   balance: 'wallet.balance',
@@ -194,6 +195,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
       <h1 id="screen-title" className="screen-title">
         {wallet.name}
       </h1>
+      <NewerVersionNotice id={wallet.id} />
       <p className="meta-line">
         {t(`walletType.${wallet.type}`)} · <bdi dir="ltr">{wallet.currency}</bdi>
       </p>

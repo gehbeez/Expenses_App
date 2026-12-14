@@ -34,7 +34,7 @@ describe('SQLite adapter on node:sqlite', () => {
       sqliteRawAccess((name) => nodeSqliteDriver(file(name))),
     );
     expect(results.filter((r) => !r.ok)).toEqual([]);
-    expect(results.length).toBe(10);
+    expect(results.length).toBe(14);
   });
 
   it('migrates to the latest schema once and records it in user_version', async () => {

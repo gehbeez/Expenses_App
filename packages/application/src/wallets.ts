@@ -156,6 +156,8 @@ export type HistoryKind =
   | 'reversal'
   /** ADR-025: its own labelled row, opening the refund's S05. */
   | 'refund'
+  /** ADR-049 (EP-113): a paid charge on money lent given back; opens its S05. */
+  | 'incomeReturn'
   /** Capital movements (ADR-019): a labelled row, with no link until their modules exist. */
   | 'debtLend'
   | 'debtBorrow'
@@ -211,6 +213,8 @@ function kindOf(entry: LedgerEntry): HistoryKind {
       return 'reversal';
     case 'REFUND':
       return 'refund';
+    case 'INCOME_RETURN':
+      return 'incomeReturn';
     case 'DEBT_LEND':
       return 'debtLend';
     case 'DEBT_BORROW':

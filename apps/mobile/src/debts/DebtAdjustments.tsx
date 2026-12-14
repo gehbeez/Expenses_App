@@ -33,7 +33,7 @@ import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useDates } from '../language/useDates.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import { detailRoute } from '../transactions/parts.ts';
-import { debtMessageOf } from './parts.ts';
+import { chargeReturnRoute, debtMessageOf } from './parts.ts';
 
 type Panel =
   | { kind: 'forgive' }
@@ -232,6 +232,9 @@ export function DebtAdjustments({ detail }: { detail: DebtDetail }) {
           {detail.lentCharges.map((state) => {
             const c = state.charge;
             const waived = c.waives.reduce((sum, w) => sum + w.amountMinor, 0);
+            const returns = detail.chargeReturns.find((r) => r.chargeId === c.id);
+            const returned = returns?.returnedMinor ?? 0;
+            const returnable = returns?.returnableMinor ?? 0;
             const status =
               c.status === 'void'
                 ? 'cancelled'
@@ -258,8 +261,21 @@ export function DebtAdjustments({ detail }: { detail: DebtDetail }) {
                       })}`
                     : ''}
                   {waived > 0 ? ` · ${t('lent.waived', { amount: money(waived) })}` : ''}
+                  {returned > 0 ? ` · ${t('lent.returned', { amount: money(returned) })}` : ''}
                   {c.note ? ` · ${c.note}` : ''}
                 </Text>
+                {returnable > 0 && (
+                  // ADR-049 (R11): a paid charge can be returned, also once the debt is closed.
+                  <View style={styles.inline}>
+                    <Button
+                      kind="secondary"
+                      size="compact"
+                      label={t('chargeReturn.action')}
+                      testID="charge-return-action"
+                      onPress={() => router.push(chargeReturnRoute(debt.id, c.id))}
+                    />
+                  </View>
+                )}
                 {open && c.status === 'posted' && state.unpaidMinor > 0 && (
                   <View style={styles.inline}>
                     <Button
@@ -433,6 +449,29 @@ export function DebtAdjustments({ detail }: { detail: DebtDetail }) {
                 {date(r.occurredLocalDate)} · {money(r.amountMinor)}
                 {r.status === 'void' ? ` · ${t('tx.voided')}` : ''}
               </Text>
+            </Pressable>
+          ))}
+        </Card>
+      )}
+
+      {detail.incomeReturns.length > 0 && (
+        <Card>
+          <Text style={title} accessibilityRole="header">
+            {t('chargeReturn.history')}
+          </Text>
+          {detail.incomeReturns.map((r) => (
+            <Pressable
+              key={r.id}
+              accessibilityRole="link"
+              testID="charge-return-row"
+              onPress={() => router.push(detailRoute({ type: 'refund', id: r.id }))}
+              style={[styles.row, { borderColor: colors.border }]}
+            >
+              <Text style={{ color: colors.text }}>
+                {date(r.occurredLocalDate)} · {money(r.amountMinor)}
+                {r.status === 'void' ? ` · ${t('tx.voided')}` : ''}
+              </Text>
+              {r.note ? <Text style={muted}>{r.note}</Text> : null}
             </Pressable>
           ))}
         </Card>

@@ -354,9 +354,11 @@ class DexieTx implements StoreTx {
     const found =
       'originalTransactionId' in o
         ? refunds.where('originalTransactionId').equals(o.originalTransactionId)
-        : refunds
-            .where('[walletId+occurredAt]')
-            .between([o.walletId, Dexie.minKey], [o.walletId, Dexie.maxKey], true, true);
+        : 'walletId' in o
+          ? refunds
+              .where('[walletId+occurredAt]')
+              .between([o.walletId, Dexie.minKey], [o.walletId, Dexie.maxKey], true, true)
+          : refunds.filter((r) => r.againstDebtId === o.againstDebtId);
     const rows = await found.filter((r) => r.ownerId === o.ownerId).toArray();
     return rows.sort((a, b) => (a.id < b.id ? -1 : 1));
   }

@@ -23,7 +23,7 @@ import { debtTotalsOf } from './debts.ts';
 import { activeGoalSummaries, type GoalSummary } from './goals.ts';
 import { transactionsInPeriod } from './history.ts';
 import type { OpenProfile } from './onboarding.ts';
-import { refundLinesOf, refundsInPeriod } from './refunds.ts';
+import { incomeReturnLinesOf, refundLinesOf, refundsInPeriod } from './refunds.ts';
 import { reportSettings, type ReportSettings } from './settings.ts';
 
 /** What a report or widget reads (dashboard-architecture.md §5). */
@@ -52,6 +52,8 @@ export interface AnalyticsData {
   /** Transactions that may fall in the period and that this app can fully read. */
   transactions: Transaction[];
   refunds: RefundLine[];
+  /** ADR-049 (EP-113): income returns, one line per part; read with `refunds`. */
+  incomeReturns: RefundLine[];
   budgets: Budget[];
   /** EP-016: open debts' outstanding amounts per currency and direction. */
   debtTotals: DebtTotal[];
@@ -135,6 +137,7 @@ export async function loadAnalyticsData(
     dayTotals: [...dayTotals],
     transactions: allTransactions.filter(readable),
     refunds: await refundLinesOf(open, refunds),
+    incomeReturns: await incomeReturnLinesOf(open, refunds),
     budgets: [...budgets],
     debtTotals: [...debts],
     goals: [...goals],

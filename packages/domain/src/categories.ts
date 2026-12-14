@@ -92,6 +92,8 @@ export function rollUpByCategory(
   options: ReportingOptions = DEFAULT_REPORTING,
   /** Expense roll-ups are net of these (ADR-025), so a total may be negative. */
   refunds: readonly RefundLine[] = [],
+  /** ADR-049: income roll-ups are net of these income returns, so a total may be negative. */
+  incomeReturns: readonly RefundLine[] = [],
 ): MainCategoryTotal[] {
   const byId = new Map(categories.map((c) => [c.id, c]));
   const totals = new Map<string, MainCategoryTotal & { subs: Map<Uuid, number> }>();
@@ -117,6 +119,8 @@ export function rollUpByCategory(
   }
   if (kind === 'expense') {
     for (const r of refunds) add(r.categoryId, r.currency, checkedSubtract(0, r.amountMinor));
+  } else {
+    for (const r of incomeReturns) add(r.categoryId, r.currency, checkedSubtract(0, r.amountMinor));
   }
   const bySize = (a: { totalMinor: number; categoryId: Uuid }, b: typeof a) =>
     b.totalMinor - a.totalMinor || (a.categoryId < b.categoryId ? -1 : 1);

@@ -3,6 +3,7 @@ import {
   anyAttribution,
   drillDownFilter,
   expenseHistoryTypes,
+  incomeHistoryTypes,
   dashboard,
   dismissChecklist,
   historyFilterToParams,
@@ -49,7 +50,7 @@ import { RecurringNotice } from '../recurring/CatchUp.tsx';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useDates } from '../language/useDates.ts';
-import { RefundLines } from '../refunds/RefundLines.tsx';
+import { IncomeReturnLines, RefundLines } from '../refunds/RefundLines.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { AmountText } from './AmountText.tsx';
 import { Button } from './Button.tsx';
@@ -479,13 +480,19 @@ function HeroCard({ ctx, widgets }: { ctx: WidgetContext; widgets: WidgetMap }) 
       <Pressable
         accessibilityRole="link"
         testID="tile-income"
-        onPress={() => open({ types: ['income'] })}
+        onPress={() => open({ types: incomeHistoryTypes(s.incomeReturnsMinor) })}
         style={[styles.heroTile, large && styles.full]}
       >
         <FinancialSummaryCard
-          label={t('home.income')}
+          label={t(s.incomeReturnsMinor > 0 ? 'report.netIncome' : 'home.income')}
           money={money(s.incomeMinor)}
           tone="income"
+          onHero
+        />
+        <IncomeReturnLines
+          currency={s.currency}
+          grossMinor={s.grossIncomeMinor}
+          returnedMinor={s.incomeReturnsMinor}
           onHero
         />
       </Pressable>
@@ -505,6 +512,7 @@ function HeroCard({ ctx, widgets }: { ctx: WidgetContext; widgets: WidgetMap }) 
           currency={s.currency}
           grossMinor={s.grossExpenseMinor}
           refundsMinor={s.refundsMinor}
+          onHero
         />
       </Pressable>
       <View style={[styles.heroLines, { borderTopColor: HERO_RULE }]}>

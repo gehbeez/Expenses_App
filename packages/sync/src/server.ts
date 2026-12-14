@@ -43,6 +43,8 @@ export interface CloudReader {
   wallets(): Promise<Wallet[]>;
   entriesOf(sourceId: Uuid): Promise<LedgerEntry[]>;
   refundsOf(originalTransactionId: Uuid): Promise<Refund[]>;
+  /** ADR-048 and ADR-049: refunds that name a debt. */
+  refundsAgainstDebt(debtId: Uuid): Promise<Refund[]>;
   /** A debt's payments, voided ones included (EP-016). */
   settlementsOf(debtId: Uuid): Promise<DebtSettlement[]>;
   /** Transactions with exactly this `occurredAt` (a transfer's fee, ADR-003). */
@@ -144,6 +146,14 @@ function cloudView(reader: CloudReader, overlay: Overlay, pending: Overlay): Sto
       ) as never;
     },
     listRefundsFor: async (lookup) => {
+      if ('againstDebtId' in lookup) {
+        const debtId = lookup.againstDebtId;
+        return overlaid(
+          'refunds',
+          await reader.refundsAgainstDebt(debtId),
+          (r) => r['againstDebtId'] === debtId,
+        );
+      }
       if (!('originalTransactionId' in lookup)) return unsupported();
       const id = lookup.originalTransactionId;
       return overlaid(
@@ -532,8 +542,15 @@ async function checkBaseline(
       }
       // EP-100: a debt's movement names its debt, from this upload or already in the account.
       const debts = new Map<Uuid, Debt>();
-      if (item.table === 'movements' && item.record.subject?.type === 'debt') {
-        const id = item.record.subject.id;
+      // ADR-049: an income return names its debt, from this upload or already in the account.
+      const debtId =
+        item.table === 'movements' && item.record.subject?.type === 'debt'
+          ? item.record.subject.id
+          : item.table === 'refunds' && item.record.returnsIncome === true
+            ? (item.record.againstDebtId ?? null)
+            : null;
+      if (debtId !== null) {
+        const id = debtId;
         const debt =
           (change.records.find((r) => r.table === 'debts' && r.record.id === id)
             ?.record as unknown as Debt | undefined) ?? (await view.get('debts', id));

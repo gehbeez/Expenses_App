@@ -15,7 +15,13 @@ import { useServices } from '../app-state/AppProvider.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { personDisplayName } from '@expense-planner/ui';
 
-const TYPES: readonly HistoryFilterType[] = ['expense', 'income', 'transfer', 'refund'];
+const TYPES: readonly HistoryFilterType[] = [
+  'expense',
+  'income',
+  'transfer',
+  'refund',
+  'incomeReturn',
+];
 const PRIORITIES: readonly PriorityFilter[] = ['essential', 'normal', 'discretionary', 'none'];
 
 type FilterError = 'dates' | 'amounts' | 'amount';

@@ -5,7 +5,14 @@ import { CurrencyCodeSchema, LocalDateSchema, UuidSchema } from './primitives.ts
 export const HistoryTypeSchema = z.enum(['expense', 'income', 'transfer']);
 
 /** S19 type facet: the row types, plus refunds (ADR-025), which are never income or expense. */
-export const HistoryFilterTypeSchema = z.enum(['expense', 'income', 'transfer', 'refund']);
+export const HistoryFilterTypeSchema = z.enum([
+  'expense',
+  'income',
+  'transfer',
+  'refund',
+  /** ADR-049 (EP-113): a paid charge on money lent given back. */
+  'incomeReturn',
+]);
 
 /** S19 priority facet: the three FR-003 priorities, or expenses without one. */
 export const PriorityFilterSchema = z.enum(['essential', 'normal', 'discretionary', 'none']);

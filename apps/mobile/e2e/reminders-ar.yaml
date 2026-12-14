@@ -71,6 +71,10 @@ appId: dev.expenseplanner.app
 - takeScreenshot: docs/ep-033/android-ar-calendar
 - tapOn: 'المزيد'
 - tapOn: 'المزيد'
+# Batch 11: Spending by person pushed Settings below the fold.
+- scrollUntilVisible:
+    element:
+      text: 'الإعدادات'
 - tapOn: 'الإعدادات'
 - runFlow: { file: subflows/open-setting.yaml, env: { ROW: 'settings-reminders' } }
 - assertVisible: 'الإشعارات: مسموح بها'

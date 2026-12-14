@@ -76,6 +76,8 @@ function matchesFor(item: HistoryRecord, filter: HistoryFilter, ctx: FilterConte
     if (item.transaction.kind !== 'expense') return false;
     id = item.transaction.id;
   } else if (item.type === 'refund') {
+    // ADR-049: an income return is never an expense, so it is never For anyone.
+    if (item.refund.returnsIncome === true) return false;
     id = item.refund.originalTransactionId;
   } else return false;
   if (id !== null && filter.forPersonIds.length > 0 && (ctx.forTransactions?.has(id) ?? false)) {
@@ -122,6 +124,9 @@ export function walletCashMinor(
   if (item.type === 'refund') {
     const r = item.refund;
     if (r.status !== 'posted' || r.deletedAt !== null || !r.affectsBalance) return null;
+    // ADR-049: an income return is not spending, a payment or a refund of the card cycle
+    // (PR #109): it counts in the balance only.
+    if (r.returnsIncome === true) return null;
     return direction === 'in' && inWallets(r.walletId) ? r.amountMinor : null;
   }
   const t = item.transaction;
@@ -172,7 +177,7 @@ export function historyDateOf(item: HistoryRecord): LocalDate {
 }
 
 export function historyTypeOf(item: HistoryRecord): HistoryFilterType {
-  if (item.type === 'refund') return 'refund';
+  if (item.type === 'refund') return item.refund.returnsIncome === true ? 'incomeReturn' : 'refund';
   return item.type === 'transfer' ? 'transfer' : item.transaction.kind;
 }
 
@@ -327,7 +332,10 @@ export function matchesHistoryFilter(
       !refundCategories.some((id) => filter.categoryIds.includes(id))
     )
       return false;
-    if (filter.priorities.length > 0 && !filter.priorities.includes(item.priority ?? 'none')) {
+    if (
+      filter.priorities.length > 0 &&
+      (r.returnsIncome === true || !filter.priorities.includes(item.priority ?? 'none'))
+    ) {
       return false;
     }
     if (!withinAmount(r.amountMinor, r.currency, filter, ctx)) return false;
@@ -384,10 +392,12 @@ export function countsInReports(t: Transaction, options: ReportingOptions): bool
 
 /**
  * The ADR-002 reporting rule, applied to the flags a refund copied from its original. ADR-048: a
- * refund off what is owed always counts, as its financed purchase does (ADR-021).
+ * refund off what is owed always counts, as its financed purchase does (ADR-021). ADR-049: an
+ * income return is never an expense refund, so it never counts here; income figures count it.
  */
 export function refundCountsInReports(r: Refund, options: ReportingOptions): boolean {
   return (
+    r.returnsIncome !== true &&
     r.status === 'posted' &&
     r.deletedAt === null &&
     r.inReports &&
@@ -402,6 +412,8 @@ export interface CurrencyFlow {
   expenseMinor: number;
   /** Applied amounts, in the original's currency. */
   refundsMinor: number;
+  /** ADR-049: income given back, in the wallet's currency; gross income stays apart. */
+  incomeReturnsMinor: number;
 }
 
 /**
@@ -414,8 +426,24 @@ export function flowTotals(
 ): CurrencyFlow[] {
   const byCurrency = new Map<CurrencyCode, CurrencyFlow>();
   const flowOf = (currency: CurrencyCode): CurrencyFlow =>
-    byCurrency.get(currency) ?? { currency, incomeMinor: 0, expenseMinor: 0, refundsMinor: 0 };
+    byCurrency.get(currency) ?? {
+      currency,
+      incomeMinor: 0,
+      expenseMinor: 0,
+      refundsMinor: 0,
+      incomeReturnsMinor: 0,
+    };
   for (const item of items) {
+    if (item.type === 'refund' && item.refund.returnsIncome === true) {
+      const r = item.refund;
+      // The same rule as `incomeReturnLines`: posted, in reports, with its category known.
+      if (item.categoryId === null || r.status !== 'posted' || r.deletedAt !== null) continue;
+      if (!r.inReports) continue;
+      const flow = flowOf(r.currency);
+      flow.incomeReturnsMinor = checkedAdd(flow.incomeReturnsMinor, r.amountMinor);
+      byCurrency.set(r.currency, flow);
+      continue;
+    }
     if (item.type === 'refund') {
       const r = item.refund;
       if (item.categoryId === null || !refundCountsInReports(r, options)) continue;

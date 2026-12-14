@@ -20,7 +20,13 @@ import { useTheme } from '../theme/useTheme.ts';
 import { AlertText } from '../components/AlertText.tsx';
 import { Sheet } from '../components/selectors.tsx';
 
-const TYPES: readonly HistoryFilterType[] = ['expense', 'income', 'transfer', 'refund'];
+const TYPES: readonly HistoryFilterType[] = [
+  'expense',
+  'income',
+  'transfer',
+  'refund',
+  'incomeReturn',
+];
 const PRIORITIES: readonly PriorityFilter[] = ['essential', 'normal', 'discretionary', 'none'];
 
 type FilterError = 'dates' | 'amounts' | 'amount';

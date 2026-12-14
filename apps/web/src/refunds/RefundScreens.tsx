@@ -482,11 +482,14 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
     },
   };
   const cross = refund.currency !== refund.appliedCurrency;
+  // ADR-049 (EP-113): a paid charge on money lent given back.
+  const incomeReturn = detail.incomeReturn;
+  const isReturn = refund.returnsIncome === true;
   return (
     <section
       className="screen"
       data-screen-id="S05"
-      data-variant="refund"
+      data-variant={isReturn ? 'incomeReturn' : 'refund'}
       aria-labelledby="screen-title"
     >
       <RecordConflicts id={refund.id} />
@@ -500,13 +503,13 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
         <CategoryIcon icon="refund" size="lg" />
         <div className="detail-hero-text">
           <h1 id="screen-title" className="screen-title">
-            {t('refund.title')}
+            {t(isReturn ? 'history.incomeReturn' : 'refund.title')}
           </h1>
           {categoryName && <p className="detail-hero-subtitle">{categoryName}</p>}
           <p className="badges">
             {detail.edited && <span className="badge">{t('tx.edited')}</span>}
             {detail.voided && <span className="badge badge-voided">{t('tx.voided')}</span>}
-            {refund.originalTransactionId === null && (
+            {refund.originalTransactionId === null && !isReturn && (
               <span className="badge" data-testid="refund-unlinked">
                 {t('refund.unlinked')}
               </span>
@@ -519,7 +522,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
       </div>
       <div className="card">
         <dl className="facts">
-          {refund.againstDebtId !== undefined ? (
+          {refund.againstDebtId !== undefined && !isReturn ? (
             <Fact label={t('tx.wallet')}>
               <span data-testid="refund-off-debt">
                 <span className="badge">{t('refund.offDebt')}</span>{' '}
@@ -529,7 +532,34 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
           ) : (
             <Fact label={t('tx.wallet')}>{wallet?.name ?? '—'}</Fact>
           )}
+          {isReturn && refund.againstDebtId !== undefined && (
+            <Fact label={t('chargeReturn.debt')}>
+              <Link href={debtHref(refund.againstDebtId)} data-testid="income-return-debt">
+                {incomeReturn?.counterparty || t('refund.openDebt')}
+              </Link>
+            </Fact>
+          )}
           <Fact label={t('tx.category')}>{categoryName ?? '—'}</Fact>
+          {incomeReturn && incomeReturn.parts.length > 1 && (
+            <Fact label={t('chargeReturn.parts.detail')}>
+              <ul className="plain-list" data-testid="income-return-parts">
+                {incomeReturn.parts.map((part) => (
+                  <li key={part.paymentId}>
+                    {t('chargeReturn.partRow', {
+                      date: part.paymentDate
+                        ? formatLocalDate(part.paymentDate, language, dates)
+                        : '—',
+                    })}
+                    {': '}
+                    <AmountText
+                      money={{ currency: refund.currency, amountMinor: part.amountMinor }}
+                    />
+                    {part.categoryName ? ` · ${part.categoryName}` : ''}
+                  </li>
+                ))}
+              </ul>
+            </Fact>
+          )}
           {cross && (
             <Fact label={t('refund.appliedLine')}>
               <span data-testid="refund-applied">
@@ -568,13 +598,20 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
         </details>
       </div>
       <PhotosSection subject={{ kind: 'refund', id: refund.id }} />
-      {refund.againstDebtId !== undefined && <p className="hint">{t('refund.offDebtHint')}</p>}
+      {refund.againstDebtId !== undefined && !isReturn && (
+        <p className="hint">{t('refund.offDebtHint')}</p>
+      )}
+      {isReturn && !detail.voided && (
+        <p className="hint" data-testid="income-return-no-edit">
+          {t('chargeReturn.noEdit')}
+        </p>
+      )}
       {refund.returnGroupId !== undefined && !detail.voided && (
         <p className="hint" data-testid="refund-return-part">
           {t('refund.returnPartHint')}
         </p>
       )}
-      <p className="hint">{t('refund.neverIncome')}</p>
+      {!isReturn && <p className="hint">{t('refund.neverIncome')}</p>}
       {original && (
         <p>
           <Link href={detailHref({ type: 'transaction', id: original.id })}>
@@ -609,7 +646,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
       {!detail.voided && (
         <div className="actions actions-start">
           {/* ADR-048: a part of a Return is not revised; it is deleted and entered again. */}
-          {refund.returnGroupId === undefined && (
+          {refund.returnGroupId === undefined && !isReturn && (
             <Link
               className="button-secondary button-compact link-button"
               href={refundEditHref(refund.id)}
@@ -617,7 +654,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
               {t('tx.edit')}
             </Link>
           )}
-          {refund.originalTransactionId === null && (
+          {refund.originalTransactionId === null && !isReturn && (
             <button
               type="button"
               className="button-secondary button-compact"
@@ -631,14 +668,16 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
             className="button-secondary button-compact"
             onClick={() => openPanel('delete')}
           >
-            {t('refund.delete')}
+            {t(isReturn ? 'chargeReturn.delete' : 'refund.delete')}
           </button>
         </div>
       )}
 
       {panel === 'delete' && (
         <div className="card notice" role="alertdialog" aria-labelledby="delete-text">
-          <p id="delete-text">{t('refund.deleteConfirm')}</p>
+          <p id="delete-text">
+            {t(isReturn ? 'chargeReturn.deleteConfirm' : 'refund.deleteConfirm')}
+          </p>
           <div className="actions">
             <button type="button" className="button-secondary" onClick={() => setPanel(null)}>
               {t('common.cancel')}
@@ -658,7 +697,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
                 );
               }}
             >
-              {t('refund.delete')}
+              {t(isReturn ? 'chargeReturn.delete' : 'refund.delete')}
             </button>
           </div>
         </div>

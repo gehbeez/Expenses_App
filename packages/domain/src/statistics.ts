@@ -31,6 +31,8 @@ export interface StatisticsInput {
   options?: ReportingOptions;
   /** ADR-025. */
   refunds?: readonly RefundLine[];
+  /** ADR-049: income given back, one line per part. */
+  incomeReturns?: readonly RefundLine[];
 }
 
 /** An average outside the safe integer range is null: "Too large to show" (EP-049, D7). */
@@ -44,7 +46,10 @@ export interface Statistics {
   period: Period;
   /** Days of the period that have data and are not in the future; null when none. */
   coverage: Period | null;
+  /** Net of income returns (ADR-049): gross minus returned, and it may be negative. */
   incomeMinor: number;
+  grossIncomeMinor: number;
+  incomeReturnsMinor: number;
   /** Net of refunds (ADR-025): gross minus refunds, and it may be negative. */
   expenseMinor: number;
   grossExpenseMinor: number;
@@ -157,6 +162,19 @@ export function statistics(input: StatisticsInput): Statistics {
   let refundsMinor = 0;
   for (const r of refunds) refundsMinor = checkedAdd(refundsMinor, r.amountMinor);
   expenseMinor = checkedSubtract(grossExpenseMinor, refundsMinor);
+  // ADR-049: income returns count in the month they are dated, by the same filters.
+  const returns = (input.incomeReturns ?? []).filter(
+    (r) =>
+      r.currency === currency &&
+      r.occurredLocalDate >= period.from &&
+      r.occurredLocalDate <= period.to &&
+      (wallets.size === 0 || wallets.has(r.walletId)) &&
+      (categories.size === 0 || categories.has(r.categoryId)),
+  );
+  const grossIncomeMinor = incomeMinor;
+  let incomeReturnsMinor = 0;
+  for (const r of returns) incomeReturnsMinor = checkedAdd(incomeReturnsMinor, r.amountMinor);
+  incomeMinor = checkedSubtract(grossIncomeMinor, incomeReturnsMinor);
   const from = input.firstDate === null ? null : max(period.from, input.firstDate);
   const to = min(period.to, input.today);
   const coverage = from !== null && from <= to ? { from, to } : null;
@@ -190,17 +208,25 @@ export function statistics(input: StatisticsInput): Statistics {
       );
       if (bucket) bucket.expenseMinor = checkedSubtract(bucket.expenseMinor, r.amountMinor);
     }
+    for (const r of returns) {
+      const bucket = buckets.find(
+        (b) => r.occurredLocalDate >= b.from && r.occurredLocalDate <= b.to,
+      );
+      if (bucket) bucket.incomeMinor = checkedSubtract(bucket.incomeMinor, r.amountMinor);
+    }
   }
   return {
     currency,
     period,
     coverage,
     incomeMinor,
+    grossIncomeMinor,
+    incomeReturnsMinor,
     expenseMinor,
     grossExpenseMinor,
     refundsMinor,
     netMinor: checkedSubtract(incomeMinor, expenseMinor),
-    income: rollUpByCategory(selected, input.categories, 'income', options),
+    income: rollUpByCategory(selected, input.categories, 'income', options, [], returns),
     expense: rollUpByCategory(selected, input.categories, 'expense', options, refunds),
     daily,
     monthly,

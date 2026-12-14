@@ -316,6 +316,14 @@ function Day({ day, looks }: { day: HistoryDayView; looks: ReadonlyMap<string, C
                 <AmountText money={{ currency: total.currency, amountMinor: total.refundsMinor }} />
               </span>
             )}
+            {total.incomeReturnsMinor > 0 && (
+              <span data-testid="day-income-returns">
+                {t('tx.type.incomeReturn')}:{' '}
+                <AmountText
+                  money={{ currency: total.currency, amountMinor: total.incomeReturnsMinor }}
+                />
+              </span>
+            )}
           </p>
         ))}
       </div>
@@ -337,21 +345,25 @@ export function historyRowParts(row: HistoryRow, t: ReturnType<typeof useLanguag
       : record.type === 'refund'
         ? record.refund
         : record.transaction;
+  // ADR-049 (EP-113): a paid charge on money lent given back; never an expense refund.
+  const incomeReturn = record.type === 'refund' && record.refund.returnsIncome === true;
   const title =
     record.type === 'transfer'
       ? t('tx.type.transfer')
-      : record.type === 'refund'
-        ? t('txlist.refundRow', { category: row.categoryName ?? t('txlist.noCategory') })
-        : row.isFee
-          ? t('txlist.fee')
-          : row.split
-            ? t('txlist.split')
-            : (row.categoryName ?? t('txlist.noCategory'));
+      : incomeReturn
+        ? t('txlist.incomeReturnRow', { category: row.categoryName ?? t('txlist.noCategory') })
+        : record.type === 'refund'
+          ? t('txlist.refundRow', { category: row.categoryName ?? t('txlist.noCategory') })
+          : row.isFee
+            ? t('txlist.fee')
+            : row.split
+              ? t('txlist.split')
+              : (row.categoryName ?? t('txlist.noCategory'));
   // ADR-048: a refund off what is owed moved no cash, so it names no wallet.
   const where =
     record.type === 'transfer'
       ? t('txlist.transferRow', { from: row.walletName, to: row.destinationName ?? '' })
-      : record.type === 'refund' && record.refund.againstDebtId !== undefined
+      : record.type === 'refund' && record.refund.againstDebtId !== undefined && !incomeReturn
         ? t('history.offDebt')
         : row.walletName;
   const money: Money =
@@ -365,7 +377,7 @@ export function historyRowParts(row: HistoryRow, t: ReturnType<typeof useLanguag
     record.type === 'transfer'
       ? null
       : record.type === 'refund'
-        ? record.refund.categoryId
+        ? (record.refund.categoryId ?? (incomeReturn ? record.categoryId : null))
         : (record.transaction.allocations?.[0]?.categoryId ?? record.transaction.categoryId);
   return { at, title, where, money, kind, categoryId, voided: at.status === 'void' };
 }
@@ -382,7 +394,9 @@ function Row({ row, looks }: { row: HistoryRow; looks: ReadonlyMap<string, Categ
   // element, so the desktop columns can place them under the title.
   const marks = [
     record.type === 'transfer' ? t('tx.type.transfer') : null,
-    record.type === 'refund' ? t('tx.type.refund') : null,
+    record.type === 'refund'
+      ? t(record.refund.returnsIncome === true ? 'tx.type.incomeReturn' : 'tx.type.refund')
+      : null,
   ].filter((m): m is string => m !== null);
   if (row.split) marks.push(t('txlist.splitCount', { count: String(row.split.lineCount) }));
   // EP-038: a purchase or charge paid in installments.

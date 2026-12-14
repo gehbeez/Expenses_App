@@ -148,7 +148,13 @@ describe('S03 transaction history (EP-011)', () => {
       ['Cash', null, 'Groceries'],
     ]);
     expect(day!.totals).toEqual([
-      { currency: 'SAR', incomeMinor: 0, expenseMinor: kept.amountMinor, refundsMinor: 0 },
+      {
+        currency: 'SAR',
+        incomeMinor: 0,
+        expenseMinor: kept.amountMinor,
+        refundsMinor: 0,
+        incomeReturnsMinor: 0,
+      },
     ]);
   });
 

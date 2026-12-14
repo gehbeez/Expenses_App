@@ -103,7 +103,7 @@ export async function statisticsView(
   const data = await loadAnalyticsData(open, ['transactions', 'refunds'], period);
   // EP-039 (ADR-045): a tag or event facet narrows the records first; a refund follows its
   // original's links, so the net figures stay consistent. Each transaction counts once.
-  let { transactions, refunds } = data;
+  let { transactions, refunds, incomeReturns } = data;
   const facets = [
     [query.tagIds ?? [], 'tagged'],
     [query.eventIds ?? [], 'forEvent'],
@@ -116,6 +116,9 @@ export async function statisticsView(
       if (ids.length === 0) continue;
       const linked = await linkedTransactions(open.session, ids, linkType);
       transactions = transactions.filter((t) => linked.has(t.id));
+      // ADR-049: a return carries no tags or event of its own (ADR-045 links income and
+      // expenses), so a tag or event filter leaves returns out.
+      incomeReturns = [];
       refunds = refunds.filter((r) => {
         const original = originalOf.get(r.refundId);
         return original !== undefined && original !== null && linked.has(original);
@@ -134,6 +137,7 @@ export async function statisticsView(
     today,
     unit: query.unit,
     refunds,
+    incomeReturns,
     options: data.settings.reporting,
   });
   const categoryNames: Record<Uuid, string> = {};

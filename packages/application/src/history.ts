@@ -33,6 +33,7 @@ import {
   type ReportingOptions,
 } from '@expense-planner/domain';
 import { loadShares } from './attribution.ts';
+import { incomeReturnLinesOf } from './refunds.ts';
 import type { OpenProfile } from './onboarding.ts';
 import type { OccurredRangePort, PagePort } from './ports.ts';
 import { reportSettings } from './settings.ts';
@@ -138,6 +139,11 @@ export function expenseHistoryTypes(refundsMinor: number): HistoryFilterType[] {
   return refundsMinor > 0 ? ['expense', 'refund'] : ['expense'];
 }
 
+/** The types an income figure drills down to: net income includes its returns (ADR-049, P4). */
+export function incomeHistoryTypes(incomeReturnsMinor: number): HistoryFilterType[] {
+  return incomeReturnsMinor > 0 ? ['income', 'incomeReturn'] : ['income'];
+}
+
 /** Refund rows newest first, with the category and priority each counts under. */
 async function refundRecords({ session }: OpenProfile): Promise<HistoryRefund[]> {
   const refunds = await session.refunds.list();
@@ -147,8 +153,23 @@ async function refundRecords({ session }: OpenProfile): Promise<HistoryRefund[]>
       t ? [[t.id, t] as const] : [],
     ),
   );
+  // ADR-049: an income return counts under its payments' charge income categories.
+  const returnLines = new Map<Uuid, Uuid[]>();
+  for (const line of await incomeReturnLinesOf({ session }, refunds)) {
+    returnLines.set(line.refundId, [...(returnLines.get(line.refundId) ?? []), line.categoryId]);
+  }
   return refunds
     .map((refund): HistoryRefund => {
+      if (refund.returnsIncome === true) {
+        const categories = [...new Set(returnLines.get(refund.id) ?? [])];
+        return {
+          type: 'refund',
+          refund,
+          categoryId: categories[0] ?? null,
+          priority: null,
+          ...(categories.length > 1 ? { categoryIds: categories } : {}),
+        };
+      }
       const original =
         refund.originalTransactionId === null ? null : originals.get(refund.originalTransactionId);
       // D3: a refund of a split expense counts under every line's category.
@@ -432,7 +453,10 @@ export async function transactionHistory(
   const wantTransfers = filter.types.length === 0 || filter.types.includes('transfer');
   const wantTransactions =
     filter.types.length === 0 || filter.types.some((t) => t === 'income' || t === 'expense');
-  const wantRefunds = filter.types.length === 0 || filter.types.includes('refund');
+  const wantRefunds =
+    filter.types.length === 0 ||
+    filter.types.includes('refund') ||
+    filter.types.includes('incomeReturn');
   const streams: Stream[] = [];
   if (wantTransactions) {
     streams.push(

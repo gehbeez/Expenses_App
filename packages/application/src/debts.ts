@@ -10,6 +10,7 @@ import {
   type IanaTimeZone,
   type LocalDate,
   type Person,
+  type Refund,
   type ReminderDays,
   type Transaction,
   type Uuid,
@@ -31,6 +32,7 @@ import {
   debtTotals,
   instantOf,
   lentChargeStates,
+  returnablePayments,
   lentChargesUnpaidOf,
   owedTimeline,
   principalOwedOf,
@@ -161,6 +163,8 @@ export type DebtIssue =
   | 'chargeCategory'
   // ADR-048 (D4): the record has active refunds (a payment whose interest was refunded).
   | 'refunded'
+  // ADR-049 (R10, P2): a charge paid by this payment has an active return; void it first.
+  | 'chargeReturned'
   // EP-038 PR C: the installment purchase and charge forms.
   | 'category'
   | 'downPayment'
@@ -188,6 +192,9 @@ export function debtIssueOf(error: unknown): DebtIssue {
   const problem = debtProblemOf(error);
   if (problem) return problem;
   if (error instanceof Error && error.message === 'refund:originalProtected') return 'refunded';
+  if (error instanceof Error && error.message === 'refund:incomeReturnProtected') {
+    return 'chargeReturned';
+  }
   const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : null;
   if (code === 'UPGRADE_REQUIRED') return 'upgradeRequired';
   if (code === 'VERSION_CONFLICT') return 'conflict';
@@ -317,6 +324,13 @@ export interface DebtDetail {
   canForgive: boolean;
   /** ADR-048 (Q6, D6): charges are added to money lent only; a payable keeps EP-038's. */
   canAddLentCharge: boolean;
+  /**
+   * ADR-049 (EP-113): per charge on money lent, what was returned and what can still be; a
+   * charge with something returnable offers Return, also once the debt is closed (R11).
+   */
+  chargeReturns: { chargeId: Uuid; returnedMinor: number; returnableMinor: number }[];
+  /** ADR-049: returns of the charges, newest first, voided ones included and marked. */
+  incomeReturns: Refund[];
 }
 
 /**
@@ -343,11 +357,26 @@ export async function debtDetail(
   const debt = await session.debts.get(id);
   if (!debt) return null;
   const today = localDateOf(now, profile.timeZone);
-  const [settlements, people, wallets] = await Promise.all([
+  const [settlements, people, wallets, againstDebt] = await Promise.all([
     session.debts.settlementsOf(id),
     session.people.list(),
     session.wallets.list({ includeArchived: true }),
+    (debt.lentCharges?.length ?? 0) > 0 ? session.refunds.listAgainstDebt(id) : [],
   ]);
+  const incomeReturns = againstDebt
+    .filter((r) => r.returnsIncome === true)
+    .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt) || (a.id < b.id ? 1 : -1));
+  const shares = returnablePayments(debt, settlements, incomeReturns);
+  const chargeReturns = (debt.lentCharges ?? []).map((c) => {
+    let returnedMinor = 0;
+    let returnableMinor = 0;
+    for (const row of shares) {
+      if (row.chargeId !== c.id) continue;
+      returnedMinor += row.returnedMinor;
+      returnableMinor += Math.max(0, row.returnableMinor);
+    }
+    return { chargeId: c.id, returnedMinor, returnableMinor };
+  });
   const [summary] = debtSummariesOf([debt], settlements, people, today);
   if (!summary) return null;
   const walletNames = new Map(wallets.map((w) => [w.id, w.name]));
@@ -404,6 +433,10 @@ export async function debtDetail(
     refundsOffDebt: debt.refunds ?? [],
     canForgive: posted && debt.writeOff === null && summary.outstandingMinor > 0,
     canAddLentCharge: posted && debt.writeOff === null && debt.direction === 'receivable',
+    chargeReturns: posted
+      ? chargeReturns
+      : chargeReturns.map((c) => ({ ...c, returnableMinor: 0 })),
+    incomeReturns,
   };
 }
 

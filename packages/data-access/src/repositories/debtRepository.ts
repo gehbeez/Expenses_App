@@ -219,6 +219,17 @@ export class DebtRepository {
     );
   }
 
+  /**
+   * ADR-049 (EP-113): gives back a paid charge on money lent. No debt version is checked: each
+   * part carries what its payment paid and returned as the device saw them.
+   */
+  async returnCharge(
+    input: Payload<'debt.returnCharge'>,
+    idempotencyKey: Uuid,
+  ): Promise<LedgerSuccess> {
+    return this.commit({ type: 'debt.returnCharge', payload: input }, idempotencyKey);
+  }
+
   async forgive(
     input: Payload<'debt.forgive'>,
     expectedVersion: number,

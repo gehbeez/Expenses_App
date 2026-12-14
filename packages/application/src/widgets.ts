@@ -66,6 +66,7 @@ export interface BudgetsMonthView {
 
 export interface SavingsView extends OperatingSavings {
   currency: CurrencyCode;
+  /** Net of income returns (ADR-049); may be below zero, with no rate then (P6). */
   incomeMinor: number;
   expenseMinor: number;
   /** Closing minus opening for the period (ADR-024). */
@@ -126,9 +127,14 @@ export interface WidgetDefinition<Id extends WidgetId = WidgetId> {
 
 export type DashboardWidget = { [Id in WidgetId]: { id: Id; data: WidgetData[Id] } }[WidgetId];
 
-/** S02 shows no breakdown while the period has no income, expense or refund (EP-012). */
+/** S02 shows no breakdown while the period has no income, expense, refund or return (EP-012). */
 function hasFlows(s: DashboardSummary): boolean {
-  return s.incomeMinor !== 0 || s.grossExpenseMinor !== 0 || s.refundsMinor !== 0;
+  return (
+    s.grossIncomeMinor !== 0 ||
+    s.incomeReturnsMinor !== 0 ||
+    s.grossExpenseMinor !== 0 ||
+    s.refundsMinor !== 0
+  );
 }
 
 const SUMMARY_NEEDS: readonly DataNeed[] = [
@@ -183,7 +189,7 @@ export const WIDGETS: { readonly [Id in WidgetId]: WidgetDefinition<Id> } = {
     sizes: ['wide'],
     compute: ({ summary }) =>
       hasFlows(summary)
-        ? summary.buckets.filter((b) => b.incomeMinor > 0 || b.expenseMinor !== 0)
+        ? summary.buckets.filter((b) => b.incomeMinor !== 0 || b.expenseMinor !== 0)
         : null,
   },
   balances: {

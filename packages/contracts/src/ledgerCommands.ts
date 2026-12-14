@@ -16,6 +16,7 @@ import {
   WriteOffReasonSchema,
 } from './entities/debt.ts';
 import { occurrence } from './entities/occurrence.ts';
+import { MAX_INCOME_RETURN_PARTS } from './entities/refund.ts';
 import { ReminderDaysSchema } from './entities/reminder.ts';
 import {
   CurrencyCodeSchema,
@@ -616,6 +617,45 @@ export const VoidLentChargeCommandSchema = commandSchema(
   }),
 ).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
 
+/**
+ * ADR-049 (EP-113): gives back a paid charge on money lent, from one wallet in the debt's
+ * currency. Each part names the payment it returns, with what that payment paid of the charge
+ * and what had been returned of it as this device saw them; when another device changed either,
+ * the server refuses it and it waits for review (ADR-007).
+ */
+export const ReturnLentChargeCommandSchema = commandSchema(
+  'debt.returnCharge',
+  z.strictObject({
+    debtId: UuidSchema,
+    chargeId: UuidSchema,
+    refundId: UuidSchema,
+    walletId: UuidSchema,
+    amountMinor: PositiveMinorAmountSchema,
+    parts: z
+      .array(
+        z.strictObject({
+          paymentId: UuidSchema,
+          amountMinor: PositiveMinorAmountSchema,
+          expectedPaidMinor: MinorAmountSchema,
+          expectedReturnedMinor: MinorAmountSchema,
+        }),
+      )
+      .min(1)
+      .max(MAX_INCOME_RETURN_PARTS),
+    note: NoteSchema,
+    ...occurrence,
+  }),
+)
+  .refine(
+    (c) =>
+      c.payload.parts.reduce((sum, part) => sum + part.amountMinor, 0) === c.payload.amountMinor,
+    { message: 'the parts add up to the amount', path: ['payload', 'parts'] },
+  )
+  .refine(
+    (c) => new Set(c.payload.parts.map((part) => part.paymentId)).size === c.payload.parts.length,
+    { message: 'one part per payment', path: ['payload', 'parts'] },
+  );
+
 export const LedgerCommandSchema = z.discriminatedUnion('type', [
   PostOpeningCommandSchema,
   AdjustBalanceCommandSchema,
@@ -658,6 +698,7 @@ export const LedgerCommandSchema = z.discriminatedUnion('type', [
   CorrectLentChargeCommandSchema,
   WaiveLentChargeCommandSchema,
   VoidLentChargeCommandSchema,
+  ReturnLentChargeCommandSchema,
 ]);
 
 export type PostOpeningCommand = z.infer<typeof PostOpeningCommandSchema>;
@@ -703,6 +744,8 @@ export type AddLentChargeCommand = z.infer<typeof AddLentChargeCommandSchema>;
 export type CorrectLentChargeCommand = z.infer<typeof CorrectLentChargeCommandSchema>;
 export type WaiveLentChargeCommand = z.infer<typeof WaiveLentChargeCommandSchema>;
 export type VoidLentChargeCommand = z.infer<typeof VoidLentChargeCommandSchema>;
+export type ReturnLentChargeCommand = z.infer<typeof ReturnLentChargeCommandSchema>;
+export type LentChargeReturnInput = ReturnLentChargeCommand['payload'];
 export type FinancedReturnInput = ReturnFinancedPurchaseCommand['payload'];
 export type DebtChargeInput = z.infer<typeof DebtChargeInputSchema>;
 export type DebtInterestInput = z.infer<typeof DebtInterestSchema>;

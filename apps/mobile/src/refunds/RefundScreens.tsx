@@ -370,6 +370,9 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { refund, wallet, categoryName, original } = detail;
+  // ADR-049 (EP-113): a paid charge on money lent given back.
+  const incomeReturn = detail.incomeReturn;
+  const isReturn = refund.returnsIncome === true;
   const [issue, setIssue] = useState<RefundIssue | null>(null);
   const [linking, setLinking] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false);
@@ -382,22 +385,29 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
     </View>
   );
   const confirmDelete = () =>
-    Alert.alert(translate(language, 'refund.delete'), translate(language, 'refund.deleteConfirm'), [
-      { text: translate(language, 'common.cancel'), style: 'cancel' },
-      {
-        text: translate(language, 'refund.delete'),
-        style: 'destructive',
-        onPress: () => {
-          setIssue(null);
-          voidRefund(deps, active, refund, deps.ids.newId()).catch((e: unknown) =>
-            setIssue(refundIssueOf(e)),
-          );
+    Alert.alert(
+      translate(language, isReturn ? 'chargeReturn.delete' : 'refund.delete'),
+      translate(language, isReturn ? 'chargeReturn.deleteConfirm' : 'refund.deleteConfirm'),
+      [
+        { text: translate(language, 'common.cancel'), style: 'cancel' },
+        {
+          text: translate(language, isReturn ? 'chargeReturn.delete' : 'refund.delete'),
+          style: 'destructive',
+          onPress: () => {
+            setIssue(null);
+            voidRefund(deps, active, refund, deps.ids.newId()).catch((e: unknown) =>
+              setIssue(refundIssueOf(e)),
+            );
+          },
         },
-      },
-    ]);
+      ],
+    );
 
   return (
-    <Screen title={t('refund.title')} testID="screen-S05-refund">
+    <Screen
+      title={t(isReturn ? 'history.incomeReturn' : 'refund.title')}
+      testID={isReturn ? 'screen-S05-income-return' : 'screen-S05-refund'}
+    >
       <View style={styles.badges}>
         {detail.edited && (
           <Text style={[styles.badge, { color: colors.textMuted, borderColor: colors.border }]}>
@@ -409,7 +419,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
             {t('tx.voided')}
           </Text>
         )}
-        {refund.originalTransactionId === null && (
+        {refund.originalTransactionId === null && !isReturn && (
           <Text
             testID="refund-unlinked"
             style={[styles.badge, { color: colors.textMuted, borderColor: colors.border }]}
@@ -438,10 +448,28 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
         </View>
       </Card>
       <Card>
-        {refund.againstDebtId !== undefined
+        {refund.againstDebtId !== undefined && !isReturn
           ? fact(t('tx.wallet'), t('refund.offDebt'), 'refund-off-debt')
           : fact(t('tx.wallet'), wallet?.name ?? '—')}
+        {incomeReturn &&
+          fact(t('chargeReturn.debt'), incomeReturn.counterparty || '—', 'income-return-debt')}
         {fact(t('tx.category'), categoryName ?? '—')}
+        {incomeReturn &&
+          incomeReturn.parts.length > 1 &&
+          fact(
+            t('chargeReturn.parts.detail'),
+            incomeReturn.parts
+              .map(
+                (part) =>
+                  `${t('chargeReturn.partRow', {
+                    date: part.paymentDate
+                      ? formatLocalDate(part.paymentDate, language, dates)
+                      : '—',
+                  })}: ${formatAmount({ currency: refund.currency, amountMinor: part.amountMinor }, language).text}${part.categoryName ? ` · ${part.categoryName}` : ''}`,
+              )
+              .join('\n'),
+            'income-return-parts',
+          )}
         {cross &&
           fact(
             t('refund.appliedLine'),
@@ -484,7 +512,9 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
       <PhotosSection subject={{ kind: 'refund', id: refund.id }} />
       {refund.againstDebtId !== undefined && (
         <View style={styles.actions}>
-          <Text style={{ color: colors.textMuted }}>{t('refund.offDebtHint')}</Text>
+          <Text style={{ color: colors.textMuted }}>
+            {t(isReturn ? 'chargeReturn.noEdit' : 'refund.offDebtHint')}
+          </Text>
           <Button
             kind="secondary"
             label={t('refund.openDebt')}
@@ -498,7 +528,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
           {t('refund.returnPartHint')}
         </Text>
       )}
-      <Text style={{ color: colors.textMuted }}>{t('refund.neverIncome')}</Text>
+      {!isReturn && <Text style={{ color: colors.textMuted }}>{t('refund.neverIncome')}</Text>}
       {original && (
         <View style={styles.actions}>
           <Button
@@ -529,7 +559,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
       {!detail.voided && (
         <View style={styles.actions}>
           {/* ADR-048: a part of a Return is not revised; it is deleted and entered again. */}
-          {refund.returnGroupId === undefined && (
+          {refund.returnGroupId === undefined && !isReturn && (
             <Button
               kind="secondary"
               label={t('tx.edit')}
@@ -537,7 +567,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
               onPress={() => router.push(refundEditRoute(refund.id))}
             />
           )}
-          {refund.originalTransactionId === null && (
+          {refund.originalTransactionId === null && !isReturn && (
             <Button
               kind="secondary"
               label={t('refund.link')}
@@ -550,7 +580,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
           )}
           <Button
             kind="secondary"
-            label={t('refund.delete')}
+            label={t(isReturn ? 'chargeReturn.delete' : 'refund.delete')}
             testID="refund-delete"
             onPress={confirmDelete}
           />

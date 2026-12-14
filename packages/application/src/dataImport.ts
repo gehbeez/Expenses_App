@@ -98,7 +98,11 @@ export type ImportRowProblem =
 export type ImportOutcome =
   | { kind: 'new' }
   | { kind: 'duplicate'; reason: 'sameId' | 'sameValues' }
-  | { kind: 'skipped'; reason: 'voided' | 'existingWallet' | 'appliesToDebt' }
+  | {
+      kind: 'skipped';
+      // ADR-049 (EP-113, P8): an income return needs its debt's payments, which CSV leaves out.
+      reason: 'voided' | 'existingWallet' | 'appliesToDebt' | 'incomeReturn';
+    }
   | { kind: 'error'; problem: ImportRowProblem };
 
 type When = { occurredAt: string; occurredTz: string; occurredLocalDate: string };
@@ -407,6 +411,9 @@ export async function planImport(open: OpenProfile, text: string): Promise<Impor
       outcome: { kind: 'error', problem },
       op: null,
     });
+    if (type === 'income_return') {
+      return { ...base, outcome: { kind: 'skipped', reason: 'incomeReturn' }, op: null };
+    }
     if (
       !['opening', 'adjustment', 'income', 'expense', 'transfer', 'refund', 'movement'].includes(
         type,

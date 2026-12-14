@@ -89,6 +89,10 @@ export const REFUND_FIELD_CLASSES: Record<keyof Refund, FieldClass> = {
   // ADR-048: set by the Return of a financed purchase only.
   againstDebtId: 'system',
   returnGroupId: 'system',
+  // ADR-049: an income return changes only by being voided.
+  returnsIncome: 'system',
+  chargeId: 'system',
+  parts: 'ledger',
   currency: 'system',
   appliedCurrency: 'system',
   affectsBalance: 'system',

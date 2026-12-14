@@ -984,6 +984,25 @@ Choices made within that approval; the owner reviews them with the PR.
 - The adapter conformance case "a retry later in time posts nothing more" built its retry with a new transaction id and expected a replay; under F3 that is a reused key, so the case now retries the same command and checks that a new id under the same key is refused.
 - Not covered by F3: a command identical in every field under a reused key replays, and the form's links are then written to that record; F1 is what keeps a form from reusing another form's ids and key.
 
+## EP-113 plan and additions (product owner, 2026-12-14)
+The plan in docs/architecture/ep-113-plan.md is approved with P1 to P8 as recommended, in one PR (Batch 11 PR C).
+- P1: payments fill a debt's charges on money lent in payment-date order (then recording time, then id), derived on read; this is what a payment paid of a charge. P2: any change that would leave an active return above what its payment paid of the charge is refused until the return is voided. P3: with several payments the user enters each part; Save waits until they add up. P4: the Income figure drills down to income and returns; S19 gains "Returned income". P5: Returned lines show only when a return falls in the period. P6: negative net income shown as it is; no savings rate at or below zero. P7: returns are never scheduled, templated, duplicated or made recurring. P8: one export row per return, parts in `return_parts`.
+- The owner asked to add returns of any income and the debt and installment dashboard. Returns of any income widen accepted ADR-049, so they need a superseding ADR (ADR-050) and a new item, EP-116, each approved before code. EP-057 stays its own item with its own plan. Both follow EP-113, in separate PRs.
+
+## EP-113 implementation notes (2026-12-14)
+Choices made within the approved plan; the owner reviews them with the PR.
+- A return is a refund record (`returnsIncome`, `againstDebtId`, `chargeId`, `parts`), refund schema version 3, and posts one `INCOME_RETURN` entry, ledger entry schema version 4. An older app refuses both from their versions (ADR-018), and refuses a backup holding them from its header.
+- A return carries what each payment paid of the charge and what was already returned, as its device saw them; when another device changed either, the server refuses it as a version conflict and it waits for review. No debt version is checked, as a return changes nothing on the debt.
+- A return is dated no later than today and no earlier than the newest payment it takes a part of; a return on a payment's own day is allowed (local dates).
+- Returns are left out under a tag or event filter on S10, as they carry no tags or events; a part whose payment has no known income category counts in no category total.
+- An S03 row of a return reads "Charge returned · category" with the wallet, and is marked "Returned income", the S19 type the plan names (P4). Its day total is its own line, apart from income, expenses and refunds.
+- A return's detail has no Edit or Link (R9); Delete reads "Delete return".
+- A debt's returns are found by a JSON field (`$.againstDebtId`) in SQLite and a filter in IndexedDB, not an index; it adds no migration, and a debt is read with its returns only when it has charges on money lent.
+- S03 filtered to returns alone found nothing, as refund rows were loaded only for the Refund type; found by the new application test and fixed here.
+- Android Home's Gross, Refunds and Returned lines inside the navy balance card now use the card's own text colours. The Refunds lines (EP-063) were drawn in the page colours there and could hardly be read; found while taking the EP-113 screenshots.
+- Web: every `fieldset` may shrink below its content's natural width (`min-inline-size: 0`). At 200% text on a 320 px phone the Return form's fieldset kept the width of its widest row and pushed the page 139 px sideways; nothing changes at normal text sizes.
+- The Arabic reminders flow (`reminders-ar.yaml`) scrolls to Settings on More, as the English flow has done since S22 joined More in Batch 11 PR B; it failed in the Batch 11 full Maestro run. Test only.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

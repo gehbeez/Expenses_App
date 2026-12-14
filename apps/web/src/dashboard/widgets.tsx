@@ -7,7 +7,7 @@ import type {
   WidgetData,
   WidgetId,
 } from '@expense-planner/application';
-import { walletBalanceView } from '@expense-planner/application';
+import { incomeHistoryTypes, walletBalanceView } from '@expense-planner/application';
 import type { HistoryFilter, HistoryFilterType, Money } from '@expense-planner/contracts';
 import {
   categoryIconName,
@@ -36,7 +36,7 @@ import { QuickActions, WalletCard } from '../components/selectors.tsx';
 import { historyRowParts } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useDates } from '../language/useDates.ts';
-import { RefundLines } from '../refunds/RefundLines.tsx';
+import { IncomeReturnLines, RefundLines } from '../refunds/RefundLines.tsx';
 import { detailHref, editorHref, walletHref } from '../transactions/parts.ts';
 
 // EP-050: one web renderer per widget id; a missing renderer is a compile error. PR 2C (EP-089)
@@ -91,8 +91,21 @@ export function HeroCard({ ctx, widgets }: { ctx: WidgetContext; widgets: Widget
       money={money(balances ? balances.availableCashMinor : s.closingMinor)}
       amountTestId={balances ? 'balances-available' : undefined}
     >
-      <Link className="hero-fact" data-testid="tile-income" href={link({ types: ['income'] })}>
-        <FinancialSummaryCard label={t('home.income')} money={money(s.incomeMinor)} tone="income" />
+      <Link
+        className="hero-fact"
+        data-testid="tile-income"
+        href={link({ types: incomeHistoryTypes(s.incomeReturnsMinor) })}
+      >
+        <FinancialSummaryCard
+          label={t(s.incomeReturnsMinor > 0 ? 'report.netIncome' : 'home.income')}
+          money={money(s.incomeMinor)}
+          tone="income"
+        />
+        <IncomeReturnLines
+          currency={s.currency}
+          grossMinor={s.grossIncomeMinor}
+          returnedMinor={s.incomeReturnsMinor}
+        />
       </Link>
       <Link className="hero-fact" data-testid="tile-expense" href={link({ types: expenseTypes })}>
         <FinancialSummaryCard

@@ -507,8 +507,9 @@ describe('ADR-048: a backup keeps every part of the operation (D7)', () => {
     ) as { tableVersions: Record<string, number> };
     // This app's versions, above what an app from before ADR-048 knows (debts 2, refunds 1,
     // payments 1): such an app refuses the file from its header (ADR-018).
-    expect(header.tableVersions).toMatchObject({ debts: 3, refunds: 2, debt_settlements: 2 });
-    expect(KNOWN_SCHEMA_VERSIONS).toMatchObject({ debts: 3, refunds: 2, debt_settlements: 2 });
+    expect(header.tableVersions).toMatchObject({ debts: 3, refunds: 3, debt_settlements: 2 });
+    // EP-113 raised refunds to 3 (ADR-049); still above what such an app knows.
+    expect(KNOWN_SCHEMA_VERSIONS).toMatchObject({ debts: 3, refunds: 3, debt_settlements: 2 });
 
     const sourceSnapshot = await s.active.session.snapshot();
     const c = await onboardedProfile('SAR', 'Asia/Riyadh', 0xa50000);

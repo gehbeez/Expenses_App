@@ -27,3 +27,28 @@ export function RefundLines({
     </span>
   );
 }
+
+/** ADR-049 (EP-113, P5): gross income and returned under net income, only when returns exist. */
+export function IncomeReturnLines({
+  currency,
+  grossMinor,
+  returnedMinor,
+}: {
+  currency: CurrencyCode;
+  grossMinor: number;
+  returnedMinor: number;
+}) {
+  const { t } = useLanguage();
+  if (returnedMinor === 0) return null;
+  return (
+    <span className="refund-lines" data-testid="income-return-lines">
+      <span className="hint">
+        {t('report.grossIncome')}: <AmountText money={{ currency, amountMinor: grossMinor }} />
+      </span>
+      <span className="hint">
+        {t('report.incomeReturned')}:{' '}
+        <AmountText money={{ currency, amountMinor: returnedMinor }} />
+      </span>
+    </span>
+  );
+}

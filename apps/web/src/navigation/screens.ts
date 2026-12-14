@@ -69,6 +69,8 @@ export const SCREENS = {
   debtCharge: { path: '/debt/charge/', params: { id: uuid } },
   /** ADR-048 (Batch 10 PR B): Return of an installment purchase; `id` is the purchase. */
   debtReturn: { path: '/debt/return/', params: { id: uuid } },
+  /** ADR-049 (EP-113): return a paid charge on money lent; `id` is the debt. */
+  debtChargeReturn: { path: '/debt/charge-return/', params: { id: uuid, charge: uuid } },
   /** Row 10: EP-038 Buy in installments, with what S04 hands over. */
   debtInstallments: {
     path: '/debt/installments/',

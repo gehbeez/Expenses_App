@@ -37,6 +37,8 @@ export const APP_ROUTES: readonly string[] = [
   '/debt/charge',
   // Batch 10 PR B: Return of an installment purchase (ADR-048).
   '/debt/return',
+  // EP-113: return a paid charge on money lent (ADR-049).
+  '/debt/charge-return',
   '/person',
   '/person/edit',
   // EP-095: S28 goal detail and form (the list is a More item).

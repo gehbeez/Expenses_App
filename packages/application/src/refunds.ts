@@ -3,6 +3,7 @@ import {
   DecimalRateSchema,
   currencyInfo,
   type Category,
+  type Debt,
   type CurrencyCode,
   type DecimalRate,
   type Event,
@@ -27,6 +28,8 @@ import {
   localDateOf,
   localDateTimeOf,
   refundChangeClass,
+  incomeReturnLines,
+  isIncomeReturn,
   refundLines,
   refundsOutstanding,
   type Period,
@@ -197,6 +200,33 @@ export async function refundLinesOf(
   const found = await Promise.all(ids.map((id) => session.transactions.get(id)));
   const originals = new Map(found.flatMap((t) => (t ? [[t.id, t] as const] : [])));
   return refundLines(refunds, originals);
+}
+
+/**
+ * ADR-049 (EP-113): report lines of income returns, one per part, each under the income
+ * category of its payment's charge income. Expense refunds are left out (`refundLinesOf`).
+ */
+export async function incomeReturnLinesOf(
+  { session }: Pick<OpenProfile, 'session'>,
+  refunds: readonly Refund[],
+): Promise<RefundLine[]> {
+  const returns = refunds.filter(isIncomeReturn);
+  if (returns.length === 0) return [];
+  const paymentIds = [...new Set(returns.flatMap((r) => (r.parts ?? []).map((p) => p.paymentId)))];
+  const payments = await Promise.all(paymentIds.map((id) => session.debts.getSettlement(id)));
+  const chargeIncome = await Promise.all(
+    payments.map((p) =>
+      p?.chargeTransactionId
+        ? session.transactions.get(p.chargeTransactionId)
+        : Promise.resolve(null),
+    ),
+  );
+  const categories = new Map<Uuid, Uuid>();
+  payments.forEach((p, i) => {
+    const categoryId = chargeIncome[i]?.categoryId;
+    if (p && categoryId) categories.set(p.id, categoryId);
+  });
+  return incomeReturnLines(returns, categories);
 }
 
 /** Why a refund form or action did not go through. */
@@ -525,6 +555,20 @@ export interface RefundDetail {
   event: Event | null;
   edited: boolean;
   voided: boolean;
+  /**
+   * ADR-049 (EP-113): an income return's debt and parts, each with its payment's date and the
+   * income category it lowers; null for an expense refund.
+   */
+  incomeReturn: {
+    debt: Debt;
+    counterparty: string;
+    parts: {
+      paymentId: Uuid;
+      amountMinor: number;
+      paymentDate: string | null;
+      categoryName: string | null;
+    }[];
+  } | null;
 }
 
 /** S05 for a refund, voided ones included. */
@@ -542,15 +586,46 @@ export async function refundDetail(open: OpenProfile, id: Uuid): Promise<RefundD
       ? categoryNamesOf(original, byId, profile.locale)
       : null
     : categoryNamesOf({ categoryId: refund.categoryId }, byId, profile.locale);
+  const incomeReturn = await incomeReturnDetailOf(open, refund, byId);
   return {
     refund,
     wallet: await session.wallets.get(refund.walletId),
-    categoryName,
+    categoryName: incomeReturn
+      ? [...new Set(incomeReturn.parts.flatMap((p) => p.categoryName ?? []))].join(' · ') || null
+      : categoryName,
     original,
     ...(original ? await labelsDetailOf(open, original.id) : { tags: [], event: null }),
-    edited: refund.version > 0 && refund.status === 'posted',
+    // ADR-049: a return is never edited, only voided and entered again.
+    edited: incomeReturn === null && refund.version > 0 && refund.status === 'posted',
     voided: refund.status === 'void',
+    incomeReturn,
   };
+}
+
+async function incomeReturnDetailOf(
+  { session, profile }: OpenProfile,
+  refund: Refund,
+  categories: ReadonlyMap<Uuid, Category>,
+): Promise<RefundDetail['incomeReturn']> {
+  if (refund.returnsIncome !== true || refund.againstDebtId === undefined) return null;
+  const debt = await session.debts.get(refund.againstDebtId);
+  if (!debt) return null;
+  const person = debt.personId === null ? null : await session.people.get(debt.personId);
+  const parts = await Promise.all(
+    (refund.parts ?? []).map(async (part) => {
+      const payment = await session.debts.getSettlement(part.paymentId);
+      const income = payment?.chargeTransactionId
+        ? await session.transactions.get(payment.chargeTransactionId)
+        : null;
+      return {
+        paymentId: part.paymentId,
+        amountMinor: part.amountMinor,
+        paymentDate: payment?.occurredLocalDate ?? null,
+        categoryName: income ? categoryNamesOf(income, categories, profile.locale) : null,
+      };
+    }),
+  );
+  return { debt, counterparty: person?.name ?? debt.counterpartyName ?? '', parts };
 }
 
 export interface RefundLinkOption {

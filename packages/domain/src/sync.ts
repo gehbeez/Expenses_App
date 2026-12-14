@@ -166,6 +166,24 @@ function commandFor(item: BaselineRecord): LedgerCommand {
     }
     case 'refunds': {
       const f = item.record;
+      if (f.returnsIncome === true && f.originalTransactionId !== null) {
+        return {
+          ...envelope,
+          type: 'income.return',
+          payload: {
+            refundId: f.id,
+            transactionId: f.originalTransactionId,
+            walletId: f.walletId,
+            amountMinor: f.amountMinor,
+            appliedAmountMinor: f.appliedCurrency === f.currency ? null : f.appliedAmountMinor,
+            rate: f.rate,
+            rateDate: f.rateDate,
+            lines: f.returnLines ?? null,
+            note: f.note,
+            ...when,
+          },
+        };
+      }
       return {
         ...envelope,
         type: 'refund.record',
@@ -217,7 +235,11 @@ export function checkBaselineRecord(
   // ADR-049 (EP-113): an income return posts through `debt.returnCharge`, whose limits read the
   // debt's payments; as for other debt records, those derived figures are not rechecked here.
   // Its one active entry must be the cash it took out of its wallet, in its debt's currency.
-  if (item.table === 'refunds' && item.record.returnsIncome === true) {
+  if (
+    item.table === 'refunds' &&
+    item.record.returnsIncome === true &&
+    item.record.originalTransactionId === null
+  ) {
     const refund = item.record;
     const debt =
       refund.againstDebtId === undefined ? undefined : context.debts?.get(refund.againstDebtId);
@@ -247,7 +269,18 @@ export function checkBaselineRecord(
     const refund = item.record;
     const original = context.transactions.get(refund.originalTransactionId!);
     if (!original) return `refund ${r.id}: its expense is missing`;
-    if (refund.againstDebtId !== undefined && original.financedByDebtId !== refund.againstDebtId) {
+    if (refund.returnsIncome === true) {
+      // ADR-050: a return of income. Whether it returns a payment's charge income (P2) was
+      // checked when it was made; the payment is not part of this upload's context.
+      if (refund.againstDebtId !== undefined)
+        return `refund ${r.id}: a return of income names a debt`;
+      const plain: Transaction = { ...original };
+      delete plain.settlementId;
+      transactions.set(original.id, plain);
+    } else if (
+      refund.againstDebtId !== undefined &&
+      original.financedByDebtId !== refund.againstDebtId
+    ) {
       return `refund ${r.id}: not off its purchase's debt`;
     }
     if (original.financedByDebtId !== undefined && original.debtCharge === undefined) {

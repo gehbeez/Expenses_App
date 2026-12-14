@@ -19,6 +19,12 @@ export const IncomeReturnPartSchema = z.strictObject({
   amountMinor: PositiveMinorAmountSchema,
 });
 
+/** ADR-050 (EP-116): the part of a return of split income that counts under one of its lines. */
+export const IncomeReturnLineSchema = z.strictObject({
+  categoryId: UuidSchema,
+  amountMinor: PositiveMinorAmountSchema,
+});
+
 /**
  * Money returned for an expense (ADR-025). Its own record, never income and never a change to
  * the expense. `amountMinor` is the cash in the wallet's currency; `appliedAmountMinor` is what
@@ -57,11 +63,16 @@ export const RefundSchema = z
     returnsIncome: z.literal(true).optional(),
     chargeId: UuidSchema.optional(),
     parts: z.array(IncomeReturnPartSchema).min(1).max(MAX_INCOME_RETURN_PARTS).optional(),
+    /**
+     * ADR-050 (EP-116): a return of split income stores what it gives back of each line, in the
+     * income's currency, adding up to `appliedAmountMinor`. Absent for any other refund.
+     */
+    returnLines: z.array(IncomeReturnLineSchema).min(1).max(200).optional(),
   })
   .refine(
     (r) =>
       r.returnsIncome === true
-        ? r.originalTransactionId === null && r.categoryId === null
+        ? r.categoryId === null
         : (r.originalTransactionId === null) === (r.categoryId !== null),
     {
       message: 'a linked refund reads its category from the original; an unlinked one stores it',
@@ -75,7 +86,7 @@ export const RefundSchema = z
   )
   .refine(
     (r) =>
-      r.returnsIncome === true
+      r.returnsIncome === true && r.originalTransactionId === null
         ? r.againstDebtId !== undefined &&
           r.chargeId !== undefined &&
           r.parts !== undefined &&
@@ -85,6 +96,28 @@ export const RefundSchema = z
       message: 'an income return names its debt, charge and parts, which add up to its amount',
       path: ['parts'],
     },
+  )
+  // ADR-050: a return of an income transaction names it, and no debt; split lines add up.
+  .refine(
+    (r) =>
+      r.returnLines === undefined ||
+      (r.returnsIncome === true &&
+        r.originalTransactionId !== null &&
+        new Set(r.returnLines.map((l) => l.categoryId)).size === r.returnLines.length &&
+        r.returnLines.reduce((sum, l) => sum + l.amountMinor, 0) === r.appliedAmountMinor),
+    {
+      message: 'return lines belong to a return of income and add up to it',
+      path: ['returnLines'],
+    },
+  )
+  .refine(
+    (r) =>
+      !(
+        r.returnsIncome === true &&
+        r.originalTransactionId !== null &&
+        r.againstDebtId !== undefined
+      ),
+    { message: 'a return of income names no debt', path: ['againstDebtId'] },
   );
 
 /** `schemaVersion` of a refund with an ADR-048 field. */
@@ -93,5 +126,12 @@ export const ADR048_REFUND_SCHEMA_VERSION = 2;
 /** `schemaVersion` of an income return (ADR-049): an older app reads it as newer. */
 export const INCOME_RETURN_REFUND_SCHEMA_VERSION = 3;
 
+/**
+ * `schemaVersion` of a return of an income transaction (ADR-050): an app with ADR-049 alone
+ * would refuse its shape, so it reads it as newer instead (ADR-018).
+ */
+export const INCOME_TRANSACTION_RETURN_SCHEMA_VERSION = 4;
+
 export type Refund = z.infer<typeof RefundSchema>;
 export type IncomeReturnPart = z.infer<typeof IncomeReturnPartSchema>;
+export type IncomeReturnLine = z.infer<typeof IncomeReturnLineSchema>;

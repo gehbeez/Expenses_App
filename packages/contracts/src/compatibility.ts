@@ -25,7 +25,8 @@ export const KNOWN_SCHEMA_VERSIONS = {
   movements: 1,
   // Version 2: a refund off what is owed or part of a Return (ADR-048).
   // Version 3: a paid charge on money lent given back (ADR-049, EP-113).
-  refunds: 3,
+  // Version 4: an income transaction given back (ADR-050, EP-116).
+  refunds: 4,
   record_links: 1,
   // EP-018: recurring rules, their versions and occurrences (ADR-016, ADR-027).
   recurring_rules: 1,

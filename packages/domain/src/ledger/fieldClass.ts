@@ -93,6 +93,8 @@ export const REFUND_FIELD_CLASSES: Record<keyof Refund, FieldClass> = {
   returnsIncome: 'system',
   chargeId: 'system',
   parts: 'ledger',
+  // ADR-050: a return of split income's lines change only by voiding it.
+  returnLines: 'ledger',
   currency: 'system',
   appliedCurrency: 'system',
   affectsBalance: 'system',

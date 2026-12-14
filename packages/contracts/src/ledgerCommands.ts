@@ -16,7 +16,7 @@ import {
   WriteOffReasonSchema,
 } from './entities/debt.ts';
 import { occurrence } from './entities/occurrence.ts';
-import { MAX_INCOME_RETURN_PARTS } from './entities/refund.ts';
+import { IncomeReturnLineSchema, MAX_INCOME_RETURN_PARTS } from './entities/refund.ts';
 import { ReminderDaysSchema } from './entities/reminder.ts';
 import {
   CurrencyCodeSchema,
@@ -656,6 +656,36 @@ export const ReturnLentChargeCommandSchema = commandSchema(
     { message: 'one part per payment', path: ['payload', 'parts'] },
   );
 
+/**
+ * ADR-050 (EP-116): gives back part or all of an income transaction. One `INCOME_RETURN` entry
+ * takes the cash out of the wallet; the income never changes. In another currency both amounts are
+ * typed (ADR-025); a return of split income says what it gives back of each line, in the income's
+ * currency.
+ */
+export const ReturnIncomeCommandSchema = commandSchema(
+  'income.return',
+  z.strictObject({
+    refundId: UuidSchema,
+    transactionId: UuidSchema,
+    walletId: UuidSchema,
+    /** The cash, in the wallet's currency. */
+    amountMinor: PositiveMinorAmountSchema,
+    /** In the income's currency; required when that differs from the wallet's. */
+    appliedAmountMinor: PositiveMinorAmountSchema.nullable(),
+    rate: DecimalRateSchema.nullable(),
+    rateDate: LocalDateSchema.nullable(),
+    /** Split income only: what each line gives back, adding up to the applied amount. */
+    lines: z.array(IncomeReturnLineSchema).min(1).max(200).nullable(),
+    note: NoteSchema,
+    ...occurrence,
+  }),
+).refine(
+  (c) =>
+    c.payload.lines === null ||
+    new Set(c.payload.lines.map((l) => l.categoryId)).size === c.payload.lines.length,
+  { message: 'one line per category', path: ['payload', 'lines'] },
+);
+
 export const LedgerCommandSchema = z.discriminatedUnion('type', [
   PostOpeningCommandSchema,
   AdjustBalanceCommandSchema,
@@ -699,6 +729,7 @@ export const LedgerCommandSchema = z.discriminatedUnion('type', [
   WaiveLentChargeCommandSchema,
   VoidLentChargeCommandSchema,
   ReturnLentChargeCommandSchema,
+  ReturnIncomeCommandSchema,
 ]);
 
 export type PostOpeningCommand = z.infer<typeof PostOpeningCommandSchema>;
@@ -746,6 +777,8 @@ export type WaiveLentChargeCommand = z.infer<typeof WaiveLentChargeCommandSchema
 export type VoidLentChargeCommand = z.infer<typeof VoidLentChargeCommandSchema>;
 export type ReturnLentChargeCommand = z.infer<typeof ReturnLentChargeCommandSchema>;
 export type LentChargeReturnInput = ReturnLentChargeCommand['payload'];
+export type ReturnIncomeCommand = z.infer<typeof ReturnIncomeCommandSchema>;
+export type IncomeReturnInput = ReturnIncomeCommand['payload'];
 export type FinancedReturnInput = ReturnFinancedPurchaseCommand['payload'];
 export type DebtChargeInput = z.infer<typeof DebtChargeInputSchema>;
 export type DebtInterestInput = z.infer<typeof DebtInterestSchema>;

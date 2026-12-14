@@ -62,6 +62,7 @@ const PARAM_KEYS = [
   'forNone',
   'card',
   'cash',
+  'debt',
 ];
 
 /** Route parameters for a filter; every key is set so that cleared ones are removed. */
@@ -88,6 +89,7 @@ const CLEARED = {
   forNotAttributed: false,
   cardIds: [],
   walletCash: null,
+  debtRelated: false,
 } satisfies HistoryFilter;
 
 /**

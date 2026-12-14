@@ -1,0 +1,144 @@
+# EP-057: S21 Debt & Installment dashboard, offline. A 1,200 SAR phone with 200 down and a 60 fee
+# added to what is owed: S21 shows 1,060.00 owed, 1,260.00 of expenses and 200.00 cash paid, apart;
+# the expense figure opens S03 on the Debt-related filter. Then the same screen in Arabic.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '5000'
+- tapOn: 'More'
+- tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S15'
+- tapOn:
+    id: 'more-S15'
+- tapOn:
+    id: 'debt-buy-installments'
+- tapOn:
+    id: 'inst-what'
+- inputText: 'Phone'
+- pressKey: Enter
+- tapOn:
+    id: 'inst-price'
+- inputText: '1200'
+- pressKey: Enter
+- runFlow:
+    file: subflows/pick-category-in.yaml
+    env:
+      FIELD: 'inst-category'
+      NAME: 'Shopping'
+- scrollUntilVisible:
+    element:
+      id: 'inst-provider'
+- tapOn:
+    id: 'inst-provider'
+- inputText: 'Tabby'
+- pressKey: Enter
+- tapOn:
+    id: 'inst-down'
+- inputText: '200'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'inst-add-charge'
+- tapOn:
+    id: 'inst-add-charge'
+- scrollUntilVisible:
+    element:
+      id: 'inst-charge-amount-0'
+- tapOn:
+    id: 'inst-charge-amount-0'
+- inputText: '60'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'inst-count'
+- tapOn:
+    id: 'inst-count'
+- eraseText
+- inputText: '4'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'inst-obligation'
+- assertVisible: '.*1,060\.00.*'
+# Scroll to the amount itself: the label can be in view with its value below the fold.
+- scrollUntilVisible:
+    element:
+      text: '.*265\.00.*'
+- scrollUntilVisible:
+    element:
+      id: 'inst-save'
+- tapOn:
+    id: 'inst-save'
+- scrollUntilVisible:
+    element:
+      id: 'financing-owed'
+# The debt detail hides the tab bar; go back until the tabs show, then S21 from More.
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: 'tab-home'
+    commands:
+      - back
+- tapOn: 'More'
+- tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S21'
+- tapOn:
+    id: 'more-S21'
+- assertVisible:
+    id: 'screen-S21'
+- assertVisible:
+    id: 'debt-dash-outstanding-payable'
+- assertVisible: '.*1,060\.00.*'
+- takeScreenshot: docs/ep-057/screenshots/android-s21-en-top
+- scrollUntilVisible:
+    element:
+      id: 'debt-dash-expenses-net'
+- assertVisible:
+    id: 'debt-dash-expenses-net'
+- assertVisible: '.*1,260\.00.*'
+- scrollUntilVisible:
+    element:
+      id: 'debt-dash-cash-paid'
+- assertVisible:
+    id: 'debt-dash-cash-paid'
+- assertVisible: '.*200\.00.*'
+- takeScreenshot: docs/ep-057/screenshots/android-s21-en-period
+- scrollUntilVisible:
+    element:
+      id: 'debt-dash-expenses-link'
+    direction: UP
+- tapOn:
+    id: 'debt-dash-expenses-link'
+- assertVisible: 'Debt-related'
+- assertVisible: '.*1,200\.00.*'
+- assertVisible: '.*60\.00.*'
+# Arabic.
+- tapOn: 'More'
+- tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- tapOn: 'المزيد'
+- scrollUntilVisible:
+    element:
+      id: 'more-S21'
+- tapOn:
+    id: 'more-S21'
+- assertVisible: 'نظرة عامة على الديون'
+- assertVisible:
+    id: 'debt-dash-outstanding-payable'
+- assertVisible: '.*1,060\.00.*'
+- takeScreenshot: docs/ep-057/screenshots/android-s21-ar-top

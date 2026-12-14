@@ -918,6 +918,13 @@ function DebtsWidget({ data }: { data: WidgetData['debts'] }) {
           onPress={() => router.push('/more/debts')}
           testID="debts-open"
         />
+        {/* EP-057 (D1): S21, with these figures in more detail. */}
+        <Button
+          kind="secondary"
+          label={t('debtDash.homeLink')}
+          onPress={() => router.push('/more/debt-overview')}
+          testID="debts-overview-link"
+        />
       </Card>
     </View>
   );

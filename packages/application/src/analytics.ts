@@ -117,10 +117,10 @@ export async function loadAnalyticsData(
     wanted.has('budgets') ? session.budgets.list({ includeArchived: true }) : [],
     wanted.has('categories') ? session.categories.list({ includeArchived: true }) : [],
     reportSettings(session),
-    period ? session.settings.get(UNKNOWN_ENTRY_DATES_META) : null,
+    period ? session.settings.syncMeta(UNKNOWN_ENTRY_DATES_META) : null,
     wanted.has('debts') ? debtTotalsOf(open) : [],
     wanted.has('goals') ? activeGoalSummaries(open) : [],
-    period ? session.settings.get(HELD_UNDATED_META) : null,
+    period ? session.settings.syncMeta(HELD_UNDATED_META) : null,
   ]);
   const refunds = allRefunds.filter((r) => r.schemaVersion <= KNOWN_SCHEMA_VERSIONS.refunds);
   const unreadable = !period

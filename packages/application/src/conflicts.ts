@@ -626,5 +626,5 @@ export async function autoResolveConflicts(deps: AppDeps, open: OpenProfile): Pr
  * read-only until an app update can store the newer one, and its screen says so.
  */
 export async function heldForUpdate(open: OpenProfile, id: string): Promise<boolean> {
-  return parseHeldIds(await open.session.settings.get(HELD_IDS_META)).has(id);
+  return parseHeldIds(await open.session.settings.syncMeta(HELD_IDS_META)).has(id);
 }

@@ -116,7 +116,7 @@ function fakeProfile(transactions: Transaction[], refunds: Refund[]) {
       },
     },
     // The S16 report settings are read on every load (EP-024): a few small keys, not a need.
-    settings: { get: () => Promise.resolve(null) },
+    settings: { get: () => Promise.resolve(null), syncMeta: () => Promise.resolve(null) },
   };
   return { open: { profile: {}, session } as unknown as OpenProfile, calls };
 }

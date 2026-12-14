@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, onboard, paramOf, tab, test } from './fixtures.ts';
+import { expect, onboard, paramOf, tab, test, tr } from './fixtures.ts';
 
 // EP-009: S06 wallet list and S07 wallet detail. Done-when: balances reconcile to posted
 // ledger entries. Moves use in-app links (WebKit here drops storage between page loads).
@@ -508,3 +508,51 @@ test('changing a wallet to credit changes its display, not its balance or histor
   await expect(page.getByTestId('balance')).toHaveText(`SAR${NBSP}100.00`);
   await expect(page.getByTestId('balance-label')).toHaveText('Amount owed');
 });
+
+// EP-114 (ADR-051): a record held for a newer app version is read-only, and says why.
+for (const language of ['en', 'ar'] as const) {
+  test(`a wallet held for a newer app says why and refuses a rename (${language})`, async ({
+    page,
+  }) => {
+    await onboard(page, { language, opening: '10' });
+    await toWallets(page);
+    const link = page.locator('.wallet-row a').first();
+    const href = (await link.getAttribute('href')) ?? '';
+    const name = (await page.locator('.wallet-row').first().getAttribute('data-wallet')) ?? '';
+    const walletId = new URLSearchParams(href.split(/[#?]/)[1] ?? '').get('id');
+    expect(walletId).toBeTruthy();
+    // What a pull does when it holds a newer app's copy (ADR-051), before the wallet is opened.
+    await page.evaluate(async (id) => {
+      const profile = window.localStorage.getItem('ep.activeProfileId');
+      const database = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open(`expense-planner-${String(profile)}`);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(new Error('cannot open'));
+      });
+      await new Promise<void>((resolve, reject) => {
+        const transaction = database.transaction('meta', 'readwrite');
+        transaction.objectStore('meta').put({ key: 'sync.heldIds', value: JSON.stringify([id]) });
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(new Error('cannot write'));
+      });
+      database.close();
+    }, walletId);
+    const openWallet = async () => {
+      await toWallets(page);
+      await page.locator('.wallet-row a').first().click();
+      await expect(page.locator('[data-screen-id="S07"]')).toBeVisible();
+    };
+    await openWallet();
+    await expect(page.getByTestId('newer-version')).toHaveText(tr(language, 'sync.newerVersion'));
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations, JSON.stringify(results.violations, null, 1)).toEqual([]);
+    await page.getByRole('button', { name: tr(language, 'wallet.edit') }).click();
+    await page
+      .getByRole('textbox', { name: tr(language, 'wallet.name'), exact: true })
+      .fill('Renamed');
+    await page.getByRole('button', { name: tr(language, 'common.save'), exact: true }).click();
+    await expect(page.getByText(tr(language, 'error.upgradeRequired'))).toBeVisible();
+    await openWallet();
+    await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible();
+  });
+}

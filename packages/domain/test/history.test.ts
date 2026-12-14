@@ -112,6 +112,7 @@ const NO_FILTER: HistoryFilter = {
   forNotAttributed: false,
   cardIds: [],
   walletCash: null,
+  debtRelated: false,
 };
 const filter = (f: Partial<HistoryFilter>): HistoryFilter => ({ ...NO_FILTER, ...f });
 const match = (item: HistoryRecord, f: Partial<HistoryFilter>) =>
@@ -352,6 +353,7 @@ describe('walletCash (EP-041, S07 card cycle; owner 2026-12-13)', () => {
     forNotAttributed: false,
     cardIds: [],
     walletCash: null,
+    debtRelated: false,
   };
   const listed = (f: HistoryFilter) =>
     Object.entries(records)

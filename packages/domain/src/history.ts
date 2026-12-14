@@ -64,6 +64,23 @@ export interface FilterContext {
   attributedTransactions?: ReadonlySet<Uuid>;
   /** EP-041: incomes and expenses paid with any of the filter's cards (`paidWith`). */
   cardTransactions?: ReadonlySet<Uuid>;
+  /** EP-057: every transaction a debt names (`debtTransactionKinds`), for the Debt-related facet. */
+  debtTransactions?: ReadonlySet<Uuid>;
+}
+
+/**
+ * EP-057 (S21, D4): a record of a debt. A transaction a debt names (its financed purchase, a
+ * charge, a payment's interest or charge income); a refund or return of one, or one taken off or
+ * returned against a debt (ADR-048, ADR-049). A transfer never is.
+ */
+export function isDebtRelated(item: HistoryRecord, debtTransactions: ReadonlySet<Uuid>): boolean {
+  if (item.type === 'transaction') return debtTransactions.has(item.transaction.id);
+  if (item.type === 'refund') {
+    const r = item.refund;
+    if (r.againstDebtId !== undefined) return true;
+    return r.originalTransactionId !== null && debtTransactions.has(r.originalTransactionId);
+  }
+  return false;
 }
 
 /**
@@ -309,6 +326,7 @@ export function matchesHistoryFilter(
   ) {
     return false;
   }
+  if (filter.debtRelated && !isDebtRelated(item, ctx.debtTransactions ?? new Set())) return false;
   if (item.type === 'transfer') {
     const t = item.transfer;
     if (filter.categoryIds.length > 0 || filter.priorities.length > 0) return false;

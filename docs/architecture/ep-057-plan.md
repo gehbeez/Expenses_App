@@ -1,6 +1,6 @@
 # EP-057 plan: Debt & Installment dashboard (S21)
 
-Status: proposed, 2026-12-14. Waiting for the owner's approval of D1 to D9. No code before it.
+Status: approved 2026-12-14 with D1 to D9 and safeguards 1 to 12 (DECISIONS.md, "EP-057 plan"). Built in one PR; implementation notes in DECISIONS.md.
 
 Backlog: EP-057 (P1, R2). Feature F-15.07, with F-08.06. Dependencies EP-050, EP-016 and EP-038 are Done; later items it reads from (EP-104, EP-105, EP-113) are Done too.
 

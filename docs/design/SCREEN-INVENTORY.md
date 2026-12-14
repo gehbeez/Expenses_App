@@ -29,7 +29,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | S18 | Receipts | Not built | None | None | EP-017 |
 | S19 | Search and filters | Delivered | Inside S03 | Inside S03 | EP-011 |
 | S20 | Recurring transactions | Built (web and Android, PR #41; reminders and Calendar tab EP-033, PR #74) | Shared tokens, existing form components | None | EP-018, EP-032, EP-033 |
-| S21 | Debt & Installment dashboard | Not built | None | None | EP-057 |
+| S21 | Debt & Installment dashboard | Built (web and Android, EP-057, open PR) | `/more/debt-overview` | `more/debt-overview` | EP-057 |
 | S22 | Family Spending dashboard | Not built | None | None | EP-058 |
 | S23 | Assets dashboard | Not built | None | None | EP-059 |
 | S24 | Investment dashboard | Not built | None | None | EP-060 |
@@ -304,7 +304,12 @@ Not built. For each, English and Arabic, web and mobile, and every UX state in t
 
 ### S21
 
-**Debt & Installment dashboard.** Features F-15.07. Keeps expenses, cash payments and obligations apart (ADR-021). Entry: dashboard list, S15.
+**Debt & Installment dashboard.** Features F-15.07. Keeps expenses, cash payments and obligations apart (ADR-021). Entry: More (after Debts), S15 and Home's Debts card.
+- **Layout:** what I owe and what is owed to me as of today (navy cards with overdue, the next 30 days and expected interest), then Coming up (overdue first), then the period's figures, each on its own card: expenses from debts, cash paid, money borrowed, money lent and received, non-cash reductions; then the open debts each way with cash-only progress.
+- **Filters:** This month (default), Last month, This year, All time, a custom range; one currency at a time.
+- **Drill-down:** expenses and charge income open S03 on the Debt-related filter; cash figures point to S15, as debt payments are not transactions.
+- **Web and mobile:** web uses two columns from 1,024 px; Android one column.
+- **Arabic and English:** yes.
 
 ### S22
 

@@ -1018,6 +1018,22 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - The S03 row reads "Income returned · category", apart from "Charge returned · category".
 - Tests found the Firefox charge-return spec timing out under heavy load on `main` as on this branch (25 of 25 each at the same load); the new spec's long test was split in two, with the 30 s limit unchanged.
 
+## EP-057 plan: Debt & Installment dashboard (product owner, 2026-12-14)
+The plan in docs/architecture/ep-057-plan.md is approved with D1 to D9 as recommended, in one PR, under twelve safeguards: S21 is read only and reuses the existing rules, with no new table, migration, ledger entry type, backup format or sync change; This Month by default, also Last Month, This Year, All Time and a custom range; one currency at a time; what I owe and what I am owed kept apart; overdue apart from the next 30 days, expected interest apart from principal; expenses, cash paid, money borrowed and money lent and received never added together; write-offs and forgiveness shown as non-cash reductions; reconciliation tests for refunds, rebates, returned charges, cancelled payments, write-offs and forgiveness; no donut for values that can go negative.
+
+## EP-057 implementation notes (2026-12-14)
+Choices made within the approved plan; the owner reviews them with the PR.
+- S21's address is `/more/debt-overview` on web and Android, beside S15's, instead of `/more/debts/overview`, so it is one More item like S22.
+- The period is a select on web and a choice list on Android, as on S22, as five choices with a custom range did not fit one segmented row at 320 px.
+- Expenses from debts and the charge income figure are summed from the same S03 rows that the new Debt-related facet lists, so each matches its list exactly. A refund matches when its original does; a refund off what is owed (ADR-048) and a charge return (ADR-049) match through their debt.
+- Cash paid, money borrowed and money lent are read from the debts and payments, as S03 does not list movements; the cards say so and point to each debt on S15 (D4). The tests check them against the ledger's debt movements (EP-049 cash-flow class).
+- The INV-D9 check over all time reads: expenses less cash refunds equal cash paid plus what is still owed, forgiven, written off or discounted; refunds off what is owed and rebates lower both sides (ADR-048). Checked after a purchase, a payment with interest, a rebate, a Return, forgiveness and its cancellation, a cancelled payment and a write-off. INV-D15 is checked as interest counted as an expense and cash, and principal as cash only; INV-D11 as coming-up rows never changing a period figure.
+- Progress on a debt row counts cash paid only (and charges paid on money lent); forgiveness, write-offs, rebates and discounts are listed apart, never as paid.
+- "Coming up" uses the same rows as Home's card (EP-056) over 30 days, overdue first, then by date.
+- The expense parts are drawn as bars beside their own figures, from gross amounts, which are never negative; refunds stay as a text line. No donut.
+- "Closed debts" opens S15 on its Closed list through a new `show=closed` parameter on S15's address (web fragment, Android route parameter); a choice made on S15 still wins.
+- The Debt-related filter shows as a removable chip on S03 and adds `debt=1` to the address.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

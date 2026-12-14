@@ -44,6 +44,7 @@ import {
   TX_MESSAGES,
   detailRoute,
   editorRoute,
+  incomeReturnRoute,
   refundRoute,
   txProblemOf,
   type TxProblem,
@@ -98,6 +99,8 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
   // ADR-025: the user confirms that the fee's refunds are deleted with the transfer.
   const withFeeRefunds = detail.type === 'transfer' && (detail.feeRefunds?.refundedMinor ?? 0) > 0;
   const refunds = detail.type === 'transaction' ? detail.refunds : null;
+  // ADR-050 (EP-116): what was returned of an income.
+  const incomeReturns = detail.type === 'transaction' ? detail.incomeReturns : null;
   const title =
     detail.type === 'transfer'
       ? t('tx.type.transfer')
@@ -393,6 +396,52 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         </View>
       )}
 
+      {incomeReturns && incomeReturns.returns.length > 0 && (
+        <View testID="income-return-summary">
+          <Card>
+            <Text style={{ color: colors.text, fontWeight: '700' }}>
+              {t('incomeReturn.section')}
+            </Text>
+            {fact(
+              t('incomeReturn.returned'),
+              <AmountText
+                money={{
+                  currency: incomeReturns.currency,
+                  amountMinor: incomeReturns.returnedMinor,
+                }}
+              />,
+              'income-returned',
+            )}
+            {fact(
+              t('incomeReturn.returnable'),
+              <AmountText
+                money={{
+                  currency: incomeReturns.currency,
+                  amountMinor: incomeReturns.returnableMinor,
+                }}
+              />,
+              'income-returnable',
+            )}
+            {incomeReturns.returns.map((r) => (
+              <Pressable
+                key={r.id}
+                accessibilityRole="link"
+                testID="income-return-row"
+                onPress={() => router.push(detailRoute({ type: 'refund', id: r.id }))}
+                style={styles.auditToggle}
+              >
+                <Text style={{ color: colors.text }}>
+                  {`${t('history.incomeTxReturn')} · ${formatLocalDate(r.occurredLocalDate, language, dates)}${
+                    r.status === 'void' ? ` · ${t('tx.voided')}` : ''
+                  }`}
+                </Text>
+                <AmountText money={{ currency: r.currency, amountMinor: r.amountMinor }} />
+              </Pressable>
+            ))}
+          </Card>
+        </View>
+      )}
+
       {isFee && detail.type === 'transaction' && detail.feeOfTransferId && (
         <View style={styles.actions}>
           <Text style={{ color: colors.textMuted }}>{t('tx.feeOf')}</Text>
@@ -503,6 +552,19 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
               onPress={() => router.push(refundRoute(record.id))}
             />
           ))}
+        {/* ADR-050 (EP-116): a payment's charge income is returned from its debt (P2). */}
+        {incomeReturns &&
+          incomeReturns.returnable &&
+          !detail.voided &&
+          incomeReturns.returnableMinor > 0 && (
+            <Button
+              kind="secondary"
+              size="compact"
+              label={t('incomeReturn.action')}
+              testID="tx-income-return"
+              onPress={() => router.push(incomeReturnRoute(record.id))}
+            />
+          )}
         {deletable && (
           <Button kind="secondary" size="compact" label={t('tx.delete')} onPress={confirmDelete} />
         )}

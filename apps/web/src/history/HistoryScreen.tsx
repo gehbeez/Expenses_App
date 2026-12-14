@@ -351,7 +351,13 @@ export function historyRowParts(row: HistoryRow, t: ReturnType<typeof useLanguag
     record.type === 'transfer'
       ? t('tx.type.transfer')
       : incomeReturn
-        ? t('txlist.incomeReturnRow', { category: row.categoryName ?? t('txlist.noCategory') })
+        ? t(
+            // ADR-050 (EP-116): a return of an income names it; a charge return names its debt.
+            record.refund.originalTransactionId !== null
+              ? 'txlist.incomeTxReturnRow'
+              : 'txlist.incomeReturnRow',
+            { category: row.categoryName ?? t('txlist.noCategory') },
+          )
         : record.type === 'refund'
           ? t('txlist.refundRow', { category: row.categoryName ?? t('txlist.noCategory') })
           : row.isFee

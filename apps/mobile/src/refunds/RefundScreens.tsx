@@ -373,6 +373,8 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
   // ADR-049 (EP-113): a paid charge on money lent given back.
   const incomeReturn = detail.incomeReturn;
   const isReturn = refund.returnsIncome === true;
+  // ADR-050 (EP-116): a return of an income, rather than of a charge on money lent.
+  const ofIncome = isReturn && refund.originalTransactionId !== null;
   const [issue, setIssue] = useState<RefundIssue | null>(null);
   const [linking, setLinking] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false);
@@ -405,7 +407,9 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
 
   return (
     <Screen
-      title={t(isReturn ? 'history.incomeReturn' : 'refund.title')}
+      title={t(
+        ofIncome ? 'history.incomeTxReturn' : isReturn ? 'history.incomeReturn' : 'refund.title',
+      )}
       testID={isReturn ? 'screen-S05-income-return' : 'screen-S05-refund'}
     >
       <View style={styles.badges}>
@@ -470,9 +474,20 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
               .join('\n'),
             'income-return-parts',
           )}
+        {detail.returnLines &&
+          fact(
+            t('incomeReturn.lines'),
+            detail.returnLines
+              .map(
+                (line) =>
+                  `${line.categoryName ?? '—'}: ${formatAmount({ currency: refund.appliedCurrency, amountMinor: line.amountMinor }, language).text}`,
+              )
+              .join('\n'),
+            'income-return-lines',
+          )}
         {cross &&
           fact(
-            t('refund.appliedLine'),
+            t(ofIncome ? 'incomeReturn.appliedLine' : 'refund.appliedLine'),
             <AmountText
               money={{ currency: refund.appliedCurrency, amountMinor: refund.appliedAmountMinor }}
             />,
@@ -523,6 +538,12 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
           />
         </View>
       )}
+      {/* ADR-050 (EP-116): a return of an income is never edited either. */}
+      {ofIncome && !detail.voided && (
+        <Text style={{ color: colors.textMuted }} testID="income-return-no-edit">
+          {t('chargeReturn.noEdit')}
+        </Text>
+      )}
       {refund.returnGroupId !== undefined && !detail.voided && (
         <Text style={{ color: colors.textMuted }} testID="refund-return-part">
           {t('refund.returnPartHint')}
@@ -533,7 +554,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
         <View style={styles.actions}>
           <Button
             kind="secondary"
-            label={t('refund.openOriginal')}
+            label={t(ofIncome ? 'refund.openIncome' : 'refund.openOriginal')}
             testID="refund-open-original"
             onPress={() => router.push(detailRoute({ type: 'transaction', id: original.id }))}
           />

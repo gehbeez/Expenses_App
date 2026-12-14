@@ -1893,4 +1893,133 @@ describe('EP-021 sync against the local stack', () => {
     const after = await serverEntries(cloud.user.id);
     expect(after.filter((e) => e.entryType === 'INCOME_RETURN')).toHaveLength(2);
   });
+  it('27. EP-116: a return of income syncs whole; too much from two devices and a stale void of the income go to review; an older app holds a newer return', async () => {
+    const cloud = await signedIn('ep116');
+    const d1 = await newProfileDevice(cloud);
+    const w = await wallet(d1);
+    const salary = (await d1.categories.list({ kind: 'income' }))[0]!.id;
+    const incomeId = ids.newId();
+    await d1.transactions.record(
+      {
+        transactionId: incomeId,
+        kind: 'income',
+        walletId: w.id,
+        categoryId: salary,
+        amountMinor: 1_000,
+        note: null,
+        priority: null,
+        affectsBalance: true,
+        inReports: true,
+        ...when(3),
+      },
+      ids.newId(),
+    );
+    const giveBack = (d: Device, amountMinor: number, day: number) =>
+      d.refunds.returnIncome(
+        {
+          refundId: ids.newId(),
+          transactionId: incomeId,
+          walletId: w.id,
+          amountMinor,
+          appliedAmountMinor: null,
+          rate: null,
+          rateDate: null,
+          lines: null,
+          note: null,
+          ...when(day),
+        },
+        ids.newId(),
+      );
+    // Before linking, so the return goes up in the history upload (EP-021 D2).
+    await giveBack(d1, 300, 4);
+    await linkNew(d1, cloud);
+    await d1.engine.sync();
+    expect(await d1.outbox()).toEqual([]);
+    expect((await d1.engine.status()).needsReview).toBe(0);
+    const d2 = await adopt(cloud, d1.profileId);
+    await d2.engine.sync();
+    const returnsOf = async (d: Device) =>
+      (await d.refunds.listForOriginal(incomeId)).filter((r) => r.status === 'posted');
+    for (const d of [d1, d2]) {
+      expect((await returnsOf(d)).map((r) => r.amountMinor)).toEqual([300]);
+      // 1,000.00 opening + 10.00 income - 3.00 given back.
+      expect(walletBalance(await d.entries(), w.id)).toBe(100_700);
+      expect(await totalsBalance(d, w.id)).toBe(100_700);
+    }
+    const server = await serverEntries(cloud.user.id);
+    expect(sortedIds(server)).toEqual(sortedIds(await d2.entries()));
+
+    // Each device gives back 5.00 of the 7.00 left offline; together they would pass the income.
+    await giveBack(d1, 500, 5);
+    await giveBack(d2, 500, 5);
+    for (const d of [d1, d2, d1, d2]) await d.engine.sync();
+    expect((await d2.engine.status()).needsReview).toBeGreaterThan(0);
+    for (const d of [d1, d2]) {
+      expect((await returnsOf(d)).map((r) => r.amountMinor).sort()).toEqual([300, 500]);
+      expect(await totalsBalance(d, w.id)).toBe(100_200);
+    }
+    const after = await serverEntries(cloud.user.id);
+    expect(after.filter((e) => e.entryType === 'INCOME_RETURN')).toHaveLength(2);
+
+    // A void of the income from a device that has not seen its return yet: the server refuses
+    // it with the current rules and sends it to review; the server's income and return stay.
+    const second = ids.newId();
+    await d1.transactions.record(
+      {
+        transactionId: second,
+        kind: 'income',
+        walletId: w.id,
+        categoryId: salary,
+        amountMinor: 400,
+        note: null,
+        priority: null,
+        affectsBalance: true,
+        inReports: true,
+        ...when(6),
+      },
+      ids.newId(),
+    );
+    await d1.engine.sync();
+    await d2.engine.sync();
+    await d1.refunds.returnIncome(
+      {
+        refundId: ids.newId(),
+        transactionId: second,
+        walletId: w.id,
+        amountMinor: 100,
+        appliedAmountMinor: null,
+        rate: null,
+        rateDate: null,
+        lines: null,
+        note: null,
+        ...when(7),
+      },
+      ids.newId(),
+    );
+    await d1.engine.sync();
+    await d2.transactions.void(second, 0, ids.newId());
+    const reviewsBefore = (await d2.engine.status()).needsReview;
+    await d2.engine.sync();
+    expect((await d2.engine.status()).needsReview).toBeGreaterThan(reviewsBefore);
+    const onServer = await serverEntries(cloud.user.id);
+    expect(onServer.filter((e) => e.sourceId === second && e.entryType === 'REVERSAL')).toEqual([]);
+    expect(await totalsBalance(d1, w.id)).toBe(100_500);
+
+    // An older app holds a refund newer than it knows: kept, sync goes on, reports say incomplete.
+    const d3 = await adopt(cloud, d1.profileId);
+    const newer = {
+      ...(await returnsOf(d1))[0]!,
+      id: ids.newId(),
+      schemaVersion: 99,
+      occurredLocalDate: '2026-11-06',
+    };
+    d3.transport.inject = [{ table: 'refunds', seq: 0, data: newer }];
+    expect(await d3.engine.sync()).toMatchObject({ status: 'synced' });
+    const held = await d3.raw.transaction((tx) => tx.listSyncItems('holding'));
+    expect(held.map((h) => (h.data as { table: string }).table)).toEqual(['refunds']);
+    expect(await d3.refunds.get(newer.id)).toBeNull();
+    const dates = await d3.raw.transaction((tx) => tx.getMeta(UNKNOWN_ENTRY_DATES_META));
+    expect(JSON.parse(dates!)).toEqual(['2026-11-06']);
+    expect(await totalsBalance(d3, w.id)).toBe(100_500);
+  });
 });

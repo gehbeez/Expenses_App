@@ -1003,6 +1003,21 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - Web: every `fieldset` may shrink below its content's natural width (`min-inline-size: 0`). At 200% text on a 320 px phone the Return form's fieldset kept the width of its widest row and pushed the page 139 px sideways; nothing changes at normal text sizes.
 - The Arabic reminders flow (`reminders-ar.yaml`) scrolls to Settings on More, as the English flow has done since S22 joined More in Batch 11 PR B; it failed in the Batch 11 full Maestro run. Test only.
 
+## EP-116 plan: return any income (product owner, 2026-12-14)
+The plan in docs/architecture/ep-116-plan.md is approved with P1 to P8 as recommended, in one PR, under nine safeguards (architecture and financial rules, validation and audit trail, split income, currencies, recurring income, protection of the income, compatibility and sync, testing, execution). ADR-050 (return any income) accepted the same day, with the safeguard amendments written into it.
+- P1: a return of income is a refund at schema version 4. P2: a payment's charge income is returned only from S15 (ADR-049). P3: review before posting. P4: any active wallet; another currency takes both amounts. P5: a return follows its income's tags and event under a filter. P6: CSV and Excel import skip returns. P7: never scheduled, templated, duplicated or made recurring. P8: a return copies its income's balance and report flags.
+- Split income: the user chooses each category's part, or leaves them to be spread in proportion; the parts are stored with the return. Lines that a return depends on cannot change while it is active.
+- While an income has active returns, its flags cannot change either, as for an expense with refunds.
+
+## EP-116 implementation notes (2026-12-14)
+Choices made within the approved plan; the owner reviews them with the PR.
+- One command, `income.return`, posts the return; it reuses the refund cap, the date checks and the protection of the original that expense refunds have, so nothing is calculated twice. A check after every ledger command keeps each split income's returns within its lines.
+- The return form opens from S05 of an income, with review and Confirm as on EP-113's form; its address is `/transaction/return/#id=…` on web (ADR-046) and the record is bound as ADR-047 requires. A payment's charge income shows no Return on S05 (P2).
+- The protected-income message now names refunds or returns in one text, for expenses and incomes alike.
+- An app that cannot store a pulled financial record counts its date as incomplete while it holds it (safeguard 7). Before, only unknown entry types counted; this also covers refunds and transactions a newer app writes.
+- The S03 row reads "Income returned · category", apart from "Charge returned · category".
+- Tests found the Firefox charge-return spec timing out under heavy load on `main` as on this branch (25 of 25 each at the same load); the new spec's long test was split in two, with the 30 s limit unchanged.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

@@ -39,6 +39,7 @@ import type {
   Movement,
   MovementInput,
   Refund,
+  IncomeReturnInput,
   RefundInput,
   RefundAnnotation,
   RefundLink,
@@ -749,6 +750,8 @@ export interface RefundRepositoryPort {
   void(id: Uuid, expectedVersion: number, idempotencyKey: Uuid): Promise<Refund>;
   annotate(input: RefundAnnotation, expectedVersion: number, idempotencyKey: Uuid): Promise<Refund>;
   link(input: RefundLink, expectedVersion: number, idempotencyKey: Uuid): Promise<Refund>;
+  /** ADR-050 (EP-116): one `income.return` command. */
+  returnIncome(input: IncomeReturnInput, idempotencyKey: Uuid): Promise<Refund>;
   voidTransferWithFeeRefunds(
     transferId: Uuid,
     expectedVersion: number,

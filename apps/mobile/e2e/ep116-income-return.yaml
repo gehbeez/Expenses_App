@@ -1,0 +1,112 @@
+# EP-116 (ADR-050), offline, English. A 500 Salary income into Cash; 120 of it is given back,
+# reviewed then confirmed: S05 shows the income at 500.00 with 380.00 still returnable, Cash drops
+# by 120, Home's income reads 380.00 net with its gross and returned lines. Deleting the return
+# restores Home's 500.00 and leaves the return listed as deleted.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1000'
+# Home shows its figures once an expense exists (EP-012 checklist).
+- runFlow:
+    file: subflows/expense.yaml
+    env:
+      AMOUNT: '10'
+- tapOn:
+    id: 'tx-type-income'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '500'
+- pressKey: Enter
+- runFlow: { file: subflows/pick-category.yaml, env: { NAME: 'Salary' } }
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'Audit information'
+# Give back 120 of it.
+- scrollUntilVisible:
+    element:
+      id: 'tx-income-return'
+- tapOn:
+    id: 'tx-income-return'
+- assertVisible:
+    id: 'income-returnable'
+- assertVisible: '.*500\.00.*'
+- tapOn:
+    id: 'income-return-amount'
+- inputText: '120'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'income-return-review-button'
+- tapOn:
+    id: 'income-return-review-button'
+- scrollUntilVisible:
+    element:
+      id: 'income-return-review'
+- takeScreenshot: docs/ep-116/screenshots/android-income-return-review-en
+- scrollUntilVisible:
+    element:
+      id: 'income-return-confirm'
+- tapOn:
+    id: 'income-return-confirm'
+# Back on the income's S05: unchanged, with its return listed.
+- scrollUntilVisible:
+    element:
+      id: 'income-return-row'
+- assertVisible: '.*380\.00.*'
+- takeScreenshot: docs/ep-116/screenshots/android-s05-income-returns-en
+# 1,000 - 10 spent + 500 received - 120 given back.
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: 'tab-home'
+    commands:
+      - back
+- runFlow: subflows/open-wallets.yaml
+- tapOn: 'Cash'
+- assertVisible: '.*1,370\.00.*'
+- tapOn: 'Home'
+- tapOn: 'Home'
+- scrollUntilVisible:
+    element:
+      id: 'income-return-lines'
+- assertVisible:
+    id: 'tile-income'
+- assertVisible: '.*380\.00.*'
+- takeScreenshot: docs/ep-116/screenshots/android-home-income-en
+# Delete the return from its detail, reached from S03: Home's income is 500.00 again.
+- tapOn: 'Transactions'
+- tapOn: '.*Income returned.*'
+- assertVisible:
+    id: 'screen-S05-income-return'
+- assertVisible: 'Income returned'
+- assertNotVisible:
+    id: 'refund-edit'
+- scrollUntilVisible:
+    element:
+      id: 'income-return-no-edit'
+- takeScreenshot: docs/ep-116/screenshots/android-return-detail-en
+- scrollUntilVisible:
+    element:
+      id: 'refund-delete'
+- tapOn:
+    id: 'refund-delete'
+- tapOn: 'DELETE RETURN|Delete return'
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: 'tab-home'
+    commands:
+      - back
+- tapOn: 'Home'
+- tapOn: 'Home'
+- assertNotVisible:
+    id: 'income-return-lines'
+- assertVisible: '.*500\.00.*'
+- setAirplaneMode: disabled

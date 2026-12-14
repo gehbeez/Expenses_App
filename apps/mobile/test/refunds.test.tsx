@@ -119,6 +119,7 @@ const editor: application.RefundEditor = {
 };
 const detail = (over: Partial<application.RefundDetail> = {}): application.RefundDetail => ({
   incomeReturn: null,
+  returnLines: null,
   refund,
   wallet,
   tags: [],

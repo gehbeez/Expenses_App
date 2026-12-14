@@ -1492,6 +1492,8 @@ export interface TransactionDetail extends DetailCommon {
   feeOfTransferId: Uuid | null;
   /** What has come back on an expense; null for income, which cannot be refunded. */
   refunds: RefundSummary | null;
+  /** ADR-050 (EP-116): what was given back of an income; null for an expense. */
+  incomeReturns: IncomeReturnSummary | null;
   /**
    * EP-016: set when this is the interest of a debt payment (ADR-021). Amount, wallet, date and
    * void go through the payment; the category and note can still change.
@@ -1572,6 +1574,41 @@ export async function refundSummary(
     refundedMinor,
     refundableMinor,
     refunds: [...refunds].sort((a, b) => (a.occurredAt < b.occurredAt ? 1 : -1)),
+  };
+}
+
+/** S05 of an income (ADR-050): its returns, and whether it can still be given back here. */
+export interface IncomeReturnSummary {
+  currency: CurrencyCode;
+  returnedMinor: number;
+  returnableMinor: number;
+  /** False for a payment's charge income, which is returned on S15 (P2). */
+  returnable: boolean;
+  /** Newest first, voided ones included. */
+  returns: Refund[];
+}
+
+async function incomeReturnSummary(
+  { session }: OpenProfile,
+  income: Transaction,
+): Promise<IncomeReturnSummary> {
+  const returns = (await session.refunds.listForOriginal(income.id)).filter(
+    (r) => r.returnsIncome === true,
+  );
+  const payment =
+    income.settlementId === undefined
+      ? null
+      : await session.debts.getSettlement(income.settlementId);
+  // P2: a payment's charge income (or one whose payment is not here) is returned on S15.
+  const chargeIncome =
+    income.settlementId !== undefined && (!payment || payment.chargeTransactionId === income.id);
+  const { refundedMinor, refundableMinor } = refundsOutstanding(income, returns);
+  return {
+    currency: income.currency,
+    returnedMinor: refundedMinor,
+    returnableMinor: refundableMinor,
+    returnable: !chargeIncome && income.status === 'posted' && refundableMinor > 0,
+    returns: [...returns].sort((a, b) => (a.occurredAt < b.occurredAt ? 1 : -1)),
   };
 }
 
@@ -1659,6 +1696,7 @@ export async function entryDetail(open: OpenProfile, ref: EntryRef): Promise<Ent
         t.kind === 'expense' && !(t.debtCharge !== undefined && t.financedByDebtId !== undefined)
           ? await refundSummary(open, t)
           : null,
+      incomeReturns: t.kind === 'income' ? await incomeReturnSummary(open, t) : null,
       financedByDebtId: t.debtCharge === undefined ? (t.financedByDebtId ?? null) : null,
       chargeOfDebtId: t.debtCharge?.debtId ?? null,
       interestOfDebtId:

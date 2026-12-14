@@ -124,6 +124,8 @@ async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Prom
       return scope;
     case 'transaction.annotate':
       scope.transactions.push(command.payload.transactionId);
+      // ADR-050: split lines may not leave a return above what its line received.
+      scope.refundsOf.push(command.payload.transactionId);
       await addTransactionDebt(command.payload.transactionId);
       return scope;
     case 'transaction.revise':
@@ -264,6 +266,14 @@ async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Prom
       scope.debts.push(command.payload.debtId);
       scope.refunds.push(command.payload.refundId);
       return scope;
+    case 'income.return': {
+      // ADR-050: the income with its returns, and a payment's income with its payment (P2).
+      scope.refunds.push(command.payload.refundId);
+      addOriginal(command.payload.transactionId);
+      const income = await ownedGet('transactions', command.payload.transactionId);
+      if (income?.settlementId !== undefined) scope.settlements.push(income.settlementId);
+      return scope;
+    }
     case 'debt.forgive':
     case 'debt.cancelForgiveness':
     case 'debt.addLentCharge':

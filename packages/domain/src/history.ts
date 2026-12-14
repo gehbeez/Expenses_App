@@ -405,6 +405,21 @@ export function refundCountsInReports(r: Refund, options: ReportingOptions): boo
   );
 }
 
+/**
+ * ADR-049 and ADR-050: whether an income return counts in income figures. A return copies its
+ * income's flags (ADR-050, P8), so it counts exactly when its income does under the ADR-002 rule;
+ * a return of a charge on money lent always affects the balance.
+ */
+export function incomeReturnCountsInReports(r: Refund, options: ReportingOptions): boolean {
+  return (
+    r.returnsIncome === true &&
+    r.status === 'posted' &&
+    r.deletedAt === null &&
+    r.inReports &&
+    (r.affectsBalance || options.includeBalanceExcluded)
+  );
+}
+
 export interface CurrencyFlow {
   currency: CurrencyCode;
   incomeMinor: number;
@@ -412,7 +427,7 @@ export interface CurrencyFlow {
   expenseMinor: number;
   /** Applied amounts, in the original's currency. */
   refundsMinor: number;
-  /** ADR-049: income given back, in the wallet's currency; gross income stays apart. */
+  /** ADR-049, ADR-050: income given back, in the income's currency; gross income stays apart. */
   incomeReturnsMinor: number;
 }
 
@@ -437,11 +452,11 @@ export function flowTotals(
     if (item.type === 'refund' && item.refund.returnsIncome === true) {
       const r = item.refund;
       // The same rule as `incomeReturnLines`: posted, in reports, with its category known.
-      if (item.categoryId === null || r.status !== 'posted' || r.deletedAt !== null) continue;
-      if (!r.inReports) continue;
-      const flow = flowOf(r.currency);
-      flow.incomeReturnsMinor = checkedAdd(flow.incomeReturnsMinor, r.amountMinor);
-      byCurrency.set(r.currency, flow);
+      if (item.categoryId === null || !incomeReturnCountsInReports(r, options)) continue;
+      // In the income's currency, as income counts (ADR-050; the same for a charge return).
+      const flow = flowOf(r.appliedCurrency);
+      flow.incomeReturnsMinor = checkedAdd(flow.incomeReturnsMinor, r.appliedAmountMinor);
+      byCurrency.set(r.appliedCurrency, flow);
       continue;
     }
     if (item.type === 'refund') {

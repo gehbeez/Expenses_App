@@ -116,9 +116,13 @@ export async function statisticsView(
       if (ids.length === 0) continue;
       const linked = await linkedTransactions(open.session, ids, linkType);
       transactions = transactions.filter((t) => linked.has(t.id));
-      // ADR-049: a return carries no tags or event of its own (ADR-045 links income and
-      // expenses), so a tag or event filter leaves returns out.
-      incomeReturns = [];
+      // ADR-050 (P5): a return of an income follows its income's tags and event, as a refund
+      // follows its original's. A charge return (ADR-049) has no income record of its own to
+      // carry them, so a tag or event filter leaves it out.
+      incomeReturns = incomeReturns.filter((l) => {
+        const original = originalOf.get(l.refundId);
+        return original !== undefined && original !== null && linked.has(original);
+      });
       refunds = refunds.filter((r) => {
         const original = originalOf.get(r.refundId);
         return original !== undefined && original !== null && linked.has(original);

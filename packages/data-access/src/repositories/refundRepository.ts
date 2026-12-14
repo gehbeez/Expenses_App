@@ -1,6 +1,7 @@
 import type {
   LedgerCommand,
   Refund,
+  IncomeReturnInput,
   RefundInput,
   RefundAnnotation,
   RefundLink,
@@ -89,6 +90,12 @@ export class RefundRepository {
     await this.checkCategory(input.categoryId);
     await this.commit({ type: 'refund.annotate', payload: input }, idempotencyKey, expectedVersion);
     return this.required(input.refundId);
+  }
+
+  /** ADR-050 (EP-116): gives back part or all of an income transaction, as one command. */
+  async returnIncome(input: IncomeReturnInput, idempotencyKey: Uuid): Promise<Refund> {
+    const outcome = await this.commit({ type: 'income.return', payload: input }, idempotencyKey);
+    return this.required(outcome.refunds?.[0]?.id ?? input.refundId);
   }
 
   /** Attaches an unlinked refund to an expense. Posts nothing. */

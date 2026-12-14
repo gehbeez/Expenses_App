@@ -8,6 +8,7 @@ import {
   EP038_DEBT_SCHEMA_VERSION,
   FINANCED_TRANSACTION_SCHEMA_VERSION,
   INCOME_RETURN_REFUND_SCHEMA_VERSION,
+  INCOME_TRANSACTION_RETURN_SCHEMA_VERSION,
   KNOWN_SCHEMA_VERSIONS,
   MAX_ALLOCATIONS,
   SPLIT_TRANSACTION_SCHEMA_VERSION,
@@ -21,6 +22,10 @@ import {
   EP038_DEBT_SCHEMA_VERSION as DOMAIN_DEBT_VERSION,
   FINANCED_SCHEMA_VERSION,
 } from '../../domain/src/debts.ts';
+import {
+  INCOME_RETURN_SCHEMA_VERSION as DOMAIN_INCOME_RETURN,
+  INCOME_TRANSACTION_RETURN_SCHEMA_VERSION as DOMAIN_INCOME_TRANSACTION_RETURN,
+} from '../../domain/src/incomeReturns.ts';
 
 const id = (n: number) => `00000000-0000-7000-8000-${n.toString(16).padStart(12, '0')}`;
 const line = (n: number, amountMinor: number) => ({ categoryId: id(n), amountMinor, note: null });
@@ -82,9 +87,15 @@ describe('split transactions (ADR-022)', () => {
     expect(DOMAIN_ADR048_REFUND).toBe(ADR048_REFUND_SCHEMA_VERSION);
     expect(DOMAIN_ADR048_SETTLEMENT).toBe(ADR048_SETTLEMENT_SCHEMA_VERSION);
     expect(KNOWN_SCHEMA_VERSIONS.debts).toBe(ADR048_DEBT_SCHEMA_VERSION);
-    // ADR-049 (EP-113): an income return is the highest refund version.
-    expect(KNOWN_SCHEMA_VERSIONS.refunds).toBe(INCOME_RETURN_REFUND_SCHEMA_VERSION);
+    // ADR-050 (EP-116): a return of an income transaction is the highest refund version, above
+    // ADR-049's return of a charge, so an app with ADR-049 alone reads it as newer.
+    expect(KNOWN_SCHEMA_VERSIONS.refunds).toBe(INCOME_TRANSACTION_RETURN_SCHEMA_VERSION);
+    expect(DOMAIN_INCOME_TRANSACTION_RETURN).toBe(INCOME_TRANSACTION_RETURN_SCHEMA_VERSION);
+    expect(DOMAIN_INCOME_RETURN).toBe(INCOME_RETURN_REFUND_SCHEMA_VERSION);
     expect(ADR048_REFUND_SCHEMA_VERSION).toBeLessThan(INCOME_RETURN_REFUND_SCHEMA_VERSION);
+    expect(INCOME_RETURN_REFUND_SCHEMA_VERSION).toBeLessThan(
+      INCOME_TRANSACTION_RETURN_SCHEMA_VERSION,
+    );
     expect(KNOWN_SCHEMA_VERSIONS.debt_settlements).toBe(ADR048_SETTLEMENT_SCHEMA_VERSION);
   });
 });

@@ -63,6 +63,9 @@ export function refundMessageOf(issue: RefundIssue): MessageKey {
 export const refundHref = (originalId?: string) =>
   screenHref('add', { type: 'refund', of: originalId });
 
+/** EP-116 (ADR-050): the form that returns an income. */
+export const incomeReturnHref = (incomeId: string) => screenHref('incomeReturn', { id: incomeId });
+
 export const refundEditHref = (id: string) => screenHref('add', { edit: `refund:${id}` });
 
 /** The refund form's request in the address, or null when it asks for another form. */

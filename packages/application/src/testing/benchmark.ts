@@ -3,6 +3,8 @@
 import type { Category, Uuid, Wallet } from '@expense-planner/contracts';
 import { budgetMonth, currentMonth, openBudgetEditor, saveBudget } from '../budgets.ts';
 import { dashboard } from '../dashboard.ts';
+import { debtDashboard } from '../debtDashboard.ts';
+import { debtEditor, paymentEditor, recordPayment, saveDebt } from '../debts.ts';
 import { CSV_COLUMNS, exportRows, readExportData, xlsxSheetOf } from '../dataExport.ts';
 import { ChangeEvents } from '../events.ts';
 import { EMPTY_HISTORY_FILTER, transactionHistory } from '../history.ts';
@@ -212,6 +214,44 @@ export async function runBenchmark(host: BenchmarkHost): Promise<BenchmarkReport
         unit: 'month',
       }),
     ),
+  );
+  // EP-057: S21 over the same ledger, with 20 debts each way of use and one payment each.
+  for (let i = 0; i < 20; i++) {
+    const debtForm = (await debtEditor(deps, open, { action: 'create' }))!;
+    const debt = await saveDebt(
+      deps,
+      open,
+      debtForm,
+      {
+        ...debtForm.initial,
+        direction: i % 2 === 0 ? 'payable' : 'receivable',
+        counterpartyName: `Debt ${String(i)}`,
+        amount: '1000',
+        currency: 'SAR',
+        walletId: cash.id,
+      },
+      key(),
+    );
+    const payForm = (await paymentEditor(deps, open, debt.id))!;
+    await recordPayment(
+      deps,
+      open,
+      payForm,
+      { ...payForm.initial, walletId: cash.id, amount: '100' },
+      key(),
+    );
+  }
+  await time(
+    'S21 debts, this month',
+    loadRuns,
+    2000,
+    loads(() => debtDashboard(deps, open, { range: { kind: 'thisMonth' }, currency: 'SAR' })),
+  );
+  await time(
+    'S21 debts, all time',
+    loadRuns,
+    2000,
+    loads(() => debtDashboard(deps, open, { range: { kind: 'allTime' }, currency: 'SAR' })),
   );
   if (host.clearDayTotals) {
     await host.clearDayTotals(open.profile.id);

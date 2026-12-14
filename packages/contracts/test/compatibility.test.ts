@@ -37,6 +37,7 @@ import {
   TransferSchema,
   WalletSchema,
   syncCompatibility,
+  LedgerCommandSchema,
 } from '../src/index.ts';
 
 // FC-11: guards the stored shape (ADR-018). Regenerate the snapshot after an allowed change:
@@ -181,6 +182,19 @@ describe('FC-11: stored schema guard (ADR-018)', () => {
     ]);
   });
 
+  it('rejects a new optional field inside a nested object unless the version is raised', () => {
+    // ADR-051 (F4): only top-level fields are kept by older apps, so a nested addition restricts.
+    const line = (extra: Record<string, z.ZodType>) =>
+      z.strictObject({ a: z.string(), lines: z.array(z.strictObject({ n: z.int(), ...extra })) });
+    const before = { t: shapeOf(line({}), 1) };
+    expect(violations(before, { t: shapeOf(line({ note: z.string().optional() }), 1) })).toEqual([
+      't.lines: restricting change without a version increase',
+    ]);
+    expect(violations(before, { t: shapeOf(line({ note: z.string().optional() }), 2) })).toEqual(
+      [],
+    );
+  });
+
   it('rejects a new enum value unless the version is raised', () => {
     const fields = { a: z.string(), kind: z.enum(['x', 'y', 'z']) };
     expect(violations(was, { t: shapeOf(z.strictObject(fields), 1) })).toEqual([
@@ -236,5 +250,96 @@ describe('stored ledger entries (ADR-018)', () => {
 
   it('does not loosen the strict schema used for new writes', () => {
     expect(LedgerEntrySchema.safeParse(entry).success).toBe(false);
+  });
+});
+
+// ADR-051 (F5): a newer server must accept every command an older app sends. Commands may gain
+// optional fields and new types; anything else needs DATA_FORMAT raised. Regenerate after an
+// allowed change: UPDATE_SCHEMA_SNAPSHOT=1 pnpm --filter @expense-planner/contracts test
+const COMMANDS_SNAPSHOT = new URL('./ledger-commands.snapshot.json', import.meta.url);
+
+interface CommandShapes {
+  dataFormat: number;
+  commands: Record<string, Record<string, FieldShape>>;
+}
+
+function commandShapes(): CommandShapes {
+  const commands: Record<string, Record<string, FieldShape>> = {};
+  for (const option of LedgerCommandSchema.options) {
+    const type = String((option.shape.type as z.ZodLiteral).value);
+    commands[type] = shapeOf(option, 0).fields;
+  }
+  return { dataFormat: DATA_FORMAT, commands };
+}
+
+/** Changes that would make a newer server refuse an older app's command. */
+function commandViolations(before: CommandShapes, after: CommandShapes): string[] {
+  if (after.dataFormat > before.dataFormat) return [];
+  const found: string[] = [];
+  for (const [type, fields] of Object.entries(before.commands)) {
+    const now = after.commands[type];
+    if (!now) {
+      found.push(`${type}: command removed`);
+      continue;
+    }
+    for (const [name, was] of Object.entries(fields)) {
+      const field = now[name];
+      if (!field) found.push(`${type}.${name}: field removed`);
+      else if (field.definition !== was.definition || field.required !== was.required) {
+        found.push(`${type}.${name}: changed`);
+      }
+    }
+    for (const [name, field] of Object.entries(now)) {
+      if (!fields[name] && field.required) found.push(`${type}.${name}: new required field`);
+    }
+  }
+  return found;
+}
+
+describe('ADR-051: command evolution guard', () => {
+  const current = commandShapes();
+  if (process.env['UPDATE_SCHEMA_SNAPSHOT'] === '1') {
+    writeFileSync(COMMANDS_SNAPSHOT, `${JSON.stringify(current, null, 2)}\n`);
+  }
+  const snapshot = JSON.parse(readFileSync(COMMANDS_SNAPSHOT, 'utf8')) as CommandShapes;
+
+  it('changes commands only additively unless the data format is raised', () => {
+    expect(commandViolations(snapshot, current)).toEqual([]);
+  });
+
+  it('has a snapshot that matches the current commands', () => {
+    expect(current).toEqual(snapshot);
+  });
+
+  const was: CommandShapes = {
+    dataFormat: 1,
+    commands: { 'x.do': { a: { required: true, definition: '"s"' } } },
+  };
+  it('accepts a new optional field and a new command', () => {
+    const next: CommandShapes = {
+      dataFormat: 1,
+      commands: {
+        'x.do': { ...was.commands['x.do'], b: { required: false, definition: '"s"' } },
+        'y.do': { c: { required: true, definition: '"s"' } },
+      },
+    };
+    expect(commandViolations(was, next)).toEqual([]);
+  });
+
+  it('refuses a removed, changed or newly required field, unless the format is raised', () => {
+    const next: CommandShapes = {
+      dataFormat: 1,
+      commands: {
+        'x.do': {
+          a: { required: true, definition: '"n"' },
+          b: { required: true, definition: '"s"' },
+        },
+      },
+    };
+    expect(commandViolations(was, next)).toEqual(['x.do.a: changed', 'x.do.b: new required field']);
+    expect(commandViolations(was, { dataFormat: 1, commands: {} })).toEqual([
+      'x.do: command removed',
+    ]);
+    expect(commandViolations(was, { ...next, dataFormat: 2 })).toEqual([]);
   });
 });

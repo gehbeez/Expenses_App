@@ -29,6 +29,8 @@ import {
   localDateTimeOf,
   refundChangeClass,
   incomeReturnLines,
+  incomeTransactionReturnLines,
+  isIncomeTransactionReturn,
   isIncomeReturn,
   refundLines,
   refundsOutstanding,
@@ -212,6 +214,18 @@ export async function incomeReturnLinesOf(
 ): Promise<RefundLine[]> {
   const returns = refunds.filter(isIncomeReturn);
   if (returns.length === 0) return [];
+  // ADR-050 (EP-116): returns of income transactions count under their income's categories.
+  const incomeIds = [
+    ...new Set(
+      returns.flatMap((r) => (isIncomeTransactionReturn(r) ? [r.originalTransactionId!] : [])),
+    ),
+  ];
+  const incomes = new Map(
+    (await Promise.all(incomeIds.map((id) => session.transactions.get(id)))).flatMap((t) =>
+      t ? [[t.id, t] as const] : [],
+    ),
+  );
+  const ofIncome = incomeTransactionReturnLines(returns, incomes);
   const paymentIds = [...new Set(returns.flatMap((r) => (r.parts ?? []).map((p) => p.paymentId)))];
   const payments = await Promise.all(paymentIds.map((id) => session.debts.getSettlement(id)));
   const chargeIncome = await Promise.all(
@@ -226,7 +240,7 @@ export async function incomeReturnLinesOf(
     const categoryId = chargeIncome[i]?.categoryId;
     if (p && categoryId) categories.set(p.id, categoryId);
   });
-  return incomeReturnLines(returns, categories);
+  return [...incomeReturnLines(returns, categories), ...ofIncome];
 }
 
 /** Why a refund form or action did not go through. */
@@ -569,6 +583,11 @@ export interface RefundDetail {
       categoryName: string | null;
     }[];
   } | null;
+  /**
+   * ADR-050 (EP-116): a return of split income, what it gave back of each line, in the income's
+   * currency; null for any other refund. `original` is the income it returns.
+   */
+  returnLines: { categoryName: string | null; amountMinor: number }[] | null;
 }
 
 /** S05 for a refund, voided ones included. */
@@ -595,10 +614,15 @@ export async function refundDetail(open: OpenProfile, id: Uuid): Promise<RefundD
       : categoryName,
     original,
     ...(original ? await labelsDetailOf(open, original.id) : { tags: [], event: null }),
-    // ADR-049: a return is never edited, only voided and entered again.
-    edited: incomeReturn === null && refund.version > 0 && refund.status === 'posted',
+    // ADR-049, ADR-050: a return is never edited, only voided and entered again.
+    edited: refund.returnsIncome !== true && refund.version > 0 && refund.status === 'posted',
     voided: refund.status === 'void',
     incomeReturn,
+    returnLines:
+      refund.returnLines?.map((l) => ({
+        categoryName: categoryNamesOf({ categoryId: l.categoryId }, byId, profile.locale),
+        amountMinor: l.amountMinor,
+      })) ?? null,
   };
 }
 

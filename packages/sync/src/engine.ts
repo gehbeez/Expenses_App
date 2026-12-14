@@ -291,7 +291,10 @@ async function releaseHeld(tx: StoreTx): Promise<void> {
     const held = item.data as { table: string; data: Record<string, unknown> };
     const table = localTableOf(held.table);
     if (table === null) continue;
-    if (await putPulled(tx, table, held.data)) await tx.putSyncItem('holding', item.key, null);
+    if (await putPulled(tx, table, held.data)) {
+      await tx.putSyncItem('holding', item.key, null);
+      await countHeldDate(tx, held.table, held.data, -1);
+    }
   }
 }
 
@@ -416,11 +419,35 @@ async function applyPage(
 }
 
 async function hold(tx: StoreTx, row: PullRow): Promise<void> {
-  await tx.putSyncItem('holding', recordKey(row.table, String(row.data['id'])), {
+  const key = recordKey(row.table, String(row.data['id']));
+  const already = (await tx.getSyncItem('holding', key)) !== null;
+  await tx.putSyncItem('holding', key, {
     table: row.table,
     seq: row.seq,
     data: row.data,
   });
+  // EP-116 (ADR-050, safeguard 7): a financial record this app cannot store, such as a newer kind
+  // of refund, leaves its reports incomplete; its date joins EP-049's incomplete-report count
+  // until an app update can store it.
+  if (!already) await countHeldDate(tx, row.table, row.data, 1);
+}
+
+async function countHeldDate(
+  tx: StoreTx,
+  table: string,
+  data: Record<string, unknown>,
+  change: 1 | -1,
+): Promise<void> {
+  const date = data['occurredLocalDate'];
+  if (!isFinancialTable(table as SyncTable) || typeof date !== 'string') return;
+  const dates = parseUnknownEntryDates(await tx.getMeta(UNKNOWN_ENTRY_DATES_META));
+  if (change === 1) dates.push(date);
+  else {
+    const at = dates.indexOf(date);
+    if (at === -1) return;
+    dates.splice(at, 1);
+  }
+  await tx.setMeta(UNKNOWN_ENTRY_DATES_META, JSON.stringify(dates));
 }
 
 /**

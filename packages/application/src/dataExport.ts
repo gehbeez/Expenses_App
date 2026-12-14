@@ -352,6 +352,11 @@ export function exportRows(data: ExportData, locale: 'en' | 'ar'): CsvRow[] {
     });
     return [...new Set(paths)].join('; ');
   };
+  const incomeReturnCategory = (r: (typeof data.refunds)[number]) => {
+    const income = transactionById.get(r.originalTransactionId ?? '');
+    const ids = r.returnLines?.map((l) => l.categoryId) ?? [income?.categoryId ?? null];
+    return ids.flatMap((id) => (id ? [categoryPath(id)] : [])).join('; ');
+  };
   for (const r of data.refunds) {
     if (r.deletedAt !== null) continue;
     if (r.returnsIncome === true) {
@@ -364,10 +369,30 @@ export function exportRows(data: ExportData, locale: 'en' | 'ar'): CsvRow[] {
         wallet: walletName(r.walletId),
         currency: r.currency,
         amount: amountText(r.amountMinor, r.currency),
-        category: returnCategories(r),
+        category: r.originalTransactionId === null ? returnCategories(r) : incomeReturnCategory(r),
         note: r.note ?? '',
         excluded_from_balance: yesNo(!r.affectsBalance),
         in_reports: yesNo(r.inReports),
+        // ADR-050 (EP-116): a return of an income transaction names it, with both amounts.
+        ...(r.originalTransactionId === null
+          ? {}
+          : {
+              rate: r.rate ?? '',
+              original_id: r.originalTransactionId,
+              applied_amount: amountText(r.appliedAmountMinor, r.appliedCurrency),
+              applied_currency: r.appliedCurrency,
+              ...(r.returnLines === undefined
+                ? {}
+                : {
+                    split: splitToText(
+                      r.returnLines.map((l) => ({
+                        path: categoryPath(l.categoryId),
+                        amount: amountText(l.amountMinor, r.appliedCurrency),
+                        note: '',
+                      })),
+                    ),
+                  }),
+            }),
         ...(r.againstDebtId === undefined
           ? {}
           : { debt_id: r.againstDebtId, counterparty: counterpartyOf(r.againstDebtId) }),

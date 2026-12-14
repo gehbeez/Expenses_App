@@ -58,6 +58,12 @@ export function refundMessageOf(issue: RefundIssue): MessageKey {
 }
 
 /** Router target of the refund form, above the tabs: for an expense, or unlinked. */
+/** EP-116 (ADR-050): the form that returns an income. */
+export const incomeReturnRoute = (incomeId: string) => ({
+  pathname: '/income-return' as const,
+  params: { id: incomeId },
+});
+
 export const refundRoute = (originalId?: string) => ({
   pathname: '/entry' as const,
   params: { action: 'refund', ...(originalId ? { id: originalId } : {}) },

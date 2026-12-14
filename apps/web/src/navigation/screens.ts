@@ -52,6 +52,8 @@ export const SCREENS = {
     path: '/transaction/',
     params: { type: oneOf('transaction', 'transfer', 'refund'), id: uuid },
   },
+  /** ADR-050 (EP-116): return an income; `id` is the income transaction. */
+  incomeReturn: { path: '/transaction/return/', params: { id: uuid } },
   /** Row 4: S15 debt detail. */
   debtDetail: { path: '/debt/', params: { id: uuid } },
   /** Row 5: S15 debt form; `id` edits, `person` and `direction` start a new debt. */

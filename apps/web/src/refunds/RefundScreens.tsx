@@ -485,6 +485,8 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
   // ADR-049 (EP-113): a paid charge on money lent given back.
   const incomeReturn = detail.incomeReturn;
   const isReturn = refund.returnsIncome === true;
+  // ADR-050 (EP-116): a return of an income, rather than of a charge on money lent.
+  const ofIncome = isReturn && refund.originalTransactionId !== null;
   return (
     <section
       className="screen"
@@ -503,7 +505,13 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
         <CategoryIcon icon="refund" size="lg" />
         <div className="detail-hero-text">
           <h1 id="screen-title" className="screen-title">
-            {t(isReturn ? 'history.incomeReturn' : 'refund.title')}
+            {t(
+              ofIncome
+                ? 'history.incomeTxReturn'
+                : isReturn
+                  ? 'history.incomeReturn'
+                  : 'refund.title',
+            )}
           </h1>
           {categoryName && <p className="detail-hero-subtitle">{categoryName}</p>}
           <p className="badges">
@@ -560,8 +568,23 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
               </ul>
             </Fact>
           )}
+          {detail.returnLines && (
+            <Fact label={t('incomeReturn.lines')}>
+              <ul className="plain-list" data-testid="income-return-lines">
+                {detail.returnLines.map((line, i) => (
+                  <li key={i}>
+                    {line.categoryName ?? '—'}
+                    {': '}
+                    <AmountText
+                      money={{ currency: refund.appliedCurrency, amountMinor: line.amountMinor }}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </Fact>
+          )}
           {cross && (
-            <Fact label={t('refund.appliedLine')}>
+            <Fact label={t(ofIncome ? 'incomeReturn.appliedLine' : 'refund.appliedLine')}>
               <span data-testid="refund-applied">
                 <AmountText
                   money={{
@@ -615,7 +638,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
       {original && (
         <p>
           <Link href={detailHref({ type: 'transaction', id: original.id })}>
-            {t('refund.openOriginal')}
+            {t(ofIncome ? 'refund.openIncome' : 'refund.openOriginal')}
           </Link>
         </p>
       )}

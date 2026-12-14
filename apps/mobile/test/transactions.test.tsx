@@ -435,6 +435,7 @@ describe('S05 detail', () => {
     split: null,
     feeOfTransferId: null,
     refunds: null,
+    incomeReturns: null,
     interestOfDebtId: null,
     financedByDebtId: null,
     chargeOfDebtId: null,

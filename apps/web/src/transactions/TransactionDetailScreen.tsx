@@ -35,6 +35,7 @@ import {
   detailHref,
   editorHref,
   refundHref,
+  incomeReturnHref,
   txProblemOf,
   type TxProblem,
 } from './parts.ts';
@@ -107,6 +108,8 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
   // ADR-025: the user confirms that the fee's refunds are deleted with the transfer.
   const withFeeRefunds = detail.type === 'transfer' && (detail.feeRefunds?.refundedMinor ?? 0) > 0;
   const refunds = detail.type === 'transaction' ? detail.refunds : null;
+  // ADR-050 (EP-116): what was returned of an income.
+  const incomeReturns = detail.type === 'transaction' ? detail.incomeReturns : null;
   const title =
     detail.type === 'transfer'
       ? t('tx.type.transfer')
@@ -370,6 +373,60 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         </div>
       )}
 
+      {incomeReturns && incomeReturns.returns.length > 0 && (
+        <div className="card" data-testid="income-return-summary">
+          <h2 className="card-title">{t('incomeReturn.section')}</h2>
+          <dl className="facts">
+            <Fact label={t('incomeReturn.returned')}>
+              <span data-testid="income-returned">
+                <AmountText
+                  money={{
+                    currency: incomeReturns.currency,
+                    amountMinor: incomeReturns.returnedMinor,
+                  }}
+                />
+              </span>
+            </Fact>
+            <Fact label={t('incomeReturn.returnable')}>
+              <span data-testid="income-returnable">
+                <AmountText
+                  money={{
+                    currency: incomeReturns.currency,
+                    amountMinor: incomeReturns.returnableMinor,
+                  }}
+                />
+              </span>
+            </Fact>
+          </dl>
+          <ul className="history">
+            {incomeReturns.returns.map((r) => (
+              <li
+                key={r.id}
+                className="history-item"
+                data-testid="income-return-row"
+                data-voided={r.status === 'void' || undefined}
+              >
+                <Link className="history-label" href={detailHref({ type: 'refund', id: r.id })}>
+                  {t('history.incomeTxReturn')}
+                </Link>
+                <span className="history-delta">
+                  <AmountText money={{ currency: r.currency, amountMinor: r.amountMinor }} />
+                </span>
+                <span className="hint">
+                  {formatLocalDate(r.occurredLocalDate, language, dates)}
+                  {r.status === 'void' && (
+                    <>
+                      {' '}
+                      <span className="badge badge-voided">{t('tx.voided')}</span>
+                    </>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {detail.type === 'transaction' && detail.feeOfTransferId && (
         <p className="hint">
           {t('tx.feeOf')}{' '}
@@ -479,6 +536,18 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
               {t('refund.add')}
             </Link>
           ))}
+        {/* ADR-050 (EP-116): a payment's charge income is returned from its debt (P2). */}
+        {incomeReturns &&
+          incomeReturns.returnable &&
+          !detail.voided &&
+          incomeReturns.returnableMinor > 0 && (
+            <Link
+              className="button-secondary button-compact link-button"
+              href={incomeReturnHref(record.id)}
+            >
+              {t('incomeReturn.action')}
+            </Link>
+          )}
         {/* EP-038: a financed purchase is voided or corrected from its debt (plan, section 5). */}
         {!detail.voided &&
           !(

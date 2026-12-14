@@ -84,6 +84,8 @@ export const SCREENS = {
       at: localDateTime,
     },
   },
+  /** EP-057: S15 debts; `show=closed` opens its Closed filter (the S21 "Closed debts" link). */
+  debts: { path: '/more/debts/', params: { show: oneOf('closed') } },
   /** Row 11: S14 person detail. */
   personDetail: { path: '/person/', params: { id: uuid } },
   /** Row 12: S14 person form; no id adds a person. */
@@ -139,6 +141,7 @@ export const SCREENS = {
       card: filter,
       /** EP-041: S07 card cycle drill-downs, money into or out of the wallet. */
       cash: filter,
+      debt: filter,
     },
   },
   /** Row 22: S20 list and its tabs. */

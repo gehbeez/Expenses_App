@@ -95,6 +95,7 @@ export const ROUTES: Route[] = [
     },
   },
   { name: 'S15', open: (page) => more(page, 'debts') },
+  { name: 'S21', open: (page) => more(page, 'debt-overview') },
   { name: 'S14', open: (page) => more(page, 'people') },
   { name: 'S22', open: (page) => more(page, 'family') },
   { name: 'S28', open: (page) => more(page, 'goals') },

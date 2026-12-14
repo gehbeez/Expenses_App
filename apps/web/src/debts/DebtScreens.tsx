@@ -62,6 +62,7 @@ import {
   debtEditHref,
   debtHref,
   debtMessageOf,
+  debtOverviewHref,
   debtsHref,
   installmentsHref,
   paymentHref,
@@ -99,7 +100,10 @@ function StatusBadge({ summary }: { summary: DebtSummary }) {
 export function DebtsScreen() {
   const { active } = useServices();
   const { t } = useLanguage();
-  const [filter, setFilter] = useState<DebtListFilter>('open');
+  // EP-057: S21's "Closed debts" opens the list on Closed; a choice made here wins.
+  const shown = useScreenParams('debts').show;
+  const [chosen, setFilter] = useState<DebtListFilter | null>(null);
+  const filter = chosen ?? (shown === 'closed' ? 'closed' : 'open');
   const [direction, setDirection] = useState<DebtDirection | 'all'>('all');
   const view = useQuery({
     queryKey: ['debts', 'list'],
@@ -124,6 +128,12 @@ export function DebtsScreen() {
         </Link>
       </div>
       <p className="hint">{t('debt.hint')}</p>
+      {/* EP-057 (D1): the Debt & Installment dashboard, once a debt exists. */}
+      {view.data?.any && (
+        <Link className="section-link" href={debtOverviewHref} data-testid="debts-overview-link">
+          {t('debtDash.homeLink')}
+        </Link>
+      )}
       {view.isPending ? (
         <p role="status">{t('common.loading')}</p>
       ) : view.isError ? (

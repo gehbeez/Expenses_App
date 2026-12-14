@@ -8,6 +8,8 @@ export const peopleHref = '/more/people/';
 export const personHref = (id: string) => screenHref('personDetail', { id });
 export const personEditHref = (id?: string) => screenHref('personEdit', id ? { id } : {});
 export const debtsHref = '/more/debts/';
+/** EP-057: S21 Debt & Installment dashboard. */
+export const debtOverviewHref = '/more/debt-overview/';
 // EP-107 (ADR-046): S15 and the EP-038 screens carry their parameters in the fragment.
 export const debtHref = (id: string) => screenHref('debtDetail', { id });
 export const paymentHref = (id: string) => screenHref('debtPay', { id });

@@ -40,7 +40,7 @@ import {
   reminderChoiceLabel,
 } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { Text } from '../components/Text.tsx';
@@ -94,7 +94,10 @@ export function DebtsScreen() {
   const { t } = useLanguage();
   const colors = useTheme();
   const router = useRouter();
-  const [filter, setFilter] = useState<DebtListFilter>('open');
+  // EP-057: S21's "Closed debts" opens the list on Closed; a choice made here wins.
+  const shown = useLocalSearchParams<{ show?: string }>().show;
+  const [chosen, setFilter] = useState<DebtListFilter | null>(null);
+  const filter = chosen ?? (shown === 'closed' ? 'closed' : 'open');
   const [direction, setDirection] = useState<DebtDirection | 'all'>('all');
   const view = useQuery({
     queryKey: ['debts', 'list'],
@@ -120,6 +123,15 @@ export function DebtsScreen() {
         onPress={() => router.push(installmentsRoute())}
         testID="debt-buy-installments"
       />
+      {/* EP-057 (D1): the Debt & Installment dashboard, once a debt exists. */}
+      {view.data?.any && (
+        <Button
+          kind="secondary"
+          label={t('debtDash.homeLink')}
+          onPress={() => router.push('/more/debt-overview')}
+          testID="debts-overview-link"
+        />
+      )}
       {view.isPending ? (
         <Text style={{ color: colors.text }}>{t('common.loading')}</Text>
       ) : view.isError ? (

@@ -4,9 +4,9 @@
 // (EP-032). EP-038 PR B: a debt with a repayment schedule shows its unpaid installments due in
 // the next 7 days or overdue, in place of its single due date.
 import type { CurrencyCode, DebtDirection, LocalDate, Uuid } from '@expense-planner/contracts';
-import { addDays, localDateOf } from '@expense-planner/domain';
+import { addDays, localDateOf, type DebtSchedule } from '@expense-planner/domain';
 import { schedulesByDebt } from './debtSchedules.ts';
-import { OPEN_STATUSES, debtSummariesOf } from './debts.ts';
+import { OPEN_STATUSES, debtSummariesOf, type DebtSummary } from './debts.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import { upcomingOccurrences } from './recurringScreens.ts';
 import type { EntryType } from './transactions.ts';
@@ -113,7 +113,37 @@ export async function commitmentsOf(deps: AppDeps, open: OpenProfile): Promise<C
     session.people.list(),
   ]);
   const schedules = await schedulesByDebt(deps, open, { debts, settlements });
-  for (const s of debtSummariesOf(debts, settlements, people, today)) {
+  rows.push(
+    ...debtCommitmentRows(
+      debtSummariesOf(debts, settlements, people, today),
+      schedules,
+      today,
+      last,
+    ),
+  );
+  const collator = new Intl.Collator(open.profile.locale);
+  rows.sort(
+    (a, b) =>
+      Number(b.overdue) - Number(a.overdue) ||
+      (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) ||
+      KIND_ORDER[a.kind] - KIND_ORDER[b.kind] ||
+      collator.compare(a.title, b.title),
+  );
+  return { today, rows };
+}
+
+/**
+ * Debt rows due up to `last` or overdue (EP-056; S21, EP-057): a debt with a repayment schedule
+ * gives its unpaid installments in place of its single due date (EP-038 PR B). Unsorted.
+ */
+export function debtCommitmentRows(
+  summaries: readonly DebtSummary[],
+  schedules: ReadonlyMap<Uuid, DebtSchedule>,
+  today: LocalDate,
+  last: LocalDate,
+): CommitmentRow[] {
+  const rows: CommitmentRow[] = [];
+  for (const s of summaries) {
     const schedule = schedules.get(s.debt.id);
     if (schedule) {
       for (const row of schedule.rows) {
@@ -163,13 +193,5 @@ export async function commitmentsOf(deps: AppDeps, open: OpenProfile): Promise<C
       installment: null,
     });
   }
-  const collator = new Intl.Collator(open.profile.locale);
-  rows.sort(
-    (a, b) =>
-      Number(b.overdue) - Number(a.overdue) ||
-      (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) ||
-      KIND_ORDER[a.kind] - KIND_ORDER[b.kind] ||
-      collator.compare(a.title, b.title),
-  );
-  return { today, rows };
+  return rows;
 }

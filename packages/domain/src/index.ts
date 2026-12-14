@@ -17,6 +17,7 @@ export * from './recordLinks.ts';
 export * from './refunds.ts';
 export * from './incomeReturns.ts';
 export * from './debts.ts';
+export * from './debtDashboard.ts';
 export * from './wallets.ts';
 export * from './recurrence.ts';
 export * from './reminders.ts';

@@ -289,6 +289,7 @@ export function FilterSheet({
                 forNotAttributed: false,
                 cardIds: [],
                 walletCash: null,
+                debtRelated: false,
               });
               setFrom('');
               setTo('');

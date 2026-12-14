@@ -11,6 +11,7 @@ export * from './analytics.ts';
 export * from './dashboard.ts';
 export * from './widgets.ts';
 export * from './commitments.ts';
+export * from './debtDashboard.ts';
 export * from './homePreferences.ts';
 export * from './budgets.ts';
 export * from './statistics.ts';

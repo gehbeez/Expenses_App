@@ -107,6 +107,7 @@ describe('historyChips (Phase 2E)', () => {
       forNotAttributed: false,
       cardIds: [],
       walletCash: null,
+      debtRelated: false,
     });
     // Callers that pass no tag or event names still get chips, never a crash.
     expect(historyChips(filter, names, 'en')[0]?.label).toBe('From a newer version');

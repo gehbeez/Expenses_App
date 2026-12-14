@@ -258,6 +258,7 @@ describe('tag and event facets (S19, ADR-045)', () => {
     forNotAttributed: false,
     cardIds: [],
     walletCash: null,
+    debtRelated: false,
   };
   const tagged = tx(1);
   const plain = tx(2);

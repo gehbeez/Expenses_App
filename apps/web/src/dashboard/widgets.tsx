@@ -519,6 +519,10 @@ function Debts({ data }: { data: WidgetData['debts'] }) {
       <Link href="/more/debts/" className="section-link">
         {t('dash.debts.link')}
       </Link>
+      {/* EP-057 (D1): S21, with the figures above in more detail. */}
+      <Link href="/more/debt-overview/" className="section-link" data-testid="debts-overview-link">
+        {t('debtDash.homeLink')}
+      </Link>
     </div>
   );
 }

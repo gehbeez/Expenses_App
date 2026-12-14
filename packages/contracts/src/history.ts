@@ -69,6 +69,11 @@ export const HistoryFilterSchema = z
     cardIds: z.array(UuidSchema).default([]),
     /** EP-041: only money into or out of the filtered wallets (S07 card cycle drill-downs). */
     walletCash: WalletCashSchema.nullable().default(null),
+    /**
+     * EP-057 (S21, D4): only records of debts: financed purchases, debt charges, a payment's
+     * interest and charge income, and the refunds and returns of those (ADR-021, ADR-048, ADR-049).
+     */
+    debtRelated: z.boolean().default(false),
   })
   .refine((f) => f.from === null || f.to === null || f.from <= f.to, {
     message: 'start date is after end date',
@@ -118,6 +123,7 @@ export function isEmptyHistoryFilter(f: HistoryFilter): boolean {
     f.forPersonIds.length === 0 &&
     !f.forNotAttributed &&
     f.cardIds.length === 0 &&
-    f.walletCash === null
+    f.walletCash === null &&
+    !f.debtRelated
   );
 }

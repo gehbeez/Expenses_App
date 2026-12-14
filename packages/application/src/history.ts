@@ -16,6 +16,7 @@ import {
   DEFAULT_REPORTING,
   attributionOf,
   checkedAdd,
+  debtTransactionKinds,
   divideByAttribution,
   compareNewestFirst,
   expandCategoryIds,
@@ -298,6 +299,15 @@ export async function attributionContext(
   return ctx;
 }
 
+/** EP-057: every transaction a debt names, for the Debt-related facet. */
+async function debtTransactionIdsOf(session: OpenProfile['session']): Promise<Set<Uuid>> {
+  const [debts, settlements] = await Promise.all([
+    session.debts.list(),
+    session.debts.listSettlements(),
+  ]);
+  return new Set(debtTransactionKinds(debts, settlements).keys());
+}
+
 /** EP-039: each linked transaction's event name, from the events that are not deleted. */
 async function eventNamesOf(session: OpenProfile['session']): Promise<Map<Uuid, string>> {
   const names = new Map<Uuid, string>();
@@ -339,6 +349,7 @@ export async function transactionHistory(
   const ctx: FilterContext = {
     personTransactions,
     ...(await attributionContext(session, filter)),
+    ...(filter.debtRelated ? { debtTransactions: await debtTransactionIdsOf(session) } : {}),
     tagTransactions: await linkedTransactions(session, filter.tagIds, 'tagged'),
     eventTransactions: await linkedTransactions(session, filter.eventIds, 'forEvent'),
     exponentOf: (currency) => currencyInfo(currency).exponent,
@@ -622,6 +633,8 @@ export function historyFilterToParams(filter: HistoryFilter): Record<string, str
   if (filter.forNotAttributed) params.forNone = '1';
   // EP-041: S07 card cycle drill-downs, money into or out of the wallet.
   if (filter.walletCash !== null) params.cash = filter.walletCash;
+  // EP-057: the S21 drill-down to debt-related records.
+  if (filter.debtRelated) params.debt = '1';
   return params;
 }
 
@@ -645,6 +658,7 @@ export function historyFilterFromParams(
   if (first(params.forNone) === '1') raw.forNotAttributed = true;
   const cash = first(params.cash);
   if (cash !== undefined && cash !== '') raw.walletCash = cash;
+  if (first(params.debt) === '1') raw.debtRelated = true;
   for (;;) {
     const result = HistoryFilterSchema.safeParse(raw);
     if (result.success) return result.data;

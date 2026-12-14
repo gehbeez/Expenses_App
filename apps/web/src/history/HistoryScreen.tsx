@@ -90,7 +90,8 @@ export function HistoryScreen() {
     filter.tagIds.length + filter.eventIds.length > 0 ||
     filter.forPersonIds.length + filter.cardIds.length > 0 ||
     filter.forNotAttributed ||
-    filter.walletCash !== null;
+    filter.walletCash !== null ||
+    filter.debtRelated;
   const chips = useMemo(() => {
     const find = (list: readonly { id: string; name: string }[] | undefined, id: string) =>
       list?.find((o) => o.id === id)?.name ?? null;
@@ -284,6 +285,7 @@ const CLEARED = {
   forNotAttributed: false,
   cardIds: [],
   walletCash: null,
+  debtRelated: false,
 } satisfies HistoryFilter;
 
 function Day({ day, looks }: { day: HistoryDayView; looks: ReadonlyMap<string, CategoryLook> }) {

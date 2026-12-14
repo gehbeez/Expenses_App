@@ -10,12 +10,12 @@
 |---|---|
 | Catalog version | 1.9 |
 | Last updated | 2026-12-04 |
-| Source Git commit | `351f512` on `main` |
+| Source Git commit | `781bf40` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
-| Implemented | 95 |
+| Implemented | 96 |
 | Partially implemented | 32 |
-| Planned | 39 |
+| Planned | 38 |
 | Proposed | 18 |
 | Open decisions | 28 |
 
@@ -32,10 +32,10 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 188 |
-| Implemented, merged into `main` | 95 |
+| Implemented, merged into `main` | 96 |
 | Partially implemented | 32 |
 | of which built only on a local branch | 0 |
-| Approved but not implemented | 40 |
+| Approved but not implemented | 39 |
 | Proposed (rules await ADR acceptance) | 18 |
 | Pending decision, not implemented | 4 |
 | of which missing requirements (no rule or backlog item) | 2 |
@@ -61,7 +61,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 12. Receipts and Attachments | 7 | 1 | 3 | 1 | 0 | 2 | 0 |
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
 | 14. Product and Price Intelligence | 5 | 0 | 0 | 0 | 3 | 2 | 0 |
-| 15. Dashboards and Analytics | 19 | 6 | 6 | 0 | 7 | 0 | 0 |
+| 15. Dashboards and Analytics | 19 | 7 | 6 | 0 | 6 | 0 | 0 |
 | 16. Offline, Synchronization and Security | 22 | 17 | 3 | 0 | 2 | 0 | 0 |
 | 17. Settings and User Experience | 13 | 11 | 2 | 0 | 0 | 0 | 0 |
 | 18. Other Proposals | 3 | 1 | 0 | 0 | 0 | 0 | 2 |
@@ -298,7 +298,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-15.04 | 15 | Net Worth Dashboard | Planned | Accepted | P2 | R2 | ADR-023, ADR-024 | EP-044 | F-08.01, F-07.01, F-09.01, F-15.12 |
 | F-15.05 | 15 | Budget Dashboard | Partial | Accepted | P2 | R2 | ADR-024 | EP-013, EP-055 | F-02.05, F-15.12 |
 | F-15.06 | 15 | Family Spending Dashboard | Planned | Accepted | P2 | R2 | ADR-024 | EP-058 | F-06.07, F-15.12 |
-| F-15.07 | 15 | Debt & Installment Dashboard | Planned | Accepted | P1 | R2 | ADR-021, ADR-024 | EP-057 | F-08.02, F-15.12 |
+| F-15.07 | 15 | Debt & Installment Dashboard | Implemented | Accepted | P1 | R2 | ADR-021, ADR-024 | EP-057 | F-08.02, F-15.12 |
 | F-15.08 | 15 | Investment Dashboard | Planned | Accepted | P2 | R2 | ADR-023, ADR-024 | EP-060 | F-09.05, F-15.12 |
 | F-15.09 | 15 | Events & Trips Dashboard | Planned | Accepted | P2 | R2 | ADR-024 | EP-061 | F-10.03, F-15.12 |
 | F-15.10 | 15 | Merchant & Product Price Analytics Dashboard | Planned | Accepted | P2 | R2 | ADR-024 | EP-062 | F-11.05, F-14.02, F-15.12 |
@@ -464,15 +464,15 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 188 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 95 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 96 |
 | Partially implemented | 32 |
 | In progress (local branch or open PR) | 0 |
-| Approved but not started | 40 |
+| Approved but not started | 39 |
 | Proposed | 18 |
 | Pending decision | 4 |
 | Blocked | 7 |
 | R1 completion | 72 of 100 features; 69 of 74 backlog items Done |
-| R2 completion | 23 of 86 features; 21 of 42 backlog items Done |
+| R2 completion | 24 of 86 features; 22 of 42 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 1 |
 | Outstanding decisions | 28 |
@@ -3111,11 +3111,11 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Debt & Installment Dashboard; Debt and installment dashboards
 - **Business Value:** A clear view of obligations.
 - **User Scenario:** Expenses, cash payments and outstanding principal shown as three separate figures.
-- **Functional Requirements:** S21, with its modules only.
+- **Functional Requirements:** S21, with its modules only. Built (EP-057, PR #113, merged 2026-12-14, 781bf40): under More, from S15 and Home; owed and owed to me, overdue, the next 30 days, expected interest and Coming up as of today; period figures (This month by default, Last month, This year, All time, a custom range) one currency at a time; a Debt-related S03 filter that reconciles with its figures; progress from cash paid only; web and Android.
 - **Business Rules:** The three figures are never added together.
 - **Financial Impact:** Read only.
 - **Dependencies:** F-08.02, F-15.12
-- **Implementation Status:** Planned
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
@@ -4587,7 +4587,7 @@ Each screen links to its [full specification](../design/SCREEN-INVENTORY.md): pu
 | [S18](../design/SCREEN-INVENTORY.md#s18) | Receipts | Not built | EP-017 |
 | [S19](../design/SCREEN-INVENTORY.md#s19) | Search and filters | Delivered | EP-011 |
 | [S20](../design/SCREEN-INVENTORY.md#s20) | Recurring transactions | Not built | EP-018, EP-032 |
-| [S21](../design/SCREEN-INVENTORY.md#s21) | Debt & Installment dashboard | Not built | EP-057 |
+| [S21](../design/SCREEN-INVENTORY.md#s21) | Debt & Installment dashboard | Built (PR #113) | EP-057 |
 | [S22](../design/SCREEN-INVENTORY.md#s22) | Family Spending dashboard | Not built | EP-058 |
 | [S23](../design/SCREEN-INVENTORY.md#s23) | Assets dashboard | Not built | EP-059 |
 | [S24](../design/SCREEN-INVENTORY.md#s24) | Investment dashboard | Not built | EP-060 |
@@ -4967,7 +4967,7 @@ Generated from the repository each time the catalog is built.
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
 | Backlog items | 116 | EP-079, EP-080, EP-081, EP-082, EP-083, EP-100, EP-101, EP-102, EP-104, EP-105, EP-106, EP-107, EP-108, EP-109, EP-110, EP-111, EP-112, EP-113, EP-103, EP-114, EP-115, EP-116 |
-| ADRs | 50 | ADR-036, ADR-037, ADR-046, ADR-047, ADR-048, ADR-049, ADR-050 |
+| ADRs | 51 | ADR-036, ADR-037, ADR-046, ADR-047, ADR-048, ADR-049, ADR-050, ADR-051 |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 30 | appLock.ts, attachment.ts, cloudLink.ts, dashboardPreferences.ts, debt.ts, debtSchedule.ts, event.ts, goal.ts, household.ts, memberBudget.ts, paymentCard.ts, recurring.ts, refund.ts, reminder.ts, tag.ts, walletDetails.ts |
@@ -5148,6 +5148,7 @@ Generated from the repository each time the catalog is built.
 | ADR-048 | **None** |
 | ADR-049 | **None** |
 | ADR-050 | **None** |
+| ADR-051 | **None** |
 
 ### Screens to features
 

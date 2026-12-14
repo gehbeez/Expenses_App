@@ -86,6 +86,14 @@ export function historyChips(
       remove: (f) => ({ ...f, walletCash: null }),
     });
   }
+  // EP-057: the S21 drill-down lists only debt-related records.
+  if (filter.debtRelated) {
+    chips.push({
+      key: 'debt',
+      label: t('txlist.chip.debtRelated'),
+      remove: (f) => ({ ...f, debtRelated: false }),
+    });
+  }
   for (const currency of filter.currencies) {
     chips.push({
       key: `currency-${currency}`,

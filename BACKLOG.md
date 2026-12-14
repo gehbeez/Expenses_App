@@ -1,6 +1,6 @@
 # Expense Planner - implementation backlog (v1.1, 2026-10-25)
 
-Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-028, ADR-030, ADR-035 to ADR-038, ADR-040 to ADR-050 and ADR-032 are accepted and ADR-029, ADR-031, ADR-033, ADR-034, ADR-039 and ADR-051 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
+Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-028, ADR-030, ADR-035 to ADR-038, ADR-040 to ADR-052 and ADR-032 are accepted and ADR-029, ADR-031, ADR-033, ADR-034 and ADR-039 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
 
 
 ## Foundation
@@ -49,7 +49,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Attachments
 
-- [ ] **EP-017** (P1, R2) S18 receipts with manually entered line items, building on EP-094's photos (split 2026-11-15, R6); transaction groups, one purchase paid from several wallets (ADR-022, moved from EP-048 on 2026-11-30, D1); asset attachments, quantities, unit prices and duplicate receipt warnings (ADR-033). Dependencies: EP-010,EP-036,EP-048,EP-094. **Done when:** A confirmed receipt matches its payment's total; safe deletion supported.
+- [ ] **EP-017** (P1, R2) S18 receipts with manually entered line items, building on EP-094's photos (split 2026-11-15, R6); transaction groups, one purchase paid from several wallets (ADR-022, moved from EP-048 on 2026-11-30, D1); asset attachments, quantities, unit prices and duplicate receipt warnings (ADR-033). Dependencies: EP-010,EP-036,EP-048,EP-094. **Done when:** A confirmed receipt matches its payment's total; safe deletion supported. **Status:** Not started; plan written 2026-12-14 for approval (D1 to D12: docs/architecture/ep-017-plan.md), with ADR-052 proposed; built after EP-114.
 
 ## Recurrence
 

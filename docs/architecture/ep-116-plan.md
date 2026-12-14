@@ -1,7 +1,7 @@
 # EP-116 plan: return any income
 
-- Status: proposed for the owner's approval (2026-12-14). No code before approval.
-- Rules: ADR-050 (proposed with this plan), which widens ADR-049 from a paid charge on money lent to any income transaction. ADR-049 and its scenarios R1 to R14 stand for charge returns.
+- Status: approved by the owner on 2026-12-14, with P1 to P8 as recommended and safeguards 1 to 9; revision 2 (below) records what the safeguards changed. ADR-050 accepted the same day.
+- Rules: ADR-050 (accepted 2026-12-14), which widens ADR-049 from a paid charge on money lent to any income transaction. ADR-049 and its scenarios R1 to R14 stand for charge returns.
 - Branch: `ep-116-income-returns`, from `main` after EP-113 (PR #111, 8d74303). One PR, committed in steps, opened as a draft.
 
 ## 0. What EP-113 already gives
@@ -71,3 +71,13 @@ EP-113 built the hard part once: the `INCOME_RETURN` entry, gross income, return
 ## 8. Also in this PR
 
 BACKLOG.md marks EP-113 Done (PR #111 merged 2026-12-14, 8d74303) and records EP-116; DECISIONS.md takes the approval and the implementation notes; AGENTS.md and BACKLOG.md list ADR-050 once accepted; catalog counts only.
+
+## 9. Revision 2: the owner's safeguards (2026-12-14)
+
+The approval came with nine safeguards. What they changed in this plan:
+- **Split income (safeguard 3).** Section 2 worked a split income's return out on read, in proportion. Now the return stores its lines (`returnLines`), typed by the user or spread in proportion by default, and the ledger checks after every command that each split income's returns still fit its lines: a line edit that would leave a return naming a missing category, or more returned of a category than it holds, is refused, as is making a single-category income with returns split.
+- **Protection (safeguard 6).** The income's flags (exclude from balance, in reports) cannot change while returns are active, as for an expense with refunds; currency changes stay refused.
+- **Older apps (safeguard 7).** An app that cannot store a pulled financial record now counts its date in EP-049's incomplete-report count while it is held, and drops the count when an update stores it. Before, only unknown entry types counted.
+- **Tags and events (P5).** S10 keeps a return of income under a tag or event filter when its income carries it; charge returns stay out, as in EP-113.
+- **Tests (safeguard 8).** Targeted runs only: domain, application and cloud sync tests; the new web spec and the affected specs in Chromium; the return, refund and history specs in Firefox and WebKit; the new Android flow with the EP-113 flow. No full suite.
+

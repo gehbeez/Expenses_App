@@ -23,7 +23,7 @@ describe('SQLite adapter on node:sqlite', () => {
       (name, records) => writeSqliteV1Records(nodeSqliteDriver(file(name)), records),
     );
     expect(results.filter((r) => !r.ok)).toEqual([]);
-    expect(results.length).toBe(59);
+    expect(results.length).toBe(60);
     // The whole suite runs in one test, and slow CI runners passed the 5 s default.
   }, 60_000);
 
@@ -39,8 +39,8 @@ describe('SQLite adapter on node:sqlite', () => {
 
   it('migrates to the latest schema once and records it in user_version', async () => {
     const driver = nodeSqliteDriver(file('migrate'));
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 0, to: 20 });
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 20, to: 20 });
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 0, to: 21 });
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 21, to: 21 });
     await driver.close();
   });
 
@@ -239,8 +239,42 @@ describe('SQLite adapter on node:sqlite', () => {
     await driver.close();
   });
 
+  it('migration 21 adds only the empty EP-017 tables and an index, keeping transactions as they were', async () => {
+    const driver = nodeSqliteDriver(file('from-20'));
+    await migrate(
+      driver,
+      SQLITE_MIGRATIONS.filter((m) => m.version <= 20),
+    );
+    await driver.run(
+      "INSERT INTO transactions (id, owner_id, version, deleted_at, wallet_id, occurred_at, occurred_local_date, data) VALUES ('t1', 'o', 0, NULL, 'w', '2026-01-01T00:00:00.000Z', '2026-01-01', '{\"groupId\":\"g1\"}')",
+    );
+    await driver.run(
+      "INSERT INTO transactions (id, owner_id, version, deleted_at, wallet_id, occurred_at, occurred_local_date, data) VALUES ('t2', 'o', 0, NULL, 'w', '2026-01-01T00:00:00.000Z', '2026-01-01', '{}')",
+    );
+    const dump = () => driver.all('SELECT * FROM transactions ORDER BY id');
+    const tables = () => driver.all("SELECT name FROM sqlite_master WHERE type = 'table'");
+    const before = await dump();
+    const known = (await tables()) as { name: string }[];
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 20, to: 21 });
+    expect(await dump()).toEqual(before);
+    const added = ((await tables()) as { name: string }[])
+      .map((t) => t.name)
+      .filter((name) => !known.some((k) => k.name === name))
+      .sort();
+    expect(added).toEqual(['receipts', 'transaction_groups']);
+    for (const table of added) expect(await driver.all(`SELECT * FROM ${table}`)).toEqual([]);
+    // A purchase's payments are read through the partial index.
+    const plan = (await driver.all(
+      "EXPLAIN QUERY PLAN SELECT data FROM transactions WHERE json_extract(data, '$.groupId') = 'g1' AND owner_id = 'o'",
+    )) as { detail: string }[];
+    expect(plan.map((p) => p.detail).join(' ')).toContain('transactions_group');
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 21, to: 21 });
+    await driver.close();
+  });
+
   it('migration 20 adds only the four empty Batch 11 tables and keeps wallets and people as they were', async () => {
     const driver = nodeSqliteDriver(file('from-19'));
+    const upTo20 = SQLITE_MIGRATIONS.filter((m) => m.version <= 20);
     await migrate(
       driver,
       SQLITE_MIGRATIONS.filter((m) => m.version <= 19),
@@ -262,7 +296,7 @@ describe('SQLite adapter on node:sqlite', () => {
     const tables = () => driver.all("SELECT name FROM sqlite_master WHERE type = 'table'");
     const before = await dump();
     const known = (await tables()) as { name: string }[];
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 19, to: 20 });
+    expect(await migrate(driver, upTo20)).toEqual({ from: 19, to: 20 });
     expect(await dump()).toEqual(before);
     const added = ((await tables()) as { name: string }[])
       .map((t) => t.name)
@@ -280,7 +314,7 @@ describe('SQLite adapter on node:sqlite', () => {
       ),
     ).rejects.toThrow();
     // Running the migrations again changes nothing.
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 20, to: 20 });
+    expect(await migrate(driver, upTo20)).toEqual({ from: 20, to: 20 });
     await driver.close();
   });
 

@@ -19,6 +19,8 @@ import {
   type PaymentCard,
   type WalletDetails,
   type Household,
+  type Receipt,
+  type TransactionGroup,
   type Category,
   type Debt,
   type DebtSettlement,
@@ -81,6 +83,9 @@ export interface TableRecords {
   payment_cards: PaymentCard;
   wallet_details: WalletDetails;
   household: Household;
+  /** EP-017: purchases paid from several wallets and receipts (ADR-022, ADR-052). */
+  transaction_groups: TransactionGroup;
+  receipts: Receipt;
 }
 
 export type TableName = keyof TableRecords;
@@ -115,6 +120,8 @@ export const TABLE_NAMES = [
   'payment_cards',
   'wallet_details',
   'household',
+  'transaction_groups',
+  'receipts',
 ] as const satisfies readonly TableName[];
 
 /** Every write is validated against its contract schema before it reaches storage. */
@@ -171,6 +178,12 @@ export type RefundLookup =
 export interface SettlementLookup {
   ownerId: Uuid;
   debtId: Uuid;
+}
+
+/** EP-017: payments of one purchase, or receipts of one expense or purchase. */
+export interface SubjectLookup {
+  ownerId: Uuid;
+  subjectId: Uuid;
 }
 
 /** Photos of one record (EP-094). */
@@ -255,6 +268,10 @@ export interface StoreTx {
   listSettlementsFor(options: SettlementLookup): Promise<TableRecords['debt_settlements'][]>;
   /** Photos of one record by index, tombstoned ones included, in id order (EP-094). */
   listAttachmentsFor(options: AttachmentLookup): Promise<TableRecords['attachments'][]>;
+  /** EP-017: payments of one purchase by index, voided ones included, in id order. */
+  listGroupPayments(options: SubjectLookup): Promise<TableRecords['transactions'][]>;
+  /** EP-017: receipts of one expense or purchase by index, tombstoned ones included, in id order. */
+  listReceiptsFor(options: SubjectLookup): Promise<TableRecords['receipts'][]>;
   /**
    * Inserts or replaces a record. `expectedVersion` null means the record must not exist;
    * a number must equal the stored version, otherwise VERSION_CONFLICT.
@@ -452,7 +469,7 @@ export function recordForWrite<N extends TableName>(
  * through a payment, refund, link, schedule, card or other record that depends on it.
  */
 const PARENT_FIELDS: Partial<Record<TableName, readonly string[]>> = {
-  transactions: ['transferId', 'settlementId', 'financedByDebtId'],
+  transactions: ['transferId', 'settlementId', 'financedByDebtId', 'groupId'],
   refunds: ['originalTransactionId', 'againstDebtId'],
   debt_settlements: ['debtId'],
   record_links: ['sourceId', 'targetId'],
@@ -466,6 +483,7 @@ const PARENT_FIELDS: Partial<Record<TableName, readonly string[]>> = {
   member_budgets: ['personId'],
   household: ['selfPersonId'],
   attachments: ['subjectId'],
+  receipts: ['transactionId', 'groupId'],
 };
 
 /**

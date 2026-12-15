@@ -98,6 +98,11 @@ export const TransactionSchema = z
     financedByDebtId: UuidSchema.optional(),
     /** EP-038 (D6): this expense is a charge on a debt, paid now or added to the debt. */
     debtCharge: DebtChargeRefSchema.optional(),
+    /**
+     * EP-017 (ADR-022, ADR-052): a payment of a purchase paid from several wallets. Optional and
+     * additive (ADR-018, ADR-051): the payment is still an ordinary expense.
+     */
+    groupId: UuidSchema.optional(),
   })
   .refine(
     (t) =>

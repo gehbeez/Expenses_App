@@ -9,6 +9,8 @@ import { EventSchema } from './entities/event.ts';
 import { ExchangeRateSchema } from './entities/exchangeRate.ts';
 import { GoalEntrySchema, GoalSchema } from './entities/goal.ts';
 import { HouseholdSchema } from './entities/household.ts';
+import { ReceiptSchema } from './entities/receipt.ts';
+import { TransactionGroupSchema } from './entities/transactionGroup.ts';
 import { MemberBudgetSchema } from './entities/memberBudget.ts';
 import { MovementSchema } from './entities/movement.ts';
 import { PaymentCardSchema } from './entities/paymentCard.ts';
@@ -59,6 +61,8 @@ export const RECORD_SCHEMAS = {
   payment_cards: PaymentCardSchema,
   wallet_details: WalletDetailsSchema,
   household: HouseholdSchema,
+  transaction_groups: TransactionGroupSchema,
+  receipts: ReceiptSchema,
 } as const;
 
 export type RecordTable = keyof typeof RECORD_SCHEMAS;

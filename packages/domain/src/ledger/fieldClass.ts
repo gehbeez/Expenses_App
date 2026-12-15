@@ -35,6 +35,8 @@ export const TRANSACTION_FIELD_CLASSES: Record<keyof Transaction, FieldClass> = 
   // EP-038: set by the debt's commands only.
   financedByDebtId: 'system',
   debtCharge: 'system',
+  // EP-017: set by the group commands only (ADR-052).
+  groupId: 'system',
   kind: 'ledger',
   walletId: 'ledger',
   amountMinor: 'ledger',

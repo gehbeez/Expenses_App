@@ -37,5 +37,7 @@ export * from './entities/paymentCard.ts';
 export * from './entities/memberBudget.ts';
 export * from './entities/walletDetails.ts';
 export * from './entities/household.ts';
+export * from './entities/transactionGroup.ts';
+export * from './entities/receipt.ts';
 export * from './sync.ts';
 export * from './received.ts';

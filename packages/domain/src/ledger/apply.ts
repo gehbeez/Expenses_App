@@ -70,9 +70,14 @@ import type {
   VoidTransferWithFeeRefundsCommand,
   VoidTransactionCommand,
   VoidTransferCommand,
+  AnnotateGroupCommand,
+  RecordGroupCommand,
+  TransactionGroup,
+  VoidGroupCommand,
   Wallet,
 } from '@expense-planner/contracts';
 import { checkAllocations, sameAllocations, transactionSchemaVersion } from '../allocations.ts';
+import { categoryFields, spreadOverPayments, type PurchaseLine } from '../receipts.ts';
 import {
   ADR048_REFUND_SCHEMA_VERSION,
   ADR048_SETTLEMENT_SCHEMA_VERSION,
@@ -116,6 +121,8 @@ const REFUND_ENTRY_SCHEMA_VERSION = 3;
 
 /** ADR-049: an `INCOME_RETURN` entry is version 4, a type older apps do not know (ADR-018). */
 const INCOME_RETURN_ENTRY_SCHEMA_VERSION = 4;
+/** EP-017: schema version of new purchase groups (contracts, TRANSACTION_GROUP_SCHEMA_VERSION). */
+const TRANSACTION_GROUP_SCHEMA_VERSION = 1;
 
 const MOVEMENT_INFLOWS: ReadonlySet<MovementPurpose> = new Set([
   'DEBT_BORROW',
@@ -137,6 +144,7 @@ interface Draft {
   refunds: Refund[];
   debts: Debt[];
   debtSettlements: DebtSettlement[];
+  transactionGroups: TransactionGroup[];
   revisions: RecordRevision[];
   wallets: Set<Uuid>;
 }
@@ -165,6 +173,7 @@ class Posting {
     refunds: [],
     debts: [],
     debtSettlements: [],
+    transactionGroups: [],
     revisions: [],
     wallets: new Set(),
   };
@@ -706,14 +715,20 @@ function reviseTransaction(p: Posting, state: LedgerState, c: ReviseTransactionC
   if (wallet.currency !== existing.currency) {
     throw new DomainError('VALIDATION_ERROR', 'a transaction cannot change currency');
   }
+  // EP-017 (D9): a payment of a purchase stays an expense of that purchase.
+  if (existing.groupId !== undefined && c.payload.kind !== 'expense')
+    throw groupError('expenseOnly');
   checkOriginalChange(activeRefundsOf(state, existing.id), existing, c.payload);
   p.reverse(existing.id);
   const record = p.transactionRecord(c.payload, wallet, existing, null);
-  // EP-038: a financed purchase stays tied to its debt.
-  const replacement =
-    existing.financedByDebtId === undefined
-      ? record
-      : { ...record, financedByDebtId: existing.financedByDebtId };
+  // EP-038: a financed purchase stays tied to its debt; EP-017: a payment to its purchase.
+  const replacement = {
+    ...record,
+    ...(existing.financedByDebtId === undefined
+      ? {}
+      : { financedByDebtId: existing.financedByDebtId }),
+    ...(existing.groupId === undefined ? {} : { groupId: existing.groupId }),
+  };
   p.postTransaction(replacement, wallet);
   // EP-038: the debt keeps the purchase's date, which payments may not precede.
   if (purchaseDebt && purchaseDebt.occurredAt !== c.payload.occurredAt) {
@@ -745,22 +760,32 @@ function annotateTransaction(p: Posting, state: LedgerState, c: AnnotateTransact
   ) {
     throw debtError('purchaseSplit');
   }
-  checkAllocations({ ...c.payload, amountMinor: existing.amountMinor });
-  const earlier = earlierTransactionValues(existing, c.payload);
-  const sameLines = sameAllocations(existing.allocations, c.payload.allocations);
+  writeAnnotation(p, existing, c.payload, c);
+}
+
+/** Writes a category or metadata change: the record and its version, never an entry (ADR-020). */
+function writeAnnotation(
+  p: Posting,
+  existing: Transaction,
+  payload: Omit<AnnotateTransactionCommand['payload'], 'transactionId'>,
+  c: LedgerCommand,
+): void {
+  checkAllocations({ ...payload, amountMinor: existing.amountMinor });
+  const earlier = earlierTransactionValues(existing, payload);
+  const sameLines = sameAllocations(existing.allocations, payload.allocations);
   if (Object.keys(earlier).length === 0 && sameLines) return;
   const updated: Transaction = {
     ...existing,
-    categoryId: c.payload.categoryId,
-    note: c.payload.note,
-    priority: c.payload.priority,
-    ...(c.payload.allocations === undefined ? {} : { allocations: c.payload.allocations }),
-    schemaVersion: transactionSchemaVersion(c.payload),
+    categoryId: payload.categoryId,
+    note: payload.note,
+    priority: payload.priority,
+    ...(payload.allocations === undefined ? {} : { allocations: payload.allocations }),
+    schemaVersion: transactionSchemaVersion(payload),
     version: existing.version + 1,
     updatedAt: c.issuedAt,
     deviceId: c.deviceId,
   };
-  if (c.payload.allocations === undefined) delete updated.allocations;
+  if (payload.allocations === undefined) delete updated.allocations;
   p.draft.transactions.push(updated);
   p.revision('transaction', updated, earlier);
 }
@@ -2723,8 +2748,165 @@ function checkIncomeReturns(state: LedgerState, draft: Posting['draft']): void {
   }
 }
 
+// ---------------------------------------------------------------------------------------------
+// Purchases paid from several wallets (EP-017; ADR-022, ADR-052). The group holds no money: its
+// payments are ordinary expenses, written with it in one command and one key (D8, D9).
+// ---------------------------------------------------------------------------------------------
+
+/** Every rejection names its problem, so the application can show the right message. */
+function groupError(problem: string): DomainError {
+  return new DomainError('VALIDATION_ERROR', `group:${problem}`);
+}
+
+/** The purchase's category lines: its split, or its one category for the whole amount. */
+function purchaseLines(
+  input: { categoryId: Uuid | null; allocations?: Transaction['allocations'] },
+  totalMinor: number,
+): PurchaseLine[] {
+  checkAllocations({ ...input, amountMinor: totalMinor });
+  if (input.allocations !== undefined) {
+    return input.allocations.map((l) => ({
+      categoryId: l.categoryId,
+      amountMinor: l.amountMinor,
+      note: l.note,
+    }));
+  }
+  if (input.categoryId === null) throw groupError('category');
+  return [{ categoryId: input.categoryId, amountMinor: totalMinor, note: null }];
+}
+
+function existingGroup(state: LedgerState, id: Uuid): TransactionGroup {
+  const group = state.transactionGroups.get(id);
+  if (!group || group.deletedAt !== null)
+    throw new DomainError('NOT_FOUND', `group ${id} not found`);
+  if (group.status === 'void') throw groupError('void');
+  return group;
+}
+
+/** Live payments of a purchase, in a stable order. */
+function livePayments(state: LedgerState, groupId: Uuid): Transaction[] {
+  return [...state.transactions.values()]
+    .filter((t) => t.groupId === groupId && t.status === 'posted')
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+function recordGroup(p: Posting, state: LedgerState, c: RecordGroupCommand): void {
+  const input = c.payload;
+  if (state.transactionGroups.has(input.groupId)) throw groupError('exists');
+  if (new Set(input.payments.map((x) => x.transactionId)).size !== input.payments.length) {
+    throw groupError('payments');
+  }
+  if (new Set(input.payments.map((x) => x.walletId)).size !== input.payments.length) {
+    throw groupError('sameWallet');
+  }
+  for (const pay of input.payments) checkNewTransaction(state, pay.transactionId);
+  const wallets = input.payments.map((x) => p.activeWallet(x.walletId));
+  const first = wallets[0] as Wallet;
+  if (wallets.some((w) => w.currency !== first.currency)) throw groupError('currency');
+  const total = input.payments.reduce((sum, x) => checkedAdd(sum, x.amountMinor), 0);
+  const parts = spreadOverPayments(
+    purchaseLines(input, total),
+    input.payments.map((x) => x.amountMinor),
+  );
+  p.draft.transactionGroups.push({
+    id: input.groupId,
+    ownerId: first.ownerId,
+    createdAt: c.issuedAt,
+    updatedAt: c.issuedAt,
+    schemaVersion: TRANSACTION_GROUP_SCHEMA_VERSION,
+    version: 0,
+    deletedAt: null,
+    deviceId: c.deviceId,
+    currency: first.currency,
+    status: 'posted',
+  });
+  input.payments.forEach((pay, j) => {
+    const wallet = wallets[j] as Wallet;
+    const record = p.transactionRecord(
+      {
+        transactionId: pay.transactionId,
+        kind: 'expense',
+        walletId: wallet.id,
+        ...categoryFields(parts[j] ?? []),
+        amountMinor: pay.amountMinor,
+        note: input.note,
+        priority: input.priority,
+        affectsBalance: input.affectsBalance,
+        inReports: input.inReports,
+        occurredAt: input.occurredAt,
+        occurredTz: input.occurredTz,
+        occurredLocalDate: input.occurredLocalDate,
+      },
+      wallet,
+      undefined,
+      null,
+    );
+    p.postTransaction({ ...record, groupId: input.groupId }, wallet);
+  });
+}
+
+/**
+ * Sets every live payment's categories from the purchase's (a confirmed receipt, ADR-052), spread
+ * in proportion. A category edit: it posts nothing (ADR-020). The payments named must be exactly
+ * the live ones, at the versions the device saw.
+ */
+function annotateGroup(p: Posting, state: LedgerState, c: AnnotateGroupCommand): void {
+  existingGroup(state, c.payload.groupId);
+  const live = new Map(livePayments(state, c.payload.groupId).map((t) => [t.id, t]));
+  const named = c.payload.payments;
+  if (named.length !== live.size || named.some((x) => !live.has(x.transactionId))) {
+    throw new DomainError('VERSION_CONFLICT', "the purchase's payments changed");
+  }
+  const payments = named.map((x) => {
+    const t = live.get(x.transactionId) as Transaction;
+    if (t.version !== x.expectedVersion) {
+      throw new DomainError(
+        'VERSION_CONFLICT',
+        `expected version ${x.expectedVersion}, found ${t.version}`,
+      );
+    }
+    return t;
+  });
+  const total = payments.reduce((sum, t) => checkedAdd(sum, t.amountMinor), 0);
+  const parts = spreadOverPayments(
+    purchaseLines(c.payload, total),
+    payments.map((t) => t.amountMinor),
+  );
+  payments.forEach((t, j) => {
+    const fields = categoryFields(parts[j] ?? []);
+    writeAnnotation(p, t, { ...fields, note: t.note, priority: t.priority }, c);
+  });
+}
+
+/** "Delete whole purchase" (D9): voids every live payment and the group, or nothing. */
+function voidGroup(p: Posting, state: LedgerState, c: VoidGroupCommand): void {
+  const group = existingGroup(state, c.payload.groupId);
+  p.checkVersion(group.version);
+  const payments = livePayments(state, group.id);
+  if (payments.some((t) => activeRefundsOf(state, t.id).length > 0)) {
+    throw refundError('originalProtected');
+  }
+  for (const t of payments) {
+    p.reverse(t.id);
+    p.draft.transactions.push(p.voided(t));
+  }
+  p.draft.transactionGroups.push({
+    ...group,
+    status: 'void',
+    version: group.version + 1,
+    updatedAt: c.issuedAt,
+    deviceId: c.deviceId,
+  });
+}
+
 function run(p: Posting, state: LedgerState, command: LedgerCommand): void {
   switch (command.type) {
+    case 'group.record':
+      return recordGroup(p, state, command);
+    case 'group.annotate':
+      return annotateGroup(p, state, command);
+    case 'group.void':
+      return voidGroup(p, state, command);
     case 'wallet.postOpening':
       return postOpening(p, state, command);
     case 'wallet.adjustBalance':
@@ -2908,6 +3090,7 @@ export function applyLedgerCommand(
     refunds: draft.refunds,
     ...(draft.debts.length > 0 ? { debts: draft.debts } : {}),
     ...(draft.debtSettlements.length > 0 ? { debtSettlements: draft.debtSettlements } : {}),
+    ...(draft.transactionGroups.length > 0 ? { transactionGroups: draft.transactionGroups } : {}),
     revisions: draft.revisions,
     warnings,
   };
@@ -2923,6 +3106,8 @@ export function applyLedgerCommand(
   for (const d of draft.debts) debts.set(d.id, d);
   const debtSettlements = new Map(state.debtSettlements);
   for (const s of draft.debtSettlements) debtSettlements.set(s.id, s);
+  const transactionGroups = new Map(state.transactionGroups);
+  for (const g of draft.transactionGroups) transactionGroups.set(g.id, g);
   const processed = new Map(state.processed);
   processed.set(command.idempotencyKey, { fingerprint: print, outcome });
   return {
@@ -2934,6 +3119,7 @@ export function applyLedgerCommand(
       refunds,
       debts,
       debtSettlements,
+      transactionGroups,
       entries,
       processed,
     },

@@ -54,6 +54,8 @@ export const SCREENS = {
   },
   /** ADR-050 (EP-116): return an income; `id` is the income transaction. */
   incomeReturn: { path: '/transaction/return/', params: { id: uuid } },
+  /** EP-017: S18 receipt of an expense, or of the purchase it is part of; `id` is the expense. */
+  receipt: { path: '/transaction/receipt/', params: { id: uuid } },
   /** Row 4: S15 debt detail. */
   debtDetail: { path: '/debt/', params: { id: uuid } },
   /** Row 5: S15 debt form; `id` edits, `person` and `direction` start a new debt. */

@@ -2,6 +2,7 @@
 import { cardLabel, personDisplayName } from '@expense-planner/ui';
 
 import {
+  deletePurchase,
   entryDetail,
   sharePercentText,
   voidEntry,
@@ -37,6 +38,7 @@ import {
   editorHref,
   refundHref,
   incomeReturnHref,
+  receiptHref,
   txProblemOf,
   type TxProblem,
 } from './parts.ts';
@@ -96,6 +98,12 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
   const dates = useDates();
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
+  // EP-017 (D9): on a payment of a purchase, Delete asks "This payment" or "Whole purchase".
+  const purchase = detail.type === 'transaction' ? detail.purchase : null;
+  const receipt = detail.type === 'transaction' ? detail.receipt : null;
+  const isExpense = detail.type === 'transaction' && detail.transaction.kind === 'expense';
+  // Whole purchase is refused while a payment has an active refund; then only this payment.
+  const purchaseChoice = purchase !== null && purchase.liveCount > 1 && !purchase.hasRefunds;
   const [problem, setProblem] = useState<TxProblem | null>(null);
   const [busy, setBusy] = useState(false);
   const [key, setKey] = useState(() => deps.ids.newId());
@@ -317,6 +325,112 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         </details>
       </div>
 
+      {receipt && (
+        <div className="card" data-testid="receipt-card">
+          <h2 className="card-title">{t('receipt.title')}</h2>
+          <p>
+            {receipt.merchantName !== null && <span>{receipt.merchantName} · </span>}
+            <span>{t('receipt.items', { n: String(receipt.itemCount) })}</span>{' '}
+            <span
+              className={receipt.state === 'needsReview' ? 'badge badge-warning' : 'badge'}
+              data-testid="receipt-card-state"
+            >
+              {t(`receipt.state.${receipt.state}`)}
+            </span>
+          </p>
+          {receipt.state === 'needsReview' && (
+            <p className="hint">{t('receipt.needsReviewHint')}</p>
+          )}
+          <Link
+            className="button-secondary button-compact link-button"
+            href={receiptHref(record.id)}
+          >
+            {t('receipt.open')}
+          </Link>
+        </div>
+      )}
+
+      {purchase && detail.type === 'transaction' && (
+        <div className="card" data-testid="purchase-section">
+          <h2 className="card-title">
+            {t('purchase.section', {
+              n: String(purchase.position),
+              count: String(purchase.payments.length),
+            })}
+          </h2>
+          <ul className="history">
+            {purchase.payments.map((p) => (
+              <li
+                key={p.transaction.id}
+                className="history-item"
+                data-testid="purchase-payment"
+                data-voided={p.transaction.status === 'void' || undefined}
+              >
+                {p.transaction.id === record.id ? (
+                  <span className="history-label">
+                    {p.walletName} ({t('purchase.thisPayment')})
+                  </span>
+                ) : (
+                  <Link
+                    className="history-label"
+                    href={detailHref({ type: 'transaction', id: p.transaction.id })}
+                  >
+                    {p.walletName}
+                  </Link>
+                )}
+                <span className="history-delta">
+                  <AmountText
+                    money={{
+                      currency: p.transaction.currency,
+                      amountMinor: p.transaction.amountMinor,
+                    }}
+                  />
+                </span>
+                {p.transaction.status === 'void' && (
+                  <span className="hint">
+                    <span className="badge badge-voided">{t('tx.voided')}</span>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <dl className="facts">
+            <Fact label={t('purchase.original')}>
+              <span data-testid="purchase-original">
+                <AmountText
+                  money={{
+                    currency: detail.transaction.currency,
+                    amountMinor: purchase.originalMinor,
+                  }}
+                />
+              </span>
+            </Fact>
+            {purchase.refundedMinor > 0 && (
+              <>
+                <Fact label={t('purchase.refunded')}>
+                  <AmountText
+                    money={{
+                      currency: detail.transaction.currency,
+                      amountMinor: purchase.refundedMinor,
+                    }}
+                  />
+                </Fact>
+                <Fact label={t('purchase.net')}>
+                  <span data-testid="purchase-net">
+                    <AmountText
+                      money={{
+                        currency: detail.transaction.currency,
+                        amountMinor: purchase.netMinor,
+                      }}
+                    />
+                  </span>
+                </Fact>
+              </>
+            )}
+          </dl>
+        </div>
+      )}
+
       <PhotosSection subject={{ kind: detail.type, id: record.id }} />
 
       {refunds && refunds.refunds.length > 0 && (
@@ -497,18 +611,30 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
               {t('tx.edit')}
             </Link>
           )}
-        <Link
-          className="button-secondary button-compact link-button"
-          href={editorHref({ action: 'duplicate', ref: entry })}
-        >
-          {t('tx.duplicate')}
-        </Link>
+        {/* EP-017 (D9): a payment of a purchase is not duplicated as a purchase. */}
+        {!purchase && (
+          <Link
+            className="button-secondary button-compact link-button"
+            href={editorHref({ action: 'duplicate', ref: entry })}
+          >
+            {t('tx.duplicate')}
+          </Link>
+        )}
+        {isExpense && !receipt && !detail.voided && (
+          <Link
+            className="button-secondary button-compact link-button"
+            href={receiptHref(record.id)}
+          >
+            {t('receipt.add')}
+          </Link>
+        )}
         {/* EP-048 (D6): a split cannot become a recurring rule, which keeps one category. */}
         {!(
           detail.type === 'transaction' &&
           (detail.feeOfTransferId ||
             detail.interestOfDebtId ||
             detail.split ||
+            detail.purchase ||
             detail.financedByDebtId ||
             detail.chargeOfDebtId)
         ) && (
@@ -577,7 +703,13 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
       {confirming && (
         <div className="card notice" role="alertdialog" aria-labelledby="delete-text">
           <p id="delete-text">
-            {t(withFeeRefunds ? 'refund.voidTransferConfirm' : 'tx.deleteConfirm')}
+            {t(
+              withFeeRefunds
+                ? 'refund.voidTransferConfirm'
+                : purchaseChoice
+                  ? 'purchase.deleteChoice'
+                  : 'tx.deleteConfirm',
+            )}
           </p>
           <div className="actions">
             <button type="button" className="button-secondary" onClick={() => setConfirming(false)}>
@@ -611,8 +743,37 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
                 );
               }}
             >
-              {t('tx.delete')}
+              {t(purchaseChoice ? 'purchase.deleteThis' : 'tx.delete')}
             </button>
+            {purchaseChoice && (
+              <button
+                type="button"
+                className="button-primary"
+                disabled={busy}
+                onClick={() => {
+                  setProblem(null);
+                  // ADR-047: bound to the payment S05 shows; the group is the one it belongs to.
+                  runBound(
+                    action,
+                    bound,
+                    record.id,
+                    () =>
+                      deletePurchase(deps, active, purchase.group.id, purchase.group.version, key),
+                    {
+                      busy: setBusy,
+                      done: () => setConfirming(false),
+                      failed: (e) => setProblem(txProblemOf(e)),
+                      cancelled: () => {
+                        setConfirming(false);
+                        setCancelled(true);
+                      },
+                    },
+                  );
+                }}
+              >
+                {t('purchase.deleteAll')}
+              </button>
+            )}
           </div>
         </div>
       )}

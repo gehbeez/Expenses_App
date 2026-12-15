@@ -25,6 +25,7 @@ export const TX_MESSAGES: Record<TxProblem, MessageKey> = {
   split: 'tx.error.split',
   for: 'tx.error.for',
   card: 'tx.error.card',
+  payments: 'tx.error.payments',
   date: 'tx.error.date',
   note: 'tx.error.note',
   fee: 'tx.error.fee',
@@ -64,6 +65,9 @@ export const refundHref = (originalId?: string) =>
   screenHref('add', { type: 'refund', of: originalId });
 
 /** EP-116 (ADR-050): the form that returns an income. */
+/** EP-017: S18, the receipt of an expense or of its purchase. */
+export const receiptHref = (expenseId: string) => screenHref('receipt', { id: expenseId });
+
 export const incomeReturnHref = (incomeId: string) => screenHref('incomeReturn', { id: incomeId });
 
 export const refundEditHref = (id: string) => screenHref('add', { edit: `refund:${id}` });

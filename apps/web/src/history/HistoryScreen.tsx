@@ -421,6 +421,9 @@ function Row({ row, looks }: { row: HistoryRow; looks: ReadonlyMap<string, Categ
   }
   if (row.forNeedsReview) marks.push(t('family.needsReview'));
   if (row.cardName) marks.push(t('txlist.card', { name: row.cardName }));
+  // EP-017: a receipt, and a payment that is part of a purchase from several wallets.
+  if (row.hasReceipt) marks.push(t('txlist.receipt'));
+  if (row.inPurchase) marks.push(t('txlist.purchase'));
   const marked =
     marks.length > 0 || recurring || voided || conflicted || photos > 0 || !!row.eventName;
   return (

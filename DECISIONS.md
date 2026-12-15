@@ -1073,6 +1073,18 @@ Choices made within the approved plan (ADR-052, revision 2); the owner reviews t
 - The web export reminder counts each payment of a purchase as one record, as it counts transactions.
 - Storage: SQLite migration 21, IndexedDB version 21, cloud migration 20261215000000 (both tables with RLS, and no copied one-row-per-owner index, EP-100), backup format 9 (formats 1 to 8 restore with none). CSV and Excel gain `group_id`, and import reads each row as a plain expense; receipts are left out of both.
 
+## EP-017 PR B implementation notes (2026-12-15)
+PR A merged as 91407a1; PR B authorized by the owner the same day. Choices made within the approved plan (ADR-052, revision 2); the owner reviews them with the PR.
+- S18 opens from S05 of an expense: "Add receipt" while it has none, the receipt card's "Open receipt" once it has one. Its web address is `/transaction/receipt/#id=<expense>` (ADR-046), a record screen bound to that expense (ADR-047); on Android a stack route, `receipt`. A payment of a purchase opens the purchase's receipt.
+- A new receipt starts with one item in the payment's category (its first line's on a split) and the first payment's date. A payment that keeps one category (installment purchase, debt charge or interest, transfer fee) shows that category and offers no category field.
+- An item's total is quantity times unit price, shown under its Line total field; a typed total wins. A receipt-wide discount is typed as a positive amount; rounding takes a minus sign when it rounds down. An adjustment left without a category is spread over the items.
+- The bar under the lines says what is left to add or how far the lines are over. Confirm is available only once the receipt adds up and names a category on every item; it first lists the categories the payment will take, and a second Confirm sets them. Save draft keeps the receipt as it is typed.
+- The likely-duplicate warning shows once merchant, date and total match another receipt, and the identical-photo warning when a payment's photo is on another record; each links to the other record and never blocks.
+- S04: "Pay from several wallets" on a new expense (not an occurrence or an edit). The first payment takes the wallet, amount and card already typed. Each payment has a wallet, an amount and an optional card of that wallet; after the first, only active wallets in its currency are offered. The category or split, person, tags, event and "For" belong to the purchase. A purchase is not saved as a template, made recurring or bought in installments, and S04 says so.
+- S05 of a payment: the purchase section lists each payment, with this one marked and the others opening their own S05, then the original amount and, once refunds exist, refunded and net. A payment of a purchase has no Duplicate or Make recurring. Delete asks "Delete this payment" or "Delete whole purchase" while two or more payments are live and none has an active refund; otherwise it deletes this payment as before.
+- S03 marks rows with "Receipt" and "Part of a purchase", as written marks.
+- Android asks before deleting a receipt or a purchase with the native dialog (Batch 2, D2); web uses its confirmation panel.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

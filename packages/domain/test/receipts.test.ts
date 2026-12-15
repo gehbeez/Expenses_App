@@ -442,18 +442,52 @@ describe('payments stay ordinary (D9)', () => {
       ids,
     ).state;
     expect(balance(s, 2)).toBe(100000);
+    // A payment changed elsewhere since the device saw it is a conflict, never voided unseen.
+    expect(
+      rejected(
+        s,
+        command(
+          'group.void',
+          { groupId: GROUP, payments: [{ transactionId: P1, expectedVersion: 1 }] },
+          { expectedVersion: 0 },
+        ),
+      ),
+    ).toContain('expected version');
+    expect(
+      rejected(
+        s,
+        command(
+          'group.void',
+          {
+            groupId: GROUP,
+            payments: [
+              { transactionId: P1, expectedVersion: 0 },
+              { transactionId: P2, expectedVersion: 0 },
+            ],
+          },
+          { expectedVersion: 0 },
+        ),
+      ),
+    ).toContain('payments changed');
     const { state, outcome } = ok(
       s,
-      command('group.void', { groupId: GROUP }, { expectedVersion: 0 }),
+      command(
+        'group.void',
+        { groupId: GROUP, payments: [{ transactionId: P1, expectedVersion: 0 }] },
+        { expectedVersion: 0 },
+      ),
       ids,
     );
     expect(outcome.entries).toHaveLength(1);
     expect(tx(state, P1).status).toBe('void');
     expect(state.transactionGroups.get(GROUP)).toMatchObject({ status: 'void', version: 1 });
     expect(balance(state, 1)).toBe(100000);
-    expect(rejected(state, command('group.void', { groupId: GROUP }, { expectedVersion: 1 }))).toBe(
-      'group:void',
-    );
+    expect(
+      rejected(
+        state,
+        command('group.void', { groupId: GROUP, payments: [] }, { expectedVersion: 1 }),
+      ),
+    ).toBe('group:void');
   });
 
   it('refuses to void a purchase while a payment has an active refund', () => {
@@ -474,12 +508,19 @@ describe('payments stay ordinary (D9)', () => {
       }),
       ids,
     ).state;
-    expect(rejected(s, command('group.void', { groupId: GROUP }, { expectedVersion: 0 }))).toBe(
+    const both = {
+      groupId: GROUP,
+      payments: [
+        { transactionId: P1, expectedVersion: 0 },
+        { transactionId: P2, expectedVersion: 0 },
+      ],
+    };
+    expect(rejected(s, command('group.void', both, { expectedVersion: 0 }))).toBe(
       'refund:originalProtected',
     );
-    expect(
-      rejected(s, command('group.void', { groupId: GROUP }, { expectedVersion: 3 })),
-    ).toContain('expected version');
+    expect(rejected(s, command('group.void', both, { expectedVersion: 3 }))).toContain(
+      'expected version',
+    );
   });
 });
 

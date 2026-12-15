@@ -3479,7 +3479,13 @@ const CASES: [string, Case][] = [
           payments: [{ transactionId: p1, expectedVersion: 0 }],
         }),
       );
-      await commit(command('group.void', { groupId: group }, 0));
+      await commit(
+        command(
+          'group.void',
+          { groupId: group, payments: [{ transactionId: p1, expectedVersion: 1 }] },
+          0,
+        ),
+      );
       const after = await payments();
       assert(
         after.every((t) => t.status === 'void'),

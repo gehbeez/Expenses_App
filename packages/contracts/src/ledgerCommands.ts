@@ -717,6 +717,11 @@ export const RecordGroupCommandSchema = commandSchema(
  * Sets a purchase's categories from its confirmed receipt (ADR-052): each payment's categories,
  * spread in proportion, in one command. A category edit: it posts nothing (ADR-020).
  */
+const SeenPaymentSchema = z.strictObject({
+  transactionId: UuidSchema,
+  expectedVersion: z.int().nonnegative(),
+});
+
 export const AnnotateGroupCommandSchema = commandSchema(
   'group.annotate',
   z.strictObject({
@@ -724,17 +729,18 @@ export const AnnotateGroupCommandSchema = commandSchema(
     categoryId: UuidSchema.nullable(),
     allocations: AllocationsSchema.optional(),
     /** The payments' versions as the device saw them; a change since is a conflict. */
-    payments: z
-      .array(z.strictObject({ transactionId: UuidSchema, expectedVersion: z.int().nonnegative() }))
-      .min(1)
-      .max(10),
+    payments: z.array(SeenPaymentSchema).min(1).max(10),
   }),
 );
 
-/** Voids every live payment of a purchase and the group ("Delete whole purchase", D9). */
+/**
+ * Voids every live payment of a purchase and the group ("Delete whole purchase", D9). It names
+ * the live payments at the versions the device saw, so a payment changed on another device in
+ * the meantime is a conflict, never voided unseen (ADR-007).
+ */
 export const VoidGroupCommandSchema = commandSchema(
   'group.void',
-  z.strictObject({ groupId: UuidSchema }),
+  z.strictObject({ groupId: UuidSchema, payments: z.array(SeenPaymentSchema).max(10) }),
 ).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
 
 export const LedgerCommandSchema = z.discriminatedUnion('type', [

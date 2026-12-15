@@ -2850,14 +2850,20 @@ function recordGroup(p: Posting, state: LedgerState, c: RecordGroupCommand): voi
  * in proportion. A category edit: it posts nothing (ADR-020). The payments named must be exactly
  * the live ones, at the versions the device saw.
  */
-function annotateGroup(p: Posting, state: LedgerState, c: AnnotateGroupCommand): void {
-  existingGroup(state, c.payload.groupId);
-  const live = new Map(livePayments(state, c.payload.groupId).map((t) => [t.id, t]));
-  const named = c.payload.payments;
+/**
+ * The purchase's live payments, which must be exactly those the command names, at the versions
+ * the device saw; otherwise another device changed one, and the command is a conflict.
+ */
+function seenPayments(
+  state: LedgerState,
+  groupId: Uuid,
+  named: readonly { transactionId: Uuid; expectedVersion: number }[],
+): Transaction[] {
+  const live = new Map(livePayments(state, groupId).map((t) => [t.id, t]));
   if (named.length !== live.size || named.some((x) => !live.has(x.transactionId))) {
     throw new DomainError('VERSION_CONFLICT', "the purchase's payments changed");
   }
-  const payments = named.map((x) => {
+  return named.map((x) => {
     const t = live.get(x.transactionId) as Transaction;
     if (t.version !== x.expectedVersion) {
       throw new DomainError(
@@ -2867,6 +2873,11 @@ function annotateGroup(p: Posting, state: LedgerState, c: AnnotateGroupCommand):
     }
     return t;
   });
+}
+
+function annotateGroup(p: Posting, state: LedgerState, c: AnnotateGroupCommand): void {
+  existingGroup(state, c.payload.groupId);
+  const payments = seenPayments(state, c.payload.groupId, c.payload.payments);
   const total = payments.reduce((sum, t) => checkedAdd(sum, t.amountMinor), 0);
   const parts = spreadOverPayments(
     purchaseLines(c.payload, total),
@@ -2882,7 +2893,7 @@ function annotateGroup(p: Posting, state: LedgerState, c: AnnotateGroupCommand):
 function voidGroup(p: Posting, state: LedgerState, c: VoidGroupCommand): void {
   const group = existingGroup(state, c.payload.groupId);
   p.checkVersion(group.version);
-  const payments = livePayments(state, group.id);
+  const payments = seenPayments(state, group.id, c.payload.payments);
   if (payments.some((t) => activeRefundsOf(state, t.id).length > 0)) {
     throw refundError('originalProtected');
   }

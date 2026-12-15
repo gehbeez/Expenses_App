@@ -187,8 +187,14 @@ export class TransactionRepository {
 
   /** EP-017 (D9): "Delete whole purchase" voids every live payment, or nothing. */
   async voidGroup(id: Uuid, expectedVersion: number, idempotencyKey: Uuid): Promise<PurchaseGroup> {
+    // The live payments as this device has them: a change on another device since is a
+    // conflict on the server (ADR-007).
+    const found = await this.requiredGroup(id);
+    const payments = found.payments
+      .filter((t) => t.status === 'posted')
+      .map((t) => ({ transactionId: t.id, expectedVersion: t.version }));
     await this.commit(
-      { type: 'group.void', payload: { groupId: id } },
+      { type: 'group.void', payload: { groupId: id, payments } },
       idempotencyKey,
       expectedVersion,
     );

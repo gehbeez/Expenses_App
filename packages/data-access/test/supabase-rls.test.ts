@@ -51,8 +51,12 @@ const SETTINGS = [
   'payment_cards',
   'wallet_details',
   'household',
+  // EP-017 (ADR-052): receipts post nothing and are settings-class records.
+  'receipts',
 ] as const;
 const FINANCIAL = [
+  // EP-017 (ADR-022): a purchase paid from several wallets is a ledger record.
+  'transaction_groups',
   'transactions',
   'transfers',
   'movements',
@@ -137,6 +141,7 @@ function recordData(table: Table, extra: Record<string, unknown> = {}): Record<s
     member_budgets: { personId: crypto.randomUUID() },
     payment_cards: { walletId: crypto.randomUUID() },
     wallet_details: { walletId: crypto.randomUUID() },
+    receipts: { transactionId: crypto.randomUUID(), groupId: null },
   };
   return { ...base, ...byTable[table], ...extra };
 }

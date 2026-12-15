@@ -144,7 +144,8 @@ appId: dev.expenseplanner.app
       id: 'receipt-card'
 - assertVisible: 'Confirmed'
 
-# S03 marks both payments.
+# S03 marks both payments (S05 sits above the tabs).
+- back
 - tapOn:
     id: 'tab-transactions'
 - assertVisible: 'Part of a purchase'
@@ -158,6 +159,8 @@ appId: dev.expenseplanner.app
 - tapOn: 'Delete'
 - assertVisible: 'Delete this payment only, or the whole purchase?'
 - tapOn: 'DELETE WHOLE PURCHASE|Delete whole purchase'
+- assertVisible: '.*\(This payment\) · Deleted'
+- back
 - runFlow: subflows/open-wallets.yaml
 - assertVisible: '.*1,000\.00.*'
 - assertVisible: '.*2,000\.00.*'

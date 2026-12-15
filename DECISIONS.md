@@ -1059,6 +1059,20 @@ ADR-052 accepted with D1 to D12, under the safeguards already agreed and these c
 - Attribution: merchant, receipt, people, tags and events belong to the purchase and are spread across its payments without double counting. Wallet and card belong to each payment, so payments may use different cards. Refunds stay linked to their payment and are added up for the purchase.
 - Approved additions: optional invoice number, unit of measurement, Needs review when the receipt no longer matches, original, refunded and net purchase amounts, one category for installment purchases, debt interest and transfer fees, and structured data for later OCR and price comparison (not built).
 
+## EP-017 PR A implementation notes (2026-12-15)
+Choices made within the approved plan (ADR-052, revision 2); the owner reviews them with the PR.
+- A purchase paid from several wallets (`transaction_groups`) is a financial record. It changes only through `group.record`, `group.annotate` and `group.void`, which `sync-push` replays. `group.annotate` is new: one command sets every payment's categories from a confirmed receipt and posts nothing (ADR-020).
+- A purchase has 2 to 10 expenses, each from a different wallet, all in one currency. A payment can still be edited or voided on its own (D9). It stays in its purchase and cannot become income.
+- `group.annotate` and `group.void` name the live payments at the versions the device saw. If another device has changed a payment in the meantime, the command is a conflict for review and is never applied unseen (ADR-007). Sync test 30 covers an amount changed on one device while the purchase is deleted on the other.
+- Receipts post nothing and sync like settings records. There is one live receipt per expense or purchase. A receipt started from one payment of a purchase belongs to the purchase.
+- Confirm saves the receipt first, then the categories. If the category edit fails, the receipt reads Needs review and Confirm can run again. A repeated confirm writes nothing.
+- Some expenses keep one category: an installment purchase, a debt charge, debt interest and a transfer fee. Their receipt must name only that category, and confirming changes nothing on the payment. Deleting a receipt leaves the categories as they are.
+- "For" shares set as amounts are spread over the payments in proportion (largest remainder). Shares in percent apply to each payment as they are. Person, tags and event go on every payment; a card goes on its own payment. As on S04, these links are saved after the purchase, and any that fail are listed (EP-115, F2).
+- The identical-photo warning compares the SHA-256 of photos on this device only (D7).
+- In conflict review, "Use my version" is not offered for a purchase change; the user keeps the synced version and redoes the action, as for EP-038's financed records.
+- The web export reminder counts each payment of a purchase as one record, as it counts transactions.
+- Storage: SQLite migration 21, IndexedDB version 21, cloud migration 20261215000000 (both tables with RLS, and no copied one-row-per-owner index, EP-100), backup format 9 (formats 1 to 8 restore with none). CSV and Excel gain `group_id`, and import reads each row as a plain expense; receipts are left out of both.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

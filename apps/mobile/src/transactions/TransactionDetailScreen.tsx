@@ -1,6 +1,7 @@
 import {
   entryDetail,
   sharePercentText,
+  deletePurchase,
   voidEntry,
   voidTransferWithFeeRefunds,
   type EntryDetail,
@@ -46,6 +47,7 @@ import {
   detailRoute,
   editorRoute,
   incomeReturnRoute,
+  receiptRoute,
   refundRoute,
   txProblemOf,
   type TxProblem,
@@ -100,6 +102,12 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
   // ADR-025: the user confirms that the fee's refunds are deleted with the transfer.
   const withFeeRefunds = detail.type === 'transfer' && (detail.feeRefunds?.refundedMinor ?? 0) > 0;
   const refunds = detail.type === 'transaction' ? detail.refunds : null;
+  // EP-017: the receipt, and the purchase a payment belongs to (D9, D10).
+  const receipt = detail.type === 'transaction' ? detail.receipt : null;
+  const purchase = detail.type === 'transaction' ? detail.purchase : null;
+  const isExpense = detail.type === 'transaction' && detail.transaction.kind === 'expense';
+  // Whole purchase is refused while a payment has an active refund; then only this payment.
+  const purchaseChoice = purchase !== null && purchase.liveCount > 1 && !purchase.hasRefunds;
   // ADR-050 (EP-116): what was returned of an income.
   const incomeReturns = detail.type === 'transaction' ? detail.incomeReturns : null;
   const title =
@@ -139,11 +147,37 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
   const confirmDelete = () =>
     Alert.alert(
       translate(language, 'tx.delete'),
-      translate(language, withFeeRefunds ? 'refund.voidTransferConfirm' : 'tx.deleteConfirm'),
+      translate(
+        language,
+        withFeeRefunds
+          ? 'refund.voidTransferConfirm'
+          : purchaseChoice
+            ? 'purchase.deleteChoice'
+            : 'tx.deleteConfirm',
+      ),
       [
         { text: translate(language, 'common.cancel'), style: 'cancel' },
+        // EP-017 (D9): the whole purchase, voided in one command.
+        ...(purchaseChoice
+          ? [
+              {
+                text: translate(language, 'purchase.deleteAll'),
+                style: 'destructive' as const,
+                onPress: () => {
+                  setProblem(null);
+                  deletePurchase(
+                    deps,
+                    active,
+                    purchase.group.id,
+                    purchase.group.version,
+                    deps.ids.newId(),
+                  ).catch((e: unknown) => setProblem(txProblemOf(e)));
+                },
+              },
+            ]
+          : []),
         {
-          text: translate(language, 'tx.delete'),
+          text: translate(language, purchaseChoice ? 'purchase.deleteThis' : 'tx.delete'),
           style: 'destructive',
           onPress: () => {
             setProblem(null);
@@ -360,6 +394,107 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         )}
       </Card>
 
+      {receipt && (
+        <Card>
+          <View testID="receipt-card" style={styles.receipt}>
+            <Text style={{ color: colors.text, fontWeight: '700' }} accessibilityRole="header">
+              {t('receipt.title')}
+            </Text>
+            <Text style={{ color: colors.text }}>
+              {receipt.merchantName !== null ? `${receipt.merchantName} · ` : ''}
+              {t('receipt.items', { n: String(receipt.itemCount) })}
+            </Text>
+            <Text
+              style={{ color: receipt.state === 'needsReview' ? colors.expense : colors.textMuted }}
+              testID="receipt-card-state"
+            >
+              {t(`receipt.state.${receipt.state}`)}
+            </Text>
+            {receipt.state === 'needsReview' && (
+              <Text style={[styles.caption, { color: colors.textMuted }]}>
+                {t('receipt.needsReviewHint')}
+              </Text>
+            )}
+            <Button
+              kind="secondary"
+              size="compact"
+              label={t('receipt.open')}
+              testID="receipt-open"
+              onPress={() => router.push(receiptRoute(record.id))}
+            />
+          </View>
+        </Card>
+      )}
+
+      {purchase && detail.type === 'transaction' && (
+        <Card>
+          <View testID="purchase-section" style={styles.receipt}>
+            <Text style={{ color: colors.text, fontWeight: '700' }} accessibilityRole="header">
+              {t('purchase.section', {
+                n: String(purchase.position),
+                count: String(purchase.payments.length),
+              })}
+            </Text>
+            {purchase.payments.map((p) => {
+              const own = p.transaction.id === record.id;
+              const label = `${p.walletName}${own ? ` (${t('purchase.thisPayment')})` : ''}${
+                p.transaction.status === 'void' ? ` · ${t('tx.voided')}` : ''
+              }`;
+              return (
+                <View key={p.transaction.id} style={styles.splitRow} testID="purchase-payment">
+                  {own ? (
+                    <Text style={[styles.splitName, { color: colors.text }]}>{label}</Text>
+                  ) : (
+                    <Button
+                      kind="secondary"
+                      size="compact"
+                      label={label}
+                      onPress={() =>
+                        router.push(detailRoute({ type: 'transaction', id: p.transaction.id }))
+                      }
+                    />
+                  )}
+                  <AmountText
+                    money={{
+                      currency: p.transaction.currency,
+                      amountMinor: p.transaction.amountMinor,
+                    }}
+                  />
+                </View>
+              );
+            })}
+            {fact(
+              t('purchase.original'),
+              <AmountText
+                money={{
+                  currency: detail.transaction.currency,
+                  amountMinor: purchase.originalMinor,
+                }}
+              />,
+              'purchase-original',
+            )}
+            {purchase.refundedMinor > 0 &&
+              fact(
+                t('purchase.refunded'),
+                <AmountText
+                  money={{
+                    currency: detail.transaction.currency,
+                    amountMinor: purchase.refundedMinor,
+                  }}
+                />,
+              )}
+            {purchase.refundedMinor > 0 &&
+              fact(
+                t('purchase.net'),
+                <AmountText
+                  money={{ currency: detail.transaction.currency, amountMinor: purchase.netMinor }}
+                />,
+                'purchase-net',
+              )}
+          </View>
+        </Card>
+      )}
+
       <PhotosSection subject={{ kind: detail.type, id: record.id }} />
 
       {refunds && refunds.refunds.length > 0 && (
@@ -516,14 +651,29 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
             onPress={() => router.push(editorRoute({ action: 'edit', ref: entry }))}
           />
         )}
-        <Button
-          kind="secondary"
-          size="compact"
-          label={t('tx.duplicate')}
-          onPress={() => router.push(editorRoute({ action: 'duplicate', ref: entry }))}
-        />
+        {/* EP-017 (D9): a payment of a purchase is not duplicated as a purchase. */}
+        {!purchase && (
+          <Button
+            kind="secondary"
+            size="compact"
+            label={t('tx.duplicate')}
+            onPress={() => router.push(editorRoute({ action: 'duplicate', ref: entry }))}
+          />
+        )}
+        {isExpense && !receipt && !detail.voided && (
+          <Button
+            kind="secondary"
+            size="compact"
+            label={t('receipt.add')}
+            testID="receipt-add"
+            onPress={() => router.push(receiptRoute(record.id))}
+          />
+        )}
         {/* EP-048 (D6): a split cannot become a recurring rule, which keeps one category. */}
-        {!(detail.type === 'transaction' && (detail.feeOfTransferId || detail.split)) &&
+        {!(
+          detail.type === 'transaction' &&
+          (detail.feeOfTransferId || detail.split || detail.purchase)
+        ) &&
           interestDebtId === null &&
           financedDebtId === null &&
           chargeDebtId === null && (
@@ -589,6 +739,7 @@ const styles = StyleSheet.create({
     columnGap: 12,
   },
   splitName: { flexShrink: 1 },
+  receipt: { gap: 8 },
   auditToggle: {
     minHeight: MIN_TOUCH_TARGET,
     flexDirection: 'row',

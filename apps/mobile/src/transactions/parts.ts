@@ -24,6 +24,7 @@ export const TX_MESSAGES: Record<TxProblem, MessageKey> = {
   split: 'tx.error.split',
   for: 'tx.error.for',
   card: 'tx.error.card',
+  payments: 'tx.error.payments',
   date: 'tx.error.date',
   note: 'tx.error.note',
   fee: 'tx.error.fee',
@@ -58,6 +59,12 @@ export function refundMessageOf(issue: RefundIssue): MessageKey {
 }
 
 /** Router target of the refund form, above the tabs: for an expense, or unlinked. */
+/** EP-017: S18, the receipt of an expense or of its purchase. */
+export const receiptRoute = (expenseId: string) => ({
+  pathname: '/receipt' as const,
+  params: { id: expenseId },
+});
+
 /** EP-116 (ADR-050): the form that returns an income. */
 export const incomeReturnRoute = (incomeId: string) => ({
   pathname: '/income-return' as const,

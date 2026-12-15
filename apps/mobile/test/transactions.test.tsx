@@ -16,6 +16,7 @@ jest.mock('@expense-planner/application', () => ({
   saveTransaction: jest.fn(),
   entryDetail: jest.fn(),
   voidEntry: jest.fn(),
+  deletePurchase: jest.fn(),
 }));
 jest.mock('@react-native-community/datetimepicker', () => ({
   __esModule: true,
@@ -485,6 +486,68 @@ describe('S05 detail', () => {
     const buttons = alert.mock.calls[0]?.[2] as AlertButton[];
     buttons.find((b) => b.style === 'destructive')?.onPress?.();
     await waitFor(() => expect(mocked.voidEntry).toHaveBeenCalledTimes(1));
+    alert.mockRestore();
+  });
+
+  it('shows the receipt card and opens S18 (EP-017)', async () => {
+    mocked.entryDetail.mockResolvedValue(
+      detail({
+        receipt: { id: 'rc1', merchantName: 'Market', itemCount: 3, state: 'needsReview' },
+      }),
+    );
+    await renderScreen(<TransactionDetailScreen entry={{ type: 'transaction', id: 't1' }} />);
+    expect(await screen.findByTestId('receipt-card')).toBeTruthy();
+    expect(screen.getByText('Needs review')).toBeTruthy();
+    // A receipt already there is opened, not added again.
+    expect(screen.queryByTestId('receipt-add')).toBeNull();
+    await fireEvent.press(screen.getByTestId('receipt-open'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/receipt', params: { id: 't1' } });
+  });
+
+  it('a payment of a purchase: its section, and Delete asks this payment or the whole purchase (EP-017)', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const other = { ...transaction, id: 't2', walletId: 'w2', amountMinor: 3000 };
+    const group = {
+      ...meta,
+      id: 'g1',
+      currency: 'SAR',
+      status: 'posted' as const,
+    } as unknown as application.PurchaseDetail['group'];
+    mocked.entryDetail.mockResolvedValue(
+      detail({
+        purchase: {
+          group,
+          position: 1,
+          payments: [
+            { transaction, walletName: 'Cash', refundedMinor: 0 },
+            { transaction: other, walletName: 'Bank', refundedMinor: 0 },
+          ],
+          liveCount: 2,
+          originalMinor: 8000,
+          refundedMinor: 0,
+          netMinor: 8000,
+          hasRefunds: false,
+        },
+      }),
+    );
+    mocked.deletePurchase.mockResolvedValue();
+    await renderScreen(<TransactionDetailScreen entry={{ type: 'transaction', id: 't1' }} />);
+    expect(await screen.findByText('Part of a purchase: 1 of 2')).toBeTruthy();
+    expect(screen.getAllByTestId('purchase-payment')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Duplicate' })).toBeNull();
+    expect(screen.getByTestId('receipt-add')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
+    expect(alert.mock.calls[0]?.[1]).toBe('Delete this payment only, or the whole purchase?');
+    const buttons = alert.mock.calls[0]?.[2] as AlertButton[];
+    expect(buttons.map((b) => b.text)).toEqual([
+      'Cancel',
+      'Delete whole purchase',
+      'Delete this payment',
+    ]);
+    buttons.find((b) => b.text === 'Delete whole purchase')?.onPress?.();
+    await waitFor(() => expect(mocked.deletePurchase).toHaveBeenCalledTimes(1));
+    expect(mocked.deletePurchase.mock.calls[0]?.[2]).toBe('g1');
+    expect(mocked.voidEntry).not.toHaveBeenCalled();
     alert.mockRestore();
   });
 

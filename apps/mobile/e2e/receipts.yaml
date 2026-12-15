@@ -1,0 +1,178 @@
+# EP-017 PR B (en), offline: a 100 SAR purchase paid 60 from Cash and 40 from Bank on S04;
+# S05 shows its purchase section; S18 takes two items in two categories, which add up, and
+# Confirm shows the categories first; S03 marks both payments; Delete whole purchase restores
+# both wallets.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1000'
+- runFlow: subflows/open-wallets.yaml
+- tapOn: 'Add wallet'
+- tapOn:
+    id: 'wallet-name'
+- inputText: 'Bank'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'wallet-opening'
+- tapOn:
+    id: 'wallet-opening'
+- inputText: '2000'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Create wallet'
+- tapOn: 'Create wallet'
+- assertVisible: '.*2,000\.00.*'
+
+# S04: Pay from several wallets.
+- tapOn: 'Add'
+- runFlow: { file: subflows/pick-category.yaml, env: { NAME: 'Groceries' } }
+- tapOn:
+    id: 'purchase-toggle'
+- scrollUntilVisible:
+    element:
+      id: 'purchase-wallet-0'
+- tapOn:
+    id: 'purchase-wallet-0'
+- tapOn:
+    text: 'Cash'
+    childOf:
+      id: 'wallet-sheet'
+- tapOn:
+    id: 'purchase-amount-0'
+- inputText: '60'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'purchase-wallet-1'
+- tapOn:
+    id: 'purchase-wallet-1'
+- tapOn:
+    text: 'Bank'
+    childOf:
+      id: 'wallet-sheet'
+- scrollUntilVisible:
+    element:
+      id: 'purchase-amount-1'
+- tapOn:
+    id: 'purchase-amount-1'
+- inputText: '40'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'purchase-total'
+- assertVisible: 'Total: .*100\.00.*'
+- takeScreenshot: docs/ep-017/android-s04-purchase-en
+- tapOn:
+    id: 'tx-save'
+
+# S05: the purchase section, then S18.
+- scrollUntilVisible:
+    element:
+      id: 'purchase-section'
+- assertVisible: 'Part of a purchase: .* of 2'
+- takeScreenshot: docs/ep-017/android-s05-purchase-en
+- scrollUntilVisible:
+    element:
+      id: 'receipt-add'
+- tapOn:
+    id: 'receipt-add'
+- assertVisible:
+    id: 'screen-S18'
+- tapOn:
+    id: 'receipt-merchant'
+- inputText: 'Market'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'receipt-description-0'
+- tapOn:
+    id: 'receipt-description-0'
+- inputText: 'Milk'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'receipt-unitPrice-0'
+- tapOn:
+    id: 'receipt-unitPrice-0'
+- inputText: '70'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'receipt-add-item'
+- tapOn:
+    id: 'receipt-add-item'
+- scrollUntilVisible:
+    element:
+      id: 'receipt-description-1'
+- tapOn:
+    id: 'receipt-description-1'
+- inputText: 'Soap'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'receipt-unitPrice-1'
+- tapOn:
+    id: 'receipt-unitPrice-1'
+- inputText: '30'
+- pressKey: Enter
+- runFlow:
+    { file: subflows/pick-category-in.yaml, env: { FIELD: 'receipt-category-1', NAME: 'Shopping' } }
+- scrollUntilVisible:
+    element:
+      text: 'The lines add up to what was paid.'
+- takeScreenshot: docs/ep-017/android-s18-en
+- scrollUntilVisible:
+    element:
+      id: 'receipt-confirm'
+- tapOn:
+    id: 'receipt-confirm'
+- scrollUntilVisible:
+    element:
+      id: 'receipt-review'
+- takeScreenshot: docs/ep-017/android-s18-review-en
+- scrollUntilVisible:
+    element:
+      id: 'receipt-confirm-final'
+- tapOn:
+    id: 'receipt-confirm-final'
+- scrollUntilVisible:
+    element:
+      id: 'receipt-card'
+- assertVisible: 'Confirmed'
+
+# S03 marks both payments (S05 sits above the tabs).
+- back
+- tapOn:
+    id: 'tab-transactions'
+- assertVisible: 'Part of a purchase'
+- takeScreenshot: docs/ep-017/android-s03-en
+
+# Delete whole purchase.
+- tapOn: 'Part of a purchase'
+- scrollUntilVisible:
+    element:
+      text: 'Delete'
+- tapOn: 'Delete'
+- assertVisible: 'Delete this payment only, or the whole purchase?'
+- tapOn: 'DELETE WHOLE PURCHASE|Delete whole purchase'
+- assertVisible: '.*\(This payment\) · Deleted'
+- scrollUntilVisible:
+    element:
+      id: 'purchase-deleted'
+- assertVisible: 'Purchase deleted'
+- assertVisible: '.*100\.00.*'
+# Deleting the whole purchase does not make its receipt Needs review.
+- scrollUntilVisible:
+    element:
+      text: 'Confirmed'
+    direction: UP
+- assertNotVisible: 'Needs review'
+- back
+- runFlow: subflows/open-wallets.yaml
+- assertVisible: '.*1,000\.00.*'
+- assertVisible: '.*2,000\.00.*'
+- setAirplaneMode: disabled

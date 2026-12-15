@@ -2,6 +2,8 @@
 // command (record, revise, annotate or void, ADR-002, ADR-020) carrying the form's idempotency
 // key; screens never touch balances. Transfers and their optional fee follow ADR-001 and ADR-003.
 import {
+  MAX_GROUP_PAYMENTS,
+  MIN_GROUP_PAYMENTS,
   DecimalRateSchema,
   FEES_CATEGORY_KEY,
   MAX_ALLOCATIONS,
@@ -33,6 +35,7 @@ import {
 import {
   DomainError,
   amountAtRate,
+  checkedAdd,
   categoryLines,
   categoryTree,
   changeClass,
@@ -57,6 +60,13 @@ import {
 import { recentCategoryIds } from './categories.ts';
 import { conflictCopySource } from './conflicts.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
+import { ReceiptError, recordPurchase } from './receipts.ts';
+import {
+  purchaseDetailOf,
+  receiptCardOf,
+  type PurchaseDetail,
+  type ReceiptCard,
+} from './receiptScreens.ts';
 import { personOfTransaction, setTransactionPerson } from './personLinks.ts';
 import { NO_LABELS, labelsEdited, labelsOfTransaction, setTransactionLabels } from './labels.ts';
 import {
@@ -128,6 +138,19 @@ export interface TransactionForm {
   forShares?: ForForm | undefined;
   /** EP-041 (D10): the card an income or expense was paid with, a card's id or ''. Absent: unchanged. */
   cardId?: string | undefined;
+  /**
+   * EP-017 (D8): "Pay from several wallets" on a new expense: 2 to 10 payments in one currency,
+   * in place of `walletId`, `amount` and `cardId`. Absent means one wallet.
+   */
+  payments?: PurchasePaymentForm[] | undefined;
+}
+
+/** One payment of a purchase on S04 (EP-017): its wallet, amount and card. */
+export interface PurchasePaymentForm {
+  walletId: string;
+  amount: string;
+  /** A card of this wallet, or ''. */
+  cardId: string;
 }
 
 /** One line of a split on S04 (EP-048). */
@@ -152,7 +175,9 @@ export type TransactionField =
   /** EP-040: the "For" shares are incomplete or do not add up (ADR-028). */
   | 'for'
   /** EP-041: the card is not one of the wallet's live cards. */
-  | 'card';
+  | 'card'
+  /** EP-017: the payments of a purchase are not 2 to 10, valid, in different wallets of one currency. */
+  | 'payments';
 
 /**
  * Why a transaction action did not happen. `conflict`: it changed elsewhere since the screen
@@ -235,7 +260,14 @@ export interface TransactionEditor {
    */
   editing: { ref: EntryRef; version: number; localDateTime: string; occurredAt: string } | null;
   /** Record ids chosen once per form, so a repeated save refers to the same records. */
-  ids: { transaction: Uuid; transfer: Uuid; fee: Uuid };
+  ids: {
+    transaction: Uuid;
+    transfer: Uuid;
+    fee: Uuid;
+    /** EP-017: a purchase from several wallets and its payments, kept for a repeated save. */
+    group?: Uuid;
+    payments?: Uuid[];
+  };
   /** Time zone the date and time are entered in (ADR-005). */
   timeZone: IanaTimeZone;
   /** Active wallets, plus the edited record's wallets if they are archived. */
@@ -690,6 +722,8 @@ export async function openTransactionEditor(
       transaction: editing && loaded?.ref.type === 'transaction' ? loaded.ref.id : deps.ids.newId(),
       transfer: editing && loaded?.ref.type === 'transfer' ? loaded.ref.id : deps.ids.newId(),
       fee: (editing ? loaded?.feeId : null) ?? deps.ids.newId(),
+      group: deps.ids.newId(),
+      payments: Array.from({ length: MAX_GROUP_PAYMENTS }, () => deps.ids.newId()),
     },
     // An edit keeps the zone the entry was recorded in (ADR-005); an occurrence uses its rule's.
     timeZone: editing && loaded ? loaded.occurredTz : zone,
@@ -1211,6 +1245,8 @@ export async function saveTransaction(
 ): Promise<SavedEntry> {
   const { session } = open;
   if (editor.occurrence) return confirmFromForm(deps, open, editor, form);
+  if (form.payments !== undefined)
+    return savePurchaseForm(deps, open, editor, form, idempotencyKey);
   const built = build(editor, form, deps.clock.now());
   const editing = editor.editing;
   // A retried save of a form filled from a template must not count as another use.
@@ -1275,6 +1311,100 @@ export async function saveTransaction(
     );
   }
   return unsaved === null ? ref : { ...ref, unsaved };
+}
+
+/**
+ * EP-017 (D8): S04 "Pay from several wallets": checks every payment, then records the purchase in
+ * one command (`recordPurchase`) with its links. Opens the first payment, or the first whose links
+ * could not all be saved (EP-115, F2).
+ */
+async function savePurchaseForm(
+  deps: AppDeps,
+  open: OpenProfile,
+  editor: TransactionEditor,
+  form: TransactionForm,
+  idempotencyKey: Uuid,
+): Promise<SavedEntry> {
+  const rows = form.payments ?? [];
+  const { group, payments: paymentIds } = editor.ids;
+  if (
+    editor.editing ||
+    form.type !== 'expense' ||
+    group === undefined ||
+    paymentIds === undefined ||
+    rows.length < MIN_GROUP_PAYMENTS ||
+    rows.length > MAX_GROUP_PAYMENTS
+  ) {
+    return fail('payments');
+  }
+  const wallets = rows.map((r) => editor.wallets.find((w) => w.id === r.walletId));
+  const first = wallets[0];
+  if (
+    !first ||
+    wallets.some((w) => !w || w.archivedAt !== null || w.currency !== first.currency) ||
+    new Set(rows.map((r) => r.walletId)).size !== rows.length
+  ) {
+    return fail('payments');
+  }
+  const amounts = rows.map(
+    (r) => parsePositiveAmount(r.amount, first.currency) ?? fail('payments'),
+  );
+  rows.forEach((r) => {
+    if (r.cardId === '') return;
+    const choice = editor.cards?.find((c) => c.card.id === r.cardId);
+    if (!choice || choice.card.walletId !== r.walletId) fail('card');
+  });
+  const total = amounts.reduce((sum, a) => checkedAdd(sum, a), 0);
+  const whole: TransactionForm = {
+    ...form,
+    payments: undefined,
+    walletId: first.id,
+    amount: amountText(total, first.currency),
+    cardId: undefined,
+  };
+  const built = build(editor, whole, deps.clock.now());
+  if (built.type !== 'transaction') return fail('payments');
+  const shares = sharesToSave(editor, whole, built);
+  const { input } = built;
+  const saved = await guarded(() =>
+    recordPurchase(
+      deps,
+      open,
+      {
+        groupId: group,
+        categoryId: input.categoryId,
+        ...(input.allocations === undefined ? {} : { allocations: input.allocations }),
+        payments: rows.map((r, j) => ({
+          transactionId: paymentIds[j] as Uuid,
+          walletId: r.walletId,
+          amountMinor: amounts[j] as number,
+          ...(r.cardId === '' ? {} : { cardId: r.cardId }),
+        })),
+        note: input.note,
+        priority: input.priority,
+        affectsBalance: input.affectsBalance,
+        inReports: input.inReports,
+        occurredAt: input.occurredAt,
+        occurredTz: input.occurredTz,
+        occurredLocalDate: input.occurredLocalDate,
+        ...(form.personId === undefined || form.personId === '' ? {} : { personId: form.personId }),
+        ...(form.tagIds === undefined || form.tagIds.length === 0 ? {} : { tagIds: form.tagIds }),
+        ...(form.eventId === undefined || form.eventId === '' ? {} : { eventId: form.eventId }),
+        ...(shares === null || shares.length === 0 ? {} : { shares }),
+      },
+      idempotencyKey,
+    ).catch((error: unknown) => {
+      if (error instanceof ReceiptError) fail('for');
+      throw error;
+    }),
+  );
+  deps.events.emit(['transactions', 'ledger']);
+  const shown = saved.payments.find((p) => p.unsaved !== undefined) ?? saved.payments[0];
+  const ref: EntryRef = {
+    type: 'transaction',
+    id: shown?.transactionId ?? (paymentIds[0] as Uuid),
+  };
+  return shown?.unsaved === undefined ? ref : { ...ref, unsaved: shown.unsaved };
 }
 
 /** EP-115 (F2): the links of a transaction saved with S04, apart from the record itself. */
@@ -1521,6 +1651,10 @@ export interface TransactionDetail extends DetailCommon {
   unallocatedMinor: number;
   /** EP-041 (D10): the card it was paid with, archived ones included. */
   card: PaymentCard | null;
+  /** EP-017: its receipt, or its purchase's; null when there is none (ADR-052). */
+  receipt: ReceiptCard | null;
+  /** EP-017: the purchase from several wallets it is part of, or null (D9, D10). */
+  purchase: PurchaseDetail | null;
 }
 
 /** One person of an expense's "For" on S05. */
@@ -1714,6 +1848,8 @@ export async function entryDetail(open: OpenProfile, ref: EntryRef): Promise<Ent
         const id = await cardOfTransaction(open, t.id);
         return id === null ? null : await session.cards.get(id);
       })(),
+      receipt: await receiptCardOf(open, t),
+      purchase: await purchaseDetailOf(open, t),
       edited: t.status === 'posted' && (t.version > 0 || (await labelsEdited(open, t))),
       voided: t.status === 'void',
       createdAt: t.createdAt,

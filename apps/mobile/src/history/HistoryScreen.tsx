@@ -523,6 +523,9 @@ function Row({
     ...(row.cardName
       ? [{ label: t('txlist.card', { name: row.cardName }), testID: 'card-mark' }]
       : []),
+    // EP-017: a receipt, and a payment that is part of a purchase from several wallets.
+    ...(row.hasReceipt ? [{ label: t('txlist.receipt'), testID: 'receipt-mark' }] : []),
+    ...(row.inPurchase ? [{ label: t('txlist.purchase'), testID: 'purchase-mark' }] : []),
     // EP-094: written out, as the other marks are.
     ...(photoCount > 0
       ? [{ label: t('photo.count', { count: String(photoCount) }), testID: 'photo-mark' }]

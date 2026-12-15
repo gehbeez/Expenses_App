@@ -91,6 +91,10 @@ export interface HistoryRow {
   forMatchingMinor?: number;
   /** EP-041: the card an income or expense was paid with (its label). */
   cardName?: string;
+  /** EP-017: the expense, or its purchase, has a receipt. */
+  hasReceipt?: true;
+  /** EP-017: the expense is one payment of a purchase paid from several wallets. */
+  inPurchase?: true;
 }
 
 export interface HistoryDayView {
@@ -381,6 +385,10 @@ export async function transactionHistory(
         cardNames.set(link.sourceId, label);
     }
   }
+  // EP-017: receipts by what they describe, read once per page.
+  const receiptSubjects = new Set(
+    (await session.receipts.list()).map((r) => r.transactionId ?? r.groupId),
+  );
   const chosenFor = new Set(filter.forPersonIds);
   const forOf = async (
     originalId: Uuid | null,
@@ -444,6 +452,8 @@ export async function transactionHistory(
       ...eventOf(t.id),
       ...(t.kind === 'expense' && t.transferId === null ? await forOf(t.id, t.amountMinor) : {}),
       ...(cardNames.has(t.id) ? { cardName: cardNames.get(t.id) ?? '' } : {}),
+      ...(receiptSubjects.has(t.groupId ?? t.id) ? { hasReceipt: true as const } : {}),
+      ...(t.groupId === undefined ? {} : { inPurchase: true as const }),
       ...(t.allocations === undefined
         ? {}
         : {

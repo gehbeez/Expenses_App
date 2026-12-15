@@ -266,6 +266,18 @@ export function receiptMatches(
   return breakdown.categories.every((c) => paid.get(c.categoryId) === c.amountMinor);
 }
 
+/**
+ * The payments a receipt is checked against: the live ones, or, once every one is deleted, the
+ * deleted ones as they were. Deleting a whole expense or purchase leaves its receipt as it was
+ * rather than Needs review; a partial deletion still does not match (ADR-052).
+ */
+export function receiptPayments<T extends { readonly status: string }>(
+  payments: readonly T[],
+): T[] {
+  const live = payments.filter((p) => p.status === 'posted');
+  return live.length > 0 ? live : payments.map((p) => ({ ...p, status: 'posted' }));
+}
+
 /** Merchant names compared for duplicate warnings: case and spaces ignored (ADR-052, D7). */
 export function merchantKey(name: string | null): string {
   return (name ?? '').toLocaleLowerCase('en').replace(/\s+/g, '');

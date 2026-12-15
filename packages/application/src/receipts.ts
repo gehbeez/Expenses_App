@@ -18,6 +18,7 @@ import {
   merchantKey,
   receiptBreakdown,
   receiptMatches,
+  receiptPayments,
   receiptProblems,
   refundsOutstanding,
   spreadOverPayments,
@@ -220,6 +221,8 @@ export async function purchaseSummary(open: OpenProfile, groupId: Uuid): Promise
 interface Paid {
   subject: ReceiptSubjectPort;
   payments: Transaction[];
+  /** Every payment, deleted ones included: what the receipt is checked against (receiptPayments). */
+  all: Transaction[];
   amountMinor: number;
   /** Installment purchases, debt interest and transfer fees keep one category (revision 2). */
   singleCategoryId?: Uuid | null;
@@ -244,6 +247,7 @@ export async function receiptSubjectOf(open: OpenProfile, transactionId: Uuid): 
   return {
     subject: { transactionId: t.id, groupId: null },
     payments: [t],
+    all: [t],
     amountMinor: t.status === 'posted' ? t.amountMinor : 0,
     ...(keepsOneCategory(t) ? { singleCategoryId: t.categoryId } : {}),
   };
@@ -256,6 +260,7 @@ async function paidOfGroup(open: OpenProfile, groupId: Uuid): Promise<Paid> {
   return {
     subject: { transactionId: null, groupId },
     payments: live,
+    all: found.payments,
     amountMinor: live.reduce((sum, p) => checkedAdd(sum, p.amountMinor), 0),
   };
 }
@@ -290,7 +295,8 @@ export async function receiptView(open: OpenProfile, receiptId: Uuid): Promise<R
     amountMinor: paid.amountMinor,
     ...(paid.singleCategoryId === undefined ? {} : { singleCategoryId: paid.singleCategoryId }),
   });
-  const needsReview = receipt.status === 'confirmed' && !receiptMatches(receipt, paid.payments);
+  const needsReview =
+    receipt.status === 'confirmed' && !receiptMatches(receipt, receiptPayments(paid.all));
   const others = (await open.session.receipts.list()).filter((r) => r.id !== receipt.id);
   const key = merchantKey(receipt.merchantName);
   const duplicateReceiptIds =

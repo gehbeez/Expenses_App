@@ -1,6 +1,7 @@
 import { installmentsRoute } from '../debts/parts.ts';
 import {
   TemplateError,
+  amountText,
   saveTemplate,
   templateFormOf,
   type TemplateProblem,
@@ -66,6 +67,7 @@ import { PhotoField, photosNotSaved, usePendingPhotos } from '../photos/Photos.t
 import { ScreenError } from '../components/ScreenError.tsx';
 import { AlertText } from '../components/AlertText.tsx';
 import { AwaitingDataNotice } from '../sync/CloudScreen.tsx';
+import { PurchasePayments, purchaseTotalMinor } from './PurchasePayments.tsx';
 import { SplitLines } from './SplitLines.tsx';
 import { EventSelector, TagSelector } from '../tags/LabelFields.tsx';
 import { CardField, ForField } from './ForField.tsx';
@@ -211,7 +213,26 @@ function EditorForm({
   const rateMode = isCrossCurrency(editor, form) && form.rate !== undefined;
   const suggested = suggestedTransferRate(editor, form);
   const arriving = rateMode ? destinationAtTypedRate(editor, form) : null;
-  const preview = wallet ? parsePositiveAmount(form.amount, wallet.currency) : null;
+  // EP-017 (D8): a new expense may be paid from several wallets; its total is the payments'.
+  const purchaseMode = form.payments !== undefined;
+  const canPurchase =
+    editor.mode === 'create' && editor.occurrence === null && form.type === 'expense';
+  const purchaseTotal = form.payments ? purchaseTotalMinor(editor, form.payments) : null;
+  const purchaseWallet = editor.wallets.find((w) => w.id === form.payments?.[0]?.walletId);
+  // What the split lines and "For" divide: the purchase's total in purchase mode.
+  const wholeForm: TransactionForm =
+    form.payments && purchaseWallet
+      ? {
+          ...form,
+          walletId: purchaseWallet.id,
+          amount: purchaseTotal === null ? '' : amountText(purchaseTotal, purchaseWallet.currency),
+        }
+      : form;
+  const preview = purchaseMode
+    ? purchaseTotal
+    : wallet
+      ? parsePositiveAmount(form.amount, wallet.currency)
+      : null;
   // ADR-017: a main category, then an optional subcategory; one category id in the form.
   const typeOptions = form.type === 'transfer' ? [] : editor.categories[form.type];
   const selectedOption = typeOptions.find((o) => o.category.id === form.categoryId);
@@ -379,6 +400,8 @@ function EditorForm({
                 set({
                   type,
                   categoryId: '',
+                  // EP-017: only an expense is paid from several wallets.
+                  payments: type === 'expense' ? form.payments : undefined,
                   // The lines' categories belong to the old type; a transfer is never split.
                   split:
                     type === 'transfer'
@@ -419,17 +442,19 @@ function EditorForm({
         )}
       </View>
 
-      <View style={styles.field}>
-        <CurrencyAmountInput
-          label={t('tx.amount')}
-          value={form.amount}
-          currency={wallet?.currency ?? ''}
-          onChange={(amount) => set({ amount })}
-          testID="tx-amount"
-          {...(message('amount') ? { error: message('amount')! } : {})}
-        />
-      </View>
-      {preview !== null && wallet && (
+      {!purchaseMode && (
+        <View style={styles.field}>
+          <CurrencyAmountInput
+            label={t('tx.amount')}
+            value={form.amount}
+            currency={wallet?.currency ?? ''}
+            onChange={(amount) => set({ amount })}
+            testID="tx-amount"
+            {...(message('amount') ? { error: message('amount')! } : {})}
+          />
+        </View>
+      )}
+      {!purchaseMode && preview !== null && wallet && (
         <View style={styles.preview} testID="amount-preview">
           <AmountText
             money={{ currency: wallet.currency, amountMinor: preview }}
@@ -440,16 +465,18 @@ function EditorForm({
       )}
 
       <View style={styles.pickers}>
-        <View style={[styles.picker, large && styles.full]}>
-          <WalletSelector
-            label={t(isTransfer ? 'tx.from' : 'tx.wallet')}
-            wallets={walletChoices}
-            value={form.walletId || null}
-            onChange={(walletId) => set({ walletId })}
-            testID="tx-wallet"
-            {...(message('wallet') ? { error: message('wallet')! } : {})}
-          />
-        </View>
+        {!purchaseMode && (
+          <View style={[styles.picker, large && styles.full]}>
+            <WalletSelector
+              label={t(isTransfer ? 'tx.from' : 'tx.wallet')}
+              wallets={walletChoices}
+              value={form.walletId || null}
+              onChange={(walletId) => set({ walletId })}
+              testID="tx-wallet"
+              {...(message('wallet') ? { error: message('wallet')! } : {})}
+            />
+          </View>
+        )}
         {!isTransfer && !split && (
           <View style={[styles.picker, large && styles.full]}>
             <CategorySelector
@@ -477,10 +504,46 @@ function EditorForm({
           />
         </View>
       )}
+      {canPurchase && (
+        <View style={styles.actions}>
+          <Button
+            kind="secondary"
+            size="compact"
+            label={t(purchaseMode ? 'purchase.stop' : 'purchase.start')}
+            testID="purchase-toggle"
+            onPress={() =>
+              setForm((f) =>
+                f.payments
+                  ? {
+                      ...f,
+                      payments: undefined,
+                      walletId: f.payments[0]?.walletId ?? f.walletId,
+                      amount: '',
+                      cardId: '',
+                    }
+                  : {
+                      ...f,
+                      payments: [
+                        { walletId: f.walletId, amount: f.amount, cardId: f.cardId ?? '' },
+                        { walletId: '', amount: '', cardId: '' },
+                      ],
+                    },
+              )
+            }
+          />
+        </View>
+      )}
+      {form.payments && (
+        <PurchasePayments
+          editor={editor}
+          payments={form.payments}
+          onChange={(payments) => set({ payments })}
+        />
+      )}
       {split && (
         <SplitLines
           editor={editor}
-          form={form}
+          form={wholeForm}
           categories={typeOptions}
           lookOf={lookOf}
           recentIds={recentIds}
@@ -683,11 +746,11 @@ function EditorForm({
                   value={form.forShares ?? { mode: 'percent', lines: [] }}
                   onChange={(forShares) => set({ forShares })}
                   amountMinor={preview}
-                  currency={wallet?.currency ?? 'SAR'}
+                  currency={(purchaseMode ? purchaseWallet : wallet)?.currency ?? 'SAR'}
                   error={message('for')}
                 />
               )}
-              {(form.type === 'income' || form.type === 'expense') && (
+              {(form.type === 'income' || form.type === 'expense') && !purchaseMode && (
                 <CardField
                   cards={editor.cards ?? []}
                   walletId={form.walletId}
@@ -789,7 +852,7 @@ function EditorForm({
             testID="tx-from-template"
           />
         )}
-        {!editor.occurrence && !split && (
+        {!editor.occurrence && !split && !purchaseMode && (
           <Button
             kind="secondary"
             size="compact"
@@ -803,32 +866,43 @@ function EditorForm({
           />
         )}
         {/* EP-038 (D8): a new expense can be bought in installments instead, with what is typed. */}
-        {editor.mode === 'create' && !editor.occurrence && !split && form.type === 'expense' && (
-          <Button
-            kind="secondary"
-            size="compact"
-            label={t('inst.buy')}
-            testID="tx-buy-installments"
-            onPress={() =>
-              router.push(
-                installmentsRoute({
-                  amount: form.amount,
-                  category: form.categoryId,
-                  wallet: form.walletId,
-                  note: form.note,
-                  at: form.localDateTime,
-                }),
-              )
-            }
-          />
-        )}
+        {editor.mode === 'create' &&
+          !editor.occurrence &&
+          !split &&
+          !purchaseMode &&
+          form.type === 'expense' && (
+            <Button
+              kind="secondary"
+              size="compact"
+              label={t('inst.buy')}
+              testID="tx-buy-installments"
+              onPress={() =>
+                router.push(
+                  installmentsRoute({
+                    amount: form.amount,
+                    category: form.categoryId,
+                    wallet: form.walletId,
+                    note: form.note,
+                    at: form.localDateTime,
+                  }),
+                )
+              }
+            />
+          )}
       </View>
-      {split && (
+      {split && !purchaseMode && (
         <Text style={[styles.hint, { color: colors.textMuted }]} testID="split-no-template">
           {t('tx.split.noTemplate')}
         </Text>
       )}
-      {!editor.occurrence && !split && <SaveAsTemplate editor={editor} form={form} />}
+      {purchaseMode && (
+        <Text style={[styles.hint, { color: colors.textMuted }]} testID="purchase-no-template">
+          {t('purchase.noTemplate')}
+        </Text>
+      )}
+      {!editor.occurrence && !split && !purchaseMode && (
+        <SaveAsTemplate editor={editor} form={form} />
+      )}
     </Screen>
   );
 }

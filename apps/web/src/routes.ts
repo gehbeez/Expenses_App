@@ -13,6 +13,8 @@ export const APP_ROUTES: readonly string[] = [
   '/transaction',
   // EP-116: return an income (ADR-050).
   '/transaction/return',
+  // EP-017: S18 receipt.
+  '/transaction/receipt',
   '/template',
   '/budget/edit',
   // EP-040: the member budget form (S08).

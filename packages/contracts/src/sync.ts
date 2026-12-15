@@ -76,6 +76,8 @@ export const FINANCIAL_TABLES = [
   'refunds',
   'debts',
   'debt_settlements',
+  // EP-017: a purchase's group, written only with its payments by the group commands.
+  'transaction_groups',
 ] as const;
 
 export function isFinancialTable(table: SyncTable): boolean {

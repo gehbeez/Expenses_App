@@ -258,6 +258,7 @@ export const ar: Record<MessageKey, string> = {
   'tx.type.incomeReturn': 'دخل مُعاد',
   'history.incomeReturn': 'رسم مُعاد',
   'export.column.return_parts': 'أجزاء الإرجاع',
+  'export.column.group_id': 'معرّف الشراء',
   'import.outcome.incomeReturn': 'رسم مُعاد على مال مُقرض؛ استعد نسخة احتياطية لإرجاعه',
   'report.grossIncome': 'إجمالي الدخل',
   'report.incomeReturned': 'المُعاد',

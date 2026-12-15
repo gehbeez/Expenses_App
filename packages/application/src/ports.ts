@@ -10,6 +10,10 @@ import type {
   DashboardPreferences,
   FormFactor,
   Goal,
+  GroupAnnotation,
+  GroupInput,
+  Receipt,
+  TransactionGroup,
   GoalEntry,
   MemberBudget,
   WalletDetails,
@@ -241,6 +245,37 @@ export interface TransactionRepositoryPort {
   ): Promise<TransferWithFeePort>;
   /** A record's category and metadata changes, oldest first (OD-40). */
   revisions(recordId: Uuid): Promise<RecordRevision[]>;
+  /** EP-017: a purchase paid from several wallets with its payments, voided ones included. */
+  getGroup(id: Uuid): Promise<PurchaseGroupPort | null>;
+  recordGroup(input: GroupInput, idempotencyKey: Uuid): Promise<PurchaseGroupPort>;
+  /** Sets every live payment's categories from the purchase's; posts nothing (ADR-020). */
+  annotateGroup(input: GroupAnnotation, idempotencyKey: Uuid): Promise<PurchaseGroupPort>;
+  voidGroup(id: Uuid, expectedVersion: number, idempotencyKey: Uuid): Promise<PurchaseGroupPort>;
+}
+
+export interface PurchaseGroupPort {
+  group: TransactionGroup;
+  payments: Transaction[];
+}
+
+/** EP-017: what S18 edits on a receipt; its subject is fixed once saved (ADR-052). */
+export type ReceiptInputPort = Pick<
+  Receipt,
+  'merchantName' | 'receiptDate' | 'invoiceNumber' | 'pricesIncludeTax' | 'status' | 'lines'
+>;
+
+export type ReceiptSubjectPort =
+  { transactionId: Uuid; groupId: null } | { transactionId: null; groupId: Uuid };
+
+/** EP-017: receipts; they post nothing (ADR-052). */
+export interface ReceiptRepositoryPort {
+  get(id: Uuid): Promise<Receipt | null>;
+  /** The live receipt of an expense or a purchase, or null. */
+  forSubject(subjectId: Uuid): Promise<Receipt | null>;
+  list(): Promise<Receipt[]>;
+  create(id: Uuid, subject: ReceiptSubjectPort, input: ReceiptInputPort): Promise<Receipt>;
+  update(id: Uuid, input: ReceiptInputPort, expectedVersion: number): Promise<Receipt>;
+  delete(id: Uuid, expectedVersion: number): Promise<Receipt>;
 }
 
 /** What S14 edits on a person (ADR-028). */
@@ -923,6 +958,8 @@ export interface ProfileSession {
   readonly debts: DebtRepositoryPort;
   /** EP-095: savings goals and their set-aside entries. */
   readonly goals: GoalRepositoryPort;
+  /** EP-017: receipts (ADR-052). */
+  readonly receipts: ReceiptRepositoryPort;
   /** EP-039: tags and events (ADR-045). */
   readonly tags: TagRepositoryPort;
   readonly events: EventRepositoryPort;

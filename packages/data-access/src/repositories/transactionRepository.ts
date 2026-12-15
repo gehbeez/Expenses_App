@@ -1,8 +1,11 @@
 import type {
+  GroupAnnotation,
+  GroupInput,
   LedgerCommand,
   RecordRevision,
   Transaction,
   TransactionAnnotation,
+  TransactionGroup,
   TransactionInput,
   Transfer,
   TransferAnnotation,
@@ -13,6 +16,12 @@ import { categoryLines, isCategoryArchived, type LedgerSuccess } from '@expense-
 import { commitOnce, type LedgerStore } from '../ledgerStore.ts';
 import { StoreError, readAll, type LocalStore, type OccurredRange, type Page } from '../store.ts';
 import type { RepositoryContext } from './context.ts';
+
+/** EP-017: a purchase paid from several wallets with its payments, voided ones included. */
+export interface PurchaseGroup {
+  group: TransactionGroup;
+  payments: Transaction[];
+}
 
 export interface TransferWithFee {
   transfer: Transfer;
@@ -149,6 +158,43 @@ export class TransactionRepository {
     return this.requiredTransfer(input.transferId);
   }
 
+  /** EP-017: a purchase and its payments, in id order; null when there is none. */
+  getGroup(id: Uuid): Promise<PurchaseGroup | null> {
+    return this.store.transaction(async (tx) => {
+      const group = await tx.get('transaction_groups', id);
+      if (!group || group.ownerId !== this.ctx.ownerId) return null;
+      const payments = await tx.listGroupPayments({ ownerId: this.ctx.ownerId, subjectId: id });
+      return { group, payments };
+    });
+  }
+
+  /**
+   * EP-017 (ADR-022, D8): records a purchase paid from several wallets, its group and one expense
+   * per wallet, in one commit; a retry with the same key returns what was first recorded.
+   */
+  async recordGroup(input: GroupInput, idempotencyKey: Uuid): Promise<PurchaseGroup> {
+    await this.checkGroupCategories(input, null);
+    await this.commit({ type: 'group.record', payload: input }, idempotencyKey);
+    return this.requiredGroup(input.groupId);
+  }
+
+  /** EP-017: sets every live payment's categories from the purchase's (ADR-052); posts nothing. */
+  async annotateGroup(input: GroupAnnotation, idempotencyKey: Uuid): Promise<PurchaseGroup> {
+    await this.checkGroupCategories(input, input.groupId);
+    await this.commit({ type: 'group.annotate', payload: input }, idempotencyKey);
+    return this.requiredGroup(input.groupId);
+  }
+
+  /** EP-017 (D9): "Delete whole purchase" voids every live payment, or nothing. */
+  async voidGroup(id: Uuid, expectedVersion: number, idempotencyKey: Uuid): Promise<PurchaseGroup> {
+    await this.commit(
+      { type: 'group.void', payload: { groupId: id } },
+      idempotencyKey,
+      expectedVersion,
+    );
+    return this.requiredGroup(id);
+  }
+
   /** A record's category and metadata changes, oldest first (OD-40). */
   revisions(recordId: Uuid): Promise<RecordRevision[]> {
     return this.store.transaction((tx) =>
@@ -197,6 +243,46 @@ export class TransactionRepository {
         }
       }
     });
+  }
+
+  /**
+   * A purchase's categories exist, are active and are expense categories; on an edit, those its
+   * payments already have are not checked again, as for one transaction.
+   */
+  private async checkGroupCategories(
+    input: Pick<GroupInput, 'categoryId' | 'allocations'>,
+    groupId: Uuid | null,
+  ): Promise<void> {
+    await this.store.transaction(async (tx) => {
+      const had = new Set<Uuid>();
+      if (groupId !== null) {
+        const payments = await tx.listGroupPayments({
+          ownerId: this.ctx.ownerId,
+          subjectId: groupId,
+        });
+        for (const p of payments) for (const l of categoryLines(p)) had.add(l.categoryId);
+      }
+      const wanted =
+        input.allocations?.map((l) => l.categoryId) ??
+        (input.categoryId === null ? [] : [input.categoryId]);
+      if (wanted.length === 0) throw new StoreError('VALIDATION_ERROR', 'a category is required');
+      const added = wanted.filter((id) => !had.has(id));
+      if (added.length === 0) return;
+      const categories = await readAll(tx, 'categories', this.ctx.ownerId);
+      const byId = new Map(categories.map((c) => [c.id, c]));
+      for (const id of added) {
+        const category = byId.get(id);
+        if (!category || category.kind !== 'expense' || isCategoryArchived(category.id, byId)) {
+          throw new StoreError('VALIDATION_ERROR', `category ${id} not usable`);
+        }
+      }
+    });
+  }
+
+  private async requiredGroup(id: Uuid): Promise<PurchaseGroup> {
+    const found = await this.getGroup(id);
+    if (!found) throw new StoreError('NOT_FOUND', `group ${id} not found`);
+    return found;
   }
 
   private async commit(

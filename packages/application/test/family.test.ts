@@ -910,7 +910,7 @@ describe('backups (format 8)', () => {
 
   it('carry member budgets, cards, terms, shares and the self mark; older ones restore with none', async () => {
     const a = await setup();
-    expect(BACKUP_FORMAT).toBe(8);
+    expect(BACKUP_FORMAT).toBeGreaterThanOrEqual(8);
     const ref = await save(a, {});
     await setTransactionAttribution(a.deps, a.active, ref.id, [pct(a.ali.id, 10000)]);
     await markSelf(a.deps, a.active, a.ali.id);

@@ -77,6 +77,7 @@ export class PostgrestService {
       refundsOf: (id) => data<Refund>('refunds', `original_transaction_id=eq.${id}`),
       refundsAgainstDebt: (id) => data<Refund>('refunds', `data->>againstDebtId=eq.${id}`),
       settlementsOf: (id) => data<DebtSettlement>('debt_settlements', `debt_id=eq.${id}`),
+      groupPayments: (id) => data<Transaction>('transactions', `group_id=eq.${id}`),
       transactionsAt: (at) =>
         data<Transaction>('transactions', `occurred_at=eq.${encodeURIComponent(at)}`),
       balances: async () => {

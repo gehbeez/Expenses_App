@@ -75,6 +75,9 @@ export const CSV_COLUMNS = [
   'for',
   // ADR-049 (EP-113, P8): an `income_return` row's parts, `paymentId=amount; paymentId=amount`.
   'return_parts',
+  // EP-017 (ADR-052): the purchase a payment belongs to, when paid from several wallets. Import
+  // reads each row as a plain expense; the purchase and its receipt are only in backups.
+  'group_id',
 ] as const;
 
 export type CsvColumn = (typeof CSV_COLUMNS)[number];
@@ -306,6 +309,7 @@ export function exportRows(data: ExportData, locale: 'en' | 'ar'): CsvRow[] {
       in_reports: yesNo(t.inReports),
       // EP-038: a financed purchase or a debt charge names its debt, as debt movements do.
       ...debtColumnsOf(t.financedByDebtId ?? t.debtCharge?.debtId),
+      ...(t.groupId === undefined ? {} : { group_id: t.groupId }),
       ...labelsOf(t.id),
       ...forOf(t),
     });
@@ -479,6 +483,7 @@ const XLSX_WIDTHS: Partial<Record<CsvColumn, number>> = {
   id: 38,
   original_id: 38,
   debt_id: 38,
+  group_id: 38,
   date_utc: 26,
   local_date: 12,
   time_zone: 16,

@@ -28,6 +28,7 @@ import { ruleEditorHref } from '../recurring/parts.ts';
 import { RecordConflicts } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { UnsavedLinksNotice } from './UnsavedLinksNotice.tsx';
+import { NewerVersionNotice } from '../sync/NewerVersionNotice.tsx';
 import { useDates } from '../language/useDates.ts';
 import { RefundDetailScreen } from '../refunds/RefundScreens.tsx';
 import {
@@ -139,6 +140,7 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
   return (
     <section className="screen" data-screen-id="S05" aria-labelledby="screen-title">
       <RecordConflicts id={record.id} />
+      <NewerVersionNotice id={record.id} />
       {detail.type === 'transaction' && <UnsavedLinksNotice transactionId={record.id} />}
 
       {/* Batch 2: the record at a glance, then its facts (spec 5.8). */}

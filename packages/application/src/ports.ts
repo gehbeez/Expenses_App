@@ -714,6 +714,8 @@ export interface ExchangeRateRepositoryPort {
 export interface SettingsRepositoryPort {
   get(key: string): Promise<string | null>;
   set(key: string, value: string): Promise<void>;
+  /** A sync engine value (`sync.*`, unprefixed), read only: incomplete dates, held records. */
+  syncMeta(key: `sync.${string}`): Promise<string | null>;
   /** The last export and the financial records saved since (EP-005, EP-027). */
   exportStatus(): Promise<{ lastExportAt: string | null; sinceExport: number }>;
   /** Records an export and restarts the count. */

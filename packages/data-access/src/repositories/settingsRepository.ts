@@ -18,6 +18,11 @@ export class SettingsRepository {
     return this.store.transaction((tx) => tx.setMeta(`setting.${key}`, value));
   }
 
+  /** A value the sync engine keeps under its own `sync.` key, read only (EP-021, ADR-051). */
+  syncMeta(key: `sync.${string}`): Promise<string | null> {
+    return this.store.transaction((tx) => tx.getMeta(key));
+  }
+
   /** The last export and the records saved since (EP-005 reminder, EP-027). */
   exportStatus(): Promise<{ lastExportAt: string | null; sinceExport: number }> {
     return this.store.transaction(async (tx) => ({

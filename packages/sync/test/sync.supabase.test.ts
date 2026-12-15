@@ -10,6 +10,8 @@ import { execFileSync } from 'node:child_process';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   CloudFailure,
+  HELD_IDS_META,
+  HELD_UNDATED_META,
   UNKNOWN_ENTRY_DATES_META,
   type LedgerEntry,
   type Profile,
@@ -325,6 +327,75 @@ function snapshot(): Record<string, string> {
          FROM public.ledger_entries GROUP BY 1) s`,
   );
   return out;
+}
+
+/**
+ * EP-114: a newer app writing a row on the server, simulated in the database (ADR-051, F7):
+ * the row moves up one version, with fields this app does not know or a newer schema version.
+ */
+function newerAppWrites(table: string, id: Uuid, extra: Record<string, unknown>): void {
+  const json = JSON.stringify(extra).replaceAll("'", "''");
+  sql(
+    `UPDATE public.${table} SET version = version + 1,
+       data = data || jsonb_build_object('version', version + 1, 'updatedAt', '${clock.now()}')
+         || '${json}'::jsonb
+     WHERE id = '${id}'`,
+  );
+}
+
+const FUTURE = { addedByNewerApp: { kept: true } };
+
+/** A test-only write to a server row that leaves its version and sequence alone. */
+function sqlUntracked(query: string): void {
+  sql(`SET session_replication_role = replica; ${query}`);
+}
+
+/**
+ * Stands in for a server that knows the simulated fields (ADR-051, F6: the server is always
+ * deployed first). The stack's server knows only today's fields, so each push is captured, then
+ * sent and stored without them; `restore` writes them back onto the stored rows afterwards, as
+ * a newer server would have stored them, for devices to pull.
+ */
+function newerServer(d: Device, fields: readonly string[]) {
+  const sent: { table: string; record: Record<string, unknown> }[] = [];
+  d.transport.tamper = (request) => ({
+    ...request,
+    changes: request.changes.map((change) => ({
+      ...change,
+      records: change.records.map((r) => {
+        sent.push({ table: r.table, record: r.record });
+        // Only a push that will apply meets the stored row; a refused one must leave it whole.
+        const stored = sql(`SELECT version FROM public.${r.table} WHERE id = '${r.record.id}'`);
+        if (stored !== '' && Number(stored) === r.baseVersion) {
+          const drop = fields.map((f) => ` - '${f}'`).join('');
+          sqlUntracked(
+            `UPDATE public.${r.table} SET data = data${drop} WHERE id = '${r.record.id}'`,
+          );
+        }
+        const record: Record<string, unknown> = { ...r.record };
+        for (const f of fields) delete record[f];
+        return { ...r, record: record as typeof r.record };
+      }),
+    })),
+  });
+  return {
+    sent,
+    restore() {
+      for (const { table, record } of sent) {
+        const kept = Object.fromEntries(
+          fields.filter((f) => f in record).map((f) => [f, record[f]]),
+        );
+        const json = JSON.stringify(kept).replaceAll("'", "''");
+        sqlUntracked(
+          `UPDATE public.${table} SET data = data || '${json}'::jsonb, server_seq = nextval('public.sync_seq') WHERE id = '${String(record['id'])}'`,
+        );
+      }
+    },
+  };
+}
+
+async function expectUpgradeRequired(work: () => Promise<unknown>): Promise<void> {
+  await expect(work()).rejects.toMatchObject({ code: 'UPGRADE_REQUIRED' });
 }
 
 afterAll(async () => {
@@ -2021,5 +2092,188 @@ describe('EP-021 sync against the local stack', () => {
     const dates = await d3.raw.transaction((tx) => tx.getMeta(UNKNOWN_ENTRY_DATES_META));
     expect(JSON.parse(dates!)).toEqual(['2026-11-06']);
     expect(await totalsBalance(d3, w.id)).toBe(100_500);
+  });
+
+  it('28. EP-114: fields from a newer app survive pulls, edits, a merge and a revision; nothing goes to review', async () => {
+    const cloud = await signedIn('newer-fields');
+    const d1 = await newProfileDevice(cloud);
+    const w = await wallet(d1);
+    const category = await expenseCategory(d1);
+    const t = await expense(d1, w.id, category, 2_500);
+    await linkNew(d1, cloud);
+    await d1.engine.sync();
+    const d2 = await adopt(cloud, d1.profileId);
+    await d2.engine.sync();
+
+    // G1: a settings record and a financial record gain a field on the server.
+    newerAppWrites('wallets', w.id, FUTURE);
+    newerAppWrites('transactions', t.id, FUTURE);
+    expect(await d2.engine.sync()).toMatchObject({ status: 'synced' });
+    expect(await d2.wallets.get(w.id)).toMatchObject({ version: 1, ...FUTURE });
+    expect(await d2.transactions.get(t.id)).toMatchObject({ version: 1, ...FUTURE });
+    expect(await d2.raw.transaction((tx) => tx.listSyncItems('holding'))).toEqual([]);
+
+    // Known-field edits keep the field, on the device and in what it sends.
+    const server2 = newerServer(d2, ['addedByNewerApp']);
+    await d2.wallets.update(w.id, { name: 'Pocket' }, 1);
+    await d2.transactions.annotate(
+      { transactionId: t.id, categoryId: category, note: 'edited', priority: null },
+      1,
+      ids.newId(),
+    );
+    await d2.engine.sync();
+    expect(await d2.outbox()).toEqual([]);
+    expect((await d2.engine.status()).needsReview).toBe(0);
+    expect(server2.sent.map((r) => r.record)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: w.id, name: 'Pocket', ...FUTURE }),
+        expect.objectContaining({ id: t.id, note: 'edited', ...FUTURE }),
+      ]),
+    );
+    server2.restore();
+    expect(JSON.parse(sql(`SELECT data FROM public.wallets WHERE id = '${w.id}'`))).toMatchObject({
+      name: 'Pocket',
+      version: 2,
+      ...FUTURE,
+    });
+    expect(
+      JSON.parse(sql(`SELECT data FROM public.transactions WHERE id = '${t.id}'`)),
+    ).toMatchObject({ note: 'edited', version: 2, ...FUTURE });
+    await d1.engine.sync();
+    expect(await d1.wallets.get(w.id)).toMatchObject({ name: 'Pocket', ...FUTURE });
+
+    // G6: an offline edit meets a newer app's change on the server; the merge keeps its field.
+    const server1 = newerServer(d1, ['addedByNewerApp', 'secondField']);
+    await d1.wallets.update(w.id, { icon: 'cash' }, 2);
+    newerAppWrites('wallets', w.id, { secondField: 7 });
+    await d1.engine.sync();
+    server1.restore();
+    await d1.engine.sync();
+    server1.restore();
+    await d1.engine.sync();
+    expect(server1.sent.at(-1)?.record).toMatchObject({
+      name: 'Pocket',
+      icon: 'cash',
+      secondField: 7,
+      ...FUTURE,
+    });
+    expect(await d1.wallets.get(w.id)).toMatchObject({ icon: 'cash', secondField: 7, ...FUTURE });
+    expect(await d1.outbox()).toEqual([]);
+    expect((await d1.engine.status()).needsReview).toBe(0);
+    const merged = JSON.parse(
+      sql(`SELECT data FROM public.wallets WHERE id = '${w.id}'`),
+    ) as object;
+    expect(merged).toMatchObject({ name: 'Pocket', icon: 'cash', secondField: 7, ...FUTURE });
+
+    // G2: a revision from a newer app does not stop sync.
+    const revision = {
+      id: ids.newId(),
+      ownerId: d1.profileId,
+      createdAt: clock.now(),
+      schemaVersion: 1,
+      deviceId: ids.newId(),
+      recordType: 'transaction',
+      recordId: t.id,
+      version: 3,
+      earlier: { note: 'edited' },
+      ...FUTURE,
+    };
+    d2.transport.inject = [{ table: 'record_revisions', seq: 0, data: revision }];
+    expect(await d2.engine.sync()).toMatchObject({ status: 'synced' });
+    const kept = await d2.raw.transaction((tx) =>
+      tx.listRevisions({ ownerId: d2.profileId, recordId: t.id }),
+    );
+    expect(kept.find((r) => r.id === revision.id)).toMatchObject(FUTURE);
+
+    // Balances never moved.
+    expect(await totalsBalance(d1, w.id)).toBe(97_500);
+    expect(await totalsBalance(d2, w.id)).toBe(97_500);
+  });
+
+  it('29. EP-114: a record a newer app raised is held; its copy and what depends on it are read-only; other records sync; an update releases it', async () => {
+    const cloud = await signedIn('newer-version');
+    const d1 = await newProfileDevice(cloud);
+    const w = await wallet(d1);
+    const category = await expenseCategory(d1);
+    const t = await expense(d1, w.id, category, 1_000, 3);
+    await linkNew(d1, cloud);
+    await d1.engine.sync();
+    const d2 = await adopt(cloud, d1.profileId);
+    await d2.engine.sync();
+
+    // G3: the transaction and the wallet move to a schema version this app does not know.
+    newerAppWrites('transactions', t.id, { schemaVersion: 99, note: 'newer' });
+    newerAppWrites('wallets', w.id, { schemaVersion: 99 });
+    expect(await d2.engine.sync()).toMatchObject({ status: 'synced' });
+    const held = await d2.raw.transaction((tx) => tx.listSyncItems('holding'));
+    expect(held.map((h) => (h.data as { table: string }).table).sort()).toEqual([
+      'transactions',
+      'wallets',
+    ]);
+    // Reports say they may be incomplete: the transaction's date, and every date for the wallet.
+    const metas = await d2.raw.transaction(async (tx) => ({
+      dates: await tx.getMeta(UNKNOWN_ENTRY_DATES_META),
+      undated: await tx.getMeta(HELD_UNDATED_META),
+    }));
+    expect(JSON.parse(metas.dates!)).toEqual(['2026-11-03']);
+    expect(metas.undated).toBe('1');
+
+    // The device's older copies cannot be changed, directly or through a record naming them.
+    await expectUpgradeRequired(() => d2.transactions.void(t.id, 0, ids.newId()));
+    await expectUpgradeRequired(() =>
+      d2.transactions.annotate(
+        { transactionId: t.id, categoryId: category, note: 'mine', priority: null },
+        0,
+        ids.newId(),
+      ),
+    );
+    await expectUpgradeRequired(() => d2.wallets.update(w.id, { name: 'Renamed' }, 0));
+    await expectUpgradeRequired(() =>
+      d2.links.link({
+        sourceType: 'transaction',
+        sourceId: t.id,
+        linkType: 'forEvent',
+        targetType: 'event',
+        targetId: ids.newId(),
+        shareBp: null,
+        shareMinor: null,
+      }),
+    );
+    expect(await d2.outbox()).toEqual([]);
+    expect((await d2.transactions.get(t.id))!.note).toBeNull();
+
+    // Unrelated records keep syncing both ways, and money stays right.
+    const other = await expense(d1, w.id, category, 300, 4);
+    await d1.engine.sync();
+    await d2.engine.sync();
+    expect(await d2.transactions.get(other.id)).toMatchObject({ amountMinor: 300 });
+    const mine = await expense(d2, w.id, category, 200, 5);
+    await d2.engine.sync();
+    await d1.engine.sync();
+    expect(await d1.transactions.get(mine.id)).toMatchObject({ amountMinor: 200 });
+    expect(await totalsBalance(d2, w.id)).toBe(98_500);
+    expect(await totalsBalance(d1, w.id)).toBe(98_500);
+
+    // An update that knows the rows: simulated by the server copies coming back to a known version.
+    newerAppWrites('transactions', t.id, { schemaVersion: 4 });
+    newerAppWrites('wallets', w.id, { schemaVersion: 2 });
+    await d2.engine.sync();
+    expect(await d2.raw.transaction((tx) => tx.listSyncItems('holding'))).toEqual([]);
+    expect(await d2.transactions.get(t.id)).toMatchObject({ note: 'newer', version: 2 });
+    const after = await d2.raw.transaction(async (tx) => ({
+      dates: await tx.getMeta(UNKNOWN_ENTRY_DATES_META),
+      undated: await tx.getMeta(HELD_UNDATED_META),
+      ids: await tx.getMeta(HELD_IDS_META),
+    }));
+    expect(JSON.parse(after.dates!)).toEqual([]);
+    expect(after.undated).toBe('0');
+    expect(JSON.parse(after.ids!)).toEqual([]);
+    await d2.transactions.annotate(
+      { transactionId: t.id, categoryId: category, note: 'mine now', priority: null },
+      2,
+      ids.newId(),
+    );
+    await d2.engine.sync();
+    expect(await d2.outbox()).toEqual([]);
   });
 });

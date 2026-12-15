@@ -1,39 +1,14 @@
 import {
-  AttachmentSchema,
-  GoalEntrySchema,
-  GoalSchema,
-  TagSchema,
-  EventSchema,
-  DebtScheduleItemSchema,
-  DebtScheduleVersionSchema,
+  HELD_IDS_META,
+  parseHeldIds,
+  RECORD_SCHEMAS,
+  splitKnownFields,
   type DebtScheduleItem,
   type DebtScheduleVersion,
-  DashboardPreferencesSchema,
-  MemberBudgetSchema,
-  PaymentCardSchema,
-  WalletDetailsSchema,
-  HouseholdSchema,
-  CategorySchema,
-  DebtSchema,
-  DebtSettlementSchema,
-  PersonSchema,
   LedgerEntrySchema,
   StoredLedgerEntrySchema,
   KNOWN_SCHEMA_VERSIONS,
-  MovementSchema,
-  RefundSchema,
-  ProfileSchema,
-  RecordLinkSchema,
   RecordRevisionSchema,
-  RecurringOccurrenceSchema,
-  RecurringRuleSchema,
-  RecurringRuleVersionSchema,
-  TransactionSchema,
-  BudgetSchema,
-  ExchangeRateSchema,
-  TemplateSchema,
-  TransferSchema,
-  WalletSchema,
   type Attachment,
   type Goal,
   type GoalEntry,
@@ -143,37 +118,7 @@ export const TABLE_NAMES = [
 ] as const satisfies readonly TableName[];
 
 /** Every write is validated against its contract schema before it reaches storage. */
-export const TABLE_SCHEMAS = {
-  profile: ProfileSchema,
-  wallets: WalletSchema,
-  categories: CategorySchema,
-  transactions: TransactionSchema,
-  transfers: TransferSchema,
-  templates: TemplateSchema,
-  budgets: BudgetSchema,
-  movements: MovementSchema,
-  refunds: RefundSchema,
-  record_links: RecordLinkSchema,
-  recurring_rules: RecurringRuleSchema,
-  recurring_rule_versions: RecurringRuleVersionSchema,
-  recurring_occurrences: RecurringOccurrenceSchema,
-  exchange_rates: ExchangeRateSchema,
-  people: PersonSchema,
-  debts: DebtSchema,
-  debt_settlements: DebtSettlementSchema,
-  attachments: AttachmentSchema,
-  goals: GoalSchema,
-  goal_entries: GoalEntrySchema,
-  tags: TagSchema,
-  events: EventSchema,
-  dashboard_preferences: DashboardPreferencesSchema,
-  debt_schedule_versions: DebtScheduleVersionSchema,
-  debt_schedule_items: DebtScheduleItemSchema,
-  member_budgets: MemberBudgetSchema,
-  payment_cards: PaymentCardSchema,
-  wallet_details: WalletDetailsSchema,
-  household: HouseholdSchema,
-} as const;
+export const TABLE_SCHEMAS = RECORD_SCHEMAS;
 
 export interface Page<T> {
   items: T[];
@@ -264,6 +209,15 @@ export interface StoredCommand extends ProcessedCommand {
   key: string;
 }
 
+export interface PutOptions {
+  /**
+   * A record received from the cloud or a backup, or written by the sync engine from one
+   * (ADR-051): the fields this app knows must pass its schema, and top-level fields a newer app
+   * added are kept as they are. Local writes stay strict.
+   */
+  received?: boolean;
+}
+
 export interface AppendOptions {
   /**
    * Entries pulled from the cloud (EP-021, D9): a type or field this app does not know is kept,
@@ -309,6 +263,7 @@ export interface StoreTx {
     table: N,
     record: TableRecords[N],
     expectedVersion: number | null,
+    options?: PutOptions,
   ): Promise<void>;
   /** Append-only: an existing entry id is rejected. Entries are never updated or deleted. */
   appendEntries(entries: readonly LedgerEntry[], options?: AppendOptions): Promise<void>;
@@ -321,7 +276,7 @@ export interface StoreTx {
   /** Replaces all the owner's daily totals (ADR-037), to rebuild them from the ledger. */
   replaceWalletDayTotals(ownerId: Uuid, totals: readonly WalletDayTotal[]): Promise<void>;
   /** Append-only, like ledger entries: never updated or deleted (OD-40). */
-  appendRevisions(revisions: readonly RecordRevision[]): Promise<void>;
+  appendRevisions(revisions: readonly RecordRevision[], options?: AppendOptions): Promise<void>;
   /** A record's revisions, oldest first. */
   listRevisions(options: RevisionListOptions): Promise<RecordRevision[]>;
   /** In id order. */
@@ -411,12 +366,22 @@ export class StoreError extends Error {
 }
 
 /** Parses a revision before it is appended; rejects invalid data before any write. */
-export function validatedRevision(revision: RecordRevision): RecordRevision {
-  const parsed = RecordRevisionSchema.safeParse(revision);
+export function validatedRevision(
+  revision: RecordRevision,
+  options?: AppendOptions,
+): RecordRevision {
+  // ADR-051: a pulled revision keeps the fields a newer app added; local ones stay strict.
+  const known: Record<string, unknown> = {};
+  const unknown: Record<string, unknown> = {};
+  const fields = new Set(Object.keys(RecordRevisionSchema.shape));
+  for (const [field, value] of Object.entries(revision)) {
+    (options?.pulled === true && !fields.has(field) ? unknown : known)[field] = value;
+  }
+  const parsed = RecordRevisionSchema.safeParse(known);
   if (!parsed.success) {
     throw new StoreError('VALIDATION_ERROR', `invalid record revision ${revision.id}`);
   }
-  return parsed.data;
+  return { ...parsed.data, ...unknown };
 }
 
 /** Parses a record with its contract schema; rejects invalid data before any write. */
@@ -446,7 +411,19 @@ export function recordForWrite<N extends TableName>(
   table: N,
   record: TableRecords[N],
   stored: TableRecords[N] | null,
+  options?: PutOptions,
 ): TableRecords[N] {
+  if (options?.received === true) {
+    // ADR-051: the received copy is the whole record; what this app knows must still be valid.
+    if (record.schemaVersion > KNOWN_SCHEMA_VERSIONS[table]) {
+      throw new StoreError(
+        'UPGRADE_REQUIRED',
+        `${table} ${record.id} was written by a newer version of the app`,
+      );
+    }
+    const parts = splitKnownFields(table, record);
+    return { ...validated(table, parts.known), ...parts.unknown };
+  }
   const known = schemaFields(table);
   const carried: Record<string, unknown> = {};
   const storedKnown: Record<string, unknown> = {};
@@ -467,6 +444,55 @@ export function recordForWrite<N extends TableName>(
   const incoming: Record<string, unknown> = { ...record };
   for (const field of Object.keys(carried)) delete incoming[field];
   return { ...validated(table, incoming), ...carried };
+}
+
+/**
+ * Fields that tie a record to the record it belongs to or changes. A write naming a record this
+ * app holds for a newer version is refused with it (ADR-051): a newer app's copy is not changed
+ * through a payment, refund, link, schedule, card or other record that depends on it.
+ */
+const PARENT_FIELDS: Partial<Record<TableName, readonly string[]>> = {
+  transactions: ['transferId', 'settlementId', 'financedByDebtId'],
+  refunds: ['originalTransactionId', 'againstDebtId'],
+  debt_settlements: ['debtId'],
+  record_links: ['sourceId', 'targetId'],
+  recurring_rule_versions: ['ruleId'],
+  recurring_occurrences: ['ruleId'],
+  goal_entries: ['goalId'],
+  debt_schedule_versions: ['debtId'],
+  debt_schedule_items: ['debtId'],
+  wallet_details: ['walletId'],
+  payment_cards: ['walletId'],
+  member_budgets: ['personId'],
+  household: ['selfPersonId'],
+  attachments: ['subjectId'],
+};
+
+/**
+ * Shared put rule for adapters (ADR-051): a local write to a record held for a newer version, or
+ * to one that depends on it, fails with UPGRADE_REQUIRED before anything is written. Writes from
+ * sync and restores (`received`) are the newer copies themselves and pass.
+ */
+export async function checkNotHeld(
+  getMeta: (key: string) => Promise<string | null>,
+  table: TableName,
+  record: { id: Uuid },
+  options?: PutOptions,
+): Promise<void> {
+  if (options?.received === true) return;
+  const held = parseHeldIds(await getMeta(HELD_IDS_META));
+  if (held.size === 0) return;
+  const named = [record.id];
+  for (const field of PARENT_FIELDS[table] ?? []) {
+    const value = (record as unknown as Record<string, unknown>)[field];
+    if (typeof value === 'string') named.push(value);
+  }
+  if (named.some((id) => held.has(id))) {
+    throw new StoreError(
+      'UPGRADE_REQUIRED',
+      `${table} ${record.id}: a newer version of the app changed this record`,
+    );
+  }
 }
 
 /** Shared put rule for adapters: compares the stored version with the expected one. */
@@ -536,11 +562,14 @@ export async function writeSnapshot(
   snapshot: StoreSnapshot,
   previousRevision: string | null,
 ): Promise<void> {
+  // ADR-051: a backup from a newer app may carry fields this one does not know; they are kept.
   for (const table of TABLE_NAMES) {
-    for (const record of snapshot.records[table]) await tx.put(table, record, null);
+    for (const record of snapshot.records[table]) {
+      await tx.put(table, record, null, { received: true });
+    }
   }
-  await tx.appendEntries(snapshot.entries);
-  await tx.appendRevisions(snapshot.revisions);
+  await tx.appendEntries(snapshot.entries, { pulled: true });
+  await tx.appendRevisions(snapshot.revisions, { pulled: true });
   for (const command of snapshot.commands) await tx.putCommand(command);
   for (const [key, value] of Object.entries(snapshot.meta)) {
     if (!key.startsWith(DEVICE_ONLY_META_PREFIX)) await tx.setMeta(key, value);

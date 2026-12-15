@@ -1759,6 +1759,7 @@ export const ar: Record<MessageKey, string> = {
   'tx.tags.done': 'تم',
   'tx.event': 'المناسبة (اختياري)',
   // EP-115 (F2): links S04 could not save after the record was saved.
+  'sync.newerVersion': 'غيّر إصدار أحدث من التطبيق هذا السجل. حدّث التطبيق لترى التغيير وتعدّله.',
   'tx.unsaved.text': 'حُفظت المعاملة، لكن لم تُحفظ بعض تفاصيلها: {parts}.',
   'tx.unsaved.part.person': 'الشخص',
   'tx.unsaved.part.tags': 'الوسوم',

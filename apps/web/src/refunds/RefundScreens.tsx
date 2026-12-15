@@ -46,6 +46,7 @@ import { AmountText } from '../components/AmountText.tsx';
 import { CategoryIcon, CurrencyAmountInput } from '../components/premium.tsx';
 import { CategorySelector, WalletSelector, type WalletChoice } from '../components/selectors.tsx';
 import { RecordConflicts } from '../sync/ConflictReview.tsx';
+import { NewerVersionNotice } from '../sync/NewerVersionNotice.tsx';
 import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { HijriHint } from '../language/HijriHint.tsx';
@@ -495,6 +496,7 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
       aria-labelledby="screen-title"
     >
       <RecordConflicts id={refund.id} />
+      <NewerVersionNotice id={refund.id} />
       {cancelled && (
         <p role="alert" className="card notice">
           {t('record.actionCancelled')}

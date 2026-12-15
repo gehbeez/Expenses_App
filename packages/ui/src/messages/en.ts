@@ -1812,6 +1812,8 @@ export const en = {
   'tx.tags.done': 'Done',
   'tx.event': 'Event (optional)',
   // EP-115 (F2): links S04 could not save after the record was saved.
+  'sync.newerVersion':
+    'A newer version of the app changed this record. Update the app to see the change and to edit it.',
   'tx.unsaved.text': 'The transaction is saved, but some of its details are not: {parts}.',
   'tx.unsaved.part.person': 'person',
   'tx.unsaved.part.tags': 'tags',

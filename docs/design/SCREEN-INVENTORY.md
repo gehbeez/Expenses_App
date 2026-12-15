@@ -29,7 +29,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | S18 | Receipts | Not built | None | None | EP-017 |
 | S19 | Search and filters | Delivered | Inside S03 | Inside S03 | EP-011 |
 | S20 | Recurring transactions | Built (web and Android, PR #41; reminders and Calendar tab EP-033, PR #74) | Shared tokens, existing form components | None | EP-018, EP-032, EP-033 |
-| S21 | Debt & Installment dashboard | Built (web and Android, EP-057, open PR) | `/more/debt-overview` | `more/debt-overview` | EP-057 |
+| S21 | Debt & Installment dashboard | Built (web and Android, EP-057, PR #113) | `/more/debt-overview` | `more/debt-overview` | EP-057 |
 | S22 | Family Spending dashboard | Not built | None | None | EP-058 |
 | S23 | Assets dashboard | Not built | None | None | EP-059 |
 | S24 | Investment dashboard | Not built | None | None | EP-060 |

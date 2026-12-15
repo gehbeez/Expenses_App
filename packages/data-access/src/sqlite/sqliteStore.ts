@@ -15,6 +15,8 @@ import {
   type SettlementLookup,
   type AttachmentLookup,
   recordForWrite,
+  checkNotHeld,
+  type PutOptions,
   validatedRevision,
   type DatedTableName,
   type OccurredListOptions,
@@ -228,13 +230,15 @@ class SqliteTx implements StoreTx {
     table: N,
     record: TableRecords[N],
     expectedVersion: number | null,
+    options?: PutOptions,
   ): Promise<void> {
     const [row] = await this.db.all<{ data: string }>(`SELECT data FROM ${table} WHERE id = ?`, [
       record.id,
     ]);
     const stored = row ? (JSON.parse(row.data) as TableRecords[N]) : null;
     checkExpectedVersion(table, record.id, stored, expectedVersion);
-    const valid = recordForWrite(table, record, stored);
+    await checkNotHeld((key) => this.getMeta(key), table, record, options);
+    const valid = recordForWrite(table, record, stored, options);
     const columns: Record<string, SqlValue> = {
       id: valid.id,
       owner_id: valid.ownerId,
@@ -333,9 +337,12 @@ class SqliteTx implements StoreTx {
     return { items: result.items.map((r) => JSON.parse(r.data) as LedgerEntry), next: result.next };
   }
 
-  async appendRevisions(revisions: readonly RecordRevision[]): Promise<void> {
+  async appendRevisions(
+    revisions: readonly RecordRevision[],
+    options?: AppendOptions,
+  ): Promise<void> {
     for (const revision of revisions) {
-      const valid = validatedRevision(revision);
+      const valid = validatedRevision(revision, options);
       await this.db.run(
         'INSERT INTO record_revisions (id, owner_id, record_id, data) VALUES (?, ?, ?, ?)',
         [valid.id, valid.ownerId, valid.recordId, JSON.stringify(valid)],

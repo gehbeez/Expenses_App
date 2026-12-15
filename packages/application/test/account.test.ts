@@ -406,6 +406,25 @@ describe('linking (E2)', () => {
     expect(Object.keys(await adopted.session.cloud.sessionItems())).toEqual([SESSION_KEY]);
   });
 
+  it('EP-114 (G4): an account profile with a field from a newer app is adopted and keeps it', async () => {
+    const server = new FakeServer();
+    const other = await device(0x510000, server);
+    await linkThisDevice(other.deps, other.cloud, other.active, await signedIn(other));
+    const [row] = [...server.rows.values()];
+    row!.data = { ...row!.data, addedByNewerApp: { kept: true } };
+    const d = await device(1, server);
+    const user = await signedIn(d);
+    const decision = await decideLink(d.cloud, d.active, user);
+    if (decision.kind !== 'adopt') throw new Error(`expected adopt, got ${decision.kind}`);
+    const adopted = await adoptAccountProfile(d.deps, d.active, user, decision.profile, d.storage, {
+      proof: null,
+    });
+    expect(adopted.profile.id).toBe(other.active.profile.id);
+    expect(await adopted.session.profiles.get()).toMatchObject({
+      addedByNewerApp: { kept: true },
+    });
+  });
+
   it('an account profile from a newer app asks for an update (ADR-018)', async () => {
     const server = new FakeServer();
     const d = await device(1, server);

@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   FEES_CATEGORY_KEY,
+  HELD_UNDATED_META,
   UNKNOWN_ENTRY_DATES_META,
   type CurrencyCode,
 } from '@expense-planner/contracts';
@@ -593,8 +594,15 @@ describe('EP-057: periods, currencies and incomplete reports', () => {
     const ctx = await setup();
     await buyPhone(ctx);
     expect((await view(ctx, NOVEMBER)).unreadable).toBe(0);
-    await ctx.active.session.settings.set(UNKNOWN_ENTRY_DATES_META, JSON.stringify(['2026-11-06']));
+    // Written as the sync engine writes it, under its own key (EP-114 found the report read
+    // a "setting."-prefixed copy that nothing wrote).
+    await ctx.store.transaction((tx) =>
+      tx.setMeta(UNKNOWN_ENTRY_DATES_META, JSON.stringify(['2026-11-06'])),
+    );
     expect((await view(ctx, NOVEMBER)).unreadable).toBe(1);
     expect((await view(ctx, DECEMBER)).unreadable).toBe(0);
+    // ADR-051: a held wallet, category or budget leaves every period incomplete.
+    await ctx.store.transaction((tx) => tx.setMeta(HELD_UNDATED_META, '1'));
+    expect((await view(ctx, DECEMBER)).unreadable).toBe(1);
   });
 });

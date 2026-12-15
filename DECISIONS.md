@@ -1034,6 +1034,21 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - "Closed debts" opens S15 on its Closed list through a new `show=closed` parameter on S15's address (web fragment, Android route parameter); a choice made on S15 still wins.
 - The Debt-related filter shows as a removable chip on S03 and adds `debt=1` to the address.
 
+## EP-114 and EP-017 approval (product owner, 2026-12-14)
+- EP-114 first, in its own PR; EP-017 does not start until EP-114 is reviewed and merged, then rebases onto it and checks its compatibility assumptions. EP-017 keeps two PRs with a stop after each.
+- ADR-051 direction approved with F2, F4, F6 and F7, and F1, F3 and F5 as recommended, under safeguards on compatibility and data integrity, unsupported records, release and version management, and compatibility testing; they are written into ADR-051 and the plan (revision 2). ADR-051 stays proposed until the owner accepts it with the PR.
+- ADR-052 direction approved with D4, D8 and D10, with requirements on receipt fields, lifecycle, duplicates, multi-wallet purchases, integrity, allocation, refunds and screens; written into ADR-052 and its plan before EP-017 starts.
+
+## EP-114 implementation notes (2026-12-14)
+Choices made within the approved plan; the owner reviews them with the PR.
+- Received records (pulls, merges, newer-wins, restored set-asides, restores, profile adoption) are checked on the fields this app knows and keep every other top-level field; pulled revisions too. Writes the app makes stay strict.
+- A record held for a newer schema version keeps its id in `sync.heldIds`. Any local write to it, or to a record naming it through a parent field, is refused with UPGRADE_REQUIRED before anything is written. A posting to a held wallet is allowed: it does not change the wallet record.
+- A held wallet, category, budget, member budget or exchange rate has no date, so it marks every period incomplete (`sync.heldUndated`) until an update stores it.
+- The notice shows on S05, the refund detail, S07 and S15, on web and Android; elsewhere a refused save shows the existing "saved by a newer version" text.
+- Found and fixed: reports read the incomplete-date list through `settings.get`, which adds a `setting.` prefix the sync engine never writes, so on `main` a synced device never said a report may be incomplete (since EP-021; earlier tests wrote the value through `settings.set`). `settings.syncMeta` reads the engine's own keys.
+- A command snapshot (`ledger-commands.snapshot.json`, 43 commands) guards command changes; the stored-schema guard already caught nested additions, now tested.
+- The cloud tests simulate a newer server around each push, as the local stack's server knows only today's fields (plan, section 8).
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

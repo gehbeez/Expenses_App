@@ -70,6 +70,7 @@ import {
 } from './parts.ts';
 import { usePinned } from '../app-state/usePinned.ts';
 import { useFormInstance } from '../app-state/useFormInstance.ts';
+import { NewerVersionNotice } from '../sync/NewerVersionNotice.tsx';
 
 const DIRECTIONS: readonly DebtDirection[] = ['receivable', 'payable'];
 
@@ -339,6 +340,7 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
       <h1 id="screen-title" className="screen-title">
         {summary.counterparty}
       </h1>
+      <NewerVersionNotice id={summary.debt.id} />
       <div className="card">
         <p className="balance" data-testid="debt-outstanding">
           <AmountText money={money(summary.outstandingMinor)} />

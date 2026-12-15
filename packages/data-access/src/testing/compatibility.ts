@@ -2,7 +2,7 @@
 // newer app or sync would write it, then the current code must keep balances right and lose
 // nothing. Framework-free, like conformance.ts: runs on SQLite under Vitest and on IndexedDB
 // in browser pages.
-import type { Transaction } from '@expense-planner/contracts';
+import { HELD_IDS_META, type Transaction } from '@expense-planner/contracts';
 import { walletBalance } from '@expense-planner/domain';
 import { LedgerStore } from '../ledgerStore.ts';
 import {
@@ -345,6 +345,157 @@ const CASES: [string, Case][] = [
       await failsWith(() => later.links.unlink(known.id), 'UPGRADE_REQUIRED');
       const after = await later.links.listBySource(input.sourceId);
       check(after[0]?.deletedAt === null && after[0]?.version === 0, 'it was not changed');
+      await store.close();
+    },
+  ],
+  [
+    'FC-15 (ADR-051, G1): a received record keeps fields this app does not know',
+    async (open, db) => {
+      const { wallet, recorded } = await walletAndExpense(open, db, 0x9000);
+      const store = await open(db);
+      // What a pull from a newer app writes: same schema version, one field more.
+      const pulled = { ...recorded, version: 1, note: 'pulled', ...FUTURE_FIELD } as Transaction;
+      await store.transaction((tx) => tx.put('transactions', pulled, 0, { received: true }));
+      const { transactions } = repos(store, 0x9100);
+      const reread = await transactions.get(recorded.id);
+      check(reread?.note === 'pulled' && 'addedByNewerApp' in reread, 'stored with the field');
+      // A known-field edit keeps it, unchanged.
+      const saved = await transactions.annotate(
+        { transactionId: recorded.id, categoryId: null, note: 'mine', priority: null },
+        1,
+        uuid(0x9200),
+      );
+      check(
+        JSON.stringify((saved as Transaction & typeof FUTURE_FIELD).addedByNewerApp) ===
+          JSON.stringify(FUTURE_FIELD.addedByNewerApp),
+        'the edit changed or dropped the field',
+      );
+      // What the app knows must still be valid, and a newer version is still refused.
+      await failsWith(
+        () =>
+          store.transaction((tx) =>
+            tx.put('transactions', { ...saved, version: 3, amountMinor: -5 }, 2, {
+              received: true,
+            }),
+          ),
+        'VALIDATION_ERROR',
+      );
+      await failsWith(
+        () =>
+          store.transaction((tx) =>
+            tx.put('transactions', { ...saved, version: 3, schemaVersion: 99 }, 2, {
+              received: true,
+            }),
+          ),
+        'UPGRADE_REQUIRED',
+      );
+      const { balance } = await balanceAndEntries(store, wallet.id);
+      check(balance === 7500, `balance ${String(balance)}`);
+      await store.close();
+    },
+  ],
+  [
+    'FC-16 (ADR-051, G2): a pulled revision keeps unknown fields; a local one stays strict',
+    async (open, db) => {
+      const store = await open(db);
+      const revision = {
+        id: uuid(0x9400),
+        ownerId: OWNER,
+        createdAt: NOW,
+        schemaVersion: 1,
+        deviceId: uuid(0xd0),
+        recordType: 'transaction',
+        recordId: uuid(0x9401),
+        version: 1,
+        earlier: { note: 'before' },
+      };
+      await failsWith(
+        () =>
+          store.transaction((tx) =>
+            tx.appendRevisions([{ ...revision, ...FUTURE_FIELD } as never]),
+          ),
+        'VALIDATION_ERROR',
+      );
+      await store.transaction((tx) =>
+        tx.appendRevisions([{ ...revision, ...FUTURE_FIELD } as never], { pulled: true }),
+      );
+      const [kept] = await store.transaction((tx) =>
+        tx.listRevisions({ ownerId: OWNER, recordId: revision.recordId }),
+      );
+      check(kept !== undefined && 'addedByNewerApp' in kept, 'the pulled revision lost its field');
+      await store.close();
+    },
+  ],
+  [
+    'FC-17 (ADR-051, G3): a record held for a newer version, and what depends on it, is read-only',
+    async (open, db) => {
+      const { wallet, recorded } = await walletAndExpense(open, db, 0x9800);
+      const store = await open(db);
+      await store.transaction((tx) => tx.setMeta(HELD_IDS_META, JSON.stringify([recorded.id])));
+      const { transactions, links } = repos(store, 0x9900);
+      const before = await balanceAndEntries(store, wallet.id);
+      await failsWith(() => transactions.void(recorded.id, 0, uuid(0x9a00)), 'UPGRADE_REQUIRED');
+      await failsWith(
+        () =>
+          transactions.annotate(
+            { transactionId: recorded.id, categoryId: null, note: 'x', priority: null },
+            0,
+            uuid(0x9a01),
+          ),
+        'UPGRADE_REQUIRED',
+      );
+      // Indirectly, through a record that names it.
+      await failsWith(
+        () =>
+          links.link({
+            sourceType: 'transaction',
+            sourceId: recorded.id,
+            linkType: 'forEvent',
+            targetType: 'event',
+            targetId: uuid(0x9a02),
+            shareBp: null,
+            shareMinor: null,
+          }),
+        'UPGRADE_REQUIRED',
+      );
+      const after = await balanceAndEntries(store, wallet.id);
+      check(
+        after.balance === before.balance && after.entries === before.entries,
+        'a refused write posted something',
+      );
+      check((await transactions.get(recorded.id))?.status === 'posted', 'record changed');
+      // Other records still work, and the newer copy itself can still be stored.
+      await transactions.record(expense(0x9b00, wallet.id, 100), uuid(0x9b01));
+      await store.transaction((tx) =>
+        tx.put('transactions', { ...recorded, version: 1, note: 'newer' }, 0, { received: true }),
+      );
+      check((await transactions.get(recorded.id))?.note === 'newer', 'the newer copy was refused');
+      await store.close();
+    },
+  ],
+  [
+    'FC-18 (ADR-051, G5): a restore keeps fields this app does not know',
+    async (open, db) => {
+      const { wallet, recorded } = await walletAndExpense(open, db, 0x9c00);
+      let store = await open(db);
+      const snapshot = await store.snapshot();
+      await store.close();
+      const records = {
+        ...snapshot.records,
+        transactions: snapshot.records.transactions.map((t) =>
+          t.id === recorded.id ? { ...t, ...FUTURE_FIELD } : t,
+        ),
+        wallets: snapshot.records.wallets.map((w) => ({ ...w, ...FUTURE_FIELD })),
+      };
+      store = await open(db);
+      await store.replaceAll({ ...snapshot, records });
+      const { transactions, wallets } = repos(store, 0x9d00);
+      const t = await transactions.get(recorded.id);
+      const w = await wallets.get(wallet.id);
+      check(t !== null && 'addedByNewerApp' in t, 'the transaction lost its field');
+      check(w !== null && 'addedByNewerApp' in w, 'the wallet lost its field');
+      const { balance } = await balanceAndEntries(store, wallet.id);
+      check(balance === 7500, `balance ${String(balance)}`);
       await store.close();
     },
   ],

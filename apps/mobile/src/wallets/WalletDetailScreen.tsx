@@ -52,6 +52,7 @@ import {
   WalletCardsSection,
   WalletDetailsFields,
 } from './WalletCredit.tsx';
+import { NewerVersionNotice } from '../sync/NewerVersionNotice.tsx';
 
 const BALANCE_LABELS = {
   balance: 'wallet.balance',
@@ -180,6 +181,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
 
   return (
     <Screen title={wallet.name} testID="screen-S07">
+      <NewerVersionNotice id={wallet.id} />
       <Text style={[styles.caption, muted]}>
         {t(`walletType.${wallet.type}`)} · {wallet.currency}
       </Text>

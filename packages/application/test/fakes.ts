@@ -219,7 +219,13 @@ export class MemoryOpener implements ProfileOpener {
         setFavourite: unused,
         delete: unused,
       },
-      settings: { get: unused, set: unused, exportStatus: unused, markExported: unused },
+      settings: {
+        get: unused,
+        set: unused,
+        syncMeta: unused,
+        exportStatus: unused,
+        markExported: unused,
+      },
       budgets: {
         list: unused,
         get: unused,

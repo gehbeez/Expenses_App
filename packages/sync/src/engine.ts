@@ -6,6 +6,10 @@ import {
   CloudLinkSchema,
   DATA_FORMAT,
   UNKNOWN_ENTRY_DATES_META,
+  HELD_IDS_META,
+  HELD_UNDATED_META,
+  cloudTableOf,
+  parseHeldIds,
   conflictReasonOf,
   isFinancialTable,
   isKnownEntry,
@@ -291,11 +295,28 @@ async function releaseHeld(tx: StoreTx): Promise<void> {
     const held = item.data as { table: string; data: Record<string, unknown> };
     const table = localTableOf(held.table);
     if (table === null) continue;
-    if (await putPulled(tx, table, held.data)) {
-      await tx.putSyncItem('holding', item.key, null);
-      await countHeldDate(tx, held.table, held.data, -1);
-    }
+    // putPulled clears the holding item, its id and its counts once the row is stored.
+    await putPulled(tx, table, held.data);
   }
+}
+
+/** Clears a held row once this app has stored the server's copy (ADR-051). */
+async function release(tx: StoreTx, cloudTable: string, id: string): Promise<void> {
+  const key = recordKey(cloudTable, id);
+  const item = await tx.getSyncItem('holding', key);
+  if (item === null) return;
+  const held = item.data as { table: string; data: Record<string, unknown> };
+  await tx.putSyncItem('holding', key, null);
+  await countHeldDate(tx, held.table, held.data, -1);
+  await markHeldId(tx, id, -1);
+}
+
+/** Keeps the ids of held rows, so local writes to them and to what depends on them fail. */
+async function markHeldId(tx: StoreTx, id: string, change: 1 | -1): Promise<void> {
+  const ids = parseHeldIds(await tx.getMeta(HELD_IDS_META));
+  if (change === 1) ids.add(id);
+  else ids.delete(id);
+  await tx.setMeta(HELD_IDS_META, JSON.stringify([...ids].sort()));
 }
 
 /**
@@ -316,7 +337,8 @@ async function putPulled(
   if (local !== null && local.version === version && fingerprint(local) === fingerprint(data))
     return true;
   try {
-    await tx.put(table, data as never, local?.version ?? null);
+    await tx.put(table, data as never, local?.version ?? null, { received: true });
+    await release(tx, cloudTableOf(table), id);
     return true;
   } catch (error) {
     if (
@@ -385,7 +407,10 @@ async function applyPage(
       case 'record_revisions': {
         const revision = data as unknown as RecordRevision;
         const existing = await tx.listRevisions({ ownerId, recordId: revision.recordId });
-        if (!existing.some((r) => r.id === revision.id)) await tx.appendRevisions([revision]);
+        if (!existing.some((r) => r.id === revision.id)) {
+          // ADR-051: a revision from a newer app keeps the fields this one does not know.
+          await tx.appendRevisions([revision], { pulled: true });
+        }
         break;
       }
       case 'processed_commands': {
@@ -429,8 +454,20 @@ async function hold(tx: StoreTx, row: PullRow): Promise<void> {
   // EP-116 (ADR-050, safeguard 7): a financial record this app cannot store, such as a newer kind
   // of refund, leaves its reports incomplete; its date joins EP-049's incomplete-report count
   // until an app update can store it.
-  if (!already) await countHeldDate(tx, row.table, row.data, 1);
+  if (!already) {
+    await countHeldDate(tx, row.table, row.data, 1);
+    await markHeldId(tx, String(row.data['id']), 1);
+  }
 }
+
+/** Tables that reports read whose records carry no date (ADR-051). */
+const UNDATED_REPORT_TABLES: ReadonlySet<string> = new Set([
+  'wallets',
+  'categories',
+  'budgets',
+  'member_budgets',
+  'exchange_rates',
+]);
 
 async function countHeldDate(
   tx: StoreTx,
@@ -438,6 +475,12 @@ async function countHeldDate(
   data: Record<string, unknown>,
   change: 1 | -1,
 ): Promise<void> {
+  if (UNDATED_REPORT_TABLES.has(table)) {
+    // ADR-051: a held wallet, category or budget changes figures on any date.
+    const count = Number((await tx.getMeta(HELD_UNDATED_META)) ?? '0') || 0;
+    await tx.setMeta(HELD_UNDATED_META, String(Math.max(0, count + change)));
+    return;
+  }
   const date = data['occurredLocalDate'];
   if (!isFinancialTable(table as SyncTable) || typeof date !== 'string') return;
   const dates = parseUnknownEntryDates(await tx.getMeta(UNKNOWN_ENTRY_DATES_META));
@@ -505,7 +548,7 @@ async function applyRecord(
         updatedAt: local['updatedAt'],
         deviceId: local['deviceId'],
       };
-      await tx.put(table, merged as never, Number(local['version']));
+      await tx.put(table, merged as never, Number(local['version']), { received: true });
       const stored = (await tx.get(table, id)) as Record<string, unknown>;
       const rebased: OutboxItem = {
         ...item,
@@ -569,7 +612,7 @@ async function newerWins(
   if (fingerprint({ ...merged, version: 0 }) === fingerprint({ ...server, version: 0 })) {
     await tx.putSyncItem('outbox', first.key, null);
     try {
-      await tx.put(table, server as never, Number(local['version']));
+      await tx.put(table, server as never, Number(local['version']), { received: true });
     } catch (error) {
       if (!(error instanceof StoreError)) throw error;
       await hold(tx, row);
@@ -582,7 +625,7 @@ async function newerWins(
     updatedAt: localNewer ? local['updatedAt'] : server['updatedAt'],
     deviceId: local['deviceId'],
   };
-  await tx.put(table, next as never, Number(local['version']));
+  await tx.put(table, next as never, Number(local['version']), { received: true });
   const stored = (await tx.get(table, id)) as Record<string, unknown>;
   const rebased: OutboxItem = {
     ...item,
@@ -668,7 +711,7 @@ export async function setAside(
         : isFinancialTable(record.table)
           ? { ...local, status: 'void', deletedAt: now }
           : { ...local, deletedAt: now };
-    await tx.put(record.table, restored as never, Number(local['version']));
+    await tx.put(record.table, restored as never, Number(local['version']), { received: true });
   }
   const entries = chain.flatMap((i) => outboxOf(i).change.entries) as LedgerEntry[];
   const heldOut = entries.map((e) => e.id);

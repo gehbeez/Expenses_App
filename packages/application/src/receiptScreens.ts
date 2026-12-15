@@ -494,7 +494,7 @@ export function receiptInputOf(
   });
   return {
     merchantName: merchant === '' ? null : merchant,
-    receiptDate: date === '' ? null : (date),
+    receiptDate: date === '' ? null : date,
     invoiceNumber: invoice === '' ? null : invoice,
     pricesIncludeTax: form.pricesIncludeTax,
     lines,

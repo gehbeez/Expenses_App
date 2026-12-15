@@ -2346,7 +2346,8 @@ export const en = {
   'debtDash.homeLink': 'Debts overview',
   'txlist.chip.debtRelated': 'Debt-related',
   // EP-017 PR B: receipts (S18) and purchases from several wallets.
-  'tx.error.payments': 'Give each payment a different wallet in the same currency and an amount (2 to 10 payments).',
+  'tx.error.payments':
+    'Give each payment a different wallet in the same currency and an amount (2 to 10 payments).',
   'purchase.start': 'Pay from several wallets',
   'purchase.stop': 'Pay from one wallet',
   'purchase.legend': 'Payments',
@@ -2358,7 +2359,8 @@ export const en = {
   'purchase.remove': 'Remove payment {n}',
   'purchase.add': 'Add payment',
   'purchase.total': 'Total: {amount}',
-  'purchase.noTemplate': 'A purchase from several wallets can\'t be saved as a template or made recurring.',
+  'purchase.noTemplate':
+    "A purchase from several wallets can't be saved as a template or made recurring.",
   'purchase.section': 'Part of a purchase: {n} of {count}',
   'purchase.badge': 'Part of a purchase',
   'purchase.original': 'Original',
@@ -2375,7 +2377,8 @@ export const en = {
   'receipt.state.draft': 'Draft',
   'receipt.state.confirmed': 'Confirmed',
   'receipt.state.needsReview': 'Needs review',
-  'receipt.needsReviewHint': 'What was paid no longer matches this receipt. Check it and confirm it again.',
+  'receipt.needsReviewHint':
+    'What was paid no longer matches this receipt. Check it and confirm it again.',
   'receipt.paid': 'Paid',
   'receipt.merchant': 'Merchant (optional)',
   'receipt.date': 'Receipt date (optional)',
@@ -2393,7 +2396,7 @@ export const en = {
   'receipt.unit': 'Unit, line {n} (optional)',
   'receipt.unitPrice': 'Unit price, line {n}',
   'receipt.total': 'Line total, line {n} (optional)',
-  'receipt.totalHint': 'Worked out: {amount}. Type the receipt\'s total if it differs.',
+  'receipt.totalHint': "Worked out: {amount}. Type the receipt's total if it differs.",
   'receipt.discount': 'Discount, line {n} (optional)',
   'receipt.tax': 'Tax, line {n} (optional)',
   'receipt.taxable': 'VAT applies, line {n}',
@@ -2424,12 +2427,14 @@ export const en = {
   'receipt.duplicatePhoto': 'The same photo is on another record.',
   'receipt.saveDraft': 'Save draft',
   'receipt.confirm': 'Confirm',
-  'receipt.confirmHint': 'Confirm sets these categories on the payment. Nothing is posted and no balance changes.',
+  'receipt.confirmHint':
+    'Confirm sets these categories on the payment. Nothing is posted and no balance changes.',
   'receipt.delete': 'Delete receipt',
   'receipt.deleteConfirm': 'Delete this receipt? The payment keeps its categories.',
   'receipt.problem.noItems': 'Add at least one item.',
   'receipt.problem.missingCategory': 'Choose a category for every item.',
-  'receipt.problem.unspread': 'Give each adjustment a category, or add an item it can be spread over.',
+  'receipt.problem.unspread':
+    'Give each adjustment a category, or add an item it can be spread over.',
   'receipt.problem.total': 'The receipt has to add up to what was paid.',
   'receipt.problem.categoryNotPositive': 'Each category has to add up to more than zero.',
   'receipt.problem.singleCategory': 'This payment keeps one category.',

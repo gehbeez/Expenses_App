@@ -447,6 +447,8 @@ describe('S05 detail', () => {
     forStatus: 'none',
     unallocatedMinor: 0,
     card: null,
+    receipt: null,
+    purchase: null,
     edited: true,
     voided: false,
     createdAt: transaction.createdAt,

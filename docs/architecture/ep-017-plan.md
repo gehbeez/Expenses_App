@@ -1,8 +1,8 @@
 # EP-017 plan: receipts with line items, and transaction groups
 
-- Status: draft for the owner's approval (2026-12-14). No code before D1 to D12 are approved.
+- Status: approved by the owner on 2026-12-14 (D1 to D12, with the agreed safeguards and clarifications; revision 2, section 10). PR A first; PR B needs its own authorization.
 - Rules: ADR-052 (proposed with this plan), ADR-022 (accepted), ADR-042 (accepted), ADR-018 and ADR-051 (EP-114).
-- Branch: `ep-017-plan`, from `main` after EP-057 (PR #113, 781bf40). Two PRs in turn, with a stop after each (D12).
+- Branch: `ep-017-plan`, rebased on `main` after EP-114 (PR #114, e48931d). Two PRs in turn, with a stop after each (D12).
 - Order: after EP-114, so `groupId` and the new tables follow its rules. The two plans are written together; the builds do not overlap, as both touch sync and stored records.
 
 ## 0. What already exists
@@ -84,3 +84,6 @@ S18, the S05 receipt card and group section, S03 marks, S04 "Pay from several wa
 ## 9. Also in this PR
 
 BACKLOG.md records EP-017's plan; DECISIONS.md takes the approval; ADR-052 listed once accepted; catalog F-12.03, F-12.05, F-12.06 statuses with each merge, counts only otherwise.
+
+## 10. Revision 2 (owner, 2026-12-14)
+The receipt fields, line kinds, adjustment and VAT rules, states, single-category rule, purchase attribution and integrity rules are in ADR-052, revision 2; they replace section 1's line fields and D3 where they differ. PR A builds them in the domain (one pure function from a receipt to its category totals), the application (receipt and purchase use cases, attribution, original, refunded and net amounts, Needs review, duplicate warnings), storage, backup, CSV and sync. Tests add: item and receipt discounts, VAT inclusive and exclusive, non-taxable items, rounding, categorized adjustments, exact reconciliation of items, categories, receipt and payments; different cards per payment; attribution totals per person, tag and event; interrupted saves, repeated submissions and offline edits on two devices.

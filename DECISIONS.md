@@ -1049,6 +1049,16 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - A command snapshot (`ledger-commands.snapshot.json`, 43 commands) guards command changes; the stored-schema guard already caught nested additions, now tested.
 - The cloud tests simulate a newer server around each push, as the local stack's server knows only today's fields (plan, section 8).
 
+## After EP-114 (product owner, 2026-12-14)
+- ADR-051 and F1 to F7 accepted; PR #114 merged as e48931d; EP-114 Done.
+- The simulated newer-version tests stay. Once more than one app version exists, release validation (EP-026) adds real mixed-version testing. The server-first deployment and rollback rules stand.
+
+## EP-017 approval (product owner, 2026-12-14)
+ADR-052 accepted with D1 to D12, under the safeguards already agreed and these clarifications, written into ADR-052 and the plan (revision 2). PR A (core) first; PR B needs its own authorization.
+- Adjustments: a discount or tax on an item follows that item's category. A receipt-wide discount is spread in proportion over the eligible items; receipt-wide VAT over the taxable items, as the receipt treats them. VAT-inclusive and VAT-exclusive prices are both supported, never counting VAT twice. An adjustment given a category keeps it, if valid. Rounding is spread deterministically at currency precision. Items, category totals, receipt total and payments reconcile exactly. No tax engine and no country rules.
+- Attribution: merchant, receipt, people, tags and events belong to the purchase and are spread across its payments without double counting. Wallet and card belong to each payment, so payments may use different cards. Refunds stay linked to their payment and are added up for the purchase.
+- Approved additions: optional invoice number, unit of measurement, Needs review when the receipt no longer matches, original, refunded and net purchase amounts, one category for installment purchases, debt interest and transfer fees, and structured data for later OCR and price comparison (not built).
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

@@ -1,6 +1,6 @@
 # Expense Planner - implementation backlog (v1.1, 2026-10-25)
 
-Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-028, ADR-030, ADR-035 to ADR-038, ADR-040 to ADR-050 and ADR-032 are accepted and ADR-029, ADR-031, ADR-033, ADR-034, ADR-039 and ADR-051 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
+Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-028, ADR-030, ADR-035 to ADR-038, ADR-040 to ADR-052 and ADR-032 are accepted and ADR-029, ADR-031, ADR-033, ADR-034 and ADR-039 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
 
 
 ## Foundation
@@ -49,7 +49,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Attachments
 
-- [ ] **EP-017** (P1, R2) S18 receipts with manually entered line items, building on EP-094's photos (split 2026-11-15, R6); transaction groups, one purchase paid from several wallets (ADR-022, moved from EP-048 on 2026-11-30, D1); asset attachments, quantities, unit prices and duplicate receipt warnings (ADR-033). Dependencies: EP-010,EP-036,EP-048,EP-094. **Done when:** A confirmed receipt matches its payment's total; safe deletion supported.
+- [ ] **EP-017** (P1, R2) S18 receipts with manually entered line items, building on EP-094's photos (split 2026-11-15, R6); transaction groups, one purchase paid from several wallets (ADR-022, moved from EP-048 on 2026-11-30, D1); asset attachments, quantities, unit prices and duplicate receipt warnings (ADR-033). Dependencies: EP-010,EP-036,EP-048,EP-094. **Done when:** A confirmed receipt matches its payment's total; safe deletion supported. **Status:** In progress (plan revision 2 approved 2026-12-14, D1 to D12: docs/architecture/ep-017-plan.md; ADR-052 accepted). PR A (core: contracts, domain, storage, sync, use cases, backup and CSV) in review; PR B (screens) needs its own authorization.
 
 ## Recurrence
 
@@ -256,7 +256,7 @@ The redesign changes how screens look and where things sit; it removes no featur
 
 ## Added with Batch 11 (2026-12-12)
 
-- [ ] **EP-114** (P1, R2) Forward-compatible schema evolution and sync (Batch 11, option C, owner 2026-12-12). Found in Batch 11 PR A: an app refuses a pulled record that carries an optional field it does not know, holds the whole record, stops receiving changes to it and sends its own edits of it to review. Batch 11 avoids this with records of their own (option A). This item makes future versions tolerant: unknown optional fields, unknown record types, schema version compatibility, non-destructive sync and safe handling of unsupported data between app versions (ADR-018). It helps only apps released after it. Dependencies: EP-021,EP-034. **Done when:** an app with the change receives, keeps and re-sends a record with an unknown optional field and edits it without losing the field or raising a review; unknown tables and newer schema versions are kept without blocking sync; tests cover two app versions on the local stack. **Status:** In review (plan approved 2026-12-14 with F1 to F7 and safeguards, revision 2: docs/architecture/ep-114-plan.md; ADR-051 proposed; PR #114). Built before EP-017.
+- [x] **EP-114** (P1, R2) Forward-compatible schema evolution and sync (Batch 11, option C, owner 2026-12-12). Found in Batch 11 PR A: an app refuses a pulled record that carries an optional field it does not know, holds the whole record, stops receiving changes to it and sends its own edits of it to review. Batch 11 avoids this with records of their own (option A). This item makes future versions tolerant: unknown optional fields, unknown record types, schema version compatibility, non-destructive sync and safe handling of unsupported data between app versions (ADR-018). It helps only apps released after it. Dependencies: EP-021,EP-034. **Done when:** an app with the change receives, keeps and re-sends a record with an unknown optional field and edits it without losing the field or raising a review; unknown tables and newer schema versions are kept without blocking sync; tests cover two app versions on the local stack. **Status:** Done (PR #114 merged 2026-12-14, e48931d; plan approved 2026-12-14 with F1 to F7 and safeguards: docs/architecture/ep-114-plan.md; ADR-051 accepted; simulated newer versions only, as no second app version exists yet; iOS not tested). Mixed-version testing with real app versions joins release validation (EP-026) once more than one version exists.
 
 ## Added after Batch 11 PR B (2026-12-13)
 

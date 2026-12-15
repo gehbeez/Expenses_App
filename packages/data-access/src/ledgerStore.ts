@@ -224,6 +224,10 @@ export class LedgerStore {
     const { outcome } = result;
     if (!outcome.ok) throw new Error('only a successful command can be saved');
     if (newWallet) await tx.put('wallets', newWallet, null);
+    // EP-017: a purchase's group is written with its payments, in the same transaction.
+    for (const g of outcome.transactionGroups ?? []) {
+      await tx.put('transaction_groups', g, g.version === 0 ? null : g.version - 1);
+    }
     for (const t of outcome.transactions) {
       await tx.put('transactions', t, t.version === 0 ? null : t.version - 1);
     }
@@ -276,9 +280,13 @@ export class LedgerStore {
     const debtSettlements = new Map(
       (await readAll(tx, 'debt_settlements', this.ownerId)).map((s) => [s.id, s]),
     );
+    const transactionGroups = new Map(
+      (await readAll(tx, 'transaction_groups', this.ownerId)).map((g) => [g.id, g]),
+    );
     return {
       state: {
         ...state,
+        transactionGroups,
         transactions,
         transfers,
         movements,

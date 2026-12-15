@@ -463,4 +463,31 @@ CREATE TABLE IF NOT EXISTS household (
 CREATE UNIQUE INDEX IF NOT EXISTS household_owner ON household (owner_id);
 `,
   },
+  {
+    // EP-017: purchases paid from several wallets and receipts (ADR-022, ADR-052). New tables and
+    // one partial index on the payments' optional `groupId`; no existing row or shape changes.
+    version: 21,
+    sql: `
+CREATE TABLE IF NOT EXISTS transaction_groups (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS transaction_groups_owner ON transaction_groups (owner_id, id);
+CREATE TABLE IF NOT EXISTS receipts (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  subject_id TEXT NOT NULL,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS receipts_owner ON receipts (owner_id, id);
+CREATE INDEX IF NOT EXISTS receipts_subject ON receipts (subject_id);
+CREATE INDEX IF NOT EXISTS transactions_group ON transactions (json_extract(data, '$.groupId'))
+  WHERE json_extract(data, '$.groupId') IS NOT NULL;
+`,
+  },
 ];

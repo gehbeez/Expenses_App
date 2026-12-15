@@ -28,6 +28,7 @@ import {
   type RefundLookup,
   type SettlementLookup,
   type AttachmentLookup,
+  type SubjectLookup,
   type RevisionListOptions,
   type StoreTx,
   type StoreSnapshot,
@@ -59,7 +60,7 @@ export const INDEXEDDB_SCHEMA_V1 = {
 } as const;
 
 /** Newest schema version declared in ExpenseDb below. Raise it with every new version. */
-export const INDEXEDDB_SCHEMA_VERSION = 20;
+export const INDEXEDDB_SCHEMA_VERSION = 21;
 
 /**
  * IndexedDB schema versions, tracked separately from SQLite. Records are stored as
@@ -95,6 +96,8 @@ class ExpenseDb extends Dexie {
   declare payment_cards: Table<TableRecords['payment_cards'], string>;
   declare wallet_details: Table<TableRecords['wallet_details'], string>;
   declare household: Table<TableRecords['household'], string>;
+  declare transaction_groups: Table<TableRecords['transaction_groups'], string>;
+  declare receipts: Table<TableRecords['receipts'], string>;
   declare recordRevisions: Table<RevisionRow, number>;
   declare ledgerEntries: Table<EntryRow, number>;
   declare walletDayTotals: Table<DayTotalRow, [string, string, string]>;
@@ -232,6 +235,12 @@ class ExpenseDb extends Dexie {
       payment_cards: 'id, [ownerId+id], walletId',
       wallet_details: 'id, [ownerId+id], &walletId',
       household: 'id, [ownerId+id]',
+    });
+    // EP-017: same as SQLite migration 21; payments are found by their purchase (ADR-022).
+    this.version(21).stores({
+      transactions: 'id, [ownerId+id], [ownerId+occurredAt], walletId, groupId',
+      transaction_groups: 'id, [ownerId+id]',
+      receipts: 'id, [ownerId+id], transactionId, groupId',
     });
   }
 
@@ -386,6 +395,25 @@ class DexieTx implements StoreTx {
       .filter((a) => a.ownerId === o.ownerId)
       .toArray();
     return rows.sort((a, b) => (a.id < b.id ? -1 : 1));
+  }
+
+  async listGroupPayments(o: SubjectLookup): Promise<TableRecords['transactions'][]> {
+    const table = this.trans.table('transactions') as Table<TableRecords['transactions'], string>;
+    const rows = await table
+      .where('groupId')
+      .equals(o.subjectId)
+      .filter((t) => t.ownerId === o.ownerId)
+      .toArray();
+    return rows.sort((a, b) => (a.id < b.id ? -1 : 1));
+  }
+
+  async listReceiptsFor(o: SubjectLookup): Promise<TableRecords['receipts'][]> {
+    const table = this.trans.table('receipts') as Table<TableRecords['receipts'], string>;
+    const byTransaction = await table.where('transactionId').equals(o.subjectId).toArray();
+    const byGroup = await table.where('groupId').equals(o.subjectId).toArray();
+    return [...byTransaction, ...byGroup]
+      .filter((r) => r.ownerId === o.ownerId)
+      .sort((a, b) => (a.id < b.id ? -1 : 1));
   }
 
   async put<N extends TableName>(

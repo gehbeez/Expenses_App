@@ -7,6 +7,7 @@ import type {
   Movement,
   Refund,
   Transaction,
+  TransactionGroup,
   Transfer,
   Uuid,
 } from '@expense-planner/contracts';
@@ -27,6 +28,8 @@ interface Scope {
   debts: Uuid[];
   /** Payments the command reads by id. */
   settlements: Uuid[];
+  /** EP-017: purchases the command reads, with all their payments. */
+  groups: Uuid[];
 }
 
 const emptyScope = (): Scope => ({
@@ -38,6 +41,7 @@ const emptyScope = (): Scope => ({
   entriesOf: [],
   debts: [],
   settlements: [],
+  groups: [],
 });
 
 /** The posted fee of a transfer: it always carries the transfer's date (ADR-003). */
@@ -112,6 +116,16 @@ async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Prom
     scope.refundsOf.push(id);
   };
   switch (command.type) {
+    case 'group.record':
+      scope.groups.push(command.payload.groupId);
+      for (const p of command.payload.payments) scope.transactions.push(p.transactionId);
+      return scope;
+    case 'group.annotate':
+      scope.groups.push(command.payload.groupId);
+      return scope;
+    case 'group.void':
+      scope.groups.push(command.payload.groupId);
+      return scope;
     case 'wallet.postOpening':
     case 'wallet.correctOpening':
       // A wallet's OPENING and ADJUSTMENT entries have the wallet as their source.
@@ -309,6 +323,18 @@ export async function loadScopedState(
   readTotals: (tx: StoreTx, ownerId: Uuid) => ReturnType<StoreTx['listWalletDayTotals']>,
 ): Promise<LedgerState> {
   const scope = await scopeOf(tx, ownerId, command);
+  // EP-017: a purchase comes with every payment, its entries and its refunds, which annotating or
+  // voiding the purchase reads.
+  const transactionGroups = new Map<Uuid, TransactionGroup>();
+  for (const groupId of new Set(scope.groups)) {
+    const group = await tx.get('transaction_groups', groupId);
+    if (group && group.ownerId === ownerId) transactionGroups.set(group.id, group);
+    for (const payment of await tx.listGroupPayments({ ownerId, subjectId: groupId })) {
+      scope.transactions.push(payment.id);
+      scope.entriesOf.push(payment.id);
+      scope.refundsOf.push(payment.id);
+    }
+  }
   const load = async <R extends { id: Uuid; ownerId: Uuid }>(
     ids: readonly Uuid[],
     get: (id: Uuid) => Promise<R | null>,
@@ -363,6 +389,7 @@ export async function loadScopedState(
   }
   return {
     ...emptyLedger(wallets),
+    transactionGroups,
     debts,
     debtSettlements,
     transactions: await load<Transaction>(scope.transactions, (id) => tx.get('transactions', id)),

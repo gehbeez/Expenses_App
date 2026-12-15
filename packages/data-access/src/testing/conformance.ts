@@ -3418,6 +3418,116 @@ const CASES: [string, Case][] = [
       await store.close();
     },
   ],
+  [
+    'purchases from several wallets and receipts: scoped commits and lookups (EP-017)',
+    async (open, db) => {
+      const store = await open(db);
+      await store.transaction(async (tx) => {
+        await tx.put('wallets', wallet(1), null);
+        await tx.put('wallets', wallet(2), null);
+      });
+      const ledger = new LedgerStore(store, OWNER, idsFrom(0xd100), {
+        compareWithFullLedger: true,
+      });
+      const commit = async (c: LedgerCommand) => {
+        const result = await ledger.commit(c);
+        assert(result.status !== 'rejected', `${c.type} rejected: ${JSON.stringify(result)}`);
+        return result;
+      };
+      await commit(opening(1, 10000));
+      await commit(opening(2, 10000));
+      const group = uuid(0xd001);
+      const p1 = uuid(0xd002);
+      const p2 = uuid(0xd003);
+      const record = command('group.record', {
+        groupId: group,
+        categoryId: null,
+        allocations: [
+          { categoryId: uuid(0xd010), amountMinor: 700, note: null },
+          { categoryId: uuid(0xd011), amountMinor: 301, note: null },
+        ],
+        payments: [
+          { transactionId: p1, walletId: uuid(1), amountMinor: 600 },
+          { transactionId: p2, walletId: uuid(2), amountMinor: 401 },
+        ],
+        note: null,
+        priority: null,
+        affectsBalance: true,
+        inReports: true,
+        ...WHEN,
+      });
+      await commit(record);
+      assert((await ledger.commit(record)).status === 'replayed', 'a retry must replay');
+      const payments = () =>
+        store.transaction((tx) => tx.listGroupPayments({ ownerId: OWNER, subjectId: group }));
+      assert(
+        JSON.stringify((await payments()).map((t) => t.id)) === JSON.stringify([p1, p2]),
+        'a purchase must find its payments',
+      );
+      const totals = await store.transaction((tx) => readWalletDayTotals(tx, OWNER));
+      assert(
+        balanceFromDayTotals(totals, uuid(1)) === 9400 &&
+          balanceFromDayTotals(totals, uuid(2)) === 9599,
+        'each wallet pays its part',
+      );
+      // One payment changed on its own stays in its purchase (D9).
+      await commit(command('transaction.void', { transactionId: p2 }, 0));
+      await commit(
+        command('group.annotate', {
+          groupId: group,
+          categoryId: uuid(0xd010),
+          payments: [{ transactionId: p1, expectedVersion: 0 }],
+        }),
+      );
+      await commit(
+        command(
+          'group.void',
+          { groupId: group, payments: [{ transactionId: p1, expectedVersion: 1 }] },
+          0,
+        ),
+      );
+      const after = await payments();
+      assert(
+        after.every((t) => t.status === 'void'),
+        'voiding the purchase voids every payment',
+      );
+      const stored = await store.transaction((tx) => tx.get('transaction_groups', group));
+      assert(stored?.status === 'void' && stored.version === 1, 'the group is voided with them');
+
+      const receipt = {
+        id: uuid(0xd020),
+        ownerId: OWNER,
+        createdAt: NOW,
+        updatedAt: NOW,
+        schemaVersion: 1,
+        version: 0,
+        deletedAt: null,
+        deviceId: DEVICE,
+        transactionId: null,
+        groupId: group,
+        merchantName: 'Shop',
+        receiptDate: '2026-11-01',
+        invoiceNumber: null,
+        currency: 'SAR' as const,
+        pricesIncludeTax: true,
+        status: 'draft' as const,
+        lines: [],
+      };
+      await store.transaction((tx) => tx.put('receipts', receipt, null));
+      const found = await store.transaction((tx) =>
+        tx.listReceiptsFor({ ownerId: OWNER, subjectId: group }),
+      );
+      assert(found.length === 1 && found[0]?.id === receipt.id, 'a purchase must find its receipt');
+      await rejectsWith(
+        () =>
+          store.transaction((tx) =>
+            tx.put('receipts', { ...receipt, id: uuid(0xd021), transactionId: p1 }, null),
+          ),
+        'VALIDATION_ERROR',
+      );
+      await store.close();
+    },
+  ],
 ];
 
 /** Runs every case on a fresh database named `${prefix}-${index}`; never throws. */

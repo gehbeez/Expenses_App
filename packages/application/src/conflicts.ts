@@ -223,6 +223,11 @@ async function viewOf(open: OpenProfile, group: ConflictGroup): Promise<Conflict
       // ADR-049 (EP-113): an income return changes only by being voided and entered again.
       (r.table === 'refunds' && r.mine['returnsIncome'] === true),
   );
+  // EP-017: a purchase's group and its payments change together, only through the group
+  // commands; applying one record of it again would split the purchase. The user redoes it.
+  const groupChange =
+    records.some((r) => r.table === 'transaction_groups') ||
+    (group.changes ?? []).some((c) => c.command?.type.startsWith('group.') === true);
   return {
     key: group.key,
     reason: group.reason,
@@ -230,7 +235,8 @@ async function viewOf(open: OpenProfile, group: ConflictGroup): Promise<Conflict
     kind,
     primary,
     records,
-    canUseMine: kind !== 'created' && !syncedVoided && !linkChanged && !financedChange,
+    canUseMine:
+      kind !== 'created' && !syncedVoided && !linkChanged && !financedChange && !groupChange,
     syncedVoided,
     setAsideAt: group.setAsideAt,
   };

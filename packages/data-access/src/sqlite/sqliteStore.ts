@@ -14,6 +14,7 @@ import {
   type RefundLookup,
   type SettlementLookup,
   type AttachmentLookup,
+  type SubjectLookup,
   recordForWrite,
   checkNotHeld,
   type PutOptions,
@@ -103,6 +104,8 @@ const EXTRA_COLUMNS: { [N in TableName]: (r: TableRecords[N]) => Record<string, 
   payment_cards: (r) => ({ wallet_id: r.walletId }),
   wallet_details: (r) => ({ wallet_id: r.walletId }),
   household: () => ({}),
+  transaction_groups: () => ({}),
+  receipts: (r) => ({ subject_id: r.transactionId ?? r.groupId }),
 };
 
 function page<T>(rows: T[], limit: number, cursorOf: (row: T) => string): Page<T> {
@@ -224,6 +227,23 @@ class SqliteTx implements StoreTx {
       [o.subjectId, o.ownerId],
     );
     return rows.map((r) => JSON.parse(r.data) as TableRecords['attachments']);
+  }
+
+  async listGroupPayments(o: SubjectLookup): Promise<TableRecords['transactions'][]> {
+    // Matches the expression of the partial index `transactions_group` (migration 21).
+    const rows = await this.db.all<{ data: string }>(
+      "SELECT data FROM transactions WHERE json_extract(data, '$.groupId') = ? AND owner_id = ? ORDER BY id",
+      [o.subjectId, o.ownerId],
+    );
+    return rows.map((r) => JSON.parse(r.data) as TableRecords['transactions']);
+  }
+
+  async listReceiptsFor(o: SubjectLookup): Promise<TableRecords['receipts'][]> {
+    const rows = await this.db.all<{ data: string }>(
+      'SELECT data FROM receipts WHERE subject_id = ? AND owner_id = ? ORDER BY id',
+      [o.subjectId, o.ownerId],
+    );
+    return rows.map((r) => JSON.parse(r.data) as TableRecords['receipts']);
   }
 
   async put<N extends TableName>(

@@ -47,6 +47,8 @@ export interface CloudReader {
   refundsAgainstDebt(debtId: Uuid): Promise<Refund[]>;
   /** A debt's payments, voided ones included (EP-016). */
   settlementsOf(debtId: Uuid): Promise<DebtSettlement[]>;
+  /** EP-017: a purchase's payments, voided ones included (ADR-022). */
+  groupPayments(groupId: Uuid): Promise<Transaction[]>;
   /** Transactions with exactly this `occurredAt` (a transfer's fee, ADR-003). */
   transactionsAt(occurredAt: string): Promise<Transaction[]>;
   /** Balance per wallet: the sum of its balance-affecting entries. */
@@ -169,6 +171,13 @@ function cloudView(reader: CloudReader, overlay: Overlay, pending: Overlay): Sto
         (r) => r['debtId'] === debtId,
       ),
     listAttachmentsFor: unsupported,
+    listGroupPayments: async ({ subjectId }) =>
+      overlaid(
+        'transactions',
+        await reader.groupPayments(subjectId),
+        (r) => r['groupId'] === subjectId,
+      ).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+    listReceiptsFor: unsupported,
     listEntries: async (options) => {
       if (!options.sourceId) return unsupported();
       return single(entries(options.sourceId, await reader.entriesOf(options.sourceId)));
@@ -412,7 +421,12 @@ async function checkChange(
           ? (['wallets', record['walletId']] as const)
           : table === 'household'
             ? (['people', record['selfPersonId']] as const)
-            : null;
+            : // EP-017: a receipt describes an expense or a purchase of this account.
+              table === 'receipts'
+              ? record['transactionId'] != null
+                ? (['transactions', record['transactionId']] as const)
+                : (['transaction_groups', record['groupId']] as const)
+              : null;
     if (parent === null || typeof parent[1] !== 'string') continue;
     const key = keyOf(parent[0], parent[1]);
     const found =
@@ -453,6 +467,7 @@ async function checkChange(
     add('refunds', outcome.refunds ?? []);
     add('debts', outcome.debts ?? []);
     add('debt_settlements', outcome.debtSettlements ?? []);
+    add('transaction_groups', outcome.transactionGroups ?? []);
     const sent = new Map(
       change.records
         .filter((r) => isFinancialTable(r.table))
@@ -527,8 +542,13 @@ async function checkBaseline(
     let problem: string | null = null;
     if (table === 'wallets') {
       problem = checkBaselineWalletEntries(record as unknown as Wallet, own);
-    } else if (table === 'debts' || table === 'debt_settlements') {
-      // A debt and its payments post through their movements and interest, checked on their own.
+    } else if (
+      table === 'debts' ||
+      table === 'debt_settlements' ||
+      table === 'transaction_groups'
+    ) {
+      // A debt and its payments post through their movements and interest, checked on their own;
+      // a purchase's group holds no money (EP-017).
       problem = own.length === 0 ? null : `${record.id}: a debt record has no entries of its own`;
     } else if (isFinancialTable(table)) {
       const item = { table, record } as unknown as BaselineRecord;
@@ -557,6 +577,16 @@ async function checkBaseline(
         if (debt) debts.set(id, debt);
       }
       problem = checkBaselineRecord(item, own, { wallets, transactions, debts });
+      // EP-017: a payment names its purchase, from this upload or already in the account.
+      const groupId = table === 'transactions' ? record['groupId'] : undefined;
+      if (problem === null && typeof groupId === 'string') {
+        const inUpload = change.records.some(
+          (r) => r.table === 'transaction_groups' && r.record.id === groupId,
+        );
+        if (!inUpload && !(await view.get('transaction_groups', groupId))) {
+          problem = `${record.id}: purchase ${groupId} is missing`;
+        }
+      }
     }
     if (problem !== null) throw new Rejection('POSTING_MISMATCH', problem);
   }

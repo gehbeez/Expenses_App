@@ -686,6 +686,63 @@ export const ReturnIncomeCommandSchema = commandSchema(
   { message: 'one line per category', path: ['payload', 'lines'] },
 );
 
+/** EP-017 (ADR-022, ADR-052): one payment of a purchase paid from several wallets. */
+const GroupPaymentSchema = z.strictObject({
+  transactionId: UuidSchema,
+  walletId: UuidSchema,
+  amountMinor: PositiveMinorAmountSchema,
+});
+
+/**
+ * Records a purchase paid from 2 to 10 wallets in one currency: the group and one ordinary expense
+ * per wallet, atomically, with one key (ADR-052, D8). The purchase's category, or its split, is
+ * spread over the payments in proportion.
+ */
+export const RecordGroupCommandSchema = commandSchema(
+  'group.record',
+  z.strictObject({
+    groupId: UuidSchema,
+    categoryId: UuidSchema.nullable(),
+    allocations: AllocationsSchema.optional(),
+    payments: z.array(GroupPaymentSchema).min(2).max(10),
+    note: NoteSchema,
+    priority: PrioritySchema.nullable(),
+    affectsBalance: z.boolean(),
+    inReports: z.boolean(),
+    ...occurrence,
+  }),
+);
+
+/**
+ * Sets a purchase's categories from its confirmed receipt (ADR-052): each payment's categories,
+ * spread in proportion, in one command. A category edit: it posts nothing (ADR-020).
+ */
+const SeenPaymentSchema = z.strictObject({
+  transactionId: UuidSchema,
+  expectedVersion: z.int().nonnegative(),
+});
+
+export const AnnotateGroupCommandSchema = commandSchema(
+  'group.annotate',
+  z.strictObject({
+    groupId: UuidSchema,
+    categoryId: UuidSchema.nullable(),
+    allocations: AllocationsSchema.optional(),
+    /** The payments' versions as the device saw them; a change since is a conflict. */
+    payments: z.array(SeenPaymentSchema).min(1).max(10),
+  }),
+);
+
+/**
+ * Voids every live payment of a purchase and the group ("Delete whole purchase", D9). It names
+ * the live payments at the versions the device saw, so a payment changed on another device in
+ * the meantime is a conflict, never voided unseen (ADR-007).
+ */
+export const VoidGroupCommandSchema = commandSchema(
+  'group.void',
+  z.strictObject({ groupId: UuidSchema, payments: z.array(SeenPaymentSchema).max(10) }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
 export const LedgerCommandSchema = z.discriminatedUnion('type', [
   PostOpeningCommandSchema,
   AdjustBalanceCommandSchema,
@@ -730,6 +787,9 @@ export const LedgerCommandSchema = z.discriminatedUnion('type', [
   VoidLentChargeCommandSchema,
   ReturnLentChargeCommandSchema,
   ReturnIncomeCommandSchema,
+  RecordGroupCommandSchema,
+  AnnotateGroupCommandSchema,
+  VoidGroupCommandSchema,
 ]);
 
 export type PostOpeningCommand = z.infer<typeof PostOpeningCommandSchema>;
@@ -787,6 +847,11 @@ export type EarlySettlementInput = SettleDebtEarlyCommand['payload'];
 export type DebtInput = OpenDebtCommand['payload'];
 export type DebtPaymentInput = SettleDebtCommand['payload'];
 export type LedgerCommand = z.infer<typeof LedgerCommandSchema>;
+export type RecordGroupCommand = z.infer<typeof RecordGroupCommandSchema>;
+export type AnnotateGroupCommand = z.infer<typeof AnnotateGroupCommandSchema>;
+export type VoidGroupCommand = z.infer<typeof VoidGroupCommandSchema>;
+export type GroupInput = RecordGroupCommand['payload'];
+export type GroupAnnotation = AnnotateGroupCommand['payload'];
 export type TransactionInput = RecordTransactionCommand['payload'];
 export type TransferInput = RecordTransferCommand['payload'];
 export type MovementInput = RecordMovementCommand['payload'];

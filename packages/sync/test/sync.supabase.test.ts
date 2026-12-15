@@ -23,6 +23,7 @@ import {
 import {
   CloudStateRepository,
   GoalRepository,
+  ReceiptRepository,
   MemberBudgetRepository,
   PaymentCardRepository,
   WalletDetailsRepository,
@@ -184,6 +185,7 @@ async function device(profileId: Uuid, cloud: Account, options: DeviceOptions = 
     categories: new CategoryRepository(store, ctx),
     recurring: new RecurringRepository(store, ledger, ctx),
     goals: new GoalRepository(store, ctx),
+    receipts: new ReceiptRepository(store, ctx),
     memberBudgets: new MemberBudgetRepository(store, ctx),
     cards: new PaymentCardRepository(store, ctx),
     walletDetails: new WalletDetailsRepository(store, ctx),
@@ -2275,5 +2277,130 @@ describe('EP-021 sync against the local stack', () => {
     );
     await d2.engine.sync();
     expect(await d2.outbox()).toEqual([]);
+  });
+  it('30. EP-017: purchases from several wallets and receipts sync; a payment changed on one device and the purchase deleted on the other goes to review', async () => {
+    const cloud = await signedIn('purchases');
+    const d1 = await newProfileDevice(cloud);
+    const cash = await wallet(d1);
+    const bank = await d1.wallets.create({
+      name: 'Bank',
+      currency: 'SAR',
+      type: 'bank',
+      icon: null,
+      openingMinor: 50_000,
+      ...when(1),
+    });
+    const [food, home] = (await d1.categories.list({ kind: 'expense' })).map((c) => c.id);
+    const purchase = (day: number) => ({
+      groupId: ids.newId(),
+      categoryId: food!,
+      payments: [
+        { transactionId: ids.newId(), walletId: cash.id, amountMinor: 6000 },
+        { transactionId: ids.newId(), walletId: bank.id, amountMinor: 4000 },
+      ],
+      note: null,
+      priority: null,
+      affectsBalance: true,
+      inReports: true,
+      ...when(day),
+    });
+    // Made before linking, with a draft receipt: both go up with the history upload.
+    const first = purchase(2);
+    await d1.transactions.recordGroup(first, ids.newId());
+    const receiptId = ids.newId();
+    await d1.receipts.create(
+      receiptId,
+      { transactionId: null, groupId: first.groupId },
+      {
+        merchantName: 'Market',
+        receiptDate: '2026-11-02',
+        invoiceNumber: 'INV-7',
+        pricesIncludeTax: true,
+        status: 'draft',
+        lines: [],
+      },
+    );
+    await linkNew(d1, cloud);
+    expect((await d1.engine.sync()).status).toBe('synced');
+    const d2 = await adopt(cloud, d1.profileId);
+    expect((await d2.engine.sync()).status).toBe('synced');
+    expect((await d2.transactions.getGroup(first.groupId))?.payments).toHaveLength(2);
+    expect((await d2.receipts.get(receiptId))?.invoiceNumber).toBe('INV-7');
+
+    // Recorded after linking: the server replays group.record; a retry of the push posts nothing.
+    const second = purchase(3);
+    await d1.transactions.recordGroup(second, ids.newId());
+    expect((await d1.engine.sync()).status).toBe('synced');
+    expect((await d1.engine.sync()).status).toBe('synced');
+    expect((await d2.engine.sync()).status).toBe('synced');
+    const server = await serverEntries(cloud.user.id);
+    for (const d of [d1, d2]) {
+      expect(sortedIds(await d.entries())).toEqual(sortedIds(server));
+      expect(walletBalance(await d.entries(), cash.id)).toBe(100_000 - 12_000);
+      expect(walletBalance(await d.entries(), bank.id)).toBe(50_000 - 8000);
+    }
+
+    // A confirmed receipt sets the categories on both payments through group.annotate.
+    const live = (await d2.transactions.getGroup(second.groupId))!.payments;
+    await d2.transactions.annotateGroup(
+      {
+        groupId: second.groupId,
+        categoryId: null,
+        allocations: [
+          { categoryId: food!, amountMinor: 7000, note: null },
+          { categoryId: home!, amountMinor: 3000, note: null },
+        ],
+        payments: live.map((t) => ({ transactionId: t.id, expectedVersion: t.version })),
+      },
+      ids.newId(),
+    );
+    expect((await d2.engine.sync()).status).toBe('synced');
+    expect((await d1.engine.sync()).status).toBe('synced');
+    const lines = (await d1.transactions.getGroup(second.groupId))!.payments.flatMap(
+      (t) => t.allocations ?? [],
+    );
+    expect(lines.reduce((sum, l) => sum + l.amountMinor, 0)).toBe(10_000);
+
+    // Offline on both: d1 changes one payment's amount, d2 deletes the whole purchase. The void
+    // names the payment at the version d2 saw, so the server refuses it; nothing is voided unseen.
+    const cashPayment = (await d1.transactions.get(second.payments[0]!.transactionId))!;
+    await d1.transactions.revise(
+      {
+        transactionId: cashPayment.id,
+        kind: 'expense',
+        walletId: cash.id,
+        amountMinor: 6500,
+        categoryId: cashPayment.categoryId,
+        ...(cashPayment.allocations === undefined
+          ? {}
+          : {
+              allocations: cashPayment.allocations.map((l, i) =>
+                i === 0 ? { ...l, amountMinor: l.amountMinor + 500 } : l,
+              ),
+            }),
+        note: null,
+        priority: null,
+        affectsBalance: true,
+        inReports: true,
+        ...when(3),
+      },
+      cashPayment.version,
+      ids.newId(),
+    );
+    const group = (await d2.transactions.getGroup(second.groupId))!.group;
+    await d2.transactions.voidGroup(second.groupId, group.version, ids.newId());
+    const reviewBefore = (await d2.engine.status()).needsReview;
+    expect((await d1.engine.sync()).status).toBe('synced');
+    await d2.engine.sync();
+    await d2.engine.sync();
+    expect((await d2.engine.status()).needsReview).toBe(reviewBefore + 1);
+    const after = await serverEntries(cloud.user.id);
+    expect(walletBalance(after, cash.id)).toBe(100_000 - 12_500);
+    expect(walletBalance(after, bank.id)).toBe(50_000 - 8000);
+    const [stored] = await service.select<{ data: { status: string } }>(
+      'transaction_groups',
+      `select=data&id=eq.${second.groupId}`,
+    );
+    expect(stored!.data.status).toBe('posted');
   });
 });

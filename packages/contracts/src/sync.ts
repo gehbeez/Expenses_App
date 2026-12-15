@@ -17,6 +17,8 @@ export const SYNC_TABLES = [
   'budgets',
   'recurring_rules',
   'recurring_rule_versions',
+  // EP-017: a purchase paid from several wallets, before the payments that name it (ADR-022).
+  'transaction_groups',
   'transactions',
   'transfers',
   'movements',
@@ -44,6 +46,8 @@ export const SYNC_TABLES = [
   'member_budgets',
   // EP-040: which person is "This is me" (option A), after the people it names.
   'household',
+  // EP-017: receipts post nothing (ADR-052), after the expenses and purchases they describe.
+  'receipts',
 ] as const;
 
 export type SyncTable = (typeof SYNC_TABLES)[number];
@@ -72,6 +76,8 @@ export const FINANCIAL_TABLES = [
   'refunds',
   'debts',
   'debt_settlements',
+  // EP-017: a purchase's group, written only with its payments by the group commands.
+  'transaction_groups',
 ] as const;
 
 export function isFinancialTable(table: SyncTable): boolean {

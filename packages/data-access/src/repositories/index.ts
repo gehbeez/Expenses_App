@@ -24,3 +24,4 @@ export * from './memberBudgetRepository.ts';
 export * from './paymentCardRepository.ts';
 export * from './walletDetailsRepository.ts';
 export * from './householdRepository.ts';
+export * from './receiptRepository.ts';

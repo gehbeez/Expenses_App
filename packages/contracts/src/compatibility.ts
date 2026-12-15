@@ -60,6 +60,9 @@ export const KNOWN_SCHEMA_VERSIONS = {
   // Batch 11 option A (2026-12-12): extension records, so wallets and people keep their shape.
   wallet_details: 1,
   household: 1,
+  // EP-017: purchases paid from several wallets and receipts (ADR-022, ADR-052).
+  transaction_groups: 1,
+  receipts: 1,
 } as const;
 
 export type SyncCompatibility = 'ok' | 'upgradeRequired';

@@ -9,6 +9,7 @@ import type {
   Refund,
   RecordRevision,
   Transaction,
+  TransactionGroup,
   Transfer,
   Uuid,
   Wallet,
@@ -28,6 +29,8 @@ export interface LedgerState {
   /** EP-016: debts and their payments (ADR-004). Records outside the ledger; their movements post. */
   readonly debts: ReadonlyMap<Uuid, Debt>;
   readonly debtSettlements: ReadonlyMap<Uuid, DebtSettlement>;
+  /** EP-017: purchases paid from several wallets (ADR-022); they hold no money. */
+  readonly transactionGroups: ReadonlyMap<Uuid, TransactionGroup>;
   /** Append-only. Entries are never changed or removed. */
   readonly entries: readonly LedgerEntry[];
   /**
@@ -61,6 +64,8 @@ export interface LedgerSuccess {
   /** Missing from an outcome stored before debts existed (EP-016). */
   readonly debts?: readonly Debt[];
   readonly debtSettlements?: readonly DebtSettlement[];
+  /** EP-017: missing from an outcome without a purchase group. */
+  readonly transactionGroups?: readonly TransactionGroup[];
   /** Category and metadata changes (OD-40). Never affect money. */
   readonly revisions: readonly RecordRevision[];
   readonly warnings: readonly NegativeBalanceWarning[];
@@ -90,6 +95,7 @@ export function emptyLedger(wallets: Iterable<Wallet> = []): LedgerState {
     refunds: new Map(),
     debts: new Map(),
     debtSettlements: new Map(),
+    transactionGroups: new Map(),
     entries: [],
     processed: new Map(),
   };

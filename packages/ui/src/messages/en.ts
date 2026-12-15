@@ -262,6 +262,7 @@ export const en = {
   'tx.type.incomeReturn': 'Returned income',
   'history.incomeReturn': 'Charge returned',
   'export.column.return_parts': 'Return parts',
+  'export.column.group_id': 'Purchase ID',
   'import.outcome.incomeReturn':
     'A charge returned on money lent; restore a backup to bring it back',
   'report.grossIncome': 'Gross income',

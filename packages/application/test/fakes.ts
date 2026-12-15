@@ -104,6 +104,10 @@ export class MemoryOpener implements ProfileOpener {
         list: () => Promise.resolve([]),
         listEntries: () => Promise.resolve([]),
       } as unknown as ProfileSession['goals'],
+      receipts: {
+        list: () => Promise.resolve([]),
+        forSubject: () => Promise.resolve(null),
+      } as unknown as ProfileSession['receipts'],
       memberBudgets: {
         list: () => Promise.resolve([]),
       } as unknown as ProfileSession['memberBudgets'],
@@ -197,6 +201,10 @@ export class MemoryOpener implements ProfileOpener {
         reviseTransfer: unused,
         annotateTransfer: unused,
         voidTransfer: unused,
+        getGroup: () => Promise.resolve(null),
+        recordGroup: unused,
+        annotateGroup: unused,
+        voidGroup: unused,
       },
       categories: {
         list: unused,

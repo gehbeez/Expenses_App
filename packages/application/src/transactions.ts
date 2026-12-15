@@ -1302,7 +1302,7 @@ export type SavedEntry = EntryRef & { readonly unsaved?: UnsavedLinks };
  * stay saved. Each write is idempotent, so running it again changes nothing that is in place.
  * A new record's links carry its creation time, so they do not show it as Edited.
  */
-async function writeTransactionLinks(
+export async function writeTransactionLinks(
   deps: AppDeps,
   open: OpenProfile,
   transactionId: Uuid,

@@ -80,7 +80,11 @@ function failure(error: unknown): CloudFailure {
 
 /** A function error with the HTTP status of its response, when there is one. */
 async function functionError(error: unknown): Promise<unknown> {
-  const e = error as { name?: string; message?: string; context?: { status?: number; text?: () => Promise<string> } };
+  const e = error as {
+    name?: string;
+    message?: string;
+    context?: { status?: number; text?: () => Promise<string> };
+  };
   const status = e.context?.status;
   if (status === undefined) return error;
   const body = (await e.context?.text?.().catch(() => '')) ?? '';
@@ -182,8 +186,13 @@ export class SupabaseCloudAccount {
       revisions: [],
       processed: [],
     };
-    const response = await this.push({ dataFormat: DATA_FORMAT, profileId: profile.id, changes: [change] });
-    if (response.status !== 'ok') throw new CloudFailure('unknown', `profile upload: ${response.status}`);
+    const response = await this.push({
+      dataFormat: DATA_FORMAT,
+      profileId: profile.id,
+      changes: [change],
+    });
+    if (response.status !== 'ok')
+      throw new CloudFailure('unknown', `profile upload: ${response.status}`);
     const result = response.results.find((r) => r.key === change.key);
     if (result?.status === 'applied' || result?.status === 'replayed') return 'inserted';
     if (result?.code === 'ID_TAKEN') return 'taken';
@@ -208,7 +217,10 @@ export class SupabaseCloudAccount {
   /** The account's rows after a cursor, in server order (EP-021, ADR-007). */
   pull(after: number, limit: number): Promise<PullPage> {
     return request(async () => {
-      const { data, error } = (await this.client.rpc('pull_changes', { after, max_rows: limit })) as {
+      const { data, error } = (await this.client.rpc('pull_changes', {
+        after,
+        max_rows: limit,
+      })) as {
         data: unknown;
         error: { message: string } | null;
       };

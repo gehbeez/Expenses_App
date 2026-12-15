@@ -160,6 +160,17 @@ appId: dev.expenseplanner.app
 - assertVisible: 'Delete this payment only, or the whole purchase?'
 - tapOn: 'DELETE WHOLE PURCHASE|Delete whole purchase'
 - assertVisible: '.*\(This payment\) · Deleted'
+- scrollUntilVisible:
+    element:
+      id: 'purchase-deleted'
+- assertVisible: 'Purchase deleted'
+- assertVisible: '.*100\.00.*'
+# Deleting the whole purchase does not make its receipt Needs review.
+- scrollUntilVisible:
+    element:
+      text: 'Confirmed'
+    direction: UP
+- assertNotVisible: 'Needs review'
 - back
 - runFlow: subflows/open-wallets.yaml
 - assertVisible: '.*1,000\.00.*'

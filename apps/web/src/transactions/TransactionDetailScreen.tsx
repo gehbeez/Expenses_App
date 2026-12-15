@@ -394,18 +394,37 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
               </li>
             ))}
           </ul>
+          {purchase.deleted && (
+            <p data-testid="purchase-deleted">
+              <span className="badge badge-voided">{t('purchase.deleted')}</span>{' '}
+              <span className="hint">{t('purchase.deletedHint')}</span>
+            </p>
+          )}
           <dl className="facts">
-            <Fact label={t('purchase.original')}>
-              <span data-testid="purchase-original">
-                <AmountText
-                  money={{
-                    currency: detail.transaction.currency,
-                    amountMinor: purchase.originalMinor,
-                  }}
-                />
-              </span>
-            </Fact>
-            {purchase.refundedMinor > 0 && (
+            {purchase.deleted ? (
+              <Fact label={t('purchase.deletedOriginal')}>
+                <span data-testid="purchase-deleted-original">
+                  <AmountText
+                    money={{
+                      currency: detail.transaction.currency,
+                      amountMinor: purchase.deletedOriginalMinor,
+                    }}
+                  />
+                </span>
+              </Fact>
+            ) : (
+              <Fact label={t('purchase.original')}>
+                <span data-testid="purchase-original">
+                  <AmountText
+                    money={{
+                      currency: detail.transaction.currency,
+                      amountMinor: purchase.originalMinor,
+                    }}
+                  />
+                </span>
+              </Fact>
+            )}
+            {!purchase.deleted && purchase.refundedMinor > 0 && (
               <>
                 <Fact label={t('purchase.refunded')}>
                   <AmountText

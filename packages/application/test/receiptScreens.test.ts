@@ -18,7 +18,9 @@ import {
   saveCard,
   saveReceiptForm,
   saveTransaction,
+  statisticsView,
   transactionHistory,
+  voidEntry,
   walletOverview,
   type ReceiptEditor,
   type ReceiptForm,
@@ -370,5 +372,93 @@ describe('S05 Delete whole purchase', () => {
     if (after.type !== 'transaction') throw new Error('expected a transaction');
     expect(after.purchase?.liveCount).toBe(0);
     expect(after.purchase?.payments.every((p) => p.transaction.status === 'void')).toBe(true);
+  });
+
+  /** A purchase of 60 + 40 with a confirmed receipt: Milk 70 (Groceries), Soap 30 (Shopping). */
+  async function confirmedPurchase(s: Setup) {
+    const { ref } = await buyFromTwo(s);
+    const editor = await openReceipt(s, ref.id);
+    await saveReceiptForm(
+      s.deps,
+      s.active,
+      editor,
+      {
+        ...editor.initial,
+        lines: [item(s.groceries, 'Milk', '70'), item(s.shopping, 'Soap', '30')],
+      },
+      'confirm',
+      key(),
+    );
+    const detail = await entryDetail(s.active, ref);
+    if (detail.type !== 'transaction' || !detail.purchase) throw new Error('expected a purchase');
+    expect(detail.receipt?.state).toBe('confirmed');
+    return { ref, detail };
+  }
+
+  const expenses = async (s: Setup) =>
+    (
+      await statisticsView(s.deps, s.active, {
+        range: { kind: 'thisMonth' },
+        currency: 'SAR',
+        walletIds: [],
+        categoryIds: [],
+        unit: 'day',
+      })
+    ).stats!.expenseMinor;
+
+  it('a deleted purchase keeps its original amount apart, counts nowhere, and its receipt stays confirmed', async () => {
+    const s = await setup();
+    const { ref, detail } = await confirmedPurchase(s);
+    expect(await expenses(s)).toBe(10000);
+    await deletePurchase(
+      s.deps,
+      s.active,
+      detail.purchase!.group.id,
+      detail.purchase!.group.version,
+      key(),
+    );
+    const after = await entryDetail(s.active, ref);
+    if (after.type !== 'transaction') throw new Error('expected a transaction');
+    expect(after.purchase).toMatchObject({
+      deleted: true,
+      deletedOriginalMinor: 10000,
+      originalMinor: 0,
+      refundedMinor: 0,
+      netMinor: 0,
+      liveCount: 0,
+    });
+    // Deleting the whole purchase is not a mismatch: the receipt stays as it was.
+    expect(after.receipt?.state).toBe('confirmed');
+    // No active financial effect: balances, expenses and S03's day totals leave it out.
+    expect(await balances(s)).toMatchObject({ Cash: 100000, Bank: 500000 });
+    expect(await expenses(s)).toBe(0);
+    const page = await transactionHistory(s.active, HistoryFilterSchema.parse({}));
+    const rows = page.rows.filter((r) => r.inPurchase);
+    expect(rows).toHaveLength(2);
+    expect(
+      rows.every((r) => r.record.type === 'transaction' && r.record.transaction.status === 'void'),
+    ).toBe(true);
+  });
+
+  it('deleting one payment leaves an active purchase: Needs review, and only the live payment counts', async () => {
+    const s = await setup();
+    const { detail } = await confirmedPurchase(s);
+    const bank = detail.purchase!.payments.find((p) => p.transaction.walletId === s.bank.id)!;
+    const bankDetail = await entryDetail(s.active, {
+      type: 'transaction',
+      id: bank.transaction.id,
+    });
+    await voidEntry(s.deps, s.active, bankDetail, key());
+    const after = await entryDetail(s.active, { type: 'transaction', id: bank.transaction.id });
+    if (after.type !== 'transaction') throw new Error('expected a transaction');
+    expect(after.purchase).toMatchObject({
+      deleted: false,
+      deletedOriginalMinor: 0,
+      originalMinor: 6000,
+      liveCount: 1,
+    });
+    expect(after.receipt?.state).toBe('needsReview');
+    expect(await balances(s)).toMatchObject({ Cash: 94000, Bank: 500000 });
+    expect(await expenses(s)).toBe(6000);
   });
 });

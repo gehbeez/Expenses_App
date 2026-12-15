@@ -526,6 +526,8 @@ describe('S05 detail', () => {
           originalMinor: 8000,
           refundedMinor: 0,
           netMinor: 8000,
+          deleted: false,
+          deletedOriginalMinor: 0,
           hasRefunds: false,
         },
       }),

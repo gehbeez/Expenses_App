@@ -463,17 +463,37 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
                 </View>
               );
             })}
-            {fact(
-              t('purchase.original'),
-              <AmountText
-                money={{
-                  currency: detail.transaction.currency,
-                  amountMinor: purchase.originalMinor,
-                }}
-              />,
-              'purchase-original',
+            {purchase.deleted && (
+              <View testID="purchase-deleted">
+                <Text style={{ color: colors.text, fontWeight: '700' }}>
+                  {t('purchase.deleted')}
+                </Text>
+                <Text style={{ color: colors.textMuted }}>{t('purchase.deletedHint')}</Text>
+              </View>
             )}
-            {purchase.refundedMinor > 0 &&
+            {purchase.deleted
+              ? fact(
+                  t('purchase.deletedOriginal'),
+                  <AmountText
+                    money={{
+                      currency: detail.transaction.currency,
+                      amountMinor: purchase.deletedOriginalMinor,
+                    }}
+                  />,
+                  'purchase-deleted-original',
+                )
+              : fact(
+                  t('purchase.original'),
+                  <AmountText
+                    money={{
+                      currency: detail.transaction.currency,
+                      amountMinor: purchase.originalMinor,
+                    }}
+                  />,
+                  'purchase-original',
+                )}
+            {!purchase.deleted &&
+              purchase.refundedMinor > 0 &&
               fact(
                 t('purchase.refunded'),
                 <AmountText
@@ -483,7 +503,8 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
                   }}
                 />,
               )}
-            {purchase.refundedMinor > 0 &&
+            {!purchase.deleted &&
+              purchase.refundedMinor > 0 &&
               fact(
                 t('purchase.net'),
                 <AmountText

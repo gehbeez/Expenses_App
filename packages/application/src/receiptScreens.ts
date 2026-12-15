@@ -11,12 +11,14 @@ import {
   type Uuid,
 } from '@expense-planner/contracts';
 import {
+  checkedAdd,
   DomainError,
   isCategoryArchived,
   merchantKey,
   receiptBreakdown,
   receiptLineTotal,
   receiptMatches,
+  receiptPayments,
   receiptProblems,
   refundsOutstanding,
   type ReceiptProblem,
@@ -57,7 +59,7 @@ export interface ReceiptCard {
 
 function stateOf(receipt: Receipt, payments: readonly Transaction[]): ReceiptState {
   if (receipt.status === 'draft') return 'draft';
-  return receiptMatches(receipt, payments) ? 'confirmed' : 'needsReview';
+  return receiptMatches(receipt, receiptPayments(payments)) ? 'confirmed' : 'needsReview';
 }
 
 const itemCount = (receipt: Receipt) => receipt.lines.filter((l) => l.kind === 'item').length;
@@ -73,9 +75,7 @@ export async function receiptCardOf(
   const payments =
     t.groupId === undefined
       ? [t]
-      : ((await session.transactions.getGroup(t.groupId))?.payments ?? []).filter(
-          (p) => p.status === 'posted',
-        );
+      : ((await session.transactions.getGroup(t.groupId))?.payments ?? []);
   return {
     id: receipt.id,
     merchantName: receipt.merchantName,
@@ -100,9 +100,14 @@ export interface PurchaseDetail {
   payments: PurchasePaymentRow[];
   /** Live payments: Delete whole purchase voids these. */
   liveCount: number;
+  /** Live payments only: what still counts. 0 once the purchase is deleted. */
   originalMinor: number;
   refundedMinor: number;
   netMinor: number;
+  /** Every payment was deleted: nothing counts in balances or reports. */
+  deleted: boolean;
+  /** What the purchase came to before it was deleted, from its deleted payments' amounts. */
+  deletedOriginalMinor: number;
   /** Delete whole purchase is refused while a live payment has an active refund. */
   hasRefunds: boolean;
 }
@@ -118,24 +123,29 @@ export async function purchaseDetailOf(
   let originalMinor = 0;
   let refundedMinor = 0;
   let hasRefunds = false;
+  let deletedOriginalMinor = 0;
   for (const p of found.payments) {
     const wallet = await session.wallets.get(p.walletId);
     const refunds = await session.refunds.listForOriginal(p.id);
     const back = refundsOutstanding(p, refunds).refundedMinor;
     rows.push({ transaction: p, walletName: wallet?.name ?? '', refundedMinor: back });
+    deletedOriginalMinor = checkedAdd(deletedOriginalMinor, p.amountMinor);
     if (p.status !== 'posted') continue;
     originalMinor += p.amountMinor;
     refundedMinor += back;
     if (refunds.some((r) => r.status === 'posted')) hasRefunds = true;
   }
+  const liveCount = found.payments.filter((p) => p.status === 'posted').length;
   return {
     group: found.group,
     position: found.payments.findIndex((p) => p.id === t.id) + 1,
     payments: rows,
-    liveCount: found.payments.filter((p) => p.status === 'posted').length,
+    liveCount,
     originalMinor,
     refundedMinor,
     netMinor: originalMinor - refundedMinor,
+    deleted: liveCount === 0,
+    deletedOriginalMinor: liveCount === 0 ? deletedOriginalMinor : 0,
     hasRefunds,
   };
 }

@@ -107,6 +107,11 @@ for (const language of ['en', 'ar'] as const satisfies readonly Language[]) {
     await expect(page.getByText(t('purchase.deleteChoice'))).toBeVisible();
     await page.getByRole('button', { name: t('purchase.deleteAll') }).click();
     await expect(page.locator('[data-testid="purchase-payment"][data-voided]')).toHaveCount(2);
+    // A deleted purchase says so, and keeps its original amount apart instead of a 0.00.
+    await expect(page.getByTestId('purchase-deleted')).toContainText(t('purchase.deleted'));
+    await expect(page.getByTestId('purchase-deleted-original')).toContainText('100.00');
+    await expect(page.getByTestId('purchase-original')).toHaveCount(0);
+    await axe(page);
     await expect(await balanceOf(page, 'Bank')).toContainText('2,000.00');
     await expect(await balanceOf(page, n.cash)).toContainText('1,000.00');
   });

@@ -264,9 +264,9 @@ describe('SQLite adapter on node:sqlite', () => {
     expect(added).toEqual(['receipts', 'transaction_groups']);
     for (const table of added) expect(await driver.all(`SELECT * FROM ${table}`)).toEqual([]);
     // A purchase's payments are read through the partial index.
-    const plan = (await driver.all(
+    const plan = await driver.all<{ detail: string }>(
       "EXPLAIN QUERY PLAN SELECT data FROM transactions WHERE json_extract(data, '$.groupId') = 'g1' AND owner_id = 'o'",
-    )) as { detail: string }[];
+    );
     expect(plan.map((p) => p.detail).join(' ')).toContain('transactions_group');
     expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 21, to: 21 });
     await driver.close();

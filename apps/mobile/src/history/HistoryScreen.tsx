@@ -85,6 +85,7 @@ const CLEARED = {
   personIds: [],
   tagIds: [],
   eventIds: [],
+  merchantIds: [],
   forPersonIds: [],
   forNotAttributed: false,
   cardIds: [],

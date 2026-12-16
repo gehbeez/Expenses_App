@@ -10,6 +10,8 @@ import { ExchangeRateSchema } from './entities/exchangeRate.ts';
 import { GoalEntrySchema, GoalSchema } from './entities/goal.ts';
 import { HouseholdSchema } from './entities/household.ts';
 import { ReceiptSchema } from './entities/receipt.ts';
+import { MerchantSchema } from './entities/merchant.ts';
+import { ProductSchema } from './entities/product.ts';
 import { TransactionGroupSchema } from './entities/transactionGroup.ts';
 import { MemberBudgetSchema } from './entities/memberBudget.ts';
 import { MovementSchema } from './entities/movement.ts';
@@ -63,6 +65,8 @@ export const RECORD_SCHEMAS = {
   household: HouseholdSchema,
   transaction_groups: TransactionGroupSchema,
   receipts: ReceiptSchema,
+  merchants: MerchantSchema,
+  products: ProductSchema,
 } as const;
 
 export type RecordTable = keyof typeof RECORD_SCHEMAS;

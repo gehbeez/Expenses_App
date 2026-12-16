@@ -10,6 +10,20 @@ import { NoteSchema } from './transaction.ts';
 
 /** Schema version of new receipts. */
 export const RECEIPT_SCHEMA_VERSION = 1;
+
+/**
+ * `schemaVersion` of a receipt with an item naming a product (EP-045, ADR-053). The product is a
+ * field inside a line, which an older app would drop when editing (ADR-051, F4), so such a receipt
+ * reads as newer there and stays read-only. A receipt without products stays at 1.
+ */
+export const PRODUCT_RECEIPT_SCHEMA_VERSION = 2;
+
+/** The schema version a receipt is stored at: 2 once an item names a product. */
+export function receiptSchemaVersion(lines: readonly object[]): number {
+  return lines.some((l) => 'productId' in l && typeof l.productId === 'string')
+    ? PRODUCT_RECEIPT_SCHEMA_VERSION
+    : RECEIPT_SCHEMA_VERSION;
+}
 /** Most lines one receipt holds (ADR-052). */
 export const MAX_RECEIPT_LINES = 200;
 
@@ -44,6 +58,8 @@ export const ReceiptItemSchema = z
     /** Required to confirm; a draft may leave it empty. */
     categoryId: UuidSchema.nullable(),
     note: NoteSchema,
+    /** EP-045 (ADR-053): the product bought; optional, so older receipts keep their shape. */
+    productId: UuidSchema.optional(),
   })
   .refine((l) => l.discountMinor <= l.totalMinor, {
     message: 'a discount is not above the line total',
@@ -82,6 +98,8 @@ export const ReceiptSchema = z
     transactionId: UuidSchema.nullable(),
     groupId: UuidSchema.nullable(),
     merchantName: z.string().trim().min(1).max(80).nullable(),
+    /** EP-045 (ADR-053): the merchant record; the free-text name stays beside it. */
+    merchantId: UuidSchema.optional(),
     receiptDate: LocalDateSchema.nullable(),
     invoiceNumber: z.string().trim().min(1).max(40).nullable(),
     currency: CurrencyCodeSchema,

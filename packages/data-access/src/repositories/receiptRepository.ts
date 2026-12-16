@@ -1,4 +1,4 @@
-import { RECEIPT_SCHEMA_VERSION, type Receipt, type Uuid } from '@expense-planner/contracts';
+import { receiptSchemaVersion, type Receipt, type Uuid } from '@expense-planner/contracts';
 import { StoreError, readAll, type LocalStore, type StoreTx } from '../store.ts';
 import type { RepositoryContext } from './context.ts';
 
@@ -68,7 +68,7 @@ export class ReceiptRepository {
         ownerId: this.ctx.ownerId,
         createdAt: now,
         updatedAt: now,
-        schemaVersion: RECEIPT_SCHEMA_VERSION,
+        schemaVersion: receiptSchemaVersion(input.lines),
         version: 0,
         deletedAt: null,
         deviceId: this.ctx.deviceId,
@@ -85,7 +85,11 @@ export class ReceiptRepository {
   update(id: Uuid, input: ReceiptInput, expectedVersion: number): Promise<Receipt> {
     return this.store.transaction(async (tx) => {
       const current = await this.required(tx, id);
-      const next: Receipt = { ...current, ...input };
+      const next: Receipt = {
+        ...current,
+        ...input,
+        schemaVersion: receiptSchemaVersion(input.lines),
+      };
       if (JSON.stringify(next) === JSON.stringify(current)) return current;
       const saved: Receipt = {
         ...next,

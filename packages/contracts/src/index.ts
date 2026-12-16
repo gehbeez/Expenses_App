@@ -32,6 +32,8 @@ export * from './entities/attachment.ts';
 export * from './entities/goal.ts';
 export * from './entities/tag.ts';
 export * from './entities/event.ts';
+export * from './entities/merchant.ts';
+export * from './entities/product.ts';
 export * from './entities/dashboardPreferences.ts';
 export * from './entities/paymentCard.ts';
 export * from './entities/memberBudget.ts';

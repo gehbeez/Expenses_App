@@ -245,7 +245,7 @@ class Stream {
 export async function linkedTransactions(
   session: OpenProfile['session'],
   targets: readonly Uuid[],
-  linkType: 'tagged' | 'forEvent',
+  linkType: 'tagged' | 'forEvent' | 'atMerchant',
 ): Promise<Set<Uuid>> {
   const ids = new Set<Uuid>();
   for (const target of targets) {
@@ -356,6 +356,7 @@ export async function transactionHistory(
     ...(filter.debtRelated ? { debtTransactions: await debtTransactionIdsOf(session) } : {}),
     tagTransactions: await linkedTransactions(session, filter.tagIds, 'tagged'),
     eventTransactions: await linkedTransactions(session, filter.eventIds, 'forEvent'),
+    merchantTransactions: await linkedTransactions(session, filter.merchantIds, 'atMerchant'),
     exponentOf: (currency) => currencyInfo(currency).exponent,
     categoryLabel: (id) => {
       const category = categories.get(id);

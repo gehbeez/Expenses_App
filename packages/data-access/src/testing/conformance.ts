@@ -21,6 +21,7 @@ import {
   postingIdsOf,
   recordLinkId,
   tagId,
+  merchantId,
   uuidV5,
   outstandingOf,
   walletBalance,
@@ -44,6 +45,9 @@ import {
   GoalRuleError,
   TagRepository,
   TagNameInUseError,
+  MerchantRepository,
+  ProductRepository,
+  NameInUseError,
   EventRepository,
   ProfileRepository,
   BudgetRepository,
@@ -202,6 +206,8 @@ function repos(store: LocalStore, start: number) {
     walletDetails: new WalletDetailsRepository(store, ctx),
     household: new HouseholdRepository(store, ctx),
     tags: new TagRepository(store, ctx),
+    merchants: new MerchantRepository(store, ctx),
+    products: new ProductRepository(store, ctx),
     events: new EventRepository(store, ctx),
     dashboardPreferences: new DashboardPreferencesRepository(store, ctx),
     debtSchedules: new DebtScheduleRepository(store, ctx),
@@ -2867,6 +2873,93 @@ const CASES: [string, Case][] = [
       const after = await r.transactions.get(spent.id);
       assert(after?.version === 0 && after.amountMinor === 1200, 'a tag changed the transaction');
       assert((await ledgerRevision(store)) === revisionBefore, 'a tag action touched the ledger');
+      await store.close();
+    },
+  ],
+  [
+    'merchants and products: one per name, renames keep the id, delete removes links (EP-045)',
+    async (open, db) => {
+      const store = await open(db);
+      const r = repos(store, 0x7a0000);
+      const cash = await r.wallets.create(newWallet('Cash', 50000));
+      const spent = await r.transactions.record(expenseInput(0x7a01, cash.id, 1500), uuid(0x7a09));
+      const revisionBefore = await ledgerRevision(store);
+      const shop = await r.merchants.create({ name: '  Al  Danube ', note: null, rating: null });
+      assert(shop.name === 'Al Danube', 'a merchant name was not cleaned');
+      assert(shop.id === merchantId(OWNER, 'aldanube'), 'merchant id is wrong');
+      const again = await r.merchants.create({ name: 'ALDANUBE', note: 'x', rating: 5 });
+      assert(again.id === shop.id && again.version === 0, 'the same name made a second merchant');
+      assert((await r.merchants.findByName('al danube'))?.id === shop.id, 'findByName missed it');
+      await rejectsWith(
+        () => r.merchants.create({ name: ' ', note: null, rating: null }),
+        'VALIDATION_ERROR',
+      );
+      await rejectsWith(
+        () => r.merchants.create({ name: 'Shop', note: null, rating: 6 }),
+        'VALIDATION_ERROR',
+      );
+      const other = await r.merchants.create({ name: 'Panda', note: null, rating: null });
+      try {
+        await r.merchants.update(other.id, { name: 'al danube', note: null, rating: null }, 0);
+        throw new Error('a rename onto a name in use succeeded');
+      } catch (error) {
+        assert(
+          error instanceof NameInUseError && error.existingId === shop.id,
+          'the rename was not refused with the merchant in use',
+        );
+      }
+      const rated = await r.merchants.update(
+        shop.id,
+        { name: 'Al Danube', note: ' ok ', rating: 4 },
+        0,
+      );
+      assert(rated.version === 1 && rated.note === 'ok' && rated.rating === 4, 'edit is wrong');
+      const same = await r.merchants.update(
+        shop.id,
+        { name: 'Al Danube', note: 'ok', rating: 4 },
+        1,
+      );
+      assert(same.version === 1, 'an unchanged save wrote a version');
+      await r.links.link({
+        sourceType: 'transaction',
+        sourceId: spent.id,
+        linkType: 'atMerchant',
+        targetType: 'merchant',
+        targetId: shop.id,
+        shareBp: null,
+        shareMinor: null,
+      });
+      await rejectsWith(() => r.merchants.delete(shop.id, 0), 'VERSION_CONFLICT');
+      await r.merchants.delete(shop.id, 1);
+      assert((await r.merchants.get(shop.id)) === null, 'a deleted merchant is still read');
+      const live = (await r.links.listBySource(spent.id)).filter((l) => l.deletedAt === null);
+      assert(live.length === 0, 'the merchant link stayed');
+      assert((await r.merchants.list()).map((m) => m.name).join() === 'Panda', 'list is wrong');
+      // Products: one per name and brand.
+      const milk = await r.products.create({ name: 'Milk', brand: 'Almarai', defaultUnit: 'l' });
+      const milk2 = await r.products.create({
+        name: ' milk ',
+        brand: 'ALMARAI',
+        defaultUnit: null,
+      });
+      assert(milk2.id === milk.id && milk2.defaultUnit === 'l', 'the same product made a second');
+      const plain = await r.products.create({ name: 'Milk', brand: ' ', defaultUnit: null });
+      assert(plain.id !== milk.id && plain.brand === null, 'an empty brand was kept');
+      await rejectsWith(
+        () => r.products.update(plain.id, { name: 'MILK', brand: 'almarai', defaultUnit: null }, 0),
+        'VALIDATION_ERROR',
+      );
+      const edited = await r.products.update(
+        milk.id,
+        { name: 'Milk', brand: 'Almarai', defaultUnit: 'ml' },
+        0,
+      );
+      assert(edited.version === 1 && edited.defaultUnit === 'ml', 'product edit is wrong');
+      await r.products.delete(plain.id, 0);
+      assert((await r.products.list()).length === 1, 'a deleted product is still listed');
+      const after = await r.transactions.get(spent.id);
+      assert(after?.version === 0 && after.amountMinor === 1500, 'a merchant changed the record');
+      assert((await ledgerRevision(store)) === revisionBefore, 'a merchant touched the ledger');
       await store.close();
     },
   ],

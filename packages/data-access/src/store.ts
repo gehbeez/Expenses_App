@@ -20,6 +20,8 @@ import {
   type WalletDetails,
   type Household,
   type Receipt,
+  type Merchant,
+  type Product,
   type TransactionGroup,
   type Category,
   type Debt,
@@ -86,6 +88,9 @@ export interface TableRecords {
   /** EP-017: purchases paid from several wallets and receipts (ADR-022, ADR-052). */
   transaction_groups: TransactionGroup;
   receipts: Receipt;
+  /** EP-045: merchants and products (ADR-053). */
+  merchants: Merchant;
+  products: Product;
 }
 
 export type TableName = keyof TableRecords;
@@ -122,6 +127,8 @@ export const TABLE_NAMES = [
   'household',
   'transaction_groups',
   'receipts',
+  'merchants',
+  'products',
 ] as const satisfies readonly TableName[];
 
 /** Every write is validated against its contract schema before it reaches storage. */
@@ -483,7 +490,7 @@ const PARENT_FIELDS: Partial<Record<TableName, readonly string[]>> = {
   member_budgets: ['personId'],
   household: ['selfPersonId'],
   attachments: ['subjectId'],
-  receipts: ['transactionId', 'groupId'],
+  receipts: ['transactionId', 'groupId', 'merchantId'],
 };
 
 /**

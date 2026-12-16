@@ -61,6 +61,8 @@ export const HistoryFilterSchema = z
     tagIds: z.array(UuidSchema).default([]),
     /** EP-039: incomes and expenses linked to any of these events (`forEvent`, ADR-045). */
     eventIds: z.array(UuidSchema).default([]),
+    /** EP-045: incomes and expenses at any of these merchants (`atMerchant`, ADR-053). */
+    merchantIds: z.array(UuidSchema).default([]),
     /** EP-040 (D5): expenses for any of these people (`attributedTo`), and refunds of them. */
     forPersonIds: z.array(UuidSchema).default([]),
     /** EP-040 (D3): expenses for no one ("Not attributed"); ORs with `forPersonIds`. */
@@ -120,6 +122,7 @@ export function isEmptyHistoryFilter(f: HistoryFilter): boolean {
     f.personIds.length === 0 &&
     f.tagIds.length === 0 &&
     f.eventIds.length === 0 &&
+    f.merchantIds.length === 0 &&
     f.forPersonIds.length === 0 &&
     !f.forNotAttributed &&
     f.cardIds.length === 0 &&

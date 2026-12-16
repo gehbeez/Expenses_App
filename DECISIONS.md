@@ -1085,6 +1085,13 @@ PR A merged as 91407a1; PR B authorized by the owner the same day. Choices made 
 - S03 marks rows with "Receipt" and "Part of a purchase", as written marks.
 - Android asks before deleting a receipt or a purchase with the native dialog (Batch 2, D2); web uses its confirmation panel.
 
+## Batch 12 plan: EP-045 and EP-042 part 1 (product owner, 2026-12-16)
+The plan in docs/architecture/batch-12-plan.md is approved with M1 to M8, A1 to A7, P1 and P2 as recommended: two PRs in turn, EP-045 (PR A) and then EP-042 part 1 (PR B), with a stop after each.
+- ADR-053 (merchants, products and prices) accepted; it takes those rules out of ADR-033, which stays proposed for other attachments.
+- M3: existing receipts are not changed; S31 offers their merchant names as suggestions. M7: no merging of duplicates. M8: ratings on merchants only.
+- A1: part 1 is the register, acquisition with or without cash, dated ownership, manual valuations, linked records and disposal; co-owners, profitability, depreciation, damage, photos, financed purchases and partial sales are part 2. A2: one currency per asset. A3: gain or loss shown only, never income or expense (settles ADR-023's open item for EP-042). A6: an asset with a live movement is sold or closed, not deleted.
+- ADR-029 stays proposed.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

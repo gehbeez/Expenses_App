@@ -1,6 +1,6 @@
 # Batch 12 plan: merchants and products (EP-045), and assets, part 1 (EP-042)
 
-- Status: proposed, for the owner's approval (2026-12-16). No code until approved.
+- Status: approved by the owner on 2026-12-16 with M1 to M8, A1 to A7, P1 and P2 as recommended; ADR-053 accepted.
 - Rules: ADR-053 (proposed with this plan: merchants, products and prices); ADR-019, ADR-020 and ADR-023 (accepted) for assets; ADR-052 (receipts), ADR-045 (derived ids), ADR-047 (record identity), ADR-051 (forward compatibility).
 - Not used: ADR-029 (asset income, profitability, co-owners, damage) stays proposed; this part of EP-042 needs none of its rules.
 - Order: two PRs in turn, with a stop after each (P1): PR A, EP-045; PR B, EP-042 part 1.

@@ -10,13 +10,13 @@
 |---|---|
 | Catalog version | 1.9 |
 | Last updated | 2026-12-04 |
-| Source Git commit | `91407a1` on `main` |
+| Source Git commit | `f6f1a55` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
-| Implemented | 96 |
+| Implemented | 99 |
 | Partially implemented | 32 |
-| Planned | 38 |
-| Proposed | 18 |
+| Planned | 37 |
+| Proposed | 16 |
 | Open decisions | 28 |
 
 <!-- /generated:header -->
@@ -32,11 +32,11 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 188 |
-| Implemented, merged into `main` | 96 |
+| Implemented, merged into `main` | 99 |
 | Partially implemented | 32 |
 | of which built only on a local branch | 0 |
-| Approved but not implemented | 39 |
-| Proposed (rules await ADR acceptance) | 18 |
+| Approved but not implemented | 38 |
+| Proposed (rules await ADR acceptance) | 16 |
 | Pending decision, not implemented | 4 |
 | of which missing requirements (no rule or backlog item) | 2 |
 | R1 features | 100 |
@@ -58,7 +58,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 9. Investments | 7 | 0 | 0 | 5 | 0 | 2 | 0 |
 | 10. Events and Trips | 5 | 3 | 0 | 0 | 0 | 2 | 0 |
 | 11. Tags and Merchants | 5 | 2 | 0 | 1 | 1 | 1 | 0 |
-| 12. Receipts and Attachments | 7 | 1 | 3 | 1 | 0 | 2 | 0 |
+| 12. Receipts and Attachments | 7 | 4 | 3 | 0 | 0 | 0 | 0 |
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
 | 14. Product and Price Intelligence | 5 | 0 | 0 | 0 | 3 | 2 | 0 |
 | 15. Dashboards and Analytics | 19 | 7 | 6 | 0 | 6 | 0 | 0 |
@@ -260,10 +260,10 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 |---|---|---|---|---|---|---|---|---|---|
 | F-12.01 | 12 | Transaction photos, receipt capture and camera | Partial | Accepted | P1 | R2 | ADR-033, ADR-042 | EP-094, EP-017 | F-01.14 |
 | F-12.02 | 12 | Receipt attachments and viewer | Partial | Accepted | P1 | R2 | ADR-033, ADR-042 | EP-094, EP-017 | F-12.01 |
-| F-12.03 | 12 | Receipt line items, quantities and unit prices | Proposed | Proposed | P1 | R2 | ADR-033 | EP-017 | F-12.02, F-12.04 |
+| F-12.03 | 12 | Receipt line items, quantities and unit prices | Implemented | Accepted | P1 | R2 | ADR-033, ADR-052 | EP-017 | F-12.02, F-12.04 |
 | F-12.04 | 12 | Multiple category allocations | Implemented | Accepted | P1 | R2 | ADR-022 | EP-048 | F-01.14, F-02.05 |
-| F-12.05 | 12 | Transaction groups | Designed | Accepted | P1 | R2 | ADR-022 | EP-017 (moved from EP-048, owner 2026-11-30, D1) | F-12.04 |
-| F-12.06 | 12 | Duplicate receipt detection | Proposed | Proposed | P1 | R2 | ADR-033 | EP-017 | F-12.01 |
+| F-12.05 | 12 | Transaction groups | Implemented | Accepted | P1 | R2 | ADR-022, ADR-052 | EP-017 (moved from EP-048, owner 2026-11-30, D1) | F-12.04 |
+| F-12.06 | 12 | Duplicate receipt detection | Implemented | Accepted | P1 | R2 | ADR-033, ADR-052 | EP-017 | F-12.01 |
 | F-12.07 | 12 | Attachment storage, privacy and asset attachments | Partial | Proposed | P1 | R2 | ADR-033, ADR-042, ADR-008 | EP-017, EP-019 | F-16.08 |
 
 ### Matrix: 13. AI Features
@@ -464,15 +464,15 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 188 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 96 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 99 |
 | Partially implemented | 32 |
 | In progress (local branch or open PR) | 0 |
-| Approved but not started | 39 |
-| Proposed | 18 |
+| Approved but not started | 38 |
+| Proposed | 16 |
 | Pending decision | 4 |
 | Blocked | 7 |
 | R1 completion | 72 of 100 features; 69 of 74 backlog items Done |
-| R2 completion | 24 of 86 features; 23 of 42 backlog items Done |
+| R2 completion | 27 of 86 features; 24 of 42 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 1 |
 | Outstanding decisions | 28 |
@@ -2616,17 +2616,17 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Receipt line items; Quantities; Unit prices; Quantities and prices
 - **Business Value:** Know what was bought, not only the total.
 - **User Scenario:** "2 x milk at 6.50 = 13.00", and so on, totalling the payment.
-- **Functional Requirements:** Description, quantity, unit price, line total and optional category.
+- **Functional Requirements:** Description, quantity, unit price, line total and optional category. Built (EP-017, PR #115 and PR #116, merged 2026-12-15, f6f1a55; ADR-052): S18 on web and Android, opened from S05: items with quantity, unit, unit price, line total, discount and tax; receipt-wide discount, VAT (included or added) and rounding; Save draft; Confirm reviews the categories, then sets them on the payment without posting; Needs review when what was paid no longer matches; a receipt of a deleted expense or purchase keeps its state.
 - **Business Rules:** A confirmed receipt's total must equal its payment. Exact decimals or minor units, never floating point.
 - **Financial Impact:** None beyond allocations.
 - **Dependencies:** F-12.02, F-12.04
-- **Implementation Status:** Proposed
-- **Approval Status:** Proposed
+- **Implementation Status:** Implemented
+- **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
-- **Related References:** ADRs: ADR-033. Backlog: EP-017. Other: S18
+- **Related References:** ADRs: ADR-033, ADR-052. Backlog: EP-017. Other: S18
 - **Acceptance Criteria:** A confirmed receipt matches its payment's total.
-- **Open Questions:** None beyond ADR-033's acceptance.
+- **Open Questions:** None
 
 #### F-12.04 Multiple category allocations
 
@@ -2658,15 +2658,15 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Transaction groups; Transaction groups and allocations
 - **Business Value:** One receipt paid partly by cash and partly by card stays together.
 - **User Scenario:** A 500 purchase, 200 cash and 300 card: two transactions in one group.
-- **Functional Requirements:** Optional `transaction_groups`; one atomic command to create, revise and void.
+- **Functional Requirements:** Optional `transaction_groups`; one atomic command to create, revise and void. Built (EP-017, PR #115 and PR #116, merged 2026-12-15, f6f1a55; ADR-052): S04 "Pay from several wallets" (2 to 10 payments in one currency, a card per payment); S05 lists the payments with original, refunded and net amounts, and "Purchase deleted" with the original before deletion once all are deleted; Delete this payment or the whole purchase; S03 marks the payments.
 - **Business Rules:** The group holds no money, and its total is derived. Most purchases need none.
 - **Financial Impact:** Each member posts its own entry.
 - **Dependencies:** F-12.04
-- **Implementation Status:** Designed
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
-- **Related References:** ADRs: ADR-022. Backlog: EP-017 (moved from EP-048, owner 2026-11-30, D1). Other: S05
+- **Related References:** ADRs: ADR-022, ADR-052. Backlog: EP-017 (moved from EP-048, owner 2026-11-30, D1). Other: S05
 - **Acceptance Criteria:** The group total equals its members' sum, and a retry creates no duplicates.
 - **Open Questions:** None
 
@@ -2679,17 +2679,17 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Duplicate receipt detection
 - **Business Value:** Stops the same expense being entered twice.
 - **User Scenario:** Scanning the same receipt again shows "This may already be recorded".
-- **Functional Requirements:** Proposed: same image hash, or same merchant, date and total.
+- **Functional Requirements:** Same image hash, or same merchant, date and total. Built (EP-017, PR #115 and PR #116, merged 2026-12-15, f6f1a55; ADR-052): S18 warns of another receipt with the same merchant, date and total, and of a payment photo identical to one on another record (this device only), each linking to the other record.
 - **Business Rules:** Only warns. The user decides, and nothing is blocked or merged.
 - **Financial Impact:** Helps prevent double entry. Posts nothing.
 - **Dependencies:** F-12.01
-- **Implementation Status:** Proposed
-- **Approval Status:** Proposed
+- **Implementation Status:** Implemented
+- **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
-- **Related References:** ADRs: ADR-033. Backlog: EP-017. Other: S18
+- **Related References:** ADRs: ADR-033, ADR-052. Backlog: EP-017. Other: S18
 - **Acceptance Criteria:** A repeated receipt warns, and the user can still save.
-- **Open Questions:** None beyond ADR-033's acceptance.
+- **Open Questions:** None
 
 #### F-12.07 Attachment storage, privacy and asset attachments
 
@@ -4885,6 +4885,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.9 | 2026-12-15 | f6f1a55 | EP-017 PR B merged (PR #116), after PR A (PR #115, 91407a1): F-12.03, F-12.05 and F-12.06 Implemented and Accepted (ADR-052); EP-017 Done; no requirement change |
 | 1.9 | 2026-12-04 | 55670ad | EP-038 PR C merged (PR #93): F-08.02 to F-08.06 Implemented; F-08.08 stays Partial (financed assets wait for EP-042); EP-038 Done; no requirement change |
 | 1.9 | 2026-12-03 | PR #93, open | EP-038 PR B merged (PR #92, 9de64e7): F-08.04 and F-08.06 Partial on `main`. PR C built: installment screens on web and Android for F-08.02 to F-08.06 and F-08.08, still Partial until merged; EP-106 added (two flaky web tests that predate PR C); no requirement change |
 | 1.9 | 2026-12-03 | PR #92, open | EP-038 PR A merged (PR #91, c463eb5): F-08.02 and F-08.08 Partial on `main`; rebate timing confirmed. PR B built: F-08.04 and F-08.06 Partial (open PR #92) |
@@ -4967,7 +4968,7 @@ Generated from the repository each time the catalog is built.
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
 | Backlog items | 116 | EP-079, EP-080, EP-081, EP-082, EP-083, EP-100, EP-101, EP-102, EP-104, EP-105, EP-106, EP-107, EP-108, EP-109, EP-110, EP-111, EP-112, EP-113, EP-103, EP-114, EP-115, EP-116 |
-| ADRs | 52 | ADR-036, ADR-037, ADR-046, ADR-047, ADR-048, ADR-049, ADR-050, ADR-051, ADR-052 |
+| ADRs | 52 | ADR-036, ADR-037, ADR-046, ADR-047, ADR-048, ADR-049, ADR-050, ADR-051 |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 32 | appLock.ts, attachment.ts, cloudLink.ts, dashboardPreferences.ts, debt.ts, debtSchedule.ts, event.ts, goal.ts, household.ts, memberBudget.ts, paymentCard.ts, receipt.ts, recurring.ts, refund.ts, reminder.ts, tag.ts, transactionGroup.ts, walletDetails.ts |
@@ -5149,7 +5150,7 @@ Generated from the repository each time the catalog is built.
 | ADR-049 | **None** |
 | ADR-050 | **None** |
 | ADR-051 | **None** |
-| ADR-052 | **None** |
+| ADR-052 | F-12.03, F-12.05, F-12.06 |
 
 ### Screens to features
 

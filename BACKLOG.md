@@ -49,7 +49,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Attachments
 
-- [ ] **EP-017** (P1, R2) S18 receipts with manually entered line items, building on EP-094's photos (split 2026-11-15, R6); transaction groups, one purchase paid from several wallets (ADR-022, moved from EP-048 on 2026-11-30, D1); asset attachments, quantities, unit prices and duplicate receipt warnings (ADR-033). Dependencies: EP-010,EP-036,EP-048,EP-094. **Done when:** A confirmed receipt matches its payment's total; safe deletion supported. **Status:** In progress (plan revision 2 approved 2026-12-14, D1 to D12: docs/architecture/ep-017-plan.md; ADR-052 accepted). PR A (core: contracts, domain, storage, sync, use cases, backup and CSV) merged (PR #115, 2026-12-15, 91407a1). PR B (S18, S05, S03 and S04 "Pay from several wallets" on web and Android; authorized 2026-12-15) in review.
+- [x] **EP-017** (P1, R2) S18 receipts with manually entered line items, building on EP-094's photos (split 2026-11-15, R6); transaction groups, one purchase paid from several wallets (ADR-022, moved from EP-048 on 2026-11-30, D1); asset attachments, quantities, unit prices and duplicate receipt warnings (ADR-033). Dependencies: EP-010,EP-036,EP-048,EP-094. **Done when:** A confirmed receipt matches its payment's total; safe deletion supported. **Status:** Done (PR #115, core, merged 2026-12-15, 91407a1, and PR #116, screens on web and Android, merged 2026-12-15, f6f1a55; plan revision 2 approved 2026-12-14, D1 to D12: docs/architecture/ep-017-plan.md; ADR-052 accepted; targeted tests only, no full suites; iOS not tested).
 
 ## Recurrence
 

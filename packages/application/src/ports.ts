@@ -264,7 +264,9 @@ export interface PurchaseGroupPort {
 export type ReceiptInputPort = Pick<
   Receipt,
   'merchantName' | 'receiptDate' | 'invoiceNumber' | 'pricesIncludeTax' | 'status' | 'lines'
->;
+> &
+  /** EP-045: absent clears the merchant record (ADR-053). */
+  Partial<Pick<Receipt, 'merchantId'>>;
 
 export type ReceiptSubjectPort =
   { transactionId: Uuid; groupId: null } | { transactionId: null; groupId: Uuid };

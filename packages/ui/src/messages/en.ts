@@ -1079,6 +1079,7 @@ export const en = {
   'export.column.split': 'Split',
   'export.column.tags': 'Tags',
   'export.column.event': 'Event',
+  'export.column.merchant': 'Merchant',
   'export.column.allocation': 'Allocation',
   'export.column.for': 'For',
   'import.csv': 'Import CSV',
@@ -1120,6 +1121,7 @@ export const en = {
   'import.problem.split': 'Split lines that are incomplete or do not add up to the amount',
   'import.problem.tags': 'Tags that cannot be read, or a tag name longer than 40 characters',
   'import.problem.event': 'An event name longer than 80 characters',
+  'import.problem.merchant': 'A merchant name longer than 80 characters',
   'import.problem.for':
     'Who it is for: shares that do not add up, on an income, or a name that is archived or used by two people',
   'import.problem.priority': 'Unknown priority',
@@ -1821,6 +1823,7 @@ export const en = {
   'tx.unsaved.part.event': 'event',
   'tx.unsaved.part.for': 'For',
   'tx.unsaved.part.card': 'card',
+  'tx.unsaved.part.merchant': 'merchant',
   'tx.unsaved.separator': ', ',
   'tx.unsaved.stillFailed': 'Still not saved. Try again, or add them with Edit.',
   'tx.event.none': 'No event',

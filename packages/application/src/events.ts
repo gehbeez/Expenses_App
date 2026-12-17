@@ -22,7 +22,10 @@ export type ChangedEntity =
   | 'tags'
   | 'events'
   /** EP-041: payment cards (ADR-032). Member budgets publish 'budgets'. */
-  | 'cards';
+  | 'cards'
+  /** EP-045: merchants and products (ADR-053). */
+  | 'merchants'
+  | 'products';
 
 /**
  * EP-040 and EP-058: what the family figures (S08 member budgets, S14 spending, S22) read, so a

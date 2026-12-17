@@ -61,7 +61,10 @@ const editor: application.ReceiptEditor = {
   receiptId: 'rc1',
   duplicatePhotoTransactionIds: [],
   others: [],
+  merchants: [],
+  products: [],
   initial: {
+    merchantId: '',
     merchantName: '',
     receiptDate: '2026-11-04',
     invoiceNumber: '',

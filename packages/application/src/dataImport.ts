@@ -34,11 +34,14 @@ import {
   MAX_TAG_NAME,
   cleanTagName,
   normalizeTagName,
+  cleanName,
+  normalizeMerchantName,
   FULL_SHARE_BP,
 } from '@expense-planner/domain';
 import { parseSignedAmountInput } from './amountInput.ts';
 import { CsvSyntaxError, decodeCsv } from './csv.ts';
 import { CSV_COLUMNS, exportRows, readExportData, type CsvRow } from './dataExport.ts';
+import { setTransactionMerchant } from './merchantLinks.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import { setTransactionLabels } from './labels.ts';
 import { setTransactionAttribution } from './attribution.ts';
@@ -84,6 +87,8 @@ export type ImportRowProblem =
   | 'tags'
   /** EP-039: the event's name is longer than 80 characters. */
   | 'event'
+  /** EP-045: the merchant's name is longer than 80 characters. */
+  | 'merchant'
   /**
    * EP-040 (D8): the `for` cell is not in its form, is on an income, does not add up (ADR-028), or
    * names an archived person or a name two people share, so no duplicate person is made.
@@ -168,6 +173,8 @@ type Op =
       /** EP-039 (D7): tag names and the event's name, as in the file. */
       tags: string[];
       event: string | null;
+      /** EP-045: the merchant's name, as in the file. */
+      merchant: string | null;
       /** EP-040 (D8): who the expense is for, by name as in the file. */
       forShares: ForShare[];
       when: When;
@@ -249,6 +256,8 @@ export interface ImportPlan {
   newCategories: { kind: CategoryKind; path: string }[];
   /** EP-039 (D7): tags the import creates, by name. */
   newTags: string[];
+  /** EP-045: merchants the import creates, by name; a name in use is never made again. */
+  newMerchants: string[];
   /**
    * EP-040 (D8): people the import creates for the `for` column, by name, each once. A name matches
    * an existing person case- and space-insensitively, so importing never makes a second one.
@@ -379,6 +388,10 @@ export async function planImport(open: OpenProfile, text: string): Promise<Impor
   const tagKeys = new Set((data.tags ?? []).map((t) => normalizeTagName(t.name)));
   const eventKeys = new Set((data.events ?? []).map((e) => norm(e.name)));
   const newTags = new Map<string, string>();
+  const merchantKeys = new Set([...(data.merchantOf?.values() ?? [])].map(normalizeMerchantName));
+  for (const m of await open.session.merchants.list())
+    merchantKeys.add(normalizeMerchantName(m.name));
+  const newMerchants = new Map<string, string>();
   // EP-040 (D8): people by name. Live, unarchived people can be named; an archived one, or a name
   // two people share, fails the row rather than making a duplicate.
   const peopleByName = new Map<string, number>();
@@ -536,6 +549,8 @@ export async function planImport(open: OpenProfile, text: string): Promise<Impor
       }
       const eventName = (row.event ?? '').trim();
       if (eventName.length > 80) return fail('event');
+      const merchantName = cleanName(row.merchant ?? '');
+      if (merchantName.length > 80) return fail('merchant');
       const forCell = (row.for ?? '').trim();
       let forShares: ForShare[] = [];
       if (forCell !== '') {
@@ -558,6 +573,10 @@ export async function planImport(open: OpenProfile, text: string): Promise<Impor
       for (const tag of tags) {
         const k = normalizeTagName(tag);
         if (!tagKeys.has(k) && !newTags.has(k)) newTags.set(k, cleanTagName(tag));
+      }
+      const merchantKey = normalizeMerchantName(merchantName);
+      if (merchantName !== '' && !merchantKeys.has(merchantKey) && !newMerchants.has(merchantKey)) {
+        newMerchants.set(merchantKey, merchantName);
       }
       if (eventName !== '' && !eventKeys.has(norm(eventName))) {
         const date = when.occurredLocalDate;
@@ -590,6 +609,7 @@ export async function planImport(open: OpenProfile, text: string): Promise<Impor
         inReports: yes(row.in_reports, true),
         tags,
         event: eventName === '' ? null : eventName,
+        merchant: merchantName === '' ? null : merchantName,
         forShares,
         when,
       });
@@ -735,6 +755,7 @@ export async function planImport(open: OpenProfile, text: string): Promise<Impor
     newWallets: [...newWallets.values()],
     newCategories: [...newCategories.values()],
     newTags: [...newTags.values()],
+    newMerchants: [...newMerchants.values()],
     newPeople: [...newPeople.values()],
     newEvents: [...newEvents.values()],
     counts,
@@ -969,6 +990,15 @@ export async function applyImport(
             { tagIds, eventId: op.event === null ? null : await eventIdOf(op.event) },
             { at: recorded.createdAt },
           );
+        }
+        if (op.merchant !== null) {
+          // ADR-053: the same name gives the same merchant, made if missing.
+          const merchant = await session.merchants.create({
+            name: op.merchant,
+            note: null,
+            rating: null,
+          });
+          await setTransactionMerchant(deps, open, id, merchant.id, { at: recorded.createdAt });
         }
         if (op.forShares.length > 0) {
           const lines = [];

@@ -85,8 +85,11 @@ export class ReceiptRepository {
   update(id: Uuid, input: ReceiptInput, expectedVersion: number): Promise<Receipt> {
     return this.store.transaction(async (tx) => {
       const current = await this.required(tx, id);
+      // EP-045: an input without a merchant clears it; unknown fields stay (ADR-051).
+      const kept: Receipt = { ...current };
+      delete kept.merchantId;
       const next: Receipt = {
-        ...current,
+        ...kept,
         ...input,
         schemaVersion: receiptSchemaVersion(input.lines),
       };

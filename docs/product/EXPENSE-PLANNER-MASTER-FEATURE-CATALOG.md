@@ -10,13 +10,13 @@
 |---|---|
 | Catalog version | 1.9 |
 | Last updated | 2026-12-04 |
-| Source Git commit | `420bc00` on `main` |
+| Source Git commit | `93a6ea7` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
-| Implemented | 99 |
+| Implemented | 107 |
 | Partially implemented | 32 |
-| Planned | 37 |
-| Proposed | 16 |
+| Planned | 32 |
+| Proposed | 13 |
 | Open decisions | 28 |
 
 <!-- /generated:header -->
@@ -32,11 +32,11 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 188 |
-| Implemented, merged into `main` | 99 |
+| Implemented, merged into `main` | 107 |
 | Partially implemented | 32 |
 | of which built only on a local branch | 0 |
-| Approved but not implemented | 38 |
-| Proposed (rules await ADR acceptance) | 16 |
+| Approved but not implemented | 33 |
+| Proposed (rules await ADR acceptance) | 13 |
 | Pending decision, not implemented | 4 |
 | of which missing requirements (no rule or backlog item) | 2 |
 | R1 features | 100 |
@@ -57,10 +57,10 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 8. Loans, Debts and Installments | 9 | 8 | 1 | 0 | 0 | 0 | 0 |
 | 9. Investments | 7 | 0 | 0 | 5 | 0 | 2 | 0 |
 | 10. Events and Trips | 5 | 3 | 0 | 0 | 0 | 2 | 0 |
-| 11. Tags and Merchants | 5 | 2 | 0 | 1 | 1 | 1 | 0 |
+| 11. Tags and Merchants | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
 | 12. Receipts and Attachments | 7 | 4 | 3 | 0 | 0 | 0 | 0 |
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
-| 14. Product and Price Intelligence | 5 | 0 | 0 | 0 | 3 | 2 | 0 |
+| 14. Product and Price Intelligence | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
 | 15. Dashboards and Analytics | 19 | 7 | 6 | 0 | 6 | 0 | 0 |
 | 16. Offline, Synchronization and Security | 22 | 17 | 3 | 0 | 2 | 0 | 0 |
 | 17. Settings and User Experience | 13 | 11 | 2 | 0 | 0 | 0 | 0 |
@@ -250,9 +250,9 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 |---|---|---|---|---|---|---|---|---|---|
 | F-11.01 | 11 | Custom tags | Implemented | Accepted | P1 | R2 | ADR-020, ADR-045 | EP-039 | F-01.14 |
 | F-11.02 | 11 | Tag filtering and reports | Implemented | Accepted | P1 | R2 | ADR-024, ADR-045 | EP-039, EP-052 | F-11.01, F-15.15 |
-| F-11.03 | 11 | Merchant records and notes | Designed | Accepted | P2 | R2 | ADR-020, ADR-033 | EP-045 | F-01.14 |
-| F-11.04 | 11 | Restaurant ratings | Proposed | Proposed | P2 | R2 | ADR-033 | EP-045 | F-11.03 |
-| F-11.05 | 11 | Merchant history and analytics | Planned | Accepted | P2 | R2 | ADR-024, ADR-033 | EP-045, EP-062 | F-11.03 |
+| F-11.03 | 11 | Merchant records and notes | Implemented | Accepted | P2 | R2 | ADR-020, ADR-033, ADR-053 | EP-045 | F-01.14 |
+| F-11.04 | 11 | Restaurant ratings | Implemented | Accepted | P2 | R2 | ADR-033, ADR-053 | EP-045 | F-11.03 |
+| F-11.05 | 11 | Merchant history and analytics | Implemented | Accepted | P2 | R2 | ADR-024, ADR-033, ADR-053 | EP-045, EP-062 | F-11.03 |
 
 ### Matrix: 12. Receipts and Attachments
 
@@ -282,11 +282,11 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
-| F-14.01 | 14 | Product catalog | Planned | Accepted | P2 | R2 | ADR-033 | EP-045 | F-12.03 |
-| F-14.02 | 14 | Product purchase and price history | Planned | Accepted | P2 | R2 | ADR-033 | EP-045 | F-14.01 |
-| F-14.03 | 14 | Merchant price comparison | Planned | Accepted | P2 | R2 | ADR-033 | EP-045, EP-062 | F-14.02, F-11.03 |
-| F-14.04 | 14 | Lowest price and price trends | Proposed | Proposed | P2 | R2 | ADR-033 | EP-045, EP-062 | F-14.02 |
-| F-14.05 | 14 | Quantity and unit normalization | Proposed | Proposed | P2 | R2 | ADR-033, ADR-001 | EP-045 | F-14.02 |
+| F-14.01 | 14 | Product catalog | Implemented | Accepted | P2 | R2 | ADR-033, ADR-053 | EP-045 | F-12.03 |
+| F-14.02 | 14 | Product purchase and price history | Implemented | Accepted | P2 | R2 | ADR-033, ADR-053 | EP-045 | F-14.01 |
+| F-14.03 | 14 | Merchant price comparison | Implemented | Accepted | P2 | R2 | ADR-033, ADR-053 | EP-045, EP-062 | F-14.02, F-11.03 |
+| F-14.04 | 14 | Lowest price and price trends | Implemented | Accepted | P2 | R2 | ADR-033, ADR-053 | EP-045, EP-062 | F-14.02 |
+| F-14.05 | 14 | Quantity and unit normalization | Implemented | Accepted | P2 | R2 | ADR-033, ADR-001, ADR-053 | EP-045 | F-14.02 |
 
 ### Matrix: 15. Dashboards and Analytics
 
@@ -464,15 +464,15 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 188 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 99 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 107 |
 | Partially implemented | 32 |
 | In progress (local branch or open PR) | 0 |
-| Approved but not started | 38 |
-| Proposed | 16 |
+| Approved but not started | 33 |
+| Proposed | 13 |
 | Pending decision | 4 |
 | Blocked | 7 |
 | R1 completion | 72 of 100 features; 69 of 74 backlog items Done |
-| R2 completion | 27 of 86 features; 24 of 42 backlog items Done |
+| R2 completion | 35 of 86 features; 25 of 42 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 1 |
 | Outstanding decisions | 28 |
@@ -2509,17 +2509,17 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Merchant records; Merchant notes; Merchant notes and comparisons; Payee / Merchant on templates
 - **Business Value:** Spending is tied to the shop, and notes are kept with it.
 - **User Scenario:** "Corner Market" with the note "better prices on Tuesdays".
-- **Functional Requirements:** Merchant table and links.
+- **Functional Requirements:** Merchant table and links. Built (EP-045, PR #118, merged 2026-12-19, 93a6ea7; ADR-053): S31 on web and Android: add, edit, delete; an id derived from the normalized name, so two devices make one record; a rename onto a name in use is refused; a Merchant field on S04 for income and expenses, shown on S05; linking posts nothing.
 - **Business Rules:** A merchant is a business, distinct from a contact. Notes are metadata.
 - **Financial Impact:** None.
 - **Dependencies:** F-01.14
-- **Implementation Status:** Designed
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
-- **Related References:** ADRs: ADR-020, ADR-033. Backlog: EP-045. Other: S04, S26
+- **Related References:** ADRs: ADR-020, ADR-033, ADR-053. Backlog: EP-045. Other: S04, S26
 - **Acceptance Criteria:** Merchants can be added and linked offline without any ledger entry.
-- **Open Questions:** How are duplicate merchants merged?
+- **Open Questions:** None. Merging duplicates is deferred (ADR-053, M7).
 
 #### F-11.04 Restaurant ratings
 
@@ -2530,17 +2530,17 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Restaurant ratings; Ratings
 - **Business Value:** Remember which places were good.
 - **User Scenario:** A user rates a restaurant 4 out of 5.
-- **Functional Requirements:** Proposed: 1 to 5, on the merchant.
+- **Functional Requirements:** Proposed: 1 to 5, on the merchant. Built (EP-045, PR #118, merged 2026-12-19, 93a6ea7; ADR-053): a rating of 1 to 5 on the merchant, on its S31 form and detail.
 - **Business Rules:** Ratings never affect money.
 - **Financial Impact:** None.
 - **Dependencies:** F-11.03
-- **Implementation Status:** Proposed
-- **Approval Status:** Proposed
+- **Implementation Status:** Implemented
+- **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
-- **Related References:** ADRs: ADR-033. Backlog: EP-045. Other: S26
+- **Related References:** ADRs: ADR-033, ADR-053. Backlog: EP-045. Other: S26
 - **Acceptance Criteria:** A rating can be set and changed with no financial effect.
-- **Open Questions:** Can a rating apply to a visit as well as the merchant?
+- **Open Questions:** None. Ratings are on the merchant only, not on a visit (ADR-053, M8).
 
 #### F-11.05 Merchant history and analytics
 
@@ -2551,15 +2551,15 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Merchant transaction history; Merchant spending history; Merchant spending analytics
 - **Business Value:** See how much goes where.
 - **User Scenario:** "Spent 2,400 at Corner Market this year."
-- **Functional Requirements:** A `merchantIds` filter, and S26.
+- **Functional Requirements:** A `merchantIds` filter, and S26. Built (EP-045, PR #118, merged 2026-12-19, 93a6ea7; ADR-053): S31 detail shows spending by month per currency (expenses less refunds) and the latest transactions; each month opens S03 on the merchant filter; S03 and S19 gain a merchant filter and chip. The S26 dashboard stays with EP-062.
 - **Business Rules:** Per currency. Rows can overlap.
 - **Financial Impact:** None.
 - **Dependencies:** F-11.03
-- **Implementation Status:** Planned
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
-- **Related References:** ADRs: ADR-024, ADR-033. Backlog: EP-045, EP-062. Other: S26, S03
+- **Related References:** ADRs: ADR-024, ADR-033, ADR-053. Backlog: EP-045, EP-062. Other: S26, S03
 - **Acceptance Criteria:** Totals reconcile with S03 for the same merchant filter.
 - **Open Questions:** None
 
@@ -2878,17 +2878,17 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Product catalog
 - **Business Value:** Makes price history possible.
 - **User Scenario:** "Milk 1 L" is created from a receipt line.
-- **Functional Requirements:** Proposed: name, optional brand, default unit.
+- **Functional Requirements:** Proposed: name, optional brand, default unit. Built (EP-045, PR #118, merged 2026-12-19, 93a6ea7; ADR-053): S32 on web and Android: name, optional brand and default unit; an id derived from the normalized name; picked or added per item on S18.
 - **Business Rules:** Purchases come from receipt lines.
 - **Financial Impact:** None.
 - **Dependencies:** F-12.03
-- **Implementation Status:** Planned
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
-- **Related References:** ADRs: ADR-033. Backlog: EP-045. Other: S26
+- **Related References:** ADRs: ADR-033, ADR-053. Backlog: EP-045. Other: S26
 - **Acceptance Criteria:** A product can be created from a receipt line.
-- **Open Questions:** How are duplicate products merged?
+- **Open Questions:** None. Merging duplicates is deferred (ADR-053, M7).
 
 #### F-14.02 Product purchase and price history
 
@@ -2899,15 +2899,15 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Product purchase history; Price history; Product price history
 - **Business Value:** Users spot price creep.
 - **User Scenario:** Milk: 6.00 in January, 6.50 in June.
-- **Functional Requirements:** Calculated from receipt lines.
+- **Functional Requirements:** Calculated from receipt lines. Built (EP-045, PR #118, merged 2026-12-19, 93a6ea7; ADR-053): prices worked out on read from items on confirmed receipts that name the product; S32 detail lists the price history.
 - **Business Rules:** Per currency and comparable unit.
 - **Financial Impact:** None.
 - **Dependencies:** F-14.01
-- **Implementation Status:** Planned
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
-- **Related References:** ADRs: ADR-033. Backlog: EP-045. Other: S26
+- **Related References:** ADRs: ADR-033, ADR-053. Backlog: EP-045. Other: S26
 - **Acceptance Criteria:** History matches the receipt lines.
 - **Open Questions:** None
 
@@ -2920,15 +2920,15 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Merchant price comparison; Price comparison by merchant
 - **Business Value:** Know where to buy.
 - **User Scenario:** Milk at 6.50 at Corner Market and 6.20 at City Market.
-- **Functional Requirements:** A comparison table in S26.
+- **Functional Requirements:** A comparison table in S26. Built (EP-045, PR #118, merged 2026-12-19, 93a6ea7; ADR-053): S32 detail shows the lowest price with its merchant; S31 detail lists the products bought there with their latest price. The S26 comparison table stays with EP-062.
 - **Business Rules:** Per currency and unit, with no inferred conversion.
 - **Financial Impact:** None.
 - **Dependencies:** F-14.02, F-11.03
-- **Implementation Status:** Planned
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
-- **Related References:** ADRs: ADR-033. Backlog: EP-045, EP-062. Other: S26
+- **Related References:** ADRs: ADR-033, ADR-053. Backlog: EP-045, EP-062. Other: S26
 - **Acceptance Criteria:** Comparisons stay per currency and unit.
 - **Open Questions:** None
 
@@ -2941,17 +2941,17 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Lowest historical price; Historical lowest prices; Price trends
 - **Business Value:** Know a good deal when you see one.
 - **User Scenario:** "Lowest you paid: 5.75, in March."
-- **Functional Requirements:** Calculated, in S26.
+- **Functional Requirements:** Calculated, in S26. Built (EP-045, PR #118, merged 2026-12-19, 93a6ea7; ADR-053): S32 shows the latest and lowest price per currency and unit, and the change since the previous purchase. Trend charts stay with EP-062.
 - **Business Rules:** From recorded purchases only, never an outside price feed.
 - **Financial Impact:** None.
 - **Dependencies:** F-14.02
-- **Implementation Status:** Proposed
-- **Approval Status:** Proposed
+- **Implementation Status:** Implemented
+- **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
-- **Related References:** ADRs: ADR-033. Backlog: EP-045, EP-062. Other: S26
+- **Related References:** ADRs: ADR-033, ADR-053. Backlog: EP-045, EP-062. Other: S26
 - **Acceptance Criteria:** The figure matches the lowest receipt line for the product.
-- **Open Questions:** None beyond ADR-033's acceptance.
+- **Open Questions:** None.
 
 #### F-14.05 Quantity and unit normalization
 
@@ -2962,17 +2962,17 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Quantity and unit normalization; Product quantity and unit normalization
 - **Business Value:** 1 kg against 500 g becomes comparable.
 - **User Scenario:** 500 g at 6.00 and 1 kg at 10.00 show as 12.00/kg and 10.00/kg.
-- **Functional Requirements:** Proposed: exact factors within one measure. Incomparable units are shown apart.
+- **Functional Requirements:** Proposed: exact factors within one measure. Incomparable units are shown apart. Built (EP-045, PR #118, merged 2026-12-19, 93a6ea7; ADR-053): mass, volume and count compare by exact factors; any other unit compares only with itself, on its own card (M6). Nothing is converted between currencies.
 - **Business Rules:** Not currency conversion; no rate is inferred.
 - **Financial Impact:** None.
 - **Dependencies:** F-14.02
-- **Implementation Status:** Proposed
-- **Approval Status:** Proposed
+- **Implementation Status:** Implemented
+- **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
-- **Related References:** ADRs: ADR-033, ADR-001. Backlog: EP-045. Other: S26
+- **Related References:** ADRs: ADR-033, ADR-001, ADR-053. Backlog: EP-045. Other: S26
 - **Acceptance Criteria:** Normalized prices are exact, and incomparable units are never combined.
-- **Open Questions:** None beyond ADR-033's acceptance.
+- **Open Questions:** None.
 
 ### Module 15: Dashboards and Analytics
 
@@ -4703,7 +4703,7 @@ These stay open. Baseline approval does not decide them.
 | OD-16 | How does the write-off flag appear in reports? | F-08.09 | Decide when planning EP-016 |
 | OD-17 | Default karats, splitting a holding, resale of making charges | F-09.01, F-09.02 | Decide when planning EP-043 |
 | OD-18 | Card due-date reminders, and expired-card warnings | F-05.02, F-05.04 | Decide when planning EP-041 |
-| OD-20 | Can a rating apply to a visit? Who merges duplicates? | F-11.03, F-11.04, F-14.01 | Decide when planning EP-045 |
+| OD-20 | Can a rating apply to a visit? Who merges duplicates? | F-11.03, F-11.04, F-14.01 | Settled 2026-12-16 (Batch 12, M7, M8): ratings on the merchant only; no merging in R2, rename and delete only |
 | OD-21 | Is event budget spend gross or net of refunds? | F-10.02 | Net |
 | OD-22 | AI provider, on-device or server, paid-service approval | F-13.01 to F-13.07 | Blocks EP-046, EP-047, EP-068 |
 | OD-23 | Can factual insights run on the device with no provider? | F-13.06 | Yes where possible |
@@ -4968,7 +4968,7 @@ Generated from the repository each time the catalog is built.
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
 | Backlog items | 116 | EP-079, EP-080, EP-081, EP-082, EP-083, EP-100, EP-101, EP-102, EP-104, EP-105, EP-106, EP-107, EP-108, EP-109, EP-110, EP-111, EP-112, EP-113, EP-103, EP-114, EP-115, EP-116 |
-| ADRs | 53 | ADR-036, ADR-037, ADR-046, ADR-047, ADR-048, ADR-049, ADR-050, ADR-051, ADR-053 |
+| ADRs | 53 | ADR-036, ADR-037, ADR-046, ADR-047, ADR-048, ADR-049, ADR-050, ADR-051 |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 34 | appLock.ts, attachment.ts, cloudLink.ts, dashboardPreferences.ts, debt.ts, debtSchedule.ts, event.ts, goal.ts, household.ts, memberBudget.ts, merchant.ts, paymentCard.ts, product.ts, receipt.ts, recurring.ts, refund.ts, reminder.ts, tag.ts, transactionGroup.ts, walletDetails.ts |
@@ -5151,7 +5151,7 @@ Generated from the repository each time the catalog is built.
 | ADR-050 | **None** |
 | ADR-051 | **None** |
 | ADR-052 | F-12.03, F-12.05, F-12.06 |
-| ADR-053 | **None** |
+| ADR-053 | F-11.03, F-11.04, F-11.05, F-14.01, F-14.02, F-14.03, F-14.04, F-14.05 |
 
 ### Screens to features
 

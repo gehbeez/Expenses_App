@@ -203,14 +203,16 @@ export function MerchantsScreen() {
                 </p>
               )}
               <ul className="history">
-                {data.suggestions.map((name) => (
+                {data.suggestions.map((name, i) => (
                   <li key={name} className="history-item" data-testid="merchant-suggestion">
-                    <span className="history-label">{name}</span>
+                    <span className="history-label" id={`merchant-suggestion-${i}`}>
+                      {name}
+                    </span>
                     <button
                       type="button"
                       className="button-secondary button-compact"
                       disabled={adding !== null}
-                      aria-label={t('merchant.addNamed', { name })}
+                      aria-describedby={`merchant-suggestion-${i}`}
                       onClick={() => add(name)}
                     >
                       {t('merchant.addAsMerchant')}

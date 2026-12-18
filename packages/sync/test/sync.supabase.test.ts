@@ -2407,4 +2407,151 @@ describe('EP-021 sync against the local stack', () => {
     );
     expect(stored!.data.status).toBe('posted');
   });
+  it('31. EP-045: the same merchant and product made on two devices are one record each; links and receipts sync; a missing merchant or product is refused', async () => {
+    const cloud = await signedIn('merchants');
+    const d1 = await newProfileDevice(cloud);
+    const w = await wallet(d1);
+    const food = await expenseCategory(d1);
+    const t1 = await expense(d1, w.id, food, 7_000);
+    await linkNew(d1, cloud);
+    await d1.engine.sync();
+    const d2 = await adopt(cloud, d1.profileId);
+    await d2.engine.sync();
+    const entriesBefore = sortedIds(await d2.entries());
+
+    // Both devices make "Corner Shop" and "Rice" before either syncs: ids come from the names (M2).
+    // The same name and fields on both: one record, merged with no review.
+    const shop = await d1.merchants.create({ name: 'Corner Shop', note: null, rating: 4 });
+    expect((await d2.merchants.create({ name: 'Corner Shop', note: null, rating: 4 })).id).toBe(
+      shop.id,
+    );
+    const rice = await d1.products.create({ name: 'Rice', brand: null, defaultUnit: 'kg' });
+    expect((await d2.products.create({ name: 'Rice', brand: null, defaultUnit: 'kg' })).id).toBe(
+      rice.id,
+    );
+    const atShop = (merchant: Uuid) =>
+      d1.links.link({
+        sourceType: 'transaction',
+        sourceId: t1.id,
+        linkType: 'atMerchant',
+        targetType: 'merchant',
+        targetId: merchant,
+        shareBp: null,
+        shareMinor: null,
+      });
+    await atShop(shop.id);
+    const line = (productId: Uuid) => ({
+      kind: 'item' as const,
+      description: 'Rice',
+      productId,
+      quantity: '2',
+      unit: 'kg',
+      unitPriceMinor: 3_500,
+      totalMinor: 7_000,
+      discountMinor: 0,
+      taxMinor: 0,
+      taxable: true,
+      categoryId: food,
+      note: null,
+    });
+    const receiptId = ids.newId();
+    await d1.receipts.create(
+      receiptId,
+      { transactionId: t1.id, groupId: null },
+      {
+        merchantName: null,
+        merchantId: shop.id,
+        receiptDate: null,
+        invoiceNumber: null,
+        pricesIncludeTax: true,
+        status: 'confirmed',
+        lines: [line(rice.id)],
+      },
+    );
+    expect((await d1.engine.sync()).status).toBe('synced');
+    expect((await d2.engine.sync()).status).toBe('synced');
+    await d1.engine.sync();
+    for (const d of [d1, d2]) {
+      expect((await d.merchants.list()).map((m) => m.id)).toEqual([shop.id]);
+      expect((await d.products.list()).map((p) => p.id)).toEqual([rice.id]);
+      expect(await d.outbox()).toEqual([]);
+      expect((await d.engine.status()).needsReview).toBe(0);
+    }
+    expect((await d2.links.listBySource(t1.id)).map((l) => l.linkType)).toEqual(['atMerchant']);
+    const pulled = await d2.receipts.get(receiptId);
+    expect(pulled?.merchantId).toBe(shop.id);
+    expect(pulled?.lines[0]).toMatchObject({ productId: rice.id });
+    // Merchants and products post nothing (ADR-053).
+    expect(sortedIds(await d2.entries())).toEqual(entriesBefore);
+
+    // A rename keeps the id and reaches the other device.
+    await d2.merchants.update(
+      shop.id,
+      { name: 'Corner Market', note: null, rating: 4 },
+      (await d2.merchants.get(shop.id))!.version,
+    );
+    await d2.engine.sync();
+    await d1.engine.sync();
+    expect((await d1.merchants.get(shop.id))?.name).toBe('Corner Market');
+
+    // Made on both with a different rating: still one record, and the rating waits for review
+    // (the settings-record merge, EP-021 D5); nothing posts.
+    const cafe = await d1.merchants.create({ name: 'Cafe', note: null, rating: 5 });
+    expect((await d2.merchants.create({ name: 'Cafe', note: null, rating: 2 })).id).toBe(cafe.id);
+    const reviewBefore =
+      (await d1.engine.status()).needsReview + (await d2.engine.status()).needsReview;
+    await d1.engine.sync();
+    await d2.engine.sync();
+    await d1.engine.sync();
+    expect((await d1.engine.status()).needsReview + (await d2.engine.status()).needsReview).toBe(
+      reviewBefore + 1,
+    );
+    for (const d of [d1, d2]) {
+      expect((await d.merchants.list()).filter((m) => m.id === cafe.id)).toHaveLength(1);
+    }
+    expect(sortedIds(await d2.entries())).toEqual(entriesBefore);
+
+    // A link or a receipt naming a merchant or product that never reached the server is refused,
+    // and nothing of it is written.
+    const ghost = await d1.merchants.create({ name: 'Ghost', note: null, rating: null });
+    const orphanLink = await atShop(ghost.id);
+    const ghostProduct = await d1.products.create({
+      name: 'Ghost rice',
+      brand: null,
+      defaultUnit: null,
+    });
+    const t2 = await expense(d1, w.id, food, 7_000);
+    const orphanReceipt = ids.newId();
+    await d1.receipts.create(
+      orphanReceipt,
+      { transactionId: t2.id, groupId: null },
+      {
+        merchantName: null,
+        receiptDate: null,
+        invoiceNumber: null,
+        pricesIncludeTax: true,
+        status: 'draft',
+        lines: [line(ghostProduct.id)],
+      },
+    );
+    d1.transport.tamper = (request) => ({
+      ...request,
+      changes: request.changes.map((c) => ({
+        ...c,
+        records: c.records.filter((r) => r.table !== 'merchants' && r.table !== 'products'),
+      })),
+    });
+    await d1.engine.sync();
+    d1.transport.tamper = null;
+    for (const [table, id] of [
+      ['record_links', orphanLink.id],
+      ['receipts', orphanReceipt],
+      ['merchants', ghost.id],
+      ['products', ghostProduct.id],
+    ] as const) {
+      const rows = await service.select<{ id: string }>(table, `select=id&id=eq.${id}`);
+      expect(rows, table).toEqual([]);
+    }
+    expect((await d1.engine.status()).needsReview).toBeGreaterThan(0);
+  });
 });

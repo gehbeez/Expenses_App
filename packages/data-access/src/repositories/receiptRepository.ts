@@ -5,7 +5,13 @@ import type { RepositoryContext } from './context.ts';
 /** What S18 edits on a receipt; its subject is fixed once saved (ADR-052). */
 export type ReceiptInput = Pick<
   Receipt,
-  'merchantName' | 'receiptDate' | 'invoiceNumber' | 'pricesIncludeTax' | 'status' | 'lines'
+  | 'merchantName'
+  | 'merchantId'
+  | 'receiptDate'
+  | 'invoiceNumber'
+  | 'pricesIncludeTax'
+  | 'status'
+  | 'lines'
 >;
 
 /** The expense or purchase a receipt describes: exactly one (ADR-052). */

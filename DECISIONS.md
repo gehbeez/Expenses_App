@@ -1092,6 +1092,18 @@ The plan in docs/architecture/batch-12-plan.md is approved with M1 to M8, A1 to 
 - A1: part 1 is the register, acquisition with or without cash, dated ownership, manual valuations, linked records and disposal; co-owners, profitability, depreciation, damage, photos, financed purchases and partial sales are part 2. A2: one currency per asset. A3: gain or loss shown only, never income or expense (settles ADR-023's open item for EP-042). A6: an asset with a live movement is sold or closed, not deleted.
 - ADR-029 stays proposed.
 
+## EP-045 implementation notes (Batch 12 PR A, 2026-12-18)
+Choices made within the approved plan (ADR-053, M1 to M8); the owner reviews them with the PR.
+- Adding a merchant or product whose name is already in use, from S31, S32 or a picker's search, gives the existing one instead of a duplicate. Renaming onto a name in use is refused.
+- When two devices make the same merchant before syncing, the two are merged into one record. If both set the same field to different values (a rating, a note), that field waits for review, as for other settings records (EP-021 D5). Nothing posts either way.
+- Confirming a receipt that names a merchant links each payment to that merchant. A payment's existing link is left as it is, so confirming again writes nothing. A receipt name typed as text is never linked (M3).
+- A merchant's spending is its expenses less their refunds, per currency, by local month. Each S31 figure opens S03 filtered to that merchant, its expenses and refunds, and the same month and currency, so the list adds up to the figure. A refund counts under its original's merchant (M4).
+- Prices come from items on confirmed receipts that name a product, while at least one payment is not voided. An item's price is its total after its own discount and tax, divided by its quantity. The date is the receipt's own date, or its first payment's date if it has none.
+- Deleting a merchant also deletes its links. Transactions, receipts and their typed names stay as they are. Deleting a product leaves receipt items with their description and price.
+- The S18 merchant picker hides the free-text name once a merchant is chosen. Choosing a product fills the item's description and unit, but only when they are empty.
+- The detail of a refund does not show its original's merchant. The refund still counts under that merchant, and shows in the S03 merchant filter.
+- The repository's receipt input now names `merchantId`, which the application already passed. No stored change.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

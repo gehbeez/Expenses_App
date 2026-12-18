@@ -26,7 +26,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | S15 | Debts | Built (web and Android, EP-016) | `/more/debts`, `/debt`, `/debt/edit`, `/debt/pay` | `more/debts`, `debt`, `debt-edit`, `debt-pay` | EP-016, EP-038 |
 | S16 | Settings | Built (web and Android, PR #44; app lock PR #58; Reminders sub-page EP-033, PR #74; Export Excel EP-066, PR #75; Hijri dates EP-096, draft PR #76) | `/more/settings`, `/more/settings/rates`, `/more/settings/reminders` | `more/settings`, `more/rates`, `more/settings-reminders` | EP-024, EP-030, EP-031, EP-033, EP-066, EP-096 |
 | S17 | Cloud and sync | Built (web and Android, PR #48); changes to review (PR #53) | `/more/sync`, `/more/sync/review` | `more/sync`, `more/sync-review` | EP-020, EP-021, EP-022 |
-| S18 | Receipts | Not built | None | None | EP-017 |
+| S18 | Receipts | Built (web and Android, EP-017, PR #116); merchant and product pickers (EP-045, Batch 12 PR A) | `/transaction/receipt` | `receipt` | EP-017, EP-045 |
 | S19 | Search and filters | Delivered | Inside S03 | Inside S03 | EP-011 |
 | S20 | Recurring transactions | Built (web and Android, PR #41; reminders and Calendar tab EP-033, PR #74) | Shared tokens, existing form components | None | EP-018, EP-032, EP-033 |
 | S21 | Debt & Installment dashboard | Built (web and Android, EP-057, PR #113) | `/more/debt-overview` | `more/debt-overview` | EP-057 |
@@ -37,8 +37,10 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | S26 | Merchant & Product Price dashboard | Not built | None | None | EP-062 |
 | S27 | Net Worth dashboard | Not built | None | None | EP-044 |
 | S28 | Savings goals | Built (web and Android, EP-095) | `/more/goals`, `/goal`, `/goal/edit` | `more/goals`, `goal`, `goal-edit` | EP-095 |
-| S29 | Events | Built (web and Android, EP-039 PR B, open PR) | `/more/events`, `/event`, `/event/edit` | `more/events`, `event`, `event-edit` | EP-039, EP-061 |
-| S30 | Tags | Built (web and Android, EP-039 PR B, open PR) | `/more/tags` | `more/tags` | EP-039 |
+| S29 | Events | Built (web and Android, EP-039, PR #88) | `/more/events`, `/event`, `/event/edit` | `more/events`, `event`, `event-edit` | EP-039, EP-061 |
+| S30 | Tags | Built (web and Android, EP-039, PR #88) | `/more/tags` | `more/tags` | EP-039 |
+| S31 | Merchants | Built (web and Android, EP-045, Batch 12 PR A, open PR) | `/more/merchants`, `/merchant`, `/merchant/edit` | `more/merchants`, `merchant`, `merchant-edit` | EP-045, EP-062 |
+| S32 | Products | Built (web and Android, EP-045, Batch 12 PR A, open PR) | `/more/products`, `/product`, `/product/edit` | `more/products`, `product`, `product-edit` | EP-045, EP-062 |
 
 ## Delivered screens
 
@@ -262,6 +264,7 @@ Not built. For each, English and Arabic, web and mobile, and every UX state in t
 ### S18
 
 **Receipts.** Features F-12.01 to F-12.07. EP-017, ADR-033. Capture, view, remove, line items, duplicate warning. Permissions asked when used. Entry: S04, S05, assets.
+- **EP-045 (ADR-053, Batch 12 PR A):** the merchant is a picker with a search and "Add merchant"; while none is chosen, the free-text merchant name stays. Each item has an optional product picker with "Add product", its search prefilled from the item's description; choosing a product fills an empty description and unit. Choosing a merchant posts nothing.
 
 ### S20
 
@@ -300,6 +303,28 @@ Not built. For each, English and Arabic, web and mobile, and every UX state in t
 - **Components:** rows with the count of posted transactions; a search when there are more than 10. S04 picks tags in a sheet with a search, check boxes and "Add tag" from the search, the chosen ones as removable chips.
 - **Navigation:** More (after Events); S05 tag chips open S03 filtered.
 - **Web and mobile:** web keeps Rename and Delete in a row menu; Android shows them as compact buttons under the row.
+- **Arabic and English:** yes.
+
+### S31
+
+**Merchants.** Features F-11.03 to F-11.05. EP-045, ADR-053. Built in Batch 12 PR A.
+- **Purpose:** the businesses the user buys from, with a note and a rating (1 to 5, on the merchant, M8); linking a merchant posts nothing.
+- **Main actions:** add, edit (a name in use is refused), delete (asks first; transactions and receipts stay); "Add as merchant" on a merchant name typed on a receipt (M3: nothing is created by itself).
+- **Components:** list with a search and each merchant's spending this month (expenses less refunds, per currency); "From your receipts" with names not yet merchants; detail with rating, note, spending by month per currency (each month opens S03 for that month, currency and merchant), the latest transactions with "See all" to S03, and the products bought there with their latest price.
+- **Navigation:** More (after Tags); S04 and S05 (More details: Merchant, on income and expenses); S03 and S19 merchant filter and chip.
+- **States:** loading, error with Retry, empty with one action, field errors.
+- **Web and mobile:** the same; Android uses the native confirmation dialog.
+- **Arabic and English:** yes.
+
+### S32
+
+**Products.** Features F-14.01 to F-14.05. EP-045, ADR-053. Built in Batch 12 PR A.
+- **Purpose:** what the user buys, with prices from confirmed receipts, per currency and comparable unit, never converted (M5, M6).
+- **Main actions:** add, edit (a name in use is refused), delete (asks first; receipt items keep their text).
+- **Components:** list with a search and each product's latest price; detail with brand and default unit, then one card per currency and unit group: latest and lowest price (with its merchant and date), the change since the previous purchase, and the price history. A unit that is not mass, volume or count compares only with itself, on its own card.
+- **Navigation:** More (after Merchants); S18 product picker; S31 detail lists the products bought there.
+- **States:** loading, error with Retry, empty with one action, no prices yet.
+- **Web and mobile:** the same; Android uses the native confirmation dialog.
 - **Arabic and English:** yes.
 
 ### S21

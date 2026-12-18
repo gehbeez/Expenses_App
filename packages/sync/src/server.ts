@@ -387,7 +387,10 @@ async function checkChange(
               ? 'people'
               : type === 'paymentInstrument'
                 ? 'payment_cards'
-                : null;
+                : // EP-045 (ADR-053): "at merchant" names a merchant.
+                  type === 'merchant'
+                  ? 'merchants'
+                  : null;
       if (labelTable === null || typeof id !== 'string') continue;
       const key = keyOf(labelTable, id);
       const found =
@@ -439,6 +442,31 @@ async function checkChange(
         'VALIDATION_ERROR',
         `${table} ${record.id}: ${parent[0]} ${parent[1]} is missing`,
       );
+    }
+  }
+
+  // EP-045 (ADR-053): a live receipt's merchant and its items' products are in this account, in
+  // this change or already synced; a deleted one still counts, as for tags.
+  for (const { table, record } of change.records) {
+    if (table !== 'receipts' || record['deletedAt'] != null) continue;
+    const named: ['merchants' | 'products', unknown][] = [['merchants', record['merchantId']]];
+    const lines = Array.isArray(record['lines']) ? (record['lines'] as unknown[]) : [];
+    for (const line of lines) {
+      if (line !== null && typeof line === 'object') {
+        named.push(['products', (line as Record<string, unknown>)['productId']]);
+      }
+    }
+    for (const [parentTable, id] of named) {
+      if (typeof id !== 'string') continue;
+      const key = keyOf(parentTable, id);
+      const found =
+        pending.records.get(key) ?? overlay.records.get(key) ?? (await reader.get(parentTable, id));
+      if (!found) {
+        throw new Rejection(
+          'VALIDATION_ERROR',
+          `receipt ${record.id}: ${parentTable} ${id} is missing`,
+        );
+      }
     }
   }
 

@@ -51,4 +51,9 @@ export const APP_ROUTES: readonly string[] = [
   // EP-039: S29 event detail and form (the list is a More item).
   '/event',
   '/event/edit',
+  // EP-045: S31 merchant and S32 product detail and forms (the lists are More items).
+  '/merchant',
+  '/merchant/edit',
+  '/product',
+  '/product/edit',
 ].map((path) => (path === '/' ? '/' : `${path}/`));

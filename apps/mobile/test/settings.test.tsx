@@ -314,6 +314,7 @@ describe('S16 export and import (EP-027)', () => {
       newTags: [],
       newPeople: [],
       newEvents: [],
+      newMerchants: [],
     });
     mocked.applyImport.mockResolvedValue({ imported: 2, failed: [] });
     await renderScreen(<DataCard />);

@@ -62,7 +62,11 @@ export const KNOWN_SCHEMA_VERSIONS = {
   household: 1,
   // EP-017: purchases paid from several wallets and receipts (ADR-022, ADR-052).
   transaction_groups: 1,
-  receipts: 1,
+  // EP-045: 2 when an item names a product (ADR-051, F4).
+  receipts: 2,
+  // EP-045: merchants and products (ADR-053).
+  merchants: 1,
+  products: 1,
 } as const;
 
 export type SyncCompatibility = 'ok' | 'upgradeRequired';

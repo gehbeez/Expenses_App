@@ -1,11 +1,17 @@
-import { RECEIPT_SCHEMA_VERSION, type Receipt, type Uuid } from '@expense-planner/contracts';
+import { receiptSchemaVersion, type Receipt, type Uuid } from '@expense-planner/contracts';
 import { StoreError, readAll, type LocalStore, type StoreTx } from '../store.ts';
 import type { RepositoryContext } from './context.ts';
 
 /** What S18 edits on a receipt; its subject is fixed once saved (ADR-052). */
 export type ReceiptInput = Pick<
   Receipt,
-  'merchantName' | 'receiptDate' | 'invoiceNumber' | 'pricesIncludeTax' | 'status' | 'lines'
+  | 'merchantName'
+  | 'merchantId'
+  | 'receiptDate'
+  | 'invoiceNumber'
+  | 'pricesIncludeTax'
+  | 'status'
+  | 'lines'
 >;
 
 /** The expense or purchase a receipt describes: exactly one (ADR-052). */
@@ -68,7 +74,7 @@ export class ReceiptRepository {
         ownerId: this.ctx.ownerId,
         createdAt: now,
         updatedAt: now,
-        schemaVersion: RECEIPT_SCHEMA_VERSION,
+        schemaVersion: receiptSchemaVersion(input.lines),
         version: 0,
         deletedAt: null,
         deviceId: this.ctx.deviceId,
@@ -85,7 +91,14 @@ export class ReceiptRepository {
   update(id: Uuid, input: ReceiptInput, expectedVersion: number): Promise<Receipt> {
     return this.store.transaction(async (tx) => {
       const current = await this.required(tx, id);
-      const next: Receipt = { ...current, ...input };
+      // EP-045: an input without a merchant clears it; unknown fields stay (ADR-051).
+      const kept: Receipt = { ...current };
+      delete kept.merchantId;
+      const next: Receipt = {
+        ...kept,
+        ...input,
+        schemaVersion: receiptSchemaVersion(input.lines),
+      };
       if (JSON.stringify(next) === JSON.stringify(current)) return current;
       const saved: Receipt = {
         ...next,

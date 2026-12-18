@@ -245,7 +245,7 @@ class Stream {
 export async function linkedTransactions(
   session: OpenProfile['session'],
   targets: readonly Uuid[],
-  linkType: 'tagged' | 'forEvent',
+  linkType: 'tagged' | 'forEvent' | 'atMerchant',
 ): Promise<Set<Uuid>> {
   const ids = new Set<Uuid>();
   for (const target of targets) {
@@ -356,6 +356,7 @@ export async function transactionHistory(
     ...(filter.debtRelated ? { debtTransactions: await debtTransactionIdsOf(session) } : {}),
     tagTransactions: await linkedTransactions(session, filter.tagIds, 'tagged'),
     eventTransactions: await linkedTransactions(session, filter.eventIds, 'forEvent'),
+    merchantTransactions: await linkedTransactions(session, filter.merchantIds, 'atMerchant'),
     exponentOf: (currency) => currencyInfo(currency).exponent,
     categoryLabel: (id) => {
       const category = categories.get(id);
@@ -573,6 +574,8 @@ export interface HistoryFilterOptions {
   events: FilterOption[];
   /** EP-041: cards, archived ones included, as "Name ··1234". Empty until a card exists. */
   cards: FilterOption[];
+  /** EP-045: merchants, by name. Empty until a merchant exists. */
+  merchants: FilterOption[];
   /** EP-040 (D2): the person marked "This is me", for the For facet's "Me". */
   selfPersonId: Uuid | null;
 }
@@ -603,6 +606,7 @@ export async function historyFilterOptions({
       id: c.id,
       name: c.last4 ? `${c.nickname} ··${c.last4}` : c.nickname,
     })),
+    merchants: (await session.merchants.list()).map((m) => ({ id: m.id, name: m.name })),
     selfPersonId: await session.household.selfPersonId(),
   };
 }
@@ -621,6 +625,8 @@ const LIST_PARAMS = {
   /** EP-040: S19 "For" people, and EP-041: cards. */
   for: 'forPersonIds',
   card: 'cardIds',
+  /** EP-045: merchants. */
+  merchant: 'merchantIds',
 } as const;
 const VALUE_PARAMS = {
   q: 'text',

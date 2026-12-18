@@ -78,6 +78,8 @@ export const CSV_COLUMNS = [
   // EP-017 (ADR-052): the purchase a payment belongs to, when paid from several wallets. Import
   // reads each row as a plain expense; the purchase and its receipt are only in backups.
   'group_id',
+  // EP-045 (ADR-053): an income or expense's merchant, by name. Import makes a missing one.
+  'merchant',
 ] as const;
 
 export type CsvColumn = (typeof CSV_COLUMNS)[number];
@@ -140,6 +142,8 @@ export interface ExportData {
   events?: Event[];
   /** Live `tagged` and `forEvent` links. */
   labelLinks?: RecordLink[];
+  /** EP-045: merchant names by transaction. Absent in older callers. */
+  merchantOf?: Map<Uuid, string>;
   /** EP-040: each expense's shares, by transaction. Absent in older callers. */
   shares?: Map<Uuid, AttributionShare[]>;
   /** EP-113: debt payments, for the income category of a return's parts. */
@@ -180,8 +184,17 @@ export async function readExportData({ session }: OpenProfile): Promise<ExportDa
     );
   }
   const shares = await loadShares(session);
+  const merchantOf = new Map<Uuid, string>();
+  for (const m of await session.merchants.list()) {
+    for (const l of await session.links.listByTarget(m.id)) {
+      if (l.linkType === 'atMerchant' && l.sourceType === 'transaction') {
+        merchantOf.set(l.sourceId, m.name);
+      }
+    }
+  }
   return {
     shares,
+    merchantOf,
     settlements,
     wallets,
     entries,
@@ -235,9 +248,11 @@ export function exportRows(data: ExportData, locale: 'en' | 'ar'): CsvRow[] {
   const labelsOf = (id: Uuid): CsvRow => {
     const names = [...(tagsOf.get(id) ?? [])].sort((a, b) => a.localeCompare(b));
     const event = eventOf.get(id);
+    const merchant = data.merchantOf?.get(id);
     return {
       ...(names.length > 0 ? { tags: tagsToText(names) } : {}),
       ...(event === undefined ? {} : { event }),
+      ...(merchant === undefined ? {} : { merchant }),
     };
   };
   // EP-040 (D8): an expense's people, in their stable order, with their share as stored.
@@ -496,6 +511,7 @@ const XLSX_WIDTHS: Partial<Record<CsvColumn, number>> = {
   split: 40,
   tags: 28,
   event: 24,
+  merchant: 24,
   allocation: 12,
   for: 28,
 };

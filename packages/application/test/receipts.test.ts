@@ -354,7 +354,7 @@ describe('receipts (ADR-052)', () => {
     expect(view.needsReview).toBe(false);
 
     const k = key();
-    await confirmReceipt(s.active, id, draft.version, k);
+    await confirmReceipt(s.deps, s.active, id, draft.version, k);
     expect(await money(s)).toEqual(before);
     const group = (await s.active.session.transactions.getGroup(input.groupId))!;
     const totals = new Map<Uuid, number>();
@@ -373,7 +373,7 @@ describe('receipts (ADR-052)', () => {
     // A repeated confirm changes nothing.
     const confirmed = (await s.active.session.receipts.get(id))!;
     const snapshot = await s.active.session.snapshot();
-    await confirmReceipt(s.active, id, confirmed.version, key());
+    await confirmReceipt(s.deps, s.active, id, confirmed.version, key());
     expect((await s.active.session.snapshot()).entries).toEqual(snapshot.entries);
   });
 
@@ -389,7 +389,9 @@ describe('receipts (ADR-052)', () => {
       receiptInput([item('Milk', 9000, s.groceries), item('Mystery', 500, null)]),
       null,
     );
-    const error = await confirmReceipt(s.active, id, draft.version, key()).catch((e: unknown) => e);
+    const error = await confirmReceipt(s.deps, s.active, id, draft.version, key()).catch(
+      (e: unknown) => e,
+    );
     expect(error).toBeInstanceOf(ReceiptError);
     expect((error as ReceiptError).problems).toEqual(
       expect.arrayContaining(['total', 'missingCategory']),
@@ -425,7 +427,7 @@ describe('receipts (ADR-052)', () => {
       receiptInput([item('Bread', 1000, s.groceries), item('Plates', 2000, s.household)]),
       null,
     );
-    await confirmReceipt(s.active, id, draft.version, key());
+    await confirmReceipt(s.deps, s.active, id, draft.version, key());
     expect((await receiptView(s.active, id)).needsReview).toBe(false);
     const split = (await s.active.session.transactions.get(t.id))!;
     expect(split.allocations?.map((l) => l.amountMinor)).toEqual([1000, 2000]);
@@ -509,7 +511,7 @@ describe('backups (format 9) and CSV', () => {
 
   it('a backup carries purchases and receipts', async () => {
     const a = await setup();
-    expect(BACKUP_FORMAT).toBe(9);
+    expect(BACKUP_FORMAT).toBe(10);
     const input = purchase(a);
     await recordPurchase(a.deps, a.active, input, key());
     const receiptId = key();

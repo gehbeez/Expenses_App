@@ -1085,6 +1085,27 @@ PR A merged as 91407a1; PR B authorized by the owner the same day. Choices made 
 - S03 marks rows with "Receipt" and "Part of a purchase", as written marks.
 - Android asks before deleting a receipt or a purchase with the native dialog (Batch 2, D2); web uses its confirmation panel.
 
+## Batch 12 plan: EP-045 and EP-042 part 1 (product owner, 2026-12-16)
+The plan in docs/architecture/batch-12-plan.md is approved with M1 to M8, A1 to A7, P1 and P2 as recommended: two PRs in turn, EP-045 (PR A) and then EP-042 part 1 (PR B), with a stop after each.
+- ADR-053 (merchants, products and prices) accepted; it takes those rules out of ADR-033, which stays proposed for other attachments.
+- M3: existing receipts are not changed; S31 offers their merchant names as suggestions. M7: no merging of duplicates. M8: ratings on merchants only.
+- A1: part 1 is the register, acquisition with or without cash, dated ownership, manual valuations, linked records and disposal; co-owners, profitability, depreciation, damage, photos, financed purchases and partial sales are part 2. A2: one currency per asset. A3: gain or loss shown only, never income or expense (settles ADR-023's open item for EP-042). A6: an asset with a live movement is sold or closed, not deleted.
+- ADR-029 stays proposed.
+
+## EP-045 implementation notes (Batch 12 PR A, 2026-12-18)
+Choices made within the approved plan (ADR-053, M1 to M8); the owner reviews them with the PR.
+- Adding a merchant or product whose name is already in use, from S31, S32 or a picker's search, gives the existing one instead of a duplicate. Renaming onto a name in use is refused.
+- When two devices make the same merchant before syncing, the two are merged into one record. If both set the same field to different values (a rating, a note), that field waits for review, as for other settings records (EP-021 D5). Nothing posts either way.
+- Confirming a receipt that names a merchant links each payment to that merchant. A payment's existing link is left as it is, so confirming again writes nothing. A receipt name typed as text is never linked (M3).
+- A merchant's spending is its expenses less their refunds, per currency, by local month. Each S31 figure opens S03 filtered to that merchant, its expenses and refunds, and the same month and currency, so the list adds up to the figure. A refund counts under its original's merchant (M4).
+- Prices come from items on confirmed receipts that name a product, while at least one payment is not voided. An item's price is its total after its own discount and tax, divided by its quantity. The date is the receipt's own date, or its first payment's date if it has none.
+- Deleting a merchant also deletes its links. Transactions, receipts and their typed names stay as they are. Deleting a product leaves receipt items with their description and price.
+- The S18 merchant picker hides the free-text name once a merchant is chosen. Choosing a product fills the item's description and unit, but only when they are empty.
+- The detail of a refund does not show its original's merchant. The refund still counts under that merchant, and shows in the S03 merchant filter.
+- The repository's receipt input now names `merchantId`, which the application already passed. No stored change.
+- Size (plan, section 6): with 1,000 confirmed receipts of one product at one merchant, S32 detail reads in 84 ms p95, S32 list 68 ms, S31 detail 167 ms and S31 list 96 ms (Node, SQLite in memory, not a phone; `EP045_BENCH=1`), well under the 2 s target. No stored summary added.
+- Web: the newest-transactions list on S29 and S31 detail showed list bullets (`.tx-list` had no style, on `main` since EP-039); fixed here.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

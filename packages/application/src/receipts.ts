@@ -29,6 +29,7 @@ import {
 } from '@expense-planner/domain';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import type { ReceiptInputPort, ReceiptSubjectPort } from './ports.ts';
+import { setTransactionMerchant } from './merchantLinks.ts';
 import { guarded, writeTransactionLinks, type UnsavedLinks } from './transactions.ts';
 
 export type ReceiptIssue =
@@ -77,6 +78,8 @@ export interface PurchaseInput {
   personId?: Uuid | null;
   tagIds?: readonly Uuid[];
   eventId?: Uuid | null;
+  /** EP-045: the merchant, on every payment (ADR-053). */
+  merchantId?: Uuid | null;
   shares?: readonly ShareInput[];
 }
 
@@ -160,6 +163,7 @@ export async function recordPurchase(
         ...(input.personId === undefined ? {} : { personId: input.personId }),
         ...(input.tagIds === undefined ? {} : { tagIds: input.tagIds }),
         ...(input.eventId === undefined ? {} : { eventId: input.eventId }),
+        ...(input.merchantId === undefined ? {} : { merchantId: input.merchantId }),
         ...(perPayment === null ? {} : { shares: perPayment[j] ?? [] }),
         ...(payment.cardId === undefined ? {} : { cardId: payment.cardId }),
       },
@@ -361,6 +365,7 @@ export async function saveReceiptDraft(
  * Confirm can be run again; a repeated confirm changes nothing that is in place.
  */
 export async function confirmReceipt(
+  deps: AppDeps,
   open: OpenProfile,
   receiptId: Uuid,
   expectedVersion: number,
@@ -381,6 +386,7 @@ export async function confirmReceipt(
       receiptId,
       {
         merchantName: current.merchantName,
+        ...(current.merchantId === undefined ? {} : { merchantId: current.merchantId }),
         receiptDate: current.receiptDate,
         invoiceNumber: current.invoiceNumber,
         pricesIncludeTax: current.pricesIncludeTax,
@@ -390,6 +396,16 @@ export async function confirmReceipt(
       expectedVersion,
     ),
   );
+  // EP-045 (ADR-053): a confirmed receipt with a merchant links its payments to it; a link in
+  // place is left as it is, so a repeated confirm writes nothing.
+  if (
+    confirmed.merchantId !== undefined &&
+    (await open.session.merchants.get(confirmed.merchantId))
+  ) {
+    for (const p of paid.payments) {
+      await setTransactionMerchant(deps, open, p.id, confirmed.merchantId);
+    }
+  }
   // One category kept, or the payments already say what the receipt says: nothing to edit, so a
   // repeated confirm writes nothing.
   if (paid.singleCategoryId !== undefined || receiptMatches(confirmed, paid.payments)) {

@@ -24,6 +24,8 @@ export * from './incomeReturns.ts';
 export * from './goals.ts';
 export * from './labels.ts';
 export * from './tags.ts';
+export * from './merchants.ts';
+export * from './merchantLinks.ts';
 export * from './eventsModule.ts';
 export * from './recurring.ts';
 export * from './recurringScreens.ts';

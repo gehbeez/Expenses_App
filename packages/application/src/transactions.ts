@@ -31,6 +31,7 @@ import {
   type Uuid,
   type UtcTimestamp,
   type Wallet,
+  type Merchant,
 } from '@expense-planner/contracts';
 import {
   DomainError,
@@ -69,6 +70,7 @@ import {
 } from './receiptScreens.ts';
 import { personOfTransaction, setTransactionPerson } from './personLinks.ts';
 import { NO_LABELS, labelsEdited, labelsOfTransaction, setTransactionLabels } from './labels.ts';
+import { merchantEdited, merchantOfTransaction, setTransactionMerchant } from './merchantLinks.ts';
 import {
   carriesAttribution,
   setTransactionAttribution,
@@ -138,6 +140,8 @@ export interface TransactionForm {
   forShares?: ForForm | undefined;
   /** EP-041 (D10): the card an income or expense was paid with, a card's id or ''. Absent: unchanged. */
   cardId?: string | undefined;
+  /** EP-045 (ADR-053): the merchant of an income or expense, a merchant's id or ''. Absent: unchanged. */
+  merchantId?: string | undefined;
   /**
    * EP-017 (D8): "Pay from several wallets" on a new expense: 2 to 10 payments in one currency,
    * in place of `walletId`, `amount` and `cardId`. Absent means one wallet.
@@ -322,6 +326,8 @@ export interface TransactionEditor {
    * expired mark for today (an expired card warns when chosen).
    */
   cards?: CardChoice[];
+  /** EP-045: merchants to choose from, by name (ADR-053). */
+  merchants?: Merchant[];
   /** EP-040: the record's stored shares, so an unchanged set that needs review still saves (D7). */
   storedShares?: AttributionShare[];
   /** EP-040 (D2): the person marked "This is me", listed first as "Me"; null when none. */
@@ -566,6 +572,10 @@ export async function openTransactionEditor(
   const storedCardId = sourceTransaction
     ? await cardOfTransaction(open, sourceTransaction.id)
     : null;
+  // EP-045: an edited or copied income or expense keeps its merchant.
+  const storedMerchantId = sourceTransaction
+    ? await merchantOfTransaction(open, sourceTransaction.id)
+    : null;
   const today = localDateOf(deps.clock.now(), open.profile.timeZone);
   const cards = (await session.cards.list())
     .filter((c) => c.archivedAt === null || c.id === storedCardId)
@@ -747,6 +757,7 @@ export async function openTransactionEditor(
       form.localDateTime.slice(0, 10),
     ),
     cards,
+    merchants: await session.merchants.list(),
     storedShares: editing ? storedShares : [],
     selfPersonId: await session.household.selfPersonId(),
     form: {
@@ -756,6 +767,7 @@ export async function openTransactionEditor(
       eventId: labels.eventId ?? '',
       forShares: forFormOf(storedShares, sourceTransaction?.currency ?? 'SAR'),
       cardId: storedCardId ?? '',
+      merchantId: storedMerchantId ?? '',
     },
   };
 }
@@ -1294,6 +1306,9 @@ export async function saveTransaction(
     if (form.eventId !== undefined && (editing || form.eventId !== '')) {
       links.eventId = form.eventId === '' ? null : form.eventId;
     }
+    if (form.merchantId !== undefined && (editing || form.merchantId !== '')) {
+      links.merchantId = form.merchantId === '' ? null : form.merchantId;
+    }
   }
   if (shares !== null) links.shares = shares;
   if (cardId !== null) links.cardId = cardId === '' ? null : cardId;
@@ -1414,10 +1429,12 @@ export interface TransactionLinks {
   eventId?: Uuid | null;
   shares?: readonly ShareInput[];
   cardId?: Uuid | null;
+  /** EP-045 (ADR-053). */
+  merchantId?: Uuid | null;
 }
 
 /** EP-115 (F2): which links of a saved transaction were not saved, and what they hold. */
-export type TransactionLinkPart = 'person' | 'tags' | 'event' | 'for' | 'card';
+export type TransactionLinkPart = 'person' | 'tags' | 'event' | 'for' | 'card' | 'merchant';
 
 export interface UnsavedLinks {
   readonly parts: readonly TransactionLinkPart[];
@@ -1499,6 +1516,16 @@ export async function writeTransactionLinks(
       () => {
         parts.push('card');
         failed.cardId = cardId;
+      },
+    );
+  }
+  if (links.merchantId !== undefined) {
+    const merchantId = links.merchantId;
+    await attempt(
+      () => setTransactionMerchant(deps, open, transactionId, merchantId, at),
+      () => {
+        parts.push('merchant');
+        failed.merchantId = merchantId;
       },
     );
   }
@@ -1651,6 +1678,8 @@ export interface TransactionDetail extends DetailCommon {
   unallocatedMinor: number;
   /** EP-041 (D10): the card it was paid with, archived ones included. */
   card: PaymentCard | null;
+  /** EP-045 (ADR-053): its merchant; a deleted one is not shown. */
+  merchant: Merchant | null;
   /** EP-017: its receipt, or its purchase's; null when there is none (ADR-052). */
   receipt: ReceiptCard | null;
   /** EP-017: the purchase from several wallets it is part of, or null (D9, D10). */
@@ -1848,9 +1877,15 @@ export async function entryDetail(open: OpenProfile, ref: EntryRef): Promise<Ent
         const id = await cardOfTransaction(open, t.id);
         return id === null ? null : await session.cards.get(id);
       })(),
+      merchant: await (async () => {
+        const id = await merchantOfTransaction(open, t.id);
+        return id === null ? null : await session.merchants.get(id);
+      })(),
       receipt: await receiptCardOf(open, t),
       purchase: await purchaseDetailOf(open, t),
-      edited: t.status === 'posted' && (t.version > 0 || (await labelsEdited(open, t))),
+      edited:
+        t.status === 'posted' &&
+        (t.version > 0 || (await labelsEdited(open, t)) || (await merchantEdited(open, t))),
       voided: t.status === 'void',
       createdAt: t.createdAt,
       updatedAt: t.updatedAt,

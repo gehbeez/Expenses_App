@@ -58,6 +58,8 @@ export interface FilterContext {
   tagTransactions?: ReadonlySet<Uuid>;
   /** EP-039: incomes and expenses linked to any of the filter's events (`forEvent`). */
   eventTransactions?: ReadonlySet<Uuid>;
+  /** EP-045: incomes and expenses at any of the filter's merchants (`atMerchant`, ADR-053). */
+  merchantTransactions?: ReadonlySet<Uuid>;
   /** EP-040: expenses attributed to any of the filter's people (`attributedTo`). */
   forTransactions?: ReadonlySet<Uuid>;
   /** EP-040: every expense with a live attribution, for "Not attributed". */
@@ -308,6 +310,9 @@ export function matchesHistoryFilter(
   }
   if (filter.tagIds.length > 0 && !linkedThrough(item, ctx.tagTransactions)) return false;
   if (filter.eventIds.length > 0 && !linkedThrough(item, ctx.eventTransactions)) return false;
+  if (filter.merchantIds.length > 0 && !linkedThrough(item, ctx.merchantTransactions)) {
+    return false;
+  }
   if (
     (filter.forPersonIds.length > 0 || filter.forNotAttributed) &&
     !matchesFor(item, filter, ctx)

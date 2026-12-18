@@ -29,3 +29,4 @@ export * from './debtSchedules.ts';
 export * from './attribution.ts';
 export * from './cards.ts';
 export * from './receipts.ts';
+export * from './merchants.ts';

@@ -73,6 +73,8 @@ import type {
   WalletType,
   Tag,
   Event,
+  Merchant,
+  Product,
   AddDebtChargeCommand,
   CorrectFinancedPurchaseCommand,
   EarlySettlementInput,
@@ -262,7 +264,9 @@ export interface PurchaseGroupPort {
 export type ReceiptInputPort = Pick<
   Receipt,
   'merchantName' | 'receiptDate' | 'invoiceNumber' | 'pricesIncludeTax' | 'status' | 'lines'
->;
+> &
+  /** EP-045: absent clears the merchant record (ADR-053). */
+  Partial<Pick<Receipt, 'merchantId'>>;
 
 export type ReceiptSubjectPort =
   { transactionId: Uuid; groupId: null } | { transactionId: null; groupId: Uuid };
@@ -413,6 +417,45 @@ export interface TagRepositoryPort {
   /** Refused onto a name another tag has (`TagNameInUseError`). */
   rename(id: Uuid, name: string, expectedVersion: number): Promise<Tag>;
   /** Tombstones the tag and its links in one write. */
+  delete(id: Uuid, expectedVersion: number): Promise<void>;
+}
+
+/** What S31 edits on a merchant (ADR-053). */
+export interface MerchantInputPort {
+  name: string;
+  note: string | null;
+  /** 1 to 5, or null. */
+  rating: number | null;
+}
+
+/** Merchants (ADR-053, EP-045). Nothing here posts or changes a transaction. */
+export interface MerchantRepositoryPort {
+  get(id: Uuid): Promise<Merchant | null>;
+  /** By name. */
+  list(): Promise<Merchant[]>;
+  /** The live merchant with this name, case and spaces ignored. */
+  findByName(name: string): Promise<Merchant | null>;
+  /** The merchant with this name, made if there is none. */
+  create(input: MerchantInputPort): Promise<Merchant>;
+  /** Refused onto a name another merchant has (`NameInUseError`). */
+  update(id: Uuid, input: MerchantInputPort, expectedVersion: number): Promise<Merchant>;
+  /** Tombstones the merchant and its links in one write. */
+  delete(id: Uuid, expectedVersion: number): Promise<void>;
+}
+
+/** What S32 edits on a product (ADR-053). */
+export interface ProductInputPort {
+  name: string;
+  brand: string | null;
+  defaultUnit: string | null;
+}
+
+/** Products (ADR-053, EP-045): prices are read from confirmed receipts, never stored. */
+export interface ProductRepositoryPort {
+  get(id: Uuid): Promise<Product | null>;
+  list(): Promise<Product[]>;
+  create(input: ProductInputPort): Promise<Product>;
+  update(id: Uuid, input: ProductInputPort, expectedVersion: number): Promise<Product>;
   delete(id: Uuid, expectedVersion: number): Promise<void>;
 }
 
@@ -962,6 +1005,9 @@ export interface ProfileSession {
   readonly receipts: ReceiptRepositoryPort;
   /** EP-039: tags and events (ADR-045). */
   readonly tags: TagRepositoryPort;
+  /** EP-045: merchants and products (ADR-053). */
+  readonly merchants: MerchantRepositoryPort;
+  readonly products: ProductRepositoryPort;
   readonly events: EventRepositoryPort;
   /** EP-053: Home preferences per form factor. */
   readonly dashboardPreferences: DashboardPreferencesPort;

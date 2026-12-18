@@ -5,6 +5,8 @@ import {
   QuantitySchema,
   type CurrencyCode,
   type Receipt,
+  type Merchant,
+  type Product,
   type ReceiptLine,
   type Transaction,
   type TransactionGroup,
@@ -26,6 +28,7 @@ import {
 import { parseSignedAmountInput } from './amountInput.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import type { ReceiptInputPort } from './ports.ts';
+import { merchantOfTransaction } from './merchantLinks.ts';
 import { ReceiptError, confirmReceipt, receiptSubjectOf } from './receipts.ts';
 import {
   amountText,
@@ -178,9 +181,14 @@ export interface ReceiptLineForm {
   amount: string;
   categoryId: Uuid | null;
   note: string;
+  /** EP-045: items only, a product's id or '' (ADR-053). */
+  productId: string;
 }
 
 export interface ReceiptForm {
+  /** EP-045: a merchant's id or ''; when set, the receipt takes the merchant's name. */
+  merchantId: string;
+  /** Free text, kept for receipts saved without a merchant record (ADR-053). */
   merchantName: string;
   receiptDate: string;
   invoiceNumber: string;
@@ -246,6 +254,9 @@ export interface ReceiptEditor {
   /** The photos of the payments, for the identical-photo warning (D7): their other records. */
   duplicatePhotoTransactionIds: Uuid[];
   others: OtherReceipt[];
+  /** EP-045: merchants and products to choose from, by name (ADR-053). */
+  merchants: Merchant[];
+  products: Product[];
   initial: ReceiptForm;
 }
 
@@ -272,6 +283,7 @@ export function emptyReceiptLine(kind: ReceiptLineKind, categoryId: Uuid | null)
     amount: '',
     categoryId: kind === 'item' ? categoryId : null,
     note: '',
+    productId: '',
   };
 }
 
@@ -290,6 +302,7 @@ function lineFormOf(line: ReceiptLine, currency: CurrencyCode): ReceiptLineForm 
       tax: text(line.taxMinor),
       taxable: line.taxable,
       note: line.note ?? '',
+      productId: line.productId ?? '',
     };
   }
   const shown = line.kind === 'discount' ? -line.amountMinor : line.amountMinor;
@@ -373,6 +386,7 @@ export async function receiptEditor(
   const prefill = single?.category.id ?? prefillCategory(payments);
   const initial: ReceiptForm = receipt
     ? {
+        merchantId: receipt.merchantId ?? '',
         merchantName: receipt.merchantName ?? '',
         receiptDate: receipt.receiptDate ?? firstDate,
         invoiceNumber: receipt.invoiceNumber ?? '',
@@ -380,6 +394,7 @@ export async function receiptEditor(
         lines: receipt.lines.map((l) => lineFormOf(l, currency)),
       }
     : {
+        merchantId: (await merchantOfTransaction(open, transactionId)) ?? '',
         merchantName: '',
         receiptDate: firstDate,
         invoiceNumber: '',
@@ -401,6 +416,8 @@ export async function receiptEditor(
     receiptId: receipt?.id ?? deps.ids.newId(),
     duplicatePhotoTransactionIds,
     others,
+    merchants: await session.merchants.list(),
+    products: await session.products.list(),
     initial,
   };
 }
@@ -435,10 +452,13 @@ function amountOf(
  * the first field that is not valid. A single-category payment's lines all take its category.
  */
 export function receiptInputOf(
-  editor: Pick<ReceiptEditor, 'currency' | 'singleCategory'>,
+  editor: Pick<ReceiptEditor, 'currency' | 'singleCategory'> &
+    Partial<Pick<ReceiptEditor, 'merchants'>>,
   form: ReceiptForm,
 ): Omit<ReceiptInputPort, 'status'> {
-  const merchant = form.merchantName.trim();
+  const chosen =
+    form.merchantId === '' ? undefined : editor.merchants?.find((m) => m.id === form.merchantId);
+  const merchant = chosen ? chosen.name : form.merchantName.trim();
   if (merchant.length > MAX_MERCHANT) throw new ReceiptFormError('merchant', null);
   const date = form.receiptDate.trim();
   if (date !== '' && (!DATE.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`)))) {
@@ -485,6 +505,7 @@ export function receiptInputOf(
         taxable: l.taxable,
         categoryId,
         note: note === '' ? null : note,
+        ...(l.productId === '' ? {} : { productId: l.productId }),
       };
     }
     const typed = amountOf(
@@ -504,6 +525,7 @@ export function receiptInputOf(
   });
   return {
     merchantName: merchant === '' ? null : merchant,
+    ...(chosen ? { merchantId: chosen.id } : {}),
     receiptDate: date === '' ? null : date,
     invoiceNumber: invoice === '' ? null : invoice,
     pricesIncludeTax: form.pricesIncludeTax,
@@ -584,6 +606,13 @@ export function receiptFormPreview(
  * again when edited and saved as one); Confirm saves it and then sets the payments' categories
  * (`confirmReceipt`). Returns the stored receipt.
  */
+/** A receipt without its merchant record, as an input without one clears it (EP-045). */
+function withoutMerchant(r: Receipt): Omit<Receipt, 'merchantId'> {
+  const rest: Receipt = { ...r };
+  delete rest.merchantId;
+  return rest;
+}
+
 export async function saveReceiptForm(
   deps: AppDeps,
   open: OpenProfile,
@@ -605,14 +634,14 @@ export async function saveReceiptForm(
       const version = editor.receipt?.version ?? current.version;
       const same =
         current.status === (action === 'confirm' ? 'confirmed' : 'draft') &&
-        JSON.stringify({ ...current, ...input }) === JSON.stringify(current);
+        JSON.stringify({ ...withoutMerchant(current), ...input }) === JSON.stringify(current);
       saved =
         same && action === 'draft'
           ? current
           : await guarded(() => session.receipts.update(editor.receiptId, draft, version));
     }
     if (action === 'confirm') {
-      saved = await confirmReceipt(open, saved.id, saved.version, idempotencyKey);
+      saved = await confirmReceipt(deps, open, saved.id, saved.version, idempotencyKey);
     }
     return saved;
   } finally {

@@ -25,13 +25,15 @@ The full specification of every screen is in [docs/design/SCREEN-INVENTORY.md](.
 | S15 | Debts | EP-016, EP-033 | Built; Premium Fintech layout (Batch 2, PR #67); due-date reminder (EP-033, PR #74) |
 | S16 | Settings | EP-024, EP-030, EP-031, EP-029, EP-033, EP-066, EP-096 | Done (PR #44; app lock PR #58); Premium Fintech layout (Batch 2, PR #67); Reminders sub-page (EP-033, PR #74); Export Excel (EP-066, PR #75); Hijri dates (EP-096, draft PR #76) |
 | S17 | Cloud and sync | EP-020, EP-021, EP-022 | Built (PR #48, PR #50); changes to review (PR #53); Premium Fintech layout (Batch 2, PR #67) |
-| S18 | Receipts | EP-017 | Not started |
+| S18 | Receipts | EP-017, EP-045 | Built (EP-017, PR #116); merchant and product pickers (EP-045, Batch 12 PR A, open PR) |
 | S19 | Search and filters | EP-011 | Delivered |
 | S21 | Debt & Installment dashboard | EP-057 | Built (EP-057, PR #113): web and Android, under More, from S15 and Home |
 | S20 | Recurring transactions | EP-018, EP-032, EP-033 | Done (PR #41); Premium Fintech layout (Batch 2, PR #67); reminders, Calendar tab and pause until a date (EP-033, PR #74) |
 | S28 | Savings goals | EP-095 | Built (PR #69); S21 to S27 stay reserved for dashboards |
-| S29 | Events | EP-039 | Built (EP-039 PR B, open PR) |
-| S30 | Tags | EP-039 | Built (EP-039 PR B, open PR) |
+| S29 | Events | EP-039 | Built (EP-039, PR #88) |
+| S30 | Tags | EP-039 | Built (EP-039, PR #88) |
+| S31 | Merchants | EP-045 | Built (Batch 12 PR A, open PR) |
+| S32 | Products | EP-045 | Built (Batch 12 PR A, open PR) |
 
 ## Reserved dashboard screens
 

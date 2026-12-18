@@ -448,6 +448,7 @@ describe('S05 detail', () => {
     forStatus: 'none',
     unallocatedMinor: 0,
     card: null,
+    merchant: null,
     receipt: null,
     purchase: null,
     edited: true,

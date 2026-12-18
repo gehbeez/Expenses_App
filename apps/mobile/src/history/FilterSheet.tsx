@@ -109,6 +109,7 @@ export function FilterSheet({
             personIds: [],
             tagIds: [],
             eventIds: [],
+            merchantIds: [],
             forPersonIds: [],
             forNotAttributed: false,
             cardIds: [],
@@ -234,6 +235,16 @@ export function FilterSheet({
             selected={draft.eventIds}
             onToggle={(v) => setDraft({ ...draft, eventIds: toggle(draft.eventIds, v) })}
             testID="filter-event"
+          />
+        )}
+        {/* EP-045: only once a merchant exists. */}
+        {options.data && (options.data.merchants.length > 0 || draft.merchantIds.length > 0) && (
+          <CheckList
+            label={t('filter.merchants')}
+            items={options.data.merchants.map((o) => ({ value: o.id, label: o.name }))}
+            selected={draft.merchantIds}
+            onToggle={(v) => setDraft({ ...draft, merchantIds: toggle(draft.merchantIds, v) })}
+            testID="filter-merchant"
           />
         )}
         {/* EP-016: only once a person exists. */}

@@ -1,0 +1,175 @@
+# EP-045 (ADR-053) merchants and products, offline: an expense at a merchant added from the S04
+# picker, a second one picking it; S05 names it; S18 confirms a receipt with a product (2 kg at
+# 35); S31 lists one merchant with this month's 100.00 and opens S03 for it; S32 shows 35.00 per
+# kg; the wallet fell by the two expenses only.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1000'
+
+# S04: Merchant under More details; added from the search the first time.
+- tapOn: 'Add'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '70'
+- pressKey: Enter
+- runFlow: { file: subflows/pick-category.yaml, env: { NAME: 'Groceries' } }
+- scrollUntilVisible:
+    element:
+      id: 'tx-more-details'
+- tapOn:
+    id: 'tx-more-details'
+- scrollUntilVisible:
+    element:
+      id: 'tx-merchant'
+- tapOn:
+    id: 'tx-merchant'
+- tapOn:
+    id: 'tx-merchant-search'
+- inputText: 'Corner Shop'
+- tapOn:
+    id: 'tx-merchant-add'
+- assertVisible: 'Corner Shop'
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- scrollUntilVisible:
+    element:
+      id: 'detail-merchant'
+- assertVisible: 'Corner Shop'
+
+# S18: the merchant comes from the expense; the item gets a product from its description.
+- scrollUntilVisible:
+    element:
+      id: 'receipt-add'
+- tapOn:
+    id: 'receipt-add'
+- assertVisible:
+    id: 'receipt-merchant-pick'
+- scrollUntilVisible:
+    element:
+      id: 'receipt-description-0'
+- tapOn:
+    id: 'receipt-description-0'
+- inputText: 'Rice'
+- pressKey: Enter
+- tapOn:
+    id: 'receipt-product-0'
+- tapOn:
+    id: 'receipt-product-0-add'
+- scrollUntilVisible:
+    element:
+      id: 'receipt-quantity-0'
+- tapOn:
+    id: 'receipt-quantity-0'
+- eraseText
+- inputText: '2'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'receipt-unit-0'
+- tapOn:
+    id: 'receipt-unit-0'
+- inputText: 'kg'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'receipt-unitPrice-0'
+- tapOn:
+    id: 'receipt-unitPrice-0'
+- inputText: '35'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'receipt-confirm'
+- tapOn:
+    id: 'receipt-confirm'
+- scrollUntilVisible:
+    element:
+      id: 'receipt-confirm-final'
+- tapOn:
+    id: 'receipt-confirm-final'
+- scrollUntilVisible:
+    element:
+      id: 'receipt-card'
+- assertVisible: 'Confirmed'
+- back
+
+# A second expense picks the merchant from the list: still one merchant.
+- tapOn: 'Add'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '30'
+- pressKey: Enter
+- runFlow: { file: subflows/pick-category.yaml, env: { NAME: 'Groceries' } }
+- scrollUntilVisible:
+    element:
+      id: 'tx-more-details'
+- tapOn:
+    id: 'tx-more-details'
+- scrollUntilVisible:
+    element:
+      id: 'tx-merchant'
+- tapOn:
+    id: 'tx-merchant'
+- tapOn:
+    id: 'tx-merchant-choice-Corner Shop'
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- scrollUntilVisible:
+    element:
+      id: 'detail-merchant'
+- back
+
+# S31: one merchant, 100.00 this month; the month opens S03 with its two expenses.
+- tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S31'
+- tapOn:
+    id: 'more-S31'
+- assertVisible:
+    id: 'merchant-row-Corner Shop'
+- assertVisible: '.*100\.00.*'
+- takeScreenshot: docs/design/screenshots/ep-045/android-merchants-en
+- tapOn:
+    id: 'merchant-row-Corner Shop'
+- assertVisible:
+    id: 'merchant-product-Rice'
+- takeScreenshot: docs/design/screenshots/ep-045/android-merchant-detail-en
+- scrollUntilVisible:
+    element:
+      id: 'merchant-month-.*-SAR'
+- tapOn:
+    id: 'merchant-month-.*-SAR'
+- assertVisible: '.*70\.00.*'
+- assertVisible: '.*30\.00.*'
+
+# S32: 35.00 per kg, latest and lowest.
+- tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S32'
+- tapOn:
+    id: 'more-S32'
+- tapOn:
+    id: 'product-row-Rice'
+- assertVisible:
+    id: 'price-group-SAR'
+- assertVisible: '.*35\.00.*'
+- assertVisible:
+    id: 'price-lowest-merchant'
+- takeScreenshot: docs/design/screenshots/ep-045/android-product-detail-en
+# Product detail is a stack screen, with no tab bar.
+- back
+
+# Linking posted nothing: Cash fell by the two expenses only.
+- runFlow: subflows/open-wallets.yaml
+- assertVisible: '.*900\.00.*'

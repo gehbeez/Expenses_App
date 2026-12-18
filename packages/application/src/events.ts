@@ -22,7 +22,10 @@ export type ChangedEntity =
   | 'tags'
   | 'events'
   /** EP-041: payment cards (ADR-032). Member budgets publish 'budgets'. */
-  | 'cards';
+  | 'cards'
+  /** EP-045: merchants and products (ADR-053). */
+  | 'merchants'
+  | 'products';
 
 /**
  * EP-040 and EP-058: what the family figures (S08 member budgets, S14 spending, S22) read, so a
@@ -35,6 +38,17 @@ export const FAMILY_ENTITIES: readonly ChangedEntity[] = [
   'budgets',
   'people',
   'wallets',
+];
+
+/**
+ * EP-045: what S31 and S32 read (merchant spending, prices from receipts), so their screens
+ * refresh when any of it changes. Receipts publish 'transactions'.
+ */
+export const MERCHANT_ENTITIES: readonly ChangedEntity[] = [
+  'transactions',
+  'ledger',
+  'merchants',
+  'products',
 ];
 
 export type ChangeListener = (entities: readonly ChangedEntity[]) => void;

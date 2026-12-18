@@ -254,6 +254,12 @@ export function FilterSheet({
           checks(t('filter.events'), options.data.events, draft.eventIds, (id) =>
             setDraft({ ...draft, eventIds: toggle(draft.eventIds, id) }),
           )}
+        {/* EP-045: only once a merchant exists. */}
+        {options.data &&
+          (options.data.merchants.length > 0 || draft.merchantIds.length > 0) &&
+          checks(t('filter.merchants'), options.data.merchants, draft.merchantIds, (id) =>
+            setDraft({ ...draft, merchantIds: toggle(draft.merchantIds, id) }),
+          )}
         {checks(
           t('filter.priorities'),
           PRIORITIES.map((p) => ({
@@ -285,6 +291,7 @@ export function FilterSheet({
                 personIds: [],
                 tagIds: [],
                 eventIds: [],
+                merchantIds: [],
                 forPersonIds: [],
                 forNotAttributed: false,
                 cardIds: [],

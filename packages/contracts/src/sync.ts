@@ -29,6 +29,9 @@ export const SYNC_TABLES = [
   // EP-039: settings-class records (ADR-045), before the links that name them.
   'tags',
   'events',
+  // EP-045: settings-class (ADR-053), before the links and receipts that name them.
+  'merchants',
+  'products',
   // EP-041: cards are settings-class (ADR-032), before the `paidWith` links that name them.
   'payment_cards',
   // EP-041: a wallet's bank details and terms, one record per wallet (option A), after wallets.

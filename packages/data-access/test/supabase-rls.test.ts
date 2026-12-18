@@ -53,6 +53,9 @@ const SETTINGS = [
   'household',
   // EP-017 (ADR-052): receipts post nothing and are settings-class records.
   'receipts',
+  // EP-045 (ADR-053): merchants and products post nothing.
+  'merchants',
+  'products',
 ] as const;
 const FINANCIAL = [
   // EP-017 (ADR-022): a purchase paid from several wallets is a ledger record.

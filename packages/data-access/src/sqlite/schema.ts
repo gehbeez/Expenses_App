@@ -490,4 +490,26 @@ CREATE INDEX IF NOT EXISTS transactions_group ON transactions (json_extract(data
   WHERE json_extract(data, '$.groupId') IS NOT NULL;
 `,
   },
+  {
+    // EP-045: merchants and products (ADR-053). New tables only; no existing row or shape changes.
+    version: 22,
+    sql: `
+CREATE TABLE IF NOT EXISTS merchants (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS merchants_owner ON merchants (owner_id, id);
+CREATE TABLE IF NOT EXISTS products (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS products_owner ON products (owner_id, id);
+`,
+  },
 ];

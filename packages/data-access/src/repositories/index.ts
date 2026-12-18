@@ -25,3 +25,4 @@ export * from './paymentCardRepository.ts';
 export * from './walletDetailsRepository.ts';
 export * from './householdRepository.ts';
 export * from './receiptRepository.ts';
+export * from './merchantRepository.ts';

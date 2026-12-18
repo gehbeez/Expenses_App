@@ -283,20 +283,22 @@ function ProductDetailView({ detail }: { detail: ProductDetail }) {
       <h1 id="screen-title" className="screen-title">
         {product.name}
       </h1>
-      <dl className="facts card">
-        {product.brand !== null && (
-          <div>
-            <dt>{t('product.brand')}</dt>
-            <dd data-testid="product-brand">{product.brand}</dd>
-          </div>
-        )}
-        {product.defaultUnit !== null && (
-          <div>
-            <dt>{t('product.defaultUnit')}</dt>
-            <dd>{unitLabel(product.defaultUnit, language)}</dd>
-          </div>
-        )}
-      </dl>
+      {(product.brand !== null || product.defaultUnit !== null) && (
+        <dl className="facts card">
+          {product.brand !== null && (
+            <div>
+              <dt>{t('product.brand')}</dt>
+              <dd data-testid="product-brand">{product.brand}</dd>
+            </div>
+          )}
+          {product.defaultUnit !== null && (
+            <div>
+              <dt>{t('product.defaultUnit')}</dt>
+              <dd>{unitLabel(product.defaultUnit, language)}</dd>
+            </div>
+          )}
+        </dl>
+      )}
       {cancelled && <ActionCancelled />}
       {problem !== null && (
         <p className="field-error" role="alert">

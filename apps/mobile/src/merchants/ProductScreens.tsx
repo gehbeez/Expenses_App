@@ -195,7 +195,10 @@ function PriceGroupCard({ group }: { group: PriceGroup }) {
         )}
         {fact(
           t('product.lowest'),
-          `${per(group.lowest.perUnitMinor)} · ${date(group.lowest.date)} · ${where(group.lowest)}`,
+          // The merchant's own button follows when there is one, so its name is not said twice.
+          group.lowest.merchantId === null
+            ? `${per(group.lowest.perUnitMinor)} · ${date(group.lowest.date)} · ${where(group.lowest)}`
+            : `${per(group.lowest.perUnitMinor)} · ${date(group.lowest.date)}`,
           'price-lowest',
         )}
         {group.changeMinor !== null &&

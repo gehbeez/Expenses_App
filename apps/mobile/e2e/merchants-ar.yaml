@@ -1,0 +1,69 @@
+# EP-045 (ar): merchants and products on an Arabic profile. The English flow makes the merchant,
+# the product and two expenses, then the language changes: S31 list and detail, S32 detail, the
+# S04 merchant sheet and S05 in Arabic. SCHEME names the screenshots (light or dark); set the
+# theme with `adb shell cmd uimode night yes|no` before the run, and pass `-e SCHEME=light` or
+# `-e SCHEME=dark`.
+appId: dev.expenseplanner.app
+---
+- runFlow: merchants.yaml
+- tapOn:
+    id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- tapOn: 'المزيد'
+- scrollUntilVisible:
+    element:
+      id: 'more-S31'
+- tapOn:
+    id: 'more-S31'
+- assertVisible: 'المتاجر'
+- assertVisible: '.*100\.00.*'
+- takeScreenshot: docs/design/screenshots/ep-045/android-merchants-ar-${SCHEME}
+- tapOn:
+    id: 'merchant-row-Corner Shop'
+- assertVisible:
+    id: 'merchant-product-Rice'
+- takeScreenshot: docs/design/screenshots/ep-045/android-merchant-detail-ar-${SCHEME}
+- scrollUntilVisible:
+    element:
+      id: 'merchant-transaction'
+- tapOn:
+    id: 'merchant-transaction'
+- scrollUntilVisible:
+    element:
+      id: 'detail-merchant'
+- takeScreenshot: docs/design/screenshots/ep-045/android-s05-merchant-ar-${SCHEME}
+- back
+- back
+- tapOn: 'المزيد'
+- scrollUntilVisible:
+    element:
+      id: 'more-S32'
+- tapOn:
+    id: 'more-S32'
+- tapOn:
+    id: 'product-row-Rice'
+- assertVisible: '.*35\.00.*'
+- takeScreenshot: docs/design/screenshots/ep-045/android-product-detail-ar-${SCHEME}
+- back
+- tapOn: 'إضافة'
+- scrollUntilVisible:
+    element:
+      id: 'tx-more-details'
+- tapOn:
+    id: 'tx-more-details'
+- scrollUntilVisible:
+    element:
+      id: 'tx-merchant'
+- tapOn:
+    id: 'tx-merchant'
+- assertVisible:
+    id: 'tx-merchant-choice-Corner Shop'
+- takeScreenshot: docs/design/screenshots/ep-045/android-s04-merchant-sheet-ar-${SCHEME}

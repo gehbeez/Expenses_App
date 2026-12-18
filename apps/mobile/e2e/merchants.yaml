@@ -167,8 +167,8 @@ appId: dev.expenseplanner.app
 - assertVisible:
     id: 'price-lowest-merchant'
 - takeScreenshot: docs/design/screenshots/ep-045/android-product-detail-en
-- tapOn: 'More'
-- tapOn: 'More'
+# Product detail is a stack screen, with no tab bar.
+- back
 
 # Linking posted nothing: Cash fell by the two expenses only.
 - runFlow: subflows/open-wallets.yaml

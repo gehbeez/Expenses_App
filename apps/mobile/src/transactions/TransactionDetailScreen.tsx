@@ -35,6 +35,7 @@ import { CategoryIcon } from '../components/premium.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { debtRoute, returnRoute } from '../debts/parts.ts';
 import { ruleEditorRoute } from '../recurring/parts.ts';
+import { merchantRoute } from '../merchants/parts.ts';
 import { RecordConflicts } from '../sync/ConflictReview.tsx';
 import { NewerVersionNotice } from '../sync/NewerVersionNotice.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -318,6 +319,19 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
                 personDisplayName(detail.person.name, detail.personIsSelf, language),
               )}
             <LabelFacts tags={detail.tags} event={detail.event} />
+            {/* EP-045 (ADR-053): its merchant, opening S31. */}
+            {detail.merchant &&
+              fact(
+                t('detail.merchant'),
+                <Pressable
+                  accessibilityRole="link"
+                  onPress={() => router.push(merchantRoute(detail.merchant!.id))}
+                  style={styles.factLink}
+                  testID="detail-merchant"
+                >
+                  <Text style={{ color: colors.link }}>{detail.merchant.name}</Text>
+                </Pressable>,
+              )}
             {/* EP-040: who it is for, with each part; Needs review never rescales (D7). */}
             {detail.forShares.length > 0 &&
               fact(
@@ -749,6 +763,7 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
 }
 
 const styles = StyleSheet.create({
+  factLink: { minHeight: 48, justifyContent: 'center' },
   // The lines wrap below the label and take the full width.
   splitLines: { gap: 8, flexBasis: '100%' },
   splitLine: { gap: 2 },

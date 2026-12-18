@@ -17,8 +17,10 @@ import {
   type ReceiptFormIssue,
   type ReceiptLineForm,
   type ReceiptLineKind,
+  createMerchantNamed,
+  createProductNamed,
 } from '@expense-planner/application';
-import { currencyInfo } from '@expense-planner/contracts';
+import { currencyInfo, type Product } from '@expense-planner/contracts';
 import { normalizeSearchText, receiptLineTotal } from '@expense-planner/domain';
 import { SPACE, TYPE, categoryLook, formatAmount, type MessageKey } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -38,6 +40,7 @@ import { Text } from '../components/Text.tsx';
 import { useToast } from '../components/Toast.tsx';
 import { CategorySelector } from '../components/selectors.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { NamedSelector, type NamedChoice } from '../merchants/MerchantSelector.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { TX_MESSAGES, detailRoute, txProblemOf } from './parts.ts';
 
@@ -86,10 +89,19 @@ function ReceiptFormView({ editor: loaded }: { editor: ReceiptEditor }) {
   const [reviewing, setReviewing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [key] = useState(() => deps.ids.newId());
+  // EP-045: merchants and products added here join the editor's lists until it reloads.
+  const [merchants, setMerchants] = useState(editor.merchants);
+  const [products, setProducts] = useState(editor.products);
+  const joined = <T extends { id: string; name: string }>(list: T[], made: T) =>
+    list.some((x) => x.id === made.id)
+      ? list
+      : [...list, made].sort((a, b) => a.name.localeCompare(b.name));
   const { currency } = editor;
   const digits = String(currencyInfo(currency).exponent);
   const money = (amountMinor: number) => formatAmount({ currency, amountMinor }, language).text;
-  const preview = receiptFormPreview(editor, form);
+  // A merchant added from the picker is in this list, not yet in the loaded editor's.
+  const current: ReceiptEditor = { ...editor, merchants, products };
+  const preview = receiptFormPreview(current, form);
   const single = editor.singleCategory;
   const byId = new Map(editor.categories.map((o) => [o.category.id, o.category]));
   const lookOf = (node: { id: string }) => {
@@ -191,13 +203,33 @@ function ReceiptFormView({ editor: loaded }: { editor: ReceiptEditor }) {
       )}
 
       <View pointerEvents={reviewing ? 'none' : 'auto'} style={styles.group}>
-        <Field
+        {/* EP-045 (ADR-053): the merchant record; without one the typed name stays. */}
+        <NamedSelector
           label={t('receipt.merchant')}
-          value={form.merchantName}
-          onChangeText={(merchantName) => set({ merchantName })}
-          error={errorFor('merchant', null)}
-          testID="receipt-merchant"
+          icon="store"
+          choices={merchants}
+          value={form.merchantId}
+          noneLabel={t('tx.merchant.none')}
+          searchLabel={t('merchant.search')}
+          addLabel={(name) => t('merchant.addNamed', { name })}
+          initialQuery={form.merchantName}
+          onChange={(merchantId) => set({ merchantId })}
+          onCreate={async (name) => {
+            const merchant = await createMerchantNamed(deps, active, name);
+            setMerchants((list) => joined(list, merchant));
+            return merchant;
+          }}
+          testID="receipt-merchant-pick"
         />
+        {form.merchantId === '' && (
+          <Field
+            label={t('receipt.merchantName')}
+            value={form.merchantName}
+            onChangeText={(merchantName) => set({ merchantName })}
+            error={errorFor('merchant', null)}
+            testID="receipt-merchant"
+          />
+        )}
         <Field
           label={t('receipt.date')}
           value={form.receiptDate}
@@ -242,6 +274,12 @@ function ReceiptFormView({ editor: loaded }: { editor: ReceiptEditor }) {
             onChange={(changes) => setLine(i, changes)}
             onMove={(by) => move(i, by)}
             onRemove={() => set({ lines: form.lines.filter((_, j) => j !== i) })}
+            products={products}
+            onCreateProduct={async (name, unit) => {
+              const product = await createProductNamed(deps, active, name, unit);
+              setProducts((list) => joined(list, product));
+              return product;
+            }}
             errorFor={errorFor}
           />
         ))}
@@ -355,7 +393,9 @@ function ReceiptFormView({ editor: loaded }: { editor: ReceiptEditor }) {
               label={t('receipt.confirm')}
               disabled={busy}
               testID="receipt-confirm-final"
-              onPress={() => run(() => saveReceiptForm(deps, active, editor, form, 'confirm', key))}
+              onPress={() =>
+                run(() => saveReceiptForm(deps, active, current, form, 'confirm', key))
+              }
             />
             <Button
               kind="secondary"
@@ -380,7 +420,7 @@ function ReceiptFormView({ editor: loaded }: { editor: ReceiptEditor }) {
               label={t('receipt.saveDraft')}
               disabled={busy}
               testID="receipt-save-draft"
-              onPress={() => run(() => saveReceiptForm(deps, active, editor, form, 'draft', key))}
+              onPress={() => run(() => saveReceiptForm(deps, active, current, form, 'draft', key))}
             />
           </>
         )}
@@ -419,6 +459,8 @@ function ReceiptLineCard({
   onChange,
   onMove,
   onRemove,
+  products,
+  onCreateProduct,
   errorFor,
 }: {
   line: ReceiptLineForm;
@@ -429,6 +471,8 @@ function ReceiptLineCard({
   onChange: (changes: Partial<ReceiptLineForm>) => void;
   onMove: (by: -1 | 1) => void;
   onRemove: () => void;
+  products: readonly Product[];
+  onCreateProduct: (name: string, unit: string) => Promise<NamedChoice>;
   errorFor: (issue: ReceiptFormIssue, line: number | null) => string | null;
 }) {
   const { t, language } = useLanguage();
@@ -479,6 +523,31 @@ function ReceiptLineCard({
         {text('description', item ? 'receipt.description' : 'receipt.adjDescription', false)}
         {item ? (
           <>
+            {/* EP-045: an optional product, for S32's prices; prefilled from the description. */}
+            <NamedSelector
+              label={t('receipt.product', { n })}
+              icon="basket"
+              choices={products.map((p) => ({ id: p.id, name: p.name, meta: p.brand }))}
+              value={line.productId}
+              noneLabel={t('receipt.product.none')}
+              searchLabel={t('product.search')}
+              addLabel={(name) => t('product.addNamed', { name })}
+              initialQuery={line.description}
+              onChange={(productId) => {
+                const product = products.find((p) => p.id === productId);
+                onChange({
+                  productId,
+                  ...(product && line.description.trim() === ''
+                    ? { description: product.name }
+                    : {}),
+                  ...(product?.defaultUnit && line.unit.trim() === ''
+                    ? { unit: product.defaultUnit }
+                    : {}),
+                });
+              }}
+              onCreate={(name) => onCreateProduct(name, line.unit)}
+              testID={`receipt-product-${i}`}
+            />
             {text('quantity', 'receipt.quantity', true)}
             {text('unit', 'receipt.unit', false)}
             {text('unitPrice', 'receipt.unitPrice', true)}

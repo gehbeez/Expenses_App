@@ -433,3 +433,36 @@ export async function productDetail(open: OpenProfile, id: Uuid): Promise<Produc
   const points = await pricePoints(open);
   return { product, groups: priceGroups(points.get(id) ?? []) };
 }
+
+/** S31's form: an existing merchant (null for a new one) and its values. */
+export interface MerchantEditor {
+  merchant: Merchant | null;
+  form: MerchantForm;
+}
+
+/** Opens S31's form; a merchant id that is not there is `notFound`. */
+export async function openMerchantEditor(
+  { session }: OpenProfile,
+  id: Uuid | null,
+): Promise<MerchantEditor> {
+  if (id === null) return { merchant: null, form: merchantFormOf(null) };
+  const merchant = await session.merchants.get(id);
+  if (!merchant) throw new MerchantError('notFound', `merchant ${id} not found`);
+  return { merchant, form: merchantFormOf(merchant) };
+}
+
+/** S32's form: an existing product (null for a new one) and its values. */
+export interface ProductEditor {
+  product: Product | null;
+  form: ProductForm;
+}
+
+export async function openProductEditor(
+  { session }: OpenProfile,
+  id: Uuid | null,
+): Promise<ProductEditor> {
+  if (id === null) return { product: null, form: productFormOf(null) };
+  const product = await session.products.get(id);
+  if (!product) throw new MerchantError('notFound', `product ${id} not found`);
+  return { product, form: productFormOf(product) };
+}

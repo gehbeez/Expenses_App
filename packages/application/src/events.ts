@@ -40,6 +40,17 @@ export const FAMILY_ENTITIES: readonly ChangedEntity[] = [
   'wallets',
 ];
 
+/**
+ * EP-045: what S31 and S32 read (merchant spending, prices from receipts), so their screens
+ * refresh when any of it changes. Receipts publish 'transactions'.
+ */
+export const MERCHANT_ENTITIES: readonly ChangedEntity[] = [
+  'transactions',
+  'ledger',
+  'merchants',
+  'products',
+];
+
 export type ChangeListener = (entities: readonly ChangedEntity[]) => void;
 
 export class ChangeEvents {

@@ -87,7 +87,7 @@ export function HistoryScreen() {
     filter.maxAmount !== null ||
     filter.types.length + filter.walletIds.length + filter.categoryIds.length > 0 ||
     filter.priorities.length + filter.currencies.length + filter.personIds.length > 0 ||
-    filter.tagIds.length + filter.eventIds.length > 0 ||
+    filter.tagIds.length + filter.eventIds.length + filter.merchantIds.length > 0 ||
     filter.forPersonIds.length + filter.cardIds.length > 0 ||
     filter.forNotAttributed ||
     filter.walletCash !== null ||
@@ -110,6 +110,7 @@ export function HistoryScreen() {
         tag: (id) => find(data?.tags, id),
         event: (id) => find(data?.events, id),
         card: (id) => find(data?.cards, id),
+        merchant: (id) => find(data?.merchants, id),
       },
       language,
       dates,

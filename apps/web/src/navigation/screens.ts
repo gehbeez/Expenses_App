@@ -100,6 +100,14 @@ export const SCREENS = {
   eventDetail: { path: '/event/', params: { id: uuid } },
   /** Row 16: S29 event form; no id creates an event. */
   eventEdit: { path: '/event/edit/', params: { id: uuid } },
+  /** EP-045: S31 merchant detail. */
+  merchantDetail: { path: '/merchant/', params: { id: uuid } },
+  /** EP-045: S31 merchant form; no id adds a merchant. */
+  merchantEdit: { path: '/merchant/edit/', params: { id: uuid } },
+  /** EP-045: S32 product detail. */
+  productDetail: { path: '/product/', params: { id: uuid } },
+  /** EP-045: S32 product form; no id adds a product. */
+  productEdit: { path: '/product/edit/', params: { id: uuid } },
   /** Row 17: S13 template form; no id creates a template. */
   template: { path: '/template/', params: { id: uuid } },
   /** Row 18: S09 budget form; no id creates a budget. */
@@ -138,6 +146,7 @@ export const SCREENS = {
       person: filter,
       tag: filter,
       event: filter,
+      merchant: filter,
       for: filter,
       forNone: filter,
       card: filter,

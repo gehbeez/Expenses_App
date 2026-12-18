@@ -2,6 +2,7 @@
 
 import {
   FAMILY_ENTITIES,
+  MERCHANT_ENTITIES,
   dashboardRefreshesOn,
   changeLanguage,
   changeTheme,
@@ -121,7 +122,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             entity === 'tags' ||
             entity === 'events' ||
             entity === 'cards' ||
-            entity === 'people'
+            entity === 'people' ||
+            entity === 'merchants'
           ) {
             void queryClient.invalidateQueries({ queryKey: ['transactions'] });
             void queryClient.invalidateQueries({ queryKey: ['categories', 'filter-options'] });
@@ -130,6 +132,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         // EP-040, EP-058: member budgets, a person's spending and S22.
         if (entities.some((e) => FAMILY_ENTITIES.includes(e))) {
           void queryClient.invalidateQueries({ queryKey: ['family'] });
+        }
+        // EP-045: S31 and S32 figures come from transactions and receipts.
+        if (entities.some((e) => MERCHANT_ENTITIES.includes(e))) {
+          void queryClient.invalidateQueries({ queryKey: ['merchants'] });
+          void queryClient.invalidateQueries({ queryKey: ['products'] });
         }
         // The dashboard refreshes only when what its widgets read changed (EP-050).
         if (dashboardRefreshesOn('main', entities)) {

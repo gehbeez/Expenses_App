@@ -574,6 +574,8 @@ export interface HistoryFilterOptions {
   events: FilterOption[];
   /** EP-041: cards, archived ones included, as "Name ··1234". Empty until a card exists. */
   cards: FilterOption[];
+  /** EP-045: merchants, by name. Empty until a merchant exists. */
+  merchants: FilterOption[];
   /** EP-040 (D2): the person marked "This is me", for the For facet's "Me". */
   selfPersonId: Uuid | null;
 }
@@ -604,6 +606,7 @@ export async function historyFilterOptions({
       id: c.id,
       name: c.last4 ? `${c.nickname} ··${c.last4}` : c.nickname,
     })),
+    merchants: (await session.merchants.list()).map((m) => ({ id: m.id, name: m.name })),
     selfPersonId: await session.household.selfPersonId(),
   };
 }
@@ -622,6 +625,8 @@ const LIST_PARAMS = {
   /** EP-040: S19 "For" people, and EP-041: cards. */
   for: 'forPersonIds',
   card: 'cardIds',
+  /** EP-045: merchants. */
+  merchant: 'merchantIds',
 } as const;
 const VALUE_PARAMS = {
   q: 'text',

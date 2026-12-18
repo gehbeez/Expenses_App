@@ -33,6 +33,7 @@ import { ActionCancelled, useBoundSave } from '../navigation/recordIdentity.tsx'
 import { useMalformedParam, useScreenParams } from '../navigation/screenParams.ts';
 import { useCallback, useState } from 'react';
 import {
+  createMerchantNamed,
   createTag,
   recurringFormOfTransaction,
   restoreTemplateById,
@@ -63,6 +64,7 @@ import { PurchasePayments, purchaseTotalMinor } from './PurchasePayments.tsx';
 import { SplitLines } from './SplitLines.tsx';
 import { CardField, ForField } from './ForField.tsx';
 import { EventSelector, TagSelector } from '../tags/LabelFields.tsx';
+import { NamedSelector } from '../merchants/MerchantSelector.tsx';
 import { AmountField } from '../wallets/parts.tsx';
 import {
   TX_MESSAGES,
@@ -155,11 +157,14 @@ function EditorForm({ editor: loaded }: { editor: TransactionEditor }) {
       editor.form.excludeFromBalance ||
       (editor.form.tagIds?.length ?? 0) > 0 ||
       !!editor.form.eventId ||
+      !!editor.form.merchantId ||
       (editor.form.forShares?.lines.length ?? 0) > 0 ||
       !!editor.form.cardId,
   );
   // EP-039 (B1): tags added from the S04 sheet join the editor's list until it reloads.
   const [tags, setTags] = useState(editor.tags ?? []);
+  // EP-045: merchants added from the S04 sheet join the editor's list the same way.
+  const [merchants, setMerchants] = useState(editor.merchants ?? []);
   const set = (changes: Partial<TransactionForm>) => setForm((f) => ({ ...f, ...changes }));
   const setCardId = useCallback((cardId: string) => setForm((f) => ({ ...f, cardId })), []);
   // EP-094: photos chosen here are added once the record is saved.
@@ -745,6 +750,26 @@ function EditorForm({ editor: loaded }: { editor: TransactionEditor }) {
                   date={form.localDateTime.slice(0, 10)}
                   value={form.eventId ?? ''}
                   onChange={(eventId) => set({ eventId })}
+                />
+                <NamedSelector
+                  id="tx-merchant"
+                  label={t('tx.merchant')}
+                  icon="store"
+                  choices={merchants}
+                  value={form.merchantId ?? ''}
+                  noneLabel={t('tx.merchant.none')}
+                  searchLabel={t('merchant.search')}
+                  addLabel={(name) => t('merchant.addNamed', { name })}
+                  onChange={(merchantId) => set({ merchantId })}
+                  onCreate={async (name) => {
+                    const merchant = await createMerchantNamed(deps, active, name);
+                    setMerchants((list) =>
+                      list.some((x) => x.id === merchant.id)
+                        ? list
+                        : [...list, merchant].sort((a, b) => a.name.localeCompare(b.name)),
+                    );
+                    return merchant;
+                  }}
                 />
               </>
             )}

@@ -22,6 +22,8 @@ export interface HistoryChipNames {
   event?(id: string): string | null;
   /** EP-041: optional, as tags and events. */
   card?(id: string): string | null;
+  /** EP-045: optional, as tags and events. */
+  merchant?(id: string): string | null;
 }
 
 const without = <T>(list: readonly T[], value: T): T[] => list.filter((v) => v !== value);
@@ -127,6 +129,14 @@ export function historyChips(
       key: `event-${id}`,
       label: names.event?.(id) ?? t('common.newerValue'),
       remove: (f) => ({ ...f, eventIds: without(f.eventIds, id) }),
+    });
+  }
+  // EP-045: merchants, after events.
+  for (const id of filter.merchantIds) {
+    chips.push({
+      key: `merchant-${id}`,
+      label: names.merchant?.(id) ?? t('common.newerValue'),
+      remove: (f) => ({ ...f, merchantIds: without(f.merchantIds, id) }),
     });
   }
   // EP-040: who it is for, after the people it was with; EP-041: cards.

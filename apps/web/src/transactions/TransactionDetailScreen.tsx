@@ -1,4 +1,5 @@
 'use client';
+import { merchantHref } from '../merchants/parts.ts';
 import { cardLabel, personDisplayName } from '@expense-planner/ui';
 
 import {
@@ -260,6 +261,14 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
                 </Fact>
               )}
               <LabelFacts tags={detail.tags} event={detail.event} />
+              {/* EP-045 (ADR-053): its merchant, linking to S31. */}
+              {detail.merchant && (
+                <Fact label={t('detail.merchant')}>
+                  <Link href={merchantHref(detail.merchant.id)} data-testid="detail-merchant">
+                    {detail.merchant.name}
+                  </Link>
+                </Fact>
+              )}
               {/* EP-040: who it is for, each with their part; Needs review never rescales (D7). */}
               {detail.forShares.length > 0 && (
                 <Fact label={t('for.facts')}>

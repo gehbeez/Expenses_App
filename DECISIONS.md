@@ -1103,6 +1103,8 @@ Choices made within the approved plan (ADR-053, M1 to M8); the owner reviews the
 - The S18 merchant picker hides the free-text name once a merchant is chosen. Choosing a product fills the item's description and unit, but only when they are empty.
 - The detail of a refund does not show its original's merchant. The refund still counts under that merchant, and shows in the S03 merchant filter.
 - The repository's receipt input now names `merchantId`, which the application already passed. No stored change.
+- Size (plan, section 6): with 1,000 confirmed receipts of one product at one merchant, S32 detail reads in 84 ms p95, S32 list 68 ms, S31 detail 167 ms and S31 list 96 ms (Node, SQLite in memory, not a phone; `EP045_BENCH=1`), well under the 2 s target. No stored summary added.
+- Web: the newest-transactions list on S29 and S31 detail showed list bullets (`.tx-list` had no style, on `main` since EP-039); fixed here.
 
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.

@@ -409,3 +409,46 @@ describe('EP-045: CSV and backups (format 10)', () => {
     expect(await merchantOfTransaction(restored, ref.id)).toBe(shop.id);
   });
 });
+
+// Batch 12 plan, risk "Size": S32 reads every confirmed receipt with the product. On request
+// only (about a minute): EP045_BENCH=1 pnpm --filter @expense-planner/application exec vitest run
+// test/merchants.test.ts -t "1,000 receipts". SQLite in memory on Node, not a phone.
+describe.skipIf(process.env['EP045_BENCH'] !== '1')('EP-045: S31 and S32 at 1,000 receipts', () => {
+  it('reads S31 and S32 within the EP-037 dashboard target (2 s p95)', async () => {
+    const s = await setup(0x452000);
+    const shop = await saveMerchant(s.deps, s.active, null, form('Corner Shop'));
+    const rice = await saveProduct(s.deps, s.active, null, {
+      name: 'Rice',
+      brand: '',
+      defaultUnit: 'kg',
+    });
+    for (let i = 0; i < 1000; i++) {
+      const price = 1000 + (i % 37) * 10;
+      await confirmedReceipt(
+        s,
+        [item('Rice', price * 2, s.groceries, { quantity: '2', unit: 'kg', productId: rice.id })],
+        { merchantId: shop.id },
+      );
+    }
+    const time = async (read: () => Promise<unknown>) => {
+      const runs: number[] = [];
+      for (let i = 0; i < 20; i++) {
+        const start = performance.now();
+        await read();
+        runs.push(performance.now() - start);
+      }
+      runs.sort((a, b) => a - b);
+      return { p50: runs[9]!, p95: runs[18]! };
+    };
+    const results = {
+      productDetail: await time(() => productDetail(s.active, rice.id)),
+      productList: await time(() => productList(s.active)),
+      merchantDetail: await time(() => merchantDetail(s.deps, s.active, shop.id)),
+      merchantList: await time(() => merchantList(s.deps, s.active)),
+    };
+    console.info(JSON.stringify(results));
+    const detail = await productDetail(s.active, rice.id);
+    expect(detail?.groups[0]?.points).toHaveLength(1000);
+    for (const r of Object.values(results)) expect(r.p95).toBeLessThan(2000);
+  }, 600_000);
+});

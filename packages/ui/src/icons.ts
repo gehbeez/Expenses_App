@@ -90,6 +90,11 @@ export const ICON_NAMES = [
   'paw',
   'film',
   'folder',
+  // EP-042: S33 assets and their kinds (property uses 'house').
+  'gem',
+  'car',
+  'landPlot',
+  'package',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

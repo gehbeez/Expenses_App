@@ -3,6 +3,7 @@
 import {
   FAMILY_ENTITIES,
   MERCHANT_ENTITIES,
+  ASSET_ENTITIES,
   dashboardRefreshesOn,
   changeLanguage,
   changeTheme,
@@ -137,6 +138,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (entities.some((e) => MERCHANT_ENTITIES.includes(e))) {
           void queryClient.invalidateQueries({ queryKey: ['merchants'] });
           void queryClient.invalidateQueries({ queryKey: ['products'] });
+        }
+        // EP-042: S33 reads assets, their movements and the wallets they use.
+        if (entities.some((e) => ASSET_ENTITIES.includes(e))) {
+          void queryClient.invalidateQueries({ queryKey: ['assets'] });
         }
         // The dashboard refreshes only when what its widgets read changed (EP-050).
         if (dashboardRefreshesOn('main', entities)) {

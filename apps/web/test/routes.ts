@@ -99,6 +99,7 @@ export const ROUTES: Route[] = [
   { name: 'S14', open: (page) => more(page, 'people') },
   { name: 'S22', open: (page) => more(page, 'family') },
   { name: 'S28', open: (page) => more(page, 'goals') },
+  { name: 'S33', open: (page) => more(page, 'assets') },
   { name: 'S29', open: (page) => more(page, 'events') },
   { name: 'S30', open: (page) => more(page, 'tags') },
   { name: 'S31', open: (page) => more(page, 'merchants') },

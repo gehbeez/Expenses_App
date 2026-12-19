@@ -4328,3 +4328,24 @@ a.family-row-name {
 .debt-dash .facts .fact {
   align-items: baseline;
 }
+
+/* EP-042: S33 assets, laid out as the goal cards (EP-095). */
+.asset-list {
+  display: grid;
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.asset-card {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.asset-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-md);
+  align-items: center;
+}

@@ -36,6 +36,8 @@ export const SCREEN_IDS = [
   // EP-045: merchants and products (ADR-053).
   'S31',
   'S32',
+  // EP-042 part 1: assets (ADR-019, ADR-023).
+  'S33',
 ] as const;
 export type ScreenId = (typeof SCREEN_IDS)[number];
 
@@ -75,6 +77,7 @@ const SCREEN_BACKLOG: Record<ScreenId, [string, ScreenInfo['release']]> = {
   S30: ['EP-039', 'MVP'],
   S31: ['EP-045', 'MVP'],
   S32: ['EP-045', 'MVP'],
+  S33: ['EP-042', 'MVP'],
 };
 
 export const SCREENS: Record<ScreenId, ScreenInfo> = Object.fromEntries(
@@ -166,6 +169,8 @@ export function tabOfPath(pathname: string): TabInfo['id'] | null {
 export const MORE_ITEMS: readonly { screen: ScreenId; path: string; icon: IconName }[] = [
   { screen: 'S06', path: '/wallets', icon: 'wallets' },
   { screen: 'S28', path: '/more/goals', icon: 'target' },
+  // EP-042: after savings goals.
+  { screen: 'S33', path: '/more/assets', icon: 'gem' },
   { screen: 'S29', path: '/more/events', icon: 'event' },
   { screen: 'S30', path: '/more/tags', icon: 'tag' },
   // EP-045: after tags.

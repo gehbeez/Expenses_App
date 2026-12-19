@@ -26,6 +26,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { debtHref } from '../debts/parts.ts';
+import { assetHref } from '../assets/parts.ts';
 import { useRouter } from 'next/navigation';
 import { RecordNotFound } from '../navigation/RecordNotFound.tsx';
 import { runBound, useRecordAction } from '../navigation/recordIdentity.tsx';
@@ -497,7 +498,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
       <h2 className="card-title section-title">{t('wallet.history')}</h2>
       {/* D4: the shared row, keeping the movement labels and "balance after". */}
       <ol className="history-list wallet-history card" data-testid="history">
-        {history.map(({ entry, kind, link, runningMinor, debtId }) => {
+        {history.map(({ entry, kind, link, runningMinor, debtId, assetId }) => {
           const label =
             link !== null && link.type === 'transfer'
               ? t('history.transfer')
@@ -505,9 +506,11 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
           const href =
             link === null && debtId !== null
               ? debtHref(debtId)
-              : link === null
-                ? undefined
-                : detailHref(link);
+              : link === null && assetId !== null
+                ? assetHref(assetId)
+                : link === null
+                  ? undefined
+                  : detailHref(link);
           return (
             <li key={entry.id} className="wallet-history-row history-item" data-kind={kind}>
               <TransactionListItem

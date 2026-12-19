@@ -42,14 +42,17 @@ export function NamedSelector({
   noneLabel: string;
   searchLabel: string;
   /** "Add merchant “{name}”". */
-  addLabel: (name: string) => string;
+  addLabel?: (name: string) => string;
   /** The search text the sheet opens with (an item's description for its product). */
   initialQuery?: string;
   maxLength?: number;
   error?: ReactNode;
   onChange: (id: string) => void;
-  /** Makes the record, or finds the one with that name (ADR-053), and returns it. */
-  onCreate: (name: string) => Promise<NamedChoice>;
+  /**
+   * Makes the record, or finds the one with that name (ADR-053), and returns it. Absent (an asset,
+   * EP-042, needs its own form): the sheet offers no "Add …".
+   */
+  onCreate?: (name: string) => Promise<NamedChoice>;
   testId?: string;
 }) {
   const { t } = useLanguage();
@@ -65,7 +68,7 @@ export function NamedSelector({
       : choices.filter((c) => normalizeSearchText(`${c.name} ${c.meta ?? ''}`).includes(q));
   const name = query.trim().replace(/\s+/g, ' ');
   const exact = choices.some((c) => normalizeSearchText(c.name) === q);
-  const canAdd = name !== '' && !exact && name.length <= maxLength;
+  const canAdd = onCreate !== undefined && name !== '' && !exact && name.length <= maxLength;
   const pick = (picked: string) => {
     onChange(picked);
     setOpen(false);
@@ -73,6 +76,7 @@ export function NamedSelector({
   const add = () => {
     setBusy(true);
     setFailed(false);
+    if (!onCreate) return;
     onCreate(name)
       .then((made) => pick(made.id))
       .catch(() => setFailed(true))
@@ -129,7 +133,7 @@ export function NamedSelector({
           >
             <Icon name="add" size={18} />
             <span className="choice-text">
-              <span className="choice-name">{addLabel(name)}</span>
+              <span className="choice-name">{addLabel?.(name) ?? name}</span>
             </span>
           </button>
         )}

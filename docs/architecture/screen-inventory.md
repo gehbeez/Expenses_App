@@ -32,9 +32,9 @@ The full specification of every screen is in [docs/design/SCREEN-INVENTORY.md](.
 | S28 | Savings goals | EP-095 | Built (PR #69); S21 to S27 stay reserved for dashboards |
 | S29 | Events | EP-039 | Built (EP-039, PR #88) |
 | S30 | Tags | EP-039 | Built (EP-039, PR #88) |
-| S31 | Merchants | EP-045 | Built (Batch 12 PR A, open PR) |
-| S32 | Products | EP-045 | Built (Batch 12 PR A, open PR) |
-| S33 | Assets | EP-042 | Built, part 1 (Batch 12 PR B, open PR) |
+| S31 | Merchants | EP-045 | Built (Batch 12 PR A, PR #118) |
+| S32 | Products | EP-045 | Built (Batch 12 PR A, PR #118) |
+| S33 | Assets | EP-042 | Built, part 1 (Batch 12 PR B, PR #120) |
 
 ## Reserved dashboard screens
 

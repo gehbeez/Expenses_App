@@ -39,9 +39,9 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | S28 | Savings goals | Built (web and Android, EP-095) | `/more/goals`, `/goal`, `/goal/edit` | `more/goals`, `goal`, `goal-edit` | EP-095 |
 | S29 | Events | Built (web and Android, EP-039, PR #88) | `/more/events`, `/event`, `/event/edit` | `more/events`, `event`, `event-edit` | EP-039, EP-061 |
 | S30 | Tags | Built (web and Android, EP-039, PR #88) | `/more/tags` | `more/tags` | EP-039 |
-| S31 | Merchants | Built (web and Android, EP-045, Batch 12 PR A, open PR) | `/more/merchants`, `/merchant`, `/merchant/edit` | `more/merchants`, `merchant`, `merchant-edit` | EP-045, EP-062 |
-| S32 | Products | Built (web and Android, EP-045, Batch 12 PR A, open PR) | `/more/products`, `/product`, `/product/edit` | `more/products`, `product`, `product-edit` | EP-045, EP-062 |
-| S33 | Assets | Built, part 1 (web and Android, EP-042, Batch 12 PR B, open PR) | `/more/assets`, `/asset`, `/asset/edit` | `more/assets`, `asset`, `asset-edit` | EP-042, EP-059 |
+| S31 | Merchants | Built (web and Android, EP-045, Batch 12 PR A, PR #118) | `/more/merchants`, `/merchant`, `/merchant/edit` | `more/merchants`, `merchant`, `merchant-edit` | EP-045, EP-062 |
+| S32 | Products | Built (web and Android, EP-045, Batch 12 PR A, PR #118) | `/more/products`, `/product`, `/product/edit` | `more/products`, `product`, `product-edit` | EP-045, EP-062 |
+| S33 | Assets | Built, part 1 (web and Android, EP-042, Batch 12 PR B, PR #120) | `/more/assets`, `/asset`, `/asset/edit` | `more/assets`, `asset`, `asset-edit` | EP-042, EP-059 |
 
 ## Delivered screens
 

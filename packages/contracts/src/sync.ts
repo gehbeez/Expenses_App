@@ -19,6 +19,8 @@ export const SYNC_TABLES = [
   'recurring_rule_versions',
   // EP-017: a purchase paid from several wallets, before the payments that name it (ADR-022).
   'transaction_groups',
+  // EP-042: an asset, before the movements that name it as their subject (ADR-019).
+  'assets',
   'transactions',
   'transfers',
   'movements',
@@ -40,6 +42,9 @@ export const SYNC_TABLES = [
   // EP-095: settings-class records (ADR-041); never financial.
   'goals',
   'goal_entries',
+  // EP-042: valuations and ownership changes post nothing (ADR-023, Q2); after their assets.
+  'asset_valuations',
+  'asset_ownership',
   // EP-053: settings-class; on a clash the newer change wins (Batch 8, D5).
   'dashboard_preferences',
   // EP-038 PR B: schedules plan only and never post; after their debts.
@@ -81,6 +86,8 @@ export const FINANCIAL_TABLES = [
   'debt_settlements',
   // EP-017: a purchase's group, written only with its payments by the group commands.
   'transaction_groups',
+  // EP-042: an asset, written only with its cash by the asset commands.
+  'assets',
 ] as const;
 
 export function isFinancialTable(table: SyncTable): boolean {

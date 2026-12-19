@@ -228,6 +228,10 @@ export class LedgerStore {
     for (const g of outcome.transactionGroups ?? []) {
       await tx.put('transaction_groups', g, g.version === 0 ? null : g.version - 1);
     }
+    // EP-042: an asset is written with its cash movements, in the same transaction.
+    for (const a of outcome.assets ?? []) {
+      await tx.put('assets', a, a.version === 0 ? null : a.version - 1);
+    }
     for (const t of outcome.transactions) {
       await tx.put('transactions', t, t.version === 0 ? null : t.version - 1);
     }
@@ -283,10 +287,12 @@ export class LedgerStore {
     const transactionGroups = new Map(
       (await readAll(tx, 'transaction_groups', this.ownerId)).map((g) => [g.id, g]),
     );
+    const assets = new Map((await readAll(tx, 'assets', this.ownerId)).map((a) => [a.id, a]));
     return {
       state: {
         ...state,
         transactionGroups,
+        assets,
         transactions,
         transfers,
         movements,

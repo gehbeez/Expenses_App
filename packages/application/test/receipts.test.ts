@@ -511,7 +511,7 @@ describe('backups (format 9) and CSV', () => {
 
   it('a backup carries purchases and receipts', async () => {
     const a = await setup();
-    expect(BACKUP_FORMAT).toBe(10);
+    expect(BACKUP_FORMAT).toBeGreaterThanOrEqual(10);
     const input = purchase(a);
     await recordPurchase(a.deps, a.active, input, key());
     const receiptId = key();

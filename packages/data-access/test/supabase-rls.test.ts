@@ -56,6 +56,9 @@ const SETTINGS = [
   // EP-045 (ADR-053): merchants and products post nothing.
   'merchants',
   'products',
+  // EP-042 (ADR-023): valuations and ownership changes post nothing.
+  'asset_valuations',
+  'asset_ownership',
 ] as const;
 const FINANCIAL = [
   // EP-017 (ADR-022): a purchase paid from several wallets is a ledger record.
@@ -67,6 +70,8 @@ const FINANCIAL = [
   'recurring_occurrences',
   'debts',
   'debt_settlements',
+  // EP-042 (ADR-019): an asset is written only with its cash, by the asset commands.
+  'assets',
 ] as const;
 const APPEND_ONLY = ['ledger_entries', 'record_revisions', 'processed_commands'] as const;
 const VERSIONED = [...SETTINGS, ...FINANCIAL];

@@ -1,5 +1,6 @@
 // EP-037: what one ledger command reads, so a save does not load the whole ledger.
 import type {
+  Asset,
   Debt,
   DebtSettlement,
   LedgerCommand,
@@ -30,6 +31,8 @@ interface Scope {
   settlements: Uuid[];
   /** EP-017: purchases the command reads, with all their payments. */
   groups: Uuid[];
+  /** EP-042: assets the command reads. */
+  assets: Uuid[];
 }
 
 const emptyScope = (): Scope => ({
@@ -42,6 +45,7 @@ const emptyScope = (): Scope => ({
   debts: [],
   settlements: [],
   groups: [],
+  assets: [],
 });
 
 /** The posted fee of a transfer: it always carries the transfer's date (ADR-003). */
@@ -74,7 +78,7 @@ async function feeOfTransfer(
 async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Promise<Scope> {
   const scope = emptyScope();
   const ownedGet = async <
-    N extends 'transactions' | 'transfers' | 'refunds' | 'debts' | 'debt_settlements',
+    N extends 'transactions' | 'transfers' | 'refunds' | 'debts' | 'debt_settlements' | 'assets',
   >(
     table: N,
     id: Uuid,
@@ -109,6 +113,16 @@ async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Prom
     const t = await ownedGet('transactions', transactionId);
     const debtId = t?.financedByDebtId ?? t?.debtCharge?.debtId;
     if (debtId !== undefined) await addDebtWithCharges(debtId);
+  };
+  // EP-042: an asset with its live cash movements and their entries, which its commands reverse.
+  const addAsset = async (assetId: Uuid) => {
+    scope.assets.push(assetId);
+    const asset = await ownedGet('assets', assetId);
+    for (const id of [asset?.movementId, asset?.disposal?.movementId]) {
+      if (id == null) continue;
+      scope.movements.push(id);
+      scope.entriesOf.push(id);
+    }
   };
   const addOriginal = (id: Uuid | null) => {
     if (id === null) return;
@@ -312,6 +326,23 @@ async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Prom
       if (payload.interest) scope.transactions.push(payload.interest.transactionId);
       return scope;
     }
+    case 'asset.acquire':
+      scope.assets.push(command.payload.assetId);
+      if (command.payload.cash) scope.movements.push(command.payload.cash.movementId);
+      return scope;
+    case 'asset.revise':
+      await addAsset(command.payload.assetId);
+      if (command.payload.cash) scope.movements.push(command.payload.cash.movementId);
+      return scope;
+    case 'asset.dispose':
+      await addAsset(command.payload.assetId);
+      if (command.payload.sale) scope.movements.push(command.payload.sale.movementId);
+      return scope;
+    case 'asset.annotate':
+    case 'asset.reopen':
+    case 'asset.void':
+      await addAsset(command.payload.assetId);
+      return scope;
   }
 }
 
@@ -390,6 +421,7 @@ export async function loadScopedState(
   return {
     ...emptyLedger(wallets),
     transactionGroups,
+    assets: await load<Asset>(scope.assets, (id) => tx.get('assets', id)),
     debts,
     debtSettlements,
     transactions: await load<Transaction>(scope.transactions, (id) => tx.get('transactions', id)),

@@ -512,4 +512,39 @@ CREATE TABLE IF NOT EXISTS products (
 CREATE INDEX IF NOT EXISTS products_owner ON products (owner_id, id);
 `,
   },
+  {
+    // EP-042 part 1: assets, their valuations and ownership changes (ADR-019, ADR-023). New tables
+    // only; no existing row or shape changes.
+    version: 23,
+    sql: `
+CREATE TABLE IF NOT EXISTS assets (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS assets_owner ON assets (owner_id, id);
+CREATE TABLE IF NOT EXISTS asset_valuations (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  asset_id TEXT NOT NULL,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS asset_valuations_owner ON asset_valuations (owner_id, id);
+CREATE INDEX IF NOT EXISTS asset_valuations_asset ON asset_valuations (asset_id);
+CREATE TABLE IF NOT EXISTS asset_ownership (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  asset_id TEXT NOT NULL,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS asset_ownership_owner ON asset_ownership (owner_id, id);
+CREATE INDEX IF NOT EXISTS asset_ownership_asset ON asset_ownership (asset_id);
+`,
+  },
 ];

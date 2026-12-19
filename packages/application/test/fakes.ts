@@ -112,6 +112,12 @@ export class MemoryOpener implements ProfileOpener {
         list: () => Promise.resolve([]),
         get: () => Promise.resolve(null),
       } as unknown as ProfileSession['merchants'],
+      assets: {
+        list: () => Promise.resolve([]),
+        get: () => Promise.resolve(null),
+        listValuations: () => Promise.resolve([]),
+        listOwnership: () => Promise.resolve([]),
+      } as unknown as ProfileSession['assets'],
       products: {
         list: () => Promise.resolve([]),
         get: () => Promise.resolve(null),

@@ -12,6 +12,7 @@ import {
   type PushRequest,
   type RecordRevision,
   type Refund,
+  type Asset,
   type Debt,
   type DebtSettlement,
   type SyncRejection,
@@ -390,7 +391,10 @@ async function checkChange(
                 : // EP-045 (ADR-053): "at merchant" names a merchant.
                   type === 'merchant'
                   ? 'merchants'
-                  : null;
+                  : // EP-042: "for asset" names an asset.
+                    type === 'asset'
+                    ? 'assets'
+                    : null;
       if (labelTable === null || typeof id !== 'string') continue;
       const key = keyOf(labelTable, id);
       const found =
@@ -429,7 +433,10 @@ async function checkChange(
               ? record['transactionId'] != null
                 ? (['transactions', record['transactionId']] as const)
                 : (['transaction_groups', record['groupId']] as const)
-              : null;
+              : // EP-042: a valuation or ownership change belongs to an asset of this account.
+                table === 'asset_valuations' || table === 'asset_ownership'
+                ? (['assets', record['assetId']] as const)
+                : null;
     if (parent === null || typeof parent[1] !== 'string') continue;
     const key = keyOf(parent[0], parent[1]);
     const found =
@@ -496,6 +503,7 @@ async function checkChange(
     add('debts', outcome.debts ?? []);
     add('debt_settlements', outcome.debtSettlements ?? []);
     add('transaction_groups', outcome.transactionGroups ?? []);
+    add('assets', outcome.assets ?? []);
     const sent = new Map(
       change.records
         .filter((r) => isFinancialTable(r.table))
@@ -573,7 +581,8 @@ async function checkBaseline(
     } else if (
       table === 'debts' ||
       table === 'debt_settlements' ||
-      table === 'transaction_groups'
+      table === 'transaction_groups' ||
+      table === 'assets'
     ) {
       // A debt and its payments post through their movements and interest, checked on their own;
       // a purchase's group holds no money (EP-017).
@@ -604,7 +613,16 @@ async function checkBaseline(
             ?.record as unknown as Debt | undefined) ?? (await view.get('debts', id));
         if (debt) debts.set(id, debt);
       }
-      problem = checkBaselineRecord(item, own, { wallets, transactions, debts });
+      // EP-042: an asset's movement names its asset, from this upload or already in the account.
+      const assets = new Map<Uuid, Asset>();
+      if (item.table === 'movements' && item.record.subject?.type === 'asset') {
+        const id = item.record.subject.id;
+        const asset =
+          (change.records.find((r) => r.table === 'assets' && r.record.id === id)
+            ?.record as unknown as Asset | undefined) ?? (await view.get('assets', id));
+        if (asset) assets.set(id, asset);
+      }
+      problem = checkBaselineRecord(item, own, { wallets, transactions, debts, assets });
       // EP-017: a payment names its purchase, from this upload or already in the account.
       const groupId = table === 'transactions' ? record['groupId'] : undefined;
       if (problem === null && typeof groupId === 'string') {

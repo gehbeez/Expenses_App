@@ -25,6 +25,7 @@ import {
   GoalRepository,
   ReceiptRepository,
   MerchantRepository,
+  AssetRepository,
   ProductRepository,
   MemberBudgetRepository,
   PaymentCardRepository,
@@ -190,6 +191,7 @@ async function device(profileId: Uuid, cloud: Account, options: DeviceOptions = 
     receipts: new ReceiptRepository(store, ctx),
     merchants: new MerchantRepository(store, ctx),
     products: new ProductRepository(store, ctx),
+    assets: new AssetRepository(store, ledger, ctx),
     memberBudgets: new MemberBudgetRepository(store, ctx),
     cards: new PaymentCardRepository(store, ctx),
     walletDetails: new WalletDetailsRepository(store, ctx),
@@ -2553,5 +2555,151 @@ describe('EP-021 sync against the local stack', () => {
       expect(rows, table).toEqual([]);
     }
     expect((await d1.engine.status()).needsReview).toBeGreaterThan(0);
+  });
+  it('32. EP-042: assets and their cash sync; valuations post nothing; a plain movement edit of an asset and a valuation of a missing asset are refused', async () => {
+    const cloud = await signedIn('assets');
+    const d1 = await newProfileDevice(cloud);
+    const cash = await wallet(d1);
+    const asset = (name: string, cashMinor: number | null, day: number) => {
+      const assetId = ids.newId();
+      return {
+        assetId,
+        name,
+        kind: 'vehicle' as const,
+        currency: 'SAR' as const,
+        valueMinor: 20_000,
+        ownershipBasisPoints: 10_000,
+        note: null,
+        cash:
+          cashMinor === null
+            ? null
+            : { walletId: cash.id, movementId: ids.newId(), amountMinor: cashMinor },
+        ...when(day),
+      };
+    };
+    // Bought before linking: the asset and its movement go up with the history upload.
+    const first = asset('Car', 21_000, 2);
+    await d1.assets.acquire(first, ids.newId());
+    await linkNew(d1, cloud);
+    expect((await d1.engine.sync()).status).toBe('synced');
+    const d2 = await adopt(cloud, d1.profileId);
+    expect((await d2.engine.sync()).status).toBe('synced');
+    expect((await d2.assets.get(first.assetId))?.paidMinor).toBe(21_000);
+
+    // Bought after linking: the server replays asset.acquire; a valuation and an ownership
+    // change post nothing.
+    const second = asset('Boat', 30_000, 3);
+    await d1.assets.acquire(second, ids.newId());
+    await d1.assets.addValuation(ids.newId(), {
+      assetId: second.assetId,
+      date: '2026-11-04',
+      valueMinor: 28_000,
+      note: null,
+    });
+    await d1.assets.addOwnership(ids.newId(), {
+      assetId: second.assetId,
+      date: '2026-11-04',
+      basisPoints: 5_000,
+      note: null,
+    });
+    expect((await d1.engine.sync()).status).toBe('synced');
+    expect((await d2.engine.sync()).status).toBe('synced');
+    expect((await d2.assets.listValuations()).map((v) => v.valueMinor)).toEqual([28_000]);
+    expect((await d2.assets.listOwnership()).map((o) => o.basisPoints)).toEqual([5_000]);
+
+    // Sold on the other device: the proceeds reach the wallet everywhere, never as income.
+    await d2.assets.dispose(
+      {
+        assetId: second.assetId,
+        kind: 'sold',
+        sale: { walletId: cash.id, movementId: ids.newId(), amountMinor: 33_000 },
+        note: null,
+        ...when(5),
+      },
+      (await d2.assets.get(second.assetId))!.version,
+      ids.newId(),
+    );
+    expect((await d2.engine.sync()).status).toBe('synced');
+    expect((await d1.engine.sync()).status).toBe('synced');
+    const server = await serverEntries(cloud.user.id);
+    for (const d of [d1, d2]) {
+      expect(sortedIds(await d.entries())).toEqual(sortedIds(server));
+      expect(walletBalance(await d.entries(), cash.id)).toBe(100_000 - 21_000 - 30_000 + 33_000);
+      expect((await d.assets.get(second.assetId))?.disposal?.proceedsMinor).toBe(33_000);
+    }
+
+    // A push that changes an asset's cash with a plain movement command is refused: only the
+    // asset's own commands move it, so the asset and its cash never drift apart.
+    const before = (await d1.assets.get(first.assetId))!;
+    await d1.assets.revise(
+      {
+        assetId: first.assetId,
+        cash: { walletId: cash.id, movementId: before.movementId!, amountMinor: 1 },
+        ...when(2),
+      },
+      before.version,
+      ids.newId(),
+    );
+    d1.transport.tamper = (request) => ({
+      ...request,
+      changes: request.changes.map((c) =>
+        c.command?.type === 'asset.revise'
+          ? {
+              ...c,
+              command: {
+                ...c.command,
+                type: 'movement.revise',
+                expectedVersion: 0,
+                payload: {
+                  movementId: before.movementId!,
+                  walletId: cash.id,
+                  purpose: 'ASSET_BUY',
+                  amountMinor: 1,
+                  subject: { type: 'asset', id: first.assetId },
+                  note: null,
+                  ...when(2),
+                },
+              },
+            }
+          : c,
+      ),
+    });
+    await d1.engine.sync();
+    d1.transport.tamper = null;
+    expect(walletBalance(await serverEntries(cloud.user.id), cash.id)).toBe(
+      100_000 - 21_000 - 30_000 + 33_000,
+    );
+    const [movement] = await service.select<{ data: { amountMinor: number; version: number } }>(
+      'movements',
+      `select=data&id=eq.${before.movementId!}`,
+    );
+    expect(movement!.data).toMatchObject({ amountMinor: 21_000, version: 0 });
+    expect((await d1.engine.status()).needsReview).toBeGreaterThan(0);
+
+    // A valuation naming an asset the account does not hold is refused, and nothing is written.
+    const orphan = ids.newId();
+    await d2.store.transaction((tx) =>
+      tx.put(
+        'asset_valuations',
+        {
+          id: orphan,
+          ownerId: d2.profileId,
+          createdAt: clock.now(),
+          updatedAt: clock.now(),
+          schemaVersion: 1,
+          version: 0,
+          deletedAt: null,
+          deviceId: ids.newId(),
+          assetId: ids.newId(),
+          date: '2026-11-06',
+          valueMinor: 1,
+          note: null,
+        },
+        null,
+      ),
+    );
+    await d2.engine.sync();
+    expect(await service.select('asset_valuations', `select=id&id=eq.${orphan}`)).toEqual([]);
+    expect((await d2.engine.status()).needsReview).toBeGreaterThan(0);
   });
 });

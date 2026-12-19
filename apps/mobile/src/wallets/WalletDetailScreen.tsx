@@ -37,6 +37,7 @@ import { BalanceLines, PremiumBalanceCard, TransactionListItem } from '../compon
 import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { debtRoute } from '../debts/parts.ts';
+import { assetRoute } from '../assets/parts.ts';
 import { detailRoute, editorRoute } from '../transactions/parts.ts';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import { useToast } from '../components/Toast.tsx';
@@ -434,8 +435,8 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
           { backgroundColor: colors.surface, borderColor: colors.border },
         ]}
       >
-        {history.map(({ entry, kind, link, runningMinor, debtId }, index) => {
-          const opens = link !== null || debtId !== null;
+        {history.map(({ entry, kind, link, runningMinor, debtId, assetId }, index) => {
+          const opens = link !== null || debtId !== null || assetId !== null;
           return (
             <View
               key={entry.id}
@@ -453,6 +454,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
                       onPress: () => {
                         if (link) router.push(detailRoute(link));
                         else if (debtId !== null) router.push(debtRoute(debtId));
+                        else if (assetId !== null) router.push(assetRoute(assetId));
                       },
                     }
                   : {})}

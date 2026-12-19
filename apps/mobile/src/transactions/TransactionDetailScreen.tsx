@@ -36,6 +36,7 @@ import { Screen } from '../components/Screen.tsx';
 import { debtRoute, returnRoute } from '../debts/parts.ts';
 import { ruleEditorRoute } from '../recurring/parts.ts';
 import { merchantRoute } from '../merchants/parts.ts';
+import { assetRoute } from '../assets/parts.ts';
 import { RecordConflicts } from '../sync/ConflictReview.tsx';
 import { NewerVersionNotice } from '../sync/NewerVersionNotice.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -330,6 +331,19 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
                   testID="detail-merchant"
                 >
                   <Text style={{ color: colors.link }}>{detail.merchant.name}</Text>
+                </Pressable>,
+              )}
+            {/* EP-042 (A7): the asset it is for, opening S33. */}
+            {detail.asset &&
+              fact(
+                t('tx.asset'),
+                <Pressable
+                  accessibilityRole="link"
+                  onPress={() => router.push(assetRoute(detail.asset!.id))}
+                  style={styles.factLink}
+                  testID="detail-asset"
+                >
+                  <Text style={{ color: colors.link }}>{detail.asset.name}</Text>
                 </Pressable>,
               )}
             {/* EP-040: who it is for, with each part; Needs review never rescales (D7). */}

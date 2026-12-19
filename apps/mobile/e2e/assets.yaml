@@ -1,0 +1,182 @@
+# EP-042 part 1 (ADR-019, ADR-023) assets, offline: S33 adds a car bought for 210 from Cash,
+# valued at 200 and half yours; a valuation of 180 moves the estimate and posts nothing; an
+# expense on S04 names the car and S05 links to it; the car sells for 230, a gain of 20 shown
+# and never income. Cash: 1000 - 210 - 40 + 230 = 980.00.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1000'
+
+- tapOn:
+    id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S33'
+- tapOn:
+    id: 'more-S33'
+- assertVisible:
+    id: 'assets-empty'
+- tapOn:
+    id: 'asset-add'
+- tapOn:
+    id: 'asset-name'
+- inputText: 'Car'
+- pressKey: Enter
+- tapOn:
+    id: 'asset-kind-vehicle'
+- tapOn:
+    id: 'asset-value-input'
+- inputText: '200'
+- pressKey: Enter
+- tapOn:
+    id: 'asset-ownership-input'
+- eraseText
+- inputText: '50'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'asset-acquisition-cash'
+- tapOn:
+    id: 'asset-acquisition-cash'
+- scrollUntilVisible:
+    element:
+      id: 'asset-paid-input'
+- tapOn: 'Cash'
+- tapOn:
+    id: 'asset-paid-input'
+- inputText: '210'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'asset-cash-effect'
+- assertVisible: '.*210\.00.*'
+- tapOn:
+    id: 'asset-save'
+- assertVisible:
+    id: 'screen-S33-detail'
+- assertVisible: '.*Your share \(50%\): .*100\.00.*'
+- takeScreenshot: docs/design/screenshots/ep-042/android-asset-detail-en
+
+# A valuation of 180: the estimate and the share move, nothing posts.
+- scrollUntilVisible:
+    element:
+      id: 'asset-valuation-amount'
+- tapOn:
+    id: 'asset-valuation-amount'
+- inputText: '180'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'asset-valuation-save'
+- tapOn:
+    id: 'asset-valuation-save'
+- scrollUntilVisible:
+    element:
+      id: 'asset-valuation'
+- scrollUntilVisible:
+    element:
+      id: 'asset-value'
+    direction: UP
+- assertVisible: '.*Estimated value: .*180\.00.*'
+- back
+
+# S04: the asset under More details; S05 names it.
+- tapOn: 'Add'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '40'
+- pressKey: Enter
+- runFlow: { file: subflows/pick-category.yaml, env: { NAME: 'Groceries' } }
+- scrollUntilVisible:
+    element:
+      id: 'tx-more-details'
+- tapOn:
+    id: 'tx-more-details'
+- scrollUntilVisible:
+    element:
+      id: 'tx-asset'
+- tapOn:
+    id: 'tx-asset'
+- tapOn: 'Car'
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- scrollUntilVisible:
+    element:
+      id: 'detail-asset'
+- tapOn:
+    id: 'detail-asset'
+- scrollUntilVisible:
+    element:
+      id: 'asset-linked-row'
+
+# Sold for 230 into Cash: a gain of 20, shown only.
+- scrollUntilVisible:
+    element:
+      id: 'asset-sell'
+    direction: UP
+- tapOn:
+    id: 'asset-sell'
+- tapOn: 'Cash'
+- scrollUntilVisible:
+    element:
+      id: 'asset-proceeds-input'
+- tapOn:
+    id: 'asset-proceeds-input'
+- inputText: '230'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'asset-sell-confirm'
+- tapOn:
+    id: 'asset-sell-confirm'
+- scrollUntilVisible:
+    element:
+      id: 'asset-gain'
+    direction: UP
+- assertVisible: '.*Gain on sale: .*20\.00.*'
+- assertVisible:
+    id: 'asset-reopen'
+- takeScreenshot: docs/design/screenshots/ep-042/android-asset-sold-en
+- back
+- back
+
+# S33 lists it under "Sold or closed".
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S33'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S33'
+- tapOn:
+    id: 'more-S33'
+- tapOn:
+    id: 'assets-disposed'
+- assertVisible:
+    id: 'asset-row-Car'
+- takeScreenshot: docs/design/screenshots/ep-042/android-assets-en
+
+# Cash: the purchase, the expense and the sale only.
+- runFlow: subflows/open-wallets.yaml
+- assertVisible: '.*980\.00.*'
+
+# S07: the purchase row opens the asset.
+- tapOn: 'Cash'
+- scrollUntilVisible:
+    element:
+      id: 'history-assetBuy'
+- tapOn:
+    id: 'history-assetBuy'
+- assertVisible:
+    id: 'screen-S33-detail'
+- back

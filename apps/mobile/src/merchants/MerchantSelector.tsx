@@ -39,12 +39,13 @@ export function NamedSelector({
   value: string;
   noneLabel: string;
   searchLabel: string;
-  addLabel: (name: string) => string;
+  addLabel?: (name: string) => string;
   /** The search text the sheet opens with (an item's description for its product). */
   initialQuery?: string;
   maxLength?: number;
   onChange: (id: string) => void;
-  onCreate: (name: string) => Promise<NamedChoice>;
+  /** Absent (an asset, EP-042, needs its own form): the sheet offers no "Add …". */
+  onCreate?: (name: string) => Promise<NamedChoice>;
   testID: string;
 }) {
   const { t } = useLanguage();
@@ -61,7 +62,7 @@ export function NamedSelector({
       : choices.filter((c) => normalizeSearchText(`${c.name} ${c.meta ?? ''}`).includes(q));
   const name = query.trim().replace(/\s+/g, ' ');
   const exact = choices.some((c) => normalizeSearchText(c.name) === q);
-  const canAdd = name !== '' && !exact && name.length <= maxLength;
+  const canAdd = onCreate !== undefined && name !== '' && !exact && name.length <= maxLength;
   const pick = (picked: string) => {
     onChange(picked);
     setOpen(false);
@@ -69,6 +70,7 @@ export function NamedSelector({
   const add = () => {
     setBusy(true);
     setFailed(false);
+    if (!onCreate) return;
     onCreate(name)
       .then((made) => pick(made.id))
       .catch(() => setFailed(true))
@@ -114,7 +116,7 @@ export function NamedSelector({
           >
             <Icon name="add" size={18} color={colors.accentText} />
             <Text style={[styles.body, styles.bold, styles.flex, { color: colors.text }]}>
-              {addLabel(name)}
+              {addLabel?.(name) ?? name}
             </Text>
           </Pressable>
         )}

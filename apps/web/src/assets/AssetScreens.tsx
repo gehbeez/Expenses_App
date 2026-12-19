@@ -316,13 +316,16 @@ function AssetDetailView({ detail }: { detail: AssetDetail }) {
               {figures.paidMinor === null ? (
                 t('asset.paid.none')
               ) : (
-                <>
-                  <AmountText money={money(figures.paidMinor)} />
-                  {detail.walletName && ` · ${detail.walletName}`}
-                </>
+                <AmountText money={money(figures.paidMinor)} />
               )}
             </dd>
           </div>
+          {figures.paidMinor !== null && detail.walletName && (
+            <div className="fact">
+              <dt className="hint">{t('asset.wallet')}</dt>
+              <dd>{detail.walletName}</dd>
+            </div>
+          )}
           {asset.disposal && (
             <>
               <div className="fact">
@@ -338,8 +341,13 @@ function AssetDetailView({ detail }: { detail: AssetDetail }) {
                   <dt className="hint">{t('asset.proceeds')}</dt>
                   <dd data-testid="asset-proceeds">
                     <AmountText money={money(figures.proceedsMinor)} />
-                    {detail.saleWalletName && ` · ${detail.saleWalletName}`}
                   </dd>
+                </div>
+              )}
+              {figures.proceedsMinor !== null && detail.saleWalletName && (
+                <div className="fact">
+                  <dt className="hint">{t('asset.sell.wallet')}</dt>
+                  <dd>{detail.saleWalletName}</dd>
                 </div>
               )}
               {figures.gainMinor !== null && (

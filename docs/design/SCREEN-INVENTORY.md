@@ -41,6 +41,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | S30 | Tags | Built (web and Android, EP-039, PR #88) | `/more/tags` | `more/tags` | EP-039 |
 | S31 | Merchants | Built (web and Android, EP-045, Batch 12 PR A, open PR) | `/more/merchants`, `/merchant`, `/merchant/edit` | `more/merchants`, `merchant`, `merchant-edit` | EP-045, EP-062 |
 | S32 | Products | Built (web and Android, EP-045, Batch 12 PR A, open PR) | `/more/products`, `/product`, `/product/edit` | `more/products`, `product`, `product-edit` | EP-045, EP-062 |
+| S33 | Assets | Built, part 1 (web and Android, EP-042, Batch 12 PR B, open PR) | `/more/assets`, `/asset`, `/asset/edit` | `more/assets`, `asset`, `asset-edit` | EP-042, EP-059 |
 
 ## Delivered screens
 
@@ -325,6 +326,17 @@ Not built. For each, English and Arabic, web and mobile, and every UX state in t
 - **Navigation:** More (after Merchants); S18 product picker; S31 detail lists the products bought there.
 - **States:** loading, error with Retry, empty with one action, no prices yet.
 - **Web and mobile:** the same; Android uses the native confirmation dialog.
+- **Arabic and English:** yes.
+
+### S33
+
+**Assets.** Features F-07.01 to F-07.04, F-07.07 and F-07.08 (part 1). EP-042, ADR-019, ADR-023. Built in Batch 12 PR B.
+- **Purpose:** what the user owns (a vehicle, property, land or other), with its estimated value and the user's share; never income or expense (A3).
+- **Main actions:** add (bought with money from a wallet, or already owned or received); edit details, or fix how it was acquired; add or delete valuations and ownership changes (never edited, Q2); sell (cash into a wallet) or close (lost or written off, no cash); undo a sale or closing; delete only when no money moved (Q1, A6).
+- **Components:** list with per-currency totals of the full value and the user's share, and "Sold or closed (n)" closed by default; detail with estimate, share, valuation date, what was paid and from where, sale and gain or loss (shown only), valuations, ownership changes, the linked income and expenses, and the money moved.
+- **Navigation:** More (after Savings goals); S04 Asset field under More details and S05's asset line; S07 asset purchase and sale rows open it.
+- **States:** loading, error with Retry, empty with one action, field errors, not found.
+- **Web and mobile:** the same; Android uses the native confirmation dialog; web binds every action to its asset (ADR-047).
 - **Arabic and English:** yes.
 
 ### S21

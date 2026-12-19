@@ -1106,10 +1106,34 @@ Choices made within the approved plan (ADR-053, M1 to M8); the owner reviews the
 - Size (plan, section 6): with 1,000 confirmed receipts of one product at one merchant, S32 detail reads in 84 ms p95, S32 list 68 ms, S31 detail 167 ms and S31 list 96 ms (Node, SQLite in memory, not a phone; `EP045_BENCH=1`), well under the 2 s target. No stored summary added.
 - Web: the newest-transactions list on S29 and S31 detail showed list bullets (`.tx-list` had no style, on `main` since EP-039); fixed here.
 
+## EP-042 part 1 check-in (Batch 12 PR B, product owner, 2026-12-19)
+PR #119 merged; the PR B check-in is approved with Q1 to Q3 as recommended.
+- Two commands beyond the plan: `asset.revise` fixes how an asset was acquired (with or without cash, wallet, amount paid, date), reversing and reposting its purchase movement; `asset.reopen` undoes a sale or a closing.
+- Q1: deleting an asset that moved no cash also deletes its valuations, ownership changes and links; an asset bought with cash can only be sold or closed (A6).
+- Q2: valuations and ownership changes are added or deleted, never edited; ownership is 0.01% to 100%.
+- Q3: an asset change that moves money and clashes between devices goes to review with no "Use my version"; name, kind, value, share and note merge field by field.
+- Storage: SQLite migration 23, IndexedDB version 23, backup format 11 (formats 1 to 10 restore with no assets), cloud migration 20261217000000_assets.sql (three tables with RLS, without the copied one-row-per-owner index, EP-100).
+- S33 Assets under More, after Savings goals; an Asset field on S04 under More details; asset movements on S07 open their asset.
+
+## EP-042 part 1 implementation notes (Batch 12 PR B, 2026-12-19)
+Choices made within the approved plan (A1 to A7, Q1 to Q3); the owner reviews them with the PR.
+- The dates of an acquisition, a sale or closing, a valuation and an ownership change are local dates, stored at 12:00 local time, as CSV rows without a time are (EP-027).
+- Editing an asset: name, kind, value when acquired, ownership and note post nothing (`asset.annotate`); how it was acquired goes through `asset.revise`. A sold or closed asset changes only its details until it is reopened. Its currency is fixed once saved (A2).
+- The acquisition date cannot move after the asset's earliest valuation or ownership change; the form says to delete that row first or choose an earlier date.
+- A sale pays into any active wallet in the asset's currency. Undoing it voids the sale movement and keeps the sale in the asset's history (`pastDisposals`).
+- Gain or loss shows only for an asset bought with cash: what it sold for (0 when closed) minus what was paid. It is labelled as not counted as income or expense (A3).
+- S33 totals are per currency, over active assets: the full value and the user's share. They are never added to wallet balances; net worth is EP-044.
+- The S04 Asset field shows only once an asset exists. It lists sold or closed assets too, last and marked, so a later bill can still be linked. Linking posts nothing (a `forAsset` link, ADR-020). S05 names the asset and opens it.
+- `sync-push` refuses a plain movement command on an asset's movement, and a valuation or ownership change naming an asset the account does not hold. History uploaded at linking checks each asset movement against its asset and currency.
+- CSV and Excel export gain an `asset` column, naming the asset on its movement rows.
+- The shared name picker (merchants, products) now offers "Add …" only when a screen gives it a way to create; the S04 asset field does not, as an asset needs its own form.
+- Web binds every S33 action to its asset (ADR-047): `record-identity-assets.spec.ts` covers delete, valuation delete and sell or close with the four moves, a typed valuation, offline and a double tap; all 19 cases fail without `RecordScope`. Android, whose record screens are separate stack routes, follows its existing screens.
+- On Android the linked records on S33 use the shared transaction row: a plain row let an Arabic amount run past the card and did not open on tap.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)
-- Whether gains and losses on assets and holdings ever count as income or expense (ADR-023: shown only; decide when planning EP-042 and EP-043).
+- Whether gains and losses on holdings ever count as income or expense (ADR-023: shown only; decide when planning EP-043). For assets it is settled by Batch 12 A3: shown only.
 - AI provider, on-device or server processing, and paid-service approval, before EP-046 and EP-047.
 
 ## EP-022 scope (product owner, 2026-11-14)

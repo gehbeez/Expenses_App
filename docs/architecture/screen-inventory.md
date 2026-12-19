@@ -34,6 +34,7 @@ The full specification of every screen is in [docs/design/SCREEN-INVENTORY.md](.
 | S30 | Tags | EP-039 | Built (EP-039, PR #88) |
 | S31 | Merchants | EP-045 | Built (Batch 12 PR A, open PR) |
 | S32 | Products | EP-045 | Built (Batch 12 PR A, open PR) |
+| S33 | Assets | EP-042 | Built, part 1 (Batch 12 PR B, open PR) |
 
 ## Reserved dashboard screens
 

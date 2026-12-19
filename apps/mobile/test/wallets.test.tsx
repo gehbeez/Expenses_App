@@ -103,6 +103,7 @@ const detail = (over: Partial<application.WalletDetail> = {}): application.Walle
       link: null,
       runningMinor: 110000,
       debtId: null,
+      assetId: null,
     },
     {
       entry: entry('corr', 20000) as never,
@@ -110,6 +111,7 @@ const detail = (over: Partial<application.WalletDetail> = {}): application.Walle
       link: null,
       runningMinor: 120000,
       debtId: null,
+      assetId: null,
     },
     {
       entry: entry('opening', 100000) as never,
@@ -117,6 +119,7 @@ const detail = (over: Partial<application.WalletDetail> = {}): application.Walle
       link: null,
       runningMinor: 100000,
       debtId: null,
+      assetId: null,
     },
   ],
   ...over,
@@ -258,6 +261,7 @@ describe('S07 detail', () => {
           link: null,
           runningMinor: 109500,
           debtId: null,
+          assetId: null,
         },
         {
           entry: entry('known', -500) as never,
@@ -265,6 +269,7 @@ describe('S07 detail', () => {
           link: { type: 'transaction', id: 't1' },
           runningMinor: 110000,
           debtId: null,
+          assetId: null,
         },
       ],
     });
@@ -289,6 +294,7 @@ describe('S07 detail', () => {
       link: null,
       runningMinor: 0,
       debtId: null,
+      assetId: null,
     });
     mocked.walletDetail.mockResolvedValue(
       detail({ history: [row('assetBuy', 'a'), row('debtBorrow', 'b'), row('holdingSell', 'c')] }),

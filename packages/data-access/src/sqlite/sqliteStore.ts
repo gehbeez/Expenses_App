@@ -108,6 +108,9 @@ const EXTRA_COLUMNS: { [N in TableName]: (r: TableRecords[N]) => Record<string, 
   receipts: (r) => ({ subject_id: r.transactionId ?? r.groupId }),
   merchants: () => ({}),
   products: () => ({}),
+  assets: () => ({}),
+  asset_valuations: (r) => ({ asset_id: r.assetId }),
+  asset_ownership: (r) => ({ asset_id: r.assetId }),
 };
 
 function page<T>(rows: T[], limit: number, cursorOf: (row: T) => string): Page<T> {

@@ -25,7 +25,9 @@ export type ChangedEntity =
   | 'cards'
   /** EP-045: merchants and products (ADR-053). */
   | 'merchants'
-  | 'products';
+  | 'products'
+  /** EP-042: assets, valuations and ownership changes (ADR-023). */
+  | 'assets';
 
 /**
  * EP-040 and EP-058: what the family figures (S08 member budgets, S14 spending, S22) read, so a
@@ -50,6 +52,9 @@ export const MERCHANT_ENTITIES: readonly ChangedEntity[] = [
   'merchants',
   'products',
 ];
+
+/** EP-042: what S33 reads (assets, their cash and the wallets it moves). */
+export const ASSET_ENTITIES: readonly ChangedEntity[] = ['assets', 'ledger', 'wallets'];
 
 export type ChangeListener = (entities: readonly ChangedEntity[]) => void;
 

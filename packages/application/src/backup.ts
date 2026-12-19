@@ -22,9 +22,10 @@ import type { BackupSnapshot } from './ports.ts';
  * Format 7 (EP-038 PR B) keeps that layout and adds repayment schedules. Format 8 (Batch 11)
  * keeps it and adds member budgets and payment cards. Format 9 (EP-017) keeps it and adds
  * purchases paid from several wallets and receipts. Format 10 (EP-045) keeps it and adds merchants
- * and products.
+ * and products. Format 11 (EP-042) keeps it and adds assets, their valuations and ownership
+ * changes.
  */
-export const BACKUP_FORMAT = 10;
+export const BACKUP_FORMAT = 11;
 
 /**
  * Tables added after format 1: people and debts (format 2, EP-016), photos (format 3, EP-094),
@@ -57,6 +58,10 @@ const TABLES_ADDED_LATER: ReadonlySet<string> = new Set([
   // EP-045 (format 10): merchants and products (ADR-053); an earlier backup has none.
   'merchants',
   'products',
+  // EP-042 (format 11): assets, valuations and ownership changes; an earlier backup has none.
+  'assets',
+  'asset_valuations',
+  'asset_ownership',
 ]);
 export const BACKUP_FILE_MARKER = 'expense-planner-backup';
 /**
@@ -749,6 +754,7 @@ export const ALL_ENTITIES = [
   'cards',
   'merchants',
   'products',
+  'assets',
 ] as const;
 
 /**

@@ -23,6 +23,9 @@ import {
   type Merchant,
   type Product,
   type TransactionGroup,
+  type Asset,
+  type AssetOwnership,
+  type AssetValuation,
   type Category,
   type Debt,
   type DebtSettlement,
@@ -91,6 +94,10 @@ export interface TableRecords {
   /** EP-045: merchants and products (ADR-053). */
   merchants: Merchant;
   products: Product;
+  /** EP-042 part 1: assets, valuations and ownership changes (ADR-019, ADR-023). */
+  assets: Asset;
+  asset_valuations: AssetValuation;
+  asset_ownership: AssetOwnership;
 }
 
 export type TableName = keyof TableRecords;
@@ -129,6 +136,9 @@ export const TABLE_NAMES = [
   'receipts',
   'merchants',
   'products',
+  'assets',
+  'asset_valuations',
+  'asset_ownership',
 ] as const satisfies readonly TableName[];
 
 /** Every write is validated against its contract schema before it reaches storage. */
@@ -491,6 +501,8 @@ const PARENT_FIELDS: Partial<Record<TableName, readonly string[]>> = {
   household: ['selfPersonId'],
   attachments: ['subjectId'],
   receipts: ['transactionId', 'groupId', 'merchantId'],
+  asset_valuations: ['assetId'],
+  asset_ownership: ['assetId'],
 };
 
 /**

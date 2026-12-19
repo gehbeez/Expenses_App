@@ -1,4 +1,5 @@
 import type {
+  Asset,
   Debt,
   DebtSettlement,
   ErrorCode,
@@ -31,6 +32,8 @@ export interface LedgerState {
   readonly debtSettlements: ReadonlyMap<Uuid, DebtSettlement>;
   /** EP-017: purchases paid from several wallets (ADR-022); they hold no money. */
   readonly transactionGroups: ReadonlyMap<Uuid, TransactionGroup>;
+  /** EP-042: assets (ADR-019, ADR-023). Records outside the ledger; their cash movements post. */
+  readonly assets: ReadonlyMap<Uuid, Asset>;
   /** Append-only. Entries are never changed or removed. */
   readonly entries: readonly LedgerEntry[];
   /**
@@ -66,6 +69,8 @@ export interface LedgerSuccess {
   readonly debtSettlements?: readonly DebtSettlement[];
   /** EP-017: missing from an outcome without a purchase group. */
   readonly transactionGroups?: readonly TransactionGroup[];
+  /** EP-042: missing from an outcome without an asset. */
+  readonly assets?: readonly Asset[];
   /** Category and metadata changes (OD-40). Never affect money. */
   readonly revisions: readonly RecordRevision[];
   readonly warnings: readonly NegativeBalanceWarning[];
@@ -96,6 +101,7 @@ export function emptyLedger(wallets: Iterable<Wallet> = []): LedgerState {
     debts: new Map(),
     debtSettlements: new Map(),
     transactionGroups: new Map(),
+    assets: new Map(),
     entries: [],
     processed: new Map(),
   };

@@ -13,6 +13,7 @@ import {
   type ConflictRecord,
   type Movement,
   type Refund,
+  type Asset,
   type Debt,
   type SyncTable,
   type Transaction,
@@ -129,6 +130,15 @@ const EP038_DEBT_FIELDS: ReadonlySet<string> = new Set([
   'lentCharges',
 ]);
 
+/** EP-042: what an asset holds without moving money (`asset.annotate`, ADR-020). */
+const ASSET_METADATA: ReadonlySet<string> = new Set([
+  'name',
+  'kind',
+  'valueMinor',
+  'ownershipBasisPoints',
+  'note',
+]);
+
 function classOf(table: SyncTable, field: string): FieldClass {
   if (field === 'status') return 'ledger';
   const classes: Record<string, FieldClass> | null =
@@ -142,6 +152,7 @@ function classOf(table: SyncTable, field: string): FieldClass {
   if (classes) return classes[field] ?? 'ledger';
   if (table === 'movements') return MOVEMENT_METADATA.has(field) ? 'metadata' : 'ledger';
   if (table === 'debts') return DEBT_METADATA.has(field) ? 'metadata' : 'ledger';
+  if (table === 'assets') return ASSET_METADATA.has(field) ? 'metadata' : 'ledger';
   if (table === 'debt_settlements') return MOVEMENT_METADATA.has(field) ? 'metadata' : 'ledger';
   return 'metadata';
 }
@@ -228,6 +239,12 @@ async function viewOf(open: OpenProfile, group: ConflictGroup): Promise<Conflict
   const groupChange =
     records.some((r) => r.table === 'transaction_groups') ||
     (group.changes ?? []).some((c) => c.command?.type.startsWith('group.') === true);
+  // EP-042 (Q3): an asset's cash, date, sale or deletion changes only through its own command,
+  // with its movement; "Use my version" would apply it without the movement. The user redoes it.
+  // A name, kind, value, share or note change is re-applied as `asset.annotate`.
+  const assetCashChange = records.some(
+    (r) => r.table === 'assets' && r.fields.some((f) => f.fieldClass === 'ledger'),
+  );
   return {
     key: group.key,
     reason: group.reason,
@@ -236,7 +253,12 @@ async function viewOf(open: OpenProfile, group: ConflictGroup): Promise<Conflict
     primary,
     records,
     canUseMine:
-      kind !== 'created' && !syncedVoided && !linkChanged && !financedChange && !groupChange,
+      kind !== 'created' &&
+      !syncedVoided &&
+      !linkChanged &&
+      !financedChange &&
+      !groupChange &&
+      !assetCashChange,
     syncedVoided,
     setAsideAt: group.setAsideAt,
   };
@@ -507,6 +529,24 @@ async function applyMine(deps: AppDeps, open: OpenProfile, view: ConflictView): 
       } else if (d.writeOff === null && current.writeOff !== null) {
         await session.debts.reopen(d.id, current.version, newKey(deps));
       }
+      return;
+    }
+    case 'assets': {
+      // EP-042 (Q3): only details reach here; a change of cash is not re-applied.
+      if (ledger) throw new ConflictError('notAvailable', 'an asset change with cash');
+      const a = mine as unknown as Asset;
+      await session.assets.annotate(
+        {
+          assetId: a.id,
+          name: a.name,
+          kind: a.kind,
+          valueMinor: a.valueMinor,
+          ownershipBasisPoints: a.ownershipBasisPoints,
+          note: a.note,
+        },
+        version,
+        newKey(deps),
+      );
       return;
     }
     default:

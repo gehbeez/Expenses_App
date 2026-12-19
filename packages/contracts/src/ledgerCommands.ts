@@ -16,6 +16,13 @@ import {
   WriteOffReasonSchema,
 } from './entities/debt.ts';
 import { occurrence } from './entities/occurrence.ts';
+import {
+  AssetDisposalKindSchema,
+  AssetKindSchema,
+  AssetNameSchema,
+  AssetValueSchema,
+  OwnershipBasisPointsSchema,
+} from './entities/asset.ts';
 import { IncomeReturnLineSchema, MAX_INCOME_RETURN_PARTS } from './entities/refund.ts';
 import { ReminderDaysSchema } from './entities/reminder.ts';
 import {
@@ -743,6 +750,85 @@ export const VoidGroupCommandSchema = commandSchema(
   z.strictObject({ groupId: UuidSchema, payments: z.array(SeenPaymentSchema).max(10) }),
 ).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
 
+// Assets (EP-042 part 1; ADR-019, ADR-023). The asset record posts nothing itself; its cash does,
+// as an `ASSET_BUY` or `ASSET_SELL` movement with the asset as subject, written only by these
+// commands, so the asset and its cash never drift apart (as debts, EP-016).
+
+/** Cash that moved for an asset: the wallet (in the asset's currency, A2), movement and amount. */
+const AssetCashSchema = z.strictObject({
+  walletId: UuidSchema,
+  movementId: UuidSchema,
+  amountMinor: PositiveMinorAmountSchema,
+});
+
+/** What the user can change on an asset without moving money (ADR-020). */
+const assetDetails = {
+  name: AssetNameSchema,
+  kind: AssetKindSchema,
+  valueMinor: AssetValueSchema,
+  ownershipBasisPoints: OwnershipBasisPointsSchema,
+  note: NoteSchema,
+};
+
+/** Records an asset and, when bought with cash, its `ASSET_BUY` movement, atomically. */
+export const AcquireAssetCommandSchema = commandSchema(
+  'asset.acquire',
+  z.strictObject({
+    assetId: UuidSchema,
+    ...assetDetails,
+    currency: CurrencyCodeSchema,
+    cash: AssetCashSchema.nullable(),
+    ...occurrence,
+  }),
+);
+
+/**
+ * Fixes an acquisition: its date and its cash (wallet, amount, or none). The movement is reversed
+ * and replaced (ADR-002), keeping its id. Refused while the asset is sold or closed.
+ */
+export const ReviseAssetCommandSchema = commandSchema(
+  'asset.revise',
+  z.strictObject({ assetId: UuidSchema, cash: AssetCashSchema.nullable(), ...occurrence }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+/** Name, kind, value at acquisition, share at acquisition and note. Posts nothing (ADR-020). */
+export const AnnotateAssetCommandSchema = commandSchema(
+  'asset.annotate',
+  z.strictObject({ assetId: UuidSchema, ...assetDetails }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+/**
+ * Sells an asset (an `ASSET_SELL` movement, never income, A3) or closes it with no cash (lost or
+ * written off).
+ */
+export const DisposeAssetCommandSchema = commandSchema(
+  'asset.dispose',
+  z.strictObject({
+    assetId: UuidSchema,
+    kind: AssetDisposalKindSchema,
+    sale: AssetCashSchema.nullable(),
+    note: NoteSchema,
+    ...occurrence,
+  }),
+)
+  .refine((c) => c.expectedVersion !== undefined, requireExpectedVersion)
+  .refine((c) => (c.payload.kind === 'sold') === (c.payload.sale !== null), {
+    message: 'a sale names its cash, and only a sale',
+    path: ['payload', 'sale'],
+  });
+
+/** Undoes a sale or closing: a sale's movement is reversed; the disposal stays in the history. */
+export const ReopenAssetCommandSchema = commandSchema(
+  'asset.reopen',
+  z.strictObject({ assetId: UuidSchema }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+/** Deletes an asset with no live cash (Q1, A6); one bought with cash is sold or closed instead. */
+export const VoidAssetCommandSchema = commandSchema(
+  'asset.void',
+  z.strictObject({ assetId: UuidSchema }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
 export const LedgerCommandSchema = z.discriminatedUnion('type', [
   PostOpeningCommandSchema,
   AdjustBalanceCommandSchema,
@@ -790,6 +876,12 @@ export const LedgerCommandSchema = z.discriminatedUnion('type', [
   RecordGroupCommandSchema,
   AnnotateGroupCommandSchema,
   VoidGroupCommandSchema,
+  AcquireAssetCommandSchema,
+  ReviseAssetCommandSchema,
+  AnnotateAssetCommandSchema,
+  DisposeAssetCommandSchema,
+  ReopenAssetCommandSchema,
+  VoidAssetCommandSchema,
 ]);
 
 export type PostOpeningCommand = z.infer<typeof PostOpeningCommandSchema>;
@@ -851,6 +943,17 @@ export type RecordGroupCommand = z.infer<typeof RecordGroupCommandSchema>;
 export type AnnotateGroupCommand = z.infer<typeof AnnotateGroupCommandSchema>;
 export type VoidGroupCommand = z.infer<typeof VoidGroupCommandSchema>;
 export type GroupInput = RecordGroupCommand['payload'];
+export type AcquireAssetCommand = z.infer<typeof AcquireAssetCommandSchema>;
+export type ReviseAssetCommand = z.infer<typeof ReviseAssetCommandSchema>;
+export type AnnotateAssetCommand = z.infer<typeof AnnotateAssetCommandSchema>;
+export type DisposeAssetCommand = z.infer<typeof DisposeAssetCommandSchema>;
+export type ReopenAssetCommand = z.infer<typeof ReopenAssetCommandSchema>;
+export type VoidAssetCommand = z.infer<typeof VoidAssetCommandSchema>;
+export type AssetAcquisitionInput = AcquireAssetCommand['payload'];
+export type AssetRevision = ReviseAssetCommand['payload'];
+export type AssetAnnotation = AnnotateAssetCommand['payload'];
+export type AssetDisposalInput = DisposeAssetCommand['payload'];
+export type AssetCashInput = z.infer<typeof AssetCashSchema>;
 export type GroupAnnotation = AnnotateGroupCommand['payload'];
 export type TransactionInput = RecordTransactionCommand['payload'];
 export type TransferInput = RecordTransferCommand['payload'];

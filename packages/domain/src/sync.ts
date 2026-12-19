@@ -1,6 +1,7 @@
 // EP-021: pure checks for sync. The server uses them on history uploaded at linking (D2), and
 // devices use the field merge on settings records (D5, ADR-007). No I/O.
 import type {
+  Asset,
   Debt,
   LedgerCommand,
   LedgerEntry,
@@ -29,6 +30,8 @@ export interface BaselineContext {
   transactions: ReadonlyMap<Uuid, Transaction>;
   /** Debts that debt movements name (EP-100): in the same upload or already in the account. */
   debts?: ReadonlyMap<Uuid, Pick<Debt, 'id' | 'currency'>>;
+  /** EP-042: assets that asset movements name, in the same upload or already in the account. */
+  assets?: ReadonlyMap<Uuid, Pick<Asset, 'id' | 'currency'>>;
 }
 
 /** Placeholder ids for a replay whose entry ids are not compared. */
@@ -158,7 +161,8 @@ function commandFor(item: BaselineRecord): LedgerCommand {
           // EP-100: `movement.record` refuses a debt's movement, which only the debt's own
           // commands post (EP-016). The subject does not change the entry posted, so a debt's
           // movement is replayed without it; checkBaselineRecord checks the debt itself.
-          subject: m.subject?.type === 'debt' ? null : m.subject,
+          // EP-042: likewise an asset's, which only the asset commands post.
+          subject: m.subject?.type === 'debt' || m.subject?.type === 'asset' ? null : m.subject,
           note: m.note,
           ...when,
         },
@@ -230,6 +234,13 @@ export function checkBaselineRecord(
     // Batch 6 D7: a debt moves cash only in its own currency.
     if (debt.currency !== item.record.currency)
       return `movement ${r.id}: not in its debt's currency`;
+  }
+  if (item.table === 'movements' && item.record.subject?.type === 'asset') {
+    const asset = context.assets?.get(item.record.subject.id);
+    if (!asset) return `movement ${r.id}: its asset is missing`;
+    // A2: an asset moves cash only in its own currency.
+    if (asset.currency !== item.record.currency)
+      return `movement ${r.id}: not in its asset's currency`;
   }
 
   // ADR-049 (EP-113): an income return posts through `debt.returnCharge`, whose limits read the

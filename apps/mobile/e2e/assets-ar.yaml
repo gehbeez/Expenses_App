@@ -1,0 +1,41 @@
+# EP-042 (ar): assets on an Arabic profile. The English flow buys, values and sells a car; then
+# the language changes: S33 list and detail, and S05 naming the asset, in Arabic.
+appId: dev.expenseplanner.app
+---
+- runFlow: assets.yaml
+- tapOn:
+    id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'language-ar'
+- tapOn: 'Restart'
+- assertVisible: 'المزيد'
+- tapOn: 'المزيد'
+- scrollUntilVisible:
+    element:
+      id: 'more-S33'
+- tapOn:
+    id: 'more-S33'
+- assertVisible: 'الأصول'
+- tapOn:
+    id: 'assets-disposed'
+- takeScreenshot: docs/design/screenshots/ep-042/android-assets-ar
+- tapOn:
+    id: 'asset-row-Car'
+- assertVisible: 'مبيع'
+- assertVisible: '.*ربح البيع.*20\.00.*'
+- takeScreenshot: docs/design/screenshots/ep-042/android-asset-sold-ar
+- scrollUntilVisible:
+    element:
+      id: 'asset-linked-row'
+- tapOn:
+    id: 'asset-linked-row'
+- scrollUntilVisible:
+    element:
+      id: 'detail-asset'
+- assertVisible: 'الأصل'
+- takeScreenshot: docs/design/screenshots/ep-042/android-s05-asset-ar

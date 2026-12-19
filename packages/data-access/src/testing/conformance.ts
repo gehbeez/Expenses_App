@@ -31,6 +31,7 @@ import {
 } from '@expense-planner/domain';
 import { LedgerStore, TRANSACTIONS_SINCE_EXPORT, readWalletDayTotals } from '../ledgerStore.ts';
 import {
+  AssetRepository,
   CategoryRepository,
   CloudStateRepository,
   DebtRepository,
@@ -211,6 +212,7 @@ function repos(store: LocalStore, start: number) {
     events: new EventRepository(store, ctx),
     dashboardPreferences: new DashboardPreferencesRepository(store, ctx),
     debtSchedules: new DebtScheduleRepository(store, ctx),
+    assets: new AssetRepository(store, ledger, ctx),
   };
 }
 
@@ -3617,6 +3619,120 @@ const CASES: [string, Case][] = [
             tx.put('receipts', { ...receipt, id: uuid(0xd021), transactionId: p1 }, null),
           ),
         'VALIDATION_ERROR',
+      );
+      await store.close();
+    },
+  ],
+  [
+    'assets: cash through their own commands, valuations post nothing (EP-042)',
+    async (open, db) => {
+      const store = await open(db);
+      const r = repos(store, 0xe000);
+      await store.transaction(async (tx) => {
+        await tx.put('wallets', wallet(1), null);
+        await tx.put('wallets', wallet(2), null);
+      });
+      const balanceOf = async (walletId: string) =>
+        balanceFromDayTotals(
+          await store.transaction((tx) => readWalletDayTotals(tx, OWNER)),
+          walletId,
+        );
+      const asset = uuid(0xe001);
+      const buy = uuid(0xe002);
+      const sell = uuid(0xe003);
+      const acquire = {
+        assetId: asset,
+        name: 'Car',
+        kind: 'vehicle' as const,
+        currency: 'SAR' as const,
+        valueMinor: 5000,
+        ownershipBasisPoints: 10000,
+        note: null,
+        cash: { walletId: uuid(1), movementId: buy, amountMinor: 5200 },
+        ...WHEN,
+      };
+      const key = uuid(0xe0f0);
+      await r.assets.acquire(acquire, key);
+      await r.assets.acquire(acquire, key);
+      assert((await balanceOf(uuid(1))) === -5200, 'the purchase lowers the wallet once');
+      const entries = async () => (await r.ledger.load()).state.entries.length;
+      const before = await entries();
+      await r.assets.addValuation(uuid(0xe010), {
+        assetId: asset,
+        date: '2026-11-05',
+        valueMinor: 4800,
+        note: null,
+      });
+      await r.assets.addOwnership(uuid(0xe011), {
+        assetId: asset,
+        date: '2026-11-05',
+        basisPoints: 5000,
+        note: null,
+      });
+      assert((await entries()) === before, 'a valuation or ownership change posted entries');
+      assert((await r.assets.listValuations()).length === 1, 'the valuation is kept');
+      await rejectsAny(
+        () =>
+          r.assets.addValuation(uuid(0xe012), {
+            assetId: asset,
+            date: '2026-10-01',
+            valueMinor: 1,
+            note: null,
+          }),
+        'VALIDATION_ERROR',
+      );
+      await r.assets.revise(
+        {
+          assetId: asset,
+          cash: { walletId: uuid(2), movementId: buy, amountMinor: 5100 },
+          ...WHEN,
+        },
+        0,
+        uuid(0xe0f1),
+      );
+      assert(
+        (await balanceOf(uuid(1))) === 0 && (await balanceOf(uuid(2))) === -5100,
+        'a fixed acquisition moves its cash',
+      );
+      await r.assets.dispose(
+        {
+          assetId: asset,
+          kind: 'sold',
+          sale: { walletId: uuid(1), movementId: sell, amountMinor: 6000 },
+          note: null,
+          ...WHEN,
+        },
+        1,
+        uuid(0xe0f2),
+      );
+      assert((await balanceOf(uuid(1))) === 6000, 'a sale adds its proceeds');
+      await rejectsAny(
+        () =>
+          r.assets.addValuation(uuid(0xe013), {
+            assetId: asset,
+            date: '2026-11-06',
+            valueMinor: 1,
+            note: null,
+          }),
+        'VALIDATION_ERROR',
+      );
+      await rejectsAny(() => r.assets.delete(asset, 2, uuid(0xe0f3)), 'VALIDATION_ERROR');
+      await r.assets.reopen(asset, 2, uuid(0xe0f4));
+      assert((await balanceOf(uuid(1))) === 0, 'reopening reverses the sale');
+
+      const owned = uuid(0xe020);
+      await r.assets.acquire({ ...acquire, assetId: owned, cash: null }, uuid(0xe0f5));
+      await r.assets.addValuation(uuid(0xe021), {
+        assetId: owned,
+        date: '2026-11-05',
+        valueMinor: 4000,
+        note: null,
+      });
+      await r.assets.delete(owned, 0, uuid(0xe0f6));
+      assert((await r.assets.get(owned))?.status === 'void', 'an asset with no cash is deleted');
+      assert(
+        (await r.assets.listValuations()).every((v) => v.assetId !== owned),
+        'its valuations go with it',
       );
       await store.close();
     },

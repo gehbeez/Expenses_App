@@ -1,4 +1,7 @@
 import type {
+  Asset,
+  AssetOwnership,
+  AssetValuation,
   Attachment,
   AttachmentSubjectKind,
   Budget,
@@ -441,6 +444,57 @@ export interface MerchantRepositoryPort {
   update(id: Uuid, input: MerchantInputPort, expectedVersion: number): Promise<Merchant>;
   /** Tombstones the merchant and its links in one write. */
   delete(id: Uuid, expectedVersion: number): Promise<void>;
+}
+
+/** A valuation or ownership change as the S33 forms give it (EP-042, Q2). */
+export interface AssetRowInputPort {
+  assetId: Uuid;
+  date: LocalDate;
+  note: string | null;
+}
+
+type AssetPayload<T extends LedgerCommand['type']> = Extract<LedgerCommand, { type: T }>['payload'];
+
+/**
+ * Assets (EP-042 part 1; ADR-019, ADR-023). The asset and its cash change only through ledger
+ * commands with the action's idempotency key; valuations and ownership changes post nothing.
+ */
+export interface AssetRepositoryPort {
+  get(id: Uuid): Promise<Asset | null>;
+  /** Every asset, deleted ones included. */
+  list(): Promise<Asset[]>;
+  /** Live valuations and ownership changes of every asset. */
+  listValuations(): Promise<AssetValuation[]>;
+  listOwnership(): Promise<AssetOwnership[]>;
+  acquire(input: AssetPayload<'asset.acquire'>, idempotencyKey: Uuid): Promise<Asset>;
+  revise(
+    input: AssetPayload<'asset.revise'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Asset>;
+  annotate(
+    input: AssetPayload<'asset.annotate'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Asset>;
+  dispose(
+    input: AssetPayload<'asset.dispose'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Asset>;
+  reopen(id: Uuid, expectedVersion: number, idempotencyKey: Uuid): Promise<Asset>;
+  /** Q1: an asset with no live cash, with its valuations, ownership changes and links. */
+  delete(id: Uuid, expectedVersion: number, idempotencyKey: Uuid): Promise<void>;
+  addValuation(
+    id: Uuid,
+    input: AssetRowInputPort & { valueMinor: number },
+  ): Promise<AssetValuation>;
+  addOwnership(
+    id: Uuid,
+    input: AssetRowInputPort & { basisPoints: number },
+  ): Promise<AssetOwnership>;
+  deleteValuation(id: Uuid, expectedVersion: number): Promise<void>;
+  deleteOwnership(id: Uuid, expectedVersion: number): Promise<void>;
 }
 
 /** What S32 edits on a product (ADR-053). */
@@ -1008,6 +1062,8 @@ export interface ProfileSession {
   /** EP-045: merchants and products (ADR-053). */
   readonly merchants: MerchantRepositoryPort;
   readonly products: ProductRepositoryPort;
+  /** EP-042 part 1: assets, valuations and ownership changes (ADR-019, ADR-023). */
+  readonly assets: AssetRepositoryPort;
   readonly events: EventRepositoryPort;
   /** EP-053: Home preferences per form factor. */
   readonly dashboardPreferences: DashboardPreferencesPort;

@@ -80,6 +80,9 @@ export const CSV_COLUMNS = [
   'group_id',
   // EP-045 (ADR-053): an income or expense's merchant, by name. Import makes a missing one.
   'merchant',
+  // EP-042: the asset a movement bought or sold, by name. Import reads the row as a plain
+  // movement; the asset itself is only in backups.
+  'asset',
 ] as const;
 
 export type CsvColumn = (typeof CSV_COLUMNS)[number];
@@ -148,6 +151,8 @@ export interface ExportData {
   shares?: Map<Uuid, AttributionShare[]>;
   /** EP-113: debt payments, for the income category of a return's parts. */
   settlements?: DebtSettlement[];
+  /** EP-042: asset names by id. Absent in older callers. */
+  assetNames?: Map<Uuid, string>;
 }
 
 /** Everything an export writes, read once. */
@@ -192,9 +197,11 @@ export async function readExportData({ session }: OpenProfile): Promise<ExportDa
       }
     }
   }
+  const assetNames = new Map((await session.assets.list()).map((a) => [a.id, a.name]));
   return {
     shares,
     merchantOf,
+    assetNames,
     settlements,
     wallets,
     entries,
@@ -457,6 +464,7 @@ export function exportRows(data: ExportData, locale: 'en' | 'ar'): CsvRow[] {
       ...(m.subject?.type === 'debt'
         ? { debt_id: m.subject.id, counterparty: counterpartyOf(m.subject.id) }
         : {}),
+      ...(m.subject?.type === 'asset' ? { asset: data.assetNames?.get(m.subject.id) ?? '' } : {}),
     });
   }
   rows.sort((a, b) =>
@@ -512,6 +520,7 @@ const XLSX_WIDTHS: Partial<Record<CsvColumn, number>> = {
   tags: 28,
   event: 24,
   merchant: 24,
+  asset: 24,
   allocation: 12,
   for: 28,
 };

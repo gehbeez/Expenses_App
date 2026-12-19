@@ -389,7 +389,7 @@ describe('EP-045: CSV and backups (format 10)', () => {
 
   it('a backup carries merchants, products and their links', async () => {
     const a = await setup();
-    expect(BACKUP_FORMAT).toBe(10);
+    expect(BACKUP_FORMAT).toBeGreaterThanOrEqual(10);
     const shop = await saveMerchant(a.deps, a.active, null, form('Corner Market', '5'));
     const rice = await saveProduct(a.deps, a.active, null, {
       name: 'Rice',

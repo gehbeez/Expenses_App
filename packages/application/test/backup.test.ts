@@ -169,7 +169,7 @@ describe('backup file', () => {
     await refuse({ format: BACKUP_FORMAT + 1 });
     await refuse({ dataFormat: 2 });
     await refuse({ tableVersions: { ...(header['tableVersions'] as object), wallets: 99 } });
-    await refuse({ tableVersions: { ...(header['tableVersions'] as object), assets: 1 } });
+    await refuse({ tableVersions: { ...(header['tableVersions'] as object), future_table: 1 } });
   });
 });
 

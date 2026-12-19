@@ -4,6 +4,14 @@
 // reversals), ADR-003 (transfers and fees), ADR-007 (idempotency, versions), ADR-019 (movements),
 // ADR-020 (category and metadata changes post nothing), ADR-025 (refunds).
 import type {
+  AcquireAssetCommand,
+  AnnotateAssetCommand,
+  Asset,
+  AssetCashInput,
+  DisposeAssetCommand,
+  ReopenAssetCommand,
+  ReviseAssetCommand,
+  VoidAssetCommand,
   AddDebtChargeCommand,
   AdjustBalanceCommand,
   AnnotateDebtCommand,
@@ -145,6 +153,7 @@ interface Draft {
   debts: Debt[];
   debtSettlements: DebtSettlement[];
   transactionGroups: TransactionGroup[];
+  assets: Asset[];
   revisions: RecordRevision[];
   wallets: Set<Uuid>;
 }
@@ -174,6 +183,7 @@ class Posting {
     debts: [],
     debtSettlements: [],
     transactionGroups: [],
+    assets: [],
     revisions: [],
     wallets: new Set(),
   };
@@ -298,7 +308,7 @@ class Posting {
     this.draft.transactions.push(transaction);
   }
 
-  voided<T extends Transaction | Transfer | Movement | Refund | Debt | DebtSettlement>(
+  voided<T extends Transaction | Transfer | Movement | Refund | Debt | DebtSettlement | Asset>(
     record: T,
   ): T {
     return {
@@ -906,6 +916,8 @@ function recordMovement(p: Posting, state: LedgerState, c: RecordMovementCommand
   }
   // A debt's movements are posted only by its own commands, which keep the debt in step.
   if (c.payload.subject?.type === 'debt') throw debtError('movementProtected');
+  // EP-042: likewise an asset's, through the asset commands.
+  if (c.payload.subject?.type === 'asset') throw assetError('movementProtected');
   p.postMovement(c.payload, undefined);
 }
 
@@ -913,6 +925,7 @@ function reviseMovement(p: Posting, state: LedgerState, c: ReviseMovementCommand
   const existing = existingMovement(state, c.payload.movementId);
   p.checkVersion(existing.version);
   if (existing.subject?.type === 'debt') throw debtError('movementProtected');
+  if (existing.subject?.type === 'asset') throw assetError('movementProtected');
   // EP-078: the same digits in another currency would be a different amount.
   if (p.wallet(c.payload.walletId).currency !== existing.currency) {
     throw new DomainError('VALIDATION_ERROR', 'a movement cannot change currency');
@@ -925,6 +938,7 @@ function voidMovement(p: Posting, state: LedgerState, c: VoidMovementCommand): v
   const existing = existingMovement(state, c.payload.movementId);
   p.checkVersion(existing.version);
   if (existing.subject?.type === 'debt') throw debtError('movementProtected');
+  if (existing.subject?.type === 'asset') throw assetError('movementProtected');
   p.reverse(existing.id);
   p.draft.movements.push(p.voided(existing));
 }
@@ -2910,6 +2924,222 @@ function voidGroup(p: Posting, state: LedgerState, c: VoidGroupCommand): void {
   });
 }
 
+// Assets (EP-042 part 1; ADR-019, ADR-023). The asset record posts nothing; its cash moves only
+// through these commands, as an `ASSET_BUY` or `ASSET_SELL` movement with the asset as subject.
+
+/** Every rejection names its problem, so the application can show the right message. */
+function assetError(problem: string): DomainError {
+  return new DomainError('VALIDATION_ERROR', `asset:${problem}`);
+}
+
+function existingAsset(state: LedgerState, id: Uuid): Asset {
+  const asset = state.assets.get(id);
+  if (!asset || asset.deletedAt !== null) {
+    throw new DomainError('NOT_FOUND', `asset ${id} not found`);
+  }
+  if (asset.status === 'void') throw new DomainError('VALIDATION_ERROR', `asset ${id} is void`);
+  return asset;
+}
+
+function updatedAsset(asset: Asset, fields: Partial<Asset>, c: LedgerCommand): Asset {
+  return {
+    ...asset,
+    ...fields,
+    version: asset.version + 1,
+    updatedAt: c.issuedAt,
+    deviceId: c.deviceId,
+  };
+}
+
+/** Posts an asset's cash, in the asset's own currency (A2), with the asset as its subject. */
+function postAssetMovement(
+  p: Posting,
+  asset: Pick<Asset, 'id' | 'currency' | 'ownerId'>,
+  cash: AssetCashInput,
+  purpose: 'ASSET_BUY' | 'ASSET_SELL',
+  when: Pick<Asset, 'occurredAt' | 'occurredTz' | 'occurredLocalDate'>,
+  previous: Movement | undefined,
+): void {
+  const wallet = p.activeWallet(cash.walletId);
+  if (wallet.ownerId !== asset.ownerId) {
+    throw new DomainError('FORBIDDEN', 'the wallet belongs to another owner');
+  }
+  if (wallet.currency !== asset.currency) throw assetError('currency');
+  p.postMovement(
+    {
+      movementId: cash.movementId,
+      walletId: cash.walletId,
+      purpose,
+      amountMinor: cash.amountMinor,
+      subject: { type: 'asset', id: asset.id },
+      note: null,
+      occurredAt: when.occurredAt,
+      occurredTz: when.occurredTz,
+      occurredLocalDate: when.occurredLocalDate,
+    },
+    previous,
+  );
+}
+
+/** ADR-019: the asset and, when bought with cash, its `ASSET_BUY` movement; never an expense. */
+function acquireAsset(p: Posting, state: LedgerState, c: AcquireAssetCommand): void {
+  const input = c.payload;
+  if (state.assets.has(input.assetId)) {
+    throw new DomainError('VALIDATION_ERROR', `asset ${input.assetId} exists`);
+  }
+  const asset: Asset = {
+    id: input.assetId,
+    ownerId: c.actorId,
+    createdAt: c.issuedAt,
+    updatedAt: c.issuedAt,
+    schemaVersion: SCHEMA_VERSION,
+    version: 0,
+    deletedAt: null,
+    deviceId: c.deviceId,
+    occurredAt: input.occurredAt,
+    occurredTz: input.occurredTz,
+    occurredLocalDate: input.occurredLocalDate,
+    name: input.name,
+    kind: input.kind,
+    currency: input.currency,
+    valueMinor: input.valueMinor,
+    ownershipBasisPoints: input.ownershipBasisPoints,
+    walletId: input.cash?.walletId ?? null,
+    movementId: input.cash?.movementId ?? null,
+    paidMinor: input.cash?.amountMinor ?? null,
+    note: input.note,
+    disposal: null,
+    pastDisposals: [],
+    status: 'posted',
+  };
+  if (input.cash) {
+    checkNewMovement(state, input.cash.movementId);
+    postAssetMovement(p, asset, input.cash, 'ASSET_BUY', asset, undefined);
+  }
+  p.draft.assets.push(asset);
+}
+
+/**
+ * Fixes an acquisition's date and cash (A6). The cash movement is reversed and replaced, keeping
+ * its id; adding cash posts a new one, removing it voids the old one (as `debt.revise`).
+ */
+function reviseAsset(p: Posting, state: LedgerState, c: ReviseAssetCommand): void {
+  const existing = existingAsset(state, c.payload.assetId);
+  p.checkVersion(existing.version);
+  if (existing.disposal !== null) throw assetError('disposed');
+  const input = c.payload;
+  if (input.cash && existing.movementId !== null && input.cash.movementId !== existing.movementId) {
+    throw assetError('cashChanged');
+  }
+  const previous =
+    existing.movementId === null ? undefined : existingMovement(state, existing.movementId);
+  if (previous) p.reverse(previous.id);
+  if (input.cash) {
+    if (!previous) checkNewMovement(state, input.cash.movementId);
+    postAssetMovement(p, existing, input.cash, 'ASSET_BUY', input, previous);
+  } else if (previous) {
+    p.draft.movements.push(p.voided(previous));
+  }
+  p.draft.assets.push(
+    updatedAsset(
+      existing,
+      {
+        walletId: input.cash?.walletId ?? null,
+        movementId: input.cash?.movementId ?? null,
+        paidMinor: input.cash?.amountMinor ?? null,
+        occurredAt: input.occurredAt,
+        occurredTz: input.occurredTz,
+        occurredLocalDate: input.occurredLocalDate,
+      },
+      c,
+    ),
+  );
+}
+
+/** ADR-020: name, kind, value and share at acquisition, note. Posts nothing; no change, nothing. */
+function annotateAsset(p: Posting, state: LedgerState, c: AnnotateAssetCommand): void {
+  const existing = existingAsset(state, c.payload.assetId);
+  p.checkVersion(existing.version);
+  const { name, kind, valueMinor, ownershipBasisPoints, note } = c.payload;
+  if (
+    existing.name === name &&
+    existing.kind === kind &&
+    existing.valueMinor === valueMinor &&
+    existing.ownershipBasisPoints === ownershipBasisPoints &&
+    existing.note === note
+  ) {
+    return;
+  }
+  p.draft.assets.push(
+    updatedAsset(existing, { name, kind, valueMinor, ownershipBasisPoints, note }, c),
+  );
+}
+
+/** A1, A3: sold for cash (an `ASSET_SELL` movement, never income) or closed with no cash. */
+function disposeAsset(p: Posting, state: LedgerState, c: DisposeAssetCommand): void {
+  const existing = existingAsset(state, c.payload.assetId);
+  p.checkVersion(existing.version);
+  if (existing.disposal !== null) throw assetError('disposed');
+  const input = c.payload;
+  if (input.occurredLocalDate < existing.occurredLocalDate) throw assetError('beforeAcquired');
+  if (input.sale) {
+    checkNewMovement(state, input.sale.movementId);
+    postAssetMovement(p, existing, input.sale, 'ASSET_SELL', input, undefined);
+  }
+  p.draft.assets.push(
+    updatedAsset(
+      existing,
+      {
+        disposal: {
+          kind: input.kind,
+          occurredAt: input.occurredAt,
+          occurredTz: input.occurredTz,
+          occurredLocalDate: input.occurredLocalDate,
+          walletId: input.sale?.walletId ?? null,
+          movementId: input.sale?.movementId ?? null,
+          proceedsMinor: input.sale?.amountMinor ?? null,
+          note: input.note,
+          recordedAt: c.issuedAt,
+        },
+      },
+      c,
+    ),
+  );
+}
+
+/** Undoes a sale or closing: a sale's movement is reversed; the disposal stays in the history. */
+function reopenAsset(p: Posting, state: LedgerState, c: ReopenAssetCommand): void {
+  const existing = existingAsset(state, c.payload.assetId);
+  p.checkVersion(existing.version);
+  const disposal = existing.disposal;
+  if (disposal === null) throw assetError('notDisposed');
+  if (disposal.movementId !== null) {
+    const movement = existingMovement(state, disposal.movementId);
+    p.reverse(movement.id);
+    p.draft.movements.push(p.voided(movement));
+  }
+  p.draft.assets.push(
+    updatedAsset(
+      existing,
+      {
+        disposal: null,
+        pastDisposals: [...existing.pastDisposals, { ...disposal, reopenedAt: c.issuedAt }],
+      },
+      c,
+    ),
+  );
+}
+
+/** Q1, A6: only an asset with no live cash is deleted; one bought or sold for cash is kept. */
+function voidAsset(p: Posting, state: LedgerState, c: VoidAssetCommand): void {
+  const existing = existingAsset(state, c.payload.assetId);
+  p.checkVersion(existing.version);
+  if (existing.movementId !== null || (existing.disposal?.movementId ?? null) !== null) {
+    throw assetError('hasCash');
+  }
+  p.draft.assets.push(p.voided(existing));
+}
+
 function run(p: Posting, state: LedgerState, command: LedgerCommand): void {
   switch (command.type) {
     case 'group.record':
@@ -3004,6 +3234,18 @@ function run(p: Posting, state: LedgerState, command: LedgerCommand): void {
       return returnIncome(p, state, command);
     case 'debt.settleEarly':
       return settleDebtEarly(p, state, command);
+    case 'asset.acquire':
+      return acquireAsset(p, state, command);
+    case 'asset.revise':
+      return reviseAsset(p, state, command);
+    case 'asset.annotate':
+      return annotateAsset(p, state, command);
+    case 'asset.dispose':
+      return disposeAsset(p, state, command);
+    case 'asset.reopen':
+      return reopenAsset(p, state, command);
+    case 'asset.void':
+      return voidAsset(p, state, command);
   }
 }
 
@@ -3102,6 +3344,7 @@ export function applyLedgerCommand(
     ...(draft.debts.length > 0 ? { debts: draft.debts } : {}),
     ...(draft.debtSettlements.length > 0 ? { debtSettlements: draft.debtSettlements } : {}),
     ...(draft.transactionGroups.length > 0 ? { transactionGroups: draft.transactionGroups } : {}),
+    ...(draft.assets.length > 0 ? { assets: draft.assets } : {}),
     revisions: draft.revisions,
     warnings,
   };
@@ -3119,6 +3362,8 @@ export function applyLedgerCommand(
   for (const s of draft.debtSettlements) debtSettlements.set(s.id, s);
   const transactionGroups = new Map(state.transactionGroups);
   for (const g of draft.transactionGroups) transactionGroups.set(g.id, g);
+  const assets = new Map(state.assets);
+  for (const a of draft.assets) assets.set(a.id, a);
   const processed = new Map(state.processed);
   processed.set(command.idempotencyKey, { fingerprint: print, outcome });
   return {
@@ -3131,6 +3376,7 @@ export function applyLedgerCommand(
       debts,
       debtSettlements,
       transactionGroups,
+      assets,
       entries,
       processed,
     },

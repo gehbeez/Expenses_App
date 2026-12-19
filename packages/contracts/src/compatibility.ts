@@ -67,6 +67,10 @@ export const KNOWN_SCHEMA_VERSIONS = {
   // EP-045: merchants and products (ADR-053).
   merchants: 1,
   products: 1,
+  // EP-042 part 1: assets, their valuations and ownership changes (ADR-019, ADR-023).
+  assets: 1,
+  asset_valuations: 1,
+  asset_ownership: 1,
 } as const;
 
 export type SyncCompatibility = 'ok' | 'upgradeRequired';

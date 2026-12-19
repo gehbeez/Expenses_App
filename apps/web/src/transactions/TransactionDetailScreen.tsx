@@ -1,5 +1,6 @@
 'use client';
 import { merchantHref } from '../merchants/parts.ts';
+import { assetHref } from '../assets/parts.ts';
 import { cardLabel, personDisplayName } from '@expense-planner/ui';
 
 import {
@@ -266,6 +267,14 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
                 <Fact label={t('detail.merchant')}>
                   <Link href={merchantHref(detail.merchant.id)} data-testid="detail-merchant">
                     {detail.merchant.name}
+                  </Link>
+                </Fact>
+              )}
+              {/* EP-042 (A7): the asset it is for, linking to S33. */}
+              {detail.asset && (
+                <Fact label={t('tx.asset')}>
+                  <Link href={assetHref(detail.asset.id)} data-testid="detail-asset">
+                    {detail.asset.name}
                   </Link>
                 </Fact>
               )}

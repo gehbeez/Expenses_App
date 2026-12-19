@@ -32,6 +32,7 @@ import {
   type UtcTimestamp,
   type Wallet,
   type Merchant,
+  type Asset,
 } from '@expense-planner/contracts';
 import {
   DomainError,
@@ -71,6 +72,7 @@ import {
 import { personOfTransaction, setTransactionPerson } from './personLinks.ts';
 import { NO_LABELS, labelsEdited, labelsOfTransaction, setTransactionLabels } from './labels.ts';
 import { merchantEdited, merchantOfTransaction, setTransactionMerchant } from './merchantLinks.ts';
+import { assetEdited, assetOfTransaction, setTransactionAsset } from './assetLinks.ts';
 import {
   carriesAttribution,
   setTransactionAttribution,
@@ -142,6 +144,8 @@ export interface TransactionForm {
   cardId?: string | undefined;
   /** EP-045 (ADR-053): the merchant of an income or expense, a merchant's id or ''. Absent: unchanged. */
   merchantId?: string | undefined;
+  /** EP-042 (A7): the asset an income or expense is for, an asset's id or ''. Absent: unchanged. */
+  assetId?: string | undefined;
   /**
    * EP-017 (D8): "Pay from several wallets" on a new expense: 2 to 10 payments in one currency,
    * in place of `walletId`, `amount` and `cardId`. Absent means one wallet.
@@ -328,6 +332,8 @@ export interface TransactionEditor {
   cards?: CardChoice[];
   /** EP-045: merchants to choose from, by name (ADR-053). */
   merchants?: Merchant[];
+  /** EP-042: assets to choose from (not deleted), by name; sold or closed ones last. */
+  assets?: Asset[];
   /** EP-040: the record's stored shares, so an unchanged set that needs review still saves (D7). */
   storedShares?: AttributionShare[];
   /** EP-040 (D2): the person marked "This is me", listed first as "Me"; null when none. */
@@ -576,6 +582,10 @@ export async function openTransactionEditor(
   const storedMerchantId = sourceTransaction
     ? await merchantOfTransaction(open, sourceTransaction.id)
     : null;
+  // EP-042: an edited or copied income or expense keeps its asset.
+  const storedAssetId = sourceTransaction
+    ? await assetOfTransaction(open, sourceTransaction.id)
+    : null;
   const today = localDateOf(deps.clock.now(), open.profile.timeZone);
   const cards = (await session.cards.list())
     .filter((c) => c.archivedAt === null || c.id === storedCardId)
@@ -758,6 +768,7 @@ export async function openTransactionEditor(
     ),
     cards,
     merchants: await session.merchants.list(),
+    assets: assetChoices(await session.assets.list()),
     storedShares: editing ? storedShares : [],
     selfPersonId: await session.household.selfPersonId(),
     form: {
@@ -768,6 +779,7 @@ export async function openTransactionEditor(
       forShares: forFormOf(storedShares, sourceTransaction?.currency ?? 'SAR'),
       cardId: storedCardId ?? '',
       merchantId: storedMerchantId ?? '',
+      assetId: storedAssetId ?? '',
     },
   };
 }
@@ -1309,6 +1321,9 @@ export async function saveTransaction(
     if (form.merchantId !== undefined && (editing || form.merchantId !== '')) {
       links.merchantId = form.merchantId === '' ? null : form.merchantId;
     }
+    if (form.assetId !== undefined && (editing || form.assetId !== '')) {
+      links.assetId = form.assetId === '' ? null : form.assetId;
+    }
   }
   if (shares !== null) links.shares = shares;
   if (cardId !== null) links.cardId = cardId === '' ? null : cardId;
@@ -1431,10 +1446,13 @@ export interface TransactionLinks {
   cardId?: Uuid | null;
   /** EP-045 (ADR-053). */
   merchantId?: Uuid | null;
+  /** EP-042 (A7). */
+  assetId?: Uuid | null;
 }
 
 /** EP-115 (F2): which links of a saved transaction were not saved, and what they hold. */
-export type TransactionLinkPart = 'person' | 'tags' | 'event' | 'for' | 'card' | 'merchant';
+export type TransactionLinkPart =
+  'person' | 'tags' | 'event' | 'for' | 'card' | 'merchant' | 'asset';
 
 export interface UnsavedLinks {
   readonly parts: readonly TransactionLinkPart[];
@@ -1526,6 +1544,16 @@ export async function writeTransactionLinks(
       () => {
         parts.push('merchant');
         failed.merchantId = merchantId;
+      },
+    );
+  }
+  if (links.assetId !== undefined) {
+    const assetId = links.assetId;
+    await attempt(
+      () => setTransactionAsset(deps, open, transactionId, assetId, at),
+      () => {
+        parts.push('asset');
+        failed.assetId = assetId;
       },
     );
   }
@@ -1680,6 +1708,8 @@ export interface TransactionDetail extends DetailCommon {
   card: PaymentCard | null;
   /** EP-045 (ADR-053): its merchant; a deleted one is not shown. */
   merchant: Merchant | null;
+  /** EP-042 (A7): the asset it is for; a deleted one is not shown. */
+  asset: Asset | null;
   /** EP-017: its receipt, or its purchase's; null when there is none (ADR-052). */
   receipt: ReceiptCard | null;
   /** EP-017: the purchase from several wallets it is part of, or null (D9, D10). */
@@ -1881,11 +1911,19 @@ export async function entryDetail(open: OpenProfile, ref: EntryRef): Promise<Ent
         const id = await merchantOfTransaction(open, t.id);
         return id === null ? null : await session.merchants.get(id);
       })(),
+      asset: await (async () => {
+        const id = await assetOfTransaction(open, t.id);
+        const asset = id === null ? null : await session.assets.get(id);
+        return asset && asset.status === 'posted' && asset.deletedAt === null ? asset : null;
+      })(),
       receipt: await receiptCardOf(open, t),
       purchase: await purchaseDetailOf(open, t),
       edited:
         t.status === 'posted' &&
-        (t.version > 0 || (await labelsEdited(open, t)) || (await merchantEdited(open, t))),
+        (t.version > 0 ||
+          (await labelsEdited(open, t)) ||
+          (await merchantEdited(open, t)) ||
+          (await assetEdited(open, t))),
       voided: t.status === 'void',
       createdAt: t.createdAt,
       updatedAt: t.updatedAt,
@@ -1941,4 +1979,16 @@ export async function voidEntry(
     }
   });
   deps.events.emit(['transactions', 'ledger']);
+}
+
+/** EP-042: assets S04 offers, not deleted, by name; sold or closed ones after the others. */
+export function assetChoices(assets: readonly Asset[]): Asset[] {
+  return assets
+    .filter((a) => a.status === 'posted' && a.deletedAt === null)
+    .sort(
+      (a, b) =>
+        Number(a.disposal !== null) - Number(b.disposal !== null) ||
+        a.name.localeCompare(b.name) ||
+        (a.id < b.id ? -1 : 1),
+    );
 }

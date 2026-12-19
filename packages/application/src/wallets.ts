@@ -179,6 +179,8 @@ export interface HistoryItem {
   runningMinor: number;
   /** EP-016: the debt a debt movement belongs to; S07 links the row to it. */
   debtId: Uuid | null;
+  /** EP-042: the asset an asset movement bought or sold; S07 links the row to it. */
+  assetId: Uuid | null;
 }
 
 export interface WalletDetail {
@@ -256,10 +258,12 @@ export async function walletDetail({ session }: OpenProfile, id: Uuid): Promise<
   const wallet = await session.wallets.get(id);
   if (!wallet) throw new WalletError('notFound', `wallet ${id} not found`);
   const entries = await session.wallets.entries(id);
+  const movements = await session.movements.listForWallet(id);
   const debtOf = new Map(
-    (await session.movements.listForWallet(id)).flatMap((m) =>
-      m.subject?.type === 'debt' ? [[m.id, m.subject.id] as const] : [],
-    ),
+    movements.flatMap((m) => (m.subject?.type === 'debt' ? [[m.id, m.subject.id] as const] : [])),
+  );
+  const assetOf = new Map(
+    movements.flatMap((m) => (m.subject?.type === 'asset' ? [[m.id, m.subject.id] as const] : [])),
   );
   let running = 0;
   const history = entries.map((entry): HistoryItem => {
@@ -271,6 +275,7 @@ export async function walletDetail({ session }: OpenProfile, id: Uuid): Promise<
       link: linkOf(entry, kind),
       runningMinor: running,
       debtId: entry.sourceType === 'movement' ? (debtOf.get(entry.sourceId) ?? null) : null,
+      assetId: entry.sourceType === 'movement' ? (assetOf.get(entry.sourceId) ?? null) : null,
     };
   });
   return {

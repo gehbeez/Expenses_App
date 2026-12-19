@@ -108,6 +108,10 @@ export const SCREENS = {
   productDetail: { path: '/product/', params: { id: uuid } },
   /** EP-045: S32 product form; no id adds a product. */
   productEdit: { path: '/product/edit/', params: { id: uuid } },
+  /** EP-042: S33 asset detail. */
+  assetDetail: { path: '/asset/', params: { id: uuid } },
+  /** EP-042: S33 asset form; no id adds an asset. */
+  assetEdit: { path: '/asset/edit/', params: { id: uuid } },
   /** Row 17: S13 template form; no id creates a template. */
   template: { path: '/template/', params: { id: uuid } },
   /** Row 18: S09 budget form; no id creates a budget. */

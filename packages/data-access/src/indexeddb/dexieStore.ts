@@ -60,7 +60,7 @@ export const INDEXEDDB_SCHEMA_V1 = {
 } as const;
 
 /** Newest schema version declared in ExpenseDb below. Raise it with every new version. */
-export const INDEXEDDB_SCHEMA_VERSION = 22;
+export const INDEXEDDB_SCHEMA_VERSION = 23;
 
 /**
  * IndexedDB schema versions, tracked separately from SQLite. Records are stored as
@@ -100,6 +100,9 @@ class ExpenseDb extends Dexie {
   declare receipts: Table<TableRecords['receipts'], string>;
   declare merchants: Table<TableRecords['merchants'], string>;
   declare products: Table<TableRecords['products'], string>;
+  declare assets: Table<TableRecords['assets'], string>;
+  declare asset_valuations: Table<TableRecords['asset_valuations'], string>;
+  declare asset_ownership: Table<TableRecords['asset_ownership'], string>;
   declare recordRevisions: Table<RevisionRow, number>;
   declare ledgerEntries: Table<EntryRow, number>;
   declare walletDayTotals: Table<DayTotalRow, [string, string, string]>;
@@ -246,6 +249,12 @@ class ExpenseDb extends Dexie {
     });
     // EP-045: same as SQLite migration 22, merchants and products (ADR-053).
     this.version(22).stores({ merchants: 'id, [ownerId+id]', products: 'id, [ownerId+id]' });
+    // EP-042 part 1: same as SQLite migration 23, assets and their dated rows (ADR-023).
+    this.version(23).stores({
+      assets: 'id, [ownerId+id]',
+      asset_valuations: 'id, [ownerId+id], assetId',
+      asset_ownership: 'id, [ownerId+id], assetId',
+    });
   }
 
   table_<N extends TableName>(name: N): Table<TableRecords[N], string> {

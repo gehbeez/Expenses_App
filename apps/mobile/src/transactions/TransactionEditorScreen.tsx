@@ -191,6 +191,7 @@ function EditorForm({
       (editor.form.tagIds?.length ?? 0) > 0 ||
       !!editor.form.eventId ||
       !!editor.form.merchantId ||
+      !!editor.form.assetId ||
       (editor.form.forShares?.lines.length ?? 0) > 0 ||
       !!editor.form.cardId,
   );
@@ -824,6 +825,30 @@ function EditorForm({
                     }}
                     testID="tx-merchant"
                   />
+                  {/* EP-042 (A7): only when an asset exists; choosing one posts nothing. */}
+                  {((editor.assets?.length ?? 0) > 0 || !!form.assetId) && (
+                    <NamedSelector
+                      label={t('tx.asset')}
+                      icon="gem"
+                      choices={(editor.assets ?? []).map((a) => ({
+                        id: a.id,
+                        name: a.name,
+                        meta:
+                          a.disposal === null
+                            ? null
+                            : t(
+                                a.disposal.kind === 'sold'
+                                  ? 'asset.state.sold'
+                                  : 'asset.state.closed',
+                              ),
+                      }))}
+                      value={form.assetId ?? ''}
+                      noneLabel={t('tx.asset.none')}
+                      searchLabel={t('asset.search')}
+                      onChange={(assetId) => set({ assetId })}
+                      testID="tx-asset"
+                    />
+                  )}
                 </>
               )}
 

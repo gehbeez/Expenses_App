@@ -27,7 +27,7 @@ appId: dev.expenseplanner.app
 - tapOn:
     id: 'asset-row-Car'
 - assertVisible: 'مبيع'
-- assertVisible: '.*ربح البيع.*20\.00.*'
+- assertVisible: '.*ربح محقق.*20\.00.*'
 - takeScreenshot: docs/design/screenshots/ep-042/android-asset-sold-ar
 - scrollUntilVisible:
     element:

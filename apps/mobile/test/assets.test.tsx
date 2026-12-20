@@ -16,6 +16,8 @@ jest.mock('@expense-planner/application', () => ({
   saveAsset: jest.fn(),
   disposeAsset: jest.fn(),
   reopenAsset: jest.fn(),
+  sellAsset: jest.fn(),
+  saveAssetDamage: jest.fn(),
 }));
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
@@ -61,6 +63,17 @@ const figures = (changes: Partial<application.AssetSummary['figures']> = {}) => 
   paidMinor: 21000,
   proceedsMinor: null,
   gainMinor: null,
+  valuedBy: 'acquisition' as const,
+  valuationMinor: null,
+  depreciatedValueMinor: null,
+  depreciationMinor: null,
+  coOwners: new Map<string, number>(),
+  costBasis: { known: true as const, costMinor: 21000 },
+  remainingCostMinor: 21000,
+  partSales: [],
+  realizedGainMinor: null,
+  unrealizedGainMinor: -11000,
+  ownershipProblem: null,
   ...changes,
 });
 const detail = (changes: Partial<application.AssetDetail> = {}): application.AssetDetail => ({
@@ -73,6 +86,12 @@ const detail = (changes: Partial<application.AssetDetail> = {}): application.Ass
   walletName: 'Cash',
   saleWalletName: null,
   canDelete: false,
+  damage: [],
+  coOwners: [],
+  coOwnerRows: [],
+  operating: [],
+  saleWallets: [],
+  coOwnerChoices: [],
   ...changes,
 });
 
@@ -82,7 +101,10 @@ const value: AppContextValue = {
     deviceId: 'd',
     active: {
       profile: { timeZone: 'Asia/Riyadh' } as never,
-      session: { wallets: { list: () => Promise.resolve([]) } } as never,
+      session: {
+        wallets: { list: () => Promise.resolve([]) },
+        attachments: { listFor: () => Promise.resolve([]) },
+      } as never,
     },
   },
   deps: { ids: { newId: () => 'k' } } as never,
@@ -169,15 +191,21 @@ describe('EP-042: S33 assets on Android', () => {
             recordedAt: '2026-12-10T09:00:00.000Z',
           },
         }),
-        figures: figures({ state: 'sold', proceedsMinor: 23000, gainMinor: 2000 }),
+        figures: figures({
+          state: 'sold',
+          proceedsMinor: 23000,
+          gainMinor: 2000,
+          realizedGainMinor: 2000,
+          unrealizedGainMinor: null,
+        }),
         saleWalletName: 'Cash',
       }),
     );
     mocked.reopenAsset.mockResolvedValue(asset());
     await renderWith(<AssetDetailScreen id="a1" />);
     expect(await screen.findByTestId('asset-gain')).toBeTruthy();
-    expect(screen.getByTestId('asset-gain').props.children).toContain('Gain on sale');
-    expect(screen.getByText(/Not counted as income or expense/)).toBeTruthy();
+    expect(screen.getByTestId('asset-gain').props.children).toContain('Realized gain');
+    expect(screen.getByText(/never income or expense/)).toBeTruthy();
     expect(screen.queryByTestId('asset-delete')).toBeNull();
     expect(screen.getByTestId('asset-reopen')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('asset-reopen'));
@@ -199,6 +227,58 @@ describe('EP-042: S33 assets on Android', () => {
     await fireEvent.press(screen.getByTestId('asset-sell-confirm'));
     await waitFor(() => expect(mocked.disposeAsset).toHaveBeenCalledTimes(1));
     expect(mocked.disposeAsset.mock.calls[0]![5]).toMatchObject({ kind: 'closed' });
+  });
+
+  it.each(['en', 'ar'] as const)(
+    'sells part of the share with selling costs, showing the net first (%s)',
+    async (language) => {
+      const cash = { id: 'w1', name: 'Cash', currency: 'SAR' } as never;
+      mocked.assetDetail.mockResolvedValue(detail({ saleWallets: [cash] }));
+      mocked.sellAsset.mockResolvedValue(asset());
+      await renderWith(<AssetDetailScreen id="a1" />, language);
+      await fireEvent.press(await screen.findByTestId('asset-sell'));
+      await fireEvent.press(screen.getByText(language === 'en' ? 'Part of it' : 'جزء منها'));
+      await fireEvent.changeText(screen.getByTestId('asset-sale-percent'), '10');
+      await fireEvent.press(screen.getByText('Cash'));
+      await fireEvent.changeText(screen.getByTestId('asset-proceeds-input'), '50');
+      await fireEvent.changeText(screen.getByTestId('asset-costs-input'), '5');
+      expect(await screen.findByTestId('asset-sale-net')).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('asset-sell-confirm'));
+      await waitFor(() => expect(mocked.sellAsset).toHaveBeenCalledTimes(1));
+      expect(mocked.sellAsset.mock.calls[0]![6]).toMatchObject({
+        portion: 'part',
+        percentSold: '10',
+        gross: '50',
+        sellingCosts: '5',
+      });
+    },
+  );
+
+  it('shows "Cost basis unavailable" and records damage that posts nothing', async () => {
+    mocked.assetDetail.mockResolvedValue(
+      detail({
+        asset: asset({ walletId: null, movementId: null, paidMinor: null }),
+        figures: figures({
+          paidMinor: null,
+          costBasis: { known: false },
+          remainingCostMinor: null,
+          unrealizedGainMinor: null,
+        }),
+      }),
+    );
+    mocked.saveAssetDamage.mockResolvedValue({} as never);
+    await renderWith(<AssetDetailScreen id="a1" />);
+    expect((await screen.findByTestId('asset-cost')).props.children).toContain(
+      'Cost basis unavailable',
+    );
+    expect(screen.getByTestId('asset-unrealized').props.children).toContain(
+      'Cost basis unavailable',
+    );
+    await fireEvent.press(screen.getByTestId('asset-damage-add'));
+    await fireEvent.changeText(screen.getByTestId('asset-damage-description'), 'Dent');
+    await fireEvent.press(screen.getByTestId('asset-damage-save'));
+    await waitFor(() => expect(mocked.saveAssetDamage).toHaveBeenCalledTimes(1));
+    expect(mocked.saveAssetDamage.mock.calls[0]![5]).toMatchObject({ description: 'Dent' });
   });
 
   it('saves a new asset with the ids the form opened with, then opens it', async () => {
@@ -223,6 +303,12 @@ describe('EP-042: S33 assets on Android', () => {
         acquisition: 'owned',
         walletId: '',
         paid: '',
+        totalCost: '',
+        historicalCost: '',
+        depreciate: false,
+        depreciationStart: '',
+        lifeYears: '',
+        residual: '',
       },
     } as never);
     mocked.saveAsset.mockResolvedValue(asset({ id: 'new-asset' }));

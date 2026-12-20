@@ -15,6 +15,7 @@ jest.mock('@expense-planner/application', () => ({
   upcomingOccurrences: jest.fn(),
   openRecurringEditor: jest.fn(),
   saveRecurringRule: jest.fn(),
+  setRuleAsset: jest.fn(),
   skipOccurrence: jest.fn(),
   catchUpRecurring: jest.fn(),
 }));
@@ -191,8 +192,11 @@ describe('S20 recurring transactions (EP-018)', () => {
       },
       sourceTemplateId: null,
       form,
+      assets: [],
+      assetId: null,
     } as never);
     mocked.saveRecurringRule.mockResolvedValue({ id: 'r9' } as never);
+    mocked.setRuleAsset.mockResolvedValue(false);
     await renderScreen(<RuleEditorScreen params={{}} />);
     await fireEvent.changeText(await screen.findByTestId('rec-title'), 'Gym');
     await fireEvent.changeText(screen.getByTestId('rec-amount'), '45');

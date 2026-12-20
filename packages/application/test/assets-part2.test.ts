@@ -11,6 +11,7 @@ import {
   assetDetail,
   assetIssueOf,
   catchUpRecurring,
+  changeReportSetting,
   createRecurringRule,
   createWallet,
   dashboard,
@@ -424,5 +425,39 @@ describe('EP-042 part 2: photos and the period of linked records', () => {
       (await assetDetail(s.active, id, '2026-11-04', period))!.operating;
     expect((await inPeriod(november))[0]?.expensesMinor).toBe(10000);
     expect(await inPeriod(october)).toEqual([]);
+  });
+
+  it('the income and costs card follows the reporting rule, as S03 and S23 do', async () => {
+    const s = await setup(0x525000);
+    const id = await addAsset(s);
+    const rent = (await s.active.session.categories.list()).find(
+      (c) => c.seedKey === 'housing_rent',
+    )!;
+    const record = async (amount: string, excludeFromBalance: boolean) => {
+      const editor = await openTransactionEditor(s.deps, s.active, { action: 'create' });
+      const t = await saveTransaction(
+        s.deps,
+        s.active,
+        editor,
+        {
+          ...editor.form,
+          walletId: s.cash.id,
+          amount,
+          categoryId: rent.id,
+          excludeFromBalance,
+        },
+        key(),
+      );
+      await setTransactionAsset(s.deps, s.active, t.id, id);
+    };
+    await record('100', false);
+    await record('30', true);
+    // Balance-excluded entries count by default (DECISIONS.md, 2026-11-03).
+    expect((await detail(s, id)).operating[0]?.expensesMinor).toBe(13000);
+    await changeReportSetting(s.deps, s.active, { includeBalanceExcluded: false });
+    const d = await detail(s, id);
+    // Still listed, no longer counted.
+    expect(d.linked).toHaveLength(2);
+    expect(d.operating[0]?.expensesMinor).toBe(10000);
   });
 });

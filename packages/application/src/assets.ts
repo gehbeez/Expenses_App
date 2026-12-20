@@ -22,17 +22,21 @@ import {
 } from '@expense-planner/contracts';
 import {
   assetFigures,
+  countsInReports,
   formatBasisPoints,
+  incomeReturnCountsInReports,
   instantOf,
   livePartSalesOf,
   localDateOf,
   ownershipOn,
   parsePercentBasisPoints,
+  refundCountsInReports,
   uuidV5,
   type AssetFigures,
 } from '@expense-planner/domain';
 import { isForAsset } from './assetLinks.ts';
 import { removePhotosOf } from './photos.ts';
+import { reportSettings } from './settings.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import { amountText, parsePositiveAmount } from './transactions.ts';
 
@@ -782,7 +786,9 @@ export interface AssetDetail extends AssetSummary {
   coOwnerRows: { row: AssetOwnership; name: string }[];
   /**
    * Linked income and operating expenses per currency, at their full amounts, whatever the share
-   * (ADR-029): never combined with valuations or the acquisition and sale cash.
+   * (ADR-029): never combined with valuations or the acquisition and sale cash. Each record, refund
+   * and return counts under the ADR-002 reporting rule, as on S03 and S23, so a record left out of
+   * reports is listed but not counted.
    */
   operating: AssetOperatingTotal[];
   /** Wallets that can receive a sale, for the sale form. */
@@ -857,9 +863,11 @@ export async function assetDetail(
   linked.sort((a, b) =>
     a.occurredAt === b.occurredAt ? (a.id < b.id ? 1 : -1) : a.occurredAt < b.occurredAt ? 1 : -1,
   );
+  const { reporting } = await reportSettings(session);
   const operatingBy = new Map<CurrencyCode, AssetOperatingTotal>();
   for (const t of linked) {
     if (t.kind !== 'income' && t.kind !== 'expense') continue;
+    const counts = countsInReports(t, reporting);
     const total = operatingBy.get(t.currency) ?? {
       currency: t.currency,
       incomeMinor: 0,
@@ -868,13 +876,17 @@ export async function assetDetail(
     };
     // Refunds of a linked expense, and returns of a linked income, lower it in their own month
     // (ADR-025, ADR-050).
-    let amount = inPeriod(t.occurredLocalDate) ? t.amountMinor : 0;
+    // Each counts under its own copy of the reporting flags (ADR-025, ADR-050), as on S03.
+    const refundCounts = t.kind === 'income' ? incomeReturnCountsInReports : refundCountsInReports;
+    let amount = counts && inPeriod(t.occurredLocalDate) ? t.amountMinor : 0;
+    let any = amount !== 0;
     for (const r of await session.refunds.listForOriginal(t.id)) {
-      if (r.status === 'posted' && r.deletedAt === null && inPeriod(r.occurredLocalDate)) {
+      if (refundCounts(r, reporting) && inPeriod(r.occurredLocalDate)) {
         amount -= r.appliedAmountMinor;
+        any = true;
       }
     }
-    if (amount === 0 && !inPeriod(t.occurredLocalDate)) continue;
+    if (!any) continue;
     if (t.kind === 'income') total.incomeMinor += amount;
     else total.expensesMinor += amount;
     total.netMinor = total.incomeMinor - total.expensesMinor;

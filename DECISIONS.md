@@ -1138,6 +1138,9 @@ Choices made within the approved plan (A1 to A7, Q1 to Q3); the owner reviews th
 - PR #122 stays ready, unmerged, until GitHub billing is resolved and CI passes; mandatory checks are not bypassed.
 - Deferred, not to be added to Batch 13: financed asset purchases (EP-117), the investment dashboard (EP-060), net worth (EP-044), external gold price and exchange-rate feeds.
 
+## Batch 13 PR A: S33 income and costs (product owner, 2026-12-21)
+- S33's income and costs card applies the reporting rule (ADR-002, DECISIONS.md 2026-11-03) to each linked record, refund and return, as S03 and S23 do, so a record left out of reports is still listed on S33 but no longer counted. S33 and S23 then show the same figures for the same period.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

@@ -6,6 +6,8 @@ import { screenHref } from '../navigation/screenParams.ts';
 // Addresses of S33 (EP-042): the list is a More item; a record and its form use the fragment
 // (ADR-046).
 export const assetsHref = '/more/assets/';
+/** S23 (EP-059), a More item beside S33. */
+export const assetOverviewHref = '/more/asset-overview/';
 export const assetHref = (id: string) => screenHref('assetDetail', { id });
 export const assetEditHref = (id?: string) => screenHref('assetEdit', id ? { id } : {});
 

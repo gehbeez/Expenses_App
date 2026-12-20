@@ -260,6 +260,12 @@ export function FilterSheet({
           checks(t('filter.merchants'), options.data.merchants, draft.merchantIds, (id) =>
             setDraft({ ...draft, merchantIds: toggle(draft.merchantIds, id) }),
           )}
+        {/* EP-059: only once an asset exists. */}
+        {options.data &&
+          (options.data.assets.length > 0 || draft.assetIds.length > 0) &&
+          checks(t('filter.assets'), options.data.assets, draft.assetIds, (id) =>
+            setDraft({ ...draft, assetIds: toggle(draft.assetIds, id) }),
+          )}
         {checks(
           t('filter.priorities'),
           PRIORITIES.map((p) => ({
@@ -292,6 +298,7 @@ export function FilterSheet({
                 tagIds: [],
                 eventIds: [],
                 merchantIds: [],
+                assetIds: [],
                 forPersonIds: [],
                 forNotAttributed: false,
                 cardIds: [],

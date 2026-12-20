@@ -50,7 +50,7 @@
 | Change | PR | Migration |
 |---|---|---|
 | Co-owners: `asset_ownership` rows gain optional `personId` (null is the user), dated like today's rows; asset ownership schema version 2 | A | none (JSON; optional field, ADR-051) |
-| Asset: optional `totalCostMinor`; sale records `grossMinor`, `sellingCostsMinor` and `shareBasisPoints` | A | none (JSON) |
+| Asset: optional `totalCostMinor` and `historicalCostMinor` (known cost of an asset owned or received; absent is unknown, 0 is explicit zero); sale records `grossMinor`, `sellingCostsMinor` and `shareBasisPoints` | A | none (JSON) |
 | Recurring rule version: optional `assetId`; generated transactions get a `forAsset` link | A | none (JSON) |
 | Asset: optional `depreciation` (`{ method: 'straightLine', startDate, lifeMonths, residualMinor }`), absent meaning manual (ADR-051, optional field, asset schema version 2) | A | none (JSON) |
 | `asset_events`: dated damage records (kind `damage`, description, note) | A | SQLite 24, IndexedDB 24, cloud `20261221000000_asset_events.sql` (RLS, `ep_sync_table`, `pull_changes`, no copied one-row index, EP-100) |
@@ -87,13 +87,13 @@ Approved: ADR-029 and ADR-031 directions, the four PRs with a gate after each, t
 
 Changed from revision 1 by the owner's requirements: co-owner shares are dated (was undated, C4); sales record selling costs; recurring rules can name an asset; depreciation has its own start date; gold holdings are per purity and form, with fineness; investment wallets get an explicit costing rule.
 
-**Financial treatment, PR A (to confirm before code)**
+**Financial treatment, PR A (confirmed by the owner on 2026-12-20, with the clarifications in ADR-029: known, explicit-zero and unknown cost; historical cost without a cash transaction; "Cost basis unavailable"; unlinking posts nothing)**
 - F1. Acquisition: unchanged from part 1. Bought with cash is an `ASSET_BUY` of the actual cash; owned or received posts nothing. Never an expense.
-- F2. Disposal: `ASSET_SELL` of net proceeds (gross minus selling costs), never income; selling costs are never an expense too. Cost of the part sold as in ADR-029; realized gain shown only; none for an asset with no cash cost.
+- F2. Disposal: `ASSET_SELL` of net proceeds (gross minus selling costs), never income; selling costs are never an expense too. Cost of the part sold as in ADR-029; realized gain shown only, whenever the cost is known (zero included); otherwise "Cost basis unavailable".
 - F3. Depreciation: optional straight line, never posted; current valuation is the latest manual valuation dated on or after the depreciation start, otherwise the depreciated value; both shown, labelled.
 - F4. Linked income and costs: ordinary transactions, counted once by their own rules; linking posts nothing.
 
-**Financial treatment, PR C (to confirm before PR C)**
+**Financial treatment, PR C (final approval reserved until PR C; owner's conditions in ADR-031)**
 - F5. Gold: purchase cost includes price, making charges, tax and fees in the trade (`HOLDING_BUY` of the total); weighted average per holding; sale `HOLDING_SELL` of net proceeds; corrections by void and re-entry.
 - F6. Investment wallets: ADR-031's costing rule (starting balance uncosted unless entered; transfers from the cost currency are purchases; transfers to it are sales; other money in uncosted; other money out proportional, no gain).
 

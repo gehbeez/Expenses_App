@@ -1134,6 +1134,8 @@ Choices made within the approved plan (A1 to A7, Q1 to Q3); the owner reviews th
 - Batch 12 full suites done on `main` 0d5b682 (docs/batch-12/verification.md, PR #122); the owner's hands-on test is postponed with no date set. PR #122 is authorized to merge once all mandatory CI checks pass.
 - Batch 13 direction approved with enhancements, financial safeguards and execution controls (docs/architecture/batch-13-plan.md, revision 2): EP-042 part 2 (PR A), EP-059 S23 (PR B), EP-043 core (PR C) and screens (PR D), a separate review and approval gate for each, no merge without the owner's approval.
 - ADR-029 and ADR-031 directions approved; the safeguards are written into both, which stay proposed until accepted with PR A and PR C.
+- PR A financial rules F1 to F4 confirmed (2026-12-20), with: historical acquisition cost for assets owned or received, with no historical cash transaction; known, explicit-zero and unknown cost kept apart, a gain shown whenever the cost is known and "Cost basis unavailable" otherwise; linking or unlinking posts nothing. F6 (investment wallets) final approval reserved until PR C, with its conditions in ADR-031.
+- PR #122 stays ready, unmerged, until GitHub billing is resolved and CI passes; mandatory checks are not bypassed.
 - Deferred, not to be added to Batch 13: financed asset purchases (EP-117), the investment dashboard (EP-060), net worth (EP-044), external gold price and exchange-rate feeds.
 
 ## Open items still needing outside input

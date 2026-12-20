@@ -249,6 +249,7 @@ describe('S03 history (EP-011)', () => {
       events: [],
       cards: [],
       merchants: [],
+      assets: [],
       selfPersonId: null,
     });
     await renderScreen();

@@ -1,0 +1,118 @@
+# EP-059: S23 Assets dashboard, offline. Land bought for 400 from Cash, the whole worth 800, all
+# yours; 15% sold for 200 less 20 in selling costs. The part sold cost 400 x 15 / 100 = 60, a
+# realized gain of 180 - 60 = 120, shown only. S23 shows your ownership value 85% of 800 = 680
+# first, the full value 800 apart, cost still held 340 and an unrealized gain of 340.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1000'
+
+- tapOn:
+    id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S33'
+- tapOn:
+    id: 'more-S33'
+- tapOn:
+    id: 'asset-add'
+- tapOn:
+    id: 'asset-name'
+- inputText: 'Land'
+- pressKey: Enter
+- tapOn:
+    id: 'asset-kind-land'
+- tapOn:
+    id: 'asset-value-input'
+- inputText: '800'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'asset-acquisition-cash'
+- tapOn:
+    id: 'asset-acquisition-cash'
+- scrollUntilVisible:
+    element:
+      id: 'asset-paid-input'
+- tapOn: 'Cash'
+- tapOn:
+    id: 'asset-paid-input'
+- inputText: '400'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'asset-save'
+- tapOn:
+    id: 'asset-save'
+- assertVisible:
+    id: 'screen-S33-detail'
+
+# 15% for 200, less 20.
+- scrollUntilVisible:
+    element:
+      id: 'asset-sell'
+    direction: UP
+- tapOn:
+    id: 'asset-sell'
+- scrollUntilVisible:
+    element:
+      text: 'Part of it'
+- tapOn: 'Part of it'
+- tapOn:
+    id: 'asset-sale-percent'
+- inputText: '15'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Cash'
+- tapOn: 'Cash'
+- scrollUntilVisible:
+    element:
+      id: 'asset-proceeds-input'
+- tapOn:
+    id: 'asset-proceeds-input'
+- inputText: '200'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'asset-costs-input'
+- tapOn:
+    id: 'asset-costs-input'
+- inputText: '20'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'asset-sell-confirm'
+- tapOn:
+    id: 'asset-sell-confirm'
+- scrollUntilVisible:
+    element:
+      id: 'asset-part-sale'
+
+# S23 from S33's totals.
+- back
+- scrollUntilVisible:
+    element:
+      id: 'asset-overview-link'
+- tapOn:
+    id: 'asset-overview-link'
+- assertVisible:
+    id: 'screen-S23'
+- assertVisible:
+    id: 'asset-dash-share'
+- assertVisible: '.*680\.00.*'
+- assertVisible: '.*Total current valuation \(estimate\).*'
+- assertVisible: '.*800\.00.*'
+- assertVisible: '.*340\.00.*'
+- takeScreenshot: docs/design/screenshots/ep-059/android-asset-dashboard-en
+- scrollUntilVisible:
+    element:
+      id: 'asset-dash-realized'
+- assertVisible: '.*120\.00.*'
+- takeScreenshot: docs/design/screenshots/ep-059/android-asset-dashboard-sales-en
+- scrollUntilVisible:
+    element:
+      id: 'asset-dash-row-Land'
+- assertVisible: '.*Your share \(85%\).*'

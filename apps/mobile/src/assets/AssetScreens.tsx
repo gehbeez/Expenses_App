@@ -78,6 +78,7 @@ import {
   ASSET_FIELDS,
   ASSET_KIND_ICONS,
   assetEditRoute,
+  assetOverviewRoute,
   assetMessageOf,
   assetRoute,
 } from './parts.ts';
@@ -180,6 +181,13 @@ export function AssetsScreen() {
               <Text style={[styles.caption, { color: colors.textMuted }]}>
                 {t('asset.totalsHint')}
               </Text>
+              <Button
+                kind="secondary"
+                size="compact"
+                label={t('assetDash.overview')}
+                onPress={() => router.push(assetOverviewRoute)}
+                testID="asset-overview-link"
+              />
             </Card>
           )}
           {view.data.active.map((summary) => (

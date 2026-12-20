@@ -541,3 +541,94 @@ describe('annotate commands and origin (ADR-020)', () => {
     ).toBe(false);
   });
 });
+
+describe('asset sales and details (EP-042 part 2, ADR-029)', () => {
+  const base = {
+    idempotencyKey: ID.a,
+    actorId: ID.owner,
+    deviceId: ID.device,
+    issuedAt: '2026-12-20T09:00:00.000Z',
+    expectedVersion: 1,
+  };
+  const when = {
+    occurredAt: '2026-12-20T09:00:00.000Z',
+    occurredTz: 'Asia/Riyadh',
+    occurredLocalDate: '2026-12-20',
+  };
+  const part = (payload: Record<string, unknown> = {}) => ({
+    ...base,
+    type: 'asset.sellPart',
+    payload: {
+      assetId: ID.a,
+      saleId: ID.b,
+      basisPointsSold: 2_500,
+      heldBasisPoints: 10_000,
+      sale: { walletId: ID.c, movementId: ID.owner, amountMinor: 900 },
+      grossMinor: 1_000,
+      sellingCostsMinor: 100,
+      note: null,
+      ...when,
+      ...payload,
+    },
+  });
+  const all = (payload: Record<string, unknown> = {}) => ({
+    ...base,
+    type: 'asset.sellAll',
+    payload: {
+      assetId: ID.a,
+      sale: { walletId: ID.c, movementId: ID.owner, amountMinor: 900 },
+      grossMinor: 1_000,
+      sellingCostsMinor: 100,
+      note: null,
+      ...when,
+      ...payload,
+    },
+  });
+  const ok = (c: unknown) => LedgerCommandSchema.safeParse(c).success;
+
+  it('a sale posts the net: gross proceeds less selling costs', () => {
+    expect(ok(part())).toBe(true);
+    expect(ok(all())).toBe(true);
+    expect(ok(part({ sellingCostsMinor: 0, grossMinor: 900 }))).toBe(true);
+    expect(ok(part({ grossMinor: 1_001 }))).toBe(false);
+    expect(ok(all({ sellingCostsMinor: 99 }))).toBe(false);
+    expect(ok(all({ sellingCostsMinor: -1, grossMinor: 899 }))).toBe(false);
+  });
+
+  it('a part sale sells less than the share held; all of it is a full sale', () => {
+    expect(ok(part({ basisPointsSold: 10_000 }))).toBe(false);
+    expect(ok(part({ basisPointsSold: 5_000, heldBasisPoints: 5_000 }))).toBe(false);
+    expect(ok(part({ basisPointsSold: 0 }))).toBe(false);
+  });
+
+  it('needs the version the user saw', () => {
+    expect(ok({ ...part(), expectedVersion: undefined })).toBe(false);
+    expect(ok({ ...all(), expectedVersion: undefined })).toBe(false);
+  });
+
+  it('details: explicit zero cost is allowed; depreciation keeps a sane life', () => {
+    const details = (payload: Record<string, unknown>) => ({
+      ...base,
+      type: 'asset.setDetails',
+      payload: {
+        assetId: ID.a,
+        totalCostMinor: null,
+        historicalCostMinor: null,
+        depreciation: null,
+        ...payload,
+      },
+    });
+    const plan = {
+      method: 'straightLine',
+      startDate: '2026-01-01',
+      lifeMonths: 60,
+      residualMinor: 0,
+    };
+    expect(ok(details({ historicalCostMinor: 0 }))).toBe(true);
+    expect(ok(details({ historicalCostMinor: -1 }))).toBe(false);
+    expect(ok(details({ totalCostMinor: 0 }))).toBe(false);
+    expect(ok(details({ depreciation: plan }))).toBe(true);
+    expect(ok(details({ depreciation: { ...plan, lifeMonths: 0 } }))).toBe(false);
+    expect(ok(details({ depreciation: { ...plan, residualMinor: -1 } }))).toBe(false);
+  });
+});

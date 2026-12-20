@@ -3737,6 +3737,127 @@ const CASES: [string, Case][] = [
       await store.close();
     },
   ],
+  [
+    'assets part 2: part sales, selling costs, co-owners and damage (EP-042 part 2)',
+    async (open, db) => {
+      const store = await open(db);
+      const r = repos(store, 0xe100);
+      await store.transaction(async (tx) => {
+        await tx.put('wallets', wallet(1), null);
+        await tx.put('wallets', wallet(2), null);
+      });
+      const balanceOf = async (walletId: string) =>
+        balanceFromDayTotals(
+          await store.transaction((tx) => readWalletDayTotals(tx, OWNER)),
+          walletId,
+        );
+      const asset = uuid(0xe101);
+      await r.assets.acquire(
+        {
+          assetId: asset,
+          name: 'Land',
+          kind: 'land',
+          currency: 'SAR',
+          valueMinor: 9000,
+          ownershipBasisPoints: 10000,
+          note: null,
+          cash: { walletId: uuid(1), movementId: uuid(0xe102), amountMinor: 8000 },
+          ...WHEN,
+        },
+        uuid(0xe1f0),
+      );
+      const entries = async () => (await r.ledger.load()).state.entries.length;
+      const before = await entries();
+      await r.assets.setDetails(
+        {
+          assetId: asset,
+          totalCostMinor: 16000,
+          historicalCostMinor: null,
+          depreciation: null,
+        },
+        0,
+        uuid(0xe1f1),
+      );
+      assert((await entries()) === before, 'details posted entries');
+      const part = {
+        assetId: asset,
+        saleId: uuid(0xe103),
+        basisPointsSold: 2500,
+        heldBasisPoints: 10000,
+        sale: { walletId: uuid(2), movementId: uuid(0xe104), amountMinor: 2900 },
+        grossMinor: 3000,
+        sellingCostsMinor: 100,
+        note: null,
+        ...WHEN,
+      };
+      await r.assets.sellPart(part, 1, uuid(0xe1f2));
+      await r.assets.sellPart(part, 1, uuid(0xe1f2));
+      assert((await balanceOf(uuid(2))) === 2900, 'a part sale adds its net proceeds once');
+      const sold = await r.assets.get(asset);
+      assert(sold?.schemaVersion === 2 && sold.partSales?.length === 1, 'stored at version 2');
+
+      // A co-owner's share is checked against the user's on every date.
+      await r.people.create(uuid(0xe105), {
+        name: 'Sara',
+        phone: null,
+        note: null,
+        groupKey: 'family',
+        customGroup: null,
+      });
+      const co = (id: number, basisPoints: number, personId: string = uuid(0xe105)) =>
+        r.assets.addOwnership(uuid(id), {
+          assetId: asset,
+          date: WHEN.occurredLocalDate,
+          basisPoints,
+          personId,
+          note: null,
+        });
+      await rejectsAny(() => co(0xe110, 2501), 'VALIDATION_ERROR');
+      await rejectsAny(() => co(0xe111, 1000, uuid(0xe1ff)), 'VALIDATION_ERROR');
+      const share = await co(0xe112, 2500);
+      assert(share.schemaVersion === 2 && share.personId === uuid(0xe105), 'a co-owner row');
+
+      // A damage record posts nothing; a retried add adds one; edits check the version.
+      const damage = {
+        assetId: asset,
+        date: WHEN.occurredLocalDate,
+        description: 'Flood',
+        note: null,
+      };
+      const added = await r.assets.saveEvent(uuid(0xe120), damage, null);
+      await r.assets.saveEvent(uuid(0xe120), damage, null);
+      assert((await r.assets.listEvents()).length === 1, 'one damage record');
+      await r.assets.saveEvent(uuid(0xe120), { ...damage, note: 'Ground floor' }, added.version);
+      await rejectsAny(
+        () => r.assets.saveEvent(uuid(0xe120), damage, added.version),
+        'VERSION_CONFLICT',
+      );
+      assert((await entries()) === before + 1, 'only the part sale posted');
+
+      // Undo the part sale, then sell the rest with selling costs.
+      await r.assets.undoPartSale(asset, part.saleId, 2, uuid(0xe1f3));
+      assert((await balanceOf(uuid(2))) === 0, 'undoing a part sale reverses it');
+      await r.assets.sellAll(
+        {
+          assetId: asset,
+          sale: { walletId: uuid(2), movementId: uuid(0xe106), amountMinor: 9500 },
+          grossMinor: 10000,
+          sellingCostsMinor: 500,
+          note: null,
+          ...WHEN,
+        },
+        3,
+        uuid(0xe1f4),
+      );
+      assert((await balanceOf(uuid(2))) === 9500, 'a sale adds the net');
+      const done = await r.assets.get(asset);
+      assert(
+        done?.disposal?.grossMinor === 10000 && done.disposal.sellingCostsMinor === 500,
+        'gross and costs are kept',
+      );
+      await store.close();
+    },
+  ],
 ];
 
 /** Runs every case on a fresh database named `${prefix}-${index}`; never throws. */

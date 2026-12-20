@@ -17,6 +17,7 @@ import {
 } from './entities/debt.ts';
 import { occurrence } from './entities/occurrence.ts';
 import {
+  AssetDepreciationSchema,
   AssetDisposalKindSchema,
   AssetKindSchema,
   AssetNameSchema,
@@ -823,6 +824,77 @@ export const ReopenAssetCommandSchema = commandSchema(
   z.strictObject({ assetId: UuidSchema }),
 ).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
 
+/**
+ * EP-042 part 2 details that move no money (ADR-029): the whole asset's price, the user's known
+ * cost of an asset acquired without cash (0 is an explicit zero, null unknown), and depreciation.
+ * Posts nothing. A command type of its own, so earlier commands keep their shape (ADR-051).
+ */
+export const SetAssetDetailsCommandSchema = commandSchema(
+  'asset.setDetails',
+  z.strictObject({
+    assetId: UuidSchema,
+    totalCostMinor: PositiveMinorAmountSchema.nullable(),
+    historicalCostMinor: AssetValueSchema.nullable(),
+    depreciation: AssetDepreciationSchema.nullable(),
+  }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+/**
+ * Sells all of the user's remaining share (ADR-029, F2): an `ASSET_SELL` of the net proceeds,
+ * never income, recording gross proceeds and selling costs. `asset.dispose` still closes an asset
+ * and replays earlier sales.
+ */
+export const SellAllAssetCommandSchema = commandSchema(
+  'asset.sellAll',
+  z.strictObject({
+    assetId: UuidSchema,
+    sale: AssetCashSchema,
+    grossMinor: PositiveMinorAmountSchema,
+    sellingCostsMinor: AssetValueSchema,
+    note: NoteSchema,
+    ...occurrence,
+  }),
+)
+  .refine((c) => c.expectedVersion !== undefined, requireExpectedVersion)
+  .refine(
+    (c) => c.payload.grossMinor - c.payload.sellingCostsMinor === c.payload.sale.amountMinor,
+    { message: 'the movement is gross proceeds less selling costs', path: ['payload', 'sale'] },
+  );
+
+/**
+ * Sells part of the user's share (ADR-029): an `ASSET_SELL` of the net proceeds, never income, in
+ * one command with the sale record. `heldBasisPoints` is the share as the device saw it.
+ */
+export const SellAssetPartCommandSchema = commandSchema(
+  'asset.sellPart',
+  z.strictObject({
+    assetId: UuidSchema,
+    saleId: UuidSchema,
+    basisPointsSold: z.int().min(1).max(9_999),
+    heldBasisPoints: z.int().min(2).max(10_000),
+    sale: AssetCashSchema,
+    grossMinor: PositiveMinorAmountSchema,
+    sellingCostsMinor: AssetValueSchema,
+    note: NoteSchema,
+    ...occurrence,
+  }),
+)
+  .refine((c) => c.expectedVersion !== undefined, requireExpectedVersion)
+  .refine((c) => c.payload.basisPointsSold < c.payload.heldBasisPoints, {
+    message: 'a part sale leaves part of the share; selling all of it is asset.dispose',
+    path: ['payload', 'basisPointsSold'],
+  })
+  .refine(
+    (c) => c.payload.grossMinor - c.payload.sellingCostsMinor === c.payload.sale.amountMinor,
+    { message: 'the movement is gross proceeds less selling costs', path: ['payload', 'sale'] },
+  );
+
+/** Undoes a part sale: its movement is reversed and voided; the sale stays with `undoneAt`. */
+export const UndoAssetPartSaleCommandSchema = commandSchema(
+  'asset.undoPartSale',
+  z.strictObject({ assetId: UuidSchema, saleId: UuidSchema }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
 /** Deletes an asset with no live cash (Q1, A6); one bought with cash is sold or closed instead. */
 export const VoidAssetCommandSchema = commandSchema(
   'asset.void',
@@ -882,6 +954,10 @@ export const LedgerCommandSchema = z.discriminatedUnion('type', [
   DisposeAssetCommandSchema,
   ReopenAssetCommandSchema,
   VoidAssetCommandSchema,
+  SetAssetDetailsCommandSchema,
+  SellAllAssetCommandSchema,
+  SellAssetPartCommandSchema,
+  UndoAssetPartSaleCommandSchema,
 ]);
 
 export type PostOpeningCommand = z.infer<typeof PostOpeningCommandSchema>;
@@ -949,6 +1025,13 @@ export type AnnotateAssetCommand = z.infer<typeof AnnotateAssetCommandSchema>;
 export type DisposeAssetCommand = z.infer<typeof DisposeAssetCommandSchema>;
 export type ReopenAssetCommand = z.infer<typeof ReopenAssetCommandSchema>;
 export type VoidAssetCommand = z.infer<typeof VoidAssetCommandSchema>;
+export type SetAssetDetailsCommand = z.infer<typeof SetAssetDetailsCommandSchema>;
+export type SellAllAssetCommand = z.infer<typeof SellAllAssetCommandSchema>;
+export type AssetDetailsInput = SetAssetDetailsCommand['payload'];
+export type AssetSaleInput = SellAllAssetCommand['payload'];
+export type SellAssetPartCommand = z.infer<typeof SellAssetPartCommandSchema>;
+export type UndoAssetPartSaleCommand = z.infer<typeof UndoAssetPartSaleCommandSchema>;
+export type AssetPartSaleInput = SellAssetPartCommand['payload'];
 export type AssetAcquisitionInput = AcquireAssetCommand['payload'];
 export type AssetRevision = ReviseAssetCommand['payload'];
 export type AssetAnnotation = AnnotateAssetCommand['payload'];

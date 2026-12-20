@@ -433,8 +433,11 @@ async function checkChange(
               ? record['transactionId'] != null
                 ? (['transactions', record['transactionId']] as const)
                 : (['transaction_groups', record['groupId']] as const)
-              : // EP-042: a valuation or ownership change belongs to an asset of this account.
-                table === 'asset_valuations' || table === 'asset_ownership'
+              : // EP-042: a valuation, ownership change or damage record belongs to an asset
+                // of this account.
+                table === 'asset_valuations' ||
+                  table === 'asset_ownership' ||
+                  table === 'asset_events'
                 ? (['assets', record['assetId']] as const)
                 : null;
     if (parent === null || typeof parent[1] !== 'string') continue;
@@ -474,6 +477,24 @@ async function checkChange(
           `receipt ${record.id}: ${parentTable} ${id} is missing`,
         );
       }
+    }
+  }
+
+  // EP-042 part 2 (ADR-029): a co-owner's share names a person of this account.
+  for (const { table, record } of change.records) {
+    if (table !== 'asset_ownership' || typeof record['personId'] !== 'string') continue;
+    const id = record['personId'];
+    const key = keyOf('people', id);
+    const found =
+      change.records.find((r) => r.table === 'people' && r.record.id === id)?.record ??
+      pending.records.get(key) ??
+      overlay.records.get(key) ??
+      (await reader.get('people', id));
+    if (!found) {
+      throw new Rejection(
+        'VALIDATION_ERROR',
+        `asset_ownership ${record.id}: people ${id} is missing`,
+      );
     }
   }
 

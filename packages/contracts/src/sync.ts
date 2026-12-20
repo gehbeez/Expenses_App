@@ -45,6 +45,8 @@ export const SYNC_TABLES = [
   // EP-042: valuations and ownership changes post nothing (ADR-023, Q2); after their assets.
   'asset_valuations',
   'asset_ownership',
+  // EP-042 part 2: damage records post nothing (ADR-029); after their assets.
+  'asset_events',
   // EP-053: settings-class; on a clash the newer change wins (Batch 8, D5).
   'dashboard_preferences',
   // EP-038 PR B: schedules plan only and never post; after their debts.

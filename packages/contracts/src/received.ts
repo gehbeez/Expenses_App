@@ -1,5 +1,10 @@
 // Records received from another app version (ADR-018, ADR-051).
-import { AssetOwnershipSchema, AssetSchema, AssetValuationSchema } from './entities/asset.ts';
+import {
+  AssetEventSchema,
+  AssetOwnershipSchema,
+  AssetSchema,
+  AssetValuationSchema,
+} from './entities/asset.ts';
 import { AttachmentSchema } from './entities/attachment.ts';
 import { BudgetSchema } from './entities/budget.ts';
 import { CategorySchema } from './entities/category.ts';
@@ -71,6 +76,7 @@ export const RECORD_SCHEMAS = {
   assets: AssetSchema,
   asset_valuations: AssetValuationSchema,
   asset_ownership: AssetOwnershipSchema,
+  asset_events: AssetEventSchema,
 } as const;
 
 export type RecordTable = keyof typeof RECORD_SCHEMAS;

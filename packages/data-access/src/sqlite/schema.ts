@@ -547,4 +547,21 @@ CREATE INDEX IF NOT EXISTS asset_ownership_owner ON asset_ownership (owner_id, i
 CREATE INDEX IF NOT EXISTS asset_ownership_asset ON asset_ownership (asset_id);
 `,
   },
+  {
+    // EP-042 part 2: damage records (ADR-029). A new table only; co-owner shares, part sales and
+    // depreciation are optional fields in the existing records' data (ADR-018).
+    version: 24,
+    sql: `
+CREATE TABLE IF NOT EXISTS asset_events (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  asset_id TEXT NOT NULL,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS asset_events_owner ON asset_events (owner_id, id);
+CREATE INDEX IF NOT EXISTS asset_events_asset ON asset_events (asset_id);
+`,
+  },
 ];

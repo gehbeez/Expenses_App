@@ -1,5 +1,6 @@
 import type {
   Asset,
+  AssetEvent,
   AssetOwnership,
   AssetValuation,
   Attachment,
@@ -482,6 +483,28 @@ export interface AssetRepositoryPort {
     expectedVersion: number,
     idempotencyKey: Uuid,
   ): Promise<Asset>;
+  /** EP-042 part 2 (ADR-029): total price, known cost and depreciation; posts nothing. */
+  setDetails(
+    input: AssetPayload<'asset.setDetails'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Asset>;
+  sellAll(
+    input: AssetPayload<'asset.sellAll'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Asset>;
+  sellPart(
+    input: AssetPayload<'asset.sellPart'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Asset>;
+  undoPartSale(
+    assetId: Uuid,
+    saleId: Uuid,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Asset>;
   reopen(id: Uuid, expectedVersion: number, idempotencyKey: Uuid): Promise<Asset>;
   /** Q1: an asset with no live cash, with its valuations, ownership changes and links. */
   delete(id: Uuid, expectedVersion: number, idempotencyKey: Uuid): Promise<void>;
@@ -489,12 +512,21 @@ export interface AssetRepositoryPort {
     id: Uuid,
     input: AssetRowInputPort & { valueMinor: number },
   ): Promise<AssetValuation>;
+  /** With `personId`, a named co-owner's share (ADR-029). */
   addOwnership(
     id: Uuid,
-    input: AssetRowInputPort & { basisPoints: number },
+    input: AssetRowInputPort & { basisPoints: number; personId?: Uuid | null },
   ): Promise<AssetOwnership>;
   deleteValuation(id: Uuid, expectedVersion: number): Promise<void>;
   deleteOwnership(id: Uuid, expectedVersion: number): Promise<void>;
+  /** Damage records (ADR-029): post nothing. */
+  listEvents(): Promise<AssetEvent[]>;
+  saveEvent(
+    id: Uuid,
+    input: AssetRowInputPort & { description: string },
+    expectedVersion: number | null,
+  ): Promise<AssetEvent>;
+  deleteEvent(id: Uuid, expectedVersion: number): Promise<void>;
 }
 
 /** What S32 edits on a product (ADR-053). */

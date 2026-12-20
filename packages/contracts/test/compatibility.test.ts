@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
+  AssetEventSchema,
   AssetOwnershipSchema,
   AssetSchema,
   AssetValuationSchema,
@@ -122,6 +123,7 @@ const current: Shapes = {
   assets: shapeOf(AssetSchema, KNOWN_SCHEMA_VERSIONS.assets),
   asset_valuations: shapeOf(AssetValuationSchema, KNOWN_SCHEMA_VERSIONS.asset_valuations),
   asset_ownership: shapeOf(AssetOwnershipSchema, KNOWN_SCHEMA_VERSIONS.asset_ownership),
+  asset_events: shapeOf(AssetEventSchema, KNOWN_SCHEMA_VERSIONS.asset_events),
   // Old entries cannot be rewritten, so a raised version applies only to new entries. Version 2
   // adds the movement types (EP-035), and version 3 the refund type and source (EP-063).
   ledgerEntries: shapeOf(LedgerEntrySchema, 4),

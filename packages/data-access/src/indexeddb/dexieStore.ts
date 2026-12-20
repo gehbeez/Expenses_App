@@ -103,6 +103,7 @@ class ExpenseDb extends Dexie {
   declare assets: Table<TableRecords['assets'], string>;
   declare asset_valuations: Table<TableRecords['asset_valuations'], string>;
   declare asset_ownership: Table<TableRecords['asset_ownership'], string>;
+  declare asset_events: Table<TableRecords['asset_events'], string>;
   declare recordRevisions: Table<RevisionRow, number>;
   declare ledgerEntries: Table<EntryRow, number>;
   declare walletDayTotals: Table<DayTotalRow, [string, string, string]>;
@@ -255,6 +256,8 @@ class ExpenseDb extends Dexie {
       asset_valuations: 'id, [ownerId+id], assetId',
       asset_ownership: 'id, [ownerId+id], assetId',
     });
+    // EP-042 part 2: same as SQLite migration 24, damage records (ADR-029).
+    this.version(24).stores({ asset_events: 'id, [ownerId+id], assetId' });
   }
 
   table_<N extends TableName>(name: N): Table<TableRecords[N], string> {

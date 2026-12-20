@@ -1,14 +1,17 @@
 import {
+  ASSET_CO_OWNER_SCHEMA_VERSION,
+  ASSET_EVENT_SCHEMA_VERSION,
   ASSET_OWNERSHIP_SCHEMA_VERSION,
   ASSET_VALUATION_SCHEMA_VERSION,
   type Asset,
+  type AssetEvent,
   type AssetOwnership,
   type AssetValuation,
   type LedgerCommand,
   type LocalDate,
   type Uuid,
 } from '@expense-planner/contracts';
-import type { LedgerSuccess } from '@expense-planner/domain';
+import { ownershipProblem, type LedgerSuccess } from '@expense-planner/domain';
 import { commitOnce, type LedgerStore } from '../ledgerStore.ts';
 import { StoreError, readAll, type LocalStore, type StoreTx } from '../store.ts';
 import type { RepositoryContext } from './context.ts';
@@ -28,7 +31,13 @@ export type AssetRowRule =
   /** Valuations and ownership changes are added while the asset is held. */
   | 'disposed'
   /** A row is dated on or after the acquisition. */
-  | 'beforeAcquired';
+  | 'beforeAcquired'
+  /** ADR-029: the user's and co-owners' shares would pass 100% on some date. */
+  | 'overAllocated'
+  /** ADR-029: a part sale would sell more than the share held on its date. */
+  | 'soldMoreThanHeld'
+  /** A co-owner is a person of this profile. */
+  | 'person';
 
 export class AssetRowError extends StoreError {
   constructor(
@@ -41,6 +50,14 @@ export class AssetRowError extends StoreError {
 }
 
 type AssetRowTable = 'asset_valuations' | 'asset_ownership';
+
+/** A damage record as the S33 form gives it (ADR-029). */
+export interface AssetEventInput {
+  assetId: Uuid;
+  date: LocalDate;
+  description: string;
+  note: string | null;
+}
 
 /**
  * Assets (EP-042 part 1; ADR-019, ADR-023). The asset record and its cash change only through
@@ -115,6 +132,55 @@ export class AssetRepository {
     return this.required(input.assetId);
   }
 
+  /** ADR-029: total price, known cost of an asset acquired without cash, depreciation. */
+  async setDetails(
+    input: Payload<'asset.setDetails'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Asset> {
+    await this.commit(
+      { type: 'asset.setDetails', payload: input },
+      idempotencyKey,
+      expectedVersion,
+    );
+    return this.required(input.assetId);
+  }
+
+  /** ADR-029, F2: all of the share sold, the movement being the net of selling costs. */
+  async sellAll(
+    input: Payload<'asset.sellAll'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Asset> {
+    await this.commit({ type: 'asset.sellAll', payload: input }, idempotencyKey, expectedVersion);
+    return this.required(input.assetId);
+  }
+
+  /** ADR-029, F2: part of the share sold. */
+  async sellPart(
+    input: Payload<'asset.sellPart'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Asset> {
+    await this.commit({ type: 'asset.sellPart', payload: input }, idempotencyKey, expectedVersion);
+    return this.required(input.assetId);
+  }
+
+  /** Undoes a part sale: its movement is voided; the sale stays in the history. */
+  async undoPartSale(
+    assetId: Uuid,
+    saleId: Uuid,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Asset> {
+    await this.commit(
+      { type: 'asset.undoPartSale', payload: { assetId, saleId } },
+      idempotencyKey,
+      expectedVersion,
+    );
+    return this.required(assetId);
+  }
+
   async reopen(id: Uuid, expectedVersion: number, idempotencyKey: Uuid): Promise<Asset> {
     await this.commit(
       { type: 'asset.reopen', payload: { assetId: id } },
@@ -140,6 +206,11 @@ export class AssetRepository {
           await tx.put(table, this.deleted(row), row.version);
         }
       }
+      for (const row of await readAll(tx, 'asset_events', this.ctx.ownerId)) {
+        if (row.assetId === id && row.deletedAt === null) {
+          await tx.put('asset_events', this.deleted(row), row.version);
+        }
+      }
       await tombstoneLinks(tx, this.ctx, { targetId: id }, (l) => l.targetType === 'asset');
       await tombstoneLinks(tx, this.ctx, { sourceId: id }, (l) => l.sourceType === 'asset');
     });
@@ -154,13 +225,38 @@ export class AssetRepository {
     }));
   }
 
-  /** Adds an ownership change; the id comes from the caller (Q2). */
-  addOwnership(id: Uuid, input: AssetRowInput & { basisPoints: number }): Promise<AssetOwnership> {
-    return this.addRow('asset_ownership', id, input, (base) => ({
-      ...base,
-      schemaVersion: ASSET_OWNERSHIP_SCHEMA_VERSION,
-      basisPoints: input.basisPoints,
-    }));
+  /**
+   * Adds an ownership change; the id comes from the caller (Q2). With `personId` it is a named
+   * co-owner's share from that date (0 ends it), stored at version 2 (ADR-029). Refused when the
+   * shares would pass 100% on some date, or a part sale would sell more than was held.
+   */
+  addOwnership(
+    id: Uuid,
+    input: AssetRowInput & { basisPoints: number; personId?: Uuid | null },
+  ): Promise<AssetOwnership> {
+    const personId = input.personId ?? null;
+    return this.addRow(
+      'asset_ownership',
+      id,
+      input,
+      (base) => ({
+        ...base,
+        schemaVersion: personId ? ASSET_CO_OWNER_SCHEMA_VERSION : ASSET_OWNERSHIP_SCHEMA_VERSION,
+        basisPoints: input.basisPoints,
+        ...(personId ? { personId } : {}),
+      }),
+      async (tx, asset, row) => {
+        if (personId) {
+          const person = await tx.get('people', personId);
+          if (!person || person.ownerId !== this.ctx.ownerId || person.deletedAt !== null) {
+            throw new AssetRowError('person', `person ${personId} not found`);
+          }
+        }
+        const rows = await this.liveRows(tx, 'asset_ownership', asset.id);
+        const problem = ownershipProblem(asset, [...rows, row] as AssetOwnership[]);
+        if (problem) throw new AssetRowError(problem, `asset ${asset.id}: ${problem}`);
+      },
+    );
   }
 
   deleteValuation(id: Uuid, expectedVersion: number): Promise<void> {
@@ -171,11 +267,93 @@ export class AssetRepository {
     return this.deleteRow('asset_ownership', id, expectedVersion);
   }
 
+  /** Live damage records of every asset (ADR-029). */
+  async listEvents(): Promise<AssetEvent[]> {
+    const all = await this.store.transaction((tx) => readAll(tx, 'asset_events', this.ctx.ownerId));
+    return all.filter((e) => e.deletedAt === null);
+  }
+
+  /**
+   * Adds or changes a damage record. It posts nothing and changes no valuation (ADR-029); the id
+   * comes from the caller, so a retried add adds one. A sold or closed asset can still record
+   * damage from before it left, dated on or after the acquisition.
+   */
+  saveEvent(id: Uuid, input: AssetEventInput, expectedVersion: number | null): Promise<AssetEvent> {
+    return this.store.transaction(async (tx) => {
+      const existing = await tx.get('asset_events', id);
+      if (existing && existing.ownerId !== this.ctx.ownerId) {
+        throw new StoreError('FORBIDDEN', 'not yours');
+      }
+      if (existing && expectedVersion === null) return existing;
+      if (existing && existing.version !== expectedVersion) {
+        throw new StoreError('VERSION_CONFLICT', `asset_events ${id}: version ${existing.version}`);
+      }
+      if (!existing && expectedVersion !== null) {
+        throw new StoreError('NOT_FOUND', `asset_events ${id} not found`);
+      }
+      const asset = await this.liveAsset(tx, existing?.assetId ?? input.assetId);
+      if (input.date < asset.occurredLocalDate) {
+        throw new AssetRowError('beforeAcquired', 'asset_events: dated before the acquisition');
+      }
+      if (
+        existing &&
+        existing.deletedAt === null &&
+        existing.date === input.date &&
+        existing.description === input.description &&
+        existing.note === input.note
+      ) {
+        return existing;
+      }
+      const now = this.ctx.now();
+      const row: AssetEvent = existing
+        ? {
+            ...existing,
+            date: input.date,
+            description: input.description,
+            note: input.note,
+            updatedAt: now,
+            version: existing.version + 1,
+            deviceId: this.ctx.deviceId,
+          }
+        : {
+            id,
+            ownerId: this.ctx.ownerId,
+            createdAt: now,
+            updatedAt: now,
+            schemaVersion: ASSET_EVENT_SCHEMA_VERSION,
+            version: 0,
+            deletedAt: null,
+            deviceId: this.ctx.deviceId,
+            assetId: input.assetId,
+            date: input.date,
+            kind: 'damage',
+            description: input.description,
+            note: input.note,
+          };
+      await tx.put('asset_events', row, existing ? existing.version : null);
+      return row;
+    });
+  }
+
+  deleteEvent(id: Uuid, expectedVersion: number): Promise<void> {
+    return this.store.transaction(async (tx) => {
+      const row = await tx.get('asset_events', id);
+      if (!row || row.ownerId !== this.ctx.ownerId || row.deletedAt !== null) {
+        throw new StoreError('NOT_FOUND', `asset_events ${id} not found`);
+      }
+      if (row.version !== expectedVersion) {
+        throw new StoreError('VERSION_CONFLICT', `asset_events ${id}: version ${row.version}`);
+      }
+      await tx.put('asset_events', this.deleted(row), row.version);
+    });
+  }
+
   private addRow<N extends AssetRowTable>(
     table: N,
     id: Uuid,
     input: AssetRowInput,
     build: (base: Omit<AssetValuation, 'valueMinor'>) => AssetValuation | AssetOwnership,
+    check?: (tx: StoreTx, asset: Asset, row: AssetValuation | AssetOwnership) => Promise<void>,
   ): Promise<N extends 'asset_valuations' ? AssetValuation : AssetOwnership> {
     type Row = N extends 'asset_valuations' ? AssetValuation : AssetOwnership;
     return this.store.transaction(async (tx) => {
@@ -202,6 +380,7 @@ export class AssetRepository {
         date: input.date,
         note: input.note,
       });
+      await check?.(tx, asset, row);
       await tx.put(table, row as never, null);
       return row as Row;
     });
@@ -223,6 +402,12 @@ export class AssetRepository {
 
   /** The asset a row belongs to, live and still held (not sold or closed). */
   private async heldAsset(tx: StoreTx, assetId: Uuid): Promise<Asset> {
+    const asset = await this.liveAsset(tx, assetId);
+    if (asset.disposal !== null) throw new AssetRowError('disposed', `asset ${assetId} is closed`);
+    return asset;
+  }
+
+  private async liveAsset(tx: StoreTx, assetId: Uuid): Promise<Asset> {
     const asset = await tx.get('assets', assetId);
     if (
       !asset ||
@@ -232,7 +417,6 @@ export class AssetRepository {
     ) {
       throw new StoreError('NOT_FOUND', `asset ${assetId} not found`);
     }
-    if (asset.disposal !== null) throw new AssetRowError('disposed', `asset ${assetId} is closed`);
     return asset;
   }
 
@@ -245,7 +429,7 @@ export class AssetRepository {
     return all.filter((r) => r.assetId === assetId && r.deletedAt === null);
   }
 
-  private deleted<T extends AssetValuation | AssetOwnership>(row: T): T {
+  private deleted<T extends AssetValuation | AssetOwnership | AssetEvent>(row: T): T {
     const now = this.ctx.now();
     return {
       ...row,

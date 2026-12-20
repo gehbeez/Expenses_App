@@ -118,7 +118,10 @@ async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Prom
   const addAsset = async (assetId: Uuid) => {
     scope.assets.push(assetId);
     const asset = await ownedGet('assets', assetId);
-    for (const id of [asset?.movementId, asset?.disposal?.movementId]) {
+    const partSaleMovements = (asset?.partSales ?? [])
+      .filter((sale) => sale.undoneAt === null)
+      .map((sale) => sale.movementId);
+    for (const id of [asset?.movementId, asset?.disposal?.movementId, ...partSaleMovements]) {
       if (id == null) continue;
       scope.movements.push(id);
       scope.entriesOf.push(id);
@@ -338,6 +341,18 @@ async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Prom
       await addAsset(command.payload.assetId);
       if (command.payload.sale) scope.movements.push(command.payload.sale.movementId);
       return scope;
+    case 'asset.sellAll':
+      await addAsset(command.payload.assetId);
+      scope.movements.push(command.payload.sale.movementId);
+      return scope;
+    case 'asset.setDetails':
+      await addAsset(command.payload.assetId);
+      return scope;
+    case 'asset.sellPart':
+      await addAsset(command.payload.assetId);
+      scope.movements.push(command.payload.sale.movementId);
+      return scope;
+    case 'asset.undoPartSale':
     case 'asset.annotate':
     case 'asset.reopen':
     case 'asset.void':

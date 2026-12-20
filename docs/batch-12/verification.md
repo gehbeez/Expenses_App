@@ -38,3 +38,4 @@ Same run as the checks.
 - The cloud flows on Android, here; the cloud suites ran on the local stack.
 - Unit tests, checks and cloud suites were not rerun on `main` itself (see Checks).
 - Seen, not changed: on S04, "Save as template" opens its form below the fixed Cancel and Save bar, out of view until the user scrolls. A possible usability item for the owner; the app is unchanged here.
+- The owner's hands-on test of Batch 12 is postponed (owner, 2026-12-20), with no date set.

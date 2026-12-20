@@ -31,7 +31,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | S20 | Recurring transactions | Built (web and Android, PR #41; reminders and Calendar tab EP-033, PR #74) | Shared tokens, existing form components | None | EP-018, EP-032, EP-033 |
 | S21 | Debt & Installment dashboard | Built (web and Android, EP-057, PR #113) | `/more/debt-overview` | `more/debt-overview` | EP-057 |
 | S22 | Family Spending dashboard | Not built | None | None | EP-058 |
-| S23 | Assets dashboard | Not built | None | None | EP-059 |
+| S23 | Assets dashboard | Built (web and Android, EP-059, Batch 13 PR B, open PR) | `/more/asset-overview` | `more/asset-overview` | EP-059 |
 | S24 | Investment dashboard | Not built | None | None | EP-060 |
 | S25 | Events & Trips dashboard | Not built | None | None | EP-061 |
 | S26 | Merchant & Product Price dashboard | Not built | None | None | EP-062 |
@@ -354,7 +354,13 @@ Not built. For each, English and Arabic, web and mobile, and every UX state in t
 
 ### S23
 
-**Assets dashboard.** Features F-15.03, F-07.06. Attributable values marked as estimates. Entry: dashboard list.
+**Assets dashboard.** Features F-15.03, F-07.06. Read only; posts nothing (ADR-029). Entry: More (after Assets) and the S33 totals card.
+- **Layout:** your ownership value as of the period's end first, with the full value, cost still held and unrealized gain apart (navy card), and a note when some assets' cost is unavailable; your value by type (bars, never negative); upcoming recurring costs linked to an asset for the next 30 days from today, labelled as a forecast; then the period's figures, each on its own card: linked income and costs (gross, returns and refunds, net) and gains on sales (part and full, voided and undone left out, unknown cost counted apart); then the assets held, each with its share, full value, valuation date and gain or "Cost basis unavailable".
+- **As of a date:** ownership, valuations, depreciation, part sales and disposals dated after the period's end are not used.
+- **Filters:** This month (default), Last month, This year, All time, a custom range; one currency at a time, never converted.
+- **Drill-down:** linked income and costs open S03 on a new Assets filter (S19), whose rows and day totals equal the figures; refunds and returns follow their original's asset.
+- **Web and mobile:** web uses two columns from 1,024 px; Android one column.
+- **Arabic and English:** yes.
 
 ### S24
 

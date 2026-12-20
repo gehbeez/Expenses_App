@@ -74,6 +74,8 @@ export const RECORD_LINK_RELATIONSHIPS: readonly {
   ...fromFinancialRecord('atMerchant', 'merchant'),
   ...fromFinancialRecord('hasReceipt', 'receipt'),
   ...fromFinancialRecord('paidWith', 'paymentInstrument'),
+  // EP-042 part 2 (ADR-029): a recurring rule's asset, copied to each transaction it generates.
+  { sourceType: 'recurringRule', linkType: 'forAsset', targetType: 'asset' },
   { sourceType: 'asset', linkType: 'coOwnedBy', targetType: 'person' },
   { sourceType: 'asset', linkType: 'hasReceipt', targetType: 'receipt' },
   { sourceType: 'event', linkType: 'hasParticipant', targetType: 'person' },

@@ -395,7 +395,18 @@ export class AssetRepository {
       if (row.version !== expectedVersion) {
         throw new StoreError('VERSION_CONFLICT', `${table} ${id}: version ${row.version}`);
       }
-      await this.heldAsset(tx, row.assetId);
+      const asset = await this.heldAsset(tx, row.assetId);
+      if (table === 'asset_ownership') {
+        // ADR-029: removing a row may not leave shares above 100% or a sale above the share.
+        const rest = (await this.liveRows(tx, 'asset_ownership', asset.id)).filter(
+          (r) => r.id !== id,
+        );
+        // A history already wrong (two devices, ADR-029) can still be put right.
+        const problem = ownershipProblem(asset, rest as AssetOwnership[]);
+        if (problem && !ownershipProblem(asset, [...rest, row] as AssetOwnership[])) {
+          throw new AssetRowError(problem, `asset ${asset.id}: ${problem}`);
+        }
+      }
       await tx.put(table, this.deleted(row), row.version);
     });
   }

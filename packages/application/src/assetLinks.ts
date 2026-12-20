@@ -85,3 +85,56 @@ export async function assetEdited(
   const links = await session.links.listBySource(t.id, { includeDeleted: true });
   return links.some((l) => isForAsset(l) && (l.version > 0 || l.createdAt !== t.createdAt));
 }
+
+/** The asset a recurring rule names (ADR-029), or null. */
+export async function assetOfRule(
+  { session }: Pick<OpenProfile, 'session'>,
+  ruleId: Uuid,
+): Promise<Uuid | null> {
+  const links = await session.links.listBySource(ruleId);
+  return (
+    links.find((l) => l.linkType === 'forAsset' && l.sourceType === 'recurringRule')?.targetId ??
+    null
+  );
+}
+
+/**
+ * Sets or clears the asset of a recurring rule. It posts nothing and changes no transaction
+ * already generated; later ones are linked to it. The link's id comes from what it connects.
+ */
+export async function setRuleAsset(
+  deps: AppDeps,
+  { session }: Pick<OpenProfile, 'session'>,
+  ruleId: Uuid,
+  assetId: Uuid | null,
+): Promise<boolean> {
+  const links = (await session.links.listBySource(ruleId)).filter(
+    (l) => l.linkType === 'forAsset' && l.sourceType === 'recurringRule',
+  );
+  if (assetId !== null && !links.some((l) => l.targetId === assetId)) {
+    const asset = await session.assets.get(assetId);
+    if (!asset || asset.status === 'void' || asset.deletedAt !== null) {
+      throw new AssetLinkError('missingAsset', `asset ${assetId} not found`);
+    }
+  }
+  let changed = false;
+  for (const l of links) {
+    if (l.targetId === assetId) continue;
+    await session.links.unlink(l.id);
+    changed = true;
+  }
+  if (assetId !== null && !links.some((l) => l.targetId === assetId)) {
+    await session.links.link({
+      sourceType: 'recurringRule',
+      sourceId: ruleId,
+      linkType: 'forAsset',
+      targetType: 'asset',
+      targetId: assetId,
+      shareBp: null,
+      shareMinor: null,
+    });
+    changed = true;
+  }
+  if (changed) deps.events.emit(['recurring', 'assets']);
+  return changed;
+}

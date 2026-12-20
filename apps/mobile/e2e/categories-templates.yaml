@@ -55,6 +55,10 @@ appId: dev.expenseplanner.app
       id: 'tx-save-template'
 - tapOn:
     id: 'tx-save-template'
+# The template card opens at the end of the form, which can be below the fixed bar.
+- scrollUntilVisible:
+    element:
+      id: 'tpl-title'
 - tapOn:
     id: 'tpl-title'
 - eraseText: 40

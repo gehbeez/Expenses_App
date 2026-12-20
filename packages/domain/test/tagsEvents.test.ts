@@ -255,6 +255,7 @@ describe('tag and event facets (S19, ADR-045)', () => {
     tagIds: [],
     eventIds: [],
     merchantIds: [],
+    assetIds: [],
     forPersonIds: [],
     forNotAttributed: false,
     cardIds: [],

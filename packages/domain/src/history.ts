@@ -60,6 +60,8 @@ export interface FilterContext {
   eventTransactions?: ReadonlySet<Uuid>;
   /** EP-045: incomes and expenses at any of the filter's merchants (`atMerchant`, ADR-053). */
   merchantTransactions?: ReadonlySet<Uuid>;
+  /** EP-059: incomes and expenses linked to any of the filter's assets (`forAsset`, ADR-029). */
+  assetTransactions?: ReadonlySet<Uuid>;
   /** EP-040: expenses attributed to any of the filter's people (`attributedTo`). */
   forTransactions?: ReadonlySet<Uuid>;
   /** EP-040: every expense with a live attribution, for "Not attributed". */
@@ -313,6 +315,8 @@ export function matchesHistoryFilter(
   if (filter.merchantIds.length > 0 && !linkedThrough(item, ctx.merchantTransactions)) {
     return false;
   }
+  // EP-059: a refund or return follows its original's asset, as with merchants.
+  if (filter.assetIds.length > 0 && !linkedThrough(item, ctx.assetTransactions)) return false;
   if (
     (filter.forPersonIds.length > 0 || filter.forNotAttributed) &&
     !matchesFor(item, filter, ctx)

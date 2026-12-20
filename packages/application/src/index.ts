@@ -52,3 +52,4 @@ export * from './cards.ts';
 export * from './receipts.ts';
 export * from './receiptScreens.ts';
 export * from './assets.ts';
+export * from './assetDashboard.ts';

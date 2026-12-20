@@ -296,6 +296,31 @@ export function depreciatedValueOn(
 
 export type AssetState = 'active' | 'sold' | 'closed';
 
+/**
+ * EP-059 (S23): the asset as it stood at the end of `date`, for a past period. Null when it was
+ * acquired later. A sale or closing dated later is left out, so it is still held; part sales dated
+ * later are left out, so the share and the cost left are the ones of that date. Valuations and
+ * ownership rows are already read on or before a date by `assetFigures`.
+ */
+export function assetAsOf(asset: Asset, date: LocalDate): Asset | null {
+  if (asset.occurredLocalDate > date) return null;
+  const disposal =
+    asset.disposal !== null && asset.disposal.occurredLocalDate <= date ? asset.disposal : null;
+  if (
+    disposal === asset.disposal &&
+    !(asset.partSales ?? []).some((s) => s.occurredLocalDate > date)
+  ) {
+    return asset;
+  }
+  return {
+    ...asset,
+    disposal,
+    ...(asset.partSales === undefined
+      ? {}
+      : { partSales: asset.partSales.filter((s) => s.occurredLocalDate <= date) }),
+  };
+}
+
 export function assetState(asset: Pick<Asset, 'disposal'>): AssetState {
   return asset.disposal === null ? 'active' : asset.disposal.kind;
 }

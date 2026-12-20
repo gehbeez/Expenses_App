@@ -367,6 +367,7 @@ describe('reports count each line once (ADR-022)', () => {
       tagIds: [],
       eventIds: [],
       merchantIds: [],
+      assetIds: [],
       forPersonIds: [],
       forNotAttributed: false,
       cardIds: [],

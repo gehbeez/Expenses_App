@@ -2,6 +2,7 @@
 // function. Plain fetch, no SDK, so it runs in Deno and Node alike. Every query is limited to
 // one account (`owner`), except `owners`, which looks for ids held by any account.
 import type {
+  AssetOwnership,
   LedgerEntry,
   Refund,
   DebtSettlement,
@@ -78,6 +79,7 @@ export class PostgrestService {
       refundsAgainstDebt: (id) => data<Refund>('refunds', `data->>againstDebtId=eq.${id}`),
       settlementsOf: (id) => data<DebtSettlement>('debt_settlements', `debt_id=eq.${id}`),
       groupPayments: (id) => data<Transaction>('transactions', `group_id=eq.${id}`),
+      assetOwnership: (id) => data<AssetOwnership>('asset_ownership', `data->>assetId=eq.${id}`),
       transactionsAt: (at) =>
         data<Transaction>('transactions', `occurred_at=eq.${encodeURIComponent(at)}`),
       balances: async () => {

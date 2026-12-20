@@ -32,6 +32,7 @@ import {
   type AssetFigures,
 } from '@expense-planner/domain';
 import { isForAsset } from './assetLinks.ts';
+import { removePhotosOf } from './photos.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import { amountText, parsePositiveAmount } from './transactions.ts';
 
@@ -594,11 +595,16 @@ export function reopenAsset(
 /** Q1: an asset with no live cash, with its valuations, ownership changes and links. */
 export function deleteAsset(
   deps: AppDeps,
-  { session }: OpenProfile,
+  open: OpenProfile,
   asset: Pick<Asset, 'id' | 'version'>,
   idempotencyKey: Uuid,
 ): Promise<void> {
-  return run(deps, () => session.assets.delete(asset.id, asset.version, idempotencyKey));
+  return run(deps, async () => {
+    // Its damage records go with it (repository); their photos and its own go too (ADR-042, D4).
+    const events = (await open.session.assets.listEvents()).filter((e) => e.assetId === asset.id);
+    await open.session.assets.delete(asset.id, asset.version, idempotencyKey);
+    await removePhotosOf(deps, open, [asset.id, ...events.map((e) => e.id)]);
+  });
 }
 
 /** Whether an asset can be deleted (Q1, A6): no live purchase or sale movement. */
@@ -804,11 +810,20 @@ const byDateDesc = <T extends { date: LocalDate; createdAt: string; id: string }
         ? 1
         : -1;
 
+/** A period of local dates, both ends included; null for all time. */
+export interface AssetPeriod {
+  from: LocalDate;
+  to: LocalDate;
+}
+
 export async function assetDetail(
   open: OpenProfile,
   assetId: Uuid,
   today: LocalDate,
+  period: AssetPeriod | null = null,
 ): Promise<AssetDetail | null> {
+  const inPeriod = (date: LocalDate) =>
+    period === null || (date >= period.from && date <= period.to);
   const { session } = open;
   const asset = await session.assets.get(assetId);
   if (!asset || !liveAsset(asset)) return null;
@@ -845,13 +860,17 @@ export async function assetDetail(
       expensesMinor: 0,
       netMinor: 0,
     };
-    // Refunds of a linked expense, and returns of a linked income, lower it (ADR-025, ADR-050).
-    let back = 0;
+    // Refunds of a linked expense, and returns of a linked income, lower it in their own month
+    // (ADR-025, ADR-050).
+    let amount = inPeriod(t.occurredLocalDate) ? t.amountMinor : 0;
     for (const r of await session.refunds.listForOriginal(t.id)) {
-      if (r.status === 'posted' && r.deletedAt === null) back += r.appliedAmountMinor;
+      if (r.status === 'posted' && r.deletedAt === null && inPeriod(r.occurredLocalDate)) {
+        amount -= r.appliedAmountMinor;
+      }
     }
-    if (t.kind === 'income') total.incomeMinor += t.amountMinor - back;
-    else total.expensesMinor += t.amountMinor - back;
+    if (amount === 0 && !inPeriod(t.occurredLocalDate)) continue;
+    if (t.kind === 'income') total.incomeMinor += amount;
+    else total.expensesMinor += amount;
     total.netMinor = total.incomeMinor - total.expensesMinor;
     operatingBy.set(t.currency, total);
   }
@@ -1159,8 +1178,11 @@ export function saveAssetDamage(
 
 export function deleteAssetDamage(
   deps: AppDeps,
-  { session }: OpenProfile,
+  open: OpenProfile,
   event: Pick<AssetEvent, 'id' | 'version'>,
 ): Promise<void> {
-  return run(deps, () => session.assets.deleteEvent(event.id, event.version));
+  return run(deps, async () => {
+    await open.session.assets.deleteEvent(event.id, event.version);
+    await removePhotosOf(deps, open, [event.id]);
+  });
 }

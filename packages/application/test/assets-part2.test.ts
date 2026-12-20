@@ -7,13 +7,16 @@ import {
   EMPTY_PERSON_FORM,
   addAssetCoOwner,
   addAssetOwnership,
+  addPhotos,
   assetDetail,
   assetIssueOf,
   catchUpRecurring,
   createRecurringRule,
   createWallet,
   dashboard,
+  deleteAsset,
   deleteAssetDamage,
+  listPhotos,
   openAssetEditor,
   openTransactionEditor,
   saveAsset,
@@ -347,5 +350,55 @@ describe('EP-042 part 2: co-owners, damage and linked records', () => {
     expect(d.linked).toHaveLength(2);
     expect(await entryCount(s)).toBe(before + 2);
     expect(d.operating[0]?.expensesMinor).toBe(20000);
+  });
+});
+
+describe('EP-042 part 2: photos and the period of linked records', () => {
+  it('an asset and its damage records take photos, which go when the asset is deleted', async () => {
+    const s = await setup(0x523000);
+    const id = await addAsset(s, { acquisition: 'owned', historicalCost: '' });
+    const asset = (await detail(s, id)).asset;
+    const event = await saveAssetDamage(s.deps, s.active, asset, key(), null, {
+      date: '2026-11-01',
+      description: 'Dent',
+      note: '',
+    });
+    const photo = {
+      full: new Uint8Array([1, 2, 3]),
+      thumb: new Uint8Array([1]),
+      width: 1,
+      height: 1,
+    };
+    const [onAsset] = await addPhotos(s.deps, s.active, { kind: 'asset', id }, [photo]);
+    await addPhotos(s.deps, s.active, { kind: 'assetEvent', id: event.id }, [photo]);
+    expect(onAsset?.schemaVersion).toBe(2);
+    expect(await listPhotos(s.active, id)).toHaveLength(1);
+    await deleteAsset(s.deps, s.active, (await detail(s, id)).asset, key());
+    expect(await listPhotos(s.active, id)).toEqual([]);
+    expect(await listPhotos(s.active, event.id)).toEqual([]);
+    expect(await s.active.session.assets.listEvents()).toEqual([]);
+  });
+
+  it('the income and costs card counts a period, refunds in their own month', async () => {
+    const s = await setup(0x524000);
+    const id = await addAsset(s);
+    const rent = (await s.active.session.categories.list()).find(
+      (c) => c.seedKey === 'housing_rent',
+    )!;
+    const editor = await openTransactionEditor(s.deps, s.active, { action: 'create' });
+    const t = await saveTransaction(
+      s.deps,
+      s.active,
+      editor,
+      { ...editor.form, walletId: s.cash.id, amount: '100', categoryId: rent.id },
+      key(),
+    );
+    await setTransactionAsset(s.deps, s.active, t.id, id);
+    const november = { from: '2026-11-01', to: '2026-11-30' };
+    const october = { from: '2026-10-01', to: '2026-10-31' };
+    const inPeriod = async (period: typeof november) =>
+      (await assetDetail(s.active, id, '2026-11-04', period))!.operating;
+    expect((await inPeriod(november))[0]?.expensesMinor).toBe(10000);
+    expect(await inPeriod(october)).toEqual([]);
   });
 });

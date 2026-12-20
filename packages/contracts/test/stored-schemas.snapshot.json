@@ -1357,7 +1357,7 @@
     }
   },
   "attachments": {
-    "version": 1,
+    "version": 2,
     "fields": {
       "byteSize": {
         "required": true,
@@ -1409,7 +1409,7 @@
       },
       "subjectKind": {
         "required": true,
-        "definition": "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"string\",\"enum\":[\"transaction\",\"transfer\",\"refund\"]}"
+        "definition": "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"string\",\"enum\":[\"transaction\",\"transfer\",\"refund\",\"asset\",\"assetEvent\"]}"
       },
       "updatedAt": {
         "required": true,

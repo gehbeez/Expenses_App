@@ -42,7 +42,7 @@ export const KNOWN_SCHEMA_VERSIONS = {
   // Version 2: a payment with a charge part (ADR-048, A1).
   debt_settlements: 2,
   // EP-094: bill photos, device only (ADR-042).
-  attachments: 1,
+  attachments: 2,
   // EP-095: savings goals and amounts set aside for them (ADR-041).
   goals: 1,
   goal_entries: 1,

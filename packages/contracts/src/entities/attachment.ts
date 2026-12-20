@@ -2,8 +2,17 @@ import { z } from 'zod';
 import { recordMeta } from '../meta.ts';
 import { UuidSchema } from '../primitives.ts';
 
-/** Records a photo can belong to (EP-094, ADR-042, D2): everything S05 shows. */
-export const AttachmentSubjectKindSchema = z.enum(['transaction', 'transfer', 'refund']);
+/**
+ * Records a photo can belong to (EP-094, ADR-042, D2): everything S05 shows; and, since EP-042
+ * part 2 (ADR-029), an asset and its damage records.
+ */
+export const AttachmentSubjectKindSchema = z.enum([
+  'transaction',
+  'transfer',
+  'refund',
+  'asset',
+  'assetEvent',
+]);
 
 /** At most this many photos on one record (D3). */
 export const MAX_PHOTOS_PER_RECORD = 5;
@@ -38,6 +47,11 @@ export const AttachmentSchema = z.strictObject({
 
 /** Schema version of new attachments. */
 export const ATTACHMENT_SCHEMA_VERSION = 1;
+/**
+ * A photo of an asset or a damage record (EP-042 part 2): a new subject kind, so stored at
+ * version 2 and an older app refuses a backup holding one (ADR-018, ADR-051).
+ */
+export const ASSET_ATTACHMENT_SCHEMA_VERSION = 2;
 
 export type AttachmentSubjectKind = z.infer<typeof AttachmentSubjectKindSchema>;
 export type Attachment = z.infer<typeof AttachmentSchema>;

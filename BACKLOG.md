@@ -265,3 +265,7 @@ The redesign changes how screens look and where things sit; it removes no featur
 ## Added with the EP-113 plan (2026-12-14)
 
 - [x] **EP-116** (P2, R2) Return any income, not only a paid charge on money lent (a salary clawback, a client payment given back): widens ADR-049 through a superseding ADR (ADR-050). Dependencies: EP-113. **Done when:** a return of an income transaction lowers net income in its own month, never above what was received less earlier returns; every income figure reconciles as in EP-113; voiding it restores every figure. **Status:** Done (PR #112 merged 2026-12-14, 351f512; ADR-050 accepted and plan P1 to P8 approved 2026-12-14 with safeguards 1 to 9: docs/architecture/ep-116-plan.md; targeted tests only, no full suites; iOS not tested).
+
+## Added with Batch 13 (2026-12-20)
+
+- [ ] **EP-117** (P2, R2) Asset purchases financed through a loan or installments (EP-038 D2, deferred from Batch 13 by the owner on 2026-12-20): the `ASSET_BUY` of the cash paid, the debt for the rest, and corrections, under ADR-019, ADR-021 and ADR-023. Dependencies: EP-038,EP-042. **Done when:** an asset bought partly with a loan shows the cash paid, the debt and the asset apart; the ADR-021 invariants hold; corrections keep the audit history. **Status:** Not started; needs its own plan.

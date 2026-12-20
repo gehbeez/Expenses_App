@@ -787,6 +787,11 @@ export interface AssetDetail extends AssetSummary {
   operating: AssetOperatingTotal[];
   /** Wallets that can receive a sale, for the sale form. */
   saleWallets: Wallet[];
+  /**
+   * People who can be named as co-owners: active, and not the person marked "This is me", whose
+   * share is the user's own (EP-040), so it is never counted twice.
+   */
+  coOwnerChoices: { id: Uuid; name: string }[];
 }
 
 /** Per currency: linked income less returns, linked expenses less refunds, and the difference. */
@@ -837,6 +842,7 @@ export async function assetDetail(
       session.assets.listEvents(),
       session.people.list(),
     ]);
+  const selfId = await session.household.selfPersonId();
   const personNames = new Map(people.map((p) => [p.id, p.name]));
   const walletNames = new Map([...wallets, ...deletedWallets].map((w) => [w.id, w.name]));
   const valuations = allValuations.filter((v) => v.assetId === asset.id).sort(byDateDesc);
@@ -914,6 +920,9 @@ export async function assetDetail(
       .map((row) => ({ row, name: personNames.get(row.personId!) ?? '' })),
     operating: [...operatingBy.values()],
     saleWallets: wallets.filter((w) => w.archivedAt === null && w.currency === asset.currency),
+    coOwnerChoices: people
+      .filter((p) => p.archivedAt === null && p.deletedAt === null && p.id !== selfId)
+      .map((p) => ({ id: p.id, name: p.name })),
     linked,
     movements,
     walletName: asset.walletId === null ? null : (walletNames.get(asset.walletId) ?? null),
@@ -1098,7 +1107,7 @@ export interface AssetCoOwnerForm {
  * Adds a named co-owner's share from a date (ADR-029). It posts nothing and never changes a
  * transaction; the repository refuses shares that would pass 100% on any date.
  */
-export function addAssetCoOwner(
+export async function addAssetCoOwner(
   deps: AppDeps,
   { session, profile }: OpenProfile,
   asset: Pick<Asset, 'id' | 'currency' | 'occurredLocalDate' | 'disposal'>,
@@ -1107,6 +1116,10 @@ export function addAssetCoOwner(
 ): Promise<AssetOwnership> {
   const today = localDateOf(deps.clock.now(), profile.timeZone);
   if (form.personId === '') return Promise.reject(new AssetError('person', 'no person'));
+  // The person marked "This is me" holds the user's own share (EP-040): never a co-owner too.
+  if (form.personId === (await session.household.selfPersonId())) {
+    throw new AssetError('person', 'self as co-owner');
+  }
   const zero = /^0+([.,]0+)?$/.test(form.percent.trim());
   const basisPoints = zero ? 0 : parsePercentBasisPoints(form.percent);
   if (basisPoints === null) return Promise.reject(new AssetError('ownership', 'invalid share'));

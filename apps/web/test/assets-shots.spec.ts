@@ -80,7 +80,7 @@ for (const language of ['en', 'ar'] as const) {
     await shots(page, `s33-detail-${language}`);
     await page.getByTestId('asset-sell').click();
     await page.getByLabel(t('asset.sell.wallet')).selectOption({ index: 1 });
-    await page.getByLabel(t('asset.proceeds')).fill('230');
+    await page.getByLabel(t('asset.sell.gross')).fill('230');
     await shots(page, `s33-sell-${language}`);
     await page.getByRole('button', { name: t('asset.sell.confirmSold') }).click();
     await expect(page.getByTestId('asset-gain')).toBeVisible();

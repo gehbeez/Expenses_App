@@ -74,7 +74,7 @@ for (const language of ['en', 'ar'] as const satisfies readonly Language[]) {
     // Sold for 230: cash back into the wallet, a gain of 20 shown, never income.
     await page.getByTestId('asset-sell').click();
     await page.getByLabel(t('asset.sell.wallet')).selectOption({ index: 1 });
-    await page.getByLabel(t('asset.proceeds')).fill('230');
+    await page.getByLabel(t('asset.sell.gross')).fill('230');
     await page.getByRole('button', { name: t('asset.sell.confirmSold') }).click();
     await expect(page.getByTestId('asset-state')).toHaveText(t('asset.state.sold'));
     await expect(page.getByTestId('asset-gain')).toContainText('20.00');

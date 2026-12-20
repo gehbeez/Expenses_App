@@ -260,6 +260,30 @@ describe('EP-042 part 2: co-owners, damage and linked records', () => {
     expect(d.coOwnerRows.map((r) => r.row.basisPoints)).toEqual([0, 4000]);
   });
 
+  it('the person marked "This is me" is never offered or accepted as a co-owner', async () => {
+    const s = await setup(0x525000);
+    const id = await addAsset(s, { ownership: '60' });
+    const me = await savePerson(
+      s.deps,
+      s.active,
+      { id: key(), version: null },
+      { ...EMPTY_PERSON_FORM, name: 'Omar', group: 'family' },
+    );
+    await s.active.session.household.setSelf(me.id);
+    const d = await detail(s, id);
+    expect(d.coOwnerChoices.map((c) => c.name)).toEqual([]);
+    expect(
+      await issueOf(
+        addAssetCoOwner(s.deps, s.active, d.asset, key(), {
+          personId: me.id,
+          date: '2026-10-02',
+          percent: '40',
+          note: '',
+        }),
+      ),
+    ).toBe('person');
+  });
+
   it('damage records post nothing and change no valuation', async () => {
     const s = await setup();
     const id = await addAsset(s);

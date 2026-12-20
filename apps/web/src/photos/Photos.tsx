@@ -234,7 +234,17 @@ function PendingThumb({
 }
 
 /** S05 (EP-094): a record's photos, with Add, Remove and the viewer. */
-export function PhotosSection({ subject }: { subject: PhotoSubject }) {
+/**
+ * A record's photos. `nested` draws them inside another card with a level-3 heading, as on a
+ * damage record of S33 (EP-042 part 2).
+ */
+export function PhotosSection({
+  subject,
+  nested = false,
+}: {
+  subject: PhotoSubject;
+  nested?: boolean;
+}) {
   const { deps, active } = useServices();
   const { t } = useLanguage();
   const toast = useToast();
@@ -256,8 +266,12 @@ export function PhotosSection({ subject }: { subject: PhotoSubject }) {
     t('photo.open', { n: String(index + 1), total: String(list.length) });
 
   return (
-    <div className="card" data-testid="photos-section">
-      <h2 className="card-title">{t('photo.section')}</h2>
+    <div className={nested ? 'photos-nested' : 'card'} data-testid="photos-section">
+      {nested ? (
+        <h3 className="card-subtitle">{t('photo.section')}</h3>
+      ) : (
+        <h2 className="card-title">{t('photo.section')}</h2>
+      )}
       {list.length === 0 && (
         <p className="hint">{t('photo.hint', { max: String(MAX_PHOTOS_PER_RECORD) })}</p>
       )}

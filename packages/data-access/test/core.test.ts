@@ -96,3 +96,11 @@ describe('storage health', () => {
     });
   });
 });
+
+describe('IndexedDB schema version', () => {
+  it('the newer-database check uses the highest version the schema declares', async () => {
+    const { ExpenseDb, INDEXEDDB_SCHEMA_VERSION } = await import('../src/indexeddb/dexieStore.ts');
+    // A stale constant makes every reload refuse the app's own database as "newer" (EP-042 part 2).
+    expect(new ExpenseDb('verno-check').verno).toBe(INDEXEDDB_SCHEMA_VERSION);
+  });
+});

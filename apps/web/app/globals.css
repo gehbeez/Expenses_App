@@ -4349,3 +4349,25 @@ a.family-row-name {
   gap: var(--space-sm) var(--space-md);
   align-items: center;
 }
+
+/* EP-042 part 2: photos inside a damage record on S33, and its heading. */
+.photos-nested {
+  margin-block-start: var(--space-sm);
+}
+
+.card-subtitle {
+  margin: 0 0 var(--space-sm);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.asset-damage-item {
+  display: grid;
+  gap: var(--space-xs);
+  padding-block: var(--space-sm);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.asset-damage-item:last-child {
+  border-block-end: none;
+}

@@ -60,13 +60,13 @@ export const INDEXEDDB_SCHEMA_V1 = {
 } as const;
 
 /** Newest schema version declared in ExpenseDb below. Raise it with every new version. */
-export const INDEXEDDB_SCHEMA_VERSION = 23;
+export const INDEXEDDB_SCHEMA_VERSION = 24;
 
 /**
  * IndexedDB schema versions, tracked separately from SQLite. Records are stored as
  * validated objects; ledger entries get an auto-increment `seq` for append order.
  */
-class ExpenseDb extends Dexie {
+export class ExpenseDb extends Dexie {
   declare profile: Table<TableRecords['profile'], string>;
   declare wallets: Table<TableRecords['wallets'], string>;
   declare categories: Table<TableRecords['categories'], string>;

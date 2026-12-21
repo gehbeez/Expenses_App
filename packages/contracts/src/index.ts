@@ -42,5 +42,6 @@ export * from './entities/household.ts';
 export * from './entities/transactionGroup.ts';
 export * from './entities/receipt.ts';
 export * from './entities/asset.ts';
+export * from './entities/holding.ts';
 export * from './sync.ts';
 export * from './received.ts';

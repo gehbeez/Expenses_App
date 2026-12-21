@@ -25,6 +25,17 @@ import {
   OwnershipBasisPointsSchema,
 } from './entities/asset.ts';
 import { IncomeReturnLineSchema, MAX_INCOME_RETURN_PARTS } from './entities/refund.ts';
+import {
+  EnteredWeightSchema,
+  GoldFormSchema,
+  GoldPuritySchema,
+  GramsSchema,
+  HoldingNameSchema,
+  PurchaseAmountsSchema,
+  SaleAmountsSchema,
+  TradeConversionSchema,
+  WeightUnitSchema,
+} from './entities/holding.ts';
 import { ReminderDaysSchema } from './entities/reminder.ts';
 import {
   CurrencyCodeSchema,
@@ -901,6 +912,96 @@ export const VoidAssetCommandSchema = commandSchema(
   z.strictObject({ assetId: UuidSchema }),
 ).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
 
+// Gold holdings (EP-043; ADR-023, ADR-031). A holding and its trades are written only by these
+// commands, each trade with its `HOLDING_BUY` or `HOLDING_SELL` movement, atomically, so the
+// holding and its cash never drift apart (as assets and debts).
+
+/** The cash of a trade: the wallet, the movement and its amount, in the wallet's currency. */
+const HoldingCashSchema = z.strictObject({
+  walletId: UuidSchema,
+  movementId: UuidSchema,
+  amountMinor: PositiveMinorAmountSchema,
+});
+
+/** A new holding, set by its first purchase and fixed after it (ADR-031). */
+const NewHoldingSchema = z.strictObject({
+  name: HoldingNameSchema.nullable(),
+  form: GoldFormSchema,
+  purity: GoldPuritySchema,
+  currency: CurrencyCodeSchema,
+  note: NoteSchema,
+});
+
+const tradeFields = {
+  holdingId: UuidSchema,
+  tradeId: UuidSchema,
+  grams: GramsSchema,
+  enteredWeight: EnteredWeightSchema,
+  enteredUnit: WeightUnitSchema,
+  cash: HoldingCashSchema,
+  conversion: TradeConversionSchema.nullable(),
+  note: NoteSchema,
+  ...occurrence,
+};
+
+/**
+ * A purchase (ADR-031): its trade and a `HOLDING_BUY` of price, making charges, tax and fees, never
+ * an expense. `holding` is given when this purchase creates the holding, and null otherwise.
+ */
+export const BuyHoldingCommandSchema = commandSchema(
+  'holding.buy',
+  z.strictObject({
+    ...tradeFields,
+    holding: NewHoldingSchema.nullable(),
+    purchase: PurchaseAmountsSchema,
+  }),
+).refine(
+  (c) =>
+    c.payload.purchase.priceMinor +
+      c.payload.purchase.makingChargesMinor +
+      c.payload.purchase.taxMinor +
+      c.payload.purchase.feesMinor ===
+    c.payload.cash.amountMinor,
+  {
+    message: 'the movement is the price, charges, tax and fees together',
+    path: ['payload', 'cash'],
+  },
+);
+
+/**
+ * A sale (ADR-031): its trade and a `HOLDING_SELL` of the net proceeds, never income. Refused
+ * when, on its date or any later one, more would be sold than held.
+ */
+export const SellHoldingCommandSchema = commandSchema(
+  'holding.sell',
+  z.strictObject({ ...tradeFields, sale: SaleAmountsSchema }),
+).refine(
+  (c) =>
+    c.payload.sale.grossMinor - c.payload.sale.sellingCostsMinor === c.payload.cash.amountMinor,
+  { message: 'the movement is gross proceeds less selling costs', path: ['payload', 'cash'] },
+);
+
+/**
+ * Voids a trade and reverses its movement (Q3): the correction is to void it and enter it again.
+ * Refused when a later date would then hold less than was sold.
+ */
+export const VoidHoldingTradeCommandSchema = commandSchema(
+  'holding.voidTrade',
+  z.strictObject({ holdingId: UuidSchema, tradeId: UuidSchema }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+/** A holding's name and note. Posts nothing (ADR-020); its form, purity and currency stay. */
+export const AnnotateHoldingCommandSchema = commandSchema(
+  'holding.annotate',
+  z.strictObject({ holdingId: UuidSchema, name: HoldingNameSchema.nullable(), note: NoteSchema }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+/** Deletes a holding with no live trade (Q3); its voided trades are kept. */
+export const VoidHoldingCommandSchema = commandSchema(
+  'holding.void',
+  z.strictObject({ holdingId: UuidSchema }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
 export const LedgerCommandSchema = z.discriminatedUnion('type', [
   PostOpeningCommandSchema,
   AdjustBalanceCommandSchema,
@@ -958,6 +1059,11 @@ export const LedgerCommandSchema = z.discriminatedUnion('type', [
   SellAllAssetCommandSchema,
   SellAssetPartCommandSchema,
   UndoAssetPartSaleCommandSchema,
+  BuyHoldingCommandSchema,
+  SellHoldingCommandSchema,
+  VoidHoldingTradeCommandSchema,
+  AnnotateHoldingCommandSchema,
+  VoidHoldingCommandSchema,
 ]);
 
 export type PostOpeningCommand = z.infer<typeof PostOpeningCommandSchema>;
@@ -1037,6 +1143,15 @@ export type AssetRevision = ReviseAssetCommand['payload'];
 export type AssetAnnotation = AnnotateAssetCommand['payload'];
 export type AssetDisposalInput = DisposeAssetCommand['payload'];
 export type AssetCashInput = z.infer<typeof AssetCashSchema>;
+export type BuyHoldingCommand = z.infer<typeof BuyHoldingCommandSchema>;
+export type SellHoldingCommand = z.infer<typeof SellHoldingCommandSchema>;
+export type VoidHoldingTradeCommand = z.infer<typeof VoidHoldingTradeCommandSchema>;
+export type AnnotateHoldingCommand = z.infer<typeof AnnotateHoldingCommandSchema>;
+export type VoidHoldingCommand = z.infer<typeof VoidHoldingCommandSchema>;
+export type HoldingBuyInput = BuyHoldingCommand['payload'];
+export type HoldingSellInput = SellHoldingCommand['payload'];
+export type HoldingCashInput = z.infer<typeof HoldingCashSchema>;
+export type NewHoldingInput = z.infer<typeof NewHoldingSchema>;
 export type GroupAnnotation = AnnotateGroupCommand['payload'];
 export type TransactionInput = RecordTransactionCommand['payload'];
 export type TransferInput = RecordTransferCommand['payload'];

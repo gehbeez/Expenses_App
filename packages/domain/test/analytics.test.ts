@@ -349,6 +349,7 @@ describe('walletHoldings (§8, ADR-026, INV-D18)', () => {
       availableCashMinor: 100 + 200 + 800,
       holdingsMinor: 100 + 200 + 400 + 800 + 1600 + 3200,
       restrictedMinor: 1600,
+      investmentMinor: null,
       creditBalanceMinor: -5000 + 700,
       // One card's credit balance does not hide another's debt (DECISIONS.md, EP-064).
       creditOwedMinor: 5000,
@@ -370,6 +371,32 @@ describe('walletHoldings (§8, ADR-026, INV-D18)', () => {
       holdingsMinor: 50,
       restrictedMinor: null,
       hasCredit: false,
+    });
+  });
+
+  it('EP-043: an investment wallet leaves available cash and stays once in holdings (ADR-031)', () => {
+    const period = {
+      id: wallets[1]!.id,
+      startedAt: WHEN.occurredAt,
+      costCurrency: 'USD' as const,
+      openingCostMinor: null,
+    };
+    const tracked = wallets.map((w) =>
+      w.id === wallets[1]!.id ? { ...w, investmentPeriods: [{ ...period, endedAt: null }] } : w,
+    );
+    const view = walletHoldings(tracked, totals, 'SAR');
+    expect(view.availableCashMinor).toBe(100 + 800);
+    expect(view.investmentMinor).toBe(200);
+    expect(view.holdingsMinor).toBe(100 + 200 + 400 + 800 + 1600 + 3200);
+    // Tracking ended: back in available cash, with no investment line.
+    const ended = wallets.map((w) =>
+      w.id === wallets[1]!.id
+        ? { ...w, investmentPeriods: [{ ...period, endedAt: '2026-11-03T09:00:00.000Z' }] }
+        : w,
+    );
+    expect(walletHoldings(ended, totals, 'SAR')).toMatchObject({
+      availableCashMinor: 100 + 200 + 800,
+      investmentMinor: null,
     });
   });
 

@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
   AssetEventSchema,
+  HoldingPriceSchema,
+  HoldingSchema,
+  HoldingTradeSchema,
   AssetOwnershipSchema,
   AssetSchema,
   AssetValuationSchema,
@@ -124,6 +127,9 @@ const current: Shapes = {
   asset_valuations: shapeOf(AssetValuationSchema, KNOWN_SCHEMA_VERSIONS.asset_valuations),
   asset_ownership: shapeOf(AssetOwnershipSchema, KNOWN_SCHEMA_VERSIONS.asset_ownership),
   asset_events: shapeOf(AssetEventSchema, KNOWN_SCHEMA_VERSIONS.asset_events),
+  holdings: shapeOf(HoldingSchema, KNOWN_SCHEMA_VERSIONS.holdings),
+  holding_trades: shapeOf(HoldingTradeSchema, KNOWN_SCHEMA_VERSIONS.holding_trades),
+  holding_prices: shapeOf(HoldingPriceSchema, KNOWN_SCHEMA_VERSIONS.holding_prices),
   // Old entries cannot be rewritten, so a raised version applies only to new entries. Version 2
   // adds the movement types (EP-035), and version 3 the refund type and source (EP-063).
   ledgerEntries: shapeOf(LedgerEntrySchema, 4),

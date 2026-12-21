@@ -6,6 +6,7 @@ import {
   AssetValuationSchema,
 } from './entities/asset.ts';
 import { AttachmentSchema } from './entities/attachment.ts';
+import { HoldingPriceSchema, HoldingSchema, HoldingTradeSchema } from './entities/holding.ts';
 import { BudgetSchema } from './entities/budget.ts';
 import { CategorySchema } from './entities/category.ts';
 import { DashboardPreferencesSchema } from './entities/dashboardPreferences.ts';
@@ -77,6 +78,9 @@ export const RECORD_SCHEMAS = {
   asset_valuations: AssetValuationSchema,
   asset_ownership: AssetOwnershipSchema,
   asset_events: AssetEventSchema,
+  holdings: HoldingSchema,
+  holding_trades: HoldingTradeSchema,
+  holding_prices: HoldingPriceSchema,
 } as const;
 
 export type RecordTable = keyof typeof RECORD_SCHEMAS;

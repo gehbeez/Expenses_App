@@ -24,6 +24,7 @@ import {
   type Product,
   type TransactionGroup,
   type Asset,
+  type AssetEvent,
   type AssetOwnership,
   type AssetValuation,
   type Category,
@@ -98,6 +99,7 @@ export interface TableRecords {
   assets: Asset;
   asset_valuations: AssetValuation;
   asset_ownership: AssetOwnership;
+  asset_events: AssetEvent;
 }
 
 export type TableName = keyof TableRecords;
@@ -139,6 +141,7 @@ export const TABLE_NAMES = [
   'assets',
   'asset_valuations',
   'asset_ownership',
+  'asset_events',
 ] as const satisfies readonly TableName[];
 
 /** Every write is validated against its contract schema before it reaches storage. */
@@ -503,6 +506,7 @@ const PARENT_FIELDS: Partial<Record<TableName, readonly string[]>> = {
   receipts: ['transactionId', 'groupId', 'merchantId'],
   asset_valuations: ['assetId'],
   asset_ownership: ['assetId'],
+  asset_events: ['assetId'],
 };
 
 /**

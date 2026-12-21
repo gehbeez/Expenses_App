@@ -59,6 +59,8 @@ const SETTINGS = [
   // EP-042 (ADR-023): valuations and ownership changes post nothing.
   'asset_valuations',
   'asset_ownership',
+  // EP-042 part 2 (ADR-029): damage records post nothing.
+  'asset_events',
 ] as const;
 const FINANCIAL = [
   // EP-017 (ADR-022): a purchase paid from several wallets is a ledger record.

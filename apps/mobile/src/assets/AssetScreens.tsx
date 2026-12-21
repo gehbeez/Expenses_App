@@ -3,8 +3,10 @@
 // and ownership changes are estimates that post nothing.
 import {
   ASSET_KINDS,
+  addAssetCoOwner,
   addAssetOwnership,
   addAssetValuation,
+  assetDamageProblem,
   assetDetail,
   assetDisposalProblem,
   assetFormProblem,
@@ -12,7 +14,9 @@ import {
   assetRowProblem,
   assetWalletOptions,
   assetsView,
+  checkAssetSale,
   deleteAsset,
+  deleteAssetDamage,
   deleteAssetOwnership,
   deleteAssetValuation,
   disposeAsset,
@@ -20,21 +24,35 @@ import {
   parsePositiveAmount,
   reopenAsset,
   saveAsset,
+  saveAssetDamage,
+  sellAsset,
+  undoAssetPartSale,
+  type AssetCoOwnerForm,
+  type AssetDamageForm,
   type AssetDetail,
   type AssetDisposalForm,
   type AssetEditor,
   type AssetForm,
   type AssetIssue,
+  type AssetPeriod,
   type AssetRowForm,
+  type AssetSaleForm,
   type AssetSummary,
 } from '@expense-planner/application';
-import type { AssetKind } from '@expense-planner/contracts';
-import { formatBasisPoints } from '@expense-planner/domain';
-import { RADIUS, SPACE, TYPE, formatAmount, formatLocalDate } from '@expense-planner/ui';
-import { useQuery } from '@tanstack/react-query';
+import type { AssetEvent, AssetKind } from '@expense-planner/contracts';
+import { formatBasisPoints, ownershipOn } from '@expense-planner/domain';
+import {
+  RADIUS,
+  SPACE,
+  TYPE,
+  formatAmount,
+  formatLocalDate,
+  type MessageKey,
+} from '@expense-planner/ui';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, Switch, View } from 'react-native';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { useFormInstance } from '../app-state/useFormInstance.ts';
 import { AlertText } from '../components/AlertText.tsx';
@@ -51,6 +69,7 @@ import { Text } from '../components/Text.tsx';
 import { useToast } from '../components/Toast.tsx';
 import { CategoryIcon, EmptyState, TransactionListItem } from '../components/premium.tsx';
 import { todayOf } from '../goals/parts.ts';
+import { PhotosSection } from '../photos/Photos.tsx';
 import { detailRoute } from '../transactions/parts.ts';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useDates } from '../language/useDates.ts';
@@ -187,12 +206,27 @@ export function AssetsScreen() {
 }
 
 /** S33 asset, above the tabs: figures, actions, valuations, ownership and linked records. */
+type PeriodChoice = 'all' | 'year' | 'month';
+
+/** The period of the income and costs card (ADR-029): all time, this year or this month. */
+const periodOf = (choice: PeriodChoice, today: string): AssetPeriod | null =>
+  choice === 'all'
+    ? null
+    : choice === 'year'
+      ? { from: `${today.slice(0, 4)}-01-01`, to: today }
+      : { from: `${today.slice(0, 7)}-01`, to: today };
+
 export function AssetDetailScreen({ id }: { id: string }) {
   const { active } = useServices();
   const { t } = useLanguage();
+  const [period, setPeriod] = useState<PeriodChoice>('all');
   const detail = useQuery({
-    queryKey: ['assets', 'detail', id],
-    queryFn: () => assetDetail(active, id, todayOf(active.profile.timeZone)),
+    queryKey: ['assets', 'detail', id, period],
+    queryFn: () => {
+      const today = todayOf(active.profile.timeZone);
+      return assetDetail(active, id, today, periodOf(period, today));
+    },
+    placeholderData: keepPreviousData,
   });
   if (detail.isPending) return <Screen title={t('common.loading')}>{null}</Screen>;
   if (detail.isError || detail.data === null) {
@@ -202,10 +236,18 @@ export function AssetDetailScreen({ id }: { id: string }) {
       </Screen>
     );
   }
-  return <AssetDetailView detail={detail.data} />;
+  return <AssetDetailView detail={detail.data} period={period} onPeriod={setPeriod} />;
 }
 
-function AssetDetailView({ detail }: { detail: AssetDetail }) {
+function AssetDetailView({
+  detail,
+  period,
+  onPeriod,
+}: {
+  detail: AssetDetail;
+  period: PeriodChoice;
+  onPeriod: (period: PeriodChoice) => void;
+}) {
   const { deps, active } = useServices();
   const { t, language } = useLanguage();
   const dates = useDates();
@@ -213,6 +255,7 @@ function AssetDetailView({ detail }: { detail: AssetDetail }) {
   const router = useRouter();
   const [problem, setProblem] = useState<AssetIssue | null>(null);
   const [selling, setSelling] = useState(false);
+  const [damageForm, setDamageForm] = useState<{ event: AssetEvent | null } | null>(null);
   const { asset, figures } = detail;
   const disposed = asset.disposal !== null;
   const text = (amountMinor: number) =>
@@ -230,6 +273,18 @@ function AssetDetailView({ detail }: { detail: AssetDetail }) {
   const fact = (label: string, value: string, testID?: string) => (
     <Text style={{ color: colors.text }} testID={testID}>{`${label}: ${value}`}</Text>
   );
+  /** A gain or loss, shown only (ADR-029); "Cost basis unavailable" when the cost is unknown. */
+  const gain = (
+    gainMinor: number | null,
+    gainLabel: MessageKey,
+    lossLabel: MessageKey,
+    testID?: string,
+  ) =>
+    fact(
+      t(gainMinor !== null && gainMinor < 0 ? lossLabel : gainLabel),
+      gainMinor === null ? t('asset.costUnavailable') : text(Math.abs(gainMinor)),
+      testID,
+    );
   return (
     <Screen title={asset.name} testID="screen-S33-detail">
       <Card>
@@ -242,11 +297,38 @@ function AssetDetailView({ detail }: { detail: AssetDetail }) {
             </Text>
           )}
         </View>
-        {fact(t('asset.estimate'), text(figures.valueMinor), 'asset-value')}
+        {asset.totalCostMinor != null &&
+          fact(t('asset.totalCost'), text(asset.totalCostMinor), 'asset-total-cost')}
         {fact(
-          t('asset.yourShare', { percent: formatBasisPoints(figures.basisPoints) }),
+          t('asset.yourCost'),
+          figures.costBasis.known ? text(figures.costBasis.costMinor) : t('asset.costUnavailable'),
+          'asset-cost',
+        )}
+        {fact(t('asset.totalValue'), text(figures.valueMinor), 'asset-value')}
+        {fact(
+          t('asset.yourValue', { percent: formatBasisPoints(figures.basisPoints) }),
           text(figures.shareMinor),
           'asset-share',
+        )}
+        {figures.depreciatedValueMinor !== null && (
+          <>
+            {fact(
+              t('asset.depreciatedValue'),
+              text(figures.depreciatedValueMinor),
+              'asset-depreciated',
+            )}
+            {fact(
+              t('asset.depreciationToDate'),
+              text(figures.depreciationMinor ?? 0),
+              'asset-depreciation',
+            )}
+            {figures.valuationMinor !== null &&
+              detail.valuations[0] &&
+              fact(
+                t('asset.yourValuation', { date: date(detail.valuations[0].date) }),
+                text(figures.valuationMinor),
+              )}
+          </>
         )}
         {fact(t('asset.valuedOn'), date(figures.valuedOn))}
         {fact(t('asset.acquired'), date(asset.occurredLocalDate))}
@@ -268,16 +350,33 @@ function AssetDetailView({ detail }: { detail: AssetDetail }) {
             `${text(figures.proceedsMinor)}${detail.saleWalletName ? ` · ${detail.saleWalletName}` : ''}`,
             'asset-proceeds',
           )}
-        {figures.gainMinor !== null &&
-          fact(
-            t(figures.gainMinor < 0 ? 'asset.loss' : 'asset.gain'),
-            text(Math.abs(figures.gainMinor)),
-            'asset-gain',
+        {(asset.disposal?.sellingCostsMinor ?? 0) > 0 &&
+          fact(t('asset.partSale.costs'), text(asset.disposal?.sellingCostsMinor ?? 0))}
+        {figures.partSales.length > 0 &&
+          !disposed &&
+          figures.remainingCostMinor !== null &&
+          fact(t('asset.remainingCost'), text(figures.remainingCostMinor), 'asset-remaining-cost')}
+        {(disposed || figures.partSales.length > 0) &&
+          gain(figures.realizedGainMinor, 'asset.realizedGain', 'asset.realizedLoss', 'asset-gain')}
+        {!disposed &&
+          gain(
+            figures.unrealizedGainMinor,
+            'asset.unrealizedGain',
+            'asset.unrealizedLoss',
+            'asset-unrealized',
           )}
         {asset.note ? fact(t('asset.note'), asset.note) : null}
         <Text style={[styles.caption, { color: colors.textMuted }]}>{t('asset.estimateHint')}</Text>
-        {figures.gainMinor !== null && (
-          <Text style={[styles.caption, { color: colors.textMuted }]}>{t('asset.gainHint')}</Text>
+        {figures.valuedBy === 'depreciation' && (
+          <Text style={[styles.caption, { color: colors.textMuted }]}>
+            {t('asset.valueSource.depreciation')}
+          </Text>
+        )}
+        <Text style={[styles.caption, { color: colors.textMuted }]}>{t('asset.gainsHint')}</Text>
+        {figures.ownershipProblem !== null && (
+          <AlertText style={{ color: colors.expense }} testID="asset-ownership-problem">
+            {t(`asset.ownershipProblem.${figures.ownershipProblem}`)}
+          </AlertText>
         )}
       </Card>
       {problem !== null && (
@@ -403,6 +502,200 @@ function AssetDetailView({ detail }: { detail: AssetDetail }) {
         ))}
       </Card>
 
+      {asset.partSales && asset.partSales.length > 0 && (
+        <Card title={t('asset.partSales')}>
+          {[...asset.partSales].reverse().map((sale) => {
+            const result = figures.partSales.find((r) => r.sale.id === sale.id);
+            return (
+              <View
+                key={sale.id}
+                style={[styles.row, { borderColor: colors.border }]}
+                testID="asset-part-sale"
+              >
+                <Text style={[styles.title, { color: colors.text }]}>
+                  {`${t('asset.partSale.line', { percent: formatBasisPoints(sale.basisPointsSold) })} · ${date(sale.occurredLocalDate)}${sale.undoneAt !== null ? ` · ${t('asset.partSale.undone')}` : ''}`}
+                </Text>
+                {fact(t('asset.sell.gross'), text(sale.grossMinor))}
+                {sale.sellingCostsMinor > 0 &&
+                  fact(t('asset.partSale.costs'), text(sale.sellingCostsMinor))}
+                {fact(t('asset.partSale.net'), text(sale.proceedsMinor))}
+                {result &&
+                  fact(
+                    t('asset.partSale.cost'),
+                    result.costRemovedMinor === null
+                      ? t('asset.costUnavailable')
+                      : text(result.costRemovedMinor),
+                  )}
+                {result && gain(result.gainMinor, 'asset.realizedGain', 'asset.realizedLoss')}
+                {sale.undoneAt === null && !disposed && (
+                  <Button
+                    kind="secondary"
+                    size="compact"
+                    label={t('asset.partSale.undo')}
+                    testID="asset-part-sale-undo"
+                    onPress={() => {
+                      const key = deps.ids.newId();
+                      confirm(t('asset.partSale.undoConfirm'), t('asset.partSale.undo'), () =>
+                        undoAssetPartSale(deps, active, asset, sale.id, key),
+                      );
+                    }}
+                  />
+                )}
+              </View>
+            );
+          })}
+        </Card>
+      )}
+
+      <Card title={t('asset.coOwners')}>
+        {detail.coOwners.length === 0 ? (
+          <Text style={{ color: colors.textMuted }}>{t('asset.coOwners.none')}</Text>
+        ) : (
+          detail.coOwners.map((c) => (
+            <View key={c.personId} style={styles.inline} testID="asset-co-owner">
+              <Text style={[styles.title, { color: colors.text }]}>{c.name}</Text>
+              <Text style={{ color: colors.text }}>
+                {t('asset.percent', { percent: formatBasisPoints(c.basisPoints) })}
+              </Text>
+            </View>
+          ))
+        )}
+        {!disposed && <AssetCoOwnerFormView detail={detail} />}
+        {detail.coOwnerRows.length > 0 && (
+          <Text accessibilityRole="header" style={[styles.bold, { color: colors.text }]}>
+            {t('asset.coOwner.history')}
+          </Text>
+        )}
+        {detail.coOwnerRows.map(({ row, name }) => (
+          <View
+            key={row.id}
+            style={[styles.row, { borderColor: colors.border }]}
+            testID="asset-co-owner-row"
+          >
+            <View style={styles.inline}>
+              <Text style={[styles.title, { color: colors.text }]}>
+                {`${name} · ${date(row.date)}${row.note ? ` · ${row.note}` : ''}`}
+              </Text>
+              <Text style={{ color: colors.text }}>
+                {t('asset.percent', { percent: formatBasisPoints(row.basisPoints) })}
+              </Text>
+            </View>
+            {!disposed && (
+              <Button
+                kind="secondary"
+                size="compact"
+                label={t('asset.row.delete')}
+                onPress={() =>
+                  confirm(t('asset.row.deleteConfirm'), t('asset.row.delete'), () =>
+                    deleteAssetOwnership(deps, active, row),
+                  )
+                }
+              />
+            )}
+          </View>
+        ))}
+      </Card>
+
+      <Card title={t('asset.damage')}>
+        {damageForm === null ? (
+          <Button
+            kind="secondary"
+            label={t('asset.damage.add')}
+            testID="asset-damage-add"
+            onPress={() => setDamageForm({ event: null })}
+          />
+        ) : (
+          damageForm.event === null && (
+            <AssetDamageFormView detail={detail} event={null} onDone={() => setDamageForm(null)} />
+          )
+        )}
+        {detail.damage.length === 0 ? (
+          <Text style={{ color: colors.textMuted }}>{t('asset.damage.none')}</Text>
+        ) : (
+          detail.damage.map((event) => (
+            <View
+              key={event.id}
+              style={[styles.row, { borderColor: colors.border }]}
+              testID="asset-damage-row"
+            >
+              {damageForm?.event?.id === event.id ? (
+                <AssetDamageFormView
+                  detail={detail}
+                  event={event}
+                  onDone={() => setDamageForm(null)}
+                />
+              ) : (
+                <>
+                  <Text style={[styles.title, { color: colors.text }]}>
+                    {`${date(event.date)} · ${event.description}`}
+                  </Text>
+                  {event.note ? (
+                    <Text style={[styles.caption, { color: colors.textMuted }]}>{event.note}</Text>
+                  ) : null}
+                  <View style={styles.actions}>
+                    <Button
+                      kind="secondary"
+                      size="compact"
+                      label={t('asset.damage.edit')}
+                      testID="asset-damage-edit"
+                      onPress={() => setDamageForm({ event })}
+                    />
+                    <Button
+                      kind="secondary"
+                      size="compact"
+                      label={t('asset.damage.delete')}
+                      testID="asset-damage-delete"
+                      onPress={() =>
+                        confirm(t('asset.damage.deleteConfirm'), t('asset.damage.delete'), () =>
+                          deleteAssetDamage(deps, active, event),
+                        )
+                      }
+                    />
+                  </View>
+                </>
+              )}
+              <PhotosSection subject={{ kind: 'assetEvent', id: event.id }} nested />
+            </View>
+          ))
+        )}
+      </Card>
+
+      <PhotosSection subject={{ kind: 'asset', id: asset.id }} />
+
+      <Card title={t('asset.operating')}>
+        <ChoiceList
+          label={t('asset.period')}
+          choices={[
+            { value: 'all', label: t('asset.period.all') },
+            { value: 'year', label: t('asset.period.year') },
+            { value: 'month', label: t('asset.period.month') },
+          ]}
+          value={period}
+          onChange={(v) => onPeriod(v as PeriodChoice)}
+          testID="asset-period"
+        />
+        {detail.operating.length === 0 ? (
+          <Text style={{ color: colors.textMuted }} testID="asset-operating-none">
+            {t('asset.operating.none')}
+          </Text>
+        ) : (
+          detail.operating.map((total) => {
+            const inCurrency = (amountMinor: number) =>
+              formatAmount({ currency: total.currency, amountMinor }, language).text;
+            return (
+              <View key={total.currency} testID="asset-operating-total">
+                {fact(t('asset.operating.income'), inCurrency(total.incomeMinor))}
+                {fact(t('asset.operating.expenses'), inCurrency(total.expensesMinor))}
+                {fact(t('asset.operating.net'), inCurrency(total.netMinor), 'asset-operating-net')}
+              </View>
+            );
+          })
+        )}
+        <Text style={[styles.caption, { color: colors.textMuted }]}>
+          {t('asset.operating.hint')}
+        </Text>
+      </Card>
+
       <Card title={t('asset.linked')}>
         {detail.linked.length === 0 ? (
           <Text style={{ color: colors.textMuted }}>{t('asset.linked.none')}</Text>
@@ -450,32 +743,79 @@ function AssetDetailView({ detail }: { detail: AssetDetail }) {
   );
 }
 
-/** Sold (cash into a wallet, never income) or closed (lost or written off, no cash). */
+const SALE_FIELDS: readonly AssetIssue[] = [
+  'wallet',
+  'proceeds',
+  'sellingCosts',
+  'percentSold',
+  'soldTooMuch',
+];
+
+/**
+ * Sold, all or part of the share (cash into a wallet, never income; ADR-029, F2), or closed (lost
+ * or written off, no cash). The wallet receives the price less selling costs.
+ */
 function AssetDisposalFormView({ detail, onDone }: { detail: AssetDetail; onDone: () => void }) {
   const { deps, active } = useServices();
   const { t, language } = useLanguage();
   const colors = useTheme();
   const toast = useToast();
   const { asset } = detail;
-  const wallets = useQuery({
-    queryKey: ['assets', 'sale-wallets', asset.currency],
-    queryFn: async () =>
-      (await active.session.wallets.list()).filter((w) => w.currency === asset.currency),
-  });
   const today = todayOf(active.profile.timeZone);
-  const [form, setForm] = useState<AssetDisposalForm>({
-    kind: 'sold',
-    walletId: asset.walletId ?? '',
-    proceeds: '',
+  const [kind, setKind] = useState<'sold' | 'closed'>('sold');
+  const [form, setForm] = useState<AssetSaleForm>({
+    portion: 'all',
+    percentSold: '',
+    walletId: detail.saleWallets.some((w) => w.id === asset.walletId) ? asset.walletId! : '',
+    gross: '',
+    sellingCosts: '',
     date: today,
     note: '',
   });
-  // The sale's movement and the action's key are made once per opening of the form (EP-109).
-  const [ids] = useState(() => ({ movementId: deps.ids.newId(), key: deps.ids.newId() }));
+  // The sale's ids and the action's key are made once per opening of the form (EP-109).
+  const [ids] = useState(() => ({
+    movementId: deps.ids.newId(),
+    saleId: deps.ids.newId(),
+    key: deps.ids.newId(),
+  }));
   const [problem, setProblem] = useState<AssetIssue | null>(null);
   const [busy, setBusy] = useState(false);
-  const set = (changes: Partial<AssetDisposalForm>) => setForm((f) => ({ ...f, ...changes }));
-  const options = wallets.data ?? [];
+  const set = (changes: Partial<AssetSaleForm>) => setForm((f) => ({ ...f, ...changes }));
+  const options = detail.saleWallets;
+  const text = (amountMinor: number) =>
+    formatAmount({ currency: asset.currency, amountMinor }, language).text;
+  const held = /^\d{4}-\d{2}-\d{2}$/.test(form.date)
+    ? ownershipOn(asset, detail.ownership, form.date)
+    : null;
+  const checked = checkAssetSale(asset, detail.ownership, options, today, form);
+  const err = (issue: AssetIssue) => (problem === issue ? t(assetMessageOf(issue)) : null);
+  const finish = (work: Promise<unknown>) => {
+    setBusy(true);
+    setProblem(null);
+    work
+      .then(() => {
+        toast.saved();
+        onDone();
+      })
+      .catch((e: unknown) => setProblem(assetIssueOf(e)))
+      .finally(() => setBusy(false));
+  };
+  const submit = () => {
+    if (kind === 'closed') {
+      const closing: AssetDisposalForm = {
+        kind: 'closed',
+        walletId: '',
+        proceeds: '',
+        date: form.date,
+        note: form.note,
+      };
+      const first = assetDisposalProblem(asset, options, today, closing);
+      if (first) return setProblem(first);
+      return finish(disposeAsset(deps, active, asset, options, ids.movementId, closing, ids.key));
+    }
+    if (checked.problem !== null) return setProblem(checked.problem);
+    finish(sellAsset(deps, active, asset, detail.ownership, options, ids, form, ids.key));
+  };
   return (
     <Card title={t('asset.sell')}>
       <View style={styles.entryForm} testID="asset-sell-form">
@@ -485,16 +825,42 @@ function AssetDisposalFormView({ detail, onDone }: { detail: AssetDetail; onDone
             { value: 'sold', label: t('asset.sell.sold') },
             { value: 'closed', label: t('asset.sell.closed') },
           ]}
-          value={form.kind}
-          onChange={(kind) => set({ kind: kind as AssetDisposalForm['kind'] })}
+          value={kind}
+          onChange={(v) => setKind(v as 'sold' | 'closed')}
           testID="asset-sell-kind"
         />
         <Text style={[styles.caption, { color: colors.textMuted }]}>
-          {t(form.kind === 'sold' ? 'asset.sell.soldHint' : 'asset.sell.closedHint')}
+          {t(kind === 'sold' ? 'asset.sell.soldHint' : 'asset.sell.closedHint')}
         </Text>
-        {form.kind === 'sold' && (
+        {kind === 'sold' && (
           <>
-            {options.length === 0 && wallets.isSuccess ? (
+            <ChoiceList
+              label={t('asset.sell.portion')}
+              choices={[
+                { value: 'all', label: t('asset.sell.all') },
+                { value: 'part', label: t('asset.sell.part') },
+              ]}
+              value={form.portion}
+              onChange={(portion) => set({ portion: portion as AssetSaleForm['portion'] })}
+              testID="asset-sell-portion"
+            />
+            {form.portion === 'part' && (
+              <Field
+                label={t('asset.sell.percent')}
+                value={form.percentSold}
+                onChangeText={(percentSold) => set({ percentSold })}
+                keyboardType="decimal-pad"
+                ltr
+                error={err('percentSold') ?? err('soldTooMuch')}
+                testID="asset-sale-percent"
+              />
+            )}
+            {held !== null && (
+              <Text style={[styles.caption, { color: colors.textMuted }]} testID="asset-sale-held">
+                {t('asset.sell.held', { percent: formatBasisPoints(held) })}
+              </Text>
+            )}
+            {options.length === 0 ? (
               <Text style={{ color: colors.textMuted }}>
                 {t('asset.wallet.none', { currency: asset.currency })}
               </Text>
@@ -504,27 +870,39 @@ function AssetDisposalFormView({ detail, onDone }: { detail: AssetDetail; onDone
                 choices={options.map((w) => ({ value: w.id, label: w.name }))}
                 value={form.walletId}
                 onChange={(walletId) => set({ walletId })}
-                error={problem === 'wallet' ? t('asset.error.wallet') : null}
+                error={err('wallet')}
                 testID="asset-sale-wallet"
               />
             )}
             <Field
-              label={t('asset.proceeds')}
-              value={form.proceeds}
-              onChangeText={(proceeds) => set({ proceeds })}
+              label={t('asset.sell.gross')}
+              value={form.gross}
+              onChangeText={(gross) => set({ gross })}
               keyboardType="decimal-pad"
               ltr
-              error={problem === 'proceeds' ? t('asset.error.proceeds') : null}
+              error={err('proceeds')}
               testID="asset-proceeds-input"
             />
-            {detail.figures.paidMinor !== null && (
+            <Field
+              label={t('asset.sell.costs')}
+              value={form.sellingCosts}
+              onChangeText={(sellingCosts) => set({ sellingCosts })}
+              keyboardType="decimal-pad"
+              ltr
+              error={err('sellingCosts')}
+              testID="asset-costs-input"
+            />
+            <Text style={[styles.caption, { color: colors.textMuted }]}>
+              {t('asset.sell.costsHint')}
+            </Text>
+            {checked.problem === null && (
+              <Text style={[styles.caption, { color: colors.text }]} testID="asset-sale-net">
+                {t('asset.sell.net', { amount: text(checked.checked.netMinor) })}
+              </Text>
+            )}
+            {detail.figures.costBasis.known && (
               <Text style={[styles.caption, { color: colors.textMuted }]}>
-                {t('asset.sell.paidWas', {
-                  amount: formatAmount(
-                    { currency: asset.currency, amountMinor: detail.figures.paidMinor },
-                    language,
-                  ).text,
-                })}
+                {t('asset.sell.paidWas', { amount: text(detail.figures.remainingCostMinor ?? 0) })}
               </Text>
             )}
           </>
@@ -543,35 +921,186 @@ function AssetDisposalFormView({ detail, onDone }: { detail: AssetDetail; onDone
           maxLength={200}
           testID="asset-sale-note"
         />
-        {problem !== null && problem !== 'wallet' && problem !== 'proceeds' && (
+        {problem !== null && !SALE_FIELDS.includes(problem) && (
           <AlertText style={{ color: colors.expense }}>{t(assetMessageOf(problem))}</AlertText>
         )}
         <View style={styles.actions}>
           <Button kind="secondary" label={t('common.cancel')} onPress={onDone} />
           <Button
-            label={t(form.kind === 'sold' ? 'asset.sell.confirmSold' : 'asset.sell.confirmClosed')}
+            label={t(
+              kind === 'closed'
+                ? 'asset.sell.confirmClosed'
+                : form.portion === 'part'
+                  ? 'asset.sell.confirmPart'
+                  : 'asset.sell.confirmSold',
+            )}
             disabled={busy}
             testID="asset-sell-confirm"
-            onPress={() => {
-              const first = assetDisposalProblem(asset, options, today, form);
-              if (first) {
-                setProblem(first);
-                return;
-              }
-              setBusy(true);
-              setProblem(null);
-              disposeAsset(deps, active, asset, options, ids.movementId, form, ids.key)
-                .then(() => {
-                  toast.saved();
-                  onDone();
-                })
-                .catch((e: unknown) => setProblem(assetIssueOf(e)))
-                .finally(() => setBusy(false));
-            }}
+            onPress={submit}
           />
         </View>
       </View>
     </Card>
+  );
+}
+
+/** Adds a named co-owner's share from a date (ADR-029); "0" ends it. Posts nothing. */
+function AssetCoOwnerFormView({ detail }: { detail: AssetDetail }) {
+  const { deps, active } = useServices();
+  const { t } = useLanguage();
+  const colors = useTheme();
+  const toast = useToast();
+  const { asset } = detail;
+  const today = todayOf(active.profile.timeZone);
+  const empty: AssetCoOwnerForm = { personId: '', date: today, percent: '', note: '' };
+  const [form, setForm] = useState<AssetCoOwnerForm>(empty);
+  const [rowId, setRowId] = useState(() => deps.ids.newId());
+  const [problem, setProblem] = useState<AssetIssue | null>(null);
+  const [busy, setBusy] = useState(false);
+  const set = (changes: Partial<AssetCoOwnerForm>) => setForm((f) => ({ ...f, ...changes }));
+  if (detail.coOwnerChoices.length === 0) {
+    return (
+      <Text style={[styles.caption, { color: colors.textMuted }]}>
+        {t('asset.coOwner.noPeople')}
+      </Text>
+    );
+  }
+  return (
+    <View style={styles.entryForm} testID="asset-co-owner-form">
+      <Text style={[styles.caption, { color: colors.textMuted }]}>{t('asset.coOwner.hint')}</Text>
+      <ChoiceList
+        label={t('asset.coOwner.person')}
+        choices={detail.coOwnerChoices.map((p) => ({ value: p.id, label: p.name }))}
+        value={form.personId}
+        onChange={(personId) => set({ personId })}
+        error={problem === 'person' ? t(assetMessageOf('person')) : null}
+        testID="asset-co-owner-person"
+      />
+      <Field
+        label={t('asset.coOwner.percent')}
+        value={form.percent}
+        onChangeText={(percent) => set({ percent })}
+        keyboardType="decimal-pad"
+        ltr
+        testID="asset-co-owner-percent"
+      />
+      <DateField
+        hijri
+        label={t('asset.row.date')}
+        value={form.date}
+        onChange={(date) => set({ date })}
+        testID="asset-co-owner-date"
+      />
+      <Field
+        label={t('asset.note')}
+        value={form.note}
+        onChangeText={(note) => set({ note })}
+        maxLength={200}
+        testID="asset-co-owner-note"
+      />
+      {problem !== null && problem !== 'person' && (
+        <AlertText style={{ color: colors.expense }}>{t(assetMessageOf(problem))}</AlertText>
+      )}
+      <Button
+        label={t('asset.coOwner.add')}
+        disabled={busy}
+        testID="asset-co-owner-save"
+        onPress={() => {
+          setBusy(true);
+          setProblem(null);
+          addAssetCoOwner(deps, active, asset, rowId, form)
+            .then(() => {
+              toast.saved();
+              setForm(empty);
+              setRowId(deps.ids.newId());
+            })
+            .catch((e: unknown) => setProblem(assetIssueOf(e)))
+            .finally(() => setBusy(false));
+        }}
+      />
+    </View>
+  );
+}
+
+/** Adds or edits a damage record: date, description and note. Posts nothing (ADR-029). */
+function AssetDamageFormView({
+  detail,
+  event,
+  onDone,
+}: {
+  detail: AssetDetail;
+  event: AssetEvent | null;
+  onDone: () => void;
+}) {
+  const { deps, active } = useServices();
+  const { t } = useLanguage();
+  const colors = useTheme();
+  const toast = useToast();
+  const { asset } = detail;
+  const today = todayOf(active.profile.timeZone);
+  const [form, setForm] = useState<AssetDamageForm>({
+    date: event?.date ?? today,
+    description: event?.description ?? '',
+    note: event?.note ?? '',
+  });
+  const [id] = useState(() => event?.id ?? deps.ids.newId());
+  const [problem, setProblem] = useState<AssetIssue | null>(null);
+  const [busy, setBusy] = useState(false);
+  const set = (changes: Partial<AssetDamageForm>) => setForm((f) => ({ ...f, ...changes }));
+  return (
+    <View style={styles.entryForm} testID="asset-damage-form">
+      <Text style={[styles.caption, { color: colors.textMuted }]}>{t('asset.damage.hint')}</Text>
+      <Field
+        label={t('asset.damage.description')}
+        value={form.description}
+        onChangeText={(description) => set({ description })}
+        maxLength={120}
+        error={problem === 'description' ? t(assetMessageOf('description')) : null}
+        testID="asset-damage-description"
+      />
+      <DateField
+        hijri
+        label={t('asset.row.date')}
+        value={form.date}
+        onChange={(date) => set({ date })}
+        testID="asset-damage-date"
+      />
+      <Field
+        label={t('asset.note')}
+        value={form.note}
+        onChangeText={(note) => set({ note })}
+        maxLength={500}
+        multiline
+        testID="asset-damage-note"
+      />
+      {problem !== null && problem !== 'description' && (
+        <AlertText style={{ color: colors.expense }}>{t(assetMessageOf(problem))}</AlertText>
+      )}
+      <View style={styles.actions}>
+        <Button kind="secondary" label={t('common.cancel')} onPress={onDone} />
+        <Button
+          label={t('asset.damage.save')}
+          disabled={busy}
+          testID="asset-damage-save"
+          onPress={() => {
+            const first = assetDamageProblem(asset, today, form);
+            if (first) {
+              setProblem(first);
+              return;
+            }
+            setBusy(true);
+            setProblem(null);
+            saveAssetDamage(deps, active, asset, id, event, form)
+              .then(() => {
+                toast.saved();
+                onDone();
+              })
+              .catch((e: unknown) => setProblem(assetIssueOf(e)))
+              .finally(() => setBusy(false));
+          }}
+        />
+      </View>
+    </View>
   );
 }
 
@@ -886,6 +1415,78 @@ function AssetEditorForm({ editor: loaded }: { editor: AssetEditor }) {
         error={err('note')}
         testID="asset-note"
       />
+      <Field
+        label={t('asset.totalCost.input')}
+        value={form.totalCost}
+        onChangeText={(totalCost) => set({ totalCost })}
+        keyboardType="decimal-pad"
+        ltr
+        error={err('totalCost')}
+        testID="asset-total-cost-input"
+      />
+      <Text style={[styles.caption, { color: colors.textMuted }]}>{t('asset.totalCost.hint')}</Text>
+      {form.acquisition === 'owned' && (
+        <>
+          <Field
+            label={t('asset.historicalCost')}
+            value={form.historicalCost}
+            onChangeText={(historicalCost) => set({ historicalCost })}
+            keyboardType="decimal-pad"
+            ltr
+            error={err('historicalCost')}
+            testID="asset-historical-cost-input"
+          />
+          <Text style={[styles.caption, { color: colors.textMuted }]}>
+            {t('asset.historicalCost.hint')}
+          </Text>
+        </>
+      )}
+      <View style={styles.switchRow}>
+        <Text style={{ color: colors.text, flex: 1 }}>{t('asset.depreciation.on')}</Text>
+        <Switch
+          accessibilityLabel={t('asset.depreciation.on')}
+          value={form.depreciate}
+          onValueChange={(depreciate) =>
+            set({ depreciate, depreciationStart: form.depreciationStart || form.date })
+          }
+          testID="asset-depreciate"
+        />
+      </View>
+      {form.depreciate && (
+        <>
+          <DateField
+            hijri
+            label={t('asset.depreciation.start')}
+            value={form.depreciationStart}
+            onChange={(depreciationStart) => set({ depreciationStart })}
+            testID="asset-depreciation-start"
+          />
+          {err('depreciationStart') && (
+            <AlertText style={{ color: colors.expense }}>{err('depreciationStart')}</AlertText>
+          )}
+          <Field
+            label={t('asset.depreciation.life')}
+            value={form.lifeYears}
+            onChangeText={(lifeYears) => set({ lifeYears })}
+            keyboardType="decimal-pad"
+            ltr
+            error={err('lifeYears')}
+            testID="asset-life-years"
+          />
+          <Field
+            label={t('asset.depreciation.residual')}
+            value={form.residual}
+            onChangeText={(residual) => set({ residual })}
+            keyboardType="decimal-pad"
+            ltr
+            error={err('residual')}
+            testID="asset-residual"
+          />
+        </>
+      )}
+      <Text style={[styles.caption, { color: colors.textMuted }]}>
+        {t('asset.depreciation.hint')}
+      </Text>
     </Screen>
   );
 }
@@ -912,4 +1513,5 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.md },
   entryForm: { gap: SPACE.sm, marginBottom: SPACE.md },
   grow: { flex: 1 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', marginTop: SPACE.lg, gap: SPACE.md },
 });

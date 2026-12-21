@@ -42,7 +42,7 @@ export const KNOWN_SCHEMA_VERSIONS = {
   // Version 2: a payment with a charge part (ADR-048, A1).
   debt_settlements: 2,
   // EP-094: bill photos, device only (ADR-042).
-  attachments: 1,
+  attachments: 2,
   // EP-095: savings goals and amounts set aside for them (ADR-041).
   goals: 1,
   goal_entries: 1,
@@ -68,9 +68,13 @@ export const KNOWN_SCHEMA_VERSIONS = {
   merchants: 1,
   products: 1,
   // EP-042 part 1: assets, their valuations and ownership changes (ADR-019, ADR-023).
-  assets: 1,
+  // Version 2: an asset with a part sale (EP-042 part 2, ADR-029).
+  assets: 2,
   asset_valuations: 1,
-  asset_ownership: 1,
+  // Version 2: a co-owner's share (EP-042 part 2, ADR-029).
+  asset_ownership: 2,
+  // EP-042 part 2: damage records (ADR-029).
+  asset_events: 1,
 } as const;
 
 export type SyncCompatibility = 'ok' | 'upgradeRequired';

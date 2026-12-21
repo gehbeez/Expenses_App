@@ -6,6 +6,7 @@ import {
   openRecurringEditor,
   saveRecurringRule,
   scheduleFieldsFor,
+  setRuleAsset,
   type EntryType,
   type RecurringEditor,
   type RecurringEndKind,
@@ -37,6 +38,7 @@ import {
 } from './parts.ts';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
+import { NamedSelector } from '../merchants/MerchantSelector.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 
 const TYPES: readonly EntryType[] = ['expense', 'income', 'transfer'];
@@ -104,6 +106,9 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
   // EP-107 (ADR-047): the save is bound to the rule or request the form opened on.
   const bound = useBoundSave(editor.rule?.id ?? 'new', setBusy);
   const set = (changes: Partial<RecurringForm>) => setForm((f) => ({ ...f, ...changes }));
+  // EP-042 part 2 (ADR-029): the asset a rule names; its generated income and expenses are
+  // linked to it. A link posts nothing.
+  const [assetId, setAssetId] = useState(editor.assetId ?? '');
   const isTransfer = form.type === 'transfer';
   const categories = form.type === 'transfer' ? [] : editor.categories[form.type];
   const source = editor.wallets.find((w) => w.id === form.walletId);
@@ -165,7 +170,14 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
           e.preventDefault();
           setProblem(null);
           bound.save(
-            () => saveRecurringRule(deps, active, editor, form),
+            async () => {
+              const rule = await saveRecurringRule(deps, active, editor, form);
+              // Written right after the rule, as its own write (as a transaction's person is).
+              if (!isTransfer || editor.assetId !== null) {
+                await setRuleAsset(deps, active, rule.id, isTransfer ? null : assetId || null);
+              }
+              return rule;
+            },
             (rule) => {
               toast.saved();
               router.replace(ruleHref(rule.id));
@@ -291,6 +303,26 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
           />
           {error('note')}
         </div>
+        {!isTransfer && (editor.assets.length > 0 || assetId !== '') && (
+          <NamedSelector
+            id="rule-asset"
+            label={t('tx.asset')}
+            icon="gem"
+            choices={editor.assets.map((a) => ({
+              id: a.id,
+              name: a.name,
+              meta:
+                a.disposal === null
+                  ? null
+                  : t(a.disposal.kind === 'sold' ? 'asset.state.sold' : 'asset.state.closed'),
+            }))}
+            value={assetId}
+            noneLabel={t('tx.asset.none')}
+            searchLabel={t('asset.search')}
+            testId="rule-asset"
+            onChange={(id) => setAssetId(id ?? '')}
+          />
+        )}
         {!isTransfer && (
           <div className="field">
             <label className="check">

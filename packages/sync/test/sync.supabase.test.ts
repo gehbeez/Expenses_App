@@ -2702,4 +2702,124 @@ describe('EP-021 sync against the local stack', () => {
     expect(await service.select('asset_valuations', `select=id&id=eq.${orphan}`)).toEqual([]);
     expect((await d2.engine.status()).needsReview).toBeGreaterThan(0);
   });
+
+  it('33. EP-042 part 2: part sales, selling costs, co-owners and damage sync; a part sale against a changed ownership history waits for review', async () => {
+    const cloud = await signedIn('assets-part2');
+    const d1 = await newProfileDevice(cloud);
+    const cash = await wallet(d1);
+    await linkNew(d1, cloud);
+    const assetId = ids.newId();
+    await d1.assets.acquire(
+      {
+        assetId,
+        name: 'Land',
+        kind: 'land',
+        currency: 'SAR',
+        valueMinor: 80_000,
+        ownershipBasisPoints: 10_000,
+        note: null,
+        cash: { walletId: cash.id, movementId: ids.newId(), amountMinor: 40_000 },
+        ...when(2),
+      },
+      ids.newId(),
+    );
+    await d1.assets.setDetails(
+      { assetId, totalCostMinor: 80_000, historicalCostMinor: null, depreciation: null },
+      0,
+      ids.newId(),
+    );
+    await d1.assets.saveEvent(
+      ids.newId(),
+      { assetId, date: '2026-11-03', description: 'Flood', note: null },
+      null,
+    );
+    expect((await d1.engine.sync()).status).toBe('synced');
+    const d2 = await adopt(cloud, d1.profileId);
+    expect((await d2.engine.sync()).status).toBe('synced');
+    expect((await d2.assets.get(assetId))?.totalCostMinor).toBe(80_000);
+    expect((await d2.assets.listEvents()).map((e) => e.description)).toEqual(['Flood']);
+
+    // d2 lowers the share to 60% from day 3; d1, not yet aware, sells 25% of 100% on day 4.
+    await d2.assets.addOwnership(ids.newId(), {
+      assetId,
+      date: '2026-11-03',
+      basisPoints: 6_000,
+      note: null,
+    });
+    expect((await d2.engine.sync()).status).toBe('synced');
+    const stale = (await d1.assets.get(assetId))!;
+    await d1.assets.sellPart(
+      {
+        assetId,
+        saleId: ids.newId(),
+        basisPointsSold: 2_500,
+        heldBasisPoints: 10_000,
+        sale: { walletId: cash.id, movementId: ids.newId(), amountMinor: 9_000 },
+        grossMinor: 10_000,
+        sellingCostsMinor: 1_000,
+        note: null,
+        ...when(4),
+      },
+      stale.version,
+      ids.newId(),
+    );
+    await d1.engine.sync();
+    expect((await d1.engine.status()).needsReview).toBeGreaterThan(0);
+    expect(walletBalance(await serverEntries(cloud.user.id), cash.id)).toBe(100_000 - 40_000);
+
+    // d2, which sees 60%, sells 10% with selling costs: one ASSET_SELL of the net, everywhere.
+    const current = (await d2.assets.get(assetId))!;
+    await d2.assets.sellPart(
+      {
+        assetId,
+        saleId: ids.newId(),
+        basisPointsSold: 1_000,
+        heldBasisPoints: 6_000,
+        sale: { walletId: cash.id, movementId: ids.newId(), amountMinor: 3_500 },
+        grossMinor: 4_000,
+        sellingCostsMinor: 500,
+        note: null,
+        ...when(5),
+      },
+      current.version,
+      ids.newId(),
+    );
+    expect((await d2.engine.sync()).status).toBe('synced');
+    await d1.engine.sync();
+    const server = await serverEntries(cloud.user.id);
+    expect(walletBalance(server, cash.id)).toBe(100_000 - 40_000 + 3_500);
+    expect(walletBalance(await d2.entries(), cash.id)).toBe(100_000 - 40_000 + 3_500);
+    const [stored] = await service.select<{
+      data: { schemaVersion: number; partSales: unknown[] };
+    }>('assets', `select=data&id=eq.${assetId}`);
+    expect(stored!.data.schemaVersion).toBe(2);
+    expect(stored!.data.partSales).toHaveLength(1);
+
+    // A co-owner row naming a person the account does not hold is refused; nothing is written.
+    const orphan = ids.newId();
+    await d2.store.transaction((tx) =>
+      tx.put(
+        'asset_ownership',
+        {
+          id: orphan,
+          ownerId: d2.profileId,
+          createdAt: clock.now(),
+          updatedAt: clock.now(),
+          schemaVersion: 2,
+          version: 0,
+          deletedAt: null,
+          deviceId: ids.newId(),
+          assetId,
+          date: '2026-11-06',
+          basisPoints: 1_000,
+          personId: ids.newId(),
+          note: null,
+        },
+        null,
+      ),
+    );
+    await d2.engine.sync();
+    expect(await service.select('asset_ownership', `select=id&id=eq.${orphan}`)).toEqual([]);
+    expect((await d2.engine.status()).needsReview).toBeGreaterThan(0);
+  });
 });

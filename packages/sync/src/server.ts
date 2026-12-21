@@ -13,6 +13,7 @@ import {
   type RecordRevision,
   type Refund,
   type Asset,
+  type AssetOwnership,
   type Debt,
   type DebtSettlement,
   type SyncRejection,
@@ -27,6 +28,7 @@ import {
   checkBaselineWalletEntries,
   fingerprint,
   householdId,
+  ownershipOn,
   walletDetailsId,
   type BaselineRecord,
   type IdGenerator,
@@ -50,6 +52,8 @@ export interface CloudReader {
   settlementsOf(debtId: Uuid): Promise<DebtSettlement[]>;
   /** EP-017: a purchase's payments, voided ones included (ADR-022). */
   groupPayments(groupId: Uuid): Promise<Transaction[]>;
+  /** EP-042 part 2: an asset's ownership rows, deleted ones included (ADR-029). */
+  assetOwnership(assetId: Uuid): Promise<AssetOwnership[]>;
   /** Transactions with exactly this `occurredAt` (a transfer's fee, ADR-003). */
   transactionsAt(occurredAt: string): Promise<Transaction[]>;
   /** Balance per wallet: the sum of its balance-affecting entries. */
@@ -433,8 +437,11 @@ async function checkChange(
               ? record['transactionId'] != null
                 ? (['transactions', record['transactionId']] as const)
                 : (['transaction_groups', record['groupId']] as const)
-              : // EP-042: a valuation or ownership change belongs to an asset of this account.
-                table === 'asset_valuations' || table === 'asset_ownership'
+              : // EP-042: a valuation, ownership change or damage record belongs to an asset
+                // of this account.
+                table === 'asset_valuations' ||
+                  table === 'asset_ownership' ||
+                  table === 'asset_events'
                 ? (['assets', record['assetId']] as const)
                 : null;
     if (parent === null || typeof parent[1] !== 'string') continue;
@@ -477,6 +484,24 @@ async function checkChange(
     }
   }
 
+  // EP-042 part 2 (ADR-029): a co-owner's share names a person of this account.
+  for (const { table, record } of change.records) {
+    if (table !== 'asset_ownership' || typeof record['personId'] !== 'string') continue;
+    const id = record['personId'];
+    const key = keyOf('people', id);
+    const found =
+      change.records.find((r) => r.table === 'people' && r.record.id === id)?.record ??
+      pending.records.get(key) ??
+      overlay.records.get(key) ??
+      (await reader.get('people', id));
+    if (!found) {
+      throw new Rejection(
+        'VALIDATION_ERROR',
+        `asset_ownership ${record.id}: people ${id} is missing`,
+      );
+    }
+  }
+
   if (change.command) {
     const command = change.command;
     const state = await loadScopedState(
@@ -485,6 +510,31 @@ async function checkChange(
       command,
       () => totalsWith(reader, overlay),
     );
+    // ADR-029: a part sale names the share held on its date as its device saw it. The rows that
+    // set it are not ledger state, so the server checks them here: when another device changed
+    // the ownership history, the sale waits for review.
+    if (command.type === 'asset.sellPart') {
+      const asset = state.assets.get(command.payload.assetId);
+      if (asset) {
+        const rows = new Map<Uuid, AssetOwnership>(
+          (await reader.assetOwnership(asset.id)).map((r) => [r.id, r]),
+        );
+        for (const layer of [overlay.records, pending.records]) {
+          for (const [key, row] of layer) {
+            if (key.startsWith('asset_ownership:') && row['assetId'] === asset.id) {
+              rows.set(row.id, row as unknown as AssetOwnership);
+            }
+          }
+        }
+        const held = ownershipOn(asset, [...rows.values()], command.payload.occurredLocalDate);
+        if (held !== command.payload.heldBasisPoints) {
+          throw new Rejection(
+            'VERSION_CONFLICT',
+            `asset ${asset.id}: the share held on ${command.payload.occurredLocalDate} changed`,
+          );
+        }
+      }
+    }
     const replay = applyLedgerCommand(state, command, replayIds(change.ids));
     if (!replay.outcome.ok) {
       if (replay.outcome.code === 'VERSION_CONFLICT')

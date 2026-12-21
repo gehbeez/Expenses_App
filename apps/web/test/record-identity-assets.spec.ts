@@ -40,6 +40,16 @@ async function stored(page: Page) {
       ownership: (await all('asset_ownership'))
         .map((o) => `${name[String(o.assetId)] ?? '?'} ${String(o.basisPoints)} ${state(o)}`)
         .sort(),
+      damage: (await all('asset_events'))
+        .map((e) => `${name[String(e.assetId)] ?? '?'} ${String(e.description)} ${state(e)}`)
+        .sort(),
+      partSales: assets
+        .flatMap((a) =>
+          ((a.partSales ?? []) as Record<string, unknown>[]).map(
+            (p) => `${String(a.name)} ${String(p.basisPointsSold)} ${p.undoneAt ? 'undone' : ''}`,
+          ),
+        )
+        .sort(),
       entries: (await all('ledgerEntries')).length,
     };
     db.close();
@@ -78,8 +88,11 @@ async function leave(page: Page, move: Move, to: string, shown: Shown) {
   await shown(to);
 }
 
-/** Two assets already owned (no cash, so each can be deleted), each with one valuation. */
-async function assets(page: Page): Promise<Record<string, string>> {
+/**
+ * Two assets already owned (no cash, so each can be deleted), each with one valuation and one
+ * damage record; with `partSale`, each also sold 10% of itself for 100 (EP-042 part 2).
+ */
+async function assets(page: Page, { partSale = false } = {}): Promise<Record<string, string>> {
   await onboard(page, { opening: '5000' });
   const hrefs: Record<string, string> = {};
   for (const name of ['Car', 'House']) {
@@ -94,6 +107,19 @@ async function assets(page: Page): Promise<Record<string, string>> {
     await page.getByLabel(t('asset.valuation.value')).fill('900');
     await page.getByRole('button', { name: t('asset.valuation.add') }).click();
     await expect(page.getByTestId('asset-valuation')).toHaveCount(1);
+    await page.getByTestId('asset-damage-add').click();
+    await page.getByLabel(t('asset.damage.description')).fill('Dent');
+    await page.getByRole('button', { name: t('asset.damage.save') }).click();
+    await expect(page.getByTestId('asset-damage-row')).toHaveCount(1);
+    if (partSale) {
+      await page.getByTestId('asset-sell').click();
+      await page.getByRole('radio', { name: t('asset.sell.part') }).click();
+      await page.getByLabel(t('asset.sell.percent')).fill('10');
+      await page.getByLabel(t('asset.sell.wallet')).selectOption({ index: 1 });
+      await page.getByLabel(t('asset.sell.gross')).fill('100');
+      await page.getByRole('button', { name: t('asset.sell.confirmPart') }).click();
+      await expect(page.getByTestId('asset-part-sale')).toHaveCount(1);
+    }
     const url = new URL(page.url());
     hrefs[name] = `${url.pathname}${url.hash}`;
   }
@@ -126,6 +152,14 @@ const DIALOGS: Record<
         .click(),
     shown: (page) => page.getByRole('alertdialog'),
   },
+  'delete damage': {
+    open: (page) =>
+      page
+        .getByTestId('asset-damage-row')
+        .getByRole('button', { name: t('asset.damage.delete') })
+        .click(),
+    shown: (page) => page.getByRole('alertdialog'),
+  },
   'sell or close': {
     open: async (page) => {
       await page.getByTestId('asset-sell').click();
@@ -153,6 +187,53 @@ for (const [name, dialog] of Object.entries(DIALOGS)) {
     });
   }
 }
+
+for (const move of MOVES) {
+  test(`S33 undo of a part sale opened on Car does not survive a move to House (${move})`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const hrefs = await assets(page, { partSale: true });
+    const shown = shownOf(page, hrefs);
+    await arrive(page, hrefs.Car ?? '', hrefs.House ?? '', shown);
+    const before = await stored(page);
+    expect(before.partSales).toEqual(['Car 1000 ', 'House 1000 ']);
+    await page.getByTestId('asset-part-sale-undo').click();
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    await leave(page, move, hrefs.House ?? '', shown);
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    expect(await stored(page)).toEqual(before);
+  });
+
+  test(`S33 a damage record typed for Car is not saved on House (${move})`, async ({ page }) => {
+    test.setTimeout(90_000);
+    const hrefs = await assets(page);
+    const shown = shownOf(page, hrefs);
+    await arrive(page, hrefs.Car ?? '', hrefs.House ?? '', shown);
+    const before = await stored(page);
+    await page.getByTestId('asset-damage-add').click();
+    await page.getByLabel(t('asset.damage.description')).fill('Scratch');
+    await leave(page, move, hrefs.House ?? '', shown);
+    await expect(page.getByTestId('asset-damage-form')).toHaveCount(0);
+    expect(await stored(page)).toEqual(before);
+  });
+}
+
+test('S33 undo confirmed after Back undoes House only, once', async ({ page }) => {
+  test.setTimeout(120_000);
+  const hrefs = await assets(page, { partSale: true });
+  const shown = shownOf(page, hrefs);
+  await arrive(page, hrefs.Car ?? '', hrefs.House ?? '', shown);
+  await page.getByTestId('asset-part-sale-undo').click();
+  await leave(page, 'back', hrefs.House ?? '', shown);
+  await page.getByTestId('asset-part-sale-undo').click();
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: t('asset.partSale.undo') })
+    .dblclick();
+  await expect(page.getByTestId('asset-part-sale-undo')).toHaveCount(0);
+  expect((await stored(page)).partSales).toEqual(['Car 1000 ', 'House 1000 undone']);
+});
 
 for (const move of MOVES) {
   test(`S33 a valuation typed for Car is not saved on House (${move})`, async ({ page }) => {

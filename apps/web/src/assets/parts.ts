@@ -27,6 +27,11 @@ export const ASSET_FIELDS: readonly AssetIssue[] = [
   'note',
   'wallet',
   'paid',
+  'totalCost',
+  'historicalCost',
+  'depreciationStart',
+  'lifeYears',
+  'residual',
 ];
 
 export const ASSET_KIND_ICONS: Record<AssetKind, IconName> = {

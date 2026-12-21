@@ -7,6 +7,8 @@ import {
   LocalDateSchema,
   NoteSchema,
   type Asset,
+  type AssetDepreciation,
+  type AssetEvent,
   type AssetKind,
   type AssetOwnership,
   type AssetValuation,
@@ -20,14 +22,21 @@ import {
 } from '@expense-planner/contracts';
 import {
   assetFigures,
+  countsInReports,
   formatBasisPoints,
+  incomeReturnCountsInReports,
   instantOf,
+  livePartSalesOf,
   localDateOf,
+  ownershipOn,
   parsePercentBasisPoints,
+  refundCountsInReports,
   uuidV5,
   type AssetFigures,
 } from '@expense-planner/domain';
 import { isForAsset } from './assetLinks.ts';
+import { removePhotosOf } from './photos.ts';
+import { reportSettings } from './settings.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import { amountText, parsePositiveAmount } from './transactions.ts';
 
@@ -36,7 +45,25 @@ const CHANGED = ['assets', 'ledger', 'wallets'] as const;
 export const ASSET_KINDS: readonly AssetKind[] = ['vehicle', 'property', 'land', 'other'];
 
 export type AssetField =
-  'name' | 'currency' | 'value' | 'ownership' | 'date' | 'note' | 'wallet' | 'paid' | 'proceeds';
+  | 'name'
+  | 'currency'
+  | 'value'
+  | 'ownership'
+  | 'date'
+  | 'note'
+  | 'wallet'
+  | 'paid'
+  | 'proceeds'
+  // EP-042 part 2 (ADR-029)
+  | 'totalCost'
+  | 'historicalCost'
+  | 'depreciationStart'
+  | 'lifeYears'
+  | 'residual'
+  | 'sellingCosts'
+  | 'percentSold'
+  | 'person'
+  | 'description';
 
 export type AssetIssue =
   | AssetField
@@ -51,6 +78,15 @@ export type AssetIssue =
   /** A6, Q1: an asset with live cash is sold or closed, not deleted. */
   | 'hasCash'
   | 'walletInactive'
+  /** ADR-029: a part sale holds the share at acquisition, and dates around it. */
+  | 'partSold'
+  | 'partSaleBefore'
+  | 'beforePartSale'
+  /** A part sale of the whole share held (it is a full sale), or more. */
+  | 'soldTooMuch'
+  /** The shares would pass 100% on some date, or a sale would pass the share held. */
+  | 'overAllocated'
+  | 'soldMoreThanHeld'
   | 'conflict'
   | 'notFound'
   | 'upgradeRequired'
@@ -73,6 +109,12 @@ const LEDGER_PROBLEMS: Record<string, AssetIssue> = {
   beforeAcquired: 'beforeAcquired',
   hasCash: 'hasCash',
   cashChanged: 'conflict',
+  partSold: 'partSold',
+  partSaleBefore: 'partSaleBefore',
+  beforePartSale: 'beforePartSale',
+  soldTooMuch: 'soldTooMuch',
+  historicalCost: 'historicalCost',
+  residual: 'residual',
 };
 
 /** What a screen shows for an error from an asset use case. */
@@ -85,7 +127,15 @@ export function assetIssueOf(error: unknown): AssetIssue {
   }
   // A repository rule (AssetRowError); application does not import data-access (ADR-014).
   const rule = 'rule' in error ? error.rule : null;
-  if (rule === 'disposed' || rule === 'beforeAcquired') return rule;
+  if (
+    rule === 'disposed' ||
+    rule === 'beforeAcquired' ||
+    rule === 'overAllocated' ||
+    rule === 'soldMoreThanHeld' ||
+    rule === 'person'
+  ) {
+    return rule;
+  }
   // The ledger refuses a posting to an archived or deleted wallet ("wallet … is archived").
   if (/^wallet \S+ is (archived|deleted)/.test(message)) return 'walletInactive';
   const code = 'code' in error ? error.code : null;
@@ -137,6 +187,20 @@ export interface AssetForm {
   walletId: string;
   /** The cash paid, fees in the purchase included (A4). */
   paid: string;
+  /** ADR-029: the whole asset's price, optional ('' unknown). */
+  totalCost: string;
+  /**
+   * ADR-029, F1: what an asset already owned or received cost you: '' unknown, '0' an explicit
+   * zero. Not used when bought with cash, whose cash is the cost.
+   */
+  historicalCost: string;
+  /** ADR-029, F3: straight-line depreciation, off by default. */
+  depreciate: boolean;
+  depreciationStart: string;
+  /** Useful life in whole years (1 to 100), stored as months. */
+  lifeYears: string;
+  /** Residual value, '0' by default. */
+  residual: string;
 }
 
 export interface AssetEditor {
@@ -200,6 +264,20 @@ export async function openAssetEditor(
           acquisition: asset.movementId === null ? 'owned' : 'cash',
           walletId: asset.walletId ?? '',
           paid: asset.paidMinor === null ? '' : amountText(asset.paidMinor, asset.currency),
+          totalCost:
+            asset.totalCostMinor == null ? '' : amountText(asset.totalCostMinor, asset.currency),
+          historicalCost:
+            asset.historicalCostMinor == null
+              ? ''
+              : amountText(asset.historicalCostMinor, asset.currency),
+          depreciate: asset.depreciation != null,
+          depreciationStart: asset.depreciation?.startDate ?? asset.occurredLocalDate,
+          lifeYears: asset.depreciation
+            ? String(Math.round(asset.depreciation.lifeMonths / 12))
+            : '',
+          residual: asset.depreciation
+            ? amountText(asset.depreciation.residualMinor, asset.currency)
+            : '0',
         }
       : {
           name: '',
@@ -212,6 +290,12 @@ export async function openAssetEditor(
           acquisition: 'cash',
           walletId: '',
           paid: '',
+          totalCost: '',
+          historicalCost: '',
+          depreciate: false,
+          depreciationStart: localDateOf(deps.clock.now(), profile.timeZone),
+          lifeYears: '',
+          residual: '0',
         },
   };
 }
@@ -235,6 +319,10 @@ interface CheckedAssetForm {
   date: LocalDate;
   note: string | null;
   cash: { walletId: Uuid; amountMinor: number } | null;
+  /** ADR-029: what `asset.setDetails` names. */
+  totalCostMinor: number | null;
+  historicalCostMinor: number | null;
+  depreciation: AssetDepreciation | null;
 }
 
 /** The first problem of an asset form, so the screen can focus its field. */
@@ -267,6 +355,32 @@ function checkAssetForm(
     if (amountMinor === null) return { problem: 'paid' };
     cash = { walletId: wallet.id, amountMinor };
   }
+  let totalCostMinor: number | null = null;
+  if (form.totalCost.trim() !== '') {
+    totalCostMinor = parsePositiveAmount(form.totalCost, currency);
+    if (totalCostMinor === null) return { problem: 'totalCost' };
+  }
+  let historicalCostMinor: number | null = null;
+  if (form.acquisition === 'owned' && form.historicalCost.trim() !== '') {
+    historicalCostMinor = parseValue(form.historicalCost, currency);
+    if (historicalCostMinor === null) return { problem: 'historicalCost' };
+  }
+  let depreciation: AssetDepreciation | null = null;
+  if (form.depreciate) {
+    if (!LocalDateSchema.safeParse(form.depreciationStart).success) {
+      return { problem: 'depreciationStart' };
+    }
+    const years = /^\d{1,3}$/.test(form.lifeYears.trim()) ? Number(form.lifeYears.trim()) : 0;
+    if (years < 1 || years > 100) return { problem: 'lifeYears' };
+    const residualMinor = parseValue(form.residual.trim() === '' ? '0' : form.residual, currency);
+    if (residualMinor === null || residualMinor > valueMinor) return { problem: 'residual' };
+    depreciation = {
+      method: 'straightLine',
+      startDate: form.depreciationStart,
+      lifeMonths: years * 12,
+      residualMinor,
+    };
+  }
   return {
     problem: null,
     checked: {
@@ -277,8 +391,19 @@ function checkAssetForm(
       date: form.date,
       note,
       cash,
+      totalCostMinor,
+      historicalCostMinor,
+      depreciation,
     },
   };
+}
+
+function sameDetails(asset: Asset, checked: CheckedAssetForm): boolean {
+  return (
+    (asset.totalCostMinor ?? null) === checked.totalCostMinor &&
+    (asset.historicalCostMinor ?? null) === checked.historicalCostMinor &&
+    JSON.stringify(asset.depreciation ?? null) === JSON.stringify(checked.depreciation)
+  );
 }
 
 /**
@@ -307,10 +432,24 @@ export async function saveAsset(
     ownershipBasisPoints: checked.ownershipBasisPoints,
     note: checked.note,
   };
+  // ADR-029: price, known cost and depreciation, which post nothing (`asset.setDetails`).
+  const setDetails = (asset: Asset) =>
+    sameDetails(asset, checked)
+      ? Promise.resolve(asset)
+      : session.assets.setDetails(
+          {
+            assetId: asset.id,
+            totalCostMinor: checked.totalCostMinor,
+            historicalCostMinor: checked.historicalCostMinor,
+            depreciation: checked.depreciation,
+          },
+          asset.version,
+          uuidV5(idempotencyKey, 'details'),
+        );
   return run(deps, async () => {
     const existing = editor.asset;
     if (!existing) {
-      return session.assets.acquire(
+      const acquired = await session.assets.acquire(
         {
           assetId: editor.assetId,
           ...details,
@@ -321,6 +460,7 @@ export async function saveAsset(
         },
         idempotencyKey,
       );
+      return setDetails(acquired);
     }
     if (checked.currency !== existing.currency) {
       throw new AssetError('currency', 'the currency is fixed once saved');
@@ -358,20 +498,23 @@ export async function saveAsset(
         uuidV5(idempotencyKey, 'revise'),
       );
     }
-    if (
-      asset.name !== details.name ||
-      asset.kind !== details.kind ||
-      asset.valueMinor !== details.valueMinor ||
-      asset.ownershipBasisPoints !== details.ownershipBasisPoints ||
-      asset.note !== details.note
-    ) {
-      asset = await session.assets.annotate(
-        { assetId: asset.id, ...details },
-        asset.version,
-        uuidV5(idempotencyKey, 'annotate'),
-      );
-    }
-    return asset;
+    const annotate = async (a: Asset) =>
+      a.name !== details.name ||
+      a.kind !== details.kind ||
+      a.valueMinor !== details.valueMinor ||
+      a.ownershipBasisPoints !== details.ownershipBasisPoints ||
+      a.note !== details.note
+        ? session.assets.annotate(
+            { assetId: a.id, ...details },
+            a.version,
+            uuidV5(idempotencyKey, 'annotate'),
+          )
+        : a;
+    // The residual stays within the value at every step: a lower value goes after the new
+    // depreciation, a higher one before it.
+    return details.valueMinor < asset.valueMinor
+      ? annotate(await setDetails(asset))
+      : setDetails(await annotate(asset));
   });
 }
 
@@ -456,11 +599,16 @@ export function reopenAsset(
 /** Q1: an asset with no live cash, with its valuations, ownership changes and links. */
 export function deleteAsset(
   deps: AppDeps,
-  { session }: OpenProfile,
+  open: OpenProfile,
   asset: Pick<Asset, 'id' | 'version'>,
   idempotencyKey: Uuid,
 ): Promise<void> {
-  return run(deps, () => session.assets.delete(asset.id, asset.version, idempotencyKey));
+  return run(deps, async () => {
+    // Its damage records go with it (repository); their photos and its own go too (ADR-042, D4).
+    const events = (await open.session.assets.listEvents()).filter((e) => e.assetId === asset.id);
+    await open.session.assets.delete(asset.id, asset.version, idempotencyKey);
+    await removePhotosOf(deps, open, [asset.id, ...events.map((e) => e.id)]);
+  });
 }
 
 /** Whether an asset can be deleted (Q1, A6): no live purchase or sale movement. */
@@ -630,6 +778,34 @@ export interface AssetDetail extends AssetSummary {
   walletName: string | null;
   saleWalletName: string | null;
   canDelete: boolean;
+  /** EP-042 part 2: damage records, newest first; they post nothing (ADR-029). */
+  damage: AssetEvent[];
+  /** Co-owners' current shares with their names (archived people included), by share. */
+  coOwners: { personId: Uuid; name: string; basisPoints: number }[];
+  /** Co-owner rows, newest first, with names. */
+  coOwnerRows: { row: AssetOwnership; name: string }[];
+  /**
+   * Linked income and operating expenses per currency, at their full amounts, whatever the share
+   * (ADR-029): never combined with valuations or the acquisition and sale cash. Each record, refund
+   * and return counts under the ADR-002 reporting rule, as on S03 and S23, so a record left out of
+   * reports is listed but not counted.
+   */
+  operating: AssetOperatingTotal[];
+  /** Wallets that can receive a sale, for the sale form. */
+  saleWallets: Wallet[];
+  /**
+   * People who can be named as co-owners: active, and not the person marked "This is me", whose
+   * share is the user's own (EP-040), so it is never counted twice.
+   */
+  coOwnerChoices: { id: Uuid; name: string }[];
+}
+
+/** Per currency: linked income less returns, linked expenses less refunds, and the difference. */
+export interface AssetOperatingTotal {
+  currency: CurrencyCode;
+  incomeMinor: number;
+  expensesMinor: number;
+  netMinor: number;
 }
 
 const byDateDesc = <T extends { date: LocalDate; createdAt: string; id: string }>(a: T, b: T) =>
@@ -645,24 +821,39 @@ const byDateDesc = <T extends { date: LocalDate; createdAt: string; id: string }
         ? 1
         : -1;
 
+/** A period of local dates, both ends included; null for all time. */
+export interface AssetPeriod {
+  from: LocalDate;
+  to: LocalDate;
+}
+
 export async function assetDetail(
   open: OpenProfile,
   assetId: Uuid,
   today: LocalDate,
+  period: AssetPeriod | null = null,
 ): Promise<AssetDetail | null> {
+  const inPeriod = (date: LocalDate) =>
+    period === null || (date >= period.from && date <= period.to);
   const { session } = open;
   const asset = await session.assets.get(assetId);
   if (!asset || !liveAsset(asset)) return null;
-  const [allValuations, allOwnership, links, wallets, deletedWallets] = await Promise.all([
-    session.assets.listValuations(),
-    session.assets.listOwnership(),
-    session.links.listByTarget(asset.id),
-    session.wallets.list({ includeArchived: true }),
-    session.wallets.listDeleted(),
-  ]);
+  const [allValuations, allOwnership, links, wallets, deletedWallets, events, people] =
+    await Promise.all([
+      session.assets.listValuations(),
+      session.assets.listOwnership(),
+      session.links.listByTarget(asset.id),
+      session.wallets.list({ includeArchived: true }),
+      session.wallets.listDeleted(),
+      session.assets.listEvents(),
+      session.people.list(),
+    ]);
+  const selfId = await session.household.selfPersonId();
+  const personNames = new Map(people.map((p) => [p.id, p.name]));
   const walletNames = new Map([...wallets, ...deletedWallets].map((w) => [w.id, w.name]));
   const valuations = allValuations.filter((v) => v.assetId === asset.id).sort(byDateDesc);
-  const ownership = allOwnership.filter((o) => o.assetId === asset.id).sort(byDateDesc);
+  const mine = allOwnership.filter((o) => o.assetId === asset.id).sort(byDateDesc);
+  const ownership = mine.filter((o) => (o.personId ?? null) === null);
   const linked: Transaction[] = [];
   for (const link of links) {
     if (!isForAsset(link) || link.sourceType !== 'transaction') continue;
@@ -672,6 +863,35 @@ export async function assetDetail(
   linked.sort((a, b) =>
     a.occurredAt === b.occurredAt ? (a.id < b.id ? 1 : -1) : a.occurredAt < b.occurredAt ? 1 : -1,
   );
+  const { reporting } = await reportSettings(session);
+  const operatingBy = new Map<CurrencyCode, AssetOperatingTotal>();
+  for (const t of linked) {
+    if (t.kind !== 'income' && t.kind !== 'expense') continue;
+    const counts = countsInReports(t, reporting);
+    const total = operatingBy.get(t.currency) ?? {
+      currency: t.currency,
+      incomeMinor: 0,
+      expensesMinor: 0,
+      netMinor: 0,
+    };
+    // Refunds of a linked expense, and returns of a linked income, lower it in their own month
+    // (ADR-025, ADR-050).
+    // Each counts under its own copy of the reporting flags (ADR-025, ADR-050), as on S03.
+    const refundCounts = t.kind === 'income' ? incomeReturnCountsInReports : refundCountsInReports;
+    let amount = counts && inPeriod(t.occurredLocalDate) ? t.amountMinor : 0;
+    let any = amount !== 0;
+    for (const r of await session.refunds.listForOriginal(t.id)) {
+      if (refundCounts(r, reporting) && inPeriod(r.occurredLocalDate)) {
+        amount -= r.appliedAmountMinor;
+        any = true;
+      }
+    }
+    if (!any) continue;
+    if (t.kind === 'income') total.incomeMinor += amount;
+    else total.expensesMinor += amount;
+    total.netMinor = total.incomeMinor - total.expensesMinor;
+    operatingBy.set(t.currency, total);
+  }
   const movementIds = new Set<Uuid>();
   if (asset.movementId) movementIds.add(asset.movementId);
   if (asset.disposal?.movementId) movementIds.add(asset.disposal.movementId);
@@ -692,11 +912,29 @@ export async function assetDetail(
         ? 1
         : -1,
   );
+  const figures = assetFigures(asset, allValuations, allOwnership, today);
   return {
     asset,
-    figures: assetFigures(asset, allValuations, allOwnership, today),
+    figures,
     valuations,
     ownership,
+    damage: events.filter((e) => e.assetId === asset.id).sort(byDateDesc),
+    coOwners: [...figures.coOwners]
+      .filter(([, bp]) => bp > 0)
+      .map(([personId, basisPoints]) => ({
+        personId,
+        name: personNames.get(personId) ?? '',
+        basisPoints,
+      }))
+      .sort((a, b) => b.basisPoints - a.basisPoints || a.name.localeCompare(b.name)),
+    coOwnerRows: mine
+      .filter((o) => (o.personId ?? null) !== null)
+      .map((row) => ({ row, name: personNames.get(row.personId!) ?? '' })),
+    operating: [...operatingBy.values()],
+    saleWallets: wallets.filter((w) => w.archivedAt === null && w.currency === asset.currency),
+    coOwnerChoices: people
+      .filter((p) => p.archivedAt === null && p.deletedAt === null && p.id !== selfId)
+      .map((p) => ({ id: p.id, name: p.name })),
     linked,
     movements,
     walletName: asset.walletId === null ? null : (walletNames.get(asset.walletId) ?? null),
@@ -714,4 +952,262 @@ export async function assetOfMovement(
   if (movement.subject?.type !== 'asset') return null;
   const asset = await session.assets.get(movement.subject.id);
   return asset && liveAsset(asset) ? asset : null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// EP-042 part 2 (ADR-029): sales with selling costs, part sales, co-owners, damage records
+// ---------------------------------------------------------------------------------------------
+
+export interface AssetSaleForm {
+  /** All of the share held, or part of it (a percent of the whole asset). */
+  portion: 'all' | 'part';
+  percentSold: string;
+  walletId: string;
+  /** The sale price before selling costs. */
+  gross: string;
+  /** Selling costs taken from the price ('' or '0' for none); the wallet receives the rest. */
+  sellingCosts: string;
+  date: string;
+  note: string;
+}
+
+export interface CheckedAssetSale {
+  basisPointsSold: number | null;
+  heldBasisPoints: number;
+  grossMinor: number;
+  sellingCostsMinor: number;
+  netMinor: number;
+}
+
+/**
+ * The first problem of a sale form, or the checked sale. A part sale sells less than the share
+ * held on its date, from the ownership history and earlier part sales; selling all of it is the
+ * full sale. The net (price less selling costs) is what reaches the wallet, and is above zero.
+ */
+export function checkAssetSale(
+  asset: Pick<
+    Asset,
+    'id' | 'currency' | 'occurredLocalDate' | 'ownershipBasisPoints' | 'partSales' | 'disposal'
+  >,
+  ownership: readonly AssetOwnership[],
+  wallets: readonly Wallet[],
+  today: LocalDate,
+  form: AssetSaleForm,
+): { problem: AssetIssue; checked?: undefined } | { problem: null; checked: CheckedAssetSale } {
+  if (asset.disposal !== null) return { problem: 'disposed' };
+  const wallet = wallets.find((w) => w.id === form.walletId);
+  if (!wallet || wallet.currency !== asset.currency) return { problem: 'wallet' };
+  const grossMinor = parsePositiveAmount(form.gross, asset.currency);
+  if (grossMinor === null) return { problem: 'proceeds' };
+  const sellingCostsMinor =
+    form.sellingCosts.trim() === '' ? 0 : parseValue(form.sellingCosts, asset.currency);
+  if (sellingCostsMinor === null || sellingCostsMinor >= grossMinor) {
+    return { problem: 'sellingCosts' };
+  }
+  if (!LocalDateSchema.safeParse(form.date).success || form.date > today) {
+    return { problem: 'date' };
+  }
+  if (form.date < asset.occurredLocalDate) return { problem: 'beforeAcquired' };
+  const lastPart = livePartSalesOf(asset).at(-1)?.occurredLocalDate ?? null;
+  if (lastPart !== null && form.date < lastPart) return { problem: 'beforePartSale' };
+  const heldBasisPoints = ownershipOn(asset, ownership, form.date);
+  let basisPointsSold: number | null = null;
+  if (form.portion === 'part') {
+    basisPointsSold = parsePercentBasisPoints(form.percentSold);
+    if (basisPointsSold === null) return { problem: 'percentSold' };
+    if (basisPointsSold >= heldBasisPoints) return { problem: 'soldTooMuch' };
+  }
+  if (!NoteSchema.safeParse(noteOf(form.note)).success) return { problem: 'note' };
+  return {
+    problem: null,
+    checked: {
+      basisPointsSold,
+      heldBasisPoints,
+      grossMinor,
+      sellingCostsMinor,
+      netMinor: grossMinor - sellingCostsMinor,
+    },
+  };
+}
+
+/**
+ * Sells all or part of the share (ADR-029, F2): one `ASSET_SELL` movement of the net, never
+ * income. A full sale with no selling costs is the part 1 `asset.dispose`, so an older app keeps
+ * reading it; with costs it is `asset.sellAll`. The ids come from the form's opening, so a retry
+ * posts once.
+ */
+export function sellAsset(
+  deps: AppDeps,
+  { session, profile }: OpenProfile,
+  asset: Asset,
+  ownership: readonly AssetOwnership[],
+  wallets: readonly Wallet[],
+  ids: { movementId: Uuid; saleId: Uuid },
+  form: AssetSaleForm,
+  idempotencyKey: Uuid,
+): Promise<Asset> {
+  const today = localDateOf(deps.clock.now(), profile.timeZone);
+  const result = checkAssetSale(asset, ownership, wallets, today, form);
+  if (result.problem !== null) {
+    return Promise.reject(new AssetError(result.problem, `invalid sale ${result.problem}`));
+  }
+  const c = result.checked;
+  const sale = { walletId: form.walletId, movementId: ids.movementId, amountMinor: c.netMinor };
+  const when = whenOn(form.date, profile.timeZone);
+  const note = noteOf(form.note);
+  return run(deps, () =>
+    c.basisPointsSold !== null
+      ? session.assets.sellPart(
+          {
+            assetId: asset.id,
+            saleId: ids.saleId,
+            basisPointsSold: c.basisPointsSold,
+            heldBasisPoints: c.heldBasisPoints,
+            sale,
+            grossMinor: c.grossMinor,
+            sellingCostsMinor: c.sellingCostsMinor,
+            note,
+            ...when,
+          },
+          asset.version,
+          idempotencyKey,
+        )
+      : c.sellingCostsMinor === 0
+        ? session.assets.dispose(
+            { assetId: asset.id, kind: 'sold', sale, note, ...when },
+            asset.version,
+            idempotencyKey,
+          )
+        : session.assets.sellAll(
+            {
+              assetId: asset.id,
+              sale,
+              grossMinor: c.grossMinor,
+              sellingCostsMinor: c.sellingCostsMinor,
+              note,
+              ...when,
+            },
+            asset.version,
+            idempotencyKey,
+          ),
+  );
+}
+
+/** Undoes a part sale: its movement is voided and the sale stays in the history, marked undone. */
+export function undoAssetPartSale(
+  deps: AppDeps,
+  { session }: OpenProfile,
+  asset: Pick<Asset, 'id' | 'version'>,
+  saleId: Uuid,
+  idempotencyKey: Uuid,
+): Promise<Asset> {
+  return run(deps, () =>
+    session.assets.undoPartSale(asset.id, saleId, asset.version, idempotencyKey),
+  );
+}
+
+export interface AssetCoOwnerForm {
+  /** A person's id, or '' for none chosen. */
+  personId: string;
+  date: string;
+  /** Their share in percent; "0" ends it. */
+  percent: string;
+  note: string;
+}
+
+/**
+ * Adds a named co-owner's share from a date (ADR-029). It posts nothing and never changes a
+ * transaction; the repository refuses shares that would pass 100% on any date.
+ */
+export async function addAssetCoOwner(
+  deps: AppDeps,
+  { session, profile }: OpenProfile,
+  asset: Pick<Asset, 'id' | 'currency' | 'occurredLocalDate' | 'disposal'>,
+  rowId: Uuid,
+  form: AssetCoOwnerForm,
+): Promise<AssetOwnership> {
+  const today = localDateOf(deps.clock.now(), profile.timeZone);
+  if (form.personId === '') return Promise.reject(new AssetError('person', 'no person'));
+  // The person marked "This is me" holds the user's own share (EP-040): never a co-owner too.
+  if (form.personId === (await session.household.selfPersonId())) {
+    throw new AssetError('person', 'self as co-owner');
+  }
+  const zero = /^0+([.,]0+)?$/.test(form.percent.trim());
+  const basisPoints = zero ? 0 : parsePercentBasisPoints(form.percent);
+  if (basisPoints === null) return Promise.reject(new AssetError('ownership', 'invalid share'));
+  const problem = assetRowProblem(asset, 'ownership', today, {
+    date: form.date,
+    amount: zero ? '100' : form.percent,
+    note: form.note,
+  });
+  if (problem) return Promise.reject(new AssetError(problem, `invalid co-owner ${problem}`));
+  return run(deps, () =>
+    session.assets.addOwnership(rowId, {
+      assetId: asset.id,
+      date: form.date,
+      basisPoints,
+      personId: form.personId,
+      note: noteOf(form.note),
+    }),
+  );
+}
+
+export interface AssetDamageForm {
+  date: string;
+  description: string;
+  note: string;
+}
+
+export function assetDamageProblem(
+  asset: Pick<Asset, 'occurredLocalDate'>,
+  today: LocalDate,
+  form: AssetDamageForm,
+): AssetIssue | null {
+  if (!LocalDateSchema.safeParse(form.date).success || form.date > today) return 'date';
+  if (form.date < asset.occurredLocalDate) return 'beforeAcquired';
+  const description = form.description.trim();
+  if (description.length < 1 || description.length > 120) return 'description';
+  const note = noteOf(form.note);
+  if (note !== null && note.length > 500) return 'note';
+  return null;
+}
+
+/**
+ * Adds (`event` null) or changes a damage record. It never creates an expense or changes a
+ * valuation (ADR-029): a repair is a transaction linked to the asset.
+ */
+export function saveAssetDamage(
+  deps: AppDeps,
+  { session, profile }: OpenProfile,
+  asset: Pick<Asset, 'id' | 'occurredLocalDate'>,
+  id: Uuid,
+  event: Pick<AssetEvent, 'version'> | null,
+  form: AssetDamageForm,
+): Promise<AssetEvent> {
+  const today = localDateOf(deps.clock.now(), profile.timeZone);
+  const problem = assetDamageProblem(asset, today, form);
+  if (problem) return Promise.reject(new AssetError(problem, `invalid damage ${problem}`));
+  return run(deps, () =>
+    session.assets.saveEvent(
+      id,
+      {
+        assetId: asset.id,
+        date: form.date,
+        description: form.description.trim(),
+        note: noteOf(form.note),
+      },
+      event?.version ?? null,
+    ),
+  );
+}
+
+export function deleteAssetDamage(
+  deps: AppDeps,
+  open: OpenProfile,
+  event: Pick<AssetEvent, 'id' | 'version'>,
+): Promise<void> {
+  return run(deps, async () => {
+    await open.session.assets.deleteEvent(event.id, event.version);
+    await removePhotosOf(deps, open, [event.id]);
+  });
 }

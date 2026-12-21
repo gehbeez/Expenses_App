@@ -23,7 +23,7 @@ describe('SQLite adapter on node:sqlite', () => {
       (name, records) => writeSqliteV1Records(nodeSqliteDriver(file(name)), records),
     );
     expect(results.filter((r) => !r.ok)).toEqual([]);
-    expect(results.length).toBe(62);
+    expect(results.length).toBe(63);
     // The whole suite runs in one test, and slow CI runners passed the 5 s default.
   }, 60_000);
 
@@ -39,8 +39,8 @@ describe('SQLite adapter on node:sqlite', () => {
 
   it('migrates to the latest schema once and records it in user_version', async () => {
     const driver = nodeSqliteDriver(file('migrate'));
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 0, to: 23 });
-    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 23, to: 23 });
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 0, to: 24 });
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 24, to: 24 });
     await driver.close();
   });
 
@@ -236,6 +236,29 @@ describe('SQLite adapter on node:sqlite', () => {
       .filter((name) => !known.some((k) => k.name === name));
     expect(added).toEqual(['debt_schedule_versions', 'debt_schedule_items']);
     expect(await driver.all('SELECT * FROM debt_schedule_items')).toEqual([]);
+    await driver.close();
+  });
+
+  it('migration 24 adds only the empty damage records table, keeping assets as they were', async () => {
+    const driver = nodeSqliteDriver(file('from-23'));
+    await migrate(
+      driver,
+      SQLITE_MIGRATIONS.filter((m) => m.version <= 23),
+    );
+    await driver.run(
+      "INSERT INTO assets (id, owner_id, version, deleted_at, data) VALUES ('a1', 'o', 0, NULL, '{\"name\":\"Car\"}')",
+    );
+    const dump = () => driver.all('SELECT * FROM assets ORDER BY id');
+    const tables = () => driver.all("SELECT name FROM sqlite_master WHERE type = 'table'");
+    const before = await dump();
+    const known = (await tables()) as { name: string }[];
+    expect(await migrate(driver, SQLITE_MIGRATIONS)).toEqual({ from: 23, to: 24 });
+    expect(await dump()).toEqual(before);
+    const added = ((await tables()) as { name: string }[])
+      .map((t) => t.name)
+      .filter((name) => !known.some((k) => k.name === name));
+    expect(added).toEqual(['asset_events']);
+    expect(await driver.all('SELECT * FROM asset_events')).toEqual([]);
     await driver.close();
   });
 

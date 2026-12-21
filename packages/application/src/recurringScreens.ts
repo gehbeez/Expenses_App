@@ -1,6 +1,7 @@
 // S20 screens (EP-018 PR B) and the Upcoming view (EP-032): forms, lists and projections over
 // the recurring use cases. Nothing here posts: posting happens only in catch-up and confirmation.
 import type {
+  Asset,
   CategoryKind,
   CurrencyCode,
   DebtDirection,
@@ -32,7 +33,9 @@ import {
   upcomingDates,
   versionOn,
 } from '@expense-planner/domain';
+import { assetOfRule } from './assetLinks.ts';
 import { schedulesByDebt } from './debtSchedules.ts';
+import { assetChoices } from './transactions.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import { reportSettings } from './settings.ts';
 import type { WeekStart } from '@expense-planner/domain';
@@ -330,6 +333,9 @@ export interface RecurringEditor {
   categories: Record<CategoryKind, CategoryOption[]>;
   sourceTemplateId: Uuid | null;
   form: RecurringForm;
+  /** EP-042 part 2: assets a rule may name (ADR-029), and the one it names; posts nothing. */
+  assets: Asset[];
+  assetId: Uuid | null;
 }
 
 export async function openRecurringEditor(
@@ -400,7 +406,9 @@ export async function openRecurringEditor(
       form = { ...form, categoryId: '' };
     }
   }
-  return { rule, today, wallets, categories, sourceTemplateId, form };
+  const assets = assetChoices(await session.assets.list());
+  const assetId = rule ? await assetOfRule(open, rule.id) : null;
+  return { rule, today, wallets, categories, sourceTemplateId, form, assets, assetId };
 }
 
 /** Saves the S20 editor: a new rule, or an edit from `form.effectiveFrom` on. */

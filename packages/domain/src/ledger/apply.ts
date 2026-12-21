@@ -11,6 +11,10 @@ import type {
   DisposeAssetCommand,
   ReopenAssetCommand,
   ReviseAssetCommand,
+  SellAllAssetCommand,
+  SellAssetPartCommand,
+  SetAssetDetailsCommand,
+  UndoAssetPartSaleCommand,
   VoidAssetCommand,
   AddDebtChargeCommand,
   AdjustBalanceCommand,
@@ -84,6 +88,7 @@ import type {
   VoidGroupCommand,
   Wallet,
 } from '@expense-planner/contracts';
+import { ASSET_PART_SALE_SCHEMA_VERSION } from '../assets.ts';
 import { checkAllocations, sameAllocations, transactionSchemaVersion } from '../allocations.ts';
 import { categoryFields, spreadOverPayments, type PurchaseLine } from '../receipts.ts';
 import {
@@ -2981,6 +2986,11 @@ function postAssetMovement(
   );
 }
 
+/** Live part sales of an asset, oldest first (ADR-029). */
+function livePartSales(asset: Asset): NonNullable<Asset['partSales']> {
+  return (asset.partSales ?? []).filter((sale) => sale.undoneAt === null);
+}
+
 /** ADR-019: the asset and, when bought with cash, its `ASSET_BUY` movement; never an expense. */
 function acquireAsset(p: Posting, state: LedgerState, c: AcquireAssetCommand): void {
   const input = c.payload;
@@ -3031,6 +3041,10 @@ function reviseAsset(p: Posting, state: LedgerState, c: ReviseAssetCommand): voi
   if (input.cash && existing.movementId !== null && input.cash.movementId !== existing.movementId) {
     throw assetError('cashChanged');
   }
+  const firstSale = livePartSales(existing)[0];
+  if (firstSale && input.occurredLocalDate > firstSale.occurredLocalDate) {
+    throw assetError('partSaleBefore');
+  }
   const previous =
     existing.movementId === null ? undefined : existingMovement(state, existing.movementId);
   if (previous) p.reverse(previous.id);
@@ -3047,6 +3061,10 @@ function reviseAsset(p: Posting, state: LedgerState, c: ReviseAssetCommand): voi
         walletId: input.cash?.walletId ?? null,
         movementId: input.cash?.movementId ?? null,
         paidMinor: input.cash?.amountMinor ?? null,
+        // Bought with cash now: its cost is that cash, so a historical cost no longer applies.
+        ...(input.cash && (existing.historicalCostMinor ?? null) !== null
+          ? { historicalCostMinor: null }
+          : {}),
         occurredAt: input.occurredAt,
         occurredTz: input.occurredTz,
         occurredLocalDate: input.occurredLocalDate,
@@ -3070,6 +3088,17 @@ function annotateAsset(p: Posting, state: LedgerState, c: AnnotateAssetCommand):
   ) {
     return;
   }
+  // ADR-029: a residual must stay within the value when acquired.
+  if (existing.depreciation && existing.depreciation.residualMinor > valueMinor) {
+    throw assetError('residual');
+  }
+  // ADR-029: the share at acquisition is where part sales start from, so it is fixed once one exists.
+  if (
+    ownershipBasisPoints !== existing.ownershipBasisPoints &&
+    livePartSales(existing).length > 0
+  ) {
+    throw assetError('partSold');
+  }
   p.draft.assets.push(
     updatedAsset(existing, { name, kind, valueMinor, ownershipBasisPoints, note }, c),
   );
@@ -3082,6 +3111,10 @@ function disposeAsset(p: Posting, state: LedgerState, c: DisposeAssetCommand): v
   if (existing.disposal !== null) throw assetError('disposed');
   const input = c.payload;
   if (input.occurredLocalDate < existing.occurredLocalDate) throw assetError('beforeAcquired');
+  const lastSale = livePartSales(existing).at(-1);
+  if (lastSale && input.occurredLocalDate < lastSale.occurredLocalDate) {
+    throw assetError('beforePartSale');
+  }
   if (input.sale) {
     checkNewMovement(state, input.sale.movementId);
     postAssetMovement(p, existing, input.sale, 'ASSET_SELL', input, undefined);
@@ -3101,6 +3134,119 @@ function disposeAsset(p: Posting, state: LedgerState, c: DisposeAssetCommand): v
           note: input.note,
           recordedAt: c.issuedAt,
         },
+      },
+      c,
+    ),
+  );
+}
+
+/**
+ * ADR-029: the whole price, a known cost of an asset acquired without cash, and depreciation.
+ * Posts nothing; a save with nothing new does nothing.
+ */
+function setAssetDetails(p: Posting, state: LedgerState, c: SetAssetDetailsCommand): void {
+  const existing = existingAsset(state, c.payload.assetId);
+  p.checkVersion(existing.version);
+  const { totalCostMinor, historicalCostMinor, depreciation } = c.payload;
+  if (existing.movementId !== null && historicalCostMinor !== null) {
+    throw assetError('historicalCost');
+  }
+  if (depreciation && depreciation.residualMinor > existing.valueMinor) {
+    throw assetError('residual');
+  }
+  if (
+    (existing.totalCostMinor ?? null) === totalCostMinor &&
+    (existing.historicalCostMinor ?? null) === historicalCostMinor &&
+    JSON.stringify(existing.depreciation ?? null) === JSON.stringify(depreciation)
+  ) {
+    return;
+  }
+  p.draft.assets.push(
+    updatedAsset(existing, { totalCostMinor, historicalCostMinor, depreciation }, c),
+  );
+}
+
+/** ADR-029, F2: the rest of the share sold, the movement being the net of selling costs. */
+function sellAllAsset(p: Posting, state: LedgerState, c: SellAllAssetCommand): void {
+  const { sale, grossMinor, sellingCostsMinor, note, ...when } = c.payload;
+  disposeAsset(p, state, {
+    ...c,
+    type: 'asset.dispose',
+    payload: { assetId: c.payload.assetId, kind: 'sold', sale, note, ...whenOf(when) },
+  });
+  const sold = p.draft.assets.pop()!;
+  p.draft.assets.push({
+    ...sold,
+    disposal: { ...sold.disposal!, grossMinor, sellingCostsMinor },
+    // Fields inside `disposal` are a nested addition (ADR-051): an older app holds the record.
+    schemaVersion: Math.max(sold.schemaVersion, ASSET_PART_SALE_SCHEMA_VERSION),
+  });
+}
+
+/**
+ * ADR-029: part of the user's share sold, an `ASSET_SELL` of the net proceeds (never income), with
+ * the sale kept on the asset. The share held is as the device saw it; the server cannot see
+ * ownership rows, so S33 also checks the history on read.
+ */
+function sellAssetPart(p: Posting, state: LedgerState, c: SellAssetPartCommand): void {
+  const existing = existingAsset(state, c.payload.assetId);
+  p.checkVersion(existing.version);
+  if (existing.disposal !== null) throw assetError('disposed');
+  const input = c.payload;
+  if (input.occurredLocalDate < existing.occurredLocalDate) throw assetError('beforeAcquired');
+  if ((existing.partSales ?? []).some((sale) => sale.id === input.saleId)) {
+    throw new DomainError('VALIDATION_ERROR', `asset sale ${input.saleId} exists`);
+  }
+  if (input.basisPointsSold >= input.heldBasisPoints) throw assetError('soldTooMuch');
+  checkNewMovement(state, input.sale.movementId);
+  postAssetMovement(p, existing, input.sale, 'ASSET_SELL', input, undefined);
+  p.draft.assets.push({
+    ...updatedAsset(
+      existing,
+      {
+        partSales: [
+          ...(existing.partSales ?? []),
+          {
+            id: input.saleId,
+            occurredAt: input.occurredAt,
+            occurredTz: input.occurredTz,
+            occurredLocalDate: input.occurredLocalDate,
+            basisPointsSold: input.basisPointsSold,
+            heldBasisPoints: input.heldBasisPoints,
+            walletId: input.sale.walletId,
+            movementId: input.sale.movementId,
+            grossMinor: input.grossMinor,
+            sellingCostsMinor: input.sellingCostsMinor,
+            proceedsMinor: input.sale.amountMinor,
+            note: input.note,
+            recordedAt: c.issuedAt,
+            undoneAt: null,
+          },
+        ],
+      },
+      c,
+    ),
+    schemaVersion: Math.max(existing.schemaVersion, ASSET_PART_SALE_SCHEMA_VERSION),
+  });
+}
+
+/** Undoes a part sale: its movement is reversed and voided, the sale kept with `undoneAt`. */
+function undoAssetPartSale(p: Posting, state: LedgerState, c: UndoAssetPartSaleCommand): void {
+  const existing = existingAsset(state, c.payload.assetId);
+  p.checkVersion(existing.version);
+  if (existing.disposal !== null) throw assetError('disposed');
+  const sale = livePartSales(existing).find((s) => s.id === c.payload.saleId);
+  if (!sale) throw new DomainError('NOT_FOUND', `asset sale ${c.payload.saleId} not found`);
+  const movement = existingMovement(state, sale.movementId);
+  p.reverse(movement.id);
+  p.draft.movements.push(p.voided(movement));
+  p.draft.assets.push(
+    updatedAsset(
+      existing,
+      {
+        partSales: (existing.partSales ?? []).map((s) =>
+          s.id === sale.id ? { ...s, undoneAt: c.issuedAt } : s,
+        ),
       },
       c,
     ),
@@ -3134,7 +3280,11 @@ function reopenAsset(p: Posting, state: LedgerState, c: ReopenAssetCommand): voi
 function voidAsset(p: Posting, state: LedgerState, c: VoidAssetCommand): void {
   const existing = existingAsset(state, c.payload.assetId);
   p.checkVersion(existing.version);
-  if (existing.movementId !== null || (existing.disposal?.movementId ?? null) !== null) {
+  if (
+    existing.movementId !== null ||
+    (existing.disposal?.movementId ?? null) !== null ||
+    livePartSales(existing).length > 0
+  ) {
     throw assetError('hasCash');
   }
   p.draft.assets.push(p.voided(existing));
@@ -3246,6 +3396,14 @@ function run(p: Posting, state: LedgerState, command: LedgerCommand): void {
       return reopenAsset(p, state, command);
     case 'asset.void':
       return voidAsset(p, state, command);
+    case 'asset.setDetails':
+      return setAssetDetails(p, state, command);
+    case 'asset.sellAll':
+      return sellAllAsset(p, state, command);
+    case 'asset.sellPart':
+      return sellAssetPart(p, state, command);
+    case 'asset.undoPartSale':
+      return undoAssetPartSale(p, state, command);
   }
 }
 

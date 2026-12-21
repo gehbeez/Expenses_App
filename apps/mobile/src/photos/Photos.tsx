@@ -13,7 +13,7 @@ import {
 import { MAX_PHOTOS_PER_RECORD, type Attachment } from '@expense-planner/contracts';
 import { RADIUS, SPACE, translate } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import {
   Alert,
   Image,
@@ -251,7 +251,17 @@ export function PhotoField({
 }
 
 /** S05 and the refund detail (EP-094): a record's photos, with Add, Remove and the viewer. */
-export function PhotosSection({ subject }: { subject: PhotoSubject }) {
+/**
+ * A record's photos. `nested` draws them inside another card, under a small heading, as on a
+ * damage record of S33 (EP-042 part 2).
+ */
+export function PhotosSection({
+  subject,
+  nested = false,
+}: {
+  subject: PhotoSubject;
+  nested?: boolean;
+}) {
   const { deps, active } = useServices();
   const { t, language } = useLanguage();
   const colors = useTheme();
@@ -281,7 +291,7 @@ export function PhotosSection({ subject }: { subject: PhotoSubject }) {
     ]);
   return (
     <View testID="photos-section">
-      <Card title={t('photo.section')}>
+      <Frame nested={nested} title={t('photo.section')}>
         {list.length === 0 && (
           <Text style={[styles.hint, { color: colors.textMuted }]}>
             {t('photo.hint', { max: String(MAX_PHOTOS_PER_RECORD) })}
@@ -314,7 +324,7 @@ export function PhotosSection({ subject }: { subject: PhotoSubject }) {
           }}
         />
         <ErrorText text={problem} />
-      </Card>
+      </Frame>
       {viewing !== null && list.length > 0 && (
         <PhotoViewer
           photos={list}
@@ -322,6 +332,27 @@ export function PhotosSection({ subject }: { subject: PhotoSubject }) {
           onClose={() => setViewing(null)}
         />
       )}
+    </View>
+  );
+}
+
+function Frame({
+  nested,
+  title,
+  children,
+}: {
+  nested: boolean;
+  title: string;
+  children: ReactNode;
+}) {
+  const colors = useTheme();
+  if (!nested) return <Card title={title}>{children}</Card>;
+  return (
+    <View style={styles.nested}>
+      <Text accessibilityRole="header" style={[styles.nestedTitle, { color: colors.text }]}>
+        {title}
+      </Text>
+      {children}
     </View>
   );
 }
@@ -561,6 +592,8 @@ export function usePhotoStorage() {
 }
 
 const styles = StyleSheet.create({
+  nested: { marginTop: SPACE.sm, gap: SPACE.xs },
+  nestedTitle: { fontWeight: '600' },
   field: { marginTop: SPACE.md, gap: SPACE.xs },
   label: { fontWeight: '600' },
   hint: { fontSize: 13 },

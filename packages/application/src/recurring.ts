@@ -1,3 +1,4 @@
+import { assetOfRule } from './assetLinks.ts';
 import {
   FEES_CATEGORY_KEY,
   RecurringDefaultsSchema,
@@ -451,6 +452,7 @@ async function catchUpRule(
     pending: 0,
     switchedToConfirm: false,
   };
+  const ruleAsset = await assetOfRule(open, rule.id);
   for (const { date, version } of dueDates(await scanInput(open, rule, versions), now)) {
     const occurrence = {
       id: occurrenceIdOf(rule.id, date),
@@ -471,7 +473,8 @@ async function catchUpRule(
           occurredAt: scheduledInstant(date, version.schedule, rule.timeZone),
         };
         try {
-          await recurring.post(occurrence, postingOf(rule, occurrence, values, l));
+          const posted = await recurring.post(occurrence, postingOf(rule, occurrence, values, l));
+          await linkToRuleAsset(open, ruleAsset, posted);
           result.posted += 1;
           continue;
         } catch (error) {
@@ -489,6 +492,42 @@ async function catchUpRule(
     if (created) result.pending += 1;
   }
   return result;
+}
+
+/**
+ * ADR-029: an income or expense a rule generates is linked to the rule's asset, dated with the
+ * transaction so it does not show Edited. The link's id comes from what it connects, so two
+ * devices generating the same occurrence make the same link. A separate write after the posting:
+ * if it fails, the transaction stays posted without the link (as with a person, EP-016).
+ */
+async function linkToRuleAsset(
+  open: OpenProfile,
+  assetId: Uuid | null,
+  posted: RecurringOccurrence,
+): Promise<void> {
+  if (assetId === null || posted.transactionId === null) return;
+  try {
+    const t = await open.session.transactions.get(posted.transactionId);
+    if (!t || (t.kind !== 'income' && t.kind !== 'expense')) return;
+    const asset = await open.session.assets.get(assetId);
+    if (!asset || asset.status === 'void' || asset.deletedAt !== null) return;
+    const existing = await open.session.links.listBySource(t.id);
+    if (existing.some((l) => l.linkType === 'forAsset' && l.targetId === assetId)) return;
+    await open.session.links.link(
+      {
+        sourceType: 'transaction',
+        sourceId: t.id,
+        linkType: 'forAsset',
+        targetType: 'asset',
+        targetId: assetId,
+        shareBp: null,
+        shareMinor: null,
+      },
+      { at: t.createdAt },
+    );
+  } catch {
+    // The posting stands; the link can be set on S04.
+  }
 }
 
 /** Turns a rule confirm-first after the catch-up limit; another tab may have done it already. */
@@ -799,7 +838,8 @@ export async function confirmOccurrence(
       posting,
     ),
   );
-  deps.events.emit(['transactions', 'ledger', 'recurring']);
+  await linkToRuleAsset(open, await assetOfRule(open, rule.id), posted);
+  deps.events.emit(['transactions', 'ledger', 'recurring', 'assets']);
   return posted;
 }
 

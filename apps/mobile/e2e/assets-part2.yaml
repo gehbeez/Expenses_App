@@ -1,0 +1,166 @@
+# EP-042 part 2 (ADR-029), offline: S33 adds land bought for 400 from Cash, the whole worth 800.
+# Your share goes to 60%; 15% of the whole sells for 200 less 20 in selling costs: Cash gets
+# 180 once; the part sold cost 400 x 15 / 60 = 100, a realized gain of 80 shown only. Undo takes
+# the 180 back. A damage record posts nothing. Cash: 1000 - 400 = 600.00 at the end.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1000'
+
+- tapOn:
+    id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S33'
+- tapOn:
+    id: 'more-S33'
+- tapOn:
+    id: 'asset-add'
+- tapOn:
+    id: 'asset-name'
+- inputText: 'Land'
+- pressKey: Enter
+- tapOn:
+    id: 'asset-kind-land'
+- tapOn:
+    id: 'asset-value-input'
+- inputText: '800'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'asset-acquisition-cash'
+- tapOn:
+    id: 'asset-acquisition-cash'
+- scrollUntilVisible:
+    element:
+      id: 'asset-paid-input'
+- tapOn: 'Cash'
+- tapOn:
+    id: 'asset-paid-input'
+- inputText: '400'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'asset-total-cost-input'
+- tapOn:
+    id: 'asset-total-cost-input'
+- inputText: '800'
+- pressKey: Enter
+- tapOn:
+    id: 'asset-save'
+- assertVisible:
+    id: 'screen-S33-detail'
+- assertVisible: '.*Total acquisition cost: .*800\.00.*'
+- assertVisible: '.*Your acquisition cost: .*400\.00.*'
+- assertVisible: '.*Unrealized gain \(estimate\): .*400\.00.*'
+- takeScreenshot: docs/design/screenshots/ep-042-part2/android-asset-figures-en
+
+# Your share goes to 60% from today: nothing posts.
+- scrollUntilVisible:
+    element:
+      id: 'asset-ownership-amount'
+- tapOn:
+    id: 'asset-ownership-amount'
+- inputText: '60'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'asset-ownership-save'
+- tapOn:
+    id: 'asset-ownership-save'
+- scrollUntilVisible:
+    element:
+      id: 'asset-ownership-row'
+
+# 15% of the whole for 200, less 20: the wallet gets 180.
+- scrollUntilVisible:
+    element:
+      id: 'asset-sell'
+    direction: UP
+- tapOn:
+    id: 'asset-sell'
+- tapOn: 'Part of it'
+- tapOn:
+    id: 'asset-sale-percent'
+- inputText: '15'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Cash'
+- tapOn: 'Cash'
+- scrollUntilVisible:
+    element:
+      id: 'asset-proceeds-input'
+- tapOn:
+    id: 'asset-proceeds-input'
+- inputText: '200'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'asset-costs-input'
+- tapOn:
+    id: 'asset-costs-input'
+- inputText: '20'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'asset-sale-net'
+- assertVisible: '.*receives .*180\.00.*'
+- takeScreenshot: docs/design/screenshots/ep-042-part2/android-asset-sell-part-en
+- scrollUntilVisible:
+    element:
+      id: 'asset-sell-confirm'
+- tapOn:
+    id: 'asset-sell-confirm'
+- scrollUntilVisible:
+    element:
+      id: 'asset-part-sale'
+- assertVisible: '.*Cost of the part sold: .*100\.00.*'
+- assertVisible: '.*Realized gain: .*80\.00.*'
+- takeScreenshot: docs/design/screenshots/ep-042-part2/android-asset-part-sale-en
+
+# Undo: the 180 goes back out of Cash; the sale stays in the history.
+- scrollUntilVisible:
+    element:
+      id: 'asset-part-sale-undo'
+- tapOn:
+    id: 'asset-part-sale-undo'
+- tapOn: 'Undo sale'
+- assertVisible: '.*Sold 15%.*Undone.*'
+
+# A damage record: posts nothing.
+- scrollUntilVisible:
+    element:
+      id: 'asset-damage-add'
+- tapOn:
+    id: 'asset-damage-add'
+- scrollUntilVisible:
+    element:
+      id: 'asset-damage-description'
+- tapOn:
+    id: 'asset-damage-description'
+- inputText: 'Flood'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'asset-damage-save'
+- tapOn:
+    id: 'asset-damage-save'
+- scrollUntilVisible:
+    element:
+      id: 'asset-damage-row'
+- assertVisible: '.*Flood.*'
+- takeScreenshot: docs/design/screenshots/ep-042-part2/android-asset-damage-en
+
+# Cash: 1000 - 400 = 600.
+- back
+- runFlow:
+    when:
+      notVisible:
+        id: 'tab-more'
+    commands:
+      - back
+- runFlow: subflows/open-wallets.yaml
+- assertVisible: '.*600\.00.*'

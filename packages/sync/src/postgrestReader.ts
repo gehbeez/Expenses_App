@@ -3,6 +3,8 @@
 // one account (`owner`), except `owners`, which looks for ids held by any account.
 import type {
   AssetOwnership,
+  Holding,
+  HoldingTrade,
   LedgerEntry,
   Refund,
   DebtSettlement,
@@ -80,6 +82,8 @@ export class PostgrestService {
       settlementsOf: (id) => data<DebtSettlement>('debt_settlements', `debt_id=eq.${id}`),
       groupPayments: (id) => data<Transaction>('transactions', `group_id=eq.${id}`),
       assetOwnership: (id) => data<AssetOwnership>('asset_ownership', `data->>assetId=eq.${id}`),
+      holdings: () => data<Holding>('holdings', 'id=not.is.null'),
+      holdingTrades: () => data<HoldingTrade>('holding_trades', 'id=not.is.null'),
       transactionsAt: (at) =>
         data<Transaction>('transactions', `occurred_at=eq.${encodeURIComponent(at)}`),
       balances: async () => {

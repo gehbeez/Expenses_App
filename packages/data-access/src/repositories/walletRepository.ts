@@ -16,6 +16,7 @@ import {
   readWalletDayTotals,
   type LedgerStore,
 } from '../ledgerStore.ts';
+import { INVESTMENT_WALLET_SCHEMA_VERSION, isInvestmentWallet } from '@expense-planner/contracts';
 import { balanceFromDayTotals, type WalletDayTotal } from '@expense-planner/domain';
 import { StoreError, readAll, type LocalStore, type Page, type StoreTx } from '../store.ts';
 import { RECORD_SCHEMA_VERSION, bySortOrder, type RepositoryContext } from './context.ts';
@@ -231,6 +232,80 @@ export class WalletRepository {
     }));
   }
 
+  /**
+   * EP-043 (ADR-031, Q1, Q2, Q5): starts a new investment tracking period now, on a bank or other
+   * wallet, with the cost currency fixed for the period and the opening balance's cost known (a
+   * positive amount or an explicit 0) or unknown (null). Posts nothing and changes no balance; an
+   * earlier period is kept and never combined with the new one.
+   */
+  startInvestment(
+    id: Uuid,
+    period: { id: Uuid; costCurrency: CurrencyCode; openingCostMinor: number | null },
+    expectedVersion: number,
+  ): Promise<Wallet> {
+    return this.write(id, expectedVersion, (w) => {
+      if (w.type !== 'bank' && w.type !== 'other') {
+        throw new StoreError('VALIDATION_ERROR', 'investment:walletType');
+      }
+      if (w.archivedAt !== null) throw new StoreError('VALIDATION_ERROR', 'investment:archived');
+      if (isInvestmentWallet(w)) throw new StoreError('VALIDATION_ERROR', 'investment:tracking');
+      if (period.costCurrency === w.currency) {
+        throw new StoreError('VALIDATION_ERROR', 'investment:costCurrency');
+      }
+      const periods = w.investmentPeriods ?? [];
+      const startedAt = this.ctx.now();
+      const last = periods[periods.length - 1];
+      if (last?.endedAt != null && startedAt <= last.endedAt) {
+        throw new StoreError('VALIDATION_ERROR', 'investment:tooSoon');
+      }
+      if (periods.some((p) => p.id === period.id)) {
+        throw new StoreError('VALIDATION_ERROR', 'investment:periodExists');
+      }
+      return {
+        ...w,
+        investmentPeriods: [
+          ...periods,
+          {
+            id: period.id,
+            startedAt,
+            endedAt: null,
+            costCurrency: period.costCurrency,
+            openingCostMinor: period.openingCostMinor,
+          },
+        ],
+      };
+    });
+  }
+
+  /** Ends the open tracking period now (Q2); its figures and history are kept. Posts nothing. */
+  endInvestment(id: Uuid, expectedVersion: number): Promise<Wallet> {
+    return this.write(id, expectedVersion, (w) => {
+      if (!isInvestmentWallet(w))
+        throw new StoreError('VALIDATION_ERROR', 'investment:notTracking');
+      const periods = [...(w.investmentPeriods ?? [])];
+      const last = periods[periods.length - 1]!;
+      const endedAt = this.ctx.now();
+      if (endedAt <= last.startedAt) throw new StoreError('VALIDATION_ERROR', 'investment:tooSoon');
+      periods[periods.length - 1] = { ...last, endedAt };
+      return { ...w, investmentPeriods: periods };
+    });
+  }
+
+  /** The known cost of the open period's opening balance, or null for unknown (Q1, Q2). */
+  setInvestmentOpeningCost(
+    id: Uuid,
+    openingCostMinor: number | null,
+    expectedVersion: number,
+  ): Promise<Wallet> {
+    return this.write(id, expectedVersion, (w) => {
+      if (!isInvestmentWallet(w))
+        throw new StoreError('VALIDATION_ERROR', 'investment:notTracking');
+      const periods = [...(w.investmentPeriods ?? [])];
+      periods[periods.length - 1] = { ...periods[periods.length - 1]!, openingCostMinor };
+      return { ...w, investmentPeriods: periods };
+    });
+  }
+
   /** Archived wallets stay in history and totals but take no new postings (S06). */
   archive(id: Uuid, expectedVersion: number): Promise<Wallet> {
     return this.write(id, expectedVersion, (w) => ({ ...w, archivedAt: this.ctx.now() }));
@@ -365,7 +440,12 @@ export class WalletRepository {
       version: wallet.version + 1,
       updatedAt: this.ctx.now(),
       deviceId: this.ctx.deviceId,
-      schemaVersion: RECORD_SCHEMA_VERSION,
+      // EP-043: a wallet with tracking periods stays at version 3, so an older app holds it rather
+      // than writing it back without them (ADR-051).
+      schemaVersion:
+        (wallet.investmentPeriods ?? []).length > 0
+          ? INVESTMENT_WALLET_SCHEMA_VERSION
+          : RECORD_SCHEMA_VERSION,
     };
   }
 
@@ -373,6 +453,10 @@ export class WalletRepository {
   private write(id: Uuid, expectedVersion: number, change: (w: Wallet) => Wallet): Promise<Wallet> {
     return this.store.transaction(async (tx) => {
       const changed = this.touched(change(await this.existing(tx, id)));
+      // EP-043 (Q5): only a bank or other wallet is tracked as an investment.
+      if (isInvestmentWallet(changed) && changed.type !== 'bank' && changed.type !== 'other') {
+        throw new StoreError('VALIDATION_ERROR', 'investment:walletType');
+      }
       // EP-041 (ADR-032): a wallet's cards follow its type.
       const cards = (await readAll(tx, 'payment_cards', this.ctx.ownerId)).filter(
         (c) => c.walletId === id && c.deletedAt === null,

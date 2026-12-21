@@ -137,6 +137,10 @@ appId: dev.expenseplanner.app
       id: 'more-S15'
 - tapOn:
     id: 'more-S15'
+# Omar's debt can sit below the fold on S15 by now.
+- scrollUntilVisible:
+    element:
+      text: '.*Omar.*'
 - tapOn: '.*Omar.*'
 - scrollUntilVisible:
     element:

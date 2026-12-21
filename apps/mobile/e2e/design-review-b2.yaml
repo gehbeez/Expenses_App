@@ -12,10 +12,26 @@ appId: dev.expenseplanner.app
     file: subflows/onboard.yaml
     env:
       OPENING: '12480.50'
-- runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '245.60' } }
+# The expense steps inline, so the 3 s "Saved" message is checked as soon as the save lands on S05,
+# not after the subflow has gone back to S04.
+- tapOn: 'Add'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '245.60'
+- pressKey: Enter
+- runFlow: { file: subflows/pick-category.yaml, env: { NAME: 'Groceries' } }
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
 - assertVisible:
     id: 'toast'
 - takeScreenshot: docs/design/screenshots/premium-batch2/android-saved-en-light
+- assertVisible: 'Audit information'
+- back
+- assertVisible:
+    id: 'tx-amount'
 - runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '120' } }
 - runFlow:
     { file: subflows/b2-shots.yaml, env: { LANG: 'en', SCHEME: 'light', THEME: 'theme-light' } }

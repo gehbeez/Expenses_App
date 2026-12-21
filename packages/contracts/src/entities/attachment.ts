@@ -4,7 +4,7 @@ import { UuidSchema } from '../primitives.ts';
 
 /**
  * Records a photo can belong to (EP-094, ADR-042, D2): everything S05 shows; and, since EP-042
- * part 2 (ADR-029), an asset and its damage records.
+ * part 2 (ADR-029), an asset and its damage records; since EP-043 (ADR-031), a gold trade.
  */
 export const AttachmentSubjectKindSchema = z.enum([
   'transaction',
@@ -12,6 +12,7 @@ export const AttachmentSubjectKindSchema = z.enum([
   'refund',
   'asset',
   'assetEvent',
+  'holdingTrade',
 ]);
 
 /** At most this many photos on one record (D3). */
@@ -52,6 +53,8 @@ export const ATTACHMENT_SCHEMA_VERSION = 1;
  * version 2 and an older app refuses a backup holding one (ADR-018, ADR-051).
  */
 export const ASSET_ATTACHMENT_SCHEMA_VERSION = 2;
+/** EP-043: a photo of a gold trade, which an app before it cannot place. */
+export const HOLDING_ATTACHMENT_SCHEMA_VERSION = 3;
 
 export type AttachmentSubjectKind = z.infer<typeof AttachmentSubjectKindSchema>;
 export type Attachment = z.infer<typeof AttachmentSchema>;

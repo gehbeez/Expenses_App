@@ -11,6 +11,7 @@ import type {
   RecordLink,
   Tag,
   LedgerEntry,
+  Holding,
   Movement,
   Refund,
   Transaction,
@@ -83,6 +84,9 @@ export const CSV_COLUMNS = [
   // EP-042: the asset a movement bought or sold, by name. Import reads the row as a plain
   // movement; the asset itself is only in backups.
   'asset',
+  // EP-043: the gold holding a movement bought or sold into, by name. Import reads the row as a
+  // plain movement; holdings, trades and prices are only in backups (Batch 13 plan, section 4).
+  'holding',
 ] as const;
 
 export type CsvColumn = (typeof CSV_COLUMNS)[number];
@@ -153,6 +157,15 @@ export interface ExportData {
   settlements?: DebtSettlement[];
   /** EP-042: asset names by id. Absent in older callers. */
   assetNames?: Map<Uuid, string>;
+  /** EP-043: holding names by id. Absent in older callers. */
+  holdingNames?: Map<Uuid, string>;
+}
+
+/** A holding's name, or its form and purity when it has none (ADR-031). */
+function holdingName(h: Holding): string {
+  if (h.name !== null) return h.name;
+  const purity = h.purity.kind === 'karat' ? `${h.purity.karat}K` : h.purity.fineness;
+  return `${purity} ${h.form}`;
 }
 
 /** Everything an export writes, read once. */
@@ -198,7 +211,9 @@ export async function readExportData({ session }: OpenProfile): Promise<ExportDa
     }
   }
   const assetNames = new Map((await session.assets.list()).map((a) => [a.id, a.name]));
+  const holdingNames = new Map((await session.holdings.list()).map((h) => [h.id, holdingName(h)]));
   return {
+    holdingNames,
     shares,
     merchantOf,
     assetNames,
@@ -465,6 +480,9 @@ export function exportRows(data: ExportData, locale: 'en' | 'ar'): CsvRow[] {
         ? { debt_id: m.subject.id, counterparty: counterpartyOf(m.subject.id) }
         : {}),
       ...(m.subject?.type === 'asset' ? { asset: data.assetNames?.get(m.subject.id) ?? '' } : {}),
+      ...(m.subject?.type === 'holding'
+        ? { holding: data.holdingNames?.get(m.subject.id) ?? '' }
+        : {}),
     });
   }
   rows.sort((a, b) =>
@@ -521,6 +539,7 @@ const XLSX_WIDTHS: Partial<Record<CsvColumn, number>> = {
   event: 24,
   merchant: 24,
   asset: 24,
+  holding: 24,
   allocation: 12,
   for: 28,
 };

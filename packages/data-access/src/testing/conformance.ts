@@ -32,6 +32,7 @@ import {
 import { LedgerStore, TRANSACTIONS_SINCE_EXPORT, readWalletDayTotals } from '../ledgerStore.ts';
 import {
   AssetRepository,
+  HoldingRepository,
   CategoryRepository,
   CloudStateRepository,
   DebtRepository,
@@ -213,6 +214,7 @@ function repos(store: LocalStore, start: number) {
     dashboardPreferences: new DashboardPreferencesRepository(store, ctx),
     debtSchedules: new DebtScheduleRepository(store, ctx),
     assets: new AssetRepository(store, ledger, ctx),
+    holdings: new HoldingRepository(store, ledger, ctx),
   };
 }
 
@@ -3855,6 +3857,81 @@ const CASES: [string, Case][] = [
         done?.disposal?.grossMinor === 10000 && done.disposal.sellingCostsMinor === 500,
         'gross and costs are kept',
       );
+      await store.close();
+    },
+  ],
+  [
+    'holdings: trades through their own commands, prices post nothing (EP-043)',
+    async (open, db) => {
+      const store = await open(db);
+      const r = repos(store, 0xe200);
+      await store.transaction(async (tx) => {
+        await tx.put('wallets', wallet(1), null);
+      });
+      const balanceOf = async (walletId: string) =>
+        balanceFromDayTotals(
+          await store.transaction((tx) => readWalletDayTotals(tx, OWNER)),
+          walletId,
+        );
+      const holding = uuid(0xe201);
+      const trade = (id: number, grams: string, amountMinor: number) => ({
+        holdingId: holding,
+        tradeId: uuid(id),
+        grams,
+        enteredWeight: grams,
+        enteredUnit: 'g' as const,
+        cash: { walletId: uuid(1), movementId: uuid(id + 0x80), amountMinor },
+        conversion: null,
+        note: null,
+        ...WHEN,
+      });
+      const buy = {
+        ...trade(0xe202, '10', 2500),
+        holding: {
+          name: null,
+          form: 'bar' as const,
+          purity: { kind: 'fineness' as const, fineness: '999.9' },
+          currency: 'SAR' as const,
+          note: null,
+        },
+        purchase: { priceMinor: 2400, makingChargesMinor: 0, taxMinor: 100, feesMinor: 0 },
+      };
+      const key = uuid(0xe2f0);
+      await r.holdings.buy(buy, key);
+      await r.holdings.buy(buy, key);
+      assert((await balanceOf(uuid(1))) === -2500, 'the purchase lowers the wallet once');
+      assert((await r.holdings.listTrades()).length === 1, 'one trade');
+      await rejectsAny(
+        () =>
+          r.holdings.sell(
+            { ...trade(0xe203, '11', 3000), sale: { grossMinor: 3000, sellingCostsMinor: 0 } },
+            uuid(0xe2f1),
+          ),
+        'VALIDATION_ERROR',
+      );
+      const sold = await r.holdings.sell(
+        { ...trade(0xe204, '4', 1100), sale: { grossMinor: 1200, sellingCostsMinor: 100 } },
+        uuid(0xe2f2),
+      );
+      assert((await balanceOf(uuid(1))) === -1400, 'the sale adds its net proceeds');
+      await r.holdings.voidTrade(sold, uuid(0xe2f3));
+      assert((await balanceOf(uuid(1))) === -2500, 'voiding reverses the sale');
+      assert((await r.holdings.getTrade(sold.id))?.status === 'void', 'the voided trade is kept');
+      await rejectsAny(() => r.holdings.delete(holding, 0, uuid(0xe2f4)), 'VALIDATION_ERROR');
+      const price = await r.holdings.addPrice(uuid(0xe210), {
+        form: 'bar',
+        purity: { kind: 'fineness', fineness: '999.9' },
+        unit: 'g',
+        currency: 'SAR',
+        priceMinor: 260,
+        date: '2026-11-05',
+        note: null,
+      });
+      await r.holdings.addPrice(uuid(0xe210), { ...price, note: null });
+      assert((await r.holdings.listPrices()).length === 1, 'a retried price adds one');
+      await r.holdings.deletePrice(price.id, 0);
+      assert((await r.holdings.listPrices()).length === 0, 'the price is deleted');
+      assert((await balanceOf(uuid(1))) === -2500, 'prices post nothing');
       await store.close();
     },
   ],

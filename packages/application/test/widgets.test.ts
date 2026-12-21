@@ -152,6 +152,7 @@ describe('main dashboard indicators (EP-051)', () => {
       availableCashMinor: 60000 + 800000 + 30000,
       holdingsMinor: 60000 + 800000 + 2000000 + 30000 + 5000,
       restrictedMinor: 2000000,
+      investmentMinor: null,
       creditBalanceMinor: -70000,
       creditOwedMinor: 70000,
       hasCredit: true,

@@ -31,3 +31,5 @@ export * from './cards.ts';
 export * from './receipts.ts';
 export * from './merchants.ts';
 export * from './assets.ts';
+export * from './holdings.ts';
+export * from './investments.ts';

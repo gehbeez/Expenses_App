@@ -25,6 +25,9 @@ import {
   type TransactionGroup,
   type Asset,
   type AssetEvent,
+  type Holding,
+  type HoldingPrice,
+  type HoldingTrade,
   type AssetOwnership,
   type AssetValuation,
   type Category,
@@ -100,6 +103,10 @@ export interface TableRecords {
   asset_valuations: AssetValuation;
   asset_ownership: AssetOwnership;
   asset_events: AssetEvent;
+  /** EP-043: gold holdings, their trades and manual prices (ADR-031). */
+  holdings: Holding;
+  holding_trades: HoldingTrade;
+  holding_prices: HoldingPrice;
 }
 
 export type TableName = keyof TableRecords;
@@ -142,6 +149,9 @@ export const TABLE_NAMES = [
   'asset_valuations',
   'asset_ownership',
   'asset_events',
+  'holdings',
+  'holding_trades',
+  'holding_prices',
 ] as const satisfies readonly TableName[];
 
 /** Every write is validated against its contract schema before it reaches storage. */
@@ -507,6 +517,7 @@ const PARENT_FIELDS: Partial<Record<TableName, readonly string[]>> = {
   asset_valuations: ['assetId'],
   asset_ownership: ['assetId'],
   asset_events: ['assetId'],
+  holding_trades: ['holdingId'],
 };
 
 /**

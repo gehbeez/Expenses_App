@@ -60,7 +60,7 @@ export const INDEXEDDB_SCHEMA_V1 = {
 } as const;
 
 /** Newest schema version declared in ExpenseDb below. Raise it with every new version. */
-export const INDEXEDDB_SCHEMA_VERSION = 24;
+export const INDEXEDDB_SCHEMA_VERSION = 25;
 
 /**
  * IndexedDB schema versions, tracked separately from SQLite. Records are stored as
@@ -104,6 +104,9 @@ export class ExpenseDb extends Dexie {
   declare asset_valuations: Table<TableRecords['asset_valuations'], string>;
   declare asset_ownership: Table<TableRecords['asset_ownership'], string>;
   declare asset_events: Table<TableRecords['asset_events'], string>;
+  declare holdings: Table<TableRecords['holdings'], string>;
+  declare holding_trades: Table<TableRecords['holding_trades'], string>;
+  declare holding_prices: Table<TableRecords['holding_prices'], string>;
   declare recordRevisions: Table<RevisionRow, number>;
   declare ledgerEntries: Table<EntryRow, number>;
   declare walletDayTotals: Table<DayTotalRow, [string, string, string]>;
@@ -258,6 +261,12 @@ export class ExpenseDb extends Dexie {
     });
     // EP-042 part 2: same as SQLite migration 24, damage records (ADR-029).
     this.version(24).stores({ asset_events: 'id, [ownerId+id], assetId' });
+    // EP-043: same as SQLite migration 25, gold holdings, trades and prices (ADR-031).
+    this.version(25).stores({
+      holdings: 'id, [ownerId+id]',
+      holding_trades: 'id, [ownerId+id], holdingId',
+      holding_prices: 'id, [ownerId+id]',
+    });
   }
 
   table_<N extends TableName>(name: N): Table<TableRecords[N], string> {

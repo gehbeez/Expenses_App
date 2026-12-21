@@ -14,6 +14,9 @@ import {
   type Refund,
   type Asset,
   type AssetOwnership,
+  type Holding,
+  type HoldingTrade,
+  type Movement,
   type Debt,
   type DebtSettlement,
   type SyncRejection,
@@ -54,6 +57,9 @@ export interface CloudReader {
   groupPayments(groupId: Uuid): Promise<Transaction[]>;
   /** EP-042 part 2: an asset's ownership rows, deleted ones included (ADR-029). */
   assetOwnership(assetId: Uuid): Promise<AssetOwnership[]>;
+  /** EP-043: the account's holdings and every trade, deleted and voided ones included. */
+  holdings(): Promise<Holding[]>;
+  holdingTrades(): Promise<HoldingTrade[]>;
   /** Transactions with exactly this `occurredAt` (a transfer's fee, ADR-003). */
   transactionsAt(occurredAt: string): Promise<Transaction[]>;
   /** Balance per wallet: the sum of its balance-affecting entries. */
@@ -142,8 +148,19 @@ function cloudView(reader: CloudReader, overlay: Overlay, pending: Overlay): Sto
     get: async (table, id) =>
       (layered(table, id) ?? (await reader.get(table as SyncTable, id))) as never,
     list: async (table) => {
-      if (table !== 'wallets') return unsupported();
-      return single(overlaid('wallets', await reader.wallets(), () => true)) as never;
+      if (table === 'wallets') {
+        return single(overlaid('wallets', await reader.wallets(), () => true)) as never;
+      }
+      // EP-043: a holding command reads the account's holdings and their trades (ADR-031).
+      if (table === 'holdings') {
+        return single(overlaid('holdings', await reader.holdings(), () => true)) as never;
+      }
+      if (table === 'holding_trades') {
+        return single(
+          overlaid('holding_trades', await reader.holdingTrades(), () => true),
+        ) as never;
+      }
+      return unsupported();
     },
     listByOccurred: async (table, options) => {
       if (table !== 'transactions' || !options.fromAt) return unsupported();
@@ -443,7 +460,10 @@ async function checkChange(
                   table === 'asset_ownership' ||
                   table === 'asset_events'
                 ? (['assets', record['assetId']] as const)
-                : null;
+                : // EP-043: a trade belongs to a holding of this account.
+                  table === 'holding_trades'
+                  ? (['holdings', record['holdingId']] as const)
+                  : null;
     if (parent === null || typeof parent[1] !== 'string') continue;
     const key = keyOf(parent[0], parent[1]);
     const found =
@@ -554,6 +574,8 @@ async function checkChange(
     add('debt_settlements', outcome.debtSettlements ?? []);
     add('transaction_groups', outcome.transactionGroups ?? []);
     add('assets', outcome.assets ?? []);
+    add('holdings', outcome.holdings ?? []);
+    add('holding_trades', outcome.holdingTrades ?? []);
     const sent = new Map(
       change.records
         .filter((r) => isFinancialTable(r.table))
@@ -632,11 +654,39 @@ async function checkBaseline(
       table === 'debts' ||
       table === 'debt_settlements' ||
       table === 'transaction_groups' ||
-      table === 'assets'
+      table === 'assets' ||
+      table === 'holdings'
     ) {
       // A debt and its payments post through their movements and interest, checked on their own;
       // a purchase's group holds no money (EP-017).
       problem = own.length === 0 ? null : `${record.id}: a debt record has no entries of its own`;
+    } else if (table === 'holding_trades') {
+      // EP-043: a trade has no entries of its own; its cash is its movement, which must be in this
+      // upload or the account with the trade's wallet, amount and holding, as its command posts it.
+      const trade = record as unknown as HoldingTrade;
+      const uploaded = change.records.find(
+        (r) => r.table === 'movements' && r.record.id === trade.movementId,
+      )?.record;
+      const stored = uploaded ?? (await view.get('movements', trade.movementId));
+      const movement: Movement | undefined =
+        stored === null || stored === undefined ? undefined : (stored as unknown as Movement);
+      const holdingKnown =
+        change.records.some((r) => r.table === 'holdings' && r.record.id === trade.holdingId) ||
+        (await view.get('holdings', trade.holdingId)) !== null;
+      problem =
+        own.length > 0
+          ? `${record.id}: a trade has no entries of its own`
+          : !holdingKnown
+            ? `${record.id}: its holding is missing`
+            : !movement ||
+                movement.walletId !== trade.walletId ||
+                movement.amountMinor !== trade.amountMinor ||
+                movement.purpose !== (trade.side === 'buy' ? 'HOLDING_BUY' : 'HOLDING_SELL') ||
+                movement.subject?.type !== 'holding' ||
+                movement.subject.id !== trade.holdingId ||
+                (movement.status === 'void') !== (trade.status === 'void')
+              ? `${record.id}: its movement does not match`
+              : null;
     } else if (isFinancialTable(table)) {
       const item = { table, record } as unknown as BaselineRecord;
       const transactions = new Map<Uuid, Transaction>();
@@ -672,7 +722,18 @@ async function checkBaseline(
             ?.record as unknown as Asset | undefined) ?? (await view.get('assets', id));
         if (asset) assets.set(id, asset);
       }
-      problem = checkBaselineRecord(item, own, { wallets, transactions, debts, assets });
+      // EP-043: a holding's movement names its holding, from this upload or the account.
+      const holdings = new Set<Uuid>();
+      if (item.table === 'movements' && item.record.subject?.type === 'holding') {
+        const id = item.record.subject.id;
+        if (
+          change.records.some((r) => r.table === 'holdings' && r.record.id === id) ||
+          (await view.get('holdings', id))
+        ) {
+          holdings.add(id);
+        }
+      }
+      problem = checkBaselineRecord(item, own, { wallets, transactions, debts, assets, holdings });
       // EP-017: a payment names its purchase, from this upload or already in the account.
       const groupId = table === 'transactions' ? record['groupId'] : undefined;
       if (problem === null && typeof groupId === 'string') {

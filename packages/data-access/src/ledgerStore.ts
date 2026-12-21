@@ -232,6 +232,13 @@ export class LedgerStore {
     for (const a of outcome.assets ?? []) {
       await tx.put('assets', a, a.version === 0 ? null : a.version - 1);
     }
+    // EP-043: a holding and its trades, with their cash movements, in the same transaction.
+    for (const h of outcome.holdings ?? []) {
+      await tx.put('holdings', h, h.version === 0 ? null : h.version - 1);
+    }
+    for (const t of outcome.holdingTrades ?? []) {
+      await tx.put('holding_trades', t, t.version === 0 ? null : t.version - 1);
+    }
     for (const t of outcome.transactions) {
       await tx.put('transactions', t, t.version === 0 ? null : t.version - 1);
     }
@@ -288,11 +295,17 @@ export class LedgerStore {
       (await readAll(tx, 'transaction_groups', this.ownerId)).map((g) => [g.id, g]),
     );
     const assets = new Map((await readAll(tx, 'assets', this.ownerId)).map((a) => [a.id, a]));
+    const holdings = new Map((await readAll(tx, 'holdings', this.ownerId)).map((h) => [h.id, h]));
+    const holdingTrades = new Map(
+      (await readAll(tx, 'holding_trades', this.ownerId)).map((t) => [t.id, t]),
+    );
     return {
       state: {
         ...state,
         transactionGroups,
         assets,
+        holdings,
+        holdingTrades,
         transactions,
         transfers,
         movements,

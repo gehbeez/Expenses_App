@@ -1158,6 +1158,27 @@ Choices made within that approval; the owner reviews them with the PR.
 - Upcoming recurring costs are the expense dates of rules linked to an asset (PR A's rule asset) from today for 30 days, in the chosen currency; a rule's transfers and income are left out.
 - By type shows your value per kind as bars beside their figures; values are never negative, so no donut is needed.
 
+## Batch 13 PR C: EP-043 core (product owner, 2026-12-21)
+The PR C plan is approved with Q1 to Q5 as recommended and the owner's clarifications (sections 6 to 10), written into ADR-031 and docs/architecture/batch-13-plan.md. PR C is the core only, built on PR B, with no screens; PR D needs its own authorization. No investment dashboard (EP-060), net worth (EP-044) or external price feed.
+
+## EP-043 PR C implementation notes (2026-12-21)
+Choices made within that approval; the owner reviews them with the PR.
+- A holding is made by its first purchase, in the same command; after that it changes only through `holding.buy`, `holding.sell`, `holding.voidTrade`, `holding.annotate` and `holding.void`, which `sync-push` replays. Each trade is its own record (`holding_trades`), with its movement (`HOLDING_BUY` or `HOLDING_SELL`); a plain movement command cannot change a trade's cash.
+- One live holding per form, purity and cost currency; a second purchase of the same names the existing one. A price names the form as well as the purity, so a bar price never values jewellery.
+- Troy ounces and tolas are converted once, at entry, to 0.0000001 g, half away from zero; the entered weight and unit are kept on the trade. Equivalent finenesses are stored once (999.90 is 999.9).
+- A trade's date is a local date, stored at 12:00 local time, as asset dates are. Same-day trades apply in recording order, then by id.
+- Tracking is stored only as `investmentPeriods` on the wallet; the wallet is an investment while its last period is open (no separate `isInvestment` flag, which would duplicate it). A wallet with any period is stored at wallet schema version 3, on every later write too, so an app before EP-043 holds it rather than writing it back without them (ADR-051).
+- The cost currency is the profile's base currency when tracking starts; a wallet already in the base currency cannot be tracked, as its cost would be its own amount. Starting and ending tracking are dated now; starting again must come after the last end.
+- A period's opening quantity is the wallet's balance from all entries dated up to its start, back-dated ones included, as those are the money held when tracking began.
+- Money moving through a tracked wallet is classified per entry: a live transfer from a wallet in the cost currency is a purchase (cost is the leaving amount, a fee stays an expense); a live transfer to one is a sale; a transfer between tracked wallets of the same currency and cost currency carries cost; everything else in is uncosted, and everything else out removes costed and uncosted quantity in proportion. Nothing goes below zero; when more leaves than the period holds, the excess is uncosted.
+- An investment wallet's value and unrealized gain use the ADR-038 rate table: shown only with a rate for the wallet's currency in the cost currency, labelled as an estimate; never a rate inferred from trades.
+- Total wallet holdings gains an Investment line (`investmentMinor`, null when no wallet is tracked), so Home and S06 can show it in PR D; Available cash leaves tracked wallets out. No existing wallet is tracked, so no figure changes for existing data.
+- Trade photos are a new attachment subject (`holdingTrade`), attachments schema version 3.
+- CSV and Excel gain a `holding` column naming the holding on its movement rows; import reads them as plain movements, as asset movements. Holdings, trades and prices are not exported.
+- Backups move to format 13 with the three tables; formats 1 to 12 restore with none. SQLite migration 25, IndexedDB version 25, cloud migration 20261222000000_holdings.sql (three tables with RLS, without the copied one-row-per-owner index, EP-100).
+- Conflict review offers no "Use my version" for a holding change; the user keeps the synced version and redoes the action, as for assets and financed records. Two devices selling offline cannot together sell more than is held: the server refuses the second push, which waits for review (sync test 34).
+- Size: at 1,000 trades and 1,000 transfers, a trade saves in 23 ms p95, the holdings view reads in 6 ms p95 and the investment wallets view in 12 ms p95 (Node, SQLite in memory, not a phone; `EP043_BENCH=1`), well under the EP-037 targets.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

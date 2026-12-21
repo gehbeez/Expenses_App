@@ -245,6 +245,11 @@ async function viewOf(open: OpenProfile, group: ConflictGroup): Promise<Conflict
   const assetCashChange = records.some(
     (r) => r.table === 'assets' && r.fields.some((f) => f.fieldClass === 'ledger'),
   );
+  // EP-043 (owner, 2026-12-21, section 8): a holding and its trades change only through the
+  // holding commands, with their movement; applying one record again would break the position.
+  const holdingChange =
+    records.some((r) => r.table === 'holdings' || r.table === 'holding_trades') ||
+    (group.changes ?? []).some((c) => c.command?.type.startsWith('holding.') === true);
   return {
     key: group.key,
     reason: group.reason,
@@ -258,7 +263,8 @@ async function viewOf(open: OpenProfile, group: ConflictGroup): Promise<Conflict
       !linkChanged &&
       !financedChange &&
       !groupChange &&
-      !assetCashChange,
+      !assetCashChange &&
+      !holdingChange,
     syncedVoided,
     setAsideAt: group.setAsideAt,
   };

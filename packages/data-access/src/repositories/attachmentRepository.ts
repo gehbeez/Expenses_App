@@ -1,5 +1,6 @@
 import {
   ASSET_ATTACHMENT_SCHEMA_VERSION,
+  HOLDING_ATTACHMENT_SCHEMA_VERSION,
   ATTACHMENT_SCHEMA_VERSION,
   MAX_PHOTOS_PER_RECORD,
   type Attachment,
@@ -29,6 +30,7 @@ const SUBJECT_TABLE: Record<AttachmentSubjectKind, TableName> = {
   refund: 'refunds',
   asset: 'assets',
   assetEvent: 'asset_events',
+  holdingTrade: 'holding_trades',
 };
 
 const byPosition = (a: Attachment, b: Attachment) =>
@@ -72,9 +74,11 @@ export class AttachmentRepository {
           createdAt: now,
           updatedAt: now,
           schemaVersion:
-            subject.kind === 'asset' || subject.kind === 'assetEvent'
-              ? ASSET_ATTACHMENT_SCHEMA_VERSION
-              : ATTACHMENT_SCHEMA_VERSION,
+            subject.kind === 'holdingTrade'
+              ? HOLDING_ATTACHMENT_SCHEMA_VERSION
+              : subject.kind === 'asset' || subject.kind === 'assetEvent'
+                ? ASSET_ATTACHMENT_SCHEMA_VERSION
+                : ATTACHMENT_SCHEMA_VERSION,
           version: 0,
           deletedAt: null,
           deviceId: this.ctx.deviceId,

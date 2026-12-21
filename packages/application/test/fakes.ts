@@ -61,6 +61,9 @@ const notUsedHere = {
   correctOpening: unused,
   entries: unused,
   dayTotals: unused,
+  startInvestment: unused,
+  endInvestment: unused,
+  setInvestmentOpeningCost: unused,
 };
 
 export class MemoryOpener implements ProfileOpener {
@@ -118,6 +121,12 @@ export class MemoryOpener implements ProfileOpener {
         listValuations: () => Promise.resolve([]),
         listOwnership: () => Promise.resolve([]),
       } as unknown as ProfileSession['assets'],
+      holdings: {
+        list: () => Promise.resolve([]),
+        get: () => Promise.resolve(null),
+        listTrades: () => Promise.resolve([]),
+        listPrices: () => Promise.resolve([]),
+      } as unknown as ProfileSession['holdings'],
       products: {
         list: () => Promise.resolve([]),
         get: () => Promise.resolve(null),

@@ -21,6 +21,9 @@ export const SYNC_TABLES = [
   'transaction_groups',
   // EP-042: an asset, before the movements that name it as their subject (ADR-019).
   'assets',
+  // EP-043: a holding, before its trades and the movements that name it (ADR-031).
+  'holdings',
+  'holding_trades',
   'transactions',
   'transfers',
   'movements',
@@ -47,6 +50,8 @@ export const SYNC_TABLES = [
   'asset_ownership',
   // EP-042 part 2: damage records post nothing (ADR-029); after their assets.
   'asset_events',
+  // EP-043: manual gold prices post nothing (ADR-031).
+  'holding_prices',
   // EP-053: settings-class; on a clash the newer change wins (Batch 8, D5).
   'dashboard_preferences',
   // EP-038 PR B: schedules plan only and never post; after their debts.
@@ -90,6 +95,9 @@ export const FINANCIAL_TABLES = [
   'transaction_groups',
   // EP-042: an asset, written only with its cash by the asset commands.
   'assets',
+  // EP-043: a holding and its trades, written only with their cash by the holding commands.
+  'holdings',
+  'holding_trades',
 ] as const;
 
 export function isFinancialTable(table: SyncTable): boolean {

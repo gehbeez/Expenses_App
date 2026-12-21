@@ -1,6 +1,8 @@
 import type {
   Asset,
   Debt,
+  Holding,
+  HoldingTrade,
   DebtSettlement,
   ErrorCode,
   LedgerCommand,
@@ -34,6 +36,10 @@ export interface LedgerState {
   readonly transactionGroups: ReadonlyMap<Uuid, TransactionGroup>;
   /** EP-042: assets (ADR-019, ADR-023). Records outside the ledger; their cash movements post. */
   readonly assets: ReadonlyMap<Uuid, Asset>;
+  /** EP-043: gold holdings and their trades (ADR-031); the trades' cash movements post. */
+  readonly holdings: ReadonlyMap<Uuid, Holding>;
+  /** Every trade of each holding a command reads, voided ones included. */
+  readonly holdingTrades: ReadonlyMap<Uuid, HoldingTrade>;
   /** Append-only. Entries are never changed or removed. */
   readonly entries: readonly LedgerEntry[];
   /**
@@ -71,6 +77,9 @@ export interface LedgerSuccess {
   readonly transactionGroups?: readonly TransactionGroup[];
   /** EP-042: missing from an outcome without an asset. */
   readonly assets?: readonly Asset[];
+  /** EP-043: missing from an outcome without a holding or trade. */
+  readonly holdings?: readonly Holding[];
+  readonly holdingTrades?: readonly HoldingTrade[];
   /** Category and metadata changes (OD-40). Never affect money. */
   readonly revisions: readonly RecordRevision[];
   readonly warnings: readonly NegativeBalanceWarning[];
@@ -102,6 +111,8 @@ export function emptyLedger(wallets: Iterable<Wallet> = []): LedgerState {
     debtSettlements: new Map(),
     transactionGroups: new Map(),
     assets: new Map(),
+    holdings: new Map(),
+    holdingTrades: new Map(),
     entries: [],
     processed: new Map(),
   };

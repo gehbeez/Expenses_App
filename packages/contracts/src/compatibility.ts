@@ -13,7 +13,8 @@ export const DATA_FORMAT = 1;
  */
 export const KNOWN_SCHEMA_VERSIONS = {
   profile: 2,
-  wallets: 2,
+  // Version 3: a wallet with investment tracking periods (EP-043, ADR-031).
+  wallets: 3,
   // Version 3 adds the starter subcategory seed keys (ADR-036).
   categories: 3,
   // Version 3: a split transaction, with `allocations` (ADR-022, EP-048).
@@ -42,7 +43,7 @@ export const KNOWN_SCHEMA_VERSIONS = {
   // Version 2: a payment with a charge part (ADR-048, A1).
   debt_settlements: 2,
   // EP-094: bill photos, device only (ADR-042).
-  attachments: 2,
+  attachments: 3,
   // EP-095: savings goals and amounts set aside for them (ADR-041).
   goals: 1,
   goal_entries: 1,
@@ -75,6 +76,10 @@ export const KNOWN_SCHEMA_VERSIONS = {
   asset_ownership: 2,
   // EP-042 part 2: damage records (ADR-029).
   asset_events: 1,
+  // EP-043: gold holdings, their trades and manual prices (ADR-023, ADR-031).
+  holdings: 1,
+  holding_trades: 1,
+  holding_prices: 1,
 } as const;
 
 export type SyncCompatibility = 'ok' | 'upgradeRequired';

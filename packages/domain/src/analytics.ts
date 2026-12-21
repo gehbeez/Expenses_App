@@ -6,6 +6,7 @@ import type {
   Uuid,
   Wallet,
 } from '@expense-planner/contracts';
+import { isTrackedInvestment } from './investments.ts';
 import { checkedAdd } from './money.ts';
 import type { Period } from './dashboard.ts';
 import type { WalletDayTotal } from './ledger/balance.ts';
@@ -158,19 +159,23 @@ type ClassifiedWallet = Pick<
   | 'deletedAt'
   | 'includeInAvailableCash'
   | 'isRestricted'
+  | 'investmentPeriods'
 >;
 
 export interface WalletHoldings {
   currency: CurrencyCode;
   /**
    * Active cash and bank wallets, and active `other` wallets marked as available cash, not
-   * restricted. Never credit, archived or deleted wallets (§8, INV-D18).
+   * restricted and not tracked as an investment (ADR-031). Never credit, archived or deleted
+   * wallets (§8, INV-D18).
    */
   availableCashMinor: MinorAmount;
   /** Active and archived wallets except credit and deleted ones (§8). */
   holdingsMinor: MinorAmount;
   /** Of the holdings, the restricted wallets' balances; null when none is restricted. */
   restrictedMinor: MinorAmount | null;
+  /** EP-043: of the holdings, investment wallets' balances (ADR-031); null when none is tracked. */
+  investmentMinor: MinorAmount | null;
   /** Signed sum of credit wallet balances, so holdings plus this equal the S06 total. */
   creditBalanceMinor: MinorAmount;
   /** What is owed on credit: credit wallets below zero, as a positive amount (ADR-026). */
@@ -197,6 +202,7 @@ export function walletHoldings(
     availableCashMinor: 0,
     holdingsMinor: 0,
     restrictedMinor: null,
+    investmentMinor: null,
     creditBalanceMinor: 0,
     creditOwedMinor: 0,
     hasCredit: false,
@@ -214,8 +220,11 @@ export function walletHoldings(
     view.holdingsMinor = checkedAdd(view.holdingsMinor, balance);
     const restricted = w.isRestricted === true;
     if (restricted) view.restrictedMinor = checkedAdd(view.restrictedMinor ?? 0, balance);
+    // ADR-031: an investment wallet is a position, counted once in the holdings, never as cash.
+    const investment = isTrackedInvestment(w);
+    if (investment) view.investmentMinor = checkedAdd(view.investmentMinor ?? 0, balance);
     const accessible = w.type === 'cash' || w.type === 'bank' || w.includeInAvailableCash === true;
-    if (w.archivedAt === null && accessible && !restricted) {
+    if (w.archivedAt === null && accessible && !restricted && !investment) {
       view.availableCashMinor = checkedAdd(view.availableCashMinor, balance);
     }
   }

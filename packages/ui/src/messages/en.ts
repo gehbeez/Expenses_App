@@ -1081,6 +1081,7 @@ export const en = {
   'export.column.event': 'Event',
   'export.column.merchant': 'Merchant',
   'export.column.asset': 'Asset',
+  'export.column.holding': 'Gold holding',
   'export.column.allocation': 'Allocation',
   'export.column.for': 'For',
   'import.csv': 'Import CSV',

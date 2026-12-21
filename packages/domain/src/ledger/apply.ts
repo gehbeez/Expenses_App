@@ -5,6 +5,14 @@
 // ADR-020 (category and metadata changes post nothing), ADR-025 (refunds).
 import type {
   AcquireAssetCommand,
+  AnnotateHoldingCommand,
+  BuyHoldingCommand,
+  Holding,
+  HoldingCashInput,
+  HoldingTrade,
+  SellHoldingCommand,
+  VoidHoldingCommand,
+  VoidHoldingTradeCommand,
   AnnotateAssetCommand,
   Asset,
   AssetCashInput,
@@ -89,6 +97,7 @@ import type {
   Wallet,
 } from '@expense-planner/contracts';
 import { ASSET_PART_SALE_SCHEMA_VERSION } from '../assets.ts';
+import { holdingPosition, isOversold, liveTrades, samePurity } from '../holdings.ts';
 import { checkAllocations, sameAllocations, transactionSchemaVersion } from '../allocations.ts';
 import { categoryFields, spreadOverPayments, type PurchaseLine } from '../receipts.ts';
 import {
@@ -159,6 +168,8 @@ interface Draft {
   debtSettlements: DebtSettlement[];
   transactionGroups: TransactionGroup[];
   assets: Asset[];
+  holdings: Holding[];
+  holdingTrades: HoldingTrade[];
   revisions: RecordRevision[];
   wallets: Set<Uuid>;
 }
@@ -189,6 +200,8 @@ class Posting {
     debtSettlements: [],
     transactionGroups: [],
     assets: [],
+    holdings: [],
+    holdingTrades: [],
     revisions: [],
     wallets: new Set(),
   };
@@ -313,9 +326,18 @@ class Posting {
     this.draft.transactions.push(transaction);
   }
 
-  voided<T extends Transaction | Transfer | Movement | Refund | Debt | DebtSettlement | Asset>(
-    record: T,
-  ): T {
+  voided<
+    T extends
+      | Transaction
+      | Transfer
+      | Movement
+      | Refund
+      | Debt
+      | DebtSettlement
+      | Asset
+      | Holding
+      | HoldingTrade,
+  >(record: T): T {
     return {
       ...record,
       status: 'void',
@@ -923,6 +945,8 @@ function recordMovement(p: Posting, state: LedgerState, c: RecordMovementCommand
   if (c.payload.subject?.type === 'debt') throw debtError('movementProtected');
   // EP-042: likewise an asset's, through the asset commands.
   if (c.payload.subject?.type === 'asset') throw assetError('movementProtected');
+  // EP-043: a holding's, through the holding commands (ADR-031).
+  if (c.payload.subject?.type === 'holding') throw holdingError('movementProtected');
   p.postMovement(c.payload, undefined);
 }
 
@@ -931,6 +955,7 @@ function reviseMovement(p: Posting, state: LedgerState, c: ReviseMovementCommand
   p.checkVersion(existing.version);
   if (existing.subject?.type === 'debt') throw debtError('movementProtected');
   if (existing.subject?.type === 'asset') throw assetError('movementProtected');
+  if (existing.subject?.type === 'holding') throw holdingError('movementProtected');
   // EP-078: the same digits in another currency would be a different amount.
   if (p.wallet(c.payload.walletId).currency !== existing.currency) {
     throw new DomainError('VALIDATION_ERROR', 'a movement cannot change currency');
@@ -944,6 +969,7 @@ function voidMovement(p: Posting, state: LedgerState, c: VoidMovementCommand): v
   p.checkVersion(existing.version);
   if (existing.subject?.type === 'debt') throw debtError('movementProtected');
   if (existing.subject?.type === 'asset') throw assetError('movementProtected');
+  if (existing.subject?.type === 'holding') throw holdingError('movementProtected');
   p.reverse(existing.id);
   p.draft.movements.push(p.voided(existing));
 }
@@ -3404,6 +3430,16 @@ function run(p: Posting, state: LedgerState, command: LedgerCommand): void {
       return sellAssetPart(p, state, command);
     case 'asset.undoPartSale':
       return undoAssetPartSale(p, state, command);
+    case 'holding.buy':
+      return buyHolding(p, state, command);
+    case 'holding.sell':
+      return sellHolding(p, state, command);
+    case 'holding.voidTrade':
+      return voidHoldingTrade(p, state, command);
+    case 'holding.annotate':
+      return annotateHolding(p, state, command);
+    case 'holding.void':
+      return voidHolding(p, state, command);
   }
 }
 
@@ -3503,6 +3539,8 @@ export function applyLedgerCommand(
     ...(draft.debtSettlements.length > 0 ? { debtSettlements: draft.debtSettlements } : {}),
     ...(draft.transactionGroups.length > 0 ? { transactionGroups: draft.transactionGroups } : {}),
     ...(draft.assets.length > 0 ? { assets: draft.assets } : {}),
+    ...(draft.holdings.length > 0 ? { holdings: draft.holdings } : {}),
+    ...(draft.holdingTrades.length > 0 ? { holdingTrades: draft.holdingTrades } : {}),
     revisions: draft.revisions,
     warnings,
   };
@@ -3522,6 +3560,10 @@ export function applyLedgerCommand(
   for (const g of draft.transactionGroups) transactionGroups.set(g.id, g);
   const assets = new Map(state.assets);
   for (const a of draft.assets) assets.set(a.id, a);
+  const holdings = new Map(state.holdings);
+  for (const h of draft.holdings) holdings.set(h.id, h);
+  const holdingTrades = new Map(state.holdingTrades);
+  for (const t of draft.holdingTrades) holdingTrades.set(t.id, t);
   const processed = new Map(state.processed);
   processed.set(command.idempotencyKey, { fingerprint: print, outcome });
   return {
@@ -3535,10 +3577,216 @@ export function applyLedgerCommand(
       debtSettlements,
       transactionGroups,
       assets,
+      holdings,
+      holdingTrades,
       entries,
       processed,
     },
     outcome,
     replayed: false,
   };
+}
+
+// Gold holdings (EP-043; ADR-023, ADR-031). A holding and its trades are written only by these
+// commands; each trade posts its `HOLDING_BUY` or `HOLDING_SELL` movement with the holding as its
+// subject, in the same command, so a trade never exists without its cash or the cash without it.
+
+function holdingError(problem: string): DomainError {
+  return new DomainError('VALIDATION_ERROR', `holding:${problem}`);
+}
+
+function existingHolding(state: LedgerState, id: Uuid): Holding {
+  const holding = state.holdings.get(id);
+  if (!holding || holding.deletedAt !== null) {
+    throw new DomainError('NOT_FOUND', `holding ${id} not found`);
+  }
+  if (holding.status === 'void') throw holdingError('deleted');
+  return holding;
+}
+
+function tradesOf(state: LedgerState, holdingId: Uuid, extra: readonly HoldingTrade[] = []) {
+  const byId = new Map<Uuid, HoldingTrade>();
+  for (const t of state.holdingTrades.values()) if (t.holdingId === holdingId) byId.set(t.id, t);
+  for (const t of extra) byId.set(t.id, t);
+  return [...byId.values()];
+}
+
+/** No date may hold less than was sold, after this command (ADR-031, Q3, owner 2026-12-21). */
+function checkPosition(state: LedgerState, holdingId: Uuid, extra: readonly HoldingTrade[]): void {
+  if (isOversold(holdingPosition(tradesOf(state, holdingId, extra)))) {
+    throw holdingError('oversold');
+  }
+}
+
+function newTrade(
+  p: Posting,
+  state: LedgerState,
+  c: BuyHoldingCommand | SellHoldingCommand,
+  holding: Holding,
+): HoldingTrade {
+  const input = c.payload;
+  if (state.holdingTrades.has(input.tradeId)) {
+    throw new DomainError('VALIDATION_ERROR', `trade ${input.tradeId} exists`);
+  }
+  checkNewMovement(state, input.cash.movementId);
+  const wallet = p.activeWallet(input.cash.walletId);
+  if (wallet.ownerId !== holding.ownerId) {
+    throw new DomainError('FORBIDDEN', 'the wallet belongs to another owner');
+  }
+  // Q4: a wallet in the cost currency needs no conversion; any other needs one, confirmed.
+  if ((wallet.currency === holding.currency) !== (input.conversion === null)) {
+    throw holdingError('conversion');
+  }
+  postHoldingMovement(
+    p,
+    holding,
+    input.cash,
+    c.type === 'holding.buy' ? 'HOLDING_BUY' : 'HOLDING_SELL',
+    input,
+  );
+  return {
+    id: input.tradeId,
+    ownerId: holding.ownerId,
+    createdAt: c.issuedAt,
+    updatedAt: c.issuedAt,
+    schemaVersion: SCHEMA_VERSION,
+    version: 0,
+    deletedAt: null,
+    deviceId: c.deviceId,
+    occurredAt: input.occurredAt,
+    occurredTz: input.occurredTz,
+    occurredLocalDate: input.occurredLocalDate,
+    holdingId: holding.id,
+    side: c.type === 'holding.buy' ? 'buy' : 'sell',
+    grams: input.grams,
+    enteredWeight: input.enteredWeight,
+    enteredUnit: input.enteredUnit,
+    walletId: wallet.id,
+    movementId: input.cash.movementId,
+    amountMinor: input.cash.amountMinor,
+    purchase: c.type === 'holding.buy' ? c.payload.purchase : null,
+    sale: c.type === 'holding.sell' ? c.payload.sale : null,
+    conversion: input.conversion,
+    note: input.note,
+    status: 'posted',
+  };
+}
+
+function postHoldingMovement(
+  p: Posting,
+  holding: Holding,
+  cash: HoldingCashInput,
+  purpose: 'HOLDING_BUY' | 'HOLDING_SELL',
+  when: Pick<HoldingTrade, 'occurredAt' | 'occurredTz' | 'occurredLocalDate'>,
+): void {
+  p.postMovement(
+    {
+      movementId: cash.movementId,
+      walletId: cash.walletId,
+      purpose,
+      amountMinor: cash.amountMinor,
+      subject: { type: 'holding', id: holding.id },
+      note: null,
+      occurredAt: when.occurredAt,
+      occurredTz: when.occurredTz,
+      occurredLocalDate: when.occurredLocalDate,
+    },
+    undefined,
+  );
+}
+
+/** A purchase, creating the holding when it is the first (ADR-031); never an expense. */
+function buyHolding(p: Posting, state: LedgerState, c: BuyHoldingCommand): void {
+  const input = c.payload;
+  let holding: Holding;
+  if (input.holding !== null) {
+    if (state.holdings.has(input.holdingId)) {
+      throw new DomainError('VALIDATION_ERROR', `holding ${input.holdingId} exists`);
+    }
+    // One live holding per form, purity and cost currency (ADR-031): never merged by accident.
+    for (const other of state.holdings.values()) {
+      if (
+        other.ownerId === c.actorId &&
+        other.status === 'posted' &&
+        other.deletedAt === null &&
+        other.form === input.holding.form &&
+        other.currency === input.holding.currency &&
+        samePurity(other.purity, input.holding.purity)
+      ) {
+        throw holdingError('duplicate');
+      }
+    }
+    holding = {
+      id: input.holdingId,
+      ownerId: c.actorId,
+      createdAt: c.issuedAt,
+      updatedAt: c.issuedAt,
+      schemaVersion: SCHEMA_VERSION,
+      version: 0,
+      deletedAt: null,
+      deviceId: c.deviceId,
+      kind: 'gold',
+      name: input.holding.name,
+      form: input.holding.form,
+      purity: input.holding.purity,
+      currency: input.holding.currency,
+      note: input.holding.note,
+      status: 'posted',
+    };
+    p.draft.holdings.push(holding);
+  } else {
+    holding = existingHolding(state, input.holdingId);
+  }
+  const trade = newTrade(p, state, c, holding);
+  // A back-dated purchase only adds, so it never oversells; checked anyway.
+  checkPosition(state, holding.id, [trade]);
+  p.draft.holdingTrades.push(trade);
+}
+
+/** A sale of at most what is held on its date and every later one (ADR-031); never income. */
+function sellHolding(p: Posting, state: LedgerState, c: SellHoldingCommand): void {
+  const holding = existingHolding(state, c.payload.holdingId);
+  const trade = newTrade(p, state, c, holding);
+  checkPosition(state, holding.id, [trade]);
+  p.draft.holdingTrades.push(trade);
+}
+
+/** Voids a trade and reverses its movement (Q3); the trade is kept, marked void. */
+function voidHoldingTrade(p: Posting, state: LedgerState, c: VoidHoldingTradeCommand): void {
+  const holding = existingHolding(state, c.payload.holdingId);
+  const trade = state.holdingTrades.get(c.payload.tradeId);
+  if (!trade || trade.holdingId !== holding.id || trade.deletedAt !== null) {
+    throw new DomainError('NOT_FOUND', `trade ${c.payload.tradeId} not found`);
+  }
+  if (trade.status === 'void') throw holdingError('tradeVoid');
+  p.checkVersion(trade.version);
+  const voided = p.voided(trade);
+  // Voiding a purchase must not leave a later sale above what is held (Q3).
+  checkPosition(state, holding.id, [voided]);
+  const movement = existingMovement(state, trade.movementId);
+  p.reverse(movement.id);
+  p.draft.movements.push(p.voided(movement));
+  p.draft.holdingTrades.push(voided);
+}
+
+/** Name and note; posts nothing (ADR-020). */
+function annotateHolding(p: Posting, state: LedgerState, c: AnnotateHoldingCommand): void {
+  const holding = existingHolding(state, c.payload.holdingId);
+  p.checkVersion(holding.version);
+  p.draft.holdings.push({
+    ...holding,
+    name: c.payload.name,
+    note: c.payload.note,
+    version: holding.version + 1,
+    updatedAt: c.issuedAt,
+    deviceId: c.deviceId,
+  });
+}
+
+/** Deletes a holding with no live trade (Q3). Its voided trades and their history stay. */
+function voidHolding(p: Posting, state: LedgerState, c: VoidHoldingCommand): void {
+  const holding = existingHolding(state, c.payload.holdingId);
+  p.checkVersion(holding.version);
+  if (liveTrades(tradesOf(state, holding.id)).length > 0) throw holdingError('hasTrades');
+  p.draft.holdings.push(p.voided(holding));
 }

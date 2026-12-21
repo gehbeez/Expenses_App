@@ -26,6 +26,7 @@ import {
   ReceiptRepository,
   MerchantRepository,
   AssetRepository,
+  HoldingRepository,
   ProductRepository,
   MemberBudgetRepository,
   PaymentCardRepository,
@@ -192,6 +193,7 @@ async function device(profileId: Uuid, cloud: Account, options: DeviceOptions = 
     merchants: new MerchantRepository(store, ctx),
     products: new ProductRepository(store, ctx),
     assets: new AssetRepository(store, ledger, ctx),
+    holdings: new HoldingRepository(store, ledger, ctx),
     memberBudgets: new MemberBudgetRepository(store, ctx),
     cards: new PaymentCardRepository(store, ctx),
     walletDetails: new WalletDetailsRepository(store, ctx),
@@ -2821,5 +2823,112 @@ describe('EP-021 sync against the local stack', () => {
     await d2.engine.sync();
     expect(await service.select('asset_ownership', `select=id&id=eq.${orphan}`)).toEqual([]);
     expect((await d2.engine.status()).needsReview).toBeGreaterThan(0);
+  });
+
+  it('34. EP-043: gold trades sync and replay; prices post nothing; two offline sales above what is held leave the second for review; a plain movement edit of a trade is refused', async () => {
+    const cloud = await signedIn('holdings');
+    const d1 = await newProfileDevice(cloud);
+    const cash = await wallet(d1);
+    const holdingId = ids.newId();
+    const trade = (grams: string, amountMinor: number, day: number) => ({
+      holdingId,
+      tradeId: ids.newId(),
+      grams,
+      enteredWeight: grams,
+      enteredUnit: 'g' as const,
+      cash: { walletId: cash.id, movementId: ids.newId(), amountMinor },
+      conversion: null,
+      note: null,
+      ...when(day),
+    });
+    // Bought before linking: the holding, its trade and movement go up with the history upload.
+    await d1.holdings.buy(
+      {
+        ...trade('10', 25_000, 2),
+        holding: {
+          name: null,
+          form: 'bar',
+          purity: { kind: 'karat', karat: 24 },
+          currency: 'SAR',
+          note: null,
+        },
+        purchase: { priceMinor: 25_000, makingChargesMinor: 0, taxMinor: 0, feesMinor: 0 },
+      },
+      ids.newId(),
+    );
+    await linkNew(d1, cloud);
+    expect((await d1.engine.sync()).status).toBe('synced');
+    const d2 = await adopt(cloud, d1.profileId);
+    expect((await d2.engine.sync()).status).toBe('synced');
+    expect((await d2.holdings.get(holdingId))?.purity).toEqual({ kind: 'karat', karat: 24 });
+
+    // Bought after linking: the server replays holding.buy; a price posts nothing.
+    await d1.holdings.buy(
+      {
+        ...trade('5', 14_000, 3),
+        holding: null,
+        purchase: { priceMinor: 13_000, makingChargesMinor: 500, taxMinor: 500, feesMinor: 0 },
+      },
+      ids.newId(),
+    );
+    await d1.holdings.addPrice(ids.newId(), {
+      form: 'bar',
+      purity: { kind: 'karat', karat: 24 },
+      unit: 'g',
+      currency: 'SAR',
+      priceMinor: 2_700,
+      date: '2026-11-04',
+      note: null,
+    });
+    expect((await d1.engine.sync()).status).toBe('synced');
+    expect((await d2.engine.sync()).status).toBe('synced');
+    expect(await d2.holdings.listTrades()).toHaveLength(2);
+    expect((await d2.holdings.listPrices()).map((p) => p.priceMinor)).toEqual([2_700]);
+
+    // Both devices sell 10 g of the 15 g offline. The first push is applied; the second would
+    // hold less than nothing, so the server refuses it and it waits for review.
+    await d1.holdings.sell(
+      { ...trade('10', 30_000, 5), sale: { grossMinor: 30_000, sellingCostsMinor: 0 } },
+      ids.newId(),
+    );
+    const late = trade('10', 29_000, 5);
+    await d2.holdings.sell(
+      { ...late, sale: { grossMinor: 29_000, sellingCostsMinor: 0 } },
+      ids.newId(),
+    );
+    expect((await d1.engine.sync()).status).toBe('synced');
+    await d2.engine.sync();
+    expect((await d2.engine.status()).needsReview).toBeGreaterThan(0);
+    expect(await service.select('holding_trades', `select=id&id=eq.${late.tradeId}`)).toEqual([]);
+    const balance = 100_000 - 25_000 - 14_000 + 30_000;
+    expect(walletBalance(await serverEntries(cloud.user.id), cash.id)).toBe(balance);
+
+    // A push that voids a trade's cash with a plain movement command is refused: only the
+    // holding's own commands move it.
+    const [first] = (await d1.holdings.listTrades()).filter((t) => t.side === 'buy');
+    await d1.holdings.voidTrade(
+      (await d1.holdings.listTrades()).find((t) => t.side === 'sell')!,
+      ids.newId(),
+    );
+    d1.transport.tamper = (request) => ({
+      ...request,
+      changes: request.changes.map((c) =>
+        c.command?.type === 'holding.voidTrade'
+          ? {
+              ...c,
+              command: {
+                ...c.command,
+                type: 'movement.void',
+                expectedVersion: 0,
+                payload: { movementId: first!.movementId },
+              },
+            }
+          : c,
+      ),
+    });
+    await d1.engine.sync();
+    d1.transport.tamper = null;
+    expect(walletBalance(await serverEntries(cloud.user.id), cash.id)).toBe(balance);
+    expect((await d1.engine.status()).needsReview).toBeGreaterThan(0);
   });
 });

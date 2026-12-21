@@ -564,4 +564,37 @@ CREATE INDEX IF NOT EXISTS asset_events_owner ON asset_events (owner_id, id);
 CREATE INDEX IF NOT EXISTS asset_events_asset ON asset_events (asset_id);
 `,
   },
+  {
+    // EP-043: gold holdings, their trades and manual prices (ADR-031). New tables only; investment
+    // tracking is an optional field in the wallet's data (ADR-018).
+    version: 25,
+    sql: `
+CREATE TABLE IF NOT EXISTS holdings (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS holdings_owner ON holdings (owner_id, id);
+CREATE TABLE IF NOT EXISTS holding_trades (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  holding_id TEXT NOT NULL,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS holding_trades_owner ON holding_trades (owner_id, id);
+CREATE INDEX IF NOT EXISTS holding_trades_holding ON holding_trades (holding_id);
+CREATE TABLE IF NOT EXISTS holding_prices (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS holding_prices_owner ON holding_prices (owner_id, id);
+`,
+  },
 ];

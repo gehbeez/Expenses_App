@@ -1,5 +1,11 @@
 import type {
   Asset,
+  GoldForm,
+  GoldPurity,
+  Holding,
+  HoldingPrice,
+  HoldingTrade,
+  WeightUnit,
   AssetEvent,
   AssetOwnership,
   AssetValuation,
@@ -182,6 +188,19 @@ export interface WalletRepositoryPort {
   entries(walletId: Uuid): Promise<LedgerEntry[]>;
   /** Daily totals of all the wallets (ADR-037): balances without reading every entry. */
   dayTotals(): Promise<WalletDayTotal[]>;
+  /** EP-043 (ADR-031, Q2): starts a tracking period now; posts nothing. */
+  startInvestment(
+    id: Uuid,
+    period: { id: Uuid; costCurrency: CurrencyCode; openingCostMinor: number | null },
+    expectedVersion: number,
+  ): Promise<Wallet>;
+  /** Ends the open tracking period now; its figures and history are kept. */
+  endInvestment(id: Uuid, expectedVersion: number): Promise<Wallet>;
+  setInvestmentOpeningCost(
+    id: Uuid,
+    openingCostMinor: number | null,
+    expectedVersion: number,
+  ): Promise<Wallet>;
 }
 
 export interface TransferWithFeePort {
@@ -455,6 +474,43 @@ export interface AssetRowInputPort {
 }
 
 type AssetPayload<T extends LedgerCommand['type']> = Extract<LedgerCommand, { type: T }>['payload'];
+
+/** A manual gold price as the form gives it (ADR-031). */
+export interface HoldingPriceInputPort {
+  form: GoldForm;
+  purity: GoldPurity;
+  unit: WeightUnit;
+  currency: CurrencyCode;
+  priceMinor: number;
+  date: LocalDate;
+  note: string | null;
+}
+
+/**
+ * Gold holdings (EP-043; ADR-023, ADR-031). A holding and its trades change only through ledger
+ * commands with the action's idempotency key; prices post nothing.
+ */
+export interface HoldingRepositoryPort {
+  get(id: Uuid): Promise<Holding | null>;
+  /** Every holding, deleted ones included. */
+  list(): Promise<Holding[]>;
+  /** Every trade, voided ones included. */
+  listTrades(): Promise<HoldingTrade[]>;
+  getTrade(id: Uuid): Promise<HoldingTrade | null>;
+  buy(input: AssetPayload<'holding.buy'>, idempotencyKey: Uuid): Promise<HoldingTrade>;
+  sell(input: AssetPayload<'holding.sell'>, idempotencyKey: Uuid): Promise<HoldingTrade>;
+  voidTrade(trade: HoldingTrade, idempotencyKey: Uuid): Promise<HoldingTrade>;
+  annotate(
+    input: AssetPayload<'holding.annotate'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Holding>;
+  delete(holdingId: Uuid, expectedVersion: number, idempotencyKey: Uuid): Promise<Holding>;
+  /** Live prices. */
+  listPrices(): Promise<HoldingPrice[]>;
+  addPrice(id: Uuid, input: HoldingPriceInputPort): Promise<HoldingPrice>;
+  deletePrice(id: Uuid, expectedVersion: number): Promise<void>;
+}
 
 /**
  * Assets (EP-042 part 1; ADR-019, ADR-023). The asset and its cash change only through ledger
@@ -1096,6 +1152,8 @@ export interface ProfileSession {
   readonly products: ProductRepositoryPort;
   /** EP-042 part 1: assets, valuations and ownership changes (ADR-019, ADR-023). */
   readonly assets: AssetRepositoryPort;
+  /** EP-043: gold holdings, trades and prices (ADR-023, ADR-031). */
+  readonly holdings: HoldingRepositoryPort;
   readonly events: EventRepositoryPort;
   /** EP-053: Home preferences per form factor. */
   readonly dashboardPreferences: DashboardPreferencesPort;

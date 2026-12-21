@@ -32,6 +32,8 @@ export interface BaselineContext {
   debts?: ReadonlyMap<Uuid, Pick<Debt, 'id' | 'currency'>>;
   /** EP-042: assets that asset movements name, in the same upload or already in the account. */
   assets?: ReadonlyMap<Uuid, Pick<Asset, 'id' | 'currency'>>;
+  /** EP-043: holdings that holding movements name, in the same upload or the account. */
+  holdings?: ReadonlySet<Uuid>;
 }
 
 /** Placeholder ids for a replay whose entry ids are not compared. */
@@ -162,7 +164,13 @@ function commandFor(item: BaselineRecord): LedgerCommand {
           // commands post (EP-016). The subject does not change the entry posted, so a debt's
           // movement is replayed without it; checkBaselineRecord checks the debt itself.
           // EP-042: likewise an asset's, which only the asset commands post.
-          subject: m.subject?.type === 'debt' || m.subject?.type === 'asset' ? null : m.subject,
+          // EP-043: and a holding's, which only the holding commands post.
+          subject:
+            m.subject?.type === 'debt' ||
+            m.subject?.type === 'asset' ||
+            m.subject?.type === 'holding'
+              ? null
+              : m.subject,
           note: m.note,
           ...when,
         },
@@ -241,6 +249,11 @@ export function checkBaselineRecord(
     // A2: an asset moves cash only in its own currency.
     if (asset.currency !== item.record.currency)
       return `movement ${r.id}: not in its asset's currency`;
+  }
+  if (item.table === 'movements' && item.record.subject?.type === 'holding') {
+    if (!context.holdings?.has(item.record.subject.id)) {
+      return `movement ${r.id}: its holding is missing`;
+    }
   }
 
   // ADR-049 (EP-113): an income return posts through `debt.returnCharge`, whose limits read the

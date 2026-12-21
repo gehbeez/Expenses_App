@@ -61,6 +61,8 @@ const SETTINGS = [
   'asset_ownership',
   // EP-042 part 2 (ADR-029): damage records post nothing.
   'asset_events',
+  // EP-043 (ADR-031): manual gold prices post nothing.
+  'holding_prices',
 ] as const;
 const FINANCIAL = [
   // EP-017 (ADR-022): a purchase paid from several wallets is a ledger record.
@@ -74,6 +76,9 @@ const FINANCIAL = [
   'debt_settlements',
   // EP-042 (ADR-019): an asset is written only with its cash, by the asset commands.
   'assets',
+  // EP-043 (ADR-031): a holding and its trades are written only by the holding commands.
+  'holdings',
+  'holding_trades',
 ] as const;
 const APPEND_ONLY = ['ledger_entries', 'record_revisions', 'processed_commands'] as const;
 const VERSIONED = [...SETTINGS, ...FINANCIAL];

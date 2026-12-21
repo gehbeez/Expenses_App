@@ -3,6 +3,8 @@ import type {
   Asset,
   Debt,
   DebtSettlement,
+  Holding,
+  HoldingTrade,
   LedgerCommand,
   LedgerEntry,
   Movement,
@@ -33,6 +35,10 @@ interface Scope {
   groups: Uuid[];
   /** EP-042: assets the command reads. */
   assets: Uuid[];
+  /** EP-043: holdings the command reads, with every trade of each. */
+  holdings: Uuid[];
+  /** EP-043: a new holding is checked against every holding of the owner (ADR-031). */
+  allHoldings: boolean;
 }
 
 const emptyScope = (): Scope => ({
@@ -46,6 +52,8 @@ const emptyScope = (): Scope => ({
   settlements: [],
   groups: [],
   assets: [],
+  holdings: [],
+  allHoldings: false,
 });
 
 /** The posted fee of a transfer: it always carries the transfer's date (ADR-003). */
@@ -358,6 +366,28 @@ async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Prom
     case 'asset.void':
       await addAsset(command.payload.assetId);
       return scope;
+    case 'holding.buy':
+      scope.holdings.push(command.payload.holdingId);
+      scope.movements.push(command.payload.cash.movementId);
+      if (command.payload.holding !== null) scope.allHoldings = true;
+      return scope;
+    case 'holding.sell':
+      scope.holdings.push(command.payload.holdingId);
+      scope.movements.push(command.payload.cash.movementId);
+      return scope;
+    case 'holding.voidTrade': {
+      scope.holdings.push(command.payload.holdingId);
+      const trade = await tx.get('holding_trades', command.payload.tradeId);
+      if (trade && trade.ownerId === ownerId) {
+        scope.movements.push(trade.movementId);
+        scope.entriesOf.push(trade.movementId);
+      }
+      return scope;
+    }
+    case 'holding.annotate':
+    case 'holding.void':
+      scope.holdings.push(command.payload.holdingId);
+      return scope;
   }
 }
 
@@ -433,8 +463,23 @@ export async function loadScopedState(
       if (r.returnsIncome === true) refunds.set(r.id, r);
     }
   }
+  // EP-043: a holding comes with every trade, voided ones included, so a sale or a void is checked
+  // against all of them in trade order (ADR-031).
+  const holdings = new Map<Uuid, Holding>();
+  const holdingTrades = new Map<Uuid, HoldingTrade>();
+  if (scope.holdings.length > 0) {
+    const wanted = new Set(scope.holdings);
+    for (const h of await readAll(tx, 'holdings', ownerId)) {
+      if (scope.allHoldings || wanted.has(h.id)) holdings.set(h.id, h);
+    }
+    for (const t of await readAll(tx, 'holding_trades', ownerId)) {
+      if (wanted.has(t.holdingId)) holdingTrades.set(t.id, t);
+    }
+  }
   return {
     ...emptyLedger(wallets),
+    holdings,
+    holdingTrades,
     transactionGroups,
     assets: await load<Asset>(scope.assets, (id) => tx.get('assets', id)),
     debts,

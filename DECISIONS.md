@@ -1179,6 +1179,12 @@ Choices made within that approval; the owner reviews them with the PR.
 - Conflict review offers no "Use my version" for a holding change; the user keeps the synced version and redoes the action, as for assets and financed records. Two devices selling offline cannot together sell more than is held: the server refuses the second push, which waits for review (sync test 34).
 - Size: at 1,000 trades and 1,000 transfers, a trade saves in 23 ms p95, the holdings view reads in 6 ms p95 and the investment wallets view in 12 ms p95 (Node, SQLite in memory, not a phone; `EP043_BENCH=1`), well under the EP-037 targets.
 
+## Batch 13 PRs A to C merged (product owner, 2026-12-21)
+- The owner approved merging PR #123 (EP-042 part 2), PR #124 (EP-059, S23) and PR #125 (EP-043 core) in that order, each after its CI checks passed: merged as 72598a6, 9d7cf8d and 1d7106b.
+- ADR-029 accepted with PR #123, and ADR-031 accepted with PR #125, each with the safeguards and clarifications written into it.
+- EP-042 and EP-059 Done; financed asset purchases stay EP-117. EP-043 stays In progress: PR D (screens) needs the owner's separate authorization.
+- Full suites and the owner's hands-on test stay at the end of Batch 13.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

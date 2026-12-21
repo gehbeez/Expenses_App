@@ -31,7 +31,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | S20 | Recurring transactions | Built (web and Android, PR #41; reminders and Calendar tab EP-033, PR #74) | Shared tokens, existing form components | None | EP-018, EP-032, EP-033 |
 | S21 | Debt & Installment dashboard | Built (web and Android, EP-057, PR #113) | `/more/debt-overview` | `more/debt-overview` | EP-057 |
 | S22 | Family Spending dashboard | Not built | None | None | EP-058 |
-| S23 | Assets dashboard | Built (web and Android, EP-059, Batch 13 PR B, open PR) | `/more/asset-overview` | `more/asset-overview` | EP-059 |
+| S23 | Assets dashboard | Built (web and Android, EP-059, Batch 13 PR B, PR #124) | `/more/asset-overview` | `more/asset-overview` | EP-059 |
 | S24 | Investment dashboard | Not built | None | None | EP-060 |
 | S25 | Events & Trips dashboard | Not built | None | None | EP-061 |
 | S26 | Merchant & Product Price dashboard | Not built | None | None | EP-062 |
@@ -41,7 +41,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | S30 | Tags | Built (web and Android, EP-039, PR #88) | `/more/tags` | `more/tags` | EP-039 |
 | S31 | Merchants | Built (web and Android, EP-045, Batch 12 PR A, PR #118) | `/more/merchants`, `/merchant`, `/merchant/edit` | `more/merchants`, `merchant`, `merchant-edit` | EP-045, EP-062 |
 | S32 | Products | Built (web and Android, EP-045, Batch 12 PR A, PR #118) | `/more/products`, `/product`, `/product/edit` | `more/products`, `product`, `product-edit` | EP-045, EP-062 |
-| S33 | Assets | Built, part 1 (web and Android, EP-042, Batch 12 PR B, PR #120) | `/more/assets`, `/asset`, `/asset/edit` | `more/assets`, `asset`, `asset-edit` | EP-042, EP-059 |
+| S33 | Assets | Built (web and Android, EP-042, PR #120 and Batch 13 PR A, PR #123) | `/more/assets`, `/asset`, `/asset/edit` | `more/assets`, `asset`, `asset-edit` | EP-042, EP-059 |
 
 ## Delivered screens
 

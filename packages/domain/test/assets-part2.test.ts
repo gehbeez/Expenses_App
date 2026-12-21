@@ -9,6 +9,7 @@ import type {
 } from '@expense-planner/contracts';
 import {
   applyLedgerCommand,
+  assetAsOf,
   assetFigures,
   cashFlow,
   costBasisOf,
@@ -529,5 +530,65 @@ describe('depreciation and valuations (F3, ADR-029)', () => {
       { expectedVersion: 1 },
     );
     expect(rejection(s, lower)).toBe('asset:residual');
+  });
+});
+
+describe('as of a date (EP-059, S23)', () => {
+  it('uses only the share, part sales, valuations and disposal of that date', () => {
+    let s = apply(apply(start(), acquire()), sellPart(0));
+    s = apply(
+      s,
+      command(
+        'asset.sellAll',
+        {
+          assetId: ASSET,
+          sale: { walletId: BANK, movementId: SELL, amountMinor: 390_000 },
+          grossMinor: 400_000,
+          sellingCostsMinor: 10_000,
+          note: null,
+          ...on('2026-11-20'),
+        },
+        { expectedVersion: 1 },
+      ),
+    );
+    const asset = assetOf(s);
+    const valuations = [
+      valuation('2026-11-15', 1, 1_000_000),
+      valuation('2026-12-01', 2, 5_000_000),
+    ];
+    const figuresOn = (date: string) => {
+      const then = assetAsOf(asset, date);
+      return then === null ? null : assetFigures(then, valuations, [], date);
+    };
+    expect(figuresOn('2026-10-31')).toBeNull();
+    expect(figuresOn('2026-11-05')).toMatchObject({
+      state: 'active',
+      basisPoints: 10_000,
+      shareMinor: 900_000,
+      remainingCostMinor: 300_000,
+      unrealizedGainMinor: 600_000,
+      realizedGainMinor: null,
+    });
+    // After the 25% part sale (cost 75,000, net 118,000): the share and cost left of that date.
+    expect(figuresOn('2026-11-12')).toMatchObject({
+      basisPoints: 7_500,
+      shareMinor: 675_000,
+      remainingCostMinor: 225_000,
+      unrealizedGainMinor: 450_000,
+      realizedGainMinor: 43_000,
+    });
+    // The valuation of 15 November applies; the one of 1 December is not used yet.
+    expect(figuresOn('2026-11-16')).toMatchObject({
+      valueMinor: 1_000_000,
+      shareMinor: 750_000,
+      unrealizedGainMinor: 525_000,
+    });
+    // Sold on 20 November: no longer held, its gain realized.
+    expect(figuresOn('2026-11-25')).toMatchObject({
+      state: 'sold',
+      unrealizedGainMinor: null,
+      realizedGainMinor: 43_000 + 390_000 - 225_000,
+    });
+    expect(assetAsOf(asset, '2026-12-31')).toBe(asset);
   });
 });

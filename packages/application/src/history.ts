@@ -245,7 +245,7 @@ class Stream {
 export async function linkedTransactions(
   session: OpenProfile['session'],
   targets: readonly Uuid[],
-  linkType: 'tagged' | 'forEvent' | 'atMerchant',
+  linkType: 'tagged' | 'forEvent' | 'atMerchant' | 'forAsset',
 ): Promise<Set<Uuid>> {
   const ids = new Set<Uuid>();
   for (const target of targets) {
@@ -357,6 +357,7 @@ export async function transactionHistory(
     tagTransactions: await linkedTransactions(session, filter.tagIds, 'tagged'),
     eventTransactions: await linkedTransactions(session, filter.eventIds, 'forEvent'),
     merchantTransactions: await linkedTransactions(session, filter.merchantIds, 'atMerchant'),
+    assetTransactions: await linkedTransactions(session, filter.assetIds, 'forAsset'),
     exponentOf: (currency) => currencyInfo(currency).exponent,
     categoryLabel: (id) => {
       const category = categories.get(id);
@@ -576,6 +577,8 @@ export interface HistoryFilterOptions {
   cards: FilterOption[];
   /** EP-045: merchants, by name. Empty until a merchant exists. */
   merchants: FilterOption[];
+  /** EP-059: live assets, sold or closed included, by name. Empty until an asset exists. */
+  assets: FilterOption[];
   /** EP-040 (D2): the person marked "This is me", for the For facet's "Me". */
   selfPersonId: Uuid | null;
 }
@@ -607,6 +610,10 @@ export async function historyFilterOptions({
       name: c.last4 ? `${c.nickname} ··${c.last4}` : c.nickname,
     })),
     merchants: (await session.merchants.list()).map((m) => ({ id: m.id, name: m.name })),
+    assets: (await session.assets.list())
+      .filter((a) => a.status === 'posted' && a.deletedAt === null)
+      .map((a) => ({ id: a.id, name: a.name }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
     selfPersonId: await session.household.selfPersonId(),
   };
 }
@@ -627,6 +634,8 @@ const LIST_PARAMS = {
   card: 'cardIds',
   /** EP-045: merchants. */
   merchant: 'merchantIds',
+  /** EP-059: assets (S23 drill-downs). */
+  asset: 'assetIds',
 } as const;
 const VALUE_PARAMS = {
   q: 'text',

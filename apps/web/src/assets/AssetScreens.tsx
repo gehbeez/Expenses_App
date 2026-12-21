@@ -86,6 +86,7 @@ import {
   ASSET_FIELDS,
   ASSET_KIND_ICONS,
   assetEditHref,
+  assetOverviewHref,
   assetHref,
   assetMessageOf,
   assetsHref,
@@ -198,6 +199,13 @@ export function AssetsScreen() {
                 ))}
               </dl>
               <p className="hint">{t('asset.totalsHint')}</p>
+              <Link
+                className="section-link"
+                href={assetOverviewHref}
+                data-testid="asset-overview-link"
+              >
+                {t('assetDash.overview')}
+              </Link>
             </div>
           )}
           {view.data.active.length > 0 && (

@@ -151,6 +151,8 @@ export const SCREENS = {
       tag: filter,
       event: filter,
       merchant: filter,
+      /** EP-059: S23 drill-downs, records linked to assets. */
+      asset: filter,
       for: filter,
       forNone: filter,
       card: filter,

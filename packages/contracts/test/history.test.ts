@@ -23,6 +23,7 @@ describe('HistoryFilterSchema (S19, EP-011)', () => {
       tagIds: [],
       eventIds: [],
       merchantIds: [],
+      assetIds: [],
       forPersonIds: [],
       forNotAttributed: false,
       cardIds: [],

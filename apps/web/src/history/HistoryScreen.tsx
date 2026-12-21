@@ -88,6 +88,7 @@ export function HistoryScreen() {
     filter.types.length + filter.walletIds.length + filter.categoryIds.length > 0 ||
     filter.priorities.length + filter.currencies.length + filter.personIds.length > 0 ||
     filter.tagIds.length + filter.eventIds.length + filter.merchantIds.length > 0 ||
+    filter.assetIds.length > 0 ||
     filter.forPersonIds.length + filter.cardIds.length > 0 ||
     filter.forNotAttributed ||
     filter.walletCash !== null ||
@@ -111,6 +112,7 @@ export function HistoryScreen() {
         event: (id) => find(data?.events, id),
         card: (id) => find(data?.cards, id),
         merchant: (id) => find(data?.merchants, id),
+        asset: (id) => find(data?.assets, id),
       },
       language,
       dates,
@@ -283,6 +285,7 @@ const CLEARED = {
   tagIds: [],
   eventIds: [],
   merchantIds: [],
+  assetIds: [],
   forPersonIds: [],
   forNotAttributed: false,
   cardIds: [],

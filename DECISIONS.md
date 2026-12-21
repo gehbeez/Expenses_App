@@ -1141,6 +1141,23 @@ Choices made within the approved plan (A1 to A7, Q1 to Q3); the owner reviews th
 ## Batch 13 PR A: S33 income and costs (product owner, 2026-12-21)
 - S33's income and costs card applies the reporting rule (ADR-002, DECISIONS.md 2026-11-03) to each linked record, refund and return, as S03 and S23 do, so a record left out of reports is still listed on S33 but no longer counted. S33 and S23 then show the same figures for the same period.
 
+## Batch 13 PR B: S23 Assets dashboard (product owner, 2026-12-20)
+The S23 plan (EP-059, batch-13-plan.md, PR B) is approved with Q1 to Q4 as recommended. PR B is built on its own branch, on top of PR A, and does not merge before PR A.
+- Q1: an unrealized gain shows for every asset whose cost is known, explicit zero included (F2); assets with unknown cost are left out and counted as "Cost basis unavailable (n)".
+- Q2: value, share and ownership are taken as of the period's end, or today if the period ends later. An asset bought after that date, or sold or closed before it, is not counted; its past income, costs and sales stay in their own periods.
+- Q3: a refund of a linked expense, or a return of a linked income, matches the asset filter whenever its original does, and counts in its own month.
+- Q4: gains on sales cover part and full sales dated in the period; a sale with unknown cost is left out of the total and counted apart; an undone or voided sale counts nothing.
+- Clarifications: zero and unknown cost kept apart; an unrealized gain only when cost and value are both known; incomplete figures named; historical ownership, remaining cost, depreciation and valuations as of the date, never later ones; your ownership value first, the full value apart; realized gains, unrealized gains, linked cash flow and values kept apart; upcoming recurring costs always the next 30 days from today, labelled, never in actual figures; every drill-down equal to its figure; currencies never converted. S23 is read only, with no new table, migration, ledger entry or sync change. Catalog counts for F-15.03 only.
+
+Choices made within that approval; the owner reviews them with the PR.
+- S23 sits under More after Assets (S33) at `/more/asset-overview` on web and Android, and S33's totals card links to it.
+- The drill-downs use a new S19 facet, Assets (`asset` in the address), listed in the S03 filter sheet once an asset exists and shown as a removable chip. It matches a transaction linked to an asset (`forAsset`, ADR-020), and a refund or return through its original. Like every filter it lives in links only.
+- Linked income and costs are summed from the same S03 rows the drill-down lists, as on S21, so reporting flags apply as on S03. S33's own income and costs card applies the same rule (PR A, 2026-12-21), so the two agree.
+- The drill-down from S23 names every live asset, so S03 shows one chip per asset.
+- A voided linked record is listed by S03, marked voided, and counts in no figure, as everywhere.
+- Upcoming recurring costs are the expense dates of rules linked to an asset (PR A's rule asset) from today for 30 days, in the chosen currency; a rule's transfers and income are left out.
+- By type shows your value per kind as bars beside their figures; values are never negative, so no donut is needed.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

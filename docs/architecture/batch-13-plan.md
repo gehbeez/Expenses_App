@@ -97,6 +97,14 @@ Changed from revision 1 by the owner's requirements: co-owner shares are dated (
 - F5. Gold: purchase cost includes price, making charges, tax and fees in the trade (`HOLDING_BUY` of the total); weighted average per holding; sale `HOLDING_SELL` of net proceeds; corrections by void and re-entry.
 - F6. Investment wallets: ADR-031's costing rule (starting balance uncosted unless entered; transfers from the cost currency are purchases; transfers to it are sales; other money in uncosted; other money out proportional, no gain).
 
+**PR C, confirmed by the owner on 2026-12-21 (Q1 to Q5, with clarifications written into ADR-031)**
+- Q1: costed and uncosted quantity kept apart; known, explicit-zero and unknown cost distinct; a sale with both parts removes them in proportion, and its realized gain covers only the known-cost part, marked incomplete otherwise (replaces "costed quantity first"). A same-currency transfer between tracked investment wallets with the same cost currency keeps cost; otherwise it arrives uncosted, never converted at a later rate.
+- Q2: tracking is dated periods on the wallet; ending one keeps its history; starting again opens a new period, never combined; a known opening cost may be entered; neither posts or changes a balance. Available cash leaves the wallet out while it is tracked.
+- Q3: a holding with a live trade is not deleted, and reads Sold at zero weight; trades are voided, never removed; later cost is re-derived, and a correction that would oversell a later date is refused.
+- Q4: a cross-currency trade keeps the wallet's amount and currency, with the rate, its date and the converted amount stored; a confirmed rate or converted amount is required; rounding is half away from zero, once; never a current rate.
+- Q5: bank and other wallets only.
+- Sections 6 to 10: entered weight and unit beside grams; form and purity kept, equivalent finenesses normalized, forms never merged; charges, tax and fees are cost, selling costs reduce proceeds; no negative holding or cost; deterministic order; dated price history by purity, form, unit and currency, no substitution; trade and movement atomic with EP-115 idempotency; offline sales above what is held refused on the server; ADR-051 compatibility; RLS; tables, migrations and backup format 13; risk-based tests and a 1,000-trade benchmark; no PR D, EP-060, EP-044 or price feed without authorization.
+
 **Conflicts with accepted ADRs:** none found. ADR-023 is extended, not changed: dated co-owner shares follow its dated-ownership rule; selling costs mirror its purchase-charge rule; investment wallets keep its "the wallet is the position" rule. ADR-026's optional wallet fields cover `isInvestment`.
 
 ## 7. Risks
@@ -104,7 +112,7 @@ Changed from revision 1 by the owner's requirements: co-owner shares are dated (
 - **Older apps**: the asset's optional `estimate` and the `asset` attachment kind are kept by apps since EP-114 (ADR-051); a newer asset schema version makes an older app hold the record, not change it. Holding tables are unknown to older apps and held (EP-114).
 - **Holding movements and sync**: `sync-push` must refuse a plain `movement.revise` or `void` on a holding's movement, as for assets and debts.
 - **Cost basis across currencies**: the rate is entered, never inferred; a holding's cost is only ever in its cost currency.
-- **Available cash changes** for a wallet switched to Investment: Home, S06 and S02 figures move; the switch says so before saving.
+- **Available cash changes** for a wallet switched to Investment: Home, S06 and S02 figures move; the switch says so before saving (PR D). No existing wallet is tracked, so PR C changes no figure for existing data.
 - **Size**: S23 and S34 read all assets, holdings and trades; benchmarked at 1,000 trades against the EP-037 targets.
 
 ## 8. Tests

@@ -27,6 +27,9 @@ const notUsedHere = {
   correctOpening: unused,
   entries: unused,
   dayTotals: unused,
+  startInvestment: unused,
+  endInvestment: unused,
+  setInvestmentOpeningCost: unused,
 };
 
 /** In-memory ports for the real use cases: one "database" per profile, kept across opens. */
@@ -76,6 +79,12 @@ export function fakeDeps(initial: Partial<RegistryState> = {}) {
           listValuations: () => Promise.resolve([]),
           listOwnership: () => Promise.resolve([]),
         } as unknown as ProfileSession['assets'],
+        holdings: {
+          list: () => Promise.resolve([]),
+          get: () => Promise.resolve(null),
+          listTrades: () => Promise.resolve([]),
+          listPrices: () => Promise.resolve([]),
+        } as unknown as ProfileSession['holdings'],
         products: {
           list: () => Promise.resolve([]),
           get: () => Promise.resolve(null),

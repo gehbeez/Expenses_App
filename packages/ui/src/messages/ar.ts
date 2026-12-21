@@ -1058,6 +1058,7 @@ export const ar: Record<MessageKey, string> = {
   'export.column.event': 'المناسبة',
   'export.column.merchant': 'المتجر',
   'export.column.asset': 'الأصل',
+  'export.column.holding': 'حيازة الذهب',
   'export.column.allocation': 'التوزيع',
   'export.column.for': 'لمن',
   'import.csv': 'استيراد CSV',

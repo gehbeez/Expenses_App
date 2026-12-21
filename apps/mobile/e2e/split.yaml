@@ -34,6 +34,10 @@ appId: dev.expenseplanner.app
     id: 'split-toggle'
 - assertVisible:
     id: 'split-lines'
+# Line 1's amount can sit below the fixed Cancel and Save bar since "Pay from several wallets" (EP-017).
+- scrollUntilVisible:
+    element:
+      id: 'split-amount-0'
 - tapOn:
     id: 'split-amount-0'
 - eraseText: 10

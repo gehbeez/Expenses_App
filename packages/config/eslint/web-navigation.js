@@ -30,6 +30,9 @@ const MIGRATED = [
   'recurring/edit',
   'more/transactions',
   'more/recurring',
+  // EP-043: gold holding detail and its buy and sell form.
+  'holding',
+  'holding/trade',
 ];
 const pattern = `/^\\/(${MIGRATED.map((p) => p.replace('/', '\\/')).join('|')})\\/?[?#]/`;
 const message =

@@ -543,6 +543,17 @@ function HeroCard({ ctx, widgets }: { ctx: WidgetContext; widgets: WidgetMap }) 
               />
             </HeroFact>
           )}
+          {/* EP-043 (ADR-031): investment wallets, counted once, never as available cash. */}
+          {balances.investmentMinor !== null && (
+            <HeroFact label={t('dash.investment')} testID="balances-investment">
+              <AmountText
+                money={money(balances.investmentMinor)}
+                size="label"
+                color={onHero}
+                fill
+              />
+            </HeroFact>
+          )}
           {balances.hasCredit && (
             <HeroFact label={t('dash.creditOwed')} testID="balances-owed">
               <AmountText

@@ -123,32 +123,43 @@ export function WalletsScreen() {
               )}
             </Text>
           )}
-          {data.totals.map(({ currency, totalMinor, owedMinor, availableCashMinor }) => (
-            <PremiumBalanceCard
-              key={currency}
-              label={`${t('wallets.total')} · ${currency}`}
-              money={{ currency, amountMinor: totalMinor }}
-              compact
-            >
-              <BalanceLines
-                lines={[
-                  {
-                    label: t('dash.availableCash'),
-                    money: { currency, amountMinor: availableCashMinor },
-                  },
-                  ...(owedMinor !== null
-                    ? [
-                        {
-                          label: t('wallet.amountOwed'),
-                          money: { currency, amountMinor: owedMinor },
-                          testID: 'total-owed',
-                        },
-                      ]
-                    : []),
-                ]}
-              />
-            </PremiumBalanceCard>
-          ))}
+          {data.totals.map(
+            ({ currency, totalMinor, owedMinor, availableCashMinor, investmentMinor }) => (
+              <PremiumBalanceCard
+                key={currency}
+                label={`${t('wallets.total')} · ${currency}`}
+                money={{ currency, amountMinor: totalMinor }}
+                compact
+              >
+                <BalanceLines
+                  lines={[
+                    {
+                      label: t('dash.availableCash'),
+                      money: { currency, amountMinor: availableCashMinor },
+                    },
+                    ...(investmentMinor !== null
+                      ? [
+                          {
+                            label: t('dash.investment'),
+                            money: { currency, amountMinor: investmentMinor },
+                            testID: 'total-investment',
+                          },
+                        ]
+                      : []),
+                    ...(owedMinor !== null
+                      ? [
+                          {
+                            label: t('wallet.amountOwed'),
+                            money: { currency, amountMinor: owedMinor },
+                            testID: 'total-owed',
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+              </PremiumBalanceCard>
+            ),
+          )}
           {data.totals.length > 0 && <Estimate estimate={data.estimate} />}
           {data.active.length === 0 && data.archived.length === 0 && (
             // The screen's Add wallet is the one action (EP-093).

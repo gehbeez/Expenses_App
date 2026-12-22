@@ -4371,3 +4371,68 @@ a.family-row-name {
 .asset-damage-item:last-child {
   border-block-end: none;
 }
+
+/* EP-043 PR D: S34 investments, gold holdings and their trades. */
+.trade-list {
+  display: grid;
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trade-row {
+  display: grid;
+  gap: var(--space-xs);
+  min-inline-size: 0;
+  padding-block-end: var(--space-md);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.trade-row:last-child {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+
+.trade-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: baseline;
+}
+
+.row-with-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+  justify-content: space-between;
+  min-inline-size: 0;
+}
+
+.input-with-unit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.input-with-unit > .input:first-child {
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+}
+
+.input-with-unit > select.input {
+  flex: 0 1 auto;
+  inline-size: auto;
+  min-inline-size: 0;
+}
+
+.form-column {
+  display: grid;
+  gap: var(--space-md);
+  max-inline-size: 720px;
+}
+
+.valuation-status {
+  margin-block: var(--space-sm) 0;
+}

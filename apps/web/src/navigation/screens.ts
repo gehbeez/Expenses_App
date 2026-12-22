@@ -37,6 +37,8 @@ export const SCREENS = {
     params: {
       type: oneOf('expense', 'income', 'transfer', 'refund'),
       wallet: uuid,
+      /** EP-043: a transfer's destination, from S07's Buy on an investment wallet. */
+      to: uuid,
       template: uuid,
       occurrence: uuid,
       edit: refOf('transaction', 'transfer', 'refund'),
@@ -112,6 +114,10 @@ export const SCREENS = {
   assetDetail: { path: '/asset/', params: { id: uuid } },
   /** EP-042: S33 asset form; no id adds an asset. */
   assetEdit: { path: '/asset/edit/', params: { id: uuid } },
+  /** EP-043: S34 gold holding detail. */
+  holdingDetail: { path: '/holding/', params: { id: uuid } },
+  /** EP-043: buy into or sell from a holding; buy without an id starts a new holding. */
+  holdingTrade: { path: '/holding/trade/', params: { id: uuid, side: oneOf('buy', 'sell') } },
   /** Row 17: S13 template form; no id creates a template. */
   template: { path: '/template/', params: { id: uuid } },
   /** Row 18: S09 budget form; no id creates a budget. */

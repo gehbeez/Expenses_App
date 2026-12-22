@@ -810,7 +810,10 @@ function TradeFormView({ editor: loaded }: { editor: TradeEditor }) {
             () => saveTrade(deps, active, editor, form),
             (trade) => {
               toast.saved();
-              router.replace(holdingHref(trade.holdingId));
+              // Opened from its holding (Buy more, Sell): back to it, so the holding is not in
+              // the history twice; a new holding replaces the form.
+              if (editor.holding?.id === trade.holdingId) router.back();
+              else router.replace(holdingHref(trade.holdingId));
             },
             (error) =>
               setProblem(error instanceof TradeFormInvalid ? error.field : holdingIssueOf(error)),

@@ -25,7 +25,12 @@ jest.mock('@expense-planner/application', () => ({
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn() }),
+  useRouter: () => ({
+    push: mockPush,
+    replace: mockReplace,
+    back: jest.fn(),
+    canGoBack: () => true,
+  }),
 }));
 
 const mocked = jest.mocked(application);

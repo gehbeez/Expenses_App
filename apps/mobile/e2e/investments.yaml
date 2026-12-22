@@ -1,0 +1,140 @@
+# EP-043 PR D gold, offline: S34 is empty; buy 10 g of 24 karat bars for 2,500 from Cash; with
+# no price the value is "Valuation unavailable", never zero; a price of 300 per gram values it at
+# 3,000; selling 4 g for 1,300 removes 1,000 of cost and shows a gain of 300, never income.
+# Cash: 10,000 - 2,500 + 1,300 = 8,800.00, and its purchase row opens the holding.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '10000'
+
+- tapOn:
+    id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S34'
+- tapOn:
+    id: 'more-S34'
+- assertVisible:
+    id: 'investments-empty'
+- tapOn:
+    id: 'inv-buy-gold'
+- assertVisible:
+    id: 'screen-S34-trade'
+- tapOn:
+    id: 'trade-name'
+- inputText: 'Bars'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'trade-weight'
+- tapOn:
+    id: 'trade-weight'
+- inputText: '10'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'trade-price'
+- tapOn:
+    id: 'trade-price'
+- inputText: '2500'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'preview-cash'
+- assertVisible: '.*2,500\.00.*'
+- takeScreenshot: docs/design/screenshots/ep-043/android-buy-en
+- tapOn:
+    id: 'trade-save'
+- assertVisible:
+    id: 'screen-S34-holding'
+- assertVisible: '.*Valuation unavailable.*'
+- takeScreenshot: docs/design/screenshots/ep-043/android-holding-unpriced-en
+
+# A price of 300 per gram: valued at 3,000, recorded today.
+- tapOn:
+    id: 'holding-add-price'
+- scrollUntilVisible:
+    element:
+      id: 'price-amount'
+- tapOn:
+    id: 'price-amount'
+- inputText: '300'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'price-save'
+- tapOn:
+    id: 'price-save'
+- scrollUntilVisible:
+    element:
+      id: 'holding-value'
+    direction: UP
+- assertVisible: '.*3,000\.00.*'
+- assertVisible: '.*Recent recorded valuation.*'
+- takeScreenshot: docs/design/screenshots/ep-043/android-holding-en
+
+# Sell 4 g for 1,300: cost removed 1,000, gain 300.
+- tapOn:
+    id: 'holding-sell'
+- assertVisible:
+    id: 'screen-S34-trade'
+- tapOn:
+    id: 'trade-weight'
+- inputText: '4'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'trade-gross'
+- tapOn:
+    id: 'trade-gross'
+- inputText: '1300'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'preview-cost-removed'
+- assertVisible: '.*1,000\.00.*'
+- assertVisible: '.*300\.00.*'
+- takeScreenshot: docs/design/screenshots/ep-043/android-sell-en
+- tapOn:
+    id: 'trade-save'
+- assertVisible:
+    id: 'screen-S34-holding'
+- scrollUntilVisible:
+    element:
+      id: 'holding-realized'
+- assertVisible: '.*1,500\.00.*'
+- back
+
+# S34 totals.
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S34'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S34'
+- tapOn:
+    id: 'more-S34'
+- assertVisible:
+    id: 'gold-total-cost'
+- assertVisible: '.*1,800\.00.*'
+- takeScreenshot: docs/design/screenshots/ep-043/android-investments-en
+
+# Cash moved by the trades only, and its purchase row opens the holding.
+- runFlow: subflows/open-wallets.yaml
+- assertVisible: '.*8,800\.00.*'
+- tapOn: 'Cash'
+- scrollUntilVisible:
+    element:
+      id: 'history-holdingBuy'
+- tapOn:
+    id: 'history-holdingBuy'
+- assertVisible:
+    id: 'screen-S34-holding'

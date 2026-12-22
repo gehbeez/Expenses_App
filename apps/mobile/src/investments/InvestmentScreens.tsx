@@ -960,7 +960,10 @@ function TradeFormView({ editor: loaded }: { editor: TradeEditor }) {
     saveTrade(deps, active, editor, form)
       .then((trade) => {
         toast.saved();
-        router.replace(holdingRoute(trade.holdingId));
+        // Opened from its holding (Buy more, Sell): back to it, so the holding is not in the
+        // stack twice; a new holding replaces the form.
+        if (editor.holding?.id === trade.holdingId && router.canGoBack()) router.back();
+        else router.replace(holdingRoute(trade.holdingId));
       })
       .catch((e: unknown) =>
         setProblem(e instanceof TradeFormInvalid ? e.field : holdingIssueOf(e)),

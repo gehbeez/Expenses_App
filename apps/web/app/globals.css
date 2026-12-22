@@ -4377,8 +4377,12 @@ a.family-row-name {
   display: grid;
   gap: var(--space-md);
   margin: 0;
-  padding: 0;
   list-style: none;
+}
+
+/* A list inside a card keeps the card's padding; one inside "Voided" has none of its own. */
+.trade-list:not(.card) {
+  padding: 0;
 }
 
 .trade-row {

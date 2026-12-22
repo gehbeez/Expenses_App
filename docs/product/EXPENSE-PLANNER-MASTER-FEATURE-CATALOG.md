@@ -10,13 +10,13 @@
 |---|---|
 | Catalog version | 1.9 |
 | Last updated | 2026-12-04 |
-| Source Git commit | `0d5b682` on `main` |
+| Source Git commit | `1d7106b` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
-| Implemented | 107 |
-| Partially implemented | 38 |
-| Planned | 26 |
-| Proposed | 13 |
+| Implemented | 115 |
+| Partially implemented | 41 |
+| Planned | 21 |
+| Proposed | 8 |
 | Open decisions | 28 |
 
 <!-- /generated:header -->
@@ -32,12 +32,12 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 188 |
-| Implemented, merged into `main` | 107 |
-| Partially implemented | 38 |
+| Implemented, merged into `main` | 115 |
+| Partially implemented | 41 |
 | of which built only on a local branch | 0 |
-| Approved but not implemented | 27 |
-| Proposed (rules await ADR acceptance) | 13 |
-| Pending decision, not implemented | 4 |
+| Approved but not implemented | 22 |
+| Proposed (rules await ADR acceptance) | 8 |
+| Pending decision, not implemented | 3 |
 | of which missing requirements (no rule or backlog item) | 2 |
 | R1 features | 100 |
 | R2 features | 86 |
@@ -53,15 +53,15 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 4. Recurring Transactions | 11 | 10 | 1 | 0 | 0 | 0 | 0 |
 | 5. Banking and Cards | 6 | 1 | 1 | 0 | 0 | 4 | 0 |
 | 6. Family and People | 7 | 0 | 2 | 2 | 3 | 0 | 0 |
-| 7. Assets | 10 | 0 | 6 | 0 | 0 | 4 | 0 |
+| 7. Assets | 10 | 7 | 3 | 0 | 0 | 0 | 0 |
 | 8. Loans, Debts and Installments | 9 | 8 | 1 | 0 | 0 | 0 | 0 |
-| 9. Investments | 7 | 0 | 0 | 5 | 0 | 2 | 0 |
+| 9. Investments | 7 | 0 | 6 | 1 | 0 | 0 | 0 |
 | 10. Events and Trips | 5 | 3 | 0 | 0 | 0 | 2 | 0 |
 | 11. Tags and Merchants | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
 | 12. Receipts and Attachments | 7 | 4 | 3 | 0 | 0 | 0 | 0 |
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
 | 14. Product and Price Intelligence | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
-| 15. Dashboards and Analytics | 19 | 7 | 6 | 0 | 6 | 0 | 0 |
+| 15. Dashboards and Analytics | 19 | 8 | 6 | 0 | 5 | 0 | 0 |
 | 16. Offline, Synchronization and Security | 22 | 17 | 3 | 0 | 2 | 0 | 0 |
 | 17. Settings and User Experience | 13 | 11 | 2 | 0 | 0 | 0 | 0 |
 | 18. Other Proposals | 3 | 1 | 0 | 0 | 0 | 0 | 2 |
@@ -199,14 +199,14 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 |---|---|---|---|---|---|---|---|---|---|
 | F-07.01 | 7 | Asset register | Partial | Accepted | P2 | R2 | ADR-019, ADR-023, ADR-029 | EP-042 | F-01.15, F-01.14 |
 | F-07.02 | 7 | Purchase, acquisition and financing | Partial | Accepted | P2 | R2 | ADR-019, ADR-021, ADR-023 | EP-042, EP-038 | F-07.01, F-01.15 |
-| F-07.03 | 7 | Ownership percentages and named co-owners | Partial | Accepted | P2 | R2 | ADR-023, ADR-029 | EP-042 | F-07.01, F-06.01 |
+| F-07.03 | 7 | Ownership percentages and named co-owners | Implemented | Accepted | P2 | R2 | ADR-023, ADR-029 | EP-042 | F-07.01, F-06.01 |
 | F-07.04 | 7 | Asset expenses and maintenance | Partial | Accepted | P2 | R2 | ADR-019, ADR-020 | EP-042 | F-07.01, F-01.14 |
-| F-07.05 | 7 | Rental and other asset income | Proposed | Proposed | P2 | R2 | ADR-029 | EP-042 | F-07.01, F-01.14 |
-| F-07.06 | 7 | Asset profitability and performance | Proposed | Pending Decision | P2 | R2 | ADR-029 | EP-042, EP-059 | F-07.04, F-07.05 |
-| F-07.07 | 7 | Depreciation and revaluation | Partial | Accepted | P2 | R2 | ADR-023 | EP-042 | F-07.01 |
-| F-07.08 | 7 | Disposal and sale | Partial | Accepted | P2 | R2 | ADR-023, ADR-019 | EP-042 | F-07.02 |
-| F-07.09 | 7 | Damage and loss | Proposed | Proposed | P2 | R2 | ADR-029 | EP-042 | F-07.07 |
-| F-07.10 | 7 | Asset attachments and history | Proposed | Proposed | P2 | R2 | ADR-029, ADR-033 | EP-042, EP-017 | F-07.01, F-12.07 |
+| F-07.05 | 7 | Rental and other asset income | Implemented | Accepted | P2 | R2 | ADR-029 | EP-042 | F-07.01, F-01.14 |
+| F-07.06 | 7 | Asset profitability and performance | Implemented | Accepted | P2 | R2 | ADR-029 | EP-042, EP-059 | F-07.04, F-07.05 |
+| F-07.07 | 7 | Depreciation and revaluation | Implemented | Accepted | P2 | R2 | ADR-023 | EP-042 | F-07.01 |
+| F-07.08 | 7 | Disposal and sale | Implemented | Accepted | P2 | R2 | ADR-023, ADR-019 | EP-042 | F-07.02 |
+| F-07.09 | 7 | Damage and loss | Implemented | Accepted | P2 | R2 | ADR-029 | EP-042 | F-07.07 |
+| F-07.10 | 7 | Asset attachments and history | Implemented | Accepted | P2 | R2 | ADR-029, ADR-033 | EP-042, EP-017 | F-07.01, F-12.07 |
 
 ### Matrix: 8. Loans, Debts and Installments
 
@@ -226,13 +226,13 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
-| F-09.01 | 9 | Gold purchases and sales | Designed | Accepted | P2 | R2 | ADR-019, ADR-023 | EP-043 | F-01.15, F-01.11 |
-| F-09.02 | 9 | Gold purity and weight | Proposed | Proposed | P2 | R2 | ADR-031 | EP-043 | F-09.01 |
-| F-09.03 | 9 | Weighted-average cost across currencies | Designed | Accepted | P2 | R2 | ADR-023, ADR-001 | EP-043 | F-09.01 |
-| F-09.04 | 9 | Manual market valuation | Designed | Accepted | P2 | R2 | ADR-023 | EP-043 | F-09.01 |
-| F-09.05 | 9 | Partial sales and gains | Designed | Accepted | P2 | R2 | ADR-023 | EP-043 | F-09.03 |
-| F-09.06 | 9 | Foreign-currency holdings | Designed | Accepted | P2 | R2 | ADR-023, ADR-026, ADR-001 | EP-043 | F-01.10, F-01.04 |
-| F-09.07 | 9 | Investment performance history | Proposed | Proposed | P2 | R2 | ADR-031 | EP-060 | F-09.04, F-09.05 |
+| F-09.01 | 9 | Gold purchases and sales | Partial | Accepted | P2 | R2 | ADR-019, ADR-023 | EP-043 | F-01.15, F-01.11 |
+| F-09.02 | 9 | Gold purity and weight | Partial | Accepted | P2 | R2 | ADR-031 | EP-043 | F-09.01 |
+| F-09.03 | 9 | Weighted-average cost across currencies | Partial | Accepted | P2 | R2 | ADR-023, ADR-001 | EP-043 | F-09.01 |
+| F-09.04 | 9 | Manual market valuation | Partial | Accepted | P2 | R2 | ADR-023 | EP-043 | F-09.01 |
+| F-09.05 | 9 | Partial sales and gains | Partial | Accepted | P2 | R2 | ADR-023 | EP-043 | F-09.03 |
+| F-09.06 | 9 | Foreign-currency holdings | Partial | Accepted | P2 | R2 | ADR-023, ADR-026, ADR-001 | EP-043 | F-01.10, F-01.04 |
+| F-09.07 | 9 | Investment performance history | Designed | Accepted | P2 | R2 | ADR-031 | EP-060 | F-09.04, F-09.05 |
 
 ### Matrix: 10. Events and Trips
 
@@ -294,7 +294,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 |---|---|---|---|---|---|---|---|---|---|
 | F-15.01 | 15 | Main Financial Dashboard | Implemented | Accepted | P0 | R1 | ADR-024 | EP-012, EP-050, EP-051 | F-01.21 |
 | F-15.02 | 15 | Income & Expense Dashboard | Partial | Accepted | P2 | R2 | ADR-024 | EP-014, EP-054 | F-15.12 |
-| F-15.03 | 15 | Assets Dashboard | Planned | Accepted | P2 | R2 | ADR-024, ADR-023 | EP-059 | F-07.01, F-15.12 |
+| F-15.03 | 15 | Assets Dashboard | Implemented | Accepted | P2 | R2 | ADR-024, ADR-023 | EP-059 | F-07.01, F-15.12 |
 | F-15.04 | 15 | Net Worth Dashboard | Planned | Accepted | P2 | R2 | ADR-023, ADR-024 | EP-044 | F-08.01, F-07.01, F-09.01, F-15.12 |
 | F-15.05 | 15 | Budget Dashboard | Partial | Accepted | P2 | R2 | ADR-024 | EP-013, EP-055 | F-02.05, F-15.12 |
 | F-15.06 | 15 | Family Spending Dashboard | Planned | Accepted | P2 | R2 | ADR-024 | EP-058 | F-06.07, F-15.12 |
@@ -464,15 +464,15 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 188 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 107 |
-| Partially implemented | 38 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 115 |
+| Partially implemented | 41 |
 | In progress (local branch or open PR) | 0 |
-| Approved but not started | 27 |
-| Proposed | 13 |
-| Pending decision | 4 |
+| Approved but not started | 22 |
+| Proposed | 8 |
+| Pending decision | 3 |
 | Blocked | 7 |
 | R1 completion | 72 of 100 features; 69 of 74 backlog items Done |
-| R2 completion | 35 of 86 features; 25 of 43 backlog items Done |
+| R2 completion | 43 of 86 features; 27 of 43 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 1 |
 | Outstanding decisions | 28 |
@@ -1839,7 +1839,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R2
 - **Related References:** ADRs: ADR-019, ADR-021, ADR-023. Backlog: EP-042, EP-038. Other: S23; INV-D5
 - **Acceptance Criteria:** Cash paid toward the price plus principal outstanding equals acquisition cost, and no part of the price is an expense.
-- **Open Questions:** None. Built: bought with cash from a wallet (`ASSET_BUY`) or already owned, and fixing how it was acquired. Financed purchases are EP-042 part 2.
+- **Open Questions:** None. Built: bought with cash from a wallet (`ASSET_BUY`) or already owned, and fixing how it was acquired. Financed purchases are EP-117.
 
 #### F-07.03 Ownership percentages and named co-owners
 
@@ -1854,13 +1854,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** The share is calculated, rounded half away from zero, and never stored. Proposed: named shares cannot exceed 100%. A co-owner's portion is not recorded unless it is a real debt.
 - **Financial Impact:** Net worth uses the attributable value. Cash stays actual.
 - **Dependencies:** F-07.01, F-06.01
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
 - **Related References:** ADRs: ADR-023, ADR-029. Backlog: EP-042. Built in Batch 12 PR B (PR #120, f12a8fb) on web and Android, screen S33. Other: S23, S27; INV-D10
 - **Acceptance Criteria:** Earlier net worth figures do not change after an ownership change.
-- **Open Questions:** None beyond ADR-029's acceptance. Built: the share (0.01% to 100%) with dated changes, added or deleted, never edited. Named co-owners are EP-042 part 2.
+- **Open Questions:** None. Built: the share (0.01% to 100%) with dated changes, added or deleted, never edited (PR #120), and named co-owners (Batch 13 PR A, PR #123, 72598a6).
 
 #### F-07.04 Asset expenses and maintenance
 
@@ -1896,13 +1896,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Proposed: no separate income record. It counts in income once. The app does not infer it.
 - **Financial Impact:** Wallet up and income up.
 - **Dependencies:** F-07.01, F-01.14
-- **Implementation Status:** Proposed
-- **Approval Status:** Proposed
+- **Implementation Status:** Implemented
+- **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
 - **Related References:** ADRs: ADR-029. Backlog: EP-042. Other: S23
 - **Acceptance Criteria:** Rent appears in both income totals and the asset view, and total income is not inflated.
-- **Open Questions:** None beyond ADR-029's acceptance.
+- **Open Questions:** None. Built in Batch 13 PR A (PR #123, 72598a6) on web and Android, screen S33.
 
 #### F-07.06 Asset profitability and performance
 
@@ -1917,8 +1917,8 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Shown only; posts nothing. Whether it uses actual cash or the attributable share needs a decision.
 - **Financial Impact:** None.
 - **Dependencies:** F-07.04, F-07.05
-- **Implementation Status:** Proposed
-- **Approval Status:** Pending Decision
+- **Implementation Status:** Implemented
+- **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
 - **Related References:** ADRs: ADR-029. Backlog: EP-042, EP-059. Other: S23
@@ -1938,13 +1938,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Never touches the ledger. Labelled as estimates. Appears only in asset and net worth views.
 - **Financial Impact:** Net worth estimate only. Never cash.
 - **Dependencies:** F-07.01
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
 - **Related References:** ADRs: ADR-023. Backlog: EP-042. Built in Batch 12 PR B (PR #120, f12a8fb) on web and Android, screen S33. Other: S23, S27
 - **Acceptance Criteria:** Valuation changes post nothing and appear only in those views.
-- **Open Questions:** Which depreciation method? Built: dated manual valuations that post nothing. Calculated depreciation is EP-042 part 2.
+- **Open Questions:** Which depreciation method? Built: dated manual valuations that post nothing. Straight-line depreciation: Batch 13 PR A (PR #123, 72598a6).
 
 #### F-07.08 Disposal and sale
 
@@ -1959,13 +1959,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Sale cash is never income. Gain or loss is calculated and shown in the asset's view.
 - **Financial Impact:** Wallet up by the sale amount. No income or expense unless the owner decides otherwise.
 - **Dependencies:** F-07.02
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
 - **Related References:** ADRs: ADR-023, ADR-019. Backlog: EP-042. Built in Batch 12 PR B (PR #120, f12a8fb) on web and Android, screen S33. Other: S23
 - **Acceptance Criteria:** Sale cash reaches wallets only through movements.
-- **Open Questions:** None. Gains and losses are shown only, never income or expense (Batch 12, A3). Built: sale into a wallet (`ASSET_SELL`), closing with no cash, and undoing either. Partial sales are EP-042 part 2.
+- **Open Questions:** None. Gains and losses are shown only, never income or expense (Batch 12, A3). Built: sale into a wallet (`ASSET_SELL`), closing with no cash, and undoing either. Part sales: Batch 13 PR A (PR #123, 72598a6).
 
 #### F-07.09 Damage and loss
 
@@ -1980,13 +1980,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A damage note posts nothing.
 - **Financial Impact:** None from the note. Repairs are normal expenses.
 - **Dependencies:** F-07.07
-- **Implementation Status:** Proposed
-- **Approval Status:** Proposed
+- **Implementation Status:** Implemented
+- **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
 - **Related References:** ADRs: ADR-029. Backlog: EP-042. Other: S23
 - **Acceptance Criteria:** A damage event changes no balance by itself.
-- **Open Questions:** None beyond ADR-029's acceptance.
+- **Open Questions:** None. Built in Batch 13 PR A (PR #123, 72598a6) on web and Android, screen S33.
 
 #### F-07.10 Asset attachments and history
 
@@ -2001,8 +2001,8 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Attachments have no financial effect.
 - **Financial Impact:** None.
 - **Dependencies:** F-07.01, F-12.07
-- **Implementation Status:** Proposed
-- **Approval Status:** Proposed
+- **Implementation Status:** Implemented
+- **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
 - **Related References:** ADRs: ADR-029, ADR-033. Backlog: EP-042, EP-017. Other: S18, S23
@@ -2215,7 +2215,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A separately paid charge stays an expense. A trade never counts as income or expense.
 - **Financial Impact:** Wallet moves by cash. No expense, income or budget effect.
 - **Dependencies:** F-01.15, F-01.11
-- **Implementation Status:** Designed
+- **Implementation Status:** Partial
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
@@ -2236,8 +2236,8 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Quantities are decimal strings calculated with BigInt, never floating point. The app never converts between karats.
 - **Financial Impact:** Decides which average cost and price apply.
 - **Dependencies:** F-09.01
-- **Implementation Status:** Proposed
-- **Approval Status:** Proposed
+- **Implementation Status:** Partial
+- **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
 - **Related References:** ADRs: ADR-031. Backlog: EP-043. Other: S24
@@ -2257,7 +2257,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A missing rate blocks the trade and is never inferred. This conversion applies only to cost basis.
 - **Financial Impact:** Cost and gains in the cost currency. The cash movement stays in the wallet's currency.
 - **Dependencies:** F-09.01
-- **Implementation Status:** Designed
+- **Implementation Status:** Partial
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
@@ -2278,7 +2278,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Cost is never changed by a price. With a price in another currency and no rate, value is not shown.
 - **Financial Impact:** Estimate in investment and net worth views only.
 - **Dependencies:** F-09.01
-- **Implementation Status:** Designed
+- **Implementation Status:** Partial
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
@@ -2299,7 +2299,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Realized gain is proceeds minus cost removed. Unrealized is value minus remaining cost. Rounded half away from zero. Shown only.
 - **Financial Impact:** Wallet up through `HOLDING_SELL`. Never income.
 - **Dependencies:** F-09.03
-- **Implementation Status:** Designed
+- **Implementation Status:** Partial
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
@@ -2320,7 +2320,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** No separate holding exists, so it cannot be double-counted. Left out of available cash.
 - **Financial Impact:** Holdings shows it once. No income or expense.
 - **Dependencies:** F-01.10, F-01.04
-- **Implementation Status:** Designed
+- **Implementation Status:** Partial
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
@@ -2341,13 +2341,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Labelled as an estimate. Between prices it shows no invented values.
 - **Financial Impact:** None.
 - **Dependencies:** F-09.04, F-09.05
-- **Implementation Status:** Proposed
-- **Approval Status:** Proposed
+- **Implementation Status:** Designed
+- **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
 - **Related References:** ADRs: ADR-031. Backlog: EP-060. Other: S24
 - **Acceptance Criteria:** Each point reconciles with the trades and prices of its date.
-- **Open Questions:** None beyond ADR-031's acceptance.
+- **Open Questions:** None. ADR-031 accepted 2026-12-21; the core is on `main` (Batch 13 PR C, PR #125, 1d7106b), the screens are PR D.
 
 ### Module 10: Events and Trips
 
@@ -3031,7 +3031,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Values use the attributable share. Running costs stay expenses. Valuation changes are not cash.
 - **Financial Impact:** Read only.
 - **Dependencies:** F-07.01, F-15.12
-- **Implementation Status:** Planned
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
@@ -4689,7 +4689,7 @@ These stay open. Baseline approval does not decide them.
 
 | ID | Decision | Affects | Recommendation |
 |---|---|---|---|
-| OD-02 | Accept ADR-029 to ADR-034 (ADR-028 accepted 2026-11-15) | R2 modules | Accept each before its module is planned |
+| OD-02 | Accept ADR-033, ADR-034 and ADR-039 (ADR-028 accepted 2026-11-15; ADR-029 and ADR-031 accepted 2026-12-21) | R2 modules | Accept each before its module is planned |
 | OD-03 | Approve the EP-063 implementation plan | Refunds | Plan follows the PR |
 | OD-07 | Amount shares when a transaction changes (ADR-028) | F-06.05 | Edit succeeds, set marked for review, nothing rescales |
 | OD-08 | Is a person's phone number synced? | F-06.01 | Decide in the privacy review |
@@ -4885,6 +4885,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.9 | 2026-12-21 | 1d7106b | Batch 13 PRs A to C merged (PR #123, 72598a6; PR #124, 9d7cf8d; PR #125, 1d7106b); ADR-029 and ADR-031 accepted: F-07.03 and F-07.05 to F-07.10 Implemented and Accepted (F-07.02 stays Partial for EP-117); F-15.03 Implemented; F-09.01 to F-09.06 Partial and Accepted (core only, screens in PR D); F-09.07 Designed and Accepted; no requirement change |
 | 1.9 | 2026-12-15 | f6f1a55 | EP-017 PR B merged (PR #116), after PR A (PR #115, 91407a1): F-12.03, F-12.05 and F-12.06 Implemented and Accepted (ADR-052); EP-017 Done; no requirement change |
 | 1.9 | 2026-12-04 | 55670ad | EP-038 PR C merged (PR #93): F-08.02 to F-08.06 Implemented; F-08.08 stays Partial (financed assets wait for EP-042); EP-038 Done; no requirement change |
 | 1.9 | 2026-12-03 | PR #93, open | EP-038 PR B merged (PR #92, 9de64e7): F-08.04 and F-08.06 Partial on `main`. PR C built: installment screens on web and Android for F-08.02 to F-08.06 and F-08.08, still Partial until merged; EP-106 added (two flaky web tests that predate PR C); no requirement change |

@@ -42,6 +42,7 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | S31 | Merchants | Built (web and Android, EP-045, Batch 12 PR A, PR #118) | `/more/merchants`, `/merchant`, `/merchant/edit` | `more/merchants`, `merchant`, `merchant-edit` | EP-045, EP-062 |
 | S32 | Products | Built (web and Android, EP-045, Batch 12 PR A, PR #118) | `/more/products`, `/product`, `/product/edit` | `more/products`, `product`, `product-edit` | EP-045, EP-062 |
 | S33 | Assets | Built (web and Android, EP-042, PR #120 and Batch 13 PR A, PR #123) | `/more/assets`, `/asset`, `/asset/edit` | `more/assets`, `asset`, `asset-edit` | EP-042, EP-059 |
+| S34 | Investments | Local branch (web and Android, EP-043, Batch 13 PR D) | `/more/investments`, `/holding`, `/holding/trade` | `more/investments`, `holding`, `holding-trade` | EP-043, EP-060 |
 
 ## Delivered screens
 
@@ -337,6 +338,18 @@ Not built. For each, English and Arabic, web and mobile, and every UX state in t
 - **Navigation:** More (after Savings goals); S04 Asset field under More details and S05's asset line; S07 asset purchase and sale rows open it.
 - **States:** loading, error with Retry, empty with one action, field errors, not found.
 - **Web and mobile:** the same; Android uses the native confirmation dialog; web binds every action to its asset (ADR-047).
+- **Arabic and English:** yes.
+
+### S34
+
+**Investments.** Features F-09.01 to F-09.06. EP-043, ADR-023, ADR-031. Batch 13 PR D (local branch).
+- **Purpose:** gold held and wallets tracked as investments, with cost, value where a valuation exists, and realized and unrealized gains as investment performance, never income or expense.
+- **Main actions:** buy gold (a new holding or more of one), sell part or all, void a trade (then enter it again), add or delete a dated price, edit a holding's name and note, delete a holding with no trades. On S07 of a bank or other wallet in another currency: start or stop tracking (with a warning first), set the opening cost (empty means unknown, never zero), Buy and Sell as transfers in S04.
+- **Components:** per-currency totals for gold and for investment wallets (cost, value of the valued ones with "n of m valued", unrealized and realized gains, and an incomplete notice); holding rows; holding detail with grams held and pure gold, cost of what is held, average cost per gram, value, gains, the price used and its date, trades (weight as entered, cash, charges, cost removed, gain, conversion), voided trades closed, and prices; the trade form with a live preview.
+- **Valuation status (Q2):** "Recent recorded valuation" (0 to 7 days), "Estimated valuation" (8 to 30) and "Outdated estimate" (over 30, as a warning), each with its date; "Valuation unavailable" with Add price or Add rate. Display only.
+- **Navigation:** More (after Assets dashboard); S07 trade rows open their holding; S07's Investment section links to S34.
+- **States:** loading, error with Retry, empty with one action, field errors, not found.
+- **Web and mobile:** the same; Android uses native confirmation dialogs; web binds every holding action to its holding (ADR-047).
 - **Arabic and English:** yes.
 
 ### S21

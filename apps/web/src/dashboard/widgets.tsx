@@ -142,6 +142,12 @@ export function HeroCard({ ctx, widgets }: { ctx: WidgetContext; widgets: Widget
               <AmountText money={money(balances.restrictedMinor)} />
             </Fact>
           )}
+          {/* EP-043 (ADR-031): investment wallets, counted once, never as available cash. */}
+          {balances.investmentMinor !== null && (
+            <Fact label={t('dash.investment')} testId="balances-investment">
+              <AmountText money={money(balances.investmentMinor)} />
+            </Fact>
+          )}
           {balances.hasCredit && (
             <Fact label={t('dash.creditOwed')} testId="balances-owed">
               <AmountText money={money(balances.creditOwedMinor)} />

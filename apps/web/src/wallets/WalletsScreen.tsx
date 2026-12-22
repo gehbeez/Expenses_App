@@ -107,7 +107,7 @@ export function WalletsScreen() {
               </h2>
               <ul className="wallets-summary-list" data-testid="totals">
                 {overview.data.totals.map(
-                  ({ currency, totalMinor, owedMinor, availableCashMinor }) => (
+                  ({ currency, totalMinor, owedMinor, availableCashMinor, investmentMinor }) => (
                     <li key={currency} className="balance-card wallets-summary-card">
                       <p className="balance-card-label">
                         {t('wallets.total')} · <bdi dir="ltr">{currency}</bdi>
@@ -122,6 +122,14 @@ export function WalletsScreen() {
                             <AmountText money={{ currency, amountMinor: availableCashMinor }} />
                           </dd>
                         </div>
+                        {investmentMinor !== null && (
+                          <div data-testid="total-investment">
+                            <dt>{t('dash.investment')}</dt>
+                            <dd>
+                              <AmountText money={{ currency, amountMinor: investmentMinor }} />
+                            </dd>
+                          </div>
+                        )}
                         {owedMinor !== null && (
                           <div className="total-owed" data-testid="total-owed">
                             <dt>{t('wallet.amountOwed')}</dt>

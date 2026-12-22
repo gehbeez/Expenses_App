@@ -1185,10 +1185,30 @@ Choices made within that approval; the owner reviews them with the PR.
 - EP-042 and EP-059 Done; financed asset purchases stay EP-117. EP-043 stays In progress: PR D (screens) needs the owner's separate authorization.
 - Full suites and the owner's hands-on test stay at the end of Batch 13.
 
+## Batch 13 PR D: EP-043 screens (product owner, 2026-12-22)
+The PR D plan is approved with Q1 and Q2 as recommended and the owner's clarifications. PR D adds screens only, on web and Android: no new table, migration, ledger command or backup format.
+- Gold holdings follow the financial reporting already approved for assets: purchases and sales are capital movements (`HOLDING_BUY`, `HOLDING_SELL`), never ordinary income or expense; realized and unrealized gains are investment performance only, kept apart from income and expense reports; fees follow ADR-031 and ADR-003. ADR-029, ADR-031 and ADR-047 are unchanged.
+- Q1: no net worth figure; EP-044 stays deferred. PR D checks instead that each gold holding and each investment wallet counts once in the S34 totals; a tracked wallet leaves Available cash and counts on the Investment line of Total wallet holdings, never in both; gold never appears in wallet totals; the figures stay usable for EP-044.
+- Q2, valuation status of gold prices and exchange rates, display only: 0 to 7 days old "Recent recorded valuation", 8 to 30 days "Estimated valuation" with its age, over 30 days "Outdated estimate" with a warning and its age; a missing price or rate "Valuation unavailable" with Add price or Add rate. The recorded date always shows; a manual price is never called a live market price. Age never changes a figure, a stored price or a balance.
+- Incomplete valuations: a missing price, a missing rate or an unknown cost is never read as zero. Totals stay per currency, say when they are incomplete and how many holdings are valued; unrealized gains cover only the valued holdings and are never presented as the whole portfolio's performance; cost and realized gains stay shown where known.
+- Screens: S34 Investments under More, after the Assets dashboard (S23); holding detail and the buy and sell forms; an Investment section on S07 for bank and other wallets (start and end tracking, opening cost, figures; Buy and Sell open S04's transfer form prefilled, as ADR-031 makes them transfers); S03 and S07 rows of a trade open its holding.
+- Tests: targeted tests during PR D and CI before merge approval; the full Batch 13 web and Android suites after PR D merges, in a verification PR, with the iOS status recorded. Batch 12 and Batch 13 hands-on acceptance stay pending. Catalog counts only; no PDF or review page.
+
+## EP-043 PR D implementation notes (2026-12-22)
+Choices made within that approval; the owner reviews them with the PR.
+- Addresses: S34 is `/more/investments` on web and Android; a holding is `/holding/#id=…` and the buy and sell form `/holding/trade/#side=…&id=…` on web (ADR-046), the stack routes `holding` and `holding-trade` on Android.
+- S03 lists transactions, not movements, so a trade shows on S07 only, as asset movements do; its S07 row opens the holding. The S07 labels stay "Investment purchase" and "Investment sale" (EP-035, 2026-11-05).
+- S34's gold totals are worked out per currency from the holdings: "Cost of what you hold" covers every held holding, as cost is known without a price; value and unrealized gain cover only holdings with a price, beside "n of m valued" and a notice when any is missing. A sold holding is listed under "Sold (n)" and keeps its realized gain in the total. A holding held for review (a sale from another device waiting) is counted apart and in no figure. PR C's `holdingsView` totals are unchanged.
+- Investment wallet totals are per cost currency, over periods still open; realized gains include ended periods. A wallet is valued only with a rate in the ADR-038 table, and its status is that rate's date. Its average acquisition rate is shown only, worked out from the known-cost amount and its cost, to 6 decimal places as transfer rates are.
+- The sale preview uses the same position rules as the saved sale (dated at noon local time, after every stored trade), so what the preview says is what is stored. A trade's rate is always typed; the rate table is never used for a trade (Q4).
+- S07's Buy opens S04's transfer with the wallet as destination (a new S04 parameter, `to`, web and Android), Sell with it as source. Nothing is posted until S04 saves.
+- An empty opening cost stays unknown, never zero; "0" is an explicit zero.
+- A trade's merchant and photos are not on the screens: the buy command has no merchant field, and trade photos (PR C's `holdingTrade` attachment subject) wait for a later item.
+- Web binds every holding action (void a trade, delete a price or holding, add a price, edit details, save a trade) to its holding (ADR-047), tested with the four moves; Android, whose record screens are separate stack routes, follows its existing screens.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)
-- Whether gains and losses on holdings ever count as income or expense (ADR-023: shown only; decide when planning EP-043). For assets it is settled by Batch 12 A3: shown only.
 - AI provider, on-device or server processing, and paid-service approval, before EP-046 and EP-047.
 
 ## EP-022 scope (product owner, 2026-11-14)

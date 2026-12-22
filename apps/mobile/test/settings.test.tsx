@@ -221,8 +221,20 @@ describe('S06 combined estimate (EP-030)', () => {
     archived: [],
     deleted: [],
     totals: [
-      { currency: 'SAR' as const, totalMinor: 50000, owedMinor: null, availableCashMinor: 50000 },
-      { currency: 'USD' as const, totalMinor: 10000, owedMinor: null, availableCashMinor: 10000 },
+      {
+        currency: 'SAR' as const,
+        totalMinor: 50000,
+        owedMinor: null,
+        availableCashMinor: 50000,
+        investmentMinor: null,
+      },
+      {
+        currency: 'USD' as const,
+        totalMinor: 10000,
+        owedMinor: null,
+        availableCashMinor: 10000,
+        investmentMinor: null,
+      },
     ],
     estimate,
   });

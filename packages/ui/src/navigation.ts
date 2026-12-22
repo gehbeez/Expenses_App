@@ -40,6 +40,8 @@ export const SCREEN_IDS = [
   'S32',
   // EP-042 part 1: assets (ADR-019, ADR-023).
   'S33',
+  // EP-043: investments, gold holdings and investment wallets (ADR-031).
+  'S34',
 ] as const;
 export type ScreenId = (typeof SCREEN_IDS)[number];
 
@@ -81,6 +83,7 @@ const SCREEN_BACKLOG: Record<ScreenId, [string, ScreenInfo['release']]> = {
   S31: ['EP-045', 'MVP'],
   S32: ['EP-045', 'MVP'],
   S33: ['EP-042', 'MVP'],
+  S34: ['EP-043', 'MVP'],
 };
 
 export const SCREENS: Record<ScreenId, ScreenInfo> = Object.fromEntries(
@@ -176,6 +179,8 @@ export const MORE_ITEMS: readonly { screen: ScreenId; path: string; icon: IconNa
   { screen: 'S33', path: '/more/assets', icon: 'gem' },
   // EP-059: right after Assets, as S21 follows Debts.
   { screen: 'S23', path: '/more/asset-overview', icon: 'reports' },
+  // EP-043 (PR D): after the Assets dashboard.
+  { screen: 'S34', path: '/more/investments', icon: 'chart' },
   { screen: 'S29', path: '/more/events', icon: 'event' },
   { screen: 'S30', path: '/more/tags', icon: 'tag' },
   // EP-045: after tags.

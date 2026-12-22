@@ -104,6 +104,11 @@ export interface CurrencyTotal {
    * active cash and bank wallets and classified `other` wallets, never credit or restricted.
    */
   availableCashMinor: number;
+  /**
+   * EP-043: of this currency's total, the balances of wallets tracked as investments (ADR-031),
+   * which Available cash leaves out; null when none is tracked.
+   */
+  investmentMinor: number | null;
 }
 
 export interface WalletOverview {
@@ -135,12 +140,16 @@ export async function walletOverview(open: OpenProfile): Promise<WalletOverview>
     active: summaries.filter((s) => s.wallet.archivedAt === null),
     archived: summaries.filter((s) => s.wallet.archivedAt !== null),
     deleted: await session.wallets.listDeleted(),
-    totals: [...totals].map(([currency, totalMinor]) => ({
-      currency,
-      totalMinor,
-      owedMinor: owed.get(currency) ?? null,
-      availableCashMinor: walletHoldings(wallets, dayTotals, currency).availableCashMinor,
-    })),
+    totals: [...totals].map(([currency, totalMinor]) => {
+      const holdings = walletHoldings(wallets, dayTotals, currency);
+      return {
+        currency,
+        totalMinor,
+        owedMinor: owed.get(currency) ?? null,
+        availableCashMinor: holdings.availableCashMinor,
+        investmentMinor: holdings.investmentMinor,
+      };
+    }),
     estimate: await walletsEstimate(
       open,
       [...totals].map(([currency, amountMinor]) => ({ currency, amountMinor })),
@@ -181,6 +190,8 @@ export interface HistoryItem {
   debtId: Uuid | null;
   /** EP-042: the asset an asset movement bought or sold; S07 links the row to it. */
   assetId: Uuid | null;
+  /** EP-043: the gold holding a holding movement bought or sold; S07 links the row to it. */
+  holdingId: Uuid | null;
 }
 
 export interface WalletDetail {
@@ -265,6 +276,11 @@ export async function walletDetail({ session }: OpenProfile, id: Uuid): Promise<
   const assetOf = new Map(
     movements.flatMap((m) => (m.subject?.type === 'asset' ? [[m.id, m.subject.id] as const] : [])),
   );
+  const holdingOf = new Map(
+    movements.flatMap((m) =>
+      m.subject?.type === 'holding' ? [[m.id, m.subject.id] as const] : [],
+    ),
+  );
   let running = 0;
   const history = entries.map((entry): HistoryItem => {
     if (entry.affectsBalance) running = checkedAdd(running, entry.deltaMinor);
@@ -276,6 +292,7 @@ export async function walletDetail({ session }: OpenProfile, id: Uuid): Promise<
       runningMinor: running,
       debtId: entry.sourceType === 'movement' ? (debtOf.get(entry.sourceId) ?? null) : null,
       assetId: entry.sourceType === 'movement' ? (assetOf.get(entry.sourceId) ?? null) : null,
+      holdingId: entry.sourceType === 'movement' ? (holdingOf.get(entry.sourceId) ?? null) : null,
     };
   });
   return {

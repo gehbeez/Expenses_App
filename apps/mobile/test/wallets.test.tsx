@@ -104,6 +104,7 @@ const detail = (over: Partial<application.WalletDetail> = {}): application.Walle
       runningMinor: 110000,
       debtId: null,
       assetId: null,
+      holdingId: null,
     },
     {
       entry: entry('corr', 20000) as never,
@@ -112,6 +113,7 @@ const detail = (over: Partial<application.WalletDetail> = {}): application.Walle
       runningMinor: 120000,
       debtId: null,
       assetId: null,
+      holdingId: null,
     },
     {
       entry: entry('opening', 100000) as never,
@@ -120,6 +122,7 @@ const detail = (over: Partial<application.WalletDetail> = {}): application.Walle
       runningMinor: 100000,
       debtId: null,
       assetId: null,
+      holdingId: null,
     },
   ],
   ...over,
@@ -138,7 +141,13 @@ describe('credit wallets (ADR-026)', () => {
       archived: [],
       deleted: [],
       totals: [
-        { currency: 'SAR', totalMinor: -27000, owedMinor: 30000, availableCashMinor: -2000 },
+        {
+          currency: 'SAR',
+          totalMinor: -27000,
+          owedMinor: 30000,
+          availableCashMinor: -2000,
+          investmentMinor: null,
+        },
       ],
       estimate: { status: 'notNeeded' },
     });
@@ -177,7 +186,15 @@ describe('S06 wallet list', () => {
       ],
       archived: [{ wallet: wallet({ id: 'w3', name: 'Old', archivedAt: 'x' }), balanceMinor: 0 }],
       deleted: [],
-      totals: [{ currency: 'SAR', totalMinor: 97450, owedMinor: null, availableCashMinor: 50000 }],
+      totals: [
+        {
+          currency: 'SAR',
+          totalMinor: 97450,
+          owedMinor: null,
+          availableCashMinor: 50000,
+          investmentMinor: null,
+        },
+      ],
       estimate: { status: 'notNeeded' },
     });
   });
@@ -262,6 +279,7 @@ describe('S07 detail', () => {
           runningMinor: 109500,
           debtId: null,
           assetId: null,
+          holdingId: null,
         },
         {
           entry: entry('known', -500) as never,
@@ -270,6 +288,7 @@ describe('S07 detail', () => {
           runningMinor: 110000,
           debtId: null,
           assetId: null,
+          holdingId: null,
         },
       ],
     });
@@ -295,6 +314,7 @@ describe('S07 detail', () => {
       runningMinor: 0,
       debtId: null,
       assetId: null,
+      holdingId: null,
     });
     mocked.walletDetail.mockResolvedValue(
       detail({ history: [row('assetBuy', 'a'), row('debtBorrow', 'b'), row('holdingSell', 'c')] }),

@@ -59,4 +59,7 @@ export const APP_ROUTES: readonly string[] = [
   // EP-042: S33 asset detail and form (the list is a More item).
   '/asset',
   '/asset/edit',
+  // EP-043: gold holding detail and its buy and sell form (S34 is a More item).
+  '/holding',
+  '/holding/trade',
 ].map((path) => (path === '/' ? '/' : `${path}/`));

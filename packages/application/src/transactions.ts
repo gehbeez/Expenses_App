@@ -350,7 +350,15 @@ export interface TransactionEditor {
 export type TemplateReplacement = 'wallet' | 'destinationWallet' | 'category';
 
 export type EditorRequest =
-  | { action: 'create'; walletId?: Uuid; type?: EntryType; templateId?: Uuid; occurrenceId?: Uuid }
+  | {
+      action: 'create';
+      walletId?: Uuid;
+      /** EP-043: a transfer's destination, preset by S07's Buy on an investment wallet. */
+      toWalletId?: Uuid;
+      type?: EntryType;
+      templateId?: Uuid;
+      occurrenceId?: Uuid;
+    }
   | { action: 'edit'; ref: EntryRef }
   /**
    * `conflictKey`: a copy of this device's version of a record whose synced copy was voided on
@@ -681,6 +689,9 @@ export async function openTransactionEditor(
       ? (req.walletId as Uuid)
       : (active[0]?.id ?? '');
     form = emptyForm(req.type ?? 'expense', walletId, nowLocal);
+    if (req.type === 'transfer' && req.toWalletId && active.some((w) => w.id === req.toWalletId)) {
+      form = { ...form, destinationWalletId: req.toWalletId };
+    }
     if (req.templateId) {
       // FR-005: a template fills the form, dated now; nothing is saved until the user does.
       const t = await session.templates.get(req.templateId);

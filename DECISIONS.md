@@ -1236,6 +1236,12 @@ PR 14-2, financed asset purchases core (EP-117, ADR-054):
 - S21's cash figures leave out a financed asset's down payment, as it is an `ASSET_BUY` capital movement, not a debt payment (ADR-021). S21 shows the debt as owed. Showing the asset beside it comes with the screens (PR 14-4).
 - The history uploaded at linking checks that a financed asset and its debt name each other, in one currency, from the upload or the account.
 
+PR 14-3, dashboard framework v2 (EP-054, EP-055):
+- S08, S10, S21 and S23 keep their filters in the web address (ADR-046) and in Android route parameters, through one codec in `packages/application`. A reload, Back or a link opens them as they were left.
+- Default values are left out of the address, so S08 on the current month and the other dashboards on This month keep a plain address. A value the codec cannot read falls back to the default. This covers an unknown range, a date that does not exist, an end before the start and an unknown currency code, and the codec never guesses a value.
+- S10's wallet, category, tag and event filters stay in the screen, as before. Only the period, currency and trend unit go into the address.
+- S10, S21 and S23 draw their period, custom dates and currency with one shared filter bar, with their own labels, test ids and order. S08 keeps its month buttons. No figure or query changes.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

@@ -69,7 +69,7 @@ import {
   tradeRoute,
 } from './parts.ts';
 
-function FactLine({
+export function FactLine({
   label,
   children,
   testID,
@@ -119,7 +119,7 @@ export function StatusLine({
   );
 }
 
-function GoldTotalsCard({ total }: { total: HoldingTotals }) {
+export function GoldTotalsCard({ total }: { total: HoldingTotals }) {
   const { t } = useLanguage();
   const colors = useTheme();
   const money = (amountMinor: number) => ({ currency: total.currency, amountMinor });
@@ -166,7 +166,7 @@ function GoldTotalsCard({ total }: { total: HoldingTotals }) {
   );
 }
 
-function WalletTotalsCard({ total }: { total: InvestmentWalletTotals }) {
+export function WalletTotalsCard({ total }: { total: InvestmentWalletTotals }) {
   const { t } = useLanguage();
   const colors = useTheme();
   const money = (amountMinor: number) => ({ currency: total.costCurrency, amountMinor });
@@ -213,7 +213,7 @@ function WalletTotalsCard({ total }: { total: InvestmentWalletTotals }) {
   );
 }
 
-function HoldingListRow({ row }: { row: HoldingRow }) {
+export function HoldingListRow({ row }: { row: HoldingRow }) {
   const { t, language } = useLanguage();
   const dates = useDates();
   const router = useRouter();
@@ -240,7 +240,7 @@ function HoldingListRow({ row }: { row: HoldingRow }) {
   );
 }
 
-function InvestmentWalletListRow({ row }: { row: InvestmentWalletRow }) {
+export function InvestmentWalletListRow({ row }: { row: InvestmentWalletRow }) {
   const { t, language } = useLanguage();
   const dates = useDates();
   const router = useRouter();

@@ -38,8 +38,10 @@ import {
   type InstallmentPurchaseForm,
   type ScheduleEditor,
   type ScheduleIssue,
+  ASSET_KINDS,
 } from '@expense-planner/application';
-import type { CurrencyCode } from '@expense-planner/contracts';
+import type { AssetKind, CurrencyCode } from '@expense-planner/contracts';
+import { assetRoute } from '../assets/parts.ts';
 import { localDateOf, normalizeSearchText } from '@expense-planner/domain';
 import {
   SPACE,
@@ -155,6 +157,7 @@ function InstallmentPurchaseFormView({ editor: loaded }: { editor: InstallmentPu
   const editor = usePinned(loaded, [
     'transactionId',
     'debtId',
+    'assetId',
     'settlementId',
     'movementId',
     'chargeIds',
@@ -192,6 +195,8 @@ function InstallmentPurchaseFormView({ editor: loaded }: { editor: InstallmentPu
     'schedule',
     'dueDate',
     'interest',
+    'assetName',
+    'ownership',
   ];
   const first = preview.items?.[0];
   const last = preview.items?.at(-1);
@@ -200,13 +205,45 @@ function InstallmentPurchaseFormView({ editor: loaded }: { editor: InstallmentPu
 
   return (
     <Screen title={t('inst.title')} testID="screen-S15-installments" avoidKeyboard>
+      <View style={styles.switchRow}>
+        <Text style={{ color: colors.text, flex: 1 }}>{t('inst.asAsset')}</Text>
+        <Switch
+          accessibilityLabel={t('inst.asAsset')}
+          value={form.asAsset}
+          onValueChange={(asAsset) => set({ asAsset })}
+          testID="inst-as-asset"
+        />
+      </View>
+      {form.asAsset && (
+        <Text style={[styles.caption, { color: colors.textMuted }]}>{t('inst.asAssetHint')}</Text>
+      )}
       <Field
-        label={t('inst.whatBought')}
+        label={t(form.asAsset ? 'inst.assetName' : 'inst.whatBought')}
         value={form.description}
         onChangeText={(description) => set({ description })}
-        error={err('note')}
+        error={err('note', 'assetName')}
         testID="inst-what"
       />
+      {form.asAsset && (
+        <>
+          <ChoiceList
+            label={t('asset.kind')}
+            choices={ASSET_KINDS.map((kind) => ({ value: kind, label: t(`asset.kind.${kind}`) }))}
+            value={form.assetKind}
+            onChange={(assetKind) => set({ assetKind: assetKind as AssetKind })}
+            testID="inst-asset-kind"
+          />
+          <Field
+            label={t('asset.ownership.yours')}
+            value={form.ownership}
+            onChangeText={(ownership) => set({ ownership })}
+            keyboardType="decimal-pad"
+            ltr
+            error={err('ownership')}
+            testID="inst-ownership"
+          />
+        </>
+      )}
       <Field
         label={t('inst.price')}
         value={form.amount}
@@ -216,16 +253,18 @@ function InstallmentPurchaseFormView({ editor: loaded }: { editor: InstallmentPu
         error={err('amount')}
         testID="inst-price"
       />
-      <CategorySelector
-        label={t('inst.category')}
-        nodes={category.nodes}
-        value={form.categoryId || null}
-        onChange={(categoryId) => set({ categoryId })}
-        lookOf={category.lookOf}
-        normalize={normalizeSearchText}
-        testID="inst-category"
-        {...errOf('category')}
-      />
+      {!form.asAsset && (
+        <CategorySelector
+          label={t('inst.category')}
+          nodes={category.nodes}
+          value={form.categoryId || null}
+          onChange={(categoryId) => set({ categoryId })}
+          lookOf={category.lookOf}
+          normalize={normalizeSearchText}
+          testID="inst-category"
+          {...errOf('category')}
+        />
+      )}
       <ChoiceList
         label={t('inst.wallet')}
         choices={editor.wallets.map((w) => ({ value: w.id, label: `${w.name} ${w.currency}` }))}
@@ -1003,8 +1042,22 @@ export function InstallmentSections({ detail }: { detail: DebtDetail }) {
               }
             />
           )}
-          <Line label={t('inst.summary.price')} value={money(f.originalPriceMinor)} />
-          <Line label={t('inst.summary.down')} value={money(f.downPaymentMinor)} />
+          {detail.sourceAsset && (
+            <Button
+              kind="secondary"
+              label={`${t('inst.asset')}: ${detail.sourceAsset.name}`}
+              testID="debt-source-asset"
+              onPress={() => router.push(assetRoute(detail.sourceAsset!.id))}
+            />
+          )}
+          {/* EP-117: a financed asset's debt holds the financed principal only; its full price
+              and down payment are on the asset (S33). */}
+          {!detail.sourceAsset && (
+            <>
+              <Line label={t('inst.summary.price')} value={money(f.originalPriceMinor)} />
+              <Line label={t('inst.summary.down')} value={money(f.downPaymentMinor)} />
+            </>
+          )}
           <Line label={t('inst.summary.financed')} value={money(f.originalFinancedMinor)} />
           {f.chargesAddedMinor > 0 && (
             <Line label={t('inst.summary.chargesAdded')} value={money(f.chargesAddedMinor)} />

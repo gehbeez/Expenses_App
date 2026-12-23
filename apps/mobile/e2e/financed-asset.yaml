@@ -1,0 +1,151 @@
+# EP-117 (ADR-054) with S27 (EP-044) and S24 (EP-060), offline: a 1,200 SAR car bought in
+# installments, 200 down, a 60 charge added to what is owed, 4 monthly installments. Only the
+# down payment leaves the wallet; S15 opens the asset; S33 shows the full price as its cost; a
+# correction to 1,100 lowers what is owed to 960; S27 counts the wallet (4,800), the asset (1,200)
+# and the debt (960) once each: net worth 5,040. Same figures as financed-assets.spec.ts on web.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '5000'
+- setAirplaneMode: enabled
+- tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S15'
+- tapOn:
+    id: 'more-S15'
+- tapOn:
+    id: 'debt-buy-installments'
+- assertVisible: 'Buy in installments'
+- tapOn:
+    id: 'inst-as-asset'
+- assertNotVisible:
+    id: 'inst-category'
+- tapOn:
+    id: 'inst-what'
+- inputText: 'Car'
+- pressKey: Enter
+- tapOn:
+    id: 'inst-price'
+- inputText: '1200'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'inst-provider'
+- tapOn:
+    id: 'inst-provider'
+- inputText: 'Tabby'
+- pressKey: Enter
+- tapOn:
+    id: 'inst-down'
+- inputText: '200'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'inst-add-charge'
+- tapOn:
+    id: 'inst-add-charge'
+- scrollUntilVisible:
+    element:
+      id: 'inst-charge-amount-0'
+- tapOn:
+    id: 'inst-charge-amount-0'
+- inputText: '60'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'inst-count'
+- tapOn:
+    id: 'inst-count'
+- eraseText
+- inputText: '4'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'inst-obligation'
+- assertVisible: '.*1,060\.00.*'
+- scrollUntilVisible:
+    element:
+      id: 'inst-save'
+- tapOn:
+    id: 'inst-save'
+- scrollUntilVisible:
+    element:
+      id: 'financing-owed'
+- assertVisible: '.*1,060\.00.*'
+- scrollUntilVisible:
+    element:
+      id: 'debt-source-asset'
+    direction: UP
+- tapOn:
+    id: 'debt-source-asset'
+- scrollUntilVisible:
+    element:
+      id: 'asset-financed-price'
+- assertVisible: 'Full price: .*1,200\.00.*'
+- assertVisible: 'Still owed to Tabby: .*1,060\.00.*'
+- takeScreenshot: docs/design/screenshots/batch-14/android-financed-asset
+- scrollUntilVisible:
+    element:
+      id: 'asset-financed-correct'
+- tapOn:
+    id: 'asset-financed-correct'
+- tapOn:
+    id: 'asset-financed-price-input'
+- eraseText
+- inputText: '1100'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'asset-financed-save'
+- tapOn:
+    id: 'asset-financed-save'
+- scrollUntilVisible:
+    element:
+      id: 'asset-financed-owed'
+    direction: UP
+- assertVisible: 'Still owed to Tabby: .*960\.00.*'
+- assertVisible: 'Financed: .*900\.00.*'
+# Back from S33 and S15 to the tabs.
+- back
+- runFlow:
+    when:
+      notVisible:
+        id: 'tab-more'
+    commands:
+      - back
+- tapOn:
+    id: 'tab-more'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S06'
+    commands:
+      - tapOn:
+          id: 'tab-more'
+- scrollUntilVisible:
+    element:
+      id: 'more-S27'
+- tapOn:
+    id: 'more-S27'
+- assertVisible:
+    id: 'screen-S27'
+- assertVisible: '.*5,040\.00.*'
+- assertVisible:
+    id: 'nw-payables'
+- assertVisible: '.*960\.00.*'
+- takeScreenshot: docs/design/screenshots/batch-14/android-net-worth
+- scrollUntilVisible:
+    element:
+      id: 'nw-trend'
+- back
+- scrollUntilVisible:
+    element:
+      id: 'more-S24'
+- tapOn:
+    id: 'more-S24'
+- assertVisible:
+    id: 'inv-dash-empty'
+- setAirplaneMode: disabled

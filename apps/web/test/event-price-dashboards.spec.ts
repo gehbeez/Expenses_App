@@ -16,6 +16,17 @@ async function axe(page: Page) {
   expect(results.violations).toEqual([]);
 }
 
+/** No sideways scroll on a 320 px phone (EP-069, D3). */
+async function fitsPhone(page: Page) {
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 800 });
+  const sideways = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(sideways).toBe(0);
+  if (size) await page.setViewportSize(size);
+}
+
 const sheet = (page: Page) => page.locator('dialog.sheet[open]');
 const groceries = { en: 'Groceries', ar: 'البقالة' } as const;
 
@@ -102,6 +113,7 @@ for (const language of ['en', 'ar'] as const satisfies readonly Language[]) {
     await expect(row.getByTestId('event-left')).toContainText('25.00');
     await expect(page.getByTestId('ev-dash-category')).toHaveCount(1);
     await axe(page);
+    await fitsPhone(page);
 
     // The net opens S03 on the event's two records; the unlinked expense is not among them.
     await page.getByTestId('ev-dash-see-all').click();
@@ -147,6 +159,7 @@ for (const language of ['en', 'ar'] as const satisfies readonly Language[]) {
     );
     await expect(merchants.nth(1)).toContainText('Corner Shop');
     await axe(page);
+    await fitsPhone(page);
 
     // The product's name opens S32, showing the same lowest price.
     await card.getByRole('link', { name: 'Rice' }).click();

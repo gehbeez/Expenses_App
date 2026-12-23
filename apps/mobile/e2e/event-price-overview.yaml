@@ -153,8 +153,15 @@ appId: dev.expenseplanner.app
 - assertVisible: 'Confirmed'
 - back
 
-# S26: 35.00 a kilogram, lowest at Corner Shop.
+# S26: 35.00 a kilogram, lowest at Corner Shop. The More tab still shows S25 (left for S03), so
+# a second tap returns it to the hub.
 - tapOn: 'More'
+- runFlow:
+    when:
+      visible:
+        id: 'screen-S25'
+    commands:
+      - tapOn: 'More'
 - runFlow:
     when:
       notVisible:

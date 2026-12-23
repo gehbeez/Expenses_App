@@ -34,3 +34,4 @@ export * from './assets.ts';
 export * from './holdings.ts';
 export * from './investments.ts';
 export * from './financialPosition.ts';
+export * from './investmentPerformance.ts';

@@ -1,4 +1,5 @@
 'use client';
+import { CurrencyAmountInput } from '../components/premium.tsx';
 import { cardLabel, personDisplayName } from '@expense-planner/ui';
 
 // EP-040 (ADR-028; Batch 11 D4, D5, D7) and EP-041 (D10): who an expense is for, and the card an
@@ -142,22 +143,34 @@ export function ForField({
                 </select>
               </div>
               <div className="field">
-                <label className="label" htmlFor={`${id}-share-${String(index)}`}>
-                  {t(value.mode === 'percent' ? 'for.share.percent' : 'for.share.amount', {
-                    n: String(index + 1),
-                    currency,
-                  })}
-                </label>
-                <input
-                  id={`${id}-share-${String(index)}`}
-                  className="input"
-                  dir="ltr"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  value={line.share}
-                  aria-invalid={invalid}
-                  onChange={(e) => setLine(index, { share: e.target.value })}
-                />
+                {value.mode === 'percent' ? (
+                  <>
+                    <label className="label" htmlFor={`${id}-share-${String(index)}`}>
+                      {t('for.share.percent', { n: String(index + 1), currency })}
+                    </label>
+                    <input
+                      id={`${id}-share-${String(index)}`}
+                      className="input"
+                      dir="ltr"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      value={line.share}
+                      aria-invalid={invalid}
+                      onChange={(e) => setLine(index, { share: e.target.value })}
+                    />
+                  </>
+                ) : (
+                  // EP-074, G2: an amount share shows its currency; a percentage stays plain.
+                  <CurrencyAmountInput
+                    id={`${id}-share-${String(index)}`}
+                    compact
+                    label={t('for.share.amount', { n: String(index + 1), currency })}
+                    value={line.share}
+                    currency={currency}
+                    onChange={(share) => setLine(index, { share })}
+                    invalid={invalid}
+                  />
+                )}
               </div>
               {value.lines.length > 2 && (
                 <button

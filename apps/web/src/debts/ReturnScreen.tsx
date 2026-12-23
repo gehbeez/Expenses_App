@@ -273,20 +273,21 @@ function ReturnFormView({ editor: loaded }: { editor: ReturnEditor }) {
             </div>
           )}
           <div className="field">
-            <label className="label" htmlFor="return-debt-amount">
-              {t('return.debtAmount')} ({editor.debt.currency})
-            </label>
             {editor.debtPartBlocked === null ? (
               <>
-                <input
+                <CurrencyAmountInput
                   id="return-debt-amount"
-                  className="input"
-                  dir="ltr"
-                  inputMode="decimal"
+                  compact
+                  label={
+                    <>
+                      {t('return.debtAmount')} ({editor.debt.currency})
+                    </>
+                  }
                   value={form.debtAmount}
-                  aria-invalid={invalid('overOwed')}
-                  aria-describedby="return-debt-hint"
-                  onChange={(e) => set({ debtAmount: e.target.value })}
+                  currency={editor.debt.currency}
+                  onChange={(debtAmount) => set({ debtAmount })}
+                  invalid={invalid('overOwed')}
+                  describedBy="return-debt-hint"
                 />
                 {limitMinor !== null && (
                   <p className="hint" id="return-debt-hint" data-testid="return-debt-limit">
@@ -296,9 +297,14 @@ function ReturnFormView({ editor: loaded }: { editor: ReturnEditor }) {
                 {fieldError('overOwed')}
               </>
             ) : (
-              <p className="hint" id="return-debt-amount" data-testid="return-debt-blocked">
-                {t(`return.debtBlocked.${editor.debtPartBlocked}`)}
-              </p>
+              <>
+                <label className="label" htmlFor="return-debt-amount">
+                  {t('return.debtAmount')} ({editor.debt.currency})
+                </label>
+                <p className="hint" id="return-debt-amount" data-testid="return-debt-blocked">
+                  {t(`return.debtBlocked.${editor.debtPartBlocked}`)}
+                </p>
+              </>
             )}
           </div>
           <div className="field">

@@ -10,6 +10,10 @@ appId: dev.expenseplanner.app
 - runFlow: { file: subflows/expense.yaml, env: { AMOUNT: '12.50' } }
 - tapOn: 'More'
 - tapOn: 'More'
+# Batch 14 added dashboards to More; this row can sit below the fold.
+- scrollUntilVisible:
+    element:
+      text: 'Statistics'
 - tapOn: 'Statistics'
 - scrollUntilVisible:
     element:

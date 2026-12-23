@@ -9,6 +9,10 @@ appId: dev.expenseplanner.app
 - tapOn: 'Wallets'
 - assertVisible: '.*890\.00.*'
 - tapOn: 'More'
+# Batch 14 added dashboards to More; this row can sit below the fold.
+- scrollUntilVisible:
+    element:
+      text: 'Categories'
 - tapOn: 'Categories'
 - assertVisible: '\(0\)'
 - scrollUntilVisible:

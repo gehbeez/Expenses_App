@@ -1,3 +1,4 @@
+import { Fact } from '../components/Fact.tsx';
 import {
   entryDetail,
   sharePercentText,
@@ -140,10 +141,9 @@ function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef })
         : (detail.category?.fullName ?? null);
 
   const fact = (label: string, value: React.ReactNode, testID?: string) => (
-    <View style={styles.fact} key={label} {...(testID ? { testID } : {})}>
-      <Text style={[styles.caption, { color: colors.textMuted }]}>{label}</Text>
-      {typeof value === 'string' ? <Text style={{ color: colors.text }}>{value}</Text> : value}
-    </View>
+    <Fact style={styles.fact} key={label} label={label} testID={testID || undefined}>
+      {value}
+    </Fact>
   );
 
   const confirmDelete = () =>

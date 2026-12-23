@@ -2,6 +2,7 @@
 // from confirmed receipts (ADR-053), as on S32, and each card compares one product in one currency
 // and comparable unit: nothing is converted between currencies or between units of different
 // measures.
+import { Fact } from '../components/Fact.tsx';
 import {
   CURRENCY_DASHBOARD_RULES,
   priceDashboard,
@@ -42,10 +43,9 @@ function PriceCard({ row }: { row: PriceDashboardRow }) {
       ? product.name
       : `${product.name} · ${unitLabel(group.displayUnit, language)}`;
   const fact = (label: string, value: string, testID: string) => (
-    <View style={styles.fact} testID={testID}>
-      <Text style={[styles.caption, { color: colors.textMuted }]}>{label}</Text>
-      <Text style={{ color: colors.text }}>{value}</Text>
-    </View>
+    <Fact style={styles.fact} label={label} testID={testID}>
+      {value}
+    </Fact>
   );
   return (
     <View testID="price-dash-row">

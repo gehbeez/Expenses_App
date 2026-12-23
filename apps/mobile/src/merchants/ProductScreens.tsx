@@ -1,6 +1,7 @@
 // EP-045 (ADR-053): S32 Products on Android. A list with each product's latest price, a detail
 // with prices per currency and comparable unit, and a form. Prices come from confirmed receipts
 // only and are never converted between currencies or units of different measures.
+import { Fact } from '../components/Fact.tsx';
 import {
   deleteProduct,
   merchantIssueOf,
@@ -180,10 +181,9 @@ function PriceGroupCard({ group }: { group: PriceGroup }) {
       ? group.currency
       : `${group.currency} · ${unitLabel(group.displayUnit, language)}`;
   const fact = (label: string, value: string, testID: string) => (
-    <View style={styles.fact} testID={testID}>
-      <Text style={[styles.caption, { color: colors.textMuted }]}>{label}</Text>
-      <Text style={{ color: colors.text }}>{value}</Text>
-    </View>
+    <Fact style={styles.fact} label={label} testID={testID}>
+      {value}
+    </Fact>
   );
   return (
     <View testID={`price-group-${group.currency}`}>

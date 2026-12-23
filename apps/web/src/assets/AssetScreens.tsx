@@ -64,6 +64,7 @@ import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { useFormInstance } from '../app-state/useFormInstance.ts';
 import { AmountText } from '../components/AmountText.tsx';
+import { Fact } from '../components/Fact.tsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
@@ -1097,16 +1098,13 @@ function GainFact({
 }) {
   const { t } = useLanguage();
   return (
-    <div className="fact">
-      <dt className="hint">{t(gainMinor !== null && gainMinor < 0 ? labels[1] : labels[0])}</dt>
-      <dd data-testid={testId}>
-        {gainMinor === null ? (
-          t('asset.costUnavailable')
-        ) : (
-          <AmountText money={money(Math.abs(gainMinor))} />
-        )}
-      </dd>
-    </div>
+    <Fact label={t(gainMinor !== null && gainMinor < 0 ? labels[1] : labels[0])} testId={testId}>
+      {gainMinor === null ? (
+        t('asset.costUnavailable')
+      ) : (
+        <AmountText money={money(Math.abs(gainMinor))} />
+      )}
+    </Fact>
   );
 }
 

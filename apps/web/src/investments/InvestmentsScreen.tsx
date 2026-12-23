@@ -15,6 +15,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { Fact } from '../components/Fact.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { CategoryIcon, EmptyState } from '../components/premium.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -22,23 +23,6 @@ import { screenHref } from '../navigation/screenParams.ts';
 import { holdingHref, holdingTitle, purityText, tradeHref, ValuationStatusLine } from './parts.tsx';
 
 export const RATES_HREF = '/more/settings/rates/';
-
-export function Fact({
-  label,
-  testId,
-  children,
-}: {
-  label: string;
-  testId: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="fact">
-      <dt className="hint">{label}</dt>
-      <dd data-testid={testId}>{children}</dd>
-    </div>
-  );
-}
 
 export function GoldTotalsCard({ total }: { total: HoldingTotals }) {
   const { t } = useLanguage();

@@ -38,9 +38,10 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { Fact } from '../components/Fact.tsx';
 import { CategoryIcon, EmptyState } from '../components/premium.tsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
@@ -73,15 +74,6 @@ import { useFormInstance } from '../app-state/useFormInstance.ts';
 import { NewerVersionNotice } from '../sync/NewerVersionNotice.tsx';
 
 const DIRECTIONS: readonly DebtDirection[] = ['receivable', 'payable'];
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="fact">
-      <dt className="hint">{label}</dt>
-      <dd>{children}</dd>
-    </div>
-  );
-}
 
 function StatusBadge({ summary }: { summary: DebtSummary }) {
   const { t } = useLanguage();

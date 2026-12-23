@@ -1,3 +1,4 @@
+import { Fact } from '../components/Fact.tsx';
 import {
   DebtError,
   debtDetail,
@@ -75,20 +76,6 @@ import { NewerVersionNotice } from '../sync/NewerVersionNotice.tsx';
 
 const DIRECTIONS: readonly DebtDirection[] = ['receivable', 'payable'];
 
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
-  const colors = useTheme();
-  return (
-    <View style={styles.fact}>
-      <Text style={[styles.caption, { color: colors.textMuted }]}>{label}</Text>
-      {typeof children === 'string' ? (
-        <Text style={{ color: colors.text }}>{children}</Text>
-      ) : (
-        children
-      )}
-    </View>
-  );
-}
-
 /** S15 debts (EP-016): what is owed each way, per currency, and the list of debts. */
 export function DebtsScreen() {
   const { active } = useServices();
@@ -157,6 +144,7 @@ export function DebtsScreen() {
             <Card title={t('debt.totals')}>
               {view.data.totals.map((total) => (
                 <Fact
+                  style={styles.fact}
                   key={`${total.currency}-${total.direction}`}
                   label={t(total.direction === 'receivable' ? 'debt.owedToMe' : 'debt.iOwe')}
                 >
@@ -305,14 +293,14 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
             t(`debt.status.${summary.status}`),
           ].join(' · ')}
         </Text>
-        <Fact label={t('debt.principal')}>
+        <Fact style={styles.fact} label={t('debt.principal')}>
           <AmountText money={money(debt.principalMinor)} />
         </Fact>
-        <Fact label={t('debt.paid')}>
+        <Fact style={styles.fact} label={t('debt.paid')}>
           <AmountText money={money(summary.settledMinor)} />
         </Fact>
         {debt.writeOff && (
-          <Fact label={t('debt.writtenOff')}>
+          <Fact style={styles.fact} label={t('debt.writtenOff')}>
             <AmountText money={money(debt.writeOff.amountMinor)} />
           </Fact>
         )}
@@ -321,23 +309,29 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
             accessibilityRole="link"
             onPress={() => router.push(personRoute(detail.person!.id))}
           >
-            <Fact label={t('debt.person')}>
+            <Fact style={styles.fact} label={t('debt.person')}>
               <Text style={{ color: colors.link }}>{detail.person.name}</Text>
             </Fact>
           </Pressable>
         )}
-        <Fact label={t('debt.date')}>
+        <Fact style={styles.fact} label={t('debt.date')}>
           {formatLocalDate(debt.occurredLocalDate, language, dates)}
         </Fact>
         {debt.dueDate && (
-          <Fact label={t('debt.dueDate')}>{formatLocalDate(debt.dueDate, language, dates)}</Fact>
+          <Fact style={styles.fact} label={t('debt.dueDate')}>
+            {formatLocalDate(debt.dueDate, language, dates)}
+          </Fact>
         )}
         {debt.dueDate && debt.reminderDaysBefore != null && (
-          <Fact label={t('reminder.label')}>
+          <Fact style={styles.fact} label={t('reminder.label')}>
             {reminderChoiceLabel(debt.reminderDaysBefore, language)}
           </Fact>
         )}
-        {debt.note && <Fact label={t('debt.note')}>{debt.note}</Fact>}
+        {debt.note && (
+          <Fact style={styles.fact} label={t('debt.note')}>
+            {debt.note}
+          </Fact>
+        )}
         <Text style={[styles.caption, { color: colors.textMuted }]}>
           {detail.openingWalletName === null
             ? t('debt.noCash')

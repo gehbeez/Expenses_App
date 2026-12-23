@@ -22,7 +22,8 @@ import { Screen } from '../components/Screen.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { Text } from '../components/Text.tsx';
 import { EmptyState, FinancialTrendChart, PremiumBalanceCard } from '../components/premium.tsx';
-import { FactLine, StatusLine } from '../investments/InvestmentScreens.tsx';
+import { StatusLine } from '../investments/InvestmentScreens.tsx';
+import { Fact } from '../components/Fact.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useDates } from '../language/useDates.ts';
 import { useDashboardFilters } from '../navigation/useDashboardFilters.ts';
@@ -73,25 +74,25 @@ function Position({ view }: { view: NetWorthView }) {
       <Card title={t('nw.own')}>
         <View style={styles.stack}>
           {OWN.filter(([field]) => p[field] !== 0).map(([field, label, testID]) => (
-            <FactLine key={field} label={t(label)} testID={testID}>
+            <Fact key={field} label={t(label)} testID={testID}>
               <AmountText money={money(p[field])} />
-            </FactLine>
+            </Fact>
           ))}
-          <FactLine label={t('nw.totalOwn')} testID="nw-total-own">
+          <Fact label={t('nw.totalOwn')} testID="nw-total-own">
             <AmountText money={money(p.totalAssetsMinor)} />
-          </FactLine>
+          </Fact>
         </View>
       </Card>
       <Card title={t('nw.owe')}>
         <View style={styles.stack}>
           {OWE.filter(([field]) => p[field] !== 0).map(([field, label, testID]) => (
-            <FactLine key={field} label={t(label)} testID={testID}>
+            <Fact key={field} label={t(label)} testID={testID}>
               <AmountText money={money(p[field])} />
-            </FactLine>
+            </Fact>
           ))}
-          <FactLine label={t('nw.totalOwe')} testID="nw-total-owe">
+          <Fact label={t('nw.totalOwe')} testID="nw-total-owe">
             <AmountText money={money(p.totalLiabilitiesMinor)} />
-          </FactLine>
+          </Fact>
         </View>
       </Card>
       {(view.assetsValuation || view.goldValuation) && (
@@ -140,13 +141,13 @@ function Trend({ view }: { view: NetWorthView }) {
           }))}
         />
         {view.trend.map((p, i) => (
-          <FactLine
+          <Fact
             key={p.asOf}
             label={label(p.asOf, i) + (p.missing > 0 ? ` · ${t('nw.trendIncomplete')}` : '')}
             testID={`nw-trend-${p.asOf}`}
           >
             <AmountText money={{ currency: view.currency, amountMinor: p.netWorthMinor }} />
-          </FactLine>
+          </Fact>
         ))}
         <Text style={[styles.caption, { color: colors.textMuted }]}>{t('nw.trendHint')}</Text>
       </View>

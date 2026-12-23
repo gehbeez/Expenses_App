@@ -2152,6 +2152,51 @@ form:has(.segmented-type) {
   font-weight: 500;
 }
 
+/* EP-074, G2: the amount field drawn as an ordinary form field, with its currency beside it. */
+.amount-input-compact {
+  gap: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+}
+
+.amount-input-compact .amount-input-label {
+  display: block;
+  margin-block-end: var(--space-xs);
+  color: inherit;
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.amount-input-compact .amount-input-row {
+  align-items: center;
+  min-block-size: var(--touch-target);
+  padding-inline: var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.amount-input-compact .amount-input-row:has([aria-invalid='true']) {
+  border-color: var(--color-expense);
+}
+
+.amount-input-compact .amount-input-field {
+  align-self: stretch;
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: inherit;
+}
+
+.amount-input-compact .amount-input-field[aria-invalid='true'] {
+  border-block-end: none;
+}
+
+.amount-input-compact:has([aria-invalid='true']) {
+  border-color: transparent;
+}
+
 .search-bar {
   display: flex;
   gap: var(--space-sm);

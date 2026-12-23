@@ -1260,6 +1260,15 @@ PR 14-5, S25 and S26 (EP-061, EP-062):
 - S29's budget bar and date line are shared with S25 on web and Android. S29 looks the same as before.
 - F-10.04 and F-10.05 become Accepted with this PR (D6). The catalog changes once, at the end of the batch, with its counts.
 
+## Batch 15 PR 3: EP-074 G1 and G2 (product owner, 2026-12-23)
+The owner put G1 and G2 of the EP-074 gap audit (docs/architecture/ep-074-gap-audit.md) into 15-3; G3 to G6 stay as the audit recommends.
+
+Choices made within that approval; the owner reviews them with the PR.
+- G1: one `Fact` per app in `components/`. On web it keeps both markups in use: the value carries the test id, or the Home widgets' whole line does (`rowTestId`). On Android a screen may pass its own line style, so S05, the refund detail, S15, S26 and S32 keep their spacing. The "label: value" text lines on S28 and S33 are a different look and stay.
+- G2: `CurrencyAmountInput` gains a compact form: an ordinary field with the currency beside the digits, for amounts that are not the form's main figure. The large form stays on S04, the refund form, S13, S20, S28, S29, S33 and the holding form.
+- Every field keeps its label, id or test id, keyboard, parsing, validation and error. A screen that shows an error or hint of its own keeps it, and the field still points to it. Labels that already name the currency keep it.
+- Rates, percentages (a "For" share in percent, an asset share), the S19 amount filter and the credit terms on S07 stay plain. A field whose currency is not yet known (no wallet chosen) shows none.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

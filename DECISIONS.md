@@ -1218,6 +1218,24 @@ The plan in docs/architecture/release-2-plan.md is approved with D1 to D15 and t
 - EP-074 starts with a gap audit; minor non-breaking fixes need no separate approval. EP-101 stays a documented limitation. EP-118 is registered only. No Batch 16 code; EP-067 stays on hold.
 - One combined full web, Android and cloud run for Batches 14 and 15, with one screenshot set, report and hands-on checklist.
 
+## Batch 14 implementation notes (2026-12-23)
+Choices made within the approved plan; the owner reviews them with each PR.
+
+PR 14-1, shared financial position and net worth core (EP-044):
+- One pure function in `packages/domain` (`financialPositions`) works out every figure of a date, per currency, from the ledger's daily wallet totals, assets with their valuations and ownership, gold holdings with their trades and prices, and debts with their payments. S27, the investment dashboard and later reports read it; no screen adds figures of its own.
+- Each item counts once: a wallet tracked as an investment on the date counts on the investment line and not as cash; a credit wallet below zero counts as a liability and above zero as an asset; an asset counts at the user's share of its value on that date; gold counts only while held.
+- An investment wallet counts at its own balance in its own currency, as a wallet does, so no rate is needed.
+- Trend points use the balances, valuations, ownership, prices and debts recorded up to each month end. An asset with no valuation by then counts at its acquisition value, which is dated. Gold with no price by then is listed as missing and left out, never counted as zero.
+- The combined estimate converts today's figures only, at ADR-038 rates. Those rates keep no history, so trend points stay per currency and are never converted.
+- Deleted wallets are left out, as on S06.
+
+PR 14-2, financed asset purchases core (EP-117, ADR-054):
+- The financed principal and its debt are stored on the asset as `financing` (debt id and principal), and the debt names its asset as `sourceAssetId`. Asset records with it are schema version 3, and debts version 4, so an app before EP-117 holds both rather than changing them (ADR-051).
+- A price correction keeps the down payment and changes the financed principal only, with no cash. It is refused when the principal repaid has changed on another device since the form opened, when what is owed would fall below zero on any date, and when the new price is at or below the down payment.
+- An asset with a down payment is sold or closed, never deleted (A6). One bought with nothing down can be deleted only while no payment is active; its debt and charges are voided with it.
+- S21's cash figures leave out a financed asset's down payment, as it is an `ASSET_BUY` capital movement, not a debt payment (ADR-021). S21 shows the debt as owed. Showing the asset beside it comes with the screens (PR 14-4).
+- The history uploaded at linking checks that a financed asset and its debt name each other, in one currency, from the upload or the account.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

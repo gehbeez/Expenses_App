@@ -1,6 +1,6 @@
 # Release 2 completion plan (consolidated)
 
-Status: **proposed**, for the owner's approval (2026-12-23). No production code is written until it is approved. It replaces separate plans for each remaining R2 item. Each PR still gets a short check-in only where a decision below leaves something open.
+Status: **approved** by the owner on 2026-12-23, D1 to D15 with the clarifications in section 10. Batches 14 and 15 are authorized. It replaces separate plans for each remaining R2 item. Each PR still gets a short check-in only where a decision below leaves something open.
 
 Baseline: `main` 4a1c81b. Batch 13 is closed: PR #128 has its full suites, and EP-043 is Done. The owner's hands-on acceptance of Batch 12 and Batch 13 stays pending.
 
@@ -203,3 +203,20 @@ The largest unknown is the time PRs wait for your review. The estimate assumes m
 15. **Documents:** this plan is the single R2 plan. Catalog counts only, no PDF and no review page. One DECISIONS entry per batch.
 
 No PR merges without your explicit approval.
+
+## 10. Approval and clarifications (owner, 2026-12-23)
+
+D1 to D15 approved, with these clarifications, which bind the implementation:
+- D13: one combined full web, Android and cloud run for Batches 14 and 15; one screenshot set, verification report and hands-on checklist.
+- D3: historical net worth uses the balances, valuations, prices and rates that applied at each date; today's prices are never used for a past date unless the figure is labelled an estimate. Missing values are shown as incomplete, never zero. Wallets, investments, assets, receivables and liabilities are each counted once.
+- D4: ADR-054 approved. Acquisition cost is the down payment plus the financed principal; financing charges stay separate expenses (ADR-021). Asset, debt, wallet and installment links stay exact; acquisition cost, principal repayments and charges are never counted twice.
+- D5: simple gain over cost, never presented as an annualized return; realized and unrealized gains kept apart.
+- D6 and D7: the events scope and the catalog version change approved. Prices compare only by product, compatible unit and currency; no conversion, no incompatible quantities.
+- D8: the latest valid change wins, deterministically; account isolation, offline sync, and no stale update overwriting a newer setting.
+- D9: `expo-contacts` approved. Permission only when the user starts an import; only the chosen contacts and the fields needed; denial, cancel and duplicates handled; the contact list is never uploaded.
+- D10: the gap audit first. Minor, non-breaking inconsistencies may be fixed without asking; major visual, navigation or architectural changes are presented together. Design questions never block other work.
+- D11: EP-101 kept as a documented limitation.
+- D12: EP-118 registered in the backlog only; no implementation authorized.
+- D14 and D15 as proposed.
+
+Execution: independent streams in parallel, ready PRs presented together, no stop for routine decisions covered by accepted ADRs and this approval; open questions gathered into one request; no merge without the owner's explicit approval; a critical defect stops its stream, and other work continues only once it is confirmed unaffected.

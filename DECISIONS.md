@@ -1206,6 +1206,18 @@ Choices made within that approval; the owner reviews them with the PR.
 - A trade's merchant and photos are not on the screens: the buy command has no merchant field, and trade photos (PR C's `holdingTrade` attachment subject) wait for a later item.
 - Web binds every holding action (void a trade, delete a price or holding, add a price, edit details, save a trade) to its holding (ADR-047), tested with the four moves; Android, whose record screens are separate stack routes, follows its existing screens.
 
+## Release 2 completion plan (product owner, 2026-12-23)
+The plan in docs/architecture/release-2-plan.md is approved with D1 to D15 and the owner's clarifications (section 10); it is the single plan for the rest of R2. Batches 14 and 15 are authorized; no PR merges without the owner's explicit approval.
+- Batch 14: EP-117, EP-044, EP-054, EP-055, EP-060, EP-061 and EP-062, in two streams: the shared financial position, dashboard framework and screens (A), and EP-117's core (B). Batch 15: EP-103, EP-087 and the EP-074 gaps, after EP-117's core.
+- Net worth (S27): per currency, an optional estimate at ADR-038 rates, a 12-month trend from the balances, valuations, prices and rates of each date (today's prices only when labelled an estimate); missing values shown as incomplete, never zero; each wallet, investment, asset, receivable and liability counted once.
+- ADR-054 approved: a financed asset's acquisition cost is the down payment plus the financed principal; financing charges stay separate expenses (ADR-021).
+- Investment performance: simple gain over cost, never presented as annualized; realized and unrealized gains apart.
+- S25 adds spending by participant and event history (F-10.04, F-10.05 accepted; the catalog version goes up). S26 compares only by product, compatible unit and currency.
+- Settings sync (EP-103): start of week, budget warning, balance-excluded entries and Hijri dates; the latest valid change wins; language, theme and app lock stay on each device.
+- `expo-contacts` approved (EP-087), Expo SDK 58 version pinned; permission asked only when the user starts an import; only chosen contacts and needed fields; nothing uploaded beyond the people records the user keeps.
+- EP-074 starts with a gap audit; minor non-breaking fixes need no separate approval. EP-101 stays a documented limitation. EP-118 is registered only. No Batch 16 code; EP-067 stays on hold.
+- One combined full web, Android and cloud run for Batches 14 and 15, with one screenshot set, report and hands-on checklist.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

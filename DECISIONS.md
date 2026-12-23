@@ -1206,6 +1206,86 @@ Choices made within that approval; the owner reviews them with the PR.
 - A trade's merchant and photos are not on the screens: the buy command has no merchant field, and trade photos (PR C's `holdingTrade` attachment subject) wait for a later item.
 - Web binds every holding action (void a trade, delete a price or holding, add a price, edit details, save a trade) to its holding (ADR-047), tested with the four moves; Android, whose record screens are separate stack routes, follows its existing screens.
 
+## Release 2 completion plan (product owner, 2026-12-23)
+The plan in docs/architecture/release-2-plan.md is approved with D1 to D15 and the owner's clarifications (section 10); it is the single plan for the rest of R2. Batches 14 and 15 are authorized; no PR merges without the owner's explicit approval.
+- Batch 14: EP-117, EP-044, EP-054, EP-055, EP-060, EP-061 and EP-062, in two streams: the shared financial position, dashboard framework and screens (A), and EP-117's core (B). Batch 15: EP-103, EP-087 and the EP-074 gaps, after EP-117's core.
+- Net worth (S27): per currency, an optional estimate at ADR-038 rates, a 12-month trend from the balances, valuations, prices and rates of each date (today's prices only when labelled an estimate); missing values shown as incomplete, never zero; each wallet, investment, asset, receivable and liability counted once.
+- ADR-054 approved: a financed asset's acquisition cost is the down payment plus the financed principal; financing charges stay separate expenses (ADR-021).
+- Investment performance: simple gain over cost, never presented as annualized; realized and unrealized gains apart.
+- S25 adds spending by participant and event history (F-10.04, F-10.05 accepted; the catalog version goes up). S26 compares only by product, compatible unit and currency.
+- Settings sync (EP-103): start of week, budget warning, balance-excluded entries and Hijri dates; the latest valid change wins; language, theme and app lock stay on each device.
+- `expo-contacts` approved (EP-087), Expo SDK 58 version pinned; permission asked only when the user starts an import; only chosen contacts and needed fields; nothing uploaded beyond the people records the user keeps.
+- EP-074 starts with a gap audit; minor non-breaking fixes need no separate approval. EP-101 stays a documented limitation. EP-118 is registered only. No Batch 16 code; EP-067 stays on hold.
+- One combined full web, Android and cloud run for Batches 14 and 15, with one screenshot set, report and hands-on checklist.
+
+## Batch 14 implementation notes (2026-12-23)
+Choices made within the approved plan; the owner reviews them with each PR.
+
+PR 14-1, shared financial position and net worth core (EP-044):
+- One pure function in `packages/domain` (`financialPositions`) works out every figure of a date, per currency, from the ledger's daily wallet totals, assets with their valuations and ownership, gold holdings with their trades and prices, and debts with their payments. S27, the investment dashboard and later reports read it; no screen adds figures of its own.
+- Each item counts once: a wallet tracked as an investment on the date counts on the investment line and not as cash; a credit wallet below zero counts as a liability and above zero as an asset; an asset counts at the user's share of its value on that date; gold counts only while held.
+- An investment wallet counts at its own balance in its own currency, as a wallet does, so no rate is needed.
+- Trend points use the balances, valuations, ownership, prices and debts recorded up to each month end. An asset with no valuation by then counts at its acquisition value, which is dated. Gold with no price by then is listed as missing and left out, never counted as zero.
+- The combined estimate converts today's figures only, at ADR-038 rates. Those rates keep no history, so trend points stay per currency and are never converted.
+- Deleted wallets are left out, as on S06.
+
+PR 14-2, financed asset purchases core (EP-117, ADR-054):
+- The financed principal and its debt are stored on the asset as `financing` (debt id and principal), and the debt names its asset as `sourceAssetId`. Asset records with it are schema version 3, and debts version 4, so an app before EP-117 holds both rather than changing them (ADR-051).
+- A price correction keeps the down payment and changes the financed principal only, with no cash. It is refused when the principal repaid has changed on another device since the form opened, when what is owed would fall below zero on any date, and when the new price is at or below the down payment.
+- An asset with a down payment is sold or closed, never deleted (A6). One bought with nothing down can be deleted only while no payment is active; its debt and charges are voided with it.
+- S21's cash figures leave out a financed asset's down payment, as it is an `ASSET_BUY` capital movement, not a debt payment (ADR-021). S21 shows the debt as owed. Showing the asset beside it comes with the screens (PR 14-4).
+- The history uploaded at linking checks that a financed asset and its debt name each other, in one currency, from the upload or the account.
+
+PR 14-3, dashboard framework v2 (EP-054, EP-055):
+- S08, S10, S21 and S23 keep their filters in the web address (ADR-046) and in Android route parameters, through one codec in `packages/application`. A reload, Back or a link opens them as they were left.
+- Default values are left out of the address, so S08 on the current month and the other dashboards on This month keep a plain address. A value the codec cannot read falls back to the default. This covers an unknown range, a date that does not exist, an end before the start and an unknown currency code, and the codec never guesses a value.
+- S10's wallet, category, tag and event filters stay in the screen, as before. Only the period, currency and trend unit go into the address.
+- S10, S21 and S23 draw their period, custom dates and currency with one shared filter bar, with their own labels, test ids and order. S08 keeps its month buttons. No figure or query changes.
+
+PR 14-4, S27, S24 and the EP-117 screens (EP-044, EP-060, EP-117):
+- S27 Net worth and S24 Investment overview sit under More, after Investments (S34). Their only filter is the currency, kept in the address like the 14-3 dashboards. Web uses `/more/net-worth` and `/more/investment-overview`; Android uses the same paths on the More stack.
+- S24's history covers 12 months, each at its month end and today for the current month. Gold uses the trades and prices dated up to each date. Investment wallets show cost and realized gains only for past months: rates keep no history (ADR-038), so a past value would mean using today's rate for an earlier date (D3). Gains are simple gains over cost, rounded toward zero, never annualized (D5).
+- S27's combined estimate is today's only, at the user's rates, labelled as on S06. The trend stays in the chosen currency, and a month with unpriced gold is marked incomplete.
+- "This is an asset" on Buy in installments replaces the category with the asset's name, type and share. The asset's value when acquired is its full price, and the form saves through `asset.acquireFinanced` (ADR-054).
+- A financed asset's debt holds only the financed principal, because its down payment is an `ASSET_BUY` movement and not a payment. So S15 hides its "Price" and "Down payment" lines and links to the asset, where the full figures are. Such a debt cannot be voided on its own, as a financed purchase's cannot.
+- S33's "Correct the price" is offered while the asset is held and its debt is open and not written off. On web it is bound to its asset (ADR-047); `financed-assets.spec.ts` covers the four moves. Android follows its existing record screens.
+
+PR 14-5, S25 and S26 (EP-061, EP-062):
+- S25 Events overview sits under More after Events (S29), at `/more/event-overview`. S26 Price overview sits after Products (S32), at `/more/price-overview`. Both keep their filters in the address, like the 14-3 dashboards.
+- S25 shows every event by default. This year, last year and a custom range keep the events whose dates meet the period; an event with no end date runs to today. It shows one currency at a time, and an event's budget only when the budget is in that currency (ADR-045).
+- Each event's figures on S25 are its own S29 figures. The totals add them up. An expense belongs to at most one event (D5), so none counts twice.
+- Spending by person adds up every listed event's shares, as S29 does for one event (EP-040, D9). The people rows, Not attributed and Unallocated add up to the net (F-10.04). Each figure opens S03 on the listed events, the currency, and their expenses and refunds.
+- Each event shows its top three categories, with their share of the event's net, rounded down. No share is shown when the net is zero or below.
+- S26 shows one card per product and comparable unit, in the chosen currency, with the price per unit of each purchase and the lowest price at each merchant. Prices are compared exactly, and the cheapest is listed first. Receipts with only a typed name are grouped as "No merchant" (M3). A note counts the products whose prices are only in other currencies. Nothing is converted (ADR-053).
+- S29's budget bar and date line are shared with S25 on web and Android. S29 looks the same as before.
+- F-10.04 and F-10.05 become Accepted with this PR (D6). The catalog changes once, at the end of the batch, with its counts.
+
+## Batch 15 PR 1: EP-103 implementation notes (2026-12-23)
+Choices made within the approved plan (D8); the owner reviews them with the PR.
+- The four settings live in one synced `profile_settings` record per profile, with an id derived from it (UUID v5), alongside each device's own value. A field the record holds wins; a field it leaves null keeps this device's value. So a device that has not changed a setting since this update, an older app and an older backup all keep their own.
+- Each change on S16 writes this device's value and the record. Language, theme, app lock and the device switch for reminders stay on each device; base currency stays on the profile.
+- Clashes use the Home preferences rule (Batch 8, D5): fields changed on one device keep that change, and a setting changed on both takes the newer change, with no review. When both devices create the record offline, it merges field by field from an empty start.
+- Storage: SQLite migration 26, IndexedDB version 26, backup format 14 (formats 1 to 13 restore with no record), cloud migration 20261223000000_profile_settings.sql (RLS, read-only for clients, writes through `sync-push`). The copied one-row-per-owner index is dropped as on the other tables (EP-100), as the derived id already gives one record.
+- Settings post nothing; sync test 36 checks two devices converging, the newer change winning and no ledger entry.
+
+## Batch 15 PR 2: EP-087 implementation notes (2026-12-23)
+Choices made within the approved plan (D9); the owner reviews them with the PR.
+- The permission is asked when the import screen opens, reached only from "Import from contacts" on S14; S14 never asks or reads. Contacts are read with name and phone numbers only, into memory, for that screen. Android only; web is unchanged.
+- Each chosen contact gives one person: its name tidied and cut to 80 characters, and the first number the person form accepts, as typed. A refused number is dropped and the person kept; a contact with no name is named by its number; one with neither is not listed. No group and no note.
+- A contact matches a person who is not deleted (archived ones included) by name, ignoring case and extra spaces, or by phone number compared as digits with a leading 00 read as +, only from 6 digits. A match shows "Already in People" and starts unticked, but can still be ticked.
+- Each contact keeps the id it got when the list opened, so a double tap or a retry adds nobody twice.
+- A refused permission shows how to allow it in Android Settings, with "Open settings" and "Add person"; a read error offers "Try again". After an import S14 shows "Saved", and TalkBack also says "People added: n".
+- `expo-contacts` 58.0.12; the `WRITE_CONTACTS` permission its plugin adds is blocked, so only `READ_CONTACTS` is requested.
+
+## Batch 15 PR 3: EP-074 G1 and G2 (product owner, 2026-12-23)
+The owner put G1 and G2 of the EP-074 gap audit (docs/architecture/ep-074-gap-audit.md) into 15-3; G3 to G6 stay as the audit recommends.
+
+Choices made within that approval; the owner reviews them with the PR.
+- G1: one `Fact` per app in `components/`. On web it keeps both markups in use: the value carries the test id, or the Home widgets' whole line does (`rowTestId`). On Android a screen may pass its own line style, so S05, the refund detail, S15, S26 and S32 keep their spacing. The "label: value" text lines on S28 and S33 are a different look and stay.
+- G2: `CurrencyAmountInput` gains a compact form: an ordinary field with the currency beside the digits, for amounts that are not the form's main figure. The large form stays on S04, the refund form, S13, S20, S28, S29, S33 and the holding form.
+- Every field keeps its label, id or test id, keyboard, parsing, validation and error. A screen that shows an error or hint of its own keeps it, and the field still points to it. Labels that already name the currency keep it.
+- Rates, percentages (a "For" share in percent, an asset share), the S19 amount filter and the credit terms on S07 stay plain. A field whose currency is not yet known (no wallet chosen) shows none.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

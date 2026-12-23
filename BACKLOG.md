@@ -1,6 +1,6 @@
 # Expense Planner - implementation backlog (v1.1, 2026-10-25)
 
-Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-032, ADR-035 to ADR-038 and ADR-040 to ADR-053 are accepted and ADR-033, ADR-034 and ADR-039 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
+Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 first release, R2 follow-up. Dependencies are hard gates. ADR-001 to ADR-032, ADR-035 to ADR-038 and ADR-040 to ADR-054 are accepted and ADR-033, ADR-034 and ADR-039 are proposed; see DECISIONS.md. The R1 order is in docs/product/EXPENSE-PLANNER-MASTER-FEATURE-CATALOG.md.
 
 
 ## Foundation
@@ -269,3 +269,8 @@ The redesign changes how screens look and where things sit; it removes no featur
 ## Added with Batch 13 (2026-12-20)
 
 - [ ] **EP-117** (P2, R2) Asset purchases financed through a loan or installments (EP-038 D2, deferred from Batch 13 by the owner on 2026-12-20): the `ASSET_BUY` of the cash paid, the debt for the rest, and corrections, under ADR-019, ADR-021 and ADR-023. Dependencies: EP-038,EP-042. **Done when:** an asset bought partly with a loan shows the cash paid, the debt and the asset apart; the ADR-021 invariants hold; corrections keep the audit history. **Status:** Not started; needs its own plan.
+
+## Added with the Release 2 plan (2026-12-23)
+
+- [ ] **EP-118** (P2, R2) Firefox web E2E flake on S08: after a click on "Add a member budget", the link keeps focus and S08 stays on screen, so the member budget form never opens and nothing is written. Found in the Batch 13 full run (`record-identity-b2.spec.ts:697`): about 1 run in 10 in Firefox, 4 of 30 on Batch 12's `main` 0d5b682 and 3 of 30 on a9a4ce5 (docs/batch-13/verification.md). Purpose: find whether the cause is the test, Next.js link handling in Firefox or the app, and fix it. Dependencies: EP-040. **Done when:** the cause is recorded; a test cause is fixed in the test; an app cause stops for the owner first; the case passes 30 runs in a row in Firefox under load. **Status:** Registered only, no implementation authorized (owner, 2026-12-23, D12).
+

@@ -42,7 +42,7 @@ import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { Fact } from '../components/Fact.tsx';
-import { CategoryIcon, EmptyState } from '../components/premium.tsx';
+import { CategoryIcon, CurrencyAmountInput, EmptyState } from '../components/premium.tsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
@@ -738,17 +738,14 @@ function DebtEditorForm({ editor: loaded }: { editor: DebtEditor }) {
 
         <div className="field-row">
           <div className="field">
-            <label className="label" htmlFor="debt-amount">
-              {t('debt.amount')}
-            </label>
-            <input
+            <CurrencyAmountInput
               id="debt-amount"
-              className="input"
-              dir="ltr"
-              inputMode="decimal"
+              compact
+              label={t('debt.amount')}
               value={form.amount}
-              aria-invalid={error('amount', 'belowSettled') ? true : undefined}
-              onChange={(e) => set({ amount: e.target.value })}
+              currency={form.currency}
+              onChange={(value) => set({ amount: value })}
+              invalid={error('amount', 'belowSettled') ? true : undefined}
             />
             {error('amount', 'belowSettled') && (
               <p className="field-error" role="alert">
@@ -993,17 +990,14 @@ function PaymentFormView({ editor: loaded }: { editor: PaymentEditor }) {
           {fieldError('wallet', 'currency')}
         </div>
         <div className="field">
-          <label className="label" htmlFor="payment-amount">
-            {t('payment.amount')}
-          </label>
-          <input
+          <CurrencyAmountInput
             id="payment-amount"
-            className="input"
-            dir="ltr"
-            inputMode="decimal"
+            compact
+            label={t('payment.amount')}
             value={form.amount}
-            aria-invalid={problem === 'amount' || problem === 'overpayment' || undefined}
-            onChange={(e) => set({ amount: e.target.value })}
+            currency={debt.currency}
+            onChange={(value) => set({ amount: value })}
+            invalid={problem === 'amount' || problem === 'overpayment' || undefined}
           />
           {fieldError('amount', 'overpayment')}
         </div>
@@ -1029,23 +1023,20 @@ function PaymentFormView({ editor: loaded }: { editor: PaymentEditor }) {
         {editor.unpaidChargesMinor > 0 && (
           <div className="field-row" data-testid="payment-charges">
             <div className="field">
-              <label className="label" htmlFor="payment-charges">
-                {t('payment.charges')}
-              </label>
-              <input
+              <CurrencyAmountInput
                 id="payment-charges"
-                className="input"
-                dir="ltr"
-                inputMode="decimal"
+                compact
+                label={t('payment.charges')}
                 value={form.charge}
-                aria-invalid={
+                currency={debt.currency}
+                onChange={(value) => set({ charge: value })}
+                invalid={
                   problem === 'charge' ||
                   problem === 'chargeOverpayment' ||
                   problem === 'lentChargesUnpaid' ||
                   undefined
                 }
-                aria-describedby="payment-charges-hint"
-                onChange={(e) => set({ charge: e.target.value })}
+                describedBy="payment-charges-hint"
               />
               <p className="hint" id="payment-charges-hint">
                 {t('payment.chargesHint', { amount: text(editor.unpaidChargesMinor) })}
@@ -1078,18 +1069,15 @@ function PaymentFormView({ editor: loaded }: { editor: PaymentEditor }) {
         )}
         <div className="field-row">
           <div className="field">
-            <label className="label" htmlFor="payment-interest">
-              {t('payment.interest')}
-            </label>
-            <input
+            <CurrencyAmountInput
               id="payment-interest"
-              className="input"
-              dir="ltr"
-              inputMode="decimal"
+              compact
+              label={t('payment.interest')}
               value={form.interest}
-              aria-invalid={problem === 'interest' || undefined}
-              aria-describedby="payment-interest-hint"
-              onChange={(e) => set({ interest: e.target.value })}
+              currency={debt.currency}
+              onChange={(value) => set({ interest: value })}
+              invalid={problem === 'interest' || undefined}
+              describedBy="payment-interest-hint"
             />
             <p className="hint" id="payment-interest-hint">
               {t(`payment.interestHint.${debt.direction}`)}

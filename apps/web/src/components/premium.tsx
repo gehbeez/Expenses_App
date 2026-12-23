@@ -271,6 +271,8 @@ export function CurrencyAmountInput({
   describedBy,
   testId,
   disabled,
+  hint,
+  autoFocus,
 }: {
   id: string;
   label: ReactNode;
@@ -283,9 +285,14 @@ export function CurrencyAmountInput({
   describedBy?: string | undefined;
   testId?: string | undefined;
   disabled?: boolean | undefined;
+  hint?: ReactNode;
+  autoFocus?: boolean | undefined;
 }) {
   const errorId = `${id}-error`;
-  const described = [describedBy, error ? errorId : undefined].filter(Boolean).join(' ');
+  const hintId = `${id}-hint`;
+  const described = [hint ? hintId : undefined, describedBy, error ? errorId : undefined]
+    .filter(Boolean)
+    .join(' ');
   return (
     <div className={compact ? 'amount-input amount-input-compact' : 'amount-input'}>
       <label htmlFor={id} className="amount-input-label">
@@ -304,9 +311,15 @@ export function CurrencyAmountInput({
           aria-describedby={described === '' ? undefined : described}
           {...(testId !== undefined ? { 'data-testid': testId } : {})}
           {...(disabled ? { disabled: true } : {})}
+          {...(autoFocus ? { autoFocus: true } : {})}
         />
         <span className="amount-input-currency">{currency}</span>
       </div>
+      {hint && (
+        <p className="hint" id={hintId}>
+          {hint}
+        </p>
+      )}
       {error && (
         <p className="field-error" id={errorId} role="alert">
           {error}

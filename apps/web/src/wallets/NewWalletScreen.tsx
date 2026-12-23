@@ -88,6 +88,7 @@ export function NewWalletScreen() {
         </div>
         <AmountField
           id="wallet-opening"
+          currency={currency}
           label={t('wallet.opening')}
           value={opening}
           onChange={setOpening}

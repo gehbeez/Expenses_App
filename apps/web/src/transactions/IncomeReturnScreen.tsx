@@ -3,6 +3,7 @@
 // ADR-050 (EP-116): give back part or all of an income. One return, from any active wallet,
 // reviewed and then confirmed as one command. A split income takes each category's part, typed or
 // spread in proportion. The rules, limits and figures live in `@expense-planner/application`.
+import { CurrencyAmountInput } from '../components/premium.tsx';
 import {
   incomeReturnEditor,
   incomeReturnIssueOf,
@@ -184,17 +185,18 @@ function IncomeReturnFormView({ editor: loaded }: { editor: IncomeReturnEditor }
         <fieldset className="field" disabled={review !== null}>
           <div className="field-row">
             <div className="field">
-              <label className="label" htmlFor="income-return-amount">
-                {t('incomeReturn.amount')} ({wallet?.currency ?? currency})
-              </label>
-              <input
+              <CurrencyAmountInput
                 id="income-return-amount"
-                className="input"
-                dir="ltr"
-                inputMode="decimal"
+                compact
+                label={
+                  <>
+                    {t('incomeReturn.amount')} ({wallet?.currency ?? currency})
+                  </>
+                }
                 value={form.amount}
-                aria-invalid={invalid('amount', 'overCap')}
-                onChange={(e) => set({ amount: e.target.value })}
+                currency={wallet?.currency ?? currency}
+                onChange={(value) => set({ amount: value })}
+                invalid={invalid('amount', 'overCap')}
               />
               {fieldError('amount')}
             </div>
@@ -221,18 +223,15 @@ function IncomeReturnFormView({ editor: loaded }: { editor: IncomeReturnEditor }
           {cross && wallet && (
             <div className="field-row" data-testid="income-return-cross">
               <div className="field">
-                <label className="label" htmlFor="income-return-applied">
-                  {t('incomeReturn.applied', { currency })}
-                </label>
-                <input
+                <CurrencyAmountInput
                   id="income-return-applied"
-                  className="input"
-                  dir="ltr"
-                  inputMode="decimal"
+                  compact
+                  label={<>{t('incomeReturn.applied', { currency })}</>}
                   value={form.appliedAmount}
-                  aria-invalid={invalid('appliedAmount', 'amountOrRateNeeded')}
-                  aria-describedby="income-return-applied-hint"
-                  onChange={(e) => set({ appliedAmount: e.target.value })}
+                  currency={currency}
+                  onChange={(value) => set({ appliedAmount: value })}
+                  invalid={invalid('appliedAmount', 'amountOrRateNeeded')}
+                  describedBy="income-return-applied-hint"
                 />
                 <p className="hint" id="income-return-applied-hint">
                   {t('incomeReturn.applied.hint')}
@@ -266,20 +265,17 @@ function IncomeReturnFormView({ editor: loaded }: { editor: IncomeReturnEditor }
                 const id = `income-return-line-${line.categoryId}`;
                 return (
                   <div className="field" key={line.categoryId}>
-                    <label className="label" htmlFor={id}>
-                      {line.categoryName ?? '—'}
-                    </label>
-                    <input
+                    <CurrencyAmountInput
                       id={id}
-                      className="input"
-                      dir="ltr"
-                      inputMode="decimal"
+                      compact
+                      label={line.categoryName ?? '—'}
                       value={form.lines[line.categoryId] ?? ''}
-                      aria-invalid={invalid('lines')}
-                      aria-describedby={`${id}-hint`}
-                      onChange={(e) =>
-                        set({ lines: { ...form.lines, [line.categoryId]: e.target.value } })
+                      currency={currency}
+                      onChange={(value) =>
+                        set({ lines: { ...form.lines, [line.categoryId]: value } })
                       }
+                      invalid={invalid('lines')}
+                      describedBy={`${id}-hint`}
                     />
                     <p className="hint" id={`${id}-hint`}>
                       {t('incomeReturn.lineCan', { amount: money(line.returnableMinor) })}

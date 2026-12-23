@@ -3,6 +3,7 @@
 // EP-017 (ADR-052, D8): S04 "Pay from several wallets". 2 to 10 payments in one currency, each
 // with its wallet, amount and an optional card of that wallet. Save checks them; the category or
 // split, person, tags, event and "For" belong to the whole purchase.
+import { CurrencyAmountInput } from '../components/premium.tsx';
 import {
   parsePositiveAmount,
   type PurchasePaymentForm,
@@ -72,18 +73,14 @@ export function PurchasePayments({
                 onChange={(walletId) => update(i, { walletId, cardId: '' })}
               />
               <div className="field">
-                <label className="label" htmlFor={`purchase-amount-${i}`}>
-                  {t('purchase.amount', { n })}
-                </label>
-                <input
+                <CurrencyAmountInput
                   id={`purchase-amount-${i}`}
-                  className="input"
-                  dir="ltr"
-                  inputMode="decimal"
-                  autoComplete="off"
+                  compact
+                  label={<>{t('purchase.amount', { n })}</>}
                   value={p.amount}
-                  aria-invalid={invalid || undefined}
-                  onChange={(e) => update(i, { amount: e.target.value })}
+                  currency={currency ?? ''}
+                  onChange={(value) => update(i, { amount: value })}
+                  invalid={invalid || undefined}
                 />
               </div>
               {cards.length > 0 && (

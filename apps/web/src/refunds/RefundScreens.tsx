@@ -307,6 +307,7 @@ function RefundFormView({ editor: loaded }: { editor: RefundEditor }) {
           <>
             <AmountField
               id="refund-applied"
+              currency={original.transaction.currency}
               label={t('refund.applied', { currency: original.transaction.currency })}
               value={form.appliedAmount}
               onChange={(appliedAmount) => set({ appliedAmount })}
@@ -808,6 +809,7 @@ function LinkPanel({
             <>
               <AmountField
                 id="refund-link-applied"
+                currency={chosen.transaction.currency}
                 label={t('refund.applied', { currency: chosen.transaction.currency })}
                 value={appliedAmount}
                 onChange={setAppliedAmount}

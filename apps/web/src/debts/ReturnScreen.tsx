@@ -3,6 +3,7 @@
 // ADR-048 (Batch 10 PR B, EP-104): Return of an installment purchase. One refund total split
 // between cash back to a wallet and an amount off what is owed, reviewed and then confirmed as
 // one command (D2). The rules, limits and figures live in `@expense-planner/application`.
+import { CurrencyAmountInput } from '../components/premium.tsx';
 import {
   returnEditor,
   returnIssueOf,
@@ -219,18 +220,18 @@ function ReturnFormView({ editor: loaded }: { editor: ReturnEditor }) {
             </div>
             {form.walletId !== '' && (
               <div className="field">
-                <label className="label" htmlFor="return-wallet-amount">
-                  {t('return.walletAmount')}
-                  {wallet && ` (${wallet.currency})`}
-                </label>
-                <input
+                <CurrencyAmountInput
                   id="return-wallet-amount"
-                  className="input"
-                  dir="ltr"
-                  inputMode="decimal"
+                  compact
+                  label={
+                    <>
+                      {t('return.walletAmount')} {wallet && ` (${wallet.currency})`}
+                    </>
+                  }
                   value={form.walletAmount}
-                  aria-invalid={invalid('amount')}
-                  onChange={(e) => set({ walletAmount: e.target.value })}
+                  currency={wallet?.currency ?? currency}
+                  onChange={(value) => set({ walletAmount: value })}
+                  invalid={invalid('amount')}
                 />
                 {fieldError('amount')}
               </div>
@@ -239,18 +240,15 @@ function ReturnFormView({ editor: loaded }: { editor: ReturnEditor }) {
           {cross && wallet && (
             <div className="field-row">
               <div className="field">
-                <label className="label" htmlFor="return-applied">
-                  {t('refund.applied', { currency })}
-                </label>
-                <input
+                <CurrencyAmountInput
                   id="return-applied"
-                  className="input"
-                  dir="ltr"
-                  inputMode="decimal"
+                  compact
+                  label={<>{t('refund.applied', { currency })}</>}
                   value={form.appliedAmount}
-                  aria-invalid={invalid('appliedAmount', 'amountOrRateNeeded')}
-                  aria-describedby="return-applied-hint"
-                  onChange={(e) => set({ appliedAmount: e.target.value })}
+                  currency={currency}
+                  onChange={(value) => set({ appliedAmount: value })}
+                  invalid={invalid('appliedAmount', 'amountOrRateNeeded')}
+                  describedBy="return-applied-hint"
                 />
                 <p className="hint" id="return-applied-hint">
                   {t('refund.applied.hint')}

@@ -23,7 +23,7 @@ import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { Icon } from '../components/Icon.tsx';
-import { CategoryIcon } from '../components/premium.tsx';
+import { CategoryIcon, CurrencyAmountInput } from '../components/premium.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { CategoryTreeSelector, Sheet } from '../components/selectors.tsx';
 import { useToast } from '../components/Toast.tsx';
@@ -227,17 +227,14 @@ function MemberBudgetFormView({ editor }: { editor: MemberBudgetEditor }) {
         </div>
         <div className="field-row">
           <div className="field">
-            <label className="label" htmlFor="member-amount">
-              {t('bud.amount')}
-            </label>
-            <input
+            <CurrencyAmountInput
               id="member-amount"
-              className="input"
-              dir="ltr"
-              inputMode="decimal"
+              compact
+              label={t('bud.amount')}
               value={form.amount}
-              aria-invalid={problem === 'amount'}
-              onChange={(e) => set({ amount: e.target.value })}
+              currency={form.currency}
+              onChange={(value) => set({ amount: value })}
+              invalid={problem === 'amount'}
             />
             {fieldError('amount')}
           </div>

@@ -3,6 +3,7 @@
 // ADR-049 (EP-113): give back a paid charge on money lent. One return, from one wallet in the
 // debt's currency, reviewed and then confirmed as one command. With several payments the user
 // enters each part (P3). The rules, limits and figures live in `@expense-planner/application`.
+import { CurrencyAmountInput } from '../components/premium.tsx';
 import {
   chargeReturnEditor,
   chargeReturnIssueOf,
@@ -172,17 +173,18 @@ function ChargeReturnFormView({ editor: loaded }: { editor: ChargeReturnEditor }
         <fieldset className="field" disabled={review !== null}>
           <div className="field-row">
             <div className="field">
-              <label className="label" htmlFor="charge-return-amount">
-                {t('chargeReturn.amount')} ({currency})
-              </label>
-              <input
+              <CurrencyAmountInput
                 id="charge-return-amount"
-                className="input"
-                dir="ltr"
-                inputMode="decimal"
+                compact
+                label={
+                  <>
+                    {t('chargeReturn.amount')} ({currency})
+                  </>
+                }
                 value={form.amount}
-                aria-invalid={invalid('amount', 'overPaid')}
-                onChange={(e) => set({ amount: e.target.value })}
+                currency={currency}
+                onChange={(value) => set({ amount: value })}
+                invalid={invalid('amount', 'overPaid')}
               />
               {fieldError('amount')}
             </div>
@@ -214,23 +216,24 @@ function ChargeReturnFormView({ editor: loaded }: { editor: ChargeReturnEditor }
                 const id = `charge-return-part-${share.paymentId}`;
                 return (
                   <div className="field" key={share.paymentId}>
-                    <label className="label" htmlFor={id}>
-                      {t('chargeReturn.part', {
-                        date: formatLocalDate(share.paymentLocalDate, language, dates),
-                        wallet: share.paymentWalletName,
-                      })}
-                    </label>
-                    <input
+                    <CurrencyAmountInput
                       id={id}
-                      className="input"
-                      dir="ltr"
-                      inputMode="decimal"
-                      value={form.parts[share.paymentId] ?? ''}
-                      aria-invalid={invalid('parts')}
-                      aria-describedby={`${id}-hint`}
-                      onChange={(e) =>
-                        set({ parts: { ...form.parts, [share.paymentId]: e.target.value } })
+                      compact
+                      label={
+                        <>
+                          {t('chargeReturn.part', {
+                            date: formatLocalDate(share.paymentLocalDate, language, dates),
+                            wallet: share.paymentWalletName,
+                          })}
+                        </>
                       }
+                      value={form.parts[share.paymentId] ?? ''}
+                      currency={currency}
+                      onChange={(value) =>
+                        set({ parts: { ...form.parts, [share.paymentId]: value } })
+                      }
+                      invalid={invalid('parts')}
+                      describedBy={`${id}-hint`}
                     />
                     <p className="hint" id={`${id}-hint`}>
                       {t('chargeReturn.partCan', { amount: money(share.returnableMinor) })}

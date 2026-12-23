@@ -10,11 +10,11 @@
 |---|---|
 | Catalog version | 1.9 |
 | Last updated | 2026-12-04 |
-| Source Git commit | `2f5cad9` on `main` |
+| Source Git commit | `a9a4ce5` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
-| Implemented | 115 |
-| Partially implemented | 41 |
+| Implemented | 121 |
+| Partially implemented | 35 |
 | Planned | 21 |
 | Proposed | 8 |
 | Open decisions | 28 |
@@ -32,8 +32,8 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 188 |
-| Implemented, merged into `main` | 115 |
-| Partially implemented | 41 |
+| Implemented, merged into `main` | 121 |
+| Partially implemented | 35 |
 | of which built only on a local branch | 0 |
 | Approved but not implemented | 22 |
 | Proposed (rules await ADR acceptance) | 8 |
@@ -55,7 +55,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 6. Family and People | 7 | 0 | 2 | 2 | 3 | 0 | 0 |
 | 7. Assets | 10 | 7 | 3 | 0 | 0 | 0 | 0 |
 | 8. Loans, Debts and Installments | 9 | 8 | 1 | 0 | 0 | 0 | 0 |
-| 9. Investments | 7 | 0 | 6 | 1 | 0 | 0 | 0 |
+| 9. Investments | 7 | 6 | 0 | 1 | 0 | 0 | 0 |
 | 10. Events and Trips | 5 | 3 | 0 | 0 | 0 | 2 | 0 |
 | 11. Tags and Merchants | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
 | 12. Receipts and Attachments | 7 | 4 | 3 | 0 | 0 | 0 | 0 |
@@ -226,12 +226,12 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
-| F-09.01 | 9 | Gold purchases and sales | Partial | Accepted | P2 | R2 | ADR-019, ADR-023 | EP-043 | F-01.15, F-01.11 |
-| F-09.02 | 9 | Gold purity and weight | Partial | Accepted | P2 | R2 | ADR-031 | EP-043 | F-09.01 |
-| F-09.03 | 9 | Weighted-average cost across currencies | Partial | Accepted | P2 | R2 | ADR-023, ADR-001 | EP-043 | F-09.01 |
-| F-09.04 | 9 | Manual market valuation | Partial | Accepted | P2 | R2 | ADR-023 | EP-043 | F-09.01 |
-| F-09.05 | 9 | Partial sales and gains | Partial | Accepted | P2 | R2 | ADR-023 | EP-043 | F-09.03 |
-| F-09.06 | 9 | Foreign-currency holdings | Partial | Accepted | P2 | R2 | ADR-023, ADR-026, ADR-001 | EP-043 | F-01.10, F-01.04 |
+| F-09.01 | 9 | Gold purchases and sales | Implemented | Accepted | P2 | R2 | ADR-019, ADR-023 | EP-043 | F-01.15, F-01.11 |
+| F-09.02 | 9 | Gold purity and weight | Implemented | Accepted | P2 | R2 | ADR-031 | EP-043 | F-09.01 |
+| F-09.03 | 9 | Weighted-average cost across currencies | Implemented | Accepted | P2 | R2 | ADR-023, ADR-001 | EP-043 | F-09.01 |
+| F-09.04 | 9 | Manual market valuation | Implemented | Accepted | P2 | R2 | ADR-023 | EP-043 | F-09.01 |
+| F-09.05 | 9 | Partial sales and gains | Implemented | Accepted | P2 | R2 | ADR-023 | EP-043 | F-09.03 |
+| F-09.06 | 9 | Foreign-currency holdings | Implemented | Accepted | P2 | R2 | ADR-023, ADR-026, ADR-001 | EP-043 | F-01.10, F-01.04 |
 | F-09.07 | 9 | Investment performance history | Designed | Accepted | P2 | R2 | ADR-031 | EP-060 | F-09.04, F-09.05 |
 
 ### Matrix: 10. Events and Trips
@@ -464,15 +464,15 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 188 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 115 |
-| Partially implemented | 41 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 121 |
+| Partially implemented | 35 |
 | In progress (local branch or open PR) | 0 |
 | Approved but not started | 22 |
 | Proposed | 8 |
 | Pending decision | 3 |
 | Blocked | 7 |
 | R1 completion | 72 of 100 features; 69 of 74 backlog items Done |
-| R2 completion | 43 of 86 features; 27 of 43 backlog items Done |
+| R2 completion | 49 of 86 features; 28 of 43 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 1 |
 | Outstanding decisions | 28 |
@@ -2215,13 +2215,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A separately paid charge stays an expense. A trade never counts as income or expense.
 - **Financial Impact:** Wallet moves by cash. No expense, income or budget effect.
 - **Dependencies:** F-01.15, F-01.11
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
-- **Related References:** ADRs: ADR-019, ADR-023. Backlog: EP-043. Other: S24; INV-D5
+- **Related References:** ADRs: ADR-019, ADR-023. Backlog: EP-043. Other: S34, S24; INV-D5
 - **Acceptance Criteria:** Cost matches ADR-023's worked example exactly.
-- **Open Questions:** Confirm the resale treatment of making charges.
+- **Open Questions:** None. Making charges, tax and fees paid in a purchase are part of cost; selling costs reduce proceeds (ADR-031). Built in Batch 13 PR C (PR #125, 1d7106b) and PR D (PR #127, a9a4ce5) on web and Android, screen S34.
 
 #### F-09.02 Gold purity and weight
 
@@ -2236,13 +2236,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Quantities are decimal strings calculated with BigInt, never floating point. The app never converts between karats.
 - **Financial Impact:** Decides which average cost and price apply.
 - **Dependencies:** F-09.01
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
-- **Related References:** ADRs: ADR-031. Backlog: EP-043. Other: S24
+- **Related References:** ADRs: ADR-031. Backlog: EP-043. Other: S34, S24
 - **Acceptance Criteria:** A purchase of a new karat creates a new holding, and quantities stay exact.
-- **Open Questions:** Default karats, and can a holding be split?
+- **Open Questions:** None. Purity is entered as karat or fineness, with no default beyond 24 karat on the form; a holding is not split (ADR-031). Built in Batch 13 PR C (PR #125, 1d7106b) and PR D (PR #127, a9a4ce5) on web and Android, screen S34.
 
 #### F-09.03 Weighted-average cost across currencies
 
@@ -2257,13 +2257,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A missing rate blocks the trade and is never inferred. This conversion applies only to cost basis.
 - **Financial Impact:** Cost and gains in the cost currency. The cash movement stays in the wallet's currency.
 - **Dependencies:** F-09.01
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
-- **Related References:** ADRs: ADR-023, ADR-001. Backlog: EP-043. Other: S24; INV-D16
+- **Related References:** ADRs: ADR-023, ADR-001. Backlog: EP-043. Other: S34, S24; INV-D16
 - **Acceptance Criteria:** Cost matches the worked examples. A missing rate blocks the trade.
-- **Open Questions:** None
+- **Open Questions:** None. Built in Batch 13 PR C (PR #125, 1d7106b) and PR D (PR #127, a9a4ce5) on web and Android, screen S34.
 
 #### F-09.04 Manual market valuation
 
@@ -2278,13 +2278,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Cost is never changed by a price. With a price in another currency and no rate, value is not shown.
 - **Financial Impact:** Estimate in investment and net worth views only.
 - **Dependencies:** F-09.01
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
-- **Related References:** ADRs: ADR-023. Backlog: EP-043. Other: S24, S27
+- **Related References:** ADRs: ADR-023. Backlog: EP-043. Other: S34, S24, S27
 - **Acceptance Criteria:** Value is hidden when a needed rate is missing, and shown as an estimate otherwise.
-- **Open Questions:** None
+- **Open Questions:** None. Built in Batch 13 PR C (PR #125, 1d7106b) and PR D (PR #127, a9a4ce5) on web and Android, screen S34.
 
 #### F-09.05 Partial sales and gains
 
@@ -2299,13 +2299,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Realized gain is proceeds minus cost removed. Unrealized is value minus remaining cost. Rounded half away from zero. Shown only.
 - **Financial Impact:** Wallet up through `HOLDING_SELL`. Never income.
 - **Dependencies:** F-09.03
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
-- **Related References:** ADRs: ADR-023. Backlog: EP-043. Other: S24
+- **Related References:** ADRs: ADR-023. Backlog: EP-043. Other: S34, S24
 - **Acceptance Criteria:** Figures match ADR-023's table exactly. Nothing is left over after the last sale.
-- **Open Questions:** Do gains ever count as income?
+- **Open Questions:** None. Gains are investment performance, shown only, never income or expense (ADR-031). Built in Batch 13 PR C (PR #125, 1d7106b) and PR D (PR #127, a9a4ce5) on web and Android, screen S34.
 
 #### F-09.06 Foreign-currency holdings
 
@@ -2316,17 +2316,17 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Foreign-currency holdings
 - **Business Value:** FX positions are tracked without being counted twice.
 - **User Scenario:** Buying USD is a cross-currency transfer into a flagged wallet, and its average cost comes from the transfer amounts.
-- **Functional Requirements:** The `isInvestment` flag (ADR-026), which does not exist yet, and an average-cost view.
+- **Functional Requirements:** Dated tracking periods on bank and other wallets (`investmentPeriods`, ADR-031), and an average-cost view.
 - **Business Rules:** No separate holding exists, so it cannot be double-counted. Left out of available cash.
 - **Financial Impact:** Holdings shows it once. No income or expense.
 - **Dependencies:** F-01.10, F-01.04
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
-- **Related References:** ADRs: ADR-023, ADR-026, ADR-001. Backlog: EP-043. Other: S24, S27; INV-D10
+- **Related References:** ADRs: ADR-023, ADR-026, ADR-001. Backlog: EP-043. Other: S34, S24, S27; INV-D10
 - **Acceptance Criteria:** The wallet is never also counted as a holding.
-- **Open Questions:** None
+- **Open Questions:** None. Built in Batch 13 PR C (PR #125, 1d7106b) and PR D (PR #127, a9a4ce5) on web and Android, screen S34.
 
 #### F-09.07 Investment performance history
 
@@ -4696,12 +4696,12 @@ These stay open. Baseline approval does not decide them.
 | OD-09 | Can a merchant ever be a person? | F-11.03, F-06.01 | Keep them separate, as in ADR-020 |
 | OD-10 | Member budgets change ADR-006's category-only scope | F-06.06 | Accept, kept out of total budgeted |
 | OD-11 | Profitability: actual cash or attributable share? | F-07.06 | Needs your input |
-| OD-12 | Do gains and losses ever count as income or expense? | F-07.08, F-09.05 | ADR-023 says shown only; decide when planning EP-042 and EP-043 |
+| OD-12 | Do gains and losses ever count as income or expense? | F-07.08, F-09.05 | Settled: shown only, never income or expense, for assets (Batch 12, A3) and gold and investment wallets (ADR-031, Batch 13) |
 | OD-13 | Depreciation method | F-07.07 | Decide when planning EP-042 |
 | OD-14 | Reminder timing, and how often overdue notices repeat | F-04.11, F-08.06 | Settled 2026-11-29 (EP-033 D3, D4): off by default, "1 day before" preselected; no overdue notices |
 | OD-15 | Can a schedule change raise a debt's total? | F-08.04 | No; corrections change principal |
 | OD-16 | How does the write-off flag appear in reports? | F-08.09 | Decide when planning EP-016 |
-| OD-17 | Default karats, splitting a holding, resale of making charges | F-09.01, F-09.02 | Decide when planning EP-043 |
+| OD-17 | Default karats, splitting a holding, resale of making charges | F-09.01, F-09.02 | Settled in ADR-031 (Batch 13): purity entered per holding, no split, making charges part of cost |
 | OD-18 | Card due-date reminders, and expired-card warnings | F-05.02, F-05.04 | Decide when planning EP-041 |
 | OD-20 | Can a rating apply to a visit? Who merges duplicates? | F-11.03, F-11.04, F-14.01 | Settled 2026-12-16 (Batch 12, M7, M8): ratings on the merchant only; no merging in R2, rename and delete only |
 | OD-21 | Is event budget spend gross or net of refunds? | F-10.02 | Net |
@@ -4885,6 +4885,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 1.9 | 2026-12-22 | a9a4ce5 | Batch 13 PR D merged (PR #127): EP-043 Done; F-09.01 to F-09.06 Implemented (S34 Investments, holding detail, buy and sell, S07 Investment section, web and Android); OD-12 and OD-17 settled by ADR-031; F-09.07 stays Designed for EP-060; no requirement change |
 | 1.9 | 2026-12-21 | 1d7106b | Batch 13 PRs A to C merged (PR #123, 72598a6; PR #124, 9d7cf8d; PR #125, 1d7106b); ADR-029 and ADR-031 accepted: F-07.03 and F-07.05 to F-07.10 Implemented and Accepted (F-07.02 stays Partial for EP-117); F-15.03 Implemented; F-09.01 to F-09.06 Partial and Accepted (core only, screens in PR D); F-09.07 Designed and Accepted; no requirement change |
 | 1.9 | 2026-12-15 | f6f1a55 | EP-017 PR B merged (PR #116), after PR A (PR #115, 91407a1): F-12.03, F-12.05 and F-12.06 Implemented and Accepted (ADR-052); EP-017 Done; no requirement change |
 | 1.9 | 2026-12-04 | 55670ad | EP-038 PR C merged (PR #93): F-08.02 to F-08.06 Implemented; F-08.08 stays Partial (financed assets wait for EP-042); EP-038 Done; no requirement change |

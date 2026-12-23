@@ -15,6 +15,9 @@ env:
       AMOUNT: '40'
 - tapOn: 'More'
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      text: 'Recurring transactions'
 - tapOn: 'Recurring transactions'
 # Below the search field: a swipe that starts on a text field does not scroll (EP-101).
 - swipe:

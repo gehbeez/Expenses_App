@@ -24,6 +24,9 @@ env:
 - tapOn: 'Restart'
 - assertVisible: 'المزيد'
 - tapOn: 'المزيد'
+- scrollUntilVisible:
+    element:
+      text: 'المعاملات المتكررة'
 - tapOn: 'المعاملات المتكررة'
 - swipe:
     start: '50%, 85%'

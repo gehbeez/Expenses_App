@@ -18,6 +18,7 @@ import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import { ChoiceList } from '../components/ChoiceList.tsx';
 import { Field } from '../components/Field.tsx';
+import { CurrencyAmountInput } from '../components/premium.tsx';
 import { Text } from '../components/Text.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
@@ -143,17 +144,26 @@ export function ForField({
                     onChange={(personId) => setLine(index, { personId })}
                     testID={`for-person-${index}`}
                   />
-                  <Field
-                    label={t(value.mode === 'percent' ? 'for.share.percent' : 'for.share.amount', {
-                      n,
-                      currency,
-                    })}
-                    value={line.share}
-                    onChangeText={(share) => setLine(index, { share })}
-                    keyboardType="numbers-and-punctuation"
-                    ltr
-                    testID={`for-share-${index}`}
-                  />
+                  {value.mode === 'percent' ? (
+                    <Field
+                      label={t('for.share.percent', { n, currency })}
+                      value={line.share}
+                      onChangeText={(share) => setLine(index, { share })}
+                      keyboardType="numbers-and-punctuation"
+                      ltr
+                      testID={`for-share-${index}`}
+                    />
+                  ) : (
+                    <CurrencyAmountInput
+                      compact
+                      currency={currency}
+                      label={t('for.share.amount', { n, currency })}
+                      value={line.share}
+                      onChange={(share) => setLine(index, { share })}
+                      keyboardType="numbers-and-punctuation"
+                      testID={`for-share-${index}`}
+                    />
+                  )}
                   {value.lines.length > 2 && (
                     <Button
                       kind="secondary"

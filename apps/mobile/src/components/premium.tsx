@@ -6,6 +6,7 @@ import type { Money } from '@expense-planner/contracts';
 import {
   CHART_COLORS,
   ELEVATION,
+  MIN_TOUCH_TARGET,
   RADIUS,
   SPACE,
   TYPE,
@@ -23,6 +24,7 @@ import {
   useColorScheme,
   useWindowDimensions,
   View,
+  type TextInputProps,
 } from 'react-native';
 import { useEntrance } from './motion.ts';
 import Svg, { Circle } from 'react-native-svg';
@@ -31,6 +33,7 @@ import { useTheme } from '../theme/useTheme.ts';
 import { AmountText } from './AmountText.tsx';
 import { Icon } from './Icon.tsx';
 import { Text, TextInput } from './Text.tsx';
+import { useAnnounce } from './useAnnounce.ts';
 
 function useScheme(): 'light' | 'dark' {
   return useColorScheme() === 'dark' ? 'dark' : 'light';
@@ -431,6 +434,11 @@ export function BudgetProgressCard({
   );
 }
 
+/**
+ * Amount entry: left-to-right digits, the currency beside them. Large on the forms that open on
+ * their amount; `compact` (EP-074, G2) draws it as an ordinary field (Field's label, height,
+ * border, hint and error) for the other amount fields, keeping the keyboard the field had.
+ */
 export function CurrencyAmountInput({
   label,
   value,
@@ -438,30 +446,73 @@ export function CurrencyAmountInput({
   onChange,
   error,
   testID,
+  compact = false,
+  keyboardType = 'numbers-and-punctuation',
+  hint,
+  editable,
 }: {
   label: string;
   value: string;
   currency: string;
   onChange: (value: string) => void;
-  error?: string;
-  testID?: string;
+  error?: string | null | undefined;
+  testID?: string | undefined;
+  compact?: boolean;
+  keyboardType?: TextInputProps['keyboardType'];
+  hint?: string | undefined;
+  editable?: boolean | undefined;
 }) {
   const colors = useTheme();
+  useAnnounce(compact ? error : null);
+  const input = (
+    <TextInput
+      accessibilityLabel={label}
+      {...(hint !== undefined ? { accessibilityHint: hint } : {})}
+      // Android ignores writingDirection on TextInput: a leading LRM keeps the digits
+      // left to right in Arabic, as Field's `ltr` does; it never reaches the caller.
+      value={`\u200E${value}`}
+      onChangeText={(text) => onChange(text.replaceAll('\u200E', ''))}
+      // S04's keyboard by default: its Enter key closes it (Maestro relies on it).
+      keyboardType={keyboardType}
+      {...(editable !== undefined ? { editable } : {})}
+      style={
+        compact
+          ? [styles.compactField, { color: colors.text }]
+          : [styles.amountField, { color: colors.text }]
+      }
+      {...(testID ? { testID } : {})}
+    />
+  );
+  if (compact) {
+    return (
+      <View style={styles.compact}>
+        <Text style={[styles.compactLabel, { color: colors.text }]}>{label}</Text>
+        <View
+          style={[
+            styles.compactRow,
+            {
+              backgroundColor: colors.surface,
+              borderColor: error ? colors.expense : colors.border,
+            },
+          ]}
+        >
+          {input}
+          <Text style={[styles.body, { color: colors.textMuted }]}>{currency}</Text>
+        </View>
+        {hint && <Text style={[styles.compactHint, { color: colors.textMuted }]}>{hint}</Text>}
+        {error && (
+          <Text accessibilityRole="alert" style={[styles.compactHint, { color: colors.expense }]}>
+            {error}
+          </Text>
+        )}
+      </View>
+    );
+  }
   return (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Text style={[styles.label, { color: colors.textMuted }]}>{label}</Text>
       <View style={styles.amountRow}>
-        <TextInput
-          accessibilityLabel={label}
-          // Android ignores writingDirection on TextInput: a leading LRM keeps the digits
-          // left to right in Arabic, as Field's `ltr` does; it never reaches the caller.
-          value={`\u200E${value}`}
-          onChangeText={(text) => onChange(text.replaceAll('\u200E', ''))}
-          // The keyboard S04 has always used: its Enter key closes it (Maestro relies on it).
-          keyboardType="numbers-and-punctuation"
-          style={[styles.amountField, { color: colors.text }]}
-          {...(testID ? { testID } : {})}
-        />
+        {input}
         <Text style={[styles.body, { color: colors.textMuted }]}>{currency}</Text>
       </View>
       {error && (
@@ -787,6 +838,26 @@ export function FinancialTrendChart({
 }
 
 const styles = StyleSheet.create({
+  compact: { marginTop: SPACE.lg, gap: SPACE.xs },
+  compactLabel: { fontSize: TYPE.label.size, lineHeight: TYPE.label.lineHeight, fontWeight: '600' },
+  compactRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.sm,
+    minHeight: MIN_TOUCH_TARGET,
+    paddingHorizontal: SPACE.md,
+    borderWidth: 1,
+    borderRadius: RADIUS.md,
+  },
+  compactField: {
+    flex: 1,
+    minHeight: MIN_TOUCH_TARGET,
+    padding: 0,
+    fontSize: TYPE.body.size,
+    writingDirection: 'ltr',
+    textAlign: 'left',
+  },
+  compactHint: { fontSize: TYPE.caption.size, lineHeight: TYPE.caption.lineHeight },
   flex: { flex: 1, minWidth: 0 },
   gap: { gap: SPACE.sm },
   center: { textAlign: 'center' },

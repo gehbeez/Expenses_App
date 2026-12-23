@@ -1,6 +1,7 @@
 // EP-048 (ADR-022, D4, D5, D8): S04's split lines on Android. Each line has a category, an amount
 // and an optional note; what is left to allocate is announced as it changes. A refused save is
 // said next to Save, as on the rest of S04.
+import { CurrencyAmountInput } from '../components/premium.tsx';
 import {
   amountText,
   categoryPickerTree,
@@ -78,12 +79,13 @@ export function SplitLines({
                 normalize={normalizeSearchText}
                 testID={`split-category-${i}`}
               />
-              <Field
+              <CurrencyAmountInput
+                compact
+                currency={wallet?.currency ?? ''}
                 label={t('tx.split.amount', { n })}
                 value={line.amount}
-                onChangeText={(amount) => update(i, { amount })}
+                onChange={(amount) => update(i, { amount })}
                 keyboardType="numbers-and-punctuation"
-                ltr
                 testID={`split-amount-${i}`}
               />
               <Field

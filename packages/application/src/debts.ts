@@ -170,6 +170,9 @@ export type DebtIssue =
   | 'downPayment'
   | 'charge'
   | 'schedule'
+  // EP-117: "This is an asset" on the installment purchase form.
+  | 'assetName'
+  | 'ownership'
   | 'conflict'
   | 'notFound'
   | 'voided'
@@ -311,6 +314,8 @@ export interface DebtDetail {
   financing: FinancingBreakdown | null;
   /** EP-038: the financed purchase, when this debt pays for one. */
   purchase: Transaction | null;
+  /** EP-117 (ADR-054): the asset this debt finances, when it does. */
+  sourceAsset: { id: Uuid; name: string } | null;
   /** EP-038 (Q4): earlier write-offs, each reopened, oldest first. */
   pastWriteOffs: NonNullable<Debt['pastWriteOffs']>;
   /** EP-038 PR B: the repayment schedule as of today, or null without one. */
@@ -386,6 +391,8 @@ export async function debtDetail(
     debt.sourceTransactionId === undefined
       ? null
       : await session.transactions.get(debt.sourceTransactionId);
+  const asset =
+    debt.sourceAssetId === undefined ? null : await session.assets.get(debt.sourceAssetId);
   const scheduleRecords = await session.debtSchedules.listFor(debt.id);
   const schedule = debtScheduleOf(
     debt,
@@ -411,19 +418,26 @@ export async function debtDetail(
     person: debt.personId === null ? null : (people.find((p) => p.id === debt.personId) ?? null),
     settlements: rows,
     openingWalletName: debt.walletId === null ? null : (walletNames.get(debt.walletId) ?? null),
-    // A financed purchase's debt is voided with its purchase (EP-038, plan section 5).
-    canVoid: posted && active.length === 0 && debt.sourceTransactionId === undefined,
+    // A financed purchase's debt is voided with its purchase (EP-038, plan section 5), and a
+    // financed asset's with its asset (EP-117).
+    canVoid:
+      posted &&
+      active.length === 0 &&
+      debt.sourceTransactionId === undefined &&
+      debt.sourceAssetId === undefined,
     canPay: posted && debt.writeOff === null && summary.outstandingMinor > 0,
     canWriteOff: posted && debt.writeOff === null && summary.outstandingMinor > 0,
     canReopen: posted && debt.writeOff !== null,
     financing:
       debt.sourceTransactionId !== undefined ||
+      debt.sourceAssetId !== undefined ||
       (debt.charges ?? []).length > 0 ||
       (debt.refunds ?? []).length > 0 ||
       (debt.forgiveness ?? []).length > 0
         ? financingBreakdownOf(debt, settlements)
         : null,
     purchase,
+    sourceAsset: asset ? { id: asset.id, name: asset.name } : null,
     pastWriteOffs: debt.pastWriteOffs ?? [],
     schedule,
     lentCharges: lentChargeStates(debt, settlements),

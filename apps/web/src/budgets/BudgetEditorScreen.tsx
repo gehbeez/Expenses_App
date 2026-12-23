@@ -24,7 +24,7 @@ import { useMalformedId, useScreenParams } from '../navigation/screenParams.ts';
 import { useToast } from '../components/Toast.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { Icon } from '../components/Icon.tsx';
-import { CategoryIcon } from '../components/premium.tsx';
+import { CategoryIcon, CurrencyAmountInput } from '../components/premium.tsx';
 import { CategoryTreeSelector, Sheet } from '../components/selectors.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
@@ -149,17 +149,14 @@ function EditorForm({ editor }: { editor: BudgetEditor }) {
         </div>
         <div className="field-row">
           <div className="field">
-            <label className="label" htmlFor="budget-amount">
-              {t('bud.amount')}
-            </label>
-            <input
+            <CurrencyAmountInput
               id="budget-amount"
-              className="input"
-              dir="ltr"
-              inputMode="decimal"
+              compact
+              label={t('bud.amount')}
               value={form.amount}
-              aria-invalid={problem === 'amount'}
-              onChange={(e) => set({ amount: e.target.value })}
+              currency={form.currency}
+              onChange={(value) => set({ amount: value })}
+              invalid={problem === 'amount'}
             />
             {fieldError('amount')}
           </div>

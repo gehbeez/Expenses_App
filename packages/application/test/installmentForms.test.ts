@@ -1,6 +1,8 @@
 // EP-038 PR C: the forms behind the installment screens, through the real SQLite adapter.
 import { describe, expect, it } from 'vitest';
 import {
+  assetDetail,
+  correctFinancedAssetPrice,
   chargeEditor,
   createWallet,
   dashboard,
@@ -157,5 +159,85 @@ describe('the charge and early settlement forms (D6, Q1, Q5)', () => {
     const detail = (await debtDetail(ctx.active, debt.id, ctx.deps.clock.now()))!;
     expect(detail.summary.status).toBe('settled');
     expect(await ctx.balance()).toBe(500000 - 20000 - 102300);
+  });
+});
+
+describe('EP-117: "This is an asset" on the installment purchase form (ADR-054)', () => {
+  it('records the asset, its debt and schedule; the price is never an expense; a retry adds nothing', async () => {
+    const ctx = await setup();
+    const { editor, form } = await phoneForm(ctx);
+    const asset = {
+      ...form,
+      description: 'Car',
+      categoryId: '',
+      asAsset: true,
+      assetKind: 'vehicle' as const,
+      ownership: '100',
+    };
+    const saveKey = key();
+    const debt = await saveInstallmentPurchase(ctx.deps, ctx.active, editor, asset, saveKey);
+    await saveInstallmentPurchase(ctx.deps, ctx.active, editor, asset, saveKey);
+    const stored = (await ctx.active.session.assets.get(editor.assetId))!;
+    expect(stored.name).toBe('Car');
+    expect(stored.financing).toEqual({ debtId: debt.id, principalMinor: 100000 });
+    expect(debt.sourceAssetId).toBe(stored.id);
+    const detail = (await debtDetail(ctx.active, debt.id, ctx.deps.clock.now()))!;
+    // The financed 1,000 and the 60 charge added to what is owed.
+    expect(detail.summary.outstandingMinor).toBe(106000);
+    expect(detail.schedule?.versions).toHaveLength(1);
+    // Only the down payment left the wallet.
+    expect(await ctx.balance()).toBe(500000 - 20000);
+    const november = await dashboard(
+      ctx.deps,
+      ctx.active,
+      { kind: 'custom', period: { from: '2026-11-01', to: '2026-11-30' } },
+      'SAR',
+    );
+    // The charge is an expense (ADR-021); the price is not.
+    expect(november.summary?.expenseMinor).toBe(6000);
+
+    // S33 shows how it was paid for; S15 names the asset and cannot void the debt on its own.
+    const today = ctx.deps.clock.now().slice(0, 10);
+    const s33 = (await assetDetail(ctx.active, stored.id, today))!;
+    expect(s33.financed).toMatchObject({
+      debtId: debt.id,
+      counterpartyName: 'Tabby',
+      priceMinor: 120000,
+      downPaymentMinor: 20000,
+      principalMinor: 100000,
+      owedMinor: 106000,
+      canCorrect: true,
+    });
+    expect(detail.sourceAsset).toEqual({ id: stored.id, name: 'Car' });
+    expect(detail.canVoid).toBe(false);
+    expect(detail.financing).not.toBeNull();
+
+    // A price correction changes the financed principal only, with no cash.
+    await correctFinancedAssetPrice(ctx.deps, ctx.active, stored, 110000, key());
+    const corrected = (await assetDetail(ctx.active, stored.id, today))!;
+    expect(corrected.financed).toMatchObject({
+      priceMinor: 110000,
+      principalMinor: 90000,
+      owedMinor: 96000,
+    });
+    expect(await ctx.balance()).toBe(500000 - 20000);
+  });
+
+  it('asks for a name and a share, and no category for the price', async () => {
+    const ctx = await setup();
+    const { editor, form } = await phoneForm(ctx);
+    const save = (f: Partial<InstallmentPurchaseForm>) =>
+      saveInstallmentPurchase(
+        ctx.deps,
+        ctx.active,
+        editor,
+        { ...form, categoryId: '', asAsset: true, ...f },
+        key(),
+      );
+    await expect(save({ description: ' ' })).rejects.toMatchObject({ issue: 'assetName' });
+    await expect(save({ ownership: '0' })).rejects.toMatchObject({ issue: 'ownership' });
+    await expect(save({ downPayment: '1200' })).rejects.toMatchObject({
+      issue: 'downPaymentTooLarge',
+    });
   });
 });

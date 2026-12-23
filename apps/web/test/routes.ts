@@ -102,10 +102,14 @@ export const ROUTES: Route[] = [
   { name: 'S33', open: (page) => more(page, 'assets') },
   { name: 'S23', open: (page) => more(page, 'asset-overview') },
   { name: 'S34', open: (page) => more(page, 'investments') },
+  { name: 'S24', open: (page) => more(page, 'investment-overview') },
+  { name: 'S27', open: (page) => more(page, 'net-worth') },
   { name: 'S29', open: (page) => more(page, 'events') },
+  { name: 'S25', open: (page) => more(page, 'event-overview') },
   { name: 'S30', open: (page) => more(page, 'tags') },
   { name: 'S31', open: (page) => more(page, 'merchants') },
   { name: 'S32', open: (page) => more(page, 'products') },
+  { name: 'S26', open: (page) => more(page, 'price-overview') },
   { name: 'S16', open: (page) => more(page, 'settings') },
   ...(['lock', 'reminders', 'csv', 'backup', 'storage', 'privacy', 'reset'] as const).map(
     (sub) => ({

@@ -24,6 +24,8 @@ import {
   disposeAsset,
   openAssetEditor,
   parsePositiveAmount,
+  amountText,
+  correctFinancedAssetPrice,
   reopenAsset,
   saveAsset,
   saveAssetDamage,
@@ -62,6 +64,7 @@ import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { useFormInstance } from '../app-state/useFormInstance.ts';
 import { AmountText } from '../components/AmountText.tsx';
+import { Fact } from '../components/Fact.tsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
@@ -81,6 +84,7 @@ import {
   useRecordAction,
 } from '../navigation/recordIdentity.tsx';
 import { useMalformedId, useScreenParams } from '../navigation/screenParams.ts';
+import { debtHref } from '../debts/parts.ts';
 import { detailHref, walletHref } from '../transactions/parts.ts';
 import {
   ASSET_FIELDS,
@@ -298,6 +302,127 @@ const CONFIRM_TEXT = {
   damage: ['asset.damage.deleteConfirm', 'asset.damage.delete'],
 } as const;
 
+/**
+ * EP-117 (ADR-054): how a financed asset was paid for, and its price correction. The correction is
+ * bound to this asset when its form opens (ADR-047) and checked again before it runs.
+ */
+function FinancedCard({
+  detail,
+  financed,
+  action,
+  run,
+  onSaved,
+}: {
+  detail: AssetDetail;
+  financed: NonNullable<AssetDetail['financed']>;
+  action: ReturnType<typeof useRecordAction>;
+  run: (binding: ActionBinding | null, work: () => Promise<unknown>, after?: () => void) => void;
+  onSaved: () => void;
+}) {
+  const { deps, active } = useServices();
+  const { t } = useLanguage();
+  const { asset } = detail;
+  const money = (amountMinor: number) => ({ currency: asset.currency, amountMinor });
+  const [form, setForm] = useState<{ binding: ActionBinding; key: string; price: string } | null>(
+    null,
+  );
+  const [invalid, setInvalid] = useState(false);
+  return (
+    <div className="card" data-testid="asset-financed">
+      <h2 className="card-title">{t('asset.financed.title')}</h2>
+      <dl className="facts">
+        <div className="fact">
+          <dt className="hint">{t('asset.financed.price')}</dt>
+          <dd data-testid="asset-financed-price">
+            <AmountText money={money(financed.priceMinor)} />
+          </dd>
+        </div>
+        <div className="fact">
+          <dt className="hint">{t('asset.financed.downPayment')}</dt>
+          <dd data-testid="asset-financed-down">
+            <AmountText money={money(financed.downPaymentMinor)} />
+          </dd>
+        </div>
+        <div className="fact">
+          <dt className="hint">{t('asset.financed.principal')}</dt>
+          <dd data-testid="asset-financed-principal">
+            <AmountText money={money(financed.principalMinor)} />
+          </dd>
+        </div>
+        <div className="fact">
+          <dt className="hint">{t('asset.financed.owed', { name: financed.counterpartyName })}</dt>
+          <dd data-testid="asset-financed-owed">
+            <AmountText money={money(financed.owedMinor)} />
+          </dd>
+        </div>
+      </dl>
+      <p className="hint">{t('asset.financed.hint')}</p>
+      <div className="actions actions-start">
+        <Link className="section-link" href={debtHref(financed.debtId)}>
+          {t('asset.financed.openDebt')}
+        </Link>
+        {financed.canCorrect && form === null && (
+          <button
+            type="button"
+            className="button-secondary"
+            onClick={() => {
+              setInvalid(false);
+              setForm({
+                binding: action.bind(),
+                key: deps.ids.newId(),
+                price: amountText(financed.priceMinor, asset.currency),
+              });
+            }}
+          >
+            {t('asset.financed.correct')}
+          </button>
+        )}
+      </div>
+      {form !== null && (
+        <form
+          noValidate
+          data-testid="asset-financed-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const priceMinor = parsePositiveAmount(form.price, asset.currency);
+            if (priceMinor === null) {
+              setInvalid(true);
+              return;
+            }
+            setInvalid(false);
+            run(
+              form.binding,
+              () => correctFinancedAssetPrice(deps, active, asset, priceMinor, form.key),
+              () => {
+                setForm(null);
+                onSaved();
+              },
+            );
+          }}
+        >
+          <CurrencyAmountInput
+            id="asset-financed-price-input"
+            label={t('asset.financed.newPrice')}
+            value={form.price}
+            currency={asset.currency}
+            onChange={(price) => setForm({ ...form, price })}
+            error={invalid ? t('asset.error.value') : undefined}
+          />
+          <p className="hint">{t('asset.financed.correctHint')}</p>
+          <div className="actions actions-start">
+            <button type="submit" className="button-primary">
+              {t('asset.financed.save')}
+            </button>
+            <button type="button" className="button-secondary" onClick={() => setForm(null)}>
+              {t('asset.financed.cancel')}
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
+
 function AssetDetailView({
   detail,
   period,
@@ -514,6 +639,15 @@ function AssetDetailView({
           </p>
         )}
       </div>
+      {detail.financed && (
+        <FinancedCard
+          detail={detail}
+          financed={detail.financed}
+          action={action}
+          run={run}
+          onSaved={() => setProblem(null)}
+        />
+      )}
       {cancelled && <ActionCancelled />}
       {problem !== null && (
         <p className="field-error" role="alert">
@@ -964,16 +1098,13 @@ function GainFact({
 }) {
   const { t } = useLanguage();
   return (
-    <div className="fact">
-      <dt className="hint">{t(gainMinor !== null && gainMinor < 0 ? labels[1] : labels[0])}</dt>
-      <dd data-testid={testId}>
-        {gainMinor === null ? (
-          t('asset.costUnavailable')
-        ) : (
-          <AmountText money={money(Math.abs(gainMinor))} />
-        )}
-      </dd>
-    </div>
+    <Fact label={t(gainMinor !== null && gainMinor < 0 ? labels[1] : labels[0])} testId={testId}>
+      {gainMinor === null ? (
+        t('asset.costUnavailable')
+      ) : (
+        <AmountText money={money(Math.abs(gainMinor))} />
+      )}
+    </Fact>
   );
 }
 

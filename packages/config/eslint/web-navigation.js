@@ -33,6 +33,15 @@ const MIGRATED = [
   // EP-043: gold holding detail and its buy and sell form.
   'holding',
   'holding/trade',
+  // Batch 14, PR 14-3: dashboards keep their filters in the address.
+  'budget',
+  'more/statistics',
+  'more/debt-overview',
+  'more/asset-overview',
+  'more/investment-overview',
+  'more/net-worth',
+  'more/event-overview',
+  'more/price-overview',
 ];
 const pattern = `/^\\/(${MIGRATED.map((p) => p.replace('/', '\\/')).join('|')})\\/?[?#]/`;
 const message =

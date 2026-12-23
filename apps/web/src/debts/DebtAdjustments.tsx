@@ -3,6 +3,7 @@
 // ADR-048 (Batch 10 PR B, EP-104 and EP-105) on S15: partial forgiveness in both directions,
 // charges on money lent, and the refunds of the purchase taken off what is owed. Each action is
 // bound to this debt when its panel opens (ADR-047); the rules live in the application.
+import { CurrencyAmountInput } from '../components/premium.tsx';
 import { instantOf, localDateTimeOf } from '@expense-planner/domain';
 import {
   CHARGE_KINDS,
@@ -178,18 +179,15 @@ export function DebtAdjustments({ detail }: { detail: DebtDetail }) {
               </div>
             )}
             <div className="field">
-              <label className="label" htmlFor="adjust-amount">
-                {panel.kind === 'forgive' ? t('forgive.amount') : t('lent.amount')}
-              </label>
-              <input
+              <CurrencyAmountInput
                 id="adjust-amount"
-                className="input"
-                dir="ltr"
-                inputMode="decimal"
+                compact
+                label={panel.kind === 'forgive' ? t('forgive.amount') : t('lent.amount')}
                 value={amount}
+                currency={debt.currency}
+                onChange={(value) => setAmount(value)}
+                invalid={problem === 'amount' || problem === 'forgiveTooLarge' || undefined}
                 autoFocus
-                aria-invalid={problem === 'amount' || problem === 'forgiveTooLarge' || undefined}
-                onChange={(e) => setAmount(e.target.value)}
               />
             </div>
           </div>
@@ -386,17 +384,14 @@ export function DebtAdjustments({ detail }: { detail: DebtDetail }) {
               : t('lent.waiveHint')}
           </p>
           <div className="field">
-            <label className="label" htmlFor="charge-dialog-amount">
-              {t('lent.amount')}
-            </label>
-            <input
+            <CurrencyAmountInput
               id="charge-dialog-amount"
-              className="input"
-              dir="ltr"
-              inputMode="decimal"
+              compact
+              label={t('lent.amount')}
               value={amount}
+              currency={debt.currency}
+              onChange={(value) => setAmount(value)}
               autoFocus
-              onChange={(e) => setAmount(e.target.value)}
             />
             {panel.kind === 'waiveCharge' && (
               <p className="hint">{t('lent.waiveLeft', { amount: money(panel.unpaidMinor) })}</p>

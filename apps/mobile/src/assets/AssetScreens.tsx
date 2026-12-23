@@ -38,6 +38,8 @@ import {
   type AssetRowForm,
   type AssetSaleForm,
   type AssetSummary,
+  amountText,
+  correctFinancedAssetPrice,
 } from '@expense-planner/application';
 import type { AssetEvent, AssetKind } from '@expense-planner/contracts';
 import { formatBasisPoints, ownershipOn } from '@expense-planner/domain';
@@ -71,6 +73,7 @@ import { CategoryIcon, EmptyState, TransactionListItem } from '../components/pre
 import { todayOf } from '../goals/parts.ts';
 import { PhotosSection } from '../photos/Photos.tsx';
 import { detailRoute } from '../transactions/parts.ts';
+import { debtRoute } from '../debts/parts.ts';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useDates } from '../language/useDates.ts';
 import { useTheme } from '../theme/useTheme.ts';
@@ -247,6 +250,100 @@ export function AssetDetailScreen({ id }: { id: string }) {
   return <AssetDetailView detail={detail.data} period={period} onPeriod={setPeriod} />;
 }
 
+/** EP-117 (ADR-054): how a financed asset was paid for, and its price correction. */
+function FinancedCard({
+  detail,
+  financed,
+  run,
+}: {
+  detail: AssetDetail;
+  financed: NonNullable<AssetDetail['financed']>;
+  run: (work: () => Promise<unknown>) => void;
+}) {
+  const { deps, active } = useServices();
+  const { t, language } = useLanguage();
+  const colors = useTheme();
+  const router = useRouter();
+  const { asset } = detail;
+  const text = (amountMinor: number) =>
+    formatAmount({ currency: asset.currency, amountMinor }, language).text;
+  const [form, setForm] = useState<{ key: string; price: string } | null>(null);
+  const [invalid, setInvalid] = useState(false);
+  const line = (label: string, amountMinor: number, testID: string) => (
+    <Text style={{ color: colors.text }} testID={testID}>{`${label}: ${text(amountMinor)}`}</Text>
+  );
+  return (
+    <Card title={t('asset.financed.title')}>
+      <View style={styles.financed} testID="asset-financed">
+        {line(t('asset.financed.price'), financed.priceMinor, 'asset-financed-price')}
+        {line(t('asset.financed.downPayment'), financed.downPaymentMinor, 'asset-financed-down')}
+        {line(t('asset.financed.principal'), financed.principalMinor, 'asset-financed-principal')}
+        {line(
+          t('asset.financed.owed', { name: financed.counterpartyName }),
+          financed.owedMinor,
+          'asset-financed-owed',
+        )}
+        <Text style={{ color: colors.textMuted }}>{t('asset.financed.hint')}</Text>
+        <Button
+          kind="secondary"
+          label={t('asset.financed.openDebt')}
+          onPress={() => router.push(debtRoute(financed.debtId))}
+          testID="asset-financed-debt"
+        />
+        {financed.canCorrect && form === null && (
+          <Button
+            kind="secondary"
+            label={t('asset.financed.correct')}
+            onPress={() => {
+              setInvalid(false);
+              setForm({
+                key: deps.ids.newId(),
+                price: amountText(financed.priceMinor, asset.currency),
+              });
+            }}
+            testID="asset-financed-correct"
+          />
+        )}
+        {form !== null && (
+          <>
+            <Field
+              label={t('asset.financed.newPrice')}
+              value={form.price}
+              onChangeText={(price) => setForm({ ...form, price })}
+              keyboardType="decimal-pad"
+              ltr
+              error={invalid ? t('asset.error.value') : null}
+              testID="asset-financed-price-input"
+            />
+            <Text style={{ color: colors.textMuted }}>{t('asset.financed.correctHint')}</Text>
+            <Button
+              label={t('asset.financed.save')}
+              onPress={() => {
+                const priceMinor = parsePositiveAmount(form.price, asset.currency);
+                if (priceMinor === null) {
+                  setInvalid(true);
+                  return;
+                }
+                setInvalid(false);
+                run(async () => {
+                  await correctFinancedAssetPrice(deps, active, asset, priceMinor, form.key);
+                  setForm(null);
+                });
+              }}
+              testID="asset-financed-save"
+            />
+            <Button
+              kind="secondary"
+              label={t('asset.financed.cancel')}
+              onPress={() => setForm(null)}
+            />
+          </>
+        )}
+      </View>
+    </Card>
+  );
+}
+
 function AssetDetailView({
   detail,
   period,
@@ -387,6 +484,7 @@ function AssetDetailView({
           </AlertText>
         )}
       </Card>
+      {detail.financed && <FinancedCard detail={detail} financed={detail.financed} run={run} />}
       {problem !== null && (
         <AlertText style={{ color: colors.expense }}>{t(assetMessageOf(problem))}</AlertText>
       )}
@@ -1500,6 +1598,7 @@ function AssetEditorForm({ editor: loaded }: { editor: AssetEditor }) {
 }
 
 const styles = StyleSheet.create({
+  financed: { gap: SPACE.sm },
   caption: { fontSize: TYPE.caption.size, lineHeight: TYPE.caption.lineHeight },
   bold: { fontWeight: '700' },
   title: { flexShrink: 1, fontSize: TYPE.label.size, fontWeight: '600' },

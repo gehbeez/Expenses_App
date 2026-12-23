@@ -3002,6 +3002,113 @@ export const en = {
     'Buying and selling are transfers: Buy moves money in from a wallet in {currency}, Sell moves it out to one.',
   'inv.buy': 'Buy',
   'inv.openingUnknown': 'Unknown',
+  // Batch 14, PR 14-4: S24 Investment overview (EP-060) and S27 Net worth (EP-044).
+  'screen.S24': 'Investment overview',
+  'screen.S27': 'Net worth',
+  'nw.hint':
+    'What you own minus what you owe, per currency, each counted once. Nothing here is income or expense.',
+  'nw.currency': 'Currency',
+  'nw.asOf': 'As of {date}',
+  'nw.netWorth': 'Net worth',
+  'nw.own': 'What you own',
+  'nw.owe': 'What you owe',
+  'nw.totalOwn': 'Total you own',
+  'nw.totalOwe': 'Total you owe',
+  'nw.wallets': 'Wallets',
+  'nw.investmentWallets': 'Investment wallets',
+  'nw.creditInCredit': 'Credit cards in credit',
+  'nw.assetsShare': 'Assets, your share',
+  'nw.gold': 'Gold',
+  'nw.receivables': 'Money owed to you',
+  'nw.creditOwed': 'Credit cards, amount owed',
+  'nw.payables': 'Money you owe',
+  'nw.missing': 'Gold without a price for this date: {count}. Left out, never counted as zero.',
+  'nw.review': 'Waiting for review: {count}. Left out until it is resolved.',
+  'nw.assetValues': 'Asset values',
+  'nw.goldPrices': 'Gold prices',
+  'nw.trend': 'Net worth by month',
+  'nw.trendHint':
+    'Each month uses the balances, valuations and prices recorded up to its last day.',
+  'nw.trendIncomplete': 'incomplete',
+  'nw.estimateHint':
+    'The estimate is for today only: rates keep no history, so past months are not converted.',
+  'nw.empty': 'Nothing to count yet. Add a wallet, an asset, gold or a debt.',
+  'nw.openWallets': 'Open wallets',
+  'invDash.hint':
+    'How your gold and investment wallets have done: a simple gain over cost, not a yearly return. Not counted as income or expense.',
+  'invDash.currency': 'Cost currency',
+  'invDash.gain': 'Gain over cost: {percent}',
+  'invDash.goldHistory': 'Gold by month',
+  'invDash.goldChart': 'Gold value by month',
+  'invDash.walletHistory': 'Investment wallets by month',
+  'invDash.walletHistoryHint':
+    'Past months show cost and realized gains only: exchange rates keep no history, so there is no past value.',
+  'invDash.notValued': 'Not valued',
+  'invDash.empty': 'No gold or investment wallet yet.',
+  'invDash.openInvestments': 'Open Investments',
+  'invDash.seeInvestments': 'See every holding and wallet',
+  // EP-117: "This is an asset" on the installment purchase form.
+  'inst.asAsset': 'This is an asset',
+  'inst.asAssetHint':
+    'An asset such as a car or a flat: its price is not an expense. The down payment is an asset purchase, the rest is what you owe, and charges stay expenses.',
+  'inst.assetName': 'Asset name',
+  'debt.error.assetName': 'Enter the asset’s name (1 to 80 characters).',
+  'debt.error.ownership': 'Enter your share, more than 0% and up to 100%.',
+  // EP-117 (ADR-054): financed assets on S33 and S15.
+  'inst.asset': 'Asset',
+  'asset.error.financed':
+    'This asset was bought with a loan or in installments: change its price with Correct the price.',
+  'asset.error.notFinanced': 'This asset was not bought with a loan or in installments.',
+  'asset.error.downPaymentTooLarge': 'The down payment must be less than the price.',
+  'asset.error.belowSettled': 'That price would leave less owed than you have already paid.',
+  'asset.error.nothingToCorrect': 'The price is already this amount.',
+  'asset.error.hasPayments':
+    'Payments were made toward it: cancel them first, or sell or close the asset.',
+  'asset.error.writtenOff': 'Its debt is written off: reopen the debt first.',
+  'asset.financed.title': 'Bought with a loan or in installments',
+  'asset.financed.price': 'Full price',
+  'asset.financed.downPayment': 'Down payment',
+  'asset.financed.principal': 'Financed',
+  'asset.financed.owed': 'Still owed to {name}',
+  'asset.financed.openDebt': 'Open the debt',
+  'asset.financed.hint':
+    'Its cost is the full price. Charges are expenses and are not part of the cost.',
+  'asset.financed.correct': 'Correct the price',
+  'asset.financed.newPrice': 'Correct full price',
+  'asset.financed.save': 'Save the price',
+  'asset.financed.correctHint':
+    'Only what you owe changes. The down payment and your wallets stay as they are.',
+  'asset.financed.cancel': 'Cancel',
+  // Batch 14, PR 14-5: S25 Events & Trips (EP-061) and S26 Prices (EP-062).
+  'screen.S25': 'Events overview',
+  'screen.S26': 'Price overview',
+  'evDash.hint':
+    'Your events and trips side by side, in one currency, net of refunds. Their spending is already in your expenses; nothing here adds to it.',
+  'evDash.range.allTime': 'All events',
+  'evDash.range.thisYear': 'This year',
+  'evDash.range.lastYear': 'Last year',
+  'evDash.range.custom': 'Custom range',
+  'evDash.total': 'Net spending on events',
+  'evDash.events': 'Events',
+  'evDash.eventsCount': 'Events: {count}',
+  'evDash.noneInPeriod': 'No event has dates in this period.',
+  'evDash.noSpending': 'No spending in {currency}',
+  'evDash.topCategories': 'Top categories',
+  'evDash.share': '{percent} of this event',
+  'evDash.seeAll': 'See these transactions',
+  'evDash.empty': 'No events yet. Add one to see your trips side by side.',
+  'evDash.openEvents': 'Open Events',
+  'priceDash.hint':
+    'Prices from your confirmed receipts. Each card compares one product in one currency and comparable unit; nothing is converted.',
+  'priceDash.trend': 'Price per unit by purchase',
+  'priceDash.byMerchant': 'Lowest price at each merchant',
+  'priceDash.merchantLatest': 'Latest {price}',
+  'priceDash.purchases': 'Purchases: {count}',
+  'priceDash.elsewhere':
+    'Products with prices only in other currencies: {count}. Choose another currency to see them.',
+  'priceDash.empty':
+    'No prices yet. Prices come from confirmed receipts whose items name a product.',
+  'priceDash.openProducts': 'Open Products',
 } as const;
 
 export type MessageKey = keyof typeof en;

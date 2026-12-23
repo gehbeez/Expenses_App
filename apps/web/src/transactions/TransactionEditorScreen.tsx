@@ -591,6 +591,7 @@ function EditorForm({ editor: loaded }: { editor: TransactionEditor }) {
                   <>
                     <AmountField
                       id="tx-received"
+                      currency={destination.currency}
                       label={t('tx.received')}
                       value={form.destinationAmount}
                       onChange={(destinationAmount) => set({ destinationAmount })}
@@ -609,6 +610,7 @@ function EditorForm({ editor: loaded }: { editor: TransactionEditor }) {
             )}
             <AmountField
               id="tx-fee"
+              currency={wallet?.currency ?? ''}
               label={t('tx.fee')}
               value={form.fee}
               onChange={(fee) => set({ fee })}

@@ -1,6 +1,7 @@
 // ADR-048 (Batch 10 PR B, EP-104 and EP-105) on S15, Android, as on web: partial forgiveness in
 // both directions, charges on money lent, and the refunds of the purchase taken off what is owed.
 // The rules live in the application.
+import { CurrencyAmountInput } from '../components/premium.tsx';
 import {
   CHARGE_KINDS,
   addLentCharge,
@@ -164,12 +165,13 @@ export function DebtAdjustments({ detail }: { detail: DebtDetail }) {
               testID="lent-kind"
             />
           )}
-          <Field
+          <CurrencyAmountInput
+            compact
+            currency={debt.currency}
             label={panel.kind === 'forgive' ? t('forgive.amount') : t('lent.amount')}
             value={amount}
-            onChangeText={setAmount}
+            onChange={setAmount}
             keyboardType="decimal-pad"
-            ltr
             testID="adjust-amount"
           />
           <Field
@@ -338,15 +340,16 @@ export function DebtAdjustments({ detail }: { detail: DebtDetail }) {
               ? t('lent.correctHint', { amount: money(panel.paidMinor) })
               : t('lent.waiveHint')}
           </Text>
-          <Field
+          <CurrencyAmountInput
+            compact
+            currency={debt.currency}
             label={t('lent.amount')}
             {...(panel.kind === 'waiveCharge'
               ? { hint: t('lent.waiveLeft', { amount: money(panel.unpaidMinor) }) }
               : {})}
             value={amount}
-            onChangeText={setAmount}
+            onChange={setAmount}
             keyboardType="decimal-pad"
-            ltr
             testID="lent-dialog-amount"
           />
           {problem !== null && (

@@ -1,6 +1,7 @@
 // ADR-050 (EP-116) on Android, as on web: give back part or all of an income. One return, from
 // any active wallet, reviewed and then confirmed as one command. A split income takes each
 // category's part, typed or spread in proportion. The rules live in `@expense-planner/application`.
+import { CurrencyAmountInput } from '../components/premium.tsx';
 import {
   incomeReturnEditor,
   incomeReturnIssueOf,
@@ -143,12 +144,13 @@ function IncomeReturnFormView({ editor: loaded }: { editor: IncomeReturnEditor }
         </Text>
       </Card>
       <View pointerEvents={review === null ? 'auto' : 'none'} style={styles.group}>
-        <Field
+        <CurrencyAmountInput
+          compact
+          currency={wallet?.currency ?? currency}
           label={`${t('incomeReturn.amount')} (${wallet?.currency ?? currency})`}
           value={form.amount}
-          onChangeText={(amount) => set({ amount })}
+          onChange={(amount) => set({ amount })}
           keyboardType="decimal-pad"
-          ltr
           error={errorFor('amount')}
           testID="income-return-amount"
         />
@@ -164,13 +166,14 @@ function IncomeReturnFormView({ editor: loaded }: { editor: IncomeReturnEditor }
         )}
         {cross && wallet && (
           <View style={styles.group} testID="income-return-cross">
-            <Field
+            <CurrencyAmountInput
+              compact
+              currency={currency}
               label={t('incomeReturn.applied', { currency })}
               hint={t('incomeReturn.applied.hint')}
               value={form.appliedAmount}
-              onChangeText={(appliedAmount) => set({ appliedAmount })}
+              onChange={(appliedAmount) => set({ appliedAmount })}
               keyboardType="decimal-pad"
-              ltr
               error={errorFor('appliedAmount', 'amountOrRateNeeded')}
               testID="income-return-applied"
             />
@@ -192,14 +195,15 @@ function IncomeReturnFormView({ editor: loaded }: { editor: IncomeReturnEditor }
             </Text>
             <Text style={muted}>{t('incomeReturn.linesHint')}</Text>
             {editor.lines.map((line) => (
-              <Field
+              <CurrencyAmountInput
+                compact
+                currency={currency}
                 key={line.categoryId}
                 label={line.categoryName ?? '—'}
                 hint={t('incomeReturn.lineCan', { amount: money(line.returnableMinor) })}
                 value={form.lines[line.categoryId] ?? ''}
-                onChangeText={(text) => set({ lines: { ...form.lines, [line.categoryId]: text } })}
+                onChange={(text) => set({ lines: { ...form.lines, [line.categoryId]: text } })}
                 keyboardType="decimal-pad"
-                ltr
                 testID={`income-return-line-${line.categoryId}`}
               />
             ))}

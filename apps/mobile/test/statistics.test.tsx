@@ -4,6 +4,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { AppContext, type AppContextValue } from '../src/app-state/AppProvider.tsx';
 import { StatisticsScreen } from '../src/statistics/StatisticsScreen.tsx';
 import { renderIn } from './helpers.tsx';
+import { resetParams } from './routeParams.ts';
 
 jest.mock('@expense-planner/application', () => ({
   ...jest.requireActual<typeof application>('@expense-planner/application'),
@@ -15,9 +16,18 @@ jest.mock('@react-native-community/datetimepicker', () => ({
   DateTimePickerAndroid: { open: jest.fn() },
 }));
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('expo-router', () => {
+  const route = jest.requireActual<typeof import('./routeParams.ts')>('./routeParams.ts');
+  return {
+    useRouter: () => ({ push: mockPush, setParams: route.setParams }),
+    useLocalSearchParams: route.useLocalSearchParams,
+  };
+});
 const mocked = jest.mocked(application);
-afterEach(() => jest.clearAllMocks());
+afterEach(() => {
+  jest.clearAllMocks();
+  resetParams();
+});
 
 const value: AppContextValue = {
   app: { status: 'ready', deviceId: 'd', active: { profile: {} as never, session: {} as never } },

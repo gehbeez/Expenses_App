@@ -2,6 +2,7 @@
 // and sell form on Android. A trade moves cash only through its holding command, never income or
 // expense; a correction voids the trade and it is entered again. Prices are manual and dated, and
 // post nothing. Value and unrealized gain cover only what has a valuation, and say so.
+import { Fact } from '../components/Fact.tsx';
 import {
   addGoldPrice,
   annotateHolding,
@@ -36,7 +37,7 @@ import type { CurrencyCode, HoldingTrade, WeightUnit } from '@expense-planner/co
 import { RADIUS, SPACE, TYPE, formatAmount, formatLocalDate } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { useFormInstance } from '../app-state/useFormInstance.ts';
@@ -69,28 +70,6 @@ import {
   tradeRoute,
 } from './parts.ts';
 
-function FactLine({
-  label,
-  children,
-  testID,
-}: {
-  label: string;
-  children: ReactNode;
-  testID?: string;
-}) {
-  const colors = useTheme();
-  return (
-    <View style={styles.inline} testID={testID}>
-      <Text style={[styles.caption, { color: colors.textMuted }]}>{label}</Text>
-      {typeof children === 'string' ? (
-        <Text style={{ color: colors.text }}>{children}</Text>
-      ) : (
-        children
-      )}
-    </View>
-  );
-}
-
 /** Q2 (owner, 2026-12-22): a valuation's age, always with its date. Display only. */
 export function StatusLine({
   status,
@@ -119,7 +98,7 @@ export function StatusLine({
   );
 }
 
-function GoldTotalsCard({ total }: { total: HoldingTotals }) {
+export function GoldTotalsCard({ total }: { total: HoldingTotals }) {
   const { t } = useLanguage();
   const colors = useTheme();
   const money = (amountMinor: number) => ({ currency: total.currency, amountMinor });
@@ -130,24 +109,24 @@ function GoldTotalsCard({ total }: { total: HoldingTotals }) {
   return (
     <Card title={t('inv.goldTotals', { currency: total.currency })}>
       <View testID={`gold-totals-${total.currency}`} style={styles.stack}>
-        <FactLine label={t('inv.remainingCost')} testID="gold-total-cost">
+        <Fact label={t('inv.remainingCost')} testID="gold-total-cost">
           <AmountText money={money(total.remainingCostMinor)} />
-        </FactLine>
-        <FactLine label={`${t('inv.value')} · ${counted}`} testID="gold-total-value">
+        </Fact>
+        <Fact label={`${t('inv.value')} · ${counted}`} testID="gold-total-value">
           {total.valued === 0 ? (
             t('inv.status.unavailable')
           ) : (
             <AmountText money={money(total.valueMinor)} />
           )}
-        </FactLine>
+        </Fact>
         {total.valued > 0 && (
-          <FactLine label={t('inv.unrealized')} testID="gold-total-unrealized">
+          <Fact label={t('inv.unrealized')} testID="gold-total-unrealized">
             <AmountText money={money(total.unrealizedGainMinor)} />
-          </FactLine>
+          </Fact>
         )}
-        <FactLine label={t('inv.realized')} testID="gold-total-realized">
+        <Fact label={t('inv.realized')} testID="gold-total-realized">
           <AmountText money={money(total.realizedGainMinor)} />
-        </FactLine>
+        </Fact>
         {total.valued < total.count && (
           <AlertText style={{ color: colors.warning }} testID="gold-total-incomplete">
             {t('inv.incomplete', { valued: String(total.valued), count: String(total.count) })}
@@ -166,7 +145,7 @@ function GoldTotalsCard({ total }: { total: HoldingTotals }) {
   );
 }
 
-function WalletTotalsCard({ total }: { total: InvestmentWalletTotals }) {
+export function WalletTotalsCard({ total }: { total: InvestmentWalletTotals }) {
   const { t } = useLanguage();
   const colors = useTheme();
   const money = (amountMinor: number) => ({ currency: total.costCurrency, amountMinor });
@@ -177,24 +156,24 @@ function WalletTotalsCard({ total }: { total: InvestmentWalletTotals }) {
   return (
     <Card title={t('inv.walletTotals', { currency: total.costCurrency })}>
       <View testID={`wallet-inv-totals-${total.costCurrency}`} style={styles.stack}>
-        <FactLine label={t('inv.cost')} testID="wallet-inv-total-cost">
+        <Fact label={t('inv.cost')} testID="wallet-inv-total-cost">
           <AmountText money={money(total.costMinor)} />
-        </FactLine>
-        <FactLine label={`${t('inv.valueKnownPart')} · ${counted}`} testID="wallet-inv-total-value">
+        </Fact>
+        <Fact label={`${t('inv.valueKnownPart')} · ${counted}`} testID="wallet-inv-total-value">
           {total.valued === 0 ? (
             t('inv.status.unavailable')
           ) : (
             <AmountText money={money(total.valueMinor)} />
           )}
-        </FactLine>
+        </Fact>
         {total.valued > 0 && (
-          <FactLine label={t('inv.unrealized')} testID="wallet-inv-total-unrealized">
+          <Fact label={t('inv.unrealized')} testID="wallet-inv-total-unrealized">
             <AmountText money={money(total.unrealizedGainMinor)} />
-          </FactLine>
+          </Fact>
         )}
-        <FactLine label={t('inv.realized')} testID="wallet-inv-total-realized">
+        <Fact label={t('inv.realized')} testID="wallet-inv-total-realized">
           <AmountText money={money(total.realizedGainMinor)} />
-        </FactLine>
+        </Fact>
         {total.valued < total.count && (
           <AlertText style={{ color: colors.warning }} testID="wallet-inv-total-incomplete">
             {t('inv.incomplete', { valued: String(total.valued), count: String(total.count) })}
@@ -213,7 +192,7 @@ function WalletTotalsCard({ total }: { total: InvestmentWalletTotals }) {
   );
 }
 
-function HoldingListRow({ row }: { row: HoldingRow }) {
+export function HoldingListRow({ row }: { row: HoldingRow }) {
   const { t, language } = useLanguage();
   const dates = useDates();
   const router = useRouter();
@@ -240,7 +219,7 @@ function HoldingListRow({ row }: { row: HoldingRow }) {
   );
 }
 
-function InvestmentWalletListRow({ row }: { row: InvestmentWalletRow }) {
+export function InvestmentWalletListRow({ row }: { row: InvestmentWalletRow }) {
   const { t, language } = useLanguage();
   const dates = useDates();
   const router = useRouter();
@@ -436,34 +415,34 @@ function HoldingView({ detail }: { detail: HoldingDetail }) {
             </AlertText>
           ) : (
             <>
-              <FactLine label={t('inv.held')} testID="holding-grams">
+              <Fact label={t('inv.held')} testID="holding-grams">
                 {t('inv.grams', { grams: figures.grams })}
-              </FactLine>
-              <FactLine label={t('inv.pure')} testID="holding-pure">
+              </Fact>
+              <Fact label={t('inv.pure')} testID="holding-pure">
                 {t('inv.grams', { grams: figures.pureGrams })}
-              </FactLine>
-              <FactLine label={t('inv.costCurrency')}>{holding.currency}</FactLine>
-              <FactLine label={t('inv.remainingCost')} testID="holding-cost">
+              </Fact>
+              <Fact label={t('inv.costCurrency')}>{holding.currency}</Fact>
+              <Fact label={t('inv.remainingCost')} testID="holding-cost">
                 <AmountText money={money(figures.remainingCostMinor)} />
-              </FactLine>
+              </Fact>
               {figures.averageCostPerGramMinor !== null && (
-                <FactLine label={t('inv.avgCostPerGram')} testID="holding-average">
+                <Fact label={t('inv.avgCostPerGram')} testID="holding-average">
                   <AmountText money={money(figures.averageCostPerGramMinor)} />
-                </FactLine>
+                </Fact>
               )}
               {held && figures.valueMinor !== null && (
-                <FactLine label={t('inv.value')} testID="holding-value">
+                <Fact label={t('inv.value')} testID="holding-value">
                   <AmountText money={money(figures.valueMinor)} />
-                </FactLine>
+                </Fact>
               )}
               {held && figures.unrealizedGainMinor !== null && (
-                <FactLine label={t('inv.unrealized')} testID="holding-unrealized">
+                <Fact label={t('inv.unrealized')} testID="holding-unrealized">
                   <AmountText money={money(figures.unrealizedGainMinor)} />
-                </FactLine>
+                </Fact>
               )}
-              <FactLine label={t('inv.realized')} testID="holding-realized">
+              <Fact label={t('inv.realized')} testID="holding-realized">
                 <AmountText money={money(figures.realizedGainMinor)} />
-              </FactLine>
+              </Fact>
             </>
           )}
           {held && <StatusLine status={detail.status} testID="holding-status" />}
@@ -648,60 +627,60 @@ function TradeRowView({
         </Text>
         {voided && <Text style={{ color: colors.textMuted }}>{t('inv.voidedState')}</Text>}
       </View>
-      <FactLine label={t('inv.weight')} testID="trade-grams">
+      <Fact label={t('inv.weight')} testID="trade-grams">
         {trade.enteredUnit === 'g'
           ? t('inv.grams', { grams: trade.grams })
           : `${t('inv.grams', { grams: trade.grams })} · ${t('inv.trade.entered', {
               weight: trade.enteredWeight,
               unit: t(`inv.unitShort.${trade.enteredUnit}`),
             })}`}
-      </FactLine>
-      <FactLine label={t(trade.side === 'buy' ? 'inv.preview.paid' : 'inv.preview.received')}>
+      </Fact>
+      <Fact label={t(trade.side === 'buy' ? 'inv.preview.paid' : 'inv.preview.received')}>
         <AmountText money={cash(trade.amountMinor)} />
-      </FactLine>
+      </Fact>
       {trade.purchase && (
         <>
-          <FactLine label={t('inv.priceTotal')}>
+          <Fact label={t('inv.priceTotal')}>
             <AmountText money={cash(trade.purchase.priceMinor)} />
-          </FactLine>
+          </Fact>
           {trade.purchase.makingChargesMinor > 0 && (
-            <FactLine label={t('inv.makingCharges')}>
+            <Fact label={t('inv.makingCharges')}>
               <AmountText money={cash(trade.purchase.makingChargesMinor)} />
-            </FactLine>
+            </Fact>
           )}
           {trade.purchase.taxMinor > 0 && (
-            <FactLine label={t('inv.tax')}>
+            <Fact label={t('inv.tax')}>
               <AmountText money={cash(trade.purchase.taxMinor)} />
-            </FactLine>
+            </Fact>
           )}
           {trade.purchase.feesMinor > 0 && (
-            <FactLine label={t('inv.fees')}>
+            <Fact label={t('inv.fees')}>
               <AmountText money={cash(trade.purchase.feesMinor)} />
-            </FactLine>
+            </Fact>
           )}
         </>
       )}
       {trade.sale && (
         <>
-          <FactLine label={t('inv.gross')}>
+          <Fact label={t('inv.gross')}>
             <AmountText money={cash(trade.sale.grossMinor)} />
-          </FactLine>
+          </Fact>
           {trade.sale.sellingCostsMinor > 0 && (
-            <FactLine label={t('inv.sellingCosts')}>
+            <Fact label={t('inv.sellingCosts')}>
               <AmountText money={cash(trade.sale.sellingCostsMinor)} />
-            </FactLine>
+            </Fact>
           )}
         </>
       )}
       {costRemovedMinor !== null && (
-        <FactLine label={t('inv.trade.costRemoved')} testID="trade-cost-removed">
+        <Fact label={t('inv.trade.costRemoved')} testID="trade-cost-removed">
           <AmountText money={cost(costRemovedMinor)} />
-        </FactLine>
+        </Fact>
       )}
       {realizedGainMinor !== null && (
-        <FactLine label={t('inv.realized')} testID="trade-realized">
+        <Fact label={t('inv.realized')} testID="trade-realized">
           <AmountText money={cost(realizedGainMinor)} />
-        </FactLine>
+        </Fact>
       )}
       {trade.conversion && (
         <Text style={[styles.caption, { color: colors.textMuted }]}>
@@ -1172,7 +1151,7 @@ function TradeFormView({ editor: loaded }: { editor: TradeEditor }) {
       />
       <Card>
         <View style={styles.stack} testID="trade-preview">
-          <FactLine
+          <Fact
             label={t(buying ? 'inv.preview.paid' : 'inv.preview.received')}
             testID="preview-cash"
           >
@@ -1181,29 +1160,29 @@ function TradeFormView({ editor: loaded }: { editor: TradeEditor }) {
             ) : (
               <AmountText money={{ currency: walletCurrency, amountMinor: preview.cashMinor }} />
             )}
-          </FactLine>
+          </Fact>
           {converting && preview.costMinor !== null && (
-            <FactLine
+            <Fact
               label={t(buying ? 'inv.preview.cost' : 'inv.preview.proceeds', { currency })}
               testID="preview-cost"
             >
               <AmountText money={{ currency, amountMinor: preview.costMinor }} />
-            </FactLine>
+            </Fact>
           )}
           {preview.costRemovedMinor !== null && (
-            <FactLine label={t('inv.trade.costRemoved')} testID="preview-cost-removed">
+            <Fact label={t('inv.trade.costRemoved')} testID="preview-cost-removed">
               <AmountText money={{ currency, amountMinor: preview.costRemovedMinor }} />
-            </FactLine>
+            </Fact>
           )}
           {preview.realizedGainMinor !== null && (
-            <FactLine label={t('inv.realized')} testID="preview-realized">
+            <Fact label={t('inv.realized')} testID="preview-realized">
               <AmountText money={{ currency, amountMinor: preview.realizedGainMinor }} />
-            </FactLine>
+            </Fact>
           )}
           {preview.heldAfterGrams !== null && (
-            <FactLine label={t('inv.trade.heldAfter')} testID="preview-held-after">
+            <Fact label={t('inv.trade.heldAfter')} testID="preview-held-after">
               {t('inv.grams', { grams: preview.heldAfterGrams })}
-            </FactLine>
+            </Fact>
           )}
           <Text style={[styles.caption, { color: colors.textMuted }]}>{t('inv.preview.note')}</Text>
         </View>

@@ -3,6 +3,7 @@
 // EP-038 PR C: installment screens on web (S15): buy in installments, a repayment schedule,
 // early settlement and a charge, and the financing parts of the debt detail. The forms, previews
 // and rules live in `@expense-planner/application`; these screens only show them.
+import { CurrencyAmountInput } from '../components/premium.tsx';
 import { localDateOf } from '@expense-planner/domain';
 import {
   CHARGE_KINDS,
@@ -38,8 +39,9 @@ import {
   type InstallmentPurchaseForm,
   type ScheduleEditor,
   type ScheduleIssue,
+  ASSET_KINDS,
 } from '@expense-planner/application';
-import type { CurrencyCode } from '@expense-planner/contracts';
+import type { AssetKind, CurrencyCode } from '@expense-planner/contracts';
 import {
   formatAmount,
   formatLocalDate,
@@ -60,6 +62,7 @@ import {
   useRecordAction,
 } from '../navigation/recordIdentity.tsx';
 import { DebtNotFound } from './DebtNotFound.tsx';
+import { assetHref } from '../assets/parts.ts';
 import { screenHref, useScreenParams } from '../navigation/screenParams.ts';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
@@ -148,6 +151,7 @@ function InstallmentPurchaseForm({ editor: loaded }: { editor: InstallmentPurcha
   const editor = usePinned(loaded, [
     'transactionId',
     'debtId',
+    'assetId',
     'settlementId',
     'movementId',
     'chargeIds',
@@ -186,6 +190,8 @@ function InstallmentPurchaseForm({ editor: loaded }: { editor: InstallmentPurcha
     'schedule',
     'dueDate',
     'interest',
+    'assetName',
+    'ownership',
   ];
   const first = preview.items?.[0];
   const last = preview.items?.at(-1);
@@ -211,55 +217,99 @@ function InstallmentPurchaseForm({ editor: loaded }: { editor: InstallmentPurcha
           );
         }}
       >
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={form.asAsset}
+            onChange={(e) => set({ asAsset: e.target.checked })}
+          />{' '}
+          {t('inst.asAsset')}
+        </label>
+        {form.asAsset && <p className="hint">{t('inst.asAssetHint')}</p>}
         <div className="field">
           <label className="label" htmlFor="inst-what">
-            {t('inst.whatBought')}
+            {t(form.asAsset ? 'inst.assetName' : 'inst.whatBought')}
           </label>
           <input
             id="inst-what"
             className="input"
             value={form.description}
-            aria-invalid={problem === 'note' || undefined}
+            aria-invalid={problem === 'note' || problem === 'assetName' || undefined}
             onChange={(e) => set({ description: e.target.value })}
           />
-          {fieldError('note')}
+          {fieldError('note', 'assetName')}
         </div>
+        {form.asAsset && (
+          <div className="field-row">
+            <div className="field">
+              <label className="label" htmlFor="inst-asset-kind">
+                {t('asset.kind')}
+              </label>
+              <select
+                id="inst-asset-kind"
+                className="input"
+                value={form.assetKind}
+                onChange={(e) => set({ assetKind: e.target.value as AssetKind })}
+              >
+                {ASSET_KINDS.map((kind) => (
+                  <option key={kind} value={kind}>
+                    {t(`asset.kind.${kind}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label className="label" htmlFor="inst-ownership">
+                {t('asset.ownership.yours')}
+              </label>
+              <input
+                id="inst-ownership"
+                className="input"
+                dir="ltr"
+                inputMode="decimal"
+                value={form.ownership}
+                aria-invalid={problem === 'ownership' || undefined}
+                onChange={(e) => set({ ownership: e.target.value })}
+              />
+              {fieldError('ownership')}
+            </div>
+          </div>
+        )}
         <div className="field-row">
           <div className="field">
-            <label className="label" htmlFor="inst-price">
-              {t('inst.price')}
-            </label>
-            <input
+            <CurrencyAmountInput
               id="inst-price"
-              className="input"
-              dir="ltr"
-              inputMode="decimal"
+              compact
+              label={t('inst.price')}
               value={form.amount}
-              aria-invalid={problem === 'amount' || undefined}
-              onChange={(e) => set({ amount: e.target.value })}
+              currency={preview.currency ?? ''}
+              onChange={(value) => set({ amount: value })}
+              invalid={problem === 'amount' || undefined}
             />
             {fieldError('amount')}
           </div>
-          <div className="field">
-            <label className="label" htmlFor="inst-category">
-              {t('inst.category')}
-            </label>
-            <select
-              id="inst-category"
-              className="input"
-              value={form.categoryId}
-              aria-invalid={problem === 'category' || undefined}
-              onChange={(e) => set({ categoryId: e.target.value })}
-            >
-              <option value="">—</option>
-              {editor.expenseCategories.map((o) => (
-                <option key={o.category.id} value={o.category.id}>
-                  {o.fullName}
-                </option>
-              ))}
-            </select>
-            {fieldError('category')}
-          </div>
+          {!form.asAsset && (
+            <div className="field">
+              <label className="label" htmlFor="inst-category">
+                {t('inst.category')}
+              </label>
+              <select
+                id="inst-category"
+                className="input"
+                value={form.categoryId}
+                aria-invalid={problem === 'category' || undefined}
+                onChange={(e) => set({ categoryId: e.target.value })}
+              >
+                <option value="">—</option>
+                {editor.expenseCategories.map((o) => (
+                  <option key={o.category.id} value={o.category.id}>
+                    {o.fullName}
+                  </option>
+                ))}
+              </select>
+              {fieldError('category')}
+            </div>
+          )}
         </div>
         <div className="field-row">
           <div className="field">
@@ -337,19 +387,14 @@ function InstallmentPurchaseForm({ editor: loaded }: { editor: InstallmentPurcha
             {fieldError('counterparty')}
           </div>
           <div className="field">
-            <label className="label" htmlFor="inst-down">
-              {t('inst.downPayment')}
-            </label>
-            <input
+            <CurrencyAmountInput
               id="inst-down"
-              className="input"
-              dir="ltr"
-              inputMode="decimal"
+              compact
+              label={t('inst.downPayment')}
               value={form.downPayment}
-              aria-invalid={
-                problem === 'downPayment' || problem === 'downPaymentTooLarge' || undefined
-              }
-              onChange={(e) => set({ downPayment: e.target.value })}
+              currency={preview.currency ?? ''}
+              onChange={(value) => set({ downPayment: value })}
+              invalid={problem === 'downPayment' || problem === 'downPaymentTooLarge' || undefined}
             />
             {fieldError('downPayment', 'downPaymentTooLarge')}
           </div>
@@ -380,17 +425,14 @@ function InstallmentPurchaseForm({ editor: loaded }: { editor: InstallmentPurcha
                   </select>
                 </div>
                 <div className="field">
-                  <label className="label" htmlFor={`inst-charge-amount-${String(n)}`}>
-                    {t('inst.chargeAmount')}
-                  </label>
-                  <input
+                  <CurrencyAmountInput
                     id={`inst-charge-amount-${String(n)}`}
-                    className="input"
-                    dir="ltr"
-                    inputMode="decimal"
+                    compact
+                    label={t('inst.chargeAmount')}
                     value={c.amount}
-                    aria-invalid={problem === 'charge' || undefined}
-                    onChange={(e) => update({ amount: e.target.value })}
+                    currency={preview.currency ?? ''}
+                    onChange={(value) => update({ amount: value })}
+                    invalid={problem === 'charge' || undefined}
                   />
                 </div>
                 <div className="field">
@@ -492,18 +534,15 @@ function InstallmentPurchaseForm({ editor: loaded }: { editor: InstallmentPurcha
           </div>
           {fieldError('schedule')}
           <div className="field">
-            <label className="label" htmlFor="inst-interest">
-              {t('inst.interest')}
-            </label>
-            <input
+            <CurrencyAmountInput
               id="inst-interest"
-              className="input"
-              dir="ltr"
-              inputMode="decimal"
+              compact
+              label={t('inst.interest')}
               value={form.interestPerInstallment}
-              aria-invalid={problem === 'interest' || undefined}
-              aria-describedby="inst-interest-hint"
-              onChange={(e) => set({ interestPerInstallment: e.target.value })}
+              currency={preview.currency ?? ''}
+              onChange={(value) => set({ interestPerInstallment: value })}
+              invalid={problem === 'interest' || undefined}
+              describedBy="inst-interest-hint"
             />
             <p className="hint" id="inst-interest-hint">
               {t('inst.interestHint')}
@@ -756,16 +795,13 @@ function ScheduleForm({ editor }: { editor: ScheduleEditor }) {
           </div>
         </div>
         <div className="field">
-          <label className="label" htmlFor="schedule-interest">
-            {t('inst.interest')}
-          </label>
-          <input
+          <CurrencyAmountInput
             id="schedule-interest"
-            className="input"
-            dir="ltr"
-            inputMode="decimal"
+            compact
+            label={t('inst.interest')}
             value={interest}
-            onChange={(e) => setInterest(e.target.value)}
+            currency={editor.debt.currency}
+            onChange={(value) => setInterest(value)}
           />
         </div>
         {items && (
@@ -887,17 +923,14 @@ function EarlySettlementForm({ screen }: { screen: Settlement }) {
         </div>
         {screen.charges.map((c) => (
           <div className="field" key={c.chargeId}>
-            <label className="label" htmlFor={`settle-rebate-${c.chargeId}`}>
-              {t('settle.rebateFor', { kind: t(`inst.chargeKind.${c.kind}`) })}
-            </label>
-            <input
+            <CurrencyAmountInput
               id={`settle-rebate-${c.chargeId}`}
-              className="input"
-              dir="ltr"
-              inputMode="decimal"
+              compact
+              label={<>{t('settle.rebateFor', { kind: t(`inst.chargeKind.${c.kind}`) })}</>}
               value={form.rebates[c.chargeId] ?? ''}
-              aria-describedby={`settle-rebate-hint-${c.chargeId}`}
-              onChange={(e) => set({ rebates: { ...form.rebates, [c.chargeId]: e.target.value } })}
+              currency={debt.currency}
+              onChange={(value) => set({ rebates: { ...form.rebates, [c.chargeId]: value } })}
+              describedBy={`settle-rebate-hint-${c.chargeId}`}
             />
             <p className="hint" id={`settle-rebate-hint-${c.chargeId}`}>
               {t('inst.rebateLeft', { amount: money(c.leftMinor) })}
@@ -905,17 +938,14 @@ function EarlySettlementForm({ screen }: { screen: Settlement }) {
           </div>
         ))}
         <div className="field">
-          <label className="label" htmlFor="settle-discount">
-            {t('settle.discount')}
-          </label>
-          <input
+          <CurrencyAmountInput
             id="settle-discount"
-            className="input"
-            dir="ltr"
-            inputMode="decimal"
+            compact
+            label={t('settle.discount')}
             value={form.discount}
-            aria-describedby="settle-discount-hint"
-            onChange={(e) => set({ discount: e.target.value })}
+            currency={debt.currency}
+            onChange={(value) => set({ discount: value })}
+            describedBy="settle-discount-hint"
           />
           <p className="hint" id="settle-discount-hint">
             {t('settle.discountHint')}
@@ -936,16 +966,13 @@ function EarlySettlementForm({ screen }: { screen: Settlement }) {
         )}
         <div className="field-row">
           <div className="field">
-            <label className="label" htmlFor="settle-fee">
-              {t('settle.fee')}
-            </label>
-            <input
+            <CurrencyAmountInput
               id="settle-fee"
-              className="input"
-              dir="ltr"
-              inputMode="decimal"
+              compact
+              label={t('settle.fee')}
               value={form.fee}
-              onChange={(e) => set({ fee: e.target.value })}
+              currency={debt.currency}
+              onChange={(value) => set({ fee: value })}
             />
           </div>
           {form.fee.trim() !== '' && (
@@ -1112,17 +1139,14 @@ function ChargeForm({ editor: loaded }: { editor: ChargeEditor }) {
             </select>
           </div>
           <div className="field">
-            <label className="label" htmlFor="charge-amount">
-              {t('inst.chargeAmount')}
-            </label>
-            <input
+            <CurrencyAmountInput
               id="charge-amount"
-              className="input"
-              dir="ltr"
-              inputMode="decimal"
+              compact
+              label={t('inst.chargeAmount')}
               value={form.amount}
-              aria-invalid={problem === 'amount' || undefined}
-              onChange={(e) => set({ amount: e.target.value })}
+              currency={editor.debt.currency}
+              onChange={(value) => set({ amount: value })}
+              invalid={problem === 'amount' || undefined}
             />
           </div>
         </div>
@@ -1302,8 +1326,24 @@ export function InstallmentSections({ detail }: { detail: DebtDetail }) {
                 }
               />
             )}
-            <Line label={t('inst.summary.price')} value={money(f.originalPriceMinor)} />
-            <Line label={t('inst.summary.down')} value={money(f.downPaymentMinor)} />
+            {detail.sourceAsset && (
+              <Line
+                label={t('inst.asset')}
+                value={
+                  <Link href={assetHref(detail.sourceAsset.id)} data-testid="debt-source-asset">
+                    {detail.sourceAsset.name}
+                  </Link>
+                }
+              />
+            )}
+            {/* EP-117: a financed asset's debt holds the financed principal only; its full price
+                and down payment are on the asset (S33). */}
+            {!detail.sourceAsset && (
+              <>
+                <Line label={t('inst.summary.price')} value={money(f.originalPriceMinor)} />
+                <Line label={t('inst.summary.down')} value={money(f.downPaymentMinor)} />
+              </>
+            )}
             <Line label={t('inst.summary.financed')} value={money(f.originalFinancedMinor)} />
             {f.chargesAddedMinor > 0 && (
               <Line label={t('inst.summary.chargesAdded')} value={money(f.chargesAddedMinor)} />
@@ -1541,17 +1581,14 @@ export function InstallmentSections({ detail }: { detail: DebtDetail }) {
             {dialog.kind === 'correct' ? t('inst.correctHint') : t('inst.rebateHint')}
           </p>
           <div className="field">
-            <label className="label" htmlFor="inst-dialog-amount">
-              {dialog.kind === 'correct' ? t('inst.newPrice') : t('inst.chargeAmount')}
-            </label>
-            <input
+            <CurrencyAmountInput
               id="inst-dialog-amount"
-              className="input"
-              dir="ltr"
-              inputMode="decimal"
+              compact
+              label={dialog.kind === 'correct' ? t('inst.newPrice') : t('inst.chargeAmount')}
               value={amount}
+              currency={debt.currency}
+              onChange={(value) => setAmount(value)}
               autoFocus
-              onChange={(e) => setAmount(e.target.value)}
             />
             {dialog.kind === 'rebate' && (
               <p className="hint">{t('inst.rebateLeft', { amount: money(dialog.leftMinor) })}</p>

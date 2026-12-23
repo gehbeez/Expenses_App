@@ -3,6 +3,7 @@
 import {
   drillDownFilter,
   expenseHistoryTypes,
+  BUDGET_DASHBOARD_RULES,
   BudgetError,
   archiveBudget,
   budgetMonth,
@@ -26,6 +27,7 @@ import { ScreenError } from '../components/ScreenError.tsx';
 import { IncompleteNotice } from '../components/IncompleteNotice.tsx';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import { screenHref } from '../navigation/screenParams.ts';
+import { useDashboardFilters } from '../navigation/useDashboardFilters.ts';
 import { MemberBudgetsSection } from './MemberBudgets.tsx';
 
 export const budgetEditorHref = (id?: string) => screenHref('budgetEdit', id ? { id } : {});
@@ -38,7 +40,14 @@ export const budgetEditorHref = (id?: string) => screenHref('budgetEdit', id ? {
 export function BudgetScreen() {
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
-  const [month, setMonth] = useState(() => currentMonth(deps, active));
+  // Dashboard framework v2 (PR 14-3): the month shown is in the address; absent, the current one.
+  const [filters, setFilters] = useDashboardFilters('budgets', BUDGET_DASHBOARD_RULES);
+  const [thisMonth] = useState(() => currentMonth(deps, active));
+  const month = filters.month ?? thisMonth;
+  const setMonth = (next: string) => {
+    const rest = { range: filters.range, currency: filters.currency };
+    setFilters(next === thisMonth ? rest : { ...rest, month: next });
+  };
   const [problem, setProblem] = useState<string | null>(null);
   const looks = useCategoryLooks();
   const view = useQuery({

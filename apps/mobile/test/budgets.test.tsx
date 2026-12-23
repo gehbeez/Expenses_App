@@ -6,6 +6,7 @@ import { AppContext, type AppContextValue } from '../src/app-state/AppProvider.t
 import { BudgetEditorScreen } from '../src/budgets/BudgetEditorScreen.tsx';
 import { BudgetScreen } from '../src/budgets/BudgetScreen.tsx';
 import { renderIn } from './helpers.tsx';
+import { resetParams } from './routeParams.ts';
 
 jest.mock('@expense-planner/application', () => ({
   ...jest.requireActual<typeof application>('@expense-planner/application'),
@@ -18,9 +19,18 @@ jest.mock('@expense-planner/application', () => ({
 }));
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+jest.mock('expo-router', () => {
+  const route = jest.requireActual<typeof import('./routeParams.ts')>('./routeParams.ts');
+  return {
+    useRouter: () => ({ push: mockPush, back: mockBack, setParams: route.setParams }),
+    useLocalSearchParams: route.useLocalSearchParams,
+  };
+});
 const mocked = jest.mocked(application);
-afterEach(() => jest.clearAllMocks());
+afterEach(() => {
+  jest.clearAllMocks();
+  resetParams();
+});
 
 const budget: Budget = {
   id: 'b1',

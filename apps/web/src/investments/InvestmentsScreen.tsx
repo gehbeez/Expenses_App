@@ -15,6 +15,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { Fact } from '../components/Fact.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { CategoryIcon, EmptyState } from '../components/premium.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -23,24 +24,7 @@ import { holdingHref, holdingTitle, purityText, tradeHref, ValuationStatusLine }
 
 export const RATES_HREF = '/more/settings/rates/';
 
-function Fact({
-  label,
-  testId,
-  children,
-}: {
-  label: string;
-  testId: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="fact">
-      <dt className="hint">{label}</dt>
-      <dd data-testid={testId}>{children}</dd>
-    </div>
-  );
-}
-
-function GoldTotalsCard({ total }: { total: HoldingTotals }) {
+export function GoldTotalsCard({ total }: { total: HoldingTotals }) {
   const { t } = useLanguage();
   const money = (amountMinor: number) => ({ currency: total.currency, amountMinor });
   const incomplete = total.valued < total.count;
@@ -88,7 +72,7 @@ function GoldTotalsCard({ total }: { total: HoldingTotals }) {
   );
 }
 
-function HoldingListRow({ row }: { row: HoldingRow }) {
+export function HoldingListRow({ row }: { row: HoldingRow }) {
   const { t } = useLanguage();
   const money = (amountMinor: number) => ({ currency: row.holding.currency, amountMinor });
   return (
@@ -136,7 +120,7 @@ function HoldingListRow({ row }: { row: HoldingRow }) {
   );
 }
 
-function WalletTotalsCard({ total }: { total: InvestmentWalletTotals }) {
+export function WalletTotalsCard({ total }: { total: InvestmentWalletTotals }) {
   const { t } = useLanguage();
   const money = (amountMinor: number) => ({ currency: total.costCurrency, amountMinor });
   return (
@@ -183,7 +167,7 @@ function WalletTotalsCard({ total }: { total: InvestmentWalletTotals }) {
   );
 }
 
-function InvestmentWalletListRow({ row }: { row: InvestmentWalletRow }) {
+export function InvestmentWalletListRow({ row }: { row: InvestmentWalletRow }) {
   const { t } = useLanguage();
   const period = row.period;
   const quantity = period === null ? 0 : period.costedMinor + period.uncostedMinor;

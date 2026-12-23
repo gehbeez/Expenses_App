@@ -30,6 +30,13 @@ export const SCREEN_IDS = [
   'S22',
   // EP-059: Assets dashboard.
   'S23',
+  // EP-060: Investment dashboard.
+  'S24',
+  // EP-061: Events & Trips dashboard; EP-062: price analytics.
+  'S25',
+  'S26',
+  // EP-044: Net worth dashboard.
+  'S27',
   // EP-095: savings goals.
   'S28',
   // EP-039: events and tags.
@@ -77,6 +84,10 @@ const SCREEN_BACKLOG: Record<ScreenId, [string, ScreenInfo['release']]> = {
   S21: ['EP-057', 'MVP'],
   S22: ['EP-058', 'MVP'],
   S23: ['EP-059', 'MVP'],
+  S24: ['EP-060', 'MVP'],
+  S25: ['EP-061', 'MVP'],
+  S26: ['EP-062', 'MVP'],
+  S27: ['EP-044', 'MVP'],
   S28: ['EP-095', 'MVP'],
   S29: ['EP-039', 'MVP'],
   S30: ['EP-039', 'MVP'],
@@ -181,11 +192,18 @@ export const MORE_ITEMS: readonly { screen: ScreenId; path: string; icon: IconNa
   { screen: 'S23', path: '/more/asset-overview', icon: 'reports' },
   // EP-043 (PR D): after the Assets dashboard.
   { screen: 'S34', path: '/more/investments', icon: 'chart' },
+  // Batch 14, PR 14-4: the investment dashboard after Investments, then net worth.
+  { screen: 'S24', path: '/more/investment-overview', icon: 'reports' },
+  { screen: 'S27', path: '/more/net-worth', icon: 'wallets' },
   { screen: 'S29', path: '/more/events', icon: 'event' },
+  // Batch 14, PR 14-5: the events dashboard after Events.
+  { screen: 'S25', path: '/more/event-overview', icon: 'reports' },
   { screen: 'S30', path: '/more/tags', icon: 'tag' },
   // EP-045: after tags.
   { screen: 'S31', path: '/more/merchants', icon: 'store' },
   { screen: 'S32', path: '/more/products', icon: 'basket' },
+  // Batch 14, PR 14-5: price analytics after Products.
+  { screen: 'S26', path: '/more/price-overview', icon: 'chart' },
   { screen: 'S10', path: '/more/statistics', icon: 'reports' },
   { screen: 'S11', path: '/more/categories', icon: 'folder' },
   { screen: 'S12', path: '/more/templates', icon: 'template' },

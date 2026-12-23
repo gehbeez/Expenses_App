@@ -1,3 +1,4 @@
+import { Fact } from './Fact.tsx';
 import { GoalsCard } from '../goals/GoalScreens.tsx';
 import {
   anyAttribution,
@@ -816,16 +817,6 @@ function TrendWidget({ data, ctx }: { data: WidgetData['trend']; ctx: WidgetCont
   );
 }
 
-function Fact({ label, testID, children }: { label: string; testID: string; children: ReactNode }) {
-  const colors = useTheme();
-  return (
-    <View style={styles.inline} testID={testID}>
-      <Text style={[styles.caption, { color: colors.textMuted, flexShrink: 1 }]}>{label}</Text>
-      {children}
-    </View>
-  );
-}
-
 function SavingsWidget({ data, ctx }: { data: WidgetData['savings']; ctx: WidgetContext }) {
   const { t } = useLanguage();
   const colors = useTheme();
@@ -833,10 +824,15 @@ function SavingsWidget({ data, ctx }: { data: WidgetData['savings']; ctx: Widget
   return (
     <View testID="widget-savings">
       <Card title={t('dash.savings')}>
-        <Fact label={t('dash.operatingSavings')} testID="savings-net">
+        <Fact
+          style={styles.inline}
+          shrinkLabel
+          label={t('dash.operatingSavings')}
+          testID="savings-net"
+        >
           <AmountText money={money(data.netMinor)} />
         </Fact>
-        <Fact label={t('dash.savingsRate')} testID="savings-rate">
+        <Fact style={styles.inline} shrinkLabel label={t('dash.savingsRate')} testID="savings-rate">
           <Text style={{ color: colors.text, writingDirection: 'ltr' }}>
             {data.rateBp === null ? t('dash.savingsRate.none') : formatBasisPoints(data.rateBp)}
           </Text>

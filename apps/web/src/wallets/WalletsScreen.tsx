@@ -196,7 +196,7 @@ export function WalletsScreen() {
 }
 
 /** EP-030: the totals combined at the user's rates, always labelled as an estimate (ADR-001). */
-function Estimate({ estimate }: { estimate: CombinedEstimate }) {
+export function Estimate({ estimate }: { estimate: CombinedEstimate }) {
   const { t, language } = useLanguage();
   const dates = useDates();
   if (estimate.status === 'notNeeded') return null;

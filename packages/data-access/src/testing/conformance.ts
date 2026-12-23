@@ -16,6 +16,7 @@ import {
   entryIdsOf,
   occurrenceIdOf,
   dashboardPreferencesId,
+  profileSettingsId,
   scheduleItemIdOf,
   scheduleVersionIdOf,
   postingIdsOf,
@@ -43,6 +44,7 @@ import {
   WalletDetailsRepository,
   HouseholdRepository,
   DashboardPreferencesRepository,
+  ProfileSettingsRepository,
   DebtScheduleRepository,
   GoalRuleError,
   TagRepository,
@@ -212,6 +214,7 @@ function repos(store: LocalStore, start: number) {
     products: new ProductRepository(store, ctx),
     events: new EventRepository(store, ctx),
     dashboardPreferences: new DashboardPreferencesRepository(store, ctx),
+    profileSettings: new ProfileSettingsRepository(store, ctx),
     debtSchedules: new DebtScheduleRepository(store, ctx),
     assets: new AssetRepository(store, ledger, ctx),
     holdings: new HoldingRepository(store, ledger, ctx),
@@ -3097,6 +3100,34 @@ const CASES: [string, Case][] = [
         read.sections.some((s) => s.id === 'fromANewerApp'),
         'a section from a newer app was dropped',
       );
+    },
+  ],
+  [
+    'profile settings: one record per profile, derived id, fields kept, kept on reopen (EP-103)',
+    async (open, db) => {
+      const store = await open(db);
+      const r = repos(store, 0x741000);
+      assert((await r.profileSettings.get()) === null, 'a record exists before any change');
+      const first = await r.profileSettings.change({ weekStart: 6 });
+      assert(first.version === 0, 'the first change is not version 0');
+      assert(
+        first.id === profileSettingsId(first.ownerId),
+        'the id is not derived from the profile',
+      );
+      assert(
+        first.hijri === null && first.approachingPercent === null,
+        'an unchanged setting is not left null',
+      );
+      const second = await r.profileSettings.change({ hijri: true });
+      assert(second.version === 1 && second.weekStart === 6, 'a change dropped another setting');
+      await rejectsWith(
+        () => r.profileSettings.change({ approachingPercent: 52 }),
+        'VALIDATION_ERROR',
+      );
+      await store.close();
+      const reopened = repos(await open(db), 0x741000);
+      const read = await reopened.profileSettings.get();
+      assert(read?.weekStart === 6 && read.hijri === true, 'the settings were not kept');
     },
   ],
   [

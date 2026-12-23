@@ -53,6 +53,8 @@ export const KNOWN_SCHEMA_VERSIONS = {
   events: 1,
   // EP-053: Home preferences per form factor (Batch 8, D4).
   dashboard_preferences: 1,
+  // EP-103: the profile settings that sync (Release 2 plan, D8).
+  profile_settings: 1,
   // EP-038 PR B: repayment schedule versions and their items (ADR-021, ADR-030).
   debt_schedule_versions: 1,
   debt_schedule_items: 1,

@@ -3,8 +3,10 @@
 // use cases; nothing here adds a rule of its own.
 import {
   FEES_CATEGORY_KEY,
+  AssetNameSchema,
   NoteSchema,
   WriteOffReasonSchema,
+  type AssetKind,
   type CurrencyCode,
   type Debt,
   type DebtChargeInput,
@@ -25,14 +27,18 @@ import {
   instantOf,
   localDateOf,
   localDateTimeOf,
+  parsePercentBasisPoints,
   scheduleVersionIdOf,
   type PlannedItem,
 } from '@expense-planner/domain';
 import { saveSchedule, scheduleEditor } from './debtSchedules.ts';
+import { AssetError, type AssetIssue } from './assets.ts';
+import { buyAssetFinanced } from './financedAssets.ts';
 import {
   addChargeToDebt,
   buyInInstallments,
   DebtError,
+  type DebtIssue,
   earlySettlementEditor,
   earlySettlementPreview,
   settleDebtEarly,
@@ -109,12 +115,23 @@ export interface InstallmentPurchaseForm {
   /** Interest expected with each installment, or ''. */
   interestPerInstallment: string;
   reminderDaysBefore: ReminderDays | null;
+  /**
+   * EP-117 (ADR-054): the purchase is an asset. Its price is then never an expense: the down
+   * payment is an `ASSET_BUY`, the rest a debt, and the asset's cost is the full price. The
+   * description is the asset's name; no category is asked for the price (charges keep theirs).
+   */
+  asAsset: boolean;
+  assetKind: AssetKind;
+  /** Your ownership in percent, "100" by default. */
+  ownership: string;
 }
 
 export interface InstallmentPurchaseEditor {
   /** Chosen once per form, so a retried save writes the same records. */
   transactionId: Uuid;
   debtId: Uuid;
+  /** EP-117: the asset's id, when the purchase is an asset. */
+  assetId: Uuid;
   settlementId: Uuid;
   movementId: Uuid;
   chargeIds: Uuid[];
@@ -161,6 +178,7 @@ export async function installmentPurchaseEditor(
   return {
     transactionId: deps.ids.newId(),
     debtId: deps.ids.newId(),
+    assetId: deps.ids.newId(),
     settlementId: deps.ids.newId(),
     movementId: deps.ids.newId(),
     chargeIds: Array.from({ length: FORM_CHARGES_MAX * 2 }, () => deps.ids.newId()),
@@ -185,6 +203,9 @@ export async function installmentPurchaseEditor(
       firstDueDate: scheduleDueDate(now.slice(0, 10), 'monthly', 1),
       interestPerInstallment: '',
       reminderDaysBefore: null,
+      asAsset: false,
+      assetKind: 'vehicle',
+      ownership: '100',
     },
   };
 }
@@ -262,6 +283,88 @@ export function installmentPurchasePreview(
   };
 }
 
+const ASSET_ISSUES: Partial<Record<AssetIssue, DebtIssue>> = {
+  name: 'assetName',
+  ownership: 'ownership',
+  wallet: 'wallet',
+  walletInactive: 'wallet',
+  currencyMismatch: 'wallet',
+  date: 'date',
+  downPaymentTooLarge: 'downPaymentTooLarge',
+  conflict: 'conflict',
+  notFound: 'notFound',
+  upgradeRequired: 'upgradeRequired',
+};
+
+/** EP-117: the asset, its debt, down payment and charges in one command; returns the debt. */
+async function financedAsset(
+  deps: AppDeps,
+  open: OpenProfile,
+  editor: InstallmentPurchaseEditor,
+  input: {
+    name: string;
+    kind: AssetKind;
+    ownershipBasisPoints: number;
+    currency: CurrencyCode;
+    priceMinor: number;
+    downPaymentMinor: number;
+    walletId: Uuid;
+    personId: Uuid | null;
+    counterpartyName: string | null;
+    reminderDaysBefore: ReminderDays | null;
+    charges: DebtChargeInput[];
+    occurredAt: string;
+    purchaseDate: string;
+    idempotencyKey: Uuid;
+  },
+): Promise<Debt> {
+  try {
+    await buyAssetFinanced(
+      deps,
+      open,
+      {
+        assetId: editor.assetId,
+        debtId: editor.debtId,
+        name: input.name,
+        kind: input.kind,
+        // The value when acquired is the price paid; a valuation changes it later (ADR-023).
+        valueMinor: input.priceMinor,
+        ownershipBasisPoints: input.ownershipBasisPoints,
+        note: null,
+        currency: input.currency,
+        priceMinor: input.priceMinor,
+        downPayment:
+          input.downPaymentMinor > 0
+            ? {
+                walletId: input.walletId,
+                movementId: editor.movementId,
+                amountMinor: input.downPaymentMinor,
+              }
+            : null,
+        personId: input.personId,
+        counterpartyName: input.counterpartyName,
+        dueDate: null,
+        ...(input.reminderDaysBefore === null
+          ? {}
+          : { reminderDaysBefore: input.reminderDaysBefore }),
+        debtNote: null,
+        charges: input.charges,
+        occurredAt: input.occurredAt,
+        occurredTz: editor.timeZone,
+        occurredLocalDate: input.purchaseDate,
+      },
+      input.idempotencyKey,
+    );
+  } catch (e) {
+    // The form speaks in debt issues, as its screens show them; the asset's own checks map here.
+    if (e instanceof AssetError) throw new DebtError(ASSET_ISSUES[e.issue] ?? 'generic', e.message);
+    throw e;
+  }
+  const debt = await open.session.debts.get(editor.debtId);
+  if (!debt) throw new DebtError('notFound', 'the debt was not saved');
+  return debt;
+}
+
 /**
  * Records the purchase, its debt, down payment and charges (one command), then the schedule's
  * first version. The schedule is a plan only: if it could not be saved, the purchase stands and
@@ -276,8 +379,14 @@ export async function saveInstallmentPurchase(
 ): Promise<Debt> {
   const wallet = editor.wallets.find((w) => w.id === form.walletId);
   if (!wallet) throw new DebtError('wallet', 'choose a wallet');
-  if (!editor.expenseCategories.some((o) => o.category.id === form.categoryId)) {
+  if (!form.asAsset && !editor.expenseCategories.some((o) => o.category.id === form.categoryId)) {
     throw new DebtError('category', 'choose a category');
+  }
+  const assetName = AssetNameSchema.safeParse(form.description);
+  if (form.asAsset && !assetName.success) throw new DebtError('assetName', 'name the asset');
+  const ownershipBasisPoints = form.asAsset ? parsePercentBasisPoints(form.ownership) : null;
+  if (form.asAsset && ownershipBasisPoints === null) {
+    throw new DebtError('ownership', 'not a share');
   }
   const personId = form.personId === '' ? null : form.personId;
   const name = form.counterpartyName.trim();
@@ -322,38 +431,57 @@ export async function saveInstallmentPurchase(
   const purchaseDate = localDateOf(occurredAt, editor.timeZone);
   if (form.firstDueDate < purchaseDate) throw new DebtError('dueDate', 'before the purchase');
   const note = noteOf(form.description);
-  const debt = await buyInInstallments(
-    deps,
-    open,
-    {
-      transactionId: editor.transactionId,
-      debtId: editor.debtId,
-      walletId: wallet.id,
-      categoryId: form.categoryId,
-      amountMinor: preview.priceMinor,
-      note,
-      priority: null,
-      personId,
-      counterpartyName: personId === null ? name : null,
-      dueDate: null,
-      ...(form.reminderDaysBefore === null ? {} : { reminderDaysBefore: form.reminderDaysBefore }),
-      debtNote: null,
-      downPayment:
-        preview.downPaymentMinor > 0
-          ? {
-              settlementId: editor.settlementId,
-              movementId: editor.movementId,
-              walletId: wallet.id,
-              amountMinor: preview.downPaymentMinor,
-            }
-          : null,
-      charges,
-      occurredAt,
-      occurredTz: editor.timeZone,
-      occurredLocalDate: purchaseDate,
-    },
-    idempotencyKey,
-  );
+  const debt = form.asAsset
+    ? await financedAsset(deps, open, editor, {
+        name: assetName.data!,
+        kind: form.assetKind,
+        ownershipBasisPoints: ownershipBasisPoints!,
+        currency: wallet.currency,
+        priceMinor: preview.priceMinor,
+        downPaymentMinor: preview.downPaymentMinor,
+        walletId: wallet.id,
+        personId,
+        counterpartyName: personId === null ? name : null,
+        reminderDaysBefore: form.reminderDaysBefore,
+        charges,
+        occurredAt,
+        purchaseDate,
+        idempotencyKey,
+      })
+    : await buyInInstallments(
+        deps,
+        open,
+        {
+          transactionId: editor.transactionId,
+          debtId: editor.debtId,
+          walletId: wallet.id,
+          categoryId: form.categoryId,
+          amountMinor: preview.priceMinor,
+          note,
+          priority: null,
+          personId,
+          counterpartyName: personId === null ? name : null,
+          dueDate: null,
+          ...(form.reminderDaysBefore === null
+            ? {}
+            : { reminderDaysBefore: form.reminderDaysBefore }),
+          debtNote: null,
+          downPayment:
+            preview.downPaymentMinor > 0
+              ? {
+                  settlementId: editor.settlementId,
+                  movementId: editor.movementId,
+                  walletId: wallet.id,
+                  amountMinor: preview.downPaymentMinor,
+                }
+              : null,
+          charges,
+          occurredAt,
+          occurredTz: editor.timeZone,
+          occurredLocalDate: purchaseDate,
+        },
+        idempotencyKey,
+      );
   // The first version, unless a retry already saved it.
   const existing = await open.session.debtSchedules.listFor(debt.id);
   if (!existing.versions.some((v) => v.id === scheduleVersionIdOf(debt.id, 1))) {

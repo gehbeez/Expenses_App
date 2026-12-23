@@ -33,7 +33,12 @@ import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
-import { BalanceLines, PremiumBalanceCard, TransactionListItem } from '../components/premium.tsx';
+import {
+  BalanceLines,
+  CurrencyAmountInput,
+  PremiumBalanceCard,
+  TransactionListItem,
+} from '../components/premium.tsx';
 import { Field } from '../components/Field.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { debtRoute } from '../debts/parts.ts';
@@ -371,13 +376,14 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
           <Text style={[styles.body, muted]}>
             {t(panel === 'adjust' ? 'wallet.adjust.body' : 'wallet.correctOpening.body')}
           </Text>
-          <Field
+          <CurrencyAmountInput
+            compact
+            currency={wallet.currency}
             label={t(panel === 'adjust' ? 'wallet.adjust.actual' : 'wallet.correctOpening.new')}
             {...(wallet.type === 'credit' ? { hint: t('wallet.creditEntryHint') } : {})}
             value={amount}
-            onChangeText={setAmount}
+            onChange={setAmount}
             keyboardType="numbers-and-punctuation"
-            ltr
             testID="wallet-amount"
             error={problem === 'amount' ? problemText('amount', wallet.currency) : null}
           />

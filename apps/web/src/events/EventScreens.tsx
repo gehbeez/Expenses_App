@@ -18,7 +18,7 @@ import {
   type EventRow,
 } from '@expense-planner/application';
 import type { CurrencyCode, Event, Money } from '@expense-planner/contracts';
-import type { EventCurrencyFigures, EventSummary } from '@expense-planner/domain';
+import type { EventBudgetUse, EventCurrencyFigures, EventSummary } from '@expense-planner/domain';
 import {
   formatAmount,
   formatLocalDate,
@@ -69,7 +69,7 @@ import {
 import { useFormInstance } from '../app-state/useFormInstance.ts';
 
 /** "1 Dec 2026 to 5 Dec 2026", or "From 1 Dec 2026" for an open-ended event. */
-function useEventDates() {
+export function useEventDates() {
   const { t, language } = useLanguage();
   const dates = useDates();
   return (event: Pick<Event, 'startDate' | 'endDate'>) => {
@@ -90,9 +90,8 @@ function headline(summary: EventSummary): EventCurrencyFigures | null {
 /** Spent ÷ budget for display: stops at 0% (ADR-025), rounded down. */
 const percentOf = (utilizationBp: number) => Math.max(0, Math.floor(utilizationBp / 100));
 
-function BudgetBar({ name, summary }: { name: string; summary: EventSummary }) {
+export function BudgetBar({ name, budget }: { name: string; budget: EventBudgetUse | null }) {
   const { t, language } = useLanguage();
-  const budget = summary.budget;
   if (!budget) return null;
   const percent = percentOf(budget.utilizationBp);
   const width = Math.min(100, percent);
@@ -166,7 +165,7 @@ function EventRowView({ row }: { row: EventRow }) {
           )}
         </span>
       </p>
-      <BudgetBar name={event.name} summary={summary} />
+      <BudgetBar name={event.name} budget={summary.budget} />
     </li>
   );
 }
@@ -369,7 +368,7 @@ function EventDetailView({ detail }: { detail: EventDetail }) {
           amountTestId="event-net"
         >
           {first && lines(first)}
-          <BudgetBar name={event.name} summary={summary} />
+          <BudgetBar name={event.name} budget={summary.budget} />
         </PremiumBalanceCard>
       ) : (
         <div className="card">

@@ -91,6 +91,7 @@ export class MemoryOpener implements ProfileOpener {
       this.databases.set(profileId, db);
     }
     const data = db;
+    let fakeProfileSettings: unknown = null;
     return Promise.resolve({
       profileId,
       movements: {} as ProfileSession['movements'],
@@ -99,6 +100,13 @@ export class MemoryOpener implements ProfileOpener {
       dashboardPreferences: {
         get: () => Promise.resolve(null),
       } as unknown as ProfileSession['dashboardPreferences'],
+      profileSettings: {
+        get: () => Promise.resolve(fakeProfileSettings),
+        change: (change: Record<string, unknown>) => {
+          fakeProfileSettings = { ...(fakeProfileSettings ?? {}), ...change };
+          return Promise.resolve(fakeProfileSettings);
+        },
+      } as unknown as ProfileSession['profileSettings'],
       debtSchedules: {
         listAll: () => Promise.resolve({ versions: [], items: [] }),
         listFor: () => Promise.resolve({ versions: [], items: [] }),

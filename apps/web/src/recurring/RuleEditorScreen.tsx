@@ -261,6 +261,7 @@ function EditorForm({ editor }: { editor: RecurringEditor }) {
           <>
             <AmountField
               id="rule-fee"
+              currency={source?.currency ?? ''}
               label={t('tx.fee')}
               value={form.fee}
               onChange={(fee) => set({ fee })}

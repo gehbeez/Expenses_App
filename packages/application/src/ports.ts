@@ -18,6 +18,7 @@ import type {
   DebtSettlement,
   Person,
   DashboardPreferences,
+  ProfileSettings,
   FormFactor,
   Goal,
   GroupAnnotation,
@@ -940,6 +941,18 @@ export interface ExchangeRateRepositoryPort {
   delete(id: Uuid, expectedVersion: number): Promise<void>;
 }
 
+/** EP-103: the profile settings that sync, one record per profile (D8). Nothing here posts. */
+export interface ProfileSettingsPort {
+  /** Null while no setting has been changed since this update. */
+  get(): Promise<ProfileSettings | null>;
+  /** Sets the given fields and keeps the others. */
+  change(
+    change: Partial<
+      Pick<ProfileSettings, 'weekStart' | 'approachingPercent' | 'includeBalanceExcluded' | 'hijri'>
+    >,
+  ): Promise<ProfileSettings>;
+}
+
 /** Per-profile settings stored as text (EP-012). */
 export interface SettingsRepositoryPort {
   get(key: string): Promise<string | null>;
@@ -1167,6 +1180,8 @@ export interface ProfileSession {
   readonly events: EventRepositoryPort;
   /** EP-053: Home preferences per form factor. */
   readonly dashboardPreferences: DashboardPreferencesPort;
+  /** EP-103: the profile settings that sync (D8). */
+  readonly profileSettings: ProfileSettingsPort;
   /** EP-038 PR B: repayment schedules (ADR-021, ADR-030). */
   readonly debtSchedules: DebtSchedulePort;
   /** EP-040: member budgets (Batch 11, D6). */

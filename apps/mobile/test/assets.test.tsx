@@ -86,6 +86,7 @@ const detail = (changes: Partial<application.AssetDetail> = {}): application.Ass
   walletName: 'Cash',
   saleWalletName: null,
   canDelete: false,
+  financed: null,
   damage: [],
   coOwners: [],
   coOwnerRows: [],

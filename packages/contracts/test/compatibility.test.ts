@@ -16,6 +16,7 @@ import {
   AttachmentSchema,
   GoalEntrySchema,
   DashboardPreferencesSchema,
+  ProfileSettingsSchema,
   DebtScheduleItemSchema,
   MemberBudgetSchema,
   PaymentCardSchema,
@@ -110,6 +111,7 @@ const current: Shapes = {
     DashboardPreferencesSchema,
     KNOWN_SCHEMA_VERSIONS.dashboard_preferences,
   ),
+  profile_settings: shapeOf(ProfileSettingsSchema, KNOWN_SCHEMA_VERSIONS.profile_settings),
   debt_schedule_versions: shapeOf(
     DebtScheduleVersionSchema,
     KNOWN_SCHEMA_VERSIONS.debt_schedule_versions,

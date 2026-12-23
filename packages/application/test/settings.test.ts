@@ -235,3 +235,43 @@ describe('theme and reset', () => {
     expect(await reopened.wallets.list({ includeArchived: true })).toEqual([]);
   });
 });
+
+describe('profile settings that sync (EP-103, D8)', () => {
+  it('each change writes this device and the synced record; the record wins when it holds a value', async () => {
+    const ctx = await setup();
+    const { session } = ctx.active;
+    expect(await session.profileSettings.get()).toBeNull();
+    await changeReportSetting(ctx.deps, ctx.active, { weekStart: 1 });
+    await changeReportSetting(ctx.deps, ctx.active, { approachingPercent: 70 });
+    await changeReportSetting(ctx.deps, ctx.active, { includeBalanceExcluded: false });
+    await changeHijriDates(ctx.deps, ctx.active, true);
+    expect(await session.profileSettings.get()).toMatchObject({
+      weekStart: 1,
+      approachingPercent: 70,
+      includeBalanceExcluded: false,
+      hijri: true,
+    });
+    // Another device's change arrives in the record: it wins over this device's own value.
+    await session.profileSettings.change({ weekStart: 6, hijri: false });
+    const settings = await reportSettings(session);
+    expect(settings.weekStart).toBe(6);
+    expect(settings.thresholds.warnBp).toBe(7000);
+    expect(settings.reporting.includeBalanceExcluded).toBe(false);
+    expect(await hijriDates(session)).toBe(false);
+    expect(await settingsView(ctx.active)).toMatchObject({ weekStart: 6, hijri: false });
+  });
+
+  it('a setting the record leaves null keeps this device own value, as before the update', async () => {
+    const ctx = await setup();
+    const { session } = ctx.active;
+    // Values saved before this update live only on the device.
+    await session.settings.set('week.start', '1');
+    await session.settings.set('display.hijri', 'on');
+    await session.profileSettings.change({ approachingPercent: 90 });
+    const settings = await reportSettings(session);
+    expect(settings.weekStart).toBe(1);
+    expect(settings.thresholds.warnBp).toBe(9000);
+    expect(settings.reporting.includeBalanceExcluded).toBe(true);
+    expect(await hijriDates(session)).toBe(true);
+  });
+});

@@ -1,5 +1,6 @@
 'use client';
 
+import { CurrencyAmountInput } from '../components/premium.tsx';
 import {
   OnboardingError,
   currencyDecimals,
@@ -306,20 +307,17 @@ export function Onboarding() {
             )}
           </div>
           <div className="field">
-            <label className="label" htmlFor="wallet-opening">
-              {t('onboarding.wallet.opening')}
-            </label>
-            <input
+            <CurrencyAmountInput
               id="wallet-opening"
-              className="input"
-              dir="ltr"
-              inputMode="decimal"
+              compact
+              label={t('onboarding.wallet.opening')}
               value={opening}
-              aria-invalid={fieldError === 'openingBalance'}
-              aria-describedby={
+              currency={baseCurrency}
+              onChange={(value) => setOpening(value)}
+              invalid={fieldError === 'openingBalance'}
+              describedBy={
                 fieldError === 'openingBalance' ? `opening-hint ${errorId}` : 'opening-hint'
               }
-              onChange={(e) => setOpening(e.target.value)}
             />
             <p className="hint" id="opening-hint">
               {t('onboarding.wallet.openingHint')}

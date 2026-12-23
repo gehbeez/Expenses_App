@@ -2,6 +2,7 @@
 // wallet in another currency than the base currency can be tracked: it leaves Available cash and
 // shows on the Investment line. Starting, ending and the opening cost post nothing and change no
 // balance. Buy and Sell are transfers (ADR-031), opened in S04.
+import { Fact } from '../components/Fact.tsx';
 import {
   canTrackInvestment,
   endInvestmentTracking,
@@ -18,7 +19,7 @@ import { localDateOf } from '@expense-planner/domain';
 import { SPACE, TYPE, formatLocalDate } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AlertText } from '../components/AlertText.tsx';
@@ -33,28 +34,6 @@ import { useDates } from '../language/useDates.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import { StatusLine } from './InvestmentScreens.tsx';
 import { RATES_ROUTE, holdingMessageOf, investmentsRoute } from './parts.ts';
-
-function FactLine({
-  label,
-  children,
-  testID,
-}: {
-  label: string;
-  children: ReactNode;
-  testID: string;
-}) {
-  const colors = useTheme();
-  return (
-    <View style={styles.inline} testID={testID}>
-      <Text style={[styles.caption, { color: colors.textMuted }]}>{label}</Text>
-      {typeof children === 'string' ? (
-        <Text style={{ color: colors.text }}>{children}</Text>
-      ) : (
-        children
-      )}
-    </View>
-  );
-}
 
 export function InvestmentWalletSection({ wallet }: { wallet: Wallet }) {
   const { deps, active } = useServices();
@@ -123,58 +102,58 @@ export function InvestmentWalletSection({ wallet }: { wallet: Wallet }) {
             <Text style={[styles.caption, { color: colors.textMuted }]} testID="investment-since">
               {t('inv.track.since', { date: date(period.startedAt) })}
             </Text>
-            <FactLine label={t('inv.quantity')} testID="investment-quantity">
+            <Fact label={t('inv.quantity')} testID="investment-quantity">
               <AmountText money={walletMoney(period.costedMinor + period.uncostedMinor)} />
-            </FactLine>
-            <FactLine label={t('inv.costed')} testID="investment-costed">
+            </Fact>
+            <Fact label={t('inv.costed')} testID="investment-costed">
               <AmountText money={walletMoney(period.costedMinor)} />
-            </FactLine>
+            </Fact>
             {period.uncostedMinor > 0 && (
-              <FactLine label={t('inv.uncosted')} testID="investment-uncosted">
+              <Fact label={t('inv.uncosted')} testID="investment-uncosted">
                 <AmountText money={walletMoney(period.uncostedMinor)} />
-              </FactLine>
+              </Fact>
             )}
-            <FactLine label={t('inv.cost')} testID="investment-cost">
+            <Fact label={t('inv.cost')} testID="investment-cost">
               <AmountText money={costMoney(period.costMinor)} />
-            </FactLine>
+            </Fact>
             {row.averageRate !== null && (
-              <FactLine label={t('inv.avgRate')} testID="investment-average-rate">
+              <Fact label={t('inv.avgRate')} testID="investment-average-rate">
                 {t('inv.avgRateValue', {
                   rate: row.averageRate,
                   cost: costCurrency,
                   currency: wallet.currency,
                 })}
-              </FactLine>
+              </Fact>
             )}
             {row.rate !== null && (
-              <FactLine label={t('inv.currentRate')} testID="investment-rate">
+              <Fact label={t('inv.currentRate')} testID="investment-rate">
                 {t('inv.avgRateValue', {
                   rate: row.rate.rate,
                   cost: costCurrency,
                   currency: wallet.currency,
                 })}
-              </FactLine>
+              </Fact>
             )}
             {row.costedValueMinor !== null && (
-              <FactLine label={t('inv.valueKnownPart')} testID="investment-value">
+              <Fact label={t('inv.valueKnownPart')} testID="investment-value">
                 <AmountText money={costMoney(row.costedValueMinor)} />
-              </FactLine>
+              </Fact>
             )}
             {row.unrealizedGainMinor !== null && (
-              <FactLine label={t('inv.unrealized')} testID="investment-unrealized">
+              <Fact label={t('inv.unrealized')} testID="investment-unrealized">
                 <AmountText money={costMoney(row.unrealizedGainMinor)} />
-              </FactLine>
+              </Fact>
             )}
-            <FactLine label={t('inv.realized')} testID="investment-realized">
+            <Fact label={t('inv.realized')} testID="investment-realized">
               <AmountText money={costMoney(period.realizedGainMinor)} />
-            </FactLine>
-            <FactLine label={t('inv.track.setOpeningCost')} testID="investment-opening-cost">
+            </Fact>
+            <Fact label={t('inv.track.setOpeningCost')} testID="investment-opening-cost">
               {period.openingCostMinor === null ? (
                 t('inv.openingUnknown')
               ) : (
                 <AmountText money={costMoney(period.openingCostMinor)} />
               )}
-            </FactLine>
+            </Fact>
             <StatusLine
               status={row.status}
               testID="investment-status"

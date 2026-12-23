@@ -14,6 +14,7 @@ import {
   type HoldingTrade,
   type IanaTimeZone,
   type LocalDate,
+  type ExchangeRate,
   type Transfer,
   type Uuid,
   type Wallet,
@@ -39,6 +40,7 @@ import {
   walletFlowsOf,
   type InvestmentPeriodFigures,
   type PositionLine,
+  type WalletFlow,
 } from '@expense-planner/domain';
 import { HOLDING_ENTITIES } from './events.ts';
 import type { AppDeps, OpenProfile } from './onboarding.ts';
@@ -632,12 +634,21 @@ async function allPages<T>(
   return out;
 }
 
-/** S34's investment wallets: each tracked period's costing (ADR-031), worked out on read. */
-export async function investmentWalletsView(open: OpenProfile): Promise<InvestmentWalletFigures[]> {
+/** What the investment wallet costing reads: the tracked wallets, the wallets they trade with,
+ * their live flows and transfers, and the user's rates. Shared by S34 and S24's history. */
+export interface InvestmentWalletInputs {
+  tracked: Wallet[];
+  wallets: Wallet[];
+  flows: WalletFlow[];
+  transfers: Transfer[];
+  rates: ExchangeRate[];
+}
+
+export async function investmentWalletInputs(open: OpenProfile): Promise<InvestmentWalletInputs> {
   const { session } = open;
   const wallets = await session.wallets.list({ includeArchived: true });
   const tracked = wallets.filter((w) => (w.investmentPeriods ?? []).length > 0);
-  if (tracked.length === 0) return [];
+  if (tracked.length === 0) return { tracked, wallets: [], flows: [], transfers: [], rates: [] };
   const [rates, transfers] = await Promise.all([
     session.rates.list(),
     allPages((after) => session.transactions.listTransfersByOccurred({ after, limit: 500 })),
@@ -656,11 +667,20 @@ export async function investmentWalletsView(open: OpenProfile): Promise<Investme
   const entries = (
     await Promise.all([...trackedIds].map((id) => session.wallets.entries(id)))
   ).flat();
-  const costing = investmentCosting({
+  return {
+    tracked,
     wallets: wallets.filter((w) => involved.has(w.id)),
     flows: walletFlowsOf(entries, trackedIds),
     transfers: live,
-  });
+    rates,
+  };
+}
+
+/** S34's investment wallets: each tracked period's costing (ADR-031), worked out on read. */
+export async function investmentWalletsView(open: OpenProfile): Promise<InvestmentWalletFigures[]> {
+  const { tracked, wallets, flows, transfers, rates } = await investmentWalletInputs(open);
+  if (tracked.length === 0) return [];
+  const costing = investmentCosting({ wallets, flows, transfers });
   return tracked.map((wallet) => {
     const periods = costing.get(wallet.id) ?? [];
     const open = periods.find((p) => p.endedAt === null) ?? null;

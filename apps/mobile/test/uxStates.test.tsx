@@ -7,6 +7,7 @@ import { Field } from '../src/components/Field.tsx';
 import { ScreenError } from '../src/components/ScreenError.tsx';
 import { StatisticsScreen } from '../src/statistics/StatisticsScreen.tsx';
 import { renderIn } from './helpers.tsx';
+import { resetParams } from './routeParams.ts';
 
 // EP-071: screen errors offer Retry, and errors are announced to TalkBack.
 jest.mock('@expense-planner/application', () => ({
@@ -18,10 +19,19 @@ jest.mock('@react-native-community/datetimepicker', () => ({
   default: () => null,
   DateTimePickerAndroid: { open: jest.fn() },
 }));
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock('expo-router', () => {
+  const route = jest.requireActual<typeof import('./routeParams.ts')>('./routeParams.ts');
+  return {
+    useRouter: () => ({ push: jest.fn(), setParams: route.setParams }),
+    useLocalSearchParams: route.useLocalSearchParams,
+  };
+});
 const mocked = jest.mocked(application);
 const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation();
-afterEach(() => jest.clearAllMocks());
+afterEach(() => {
+  jest.clearAllMocks();
+  resetParams();
+});
 
 const value: AppContextValue = {
   app: { status: 'ready', deviceId: 'd', active: { profile: {} as never, session: {} as never } },

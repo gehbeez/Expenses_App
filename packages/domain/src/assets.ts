@@ -15,6 +15,8 @@ import { DomainError } from './errors.ts';
  * Matches `ASSET_PART_SALE_SCHEMA_VERSION` in contracts (domain imports only types from there).
  */
 export const ASSET_PART_SALE_SCHEMA_VERSION = 2;
+/** EP-117 (ADR-054): a financed asset; matches `ASSET_FINANCED_SCHEMA_VERSION` in contracts. */
+export const ASSET_FINANCED_SCHEMA_VERSION = 3;
 
 /** 100% in basis points (ADR-023). */
 export const FULL_OWNERSHIP_BP = 10_000;
@@ -208,7 +210,13 @@ export function ownershipProblem(
 /** The user's acquisition cost (ADR-029): known (zero included) or unknown, never assumed. */
 export type CostBasis = { known: true; costMinor: MinorAmount } | { known: false };
 
-export function costBasisOf(asset: Pick<Asset, 'paidMinor' | 'historicalCostMinor'>): CostBasis {
+export function costBasisOf(
+  asset: Pick<Asset, 'paidMinor' | 'historicalCostMinor' | 'financing'>,
+): CostBasis {
+  // EP-117 (ADR-054): the down payment plus the financed principal; charges are never cost.
+  if (asset.financing !== undefined) {
+    return { known: true, costMinor: (asset.paidMinor ?? 0) + asset.financing.principalMinor };
+  }
   if (asset.paidMinor !== null) return { known: true, costMinor: asset.paidMinor };
   const historical = asset.historicalCostMinor ?? null;
   return historical === null ? { known: false } : { known: true, costMinor: historical };

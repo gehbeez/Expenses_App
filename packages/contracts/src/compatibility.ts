@@ -39,7 +39,8 @@ export const KNOWN_SCHEMA_VERSIONS = {
   people: 1,
   // Version 2: a financed purchase's debt, charges, corrections, write-off history (EP-038).
   // Version 3: refunds off what is owed, forgiveness, charges on money lent (ADR-048).
-  debts: 3,
+  // Version 4: the debt of a financed asset (EP-117, ADR-054).
+  debts: 4,
   // Version 2: a payment with a charge part (ADR-048, A1).
   debt_settlements: 2,
   // EP-094: bill photos, device only (ADR-042).
@@ -70,7 +71,8 @@ export const KNOWN_SCHEMA_VERSIONS = {
   products: 1,
   // EP-042 part 1: assets, their valuations and ownership changes (ADR-019, ADR-023).
   // Version 2: an asset with a part sale (EP-042 part 2, ADR-029).
-  assets: 2,
+  // Version 3: an asset bought with a loan or in installments (EP-117, ADR-054).
+  assets: 3,
   asset_valuations: 1,
   // Version 2: a co-owner's share (EP-042 part 2, ADR-029).
   asset_ownership: 2,

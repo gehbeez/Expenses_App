@@ -2931,4 +2931,83 @@ describe('EP-021 sync against the local stack', () => {
     expect(walletBalance(await serverEntries(cloud.user.id), cash.id)).toBe(balance);
     expect((await d1.engine.status()).needsReview).toBeGreaterThan(0);
   });
+  it('35. EP-117: a financed asset syncs whole and replays; a price correction that missed a payment from another device goes to review', async () => {
+    const cloud = await signedIn('financed-assets');
+    const d1 = await newProfileDevice(cloud);
+    const cash = await wallet(d1);
+    const buy = (name: string, day: number) => ({
+      assetId: ids.newId(),
+      debtId: ids.newId(),
+      name,
+      kind: 'vehicle' as const,
+      valueMinor: 50_000,
+      ownershipBasisPoints: 10_000,
+      note: null,
+      currency: 'SAR' as const,
+      priceMinor: 50_000,
+      downPayment: { walletId: cash.id, movementId: ids.newId(), amountMinor: 10_000 },
+      personId: null,
+      counterpartyName: 'Dealer',
+      dueDate: null,
+      debtNote: null,
+      charges: [],
+      ...when(day),
+    });
+    // Bought before linking: the asset, its debt and the down payment go up with the history.
+    const first = buy('Car', 2);
+    await d1.assets.acquireFinanced(first, ids.newId());
+    await linkNew(d1, cloud);
+    expect((await d1.engine.sync()).status).toBe('synced');
+    const d2 = await adopt(cloud, d1.profileId);
+    expect((await d2.engine.sync()).status).toBe('synced');
+    expect((await d2.assets.get(first.assetId))?.financing).toEqual({
+      debtId: first.debtId,
+      principalMinor: 40_000,
+    });
+    expect((await d2.debts.get(first.debtId))?.sourceAssetId).toBe(first.assetId);
+
+    // Bought after linking: the server replays asset.acquireFinanced.
+    const second = buy('Van', 3);
+    await d1.assets.acquireFinanced(second, ids.newId());
+    expect((await d1.engine.sync()).status).toBe('synced');
+    expect((await d2.engine.sync()).status).toBe('synced');
+    expect((await d2.debts.get(second.debtId))?.principalMinor).toBe(40_000);
+
+    // d2 pays 5,000 toward the first; d1, not yet aware, corrects its price. The payment is
+    // applied first; the correction saw none, so the server refuses it and it waits for review.
+    await d2.debts.settle(
+      {
+        settlementId: ids.newId(),
+        debtId: first.debtId,
+        walletId: cash.id,
+        movementId: ids.newId(),
+        principalMinor: 5_000,
+        interest: null,
+        excess: null,
+        note: null,
+        ...when(4),
+      },
+      ids.newId(),
+    );
+    expect((await d2.engine.sync()).status).toBe('synced');
+    await d1.assets.correctFinanced(
+      {
+        assetId: first.assetId,
+        correctionId: ids.newId(),
+        priceMinor: 45_000,
+        expectedRepaidMinor: 0,
+        ...when(4),
+      },
+      0,
+      ids.newId(),
+    );
+    await d1.engine.sync();
+    expect((await d1.engine.status()).needsReview).toBeGreaterThan(0);
+    const [debt] = await service.select('debts', `select=data&id=eq.${first.debtId}`);
+    expect((debt as { data: { principalMinor: number } }).data.principalMinor).toBe(40_000);
+    // Wallet: two down payments and the payment; the price was never an expense.
+    expect(walletBalance(await serverEntries(cloud.user.id), cash.id)).toBe(
+      100_000 - 10_000 - 10_000 - 5_000,
+    );
+  });
 });

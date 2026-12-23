@@ -39,10 +39,11 @@ import { formatAmount, formatLocalDate, type ActionBinding } from '@expense-plan
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { useFormInstance } from '../app-state/useFormInstance.ts';
 import { AmountText } from '../components/AmountText.tsx';
+import { Fact } from '../components/Fact.tsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
@@ -81,15 +82,6 @@ function HoldingNotFound() {
       message="inv.error.notFound"
       list={{ href: investmentsHref, label: 'screen.S34' }}
     />
-  );
-}
-
-function Fact({ label, testId, children }: { label: string; testId: string; children: ReactNode }) {
-  return (
-    <div className="fact">
-      <dt className="hint">{label}</dt>
-      <dd data-testid={testId}>{children}</dd>
-    </div>
   );
 }
 

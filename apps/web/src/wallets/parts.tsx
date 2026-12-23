@@ -3,6 +3,7 @@
 import { WalletError, currencyDecimals, type WalletProblem } from '@expense-planner/application';
 import type { CurrencyCode } from '@expense-planner/contracts';
 import type { MessageKey } from '@expense-planner/ui';
+import { CurrencyAmountInput } from '../components/premium.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 
 export const WALLET_TYPES = ['cash', 'bank', 'credit', 'other'] as const;
@@ -62,11 +63,15 @@ export function ProblemText({
   );
 }
 
-/** Signed amount input: typed left to right in both languages (EP-003a, EP-008). */
+/**
+ * Signed amount input: typed left to right in both languages (EP-003a, EP-008), with its
+ * currency beside it (EP-074, G2).
+ */
 export function AmountField({
   id,
   label,
   value,
+  currency,
   onChange,
   invalid,
   hint,
@@ -74,31 +79,23 @@ export function AmountField({
   id: string;
   label: string;
   value: string;
+  currency: string;
   onChange: (value: string) => void;
   invalid: boolean;
   hint?: string;
 }) {
   return (
     <div className="field">
-      <label className="label" htmlFor={id}>
-        {label}
-      </label>
-      <input
+      <CurrencyAmountInput
+        compact
         id={id}
-        className="input"
-        dir="ltr"
-        inputMode="decimal"
-        autoComplete="off"
+        label={label}
         value={value}
-        aria-invalid={invalid}
-        aria-describedby={hint ? `${id}-hint` : undefined}
-        onChange={(e) => onChange(e.target.value)}
+        currency={currency}
+        onChange={onChange}
+        invalid={invalid}
+        hint={hint}
       />
-      {hint && (
-        <p className="hint" id={`${id}-hint`}>
-          {hint}
-        </p>
-      )}
     </div>
   );
 }

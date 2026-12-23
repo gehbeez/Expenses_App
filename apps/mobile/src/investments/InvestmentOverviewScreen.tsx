@@ -2,6 +2,7 @@
 // Today's totals are S34's own cards; the history shows each month from the trades and prices
 // dated up to it. Gains are simple gains over cost, never annualized; nothing here is income or
 // expense.
+import { Fact } from '../components/Fact.tsx';
 import {
   CURRENCY_DASHBOARD_RULES,
   investmentDashboard,
@@ -28,7 +29,6 @@ import { useDashboardFilters } from '../navigation/useDashboardFilters.ts';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import {
-  FactLine,
   GoldTotalsCard,
   HoldingListRow,
   InvestmentWalletListRow,
@@ -68,25 +68,25 @@ function GoldHistory({ view }: { view: InvestmentDashboard }) {
             <Text accessibilityRole="header" style={[styles.caption, { color: colors.text }]}>
               {label(p.asOf)}
             </Text>
-            <FactLine label={t('inv.remainingCost')}>
+            <Fact label={t('inv.remainingCost')}>
               <AmountText money={money(p.remainingCostMinor)} />
-            </FactLine>
-            <FactLine
+            </Fact>
+            <Fact
               label={`${t('inv.value')} · ${t('inv.valuedCount', {
                 valued: String(p.valued),
                 count: String(p.count),
               })}`}
             >
               {p.valued > 0 ? <AmountText money={money(p.valueMinor)} /> : t('invDash.notValued')}
-            </FactLine>
+            </Fact>
             {p.valued > 0 && (
-              <FactLine label={t('inv.unrealized')}>
+              <Fact label={t('inv.unrealized')}>
                 <AmountText money={money(p.unrealizedGainMinor)} />
-              </FactLine>
+              </Fact>
             )}
-            <FactLine label={t('inv.realized')}>
+            <Fact label={t('inv.realized')}>
               <AmountText money={money(p.realizedGainMinor)} />
-            </FactLine>
+            </Fact>
           </View>
         ))}
       </View>
@@ -110,12 +110,12 @@ function WalletHistory({ view }: { view: InvestmentDashboard }) {
             <Text accessibilityRole="header" style={[styles.caption, { color: colors.text }]}>
               {label(p.asOf)}
             </Text>
-            <FactLine label={t('inv.cost')}>
+            <Fact label={t('inv.cost')}>
               <AmountText money={money(p.costMinor)} />
-            </FactLine>
-            <FactLine label={t('inv.realized')}>
+            </Fact>
+            <Fact label={t('inv.realized')}>
               <AmountText money={money(p.realizedGainMinor)} />
-            </FactLine>
+            </Fact>
             {p.uncosted > 0 && (
               <Text style={[styles.caption, { color: colors.textMuted }]}>
                 {t('inv.uncostedHint')}

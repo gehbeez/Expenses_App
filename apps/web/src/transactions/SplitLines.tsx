@@ -2,6 +2,7 @@
 
 // EP-048 (ADR-022, D4, D5, D8): S04's split lines. Each line has a category, an amount and an
 // optional note; what is left to allocate is announced as it changes. Save checks the lines.
+import { CurrencyAmountInput } from '../components/premium.tsx';
 import {
   categoryPickerTree,
   parsePositiveAmount,
@@ -75,18 +76,14 @@ export function SplitLines({
                 normalize={normalizeSearchText}
               />
               <div className="field">
-                <label className="label" htmlFor={`tx-split-amount-${i}`}>
-                  {t('tx.split.amount', { n })}
-                </label>
-                <input
+                <CurrencyAmountInput
                   id={`tx-split-amount-${i}`}
-                  className="input"
-                  dir="ltr"
-                  inputMode="decimal"
-                  autoComplete="off"
+                  compact
+                  label={<>{t('tx.split.amount', { n })}</>}
                   value={line.amount}
-                  aria-invalid={invalid || undefined}
-                  onChange={(e) => update(i, { amount: e.target.value })}
+                  currency={wallet?.currency ?? ''}
+                  onChange={(value) => update(i, { amount: value })}
+                  invalid={invalid || undefined}
                 />
               </div>
               <div className="field">

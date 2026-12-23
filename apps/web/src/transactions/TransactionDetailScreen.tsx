@@ -23,6 +23,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { Fact } from '../components/Fact.tsx';
 import { useCategoryLooks } from '../components/categoryLooks.ts';
 import { CategoryIcon } from '../components/premium.tsx';
 import { debtHref, personHref, returnHref } from '../debts/parts.ts';
@@ -83,15 +84,6 @@ function EntryDetailScreen({ entry: ref }: { entry: EntryRef }) {
     );
   }
   return <DetailView detail={detail.data} entry={ref} />;
-}
-
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="fact">
-      <dt className="hint">{label}</dt>
-      <dd>{children}</dd>
-    </div>
-  );
 }
 
 function DetailView({ detail, entry }: { detail: EntryDetail; entry: EntryRef }) {

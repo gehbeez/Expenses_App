@@ -3,6 +3,7 @@
 // ADR-048 (Batch 10 PR B, EP-104): Return of an installment purchase. One refund total split
 // between cash back to a wallet and an amount off what is owed, reviewed and then confirmed as
 // one command (D2). The rules, limits and figures live in `@expense-planner/application`.
+import { CurrencyAmountInput } from '../components/premium.tsx';
 import {
   returnEditor,
   returnIssueOf,
@@ -219,18 +220,18 @@ function ReturnFormView({ editor: loaded }: { editor: ReturnEditor }) {
             </div>
             {form.walletId !== '' && (
               <div className="field">
-                <label className="label" htmlFor="return-wallet-amount">
-                  {t('return.walletAmount')}
-                  {wallet && ` (${wallet.currency})`}
-                </label>
-                <input
+                <CurrencyAmountInput
                   id="return-wallet-amount"
-                  className="input"
-                  dir="ltr"
-                  inputMode="decimal"
+                  compact
+                  label={
+                    <>
+                      {t('return.walletAmount')} {wallet && ` (${wallet.currency})`}
+                    </>
+                  }
                   value={form.walletAmount}
-                  aria-invalid={invalid('amount')}
-                  onChange={(e) => set({ walletAmount: e.target.value })}
+                  currency={wallet?.currency ?? currency}
+                  onChange={(value) => set({ walletAmount: value })}
+                  invalid={invalid('amount')}
                 />
                 {fieldError('amount')}
               </div>
@@ -239,18 +240,15 @@ function ReturnFormView({ editor: loaded }: { editor: ReturnEditor }) {
           {cross && wallet && (
             <div className="field-row">
               <div className="field">
-                <label className="label" htmlFor="return-applied">
-                  {t('refund.applied', { currency })}
-                </label>
-                <input
+                <CurrencyAmountInput
                   id="return-applied"
-                  className="input"
-                  dir="ltr"
-                  inputMode="decimal"
+                  compact
+                  label={<>{t('refund.applied', { currency })}</>}
                   value={form.appliedAmount}
-                  aria-invalid={invalid('appliedAmount', 'amountOrRateNeeded')}
-                  aria-describedby="return-applied-hint"
-                  onChange={(e) => set({ appliedAmount: e.target.value })}
+                  currency={currency}
+                  onChange={(value) => set({ appliedAmount: value })}
+                  invalid={invalid('appliedAmount', 'amountOrRateNeeded')}
+                  describedBy="return-applied-hint"
                 />
                 <p className="hint" id="return-applied-hint">
                   {t('refund.applied.hint')}
@@ -275,20 +273,21 @@ function ReturnFormView({ editor: loaded }: { editor: ReturnEditor }) {
             </div>
           )}
           <div className="field">
-            <label className="label" htmlFor="return-debt-amount">
-              {t('return.debtAmount')} ({editor.debt.currency})
-            </label>
             {editor.debtPartBlocked === null ? (
               <>
-                <input
+                <CurrencyAmountInput
                   id="return-debt-amount"
-                  className="input"
-                  dir="ltr"
-                  inputMode="decimal"
+                  compact
+                  label={
+                    <>
+                      {t('return.debtAmount')} ({editor.debt.currency})
+                    </>
+                  }
                   value={form.debtAmount}
-                  aria-invalid={invalid('overOwed')}
-                  aria-describedby="return-debt-hint"
-                  onChange={(e) => set({ debtAmount: e.target.value })}
+                  currency={editor.debt.currency}
+                  onChange={(debtAmount) => set({ debtAmount })}
+                  invalid={invalid('overOwed')}
+                  describedBy="return-debt-hint"
                 />
                 {limitMinor !== null && (
                   <p className="hint" id="return-debt-hint" data-testid="return-debt-limit">
@@ -298,9 +297,14 @@ function ReturnFormView({ editor: loaded }: { editor: ReturnEditor }) {
                 {fieldError('overOwed')}
               </>
             ) : (
-              <p className="hint" id="return-debt-amount" data-testid="return-debt-blocked">
-                {t(`return.debtBlocked.${editor.debtPartBlocked}`)}
-              </p>
+              <>
+                <label className="label" htmlFor="return-debt-amount">
+                  {t('return.debtAmount')} ({editor.debt.currency})
+                </label>
+                <p className="hint" id="return-debt-amount" data-testid="return-debt-blocked">
+                  {t(`return.debtBlocked.${editor.debtPartBlocked}`)}
+                </p>
+              </>
             )}
           </div>
           <div className="field">

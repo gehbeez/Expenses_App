@@ -1,3 +1,4 @@
+import { Fact } from '../components/Fact.tsx';
 import {
   currencyDecimals,
   linkRefundTo,
@@ -382,10 +383,9 @@ function RefundDetailView({ detail }: { detail: RefundDetail }) {
   const when = (instant: string) => formatDateTime(instant, refund.occurredTz, language, dates);
   const cross = refund.currency !== refund.appliedCurrency;
   const fact = (label: string, value: React.ReactNode, testID?: string) => (
-    <View style={styles.fact} key={label} {...(testID ? { testID } : {})}>
-      <Text style={[styles.caption, { color: colors.textMuted }]}>{label}</Text>
-      {typeof value === 'string' ? <Text style={{ color: colors.text }}>{value}</Text> : value}
-    </View>
+    <Fact style={styles.fact} key={label} label={label} testID={testID || undefined}>
+      {value}
+    </Fact>
   );
   const confirmDelete = () =>
     Alert.alert(

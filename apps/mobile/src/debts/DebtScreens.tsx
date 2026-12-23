@@ -1,3 +1,4 @@
+import { Fact } from '../components/Fact.tsx';
 import {
   DebtError,
   debtDetail,
@@ -49,7 +50,7 @@ import { AlertText } from '../components/AlertText.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
 import { RecordRow } from '../components/ListRows.tsx';
-import { CategoryIcon, EmptyState } from '../components/premium.tsx';
+import { CategoryIcon, CurrencyAmountInput, EmptyState } from '../components/premium.tsx';
 import { Card } from '../components/Card.tsx';
 import { ChoiceList } from '../components/ChoiceList.tsx';
 import { DateField } from '../components/DateField.tsx';
@@ -74,20 +75,6 @@ import { useFormInstance } from '../app-state/useFormInstance.ts';
 import { NewerVersionNotice } from '../sync/NewerVersionNotice.tsx';
 
 const DIRECTIONS: readonly DebtDirection[] = ['receivable', 'payable'];
-
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
-  const colors = useTheme();
-  return (
-    <View style={styles.fact}>
-      <Text style={[styles.caption, { color: colors.textMuted }]}>{label}</Text>
-      {typeof children === 'string' ? (
-        <Text style={{ color: colors.text }}>{children}</Text>
-      ) : (
-        children
-      )}
-    </View>
-  );
-}
 
 /** S15 debts (EP-016): what is owed each way, per currency, and the list of debts. */
 export function DebtsScreen() {
@@ -157,6 +144,7 @@ export function DebtsScreen() {
             <Card title={t('debt.totals')}>
               {view.data.totals.map((total) => (
                 <Fact
+                  style={styles.fact}
                   key={`${total.currency}-${total.direction}`}
                   label={t(total.direction === 'receivable' ? 'debt.owedToMe' : 'debt.iOwe')}
                 >
@@ -305,14 +293,14 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
             t(`debt.status.${summary.status}`),
           ].join(' · ')}
         </Text>
-        <Fact label={t('debt.principal')}>
+        <Fact style={styles.fact} label={t('debt.principal')}>
           <AmountText money={money(debt.principalMinor)} />
         </Fact>
-        <Fact label={t('debt.paid')}>
+        <Fact style={styles.fact} label={t('debt.paid')}>
           <AmountText money={money(summary.settledMinor)} />
         </Fact>
         {debt.writeOff && (
-          <Fact label={t('debt.writtenOff')}>
+          <Fact style={styles.fact} label={t('debt.writtenOff')}>
             <AmountText money={money(debt.writeOff.amountMinor)} />
           </Fact>
         )}
@@ -321,23 +309,29 @@ function DebtDetailView({ detail }: { detail: DebtDetail }) {
             accessibilityRole="link"
             onPress={() => router.push(personRoute(detail.person!.id))}
           >
-            <Fact label={t('debt.person')}>
+            <Fact style={styles.fact} label={t('debt.person')}>
               <Text style={{ color: colors.link }}>{detail.person.name}</Text>
             </Fact>
           </Pressable>
         )}
-        <Fact label={t('debt.date')}>
+        <Fact style={styles.fact} label={t('debt.date')}>
           {formatLocalDate(debt.occurredLocalDate, language, dates)}
         </Fact>
         {debt.dueDate && (
-          <Fact label={t('debt.dueDate')}>{formatLocalDate(debt.dueDate, language, dates)}</Fact>
+          <Fact style={styles.fact} label={t('debt.dueDate')}>
+            {formatLocalDate(debt.dueDate, language, dates)}
+          </Fact>
         )}
         {debt.dueDate && debt.reminderDaysBefore != null && (
-          <Fact label={t('reminder.label')}>
+          <Fact style={styles.fact} label={t('reminder.label')}>
             {reminderChoiceLabel(debt.reminderDaysBefore, language)}
           </Fact>
         )}
-        {debt.note && <Fact label={t('debt.note')}>{debt.note}</Fact>}
+        {debt.note && (
+          <Fact style={styles.fact} label={t('debt.note')}>
+            {debt.note}
+          </Fact>
+        )}
         <Text style={[styles.caption, { color: colors.textMuted }]}>
           {detail.openingWalletName === null
             ? t('debt.noCash')
@@ -596,12 +590,13 @@ function DebtEditorForm({ editor: loaded }: { editor: DebtEditor }) {
           testID="debt-name"
         />
       )}
-      <Field
+      <CurrencyAmountInput
+        compact
+        currency={form.currency}
         label={t('debt.amount')}
         value={form.amount}
-        onChangeText={(amount) => set({ amount })}
+        onChange={(amount) => set({ amount })}
         keyboardType="decimal-pad"
-        ltr
         error={err('amount', 'belowSettled')}
         testID="debt-amount"
       />
@@ -780,12 +775,13 @@ function PaymentFormView({ editor: loaded }: { editor: PaymentEditor }) {
         error={err('wallet', 'currency')}
         testID="payment-wallet"
       />
-      <Field
+      <CurrencyAmountInput
+        compact
+        currency={debt.currency}
         label={t('payment.amount')}
         value={form.amount}
-        onChangeText={(amount) => set({ amount })}
+        onChange={(amount) => set({ amount })}
         keyboardType="decimal-pad"
-        ltr
         error={err('amount', 'overpayment')}
         testID="payment-amount"
       />
@@ -816,13 +812,14 @@ function PaymentFormView({ editor: loaded }: { editor: PaymentEditor }) {
       {/* ADR-048 (A1): the part paying charges on money lent, prefilled; income when paid. */}
       {editor.unpaidChargesMinor > 0 && (
         <>
-          <Field
+          <CurrencyAmountInput
+            compact
+            currency={debt.currency}
             label={t('payment.charges')}
             hint={t('payment.chargesHint', { amount: text(editor.unpaidChargesMinor) })}
             value={form.charge}
-            onChangeText={(charge) => set({ charge })}
+            onChange={(charge) => set({ charge })}
             keyboardType="decimal-pad"
-            ltr
             error={err('charge', 'chargeOverpayment', 'lentChargesUnpaid')}
             testID="payment-charges"
           />
@@ -841,13 +838,14 @@ function PaymentFormView({ editor: loaded }: { editor: PaymentEditor }) {
           )}
         </>
       )}
-      <Field
+      <CurrencyAmountInput
+        compact
+        currency={debt.currency}
         label={t('payment.interest')}
         hint={t(`payment.interestHint.${debt.direction}`)}
         value={form.interest}
-        onChangeText={(interest) => set({ interest })}
+        onChange={(interest) => set({ interest })}
         keyboardType="decimal-pad"
-        ltr
         error={err('interest')}
         testID="payment-interest"
       />

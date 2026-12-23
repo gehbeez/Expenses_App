@@ -1,3 +1,4 @@
+import { CurrencyAmountInput } from '../components/premium.tsx';
 import { createWallet, previewOpeningBalance } from '@expense-planner/application';
 import type { CurrencyCode } from '@expense-planner/contracts';
 import { SPACE } from '@expense-planner/ui';
@@ -48,13 +49,14 @@ export function NewWalletScreen() {
         value={currency}
         onChange={setCurrency}
       />
-      <Field
+      <CurrencyAmountInput
+        compact
+        currency={currency}
         label={t('wallet.opening')}
         hint={t(type === 'credit' ? 'wallet.creditEntryHint' : 'onboarding.wallet.openingHint')}
         value={opening}
-        onChangeText={setOpening}
+        onChange={setOpening}
         keyboardType="numbers-and-punctuation"
-        ltr
         testID="wallet-opening"
         error={problem === 'amount' ? problemText('amount', currency) : null}
       />

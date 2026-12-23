@@ -1,6 +1,7 @@
 // EP-038 PR C: installment screens on Android (S15), as on web: buy in installments, a repayment
 // schedule, early settlement and a charge, and the financing parts of the debt detail. The forms,
 // previews and rules live in `@expense-planner/application`.
+import { CurrencyAmountInput } from '../components/premium.tsx';
 import {
   CHARGE_KINDS,
   DebtError,
@@ -244,12 +245,13 @@ function InstallmentPurchaseFormView({ editor: loaded }: { editor: InstallmentPu
           />
         </>
       )}
-      <Field
+      <CurrencyAmountInput
+        compact
+        currency={preview.currency ?? ''}
         label={t('inst.price')}
         value={form.amount}
-        onChangeText={(amount) => set({ amount })}
+        onChange={(amount) => set({ amount })}
         keyboardType="decimal-pad"
-        ltr
         error={err('amount')}
         testID="inst-price"
       />
@@ -304,12 +306,13 @@ function InstallmentPurchaseFormView({ editor: loaded }: { editor: InstallmentPu
           testID="inst-provider"
         />
       )}
-      <Field
+      <CurrencyAmountInput
+        compact
+        currency={preview.currency ?? ''}
         label={t('inst.downPayment')}
         value={form.downPayment}
-        onChangeText={(downPayment) => set({ downPayment })}
+        onChange={(downPayment) => set({ downPayment })}
         keyboardType="decimal-pad"
-        ltr
         error={err('downPayment', 'downPaymentTooLarge')}
         testID="inst-down"
       />
@@ -327,12 +330,13 @@ function InstallmentPurchaseFormView({ editor: loaded }: { editor: InstallmentPu
               onChange={(kind) => updateCharge(n, { kind: kind as typeof c.kind })}
               testID={`inst-charge-kind-${String(n)}`}
             />
-            <Field
+            <CurrencyAmountInput
+              compact
+              currency={preview.currency ?? ''}
               label={t('inst.chargeAmount')}
               value={c.amount}
-              onChangeText={(amount) => updateCharge(n, { amount })}
+              onChange={(amount) => updateCharge(n, { amount })}
               keyboardType="decimal-pad"
-              ltr
               testID={`inst-charge-amount-${String(n)}`}
             />
             <ChoiceList
@@ -410,13 +414,14 @@ function InstallmentPurchaseFormView({ editor: loaded }: { editor: InstallmentPu
         {err('dueDate') !== null && (
           <AlertText style={{ color: colors.expense }}>{err('dueDate')}</AlertText>
         )}
-        <Field
+        <CurrencyAmountInput
+          compact
+          currency={preview.currency ?? ''}
           label={t('inst.interest')}
           hint={t('inst.interestHint')}
           value={form.interestPerInstallment}
-          onChangeText={(interestPerInstallment) => set({ interestPerInstallment })}
+          onChange={(interestPerInstallment) => set({ interestPerInstallment })}
           keyboardType="decimal-pad"
-          ltr
           error={err('interest')}
           testID="inst-interest"
         />
@@ -626,12 +631,13 @@ function ScheduleFormView({ editor }: { editor: ScheduleEditor }) {
           onChange={setFirst}
           testID="schedule-first"
         />
-        <Field
+        <CurrencyAmountInput
+          compact
+          currency={editor.debt.currency}
           label={t('inst.interest')}
           value={interest}
-          onChangeText={setInterest}
+          onChange={setInterest}
           keyboardType="decimal-pad"
-          ltr
           testID="schedule-interest"
         />
         {items?.map((item, n) => (
@@ -725,24 +731,26 @@ function EarlySettlementFormView({ screen }: { screen: Settlement }) {
         testID="settle-wallet"
       />
       {screen.charges.map((c) => (
-        <Field
+        <CurrencyAmountInput
+          compact
+          currency={debt.currency}
           key={c.chargeId}
           label={t('settle.rebateFor', { kind: t(`inst.chargeKind.${c.kind}`) })}
           hint={t('inst.rebateLeft', { amount: money(c.leftMinor) })}
           value={form.rebates[c.chargeId] ?? ''}
-          onChangeText={(v) => set({ rebates: { ...form.rebates, [c.chargeId]: v } })}
+          onChange={(v) => set({ rebates: { ...form.rebates, [c.chargeId]: v } })}
           keyboardType="decimal-pad"
-          ltr
           testID={`settle-rebate-${c.chargeId}`}
         />
       ))}
-      <Field
+      <CurrencyAmountInput
+        compact
+        currency={debt.currency}
         label={t('settle.discount')}
         hint={t('settle.discountHint')}
         value={form.discount}
-        onChangeText={(discount) => set({ discount })}
+        onChange={(discount) => set({ discount })}
         keyboardType="decimal-pad"
-        ltr
         testID="settle-discount"
       />
       {form.discount.trim() !== '' && (
@@ -753,12 +761,13 @@ function EarlySettlementFormView({ screen }: { screen: Settlement }) {
           testID="settle-reason"
         />
       )}
-      <Field
+      <CurrencyAmountInput
+        compact
+        currency={debt.currency}
         label={t('settle.fee')}
         value={form.fee}
-        onChangeText={(fee) => set({ fee })}
+        onChange={(fee) => set({ fee })}
         keyboardType="decimal-pad"
-        ltr
         testID="settle-fee"
       />
       {form.fee.trim() !== '' && (
@@ -879,12 +888,13 @@ function ChargeFormView({ editor: loaded }: { editor: ChargeEditor }) {
         onChange={(kind) => set({ kind: kind as typeof form.kind })}
         testID="charge-kind"
       />
-      <Field
+      <CurrencyAmountInput
+        compact
+        currency={editor.debt.currency}
         label={t('inst.chargeAmount')}
         value={form.amount}
-        onChangeText={(amount) => set({ amount })}
+        onChange={(amount) => set({ amount })}
         keyboardType="decimal-pad"
-        ltr
         error={problem === 'amount' ? t(debtMessageOf(problem)) : null}
         testID="charge-amount"
       />
@@ -1267,15 +1277,16 @@ export function InstallmentSections({ detail }: { detail: DebtDetail }) {
           <Text style={[styles.caption, { color: colors.textMuted }]}>
             {dialog.kind === 'correct' ? t('inst.correctHint') : t('inst.rebateHint')}
           </Text>
-          <Field
+          <CurrencyAmountInput
+            compact
+            currency={debt.currency}
             label={dialog.kind === 'correct' ? t('inst.newPrice') : t('inst.chargeAmount')}
             {...(dialog.kind === 'rebate'
               ? { hint: t('inst.rebateLeft', { amount: money(dialog.leftMinor) }) }
               : {})}
             value={amount}
-            onChangeText={setAmount}
+            onChange={setAmount}
             keyboardType="decimal-pad"
-            ltr
             testID="inst-dialog-amount"
           />
           {problem !== null && (

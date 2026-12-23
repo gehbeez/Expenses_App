@@ -253,7 +253,12 @@ export function BudgetProgressCard({
   );
 }
 
-/** Gold amount entry (spec 5.3): large, left-to-right digits, the currency beside it. */
+/**
+ * Gold amount entry (spec 5.3): left-to-right digits, the currency beside it. Large on the
+ * forms that open on their amount; `compact` (EP-074, G2) draws it as an ordinary field for the
+ * other amount fields. A screen that shows its own error or hint keeps it, and passes `invalid`
+ * and `describedBy` so the field still names it.
+ */
 export function CurrencyAmountInput({
   id,
   label,
@@ -261,6 +266,13 @@ export function CurrencyAmountInput({
   currency,
   onChange,
   error,
+  compact = false,
+  invalid,
+  describedBy,
+  testId,
+  disabled,
+  hint,
+  autoFocus,
 }: {
   id: string;
   label: ReactNode;
@@ -268,10 +280,21 @@ export function CurrencyAmountInput({
   currency: string;
   onChange: (value: string) => void;
   error?: ReactNode;
+  compact?: boolean;
+  invalid?: boolean | undefined;
+  describedBy?: string | undefined;
+  testId?: string | undefined;
+  disabled?: boolean | undefined;
+  hint?: ReactNode;
+  autoFocus?: boolean | undefined;
 }) {
   const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
+  const described = [hint ? hintId : undefined, describedBy, error ? errorId : undefined]
+    .filter(Boolean)
+    .join(' ');
   return (
-    <div className="amount-input">
+    <div className={compact ? 'amount-input amount-input-compact' : 'amount-input'}>
       <label htmlFor={id} className="amount-input-label">
         {label}
       </label>
@@ -284,11 +307,19 @@ export function CurrencyAmountInput({
           autoComplete="off"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? errorId : undefined}
+          aria-invalid={error || invalid ? true : undefined}
+          aria-describedby={described === '' ? undefined : described}
+          {...(testId !== undefined ? { 'data-testid': testId } : {})}
+          {...(disabled ? { disabled: true } : {})}
+          {...(autoFocus ? { autoFocus: true } : {})}
         />
         <span className="amount-input-currency">{currency}</span>
       </div>
+      {hint && (
+        <p className="hint" id={hintId}>
+          {hint}
+        </p>
+      )}
       {error && (
         <p className="field-error" id={errorId} role="alert">
           {error}

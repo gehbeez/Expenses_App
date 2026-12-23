@@ -15,6 +15,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { Fact } from '../components/Fact.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { EmptyState, FinancialTrendChart } from '../components/premium.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -22,7 +23,6 @@ import { useDates } from '../language/useDates.ts';
 import { useDashboardFilters } from '../navigation/useDashboardFilters.ts';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import {
-  Fact,
   GoldTotalsCard,
   HoldingListRow,
   InvestmentWalletListRow,

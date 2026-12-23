@@ -43,6 +43,7 @@ import {
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { Fact } from '../components/Fact.tsx';
 import { CategoryIcon, CurrencyAmountInput } from '../components/premium.tsx';
 import { CategorySelector, WalletSelector, type WalletChoice } from '../components/selectors.tsx';
 import { RecordConflicts } from '../sync/ConflictReview.tsx';
@@ -306,6 +307,7 @@ function RefundFormView({ editor: loaded }: { editor: RefundEditor }) {
           <>
             <AmountField
               id="refund-applied"
+              currency={original.transaction.currency}
               label={t('refund.applied', { currency: original.transaction.currency })}
               value={form.appliedAmount}
               onChange={(appliedAmount) => set({ appliedAmount })}
@@ -413,15 +415,6 @@ function RefundFormView({ editor: loaded }: { editor: RefundEditor }) {
         </div>
       </form>
     </section>
-  );
-}
-
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="fact">
-      <dt className="hint">{label}</dt>
-      <dd>{children}</dd>
-    </div>
   );
 }
 
@@ -816,6 +809,7 @@ function LinkPanel({
             <>
               <AmountField
                 id="refund-link-applied"
+                currency={chosen.transaction.currency}
                 label={t('refund.applied', { currency: chosen.transaction.currency })}
                 value={appliedAmount}
                 onChange={setAppliedAmount}

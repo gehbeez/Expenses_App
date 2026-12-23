@@ -24,6 +24,7 @@ import { CommitmentsCard } from './homeLayout.tsx';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { AmountText } from '../components/AmountText.tsx';
+import { Fact } from '../components/Fact.tsx';
 import {
   FinancialSummaryCard,
   FinancialTrendChart,
@@ -66,14 +67,6 @@ export function widgetMap(widgets: readonly DashboardWidget[]): WidgetMap {
 const width = (value: number, max: number) => `${Math.round((Math.max(0, value) / max) * 100)}%`;
 
 /** A labelled figure; every figure names what it counts (ADR-024). */
-function Fact({ label, testId, children }: { label: string; testId: string; children: ReactNode }) {
-  return (
-    <div className="fact" data-testid={testId}>
-      <dt>{label}</dt>
-      <dd>{children}</dd>
-    </div>
-  );
-}
 
 /**
  * The hero (P2-5): available cash as of today, then the period's income, expenses and net
@@ -120,36 +113,36 @@ export function HeroCard({ ctx, widgets }: { ctx: WidgetContext; widgets: Widget
         />
       </Link>
       <dl className="hero-lines">
-        <Fact label={t('home.opening')} testId="tile-opening">
+        <Fact label={t('home.opening')} rowTestId="tile-opening">
           <AmountText money={money(s.openingMinor)} />
         </Fact>
-        <Fact label={t('home.closing')} testId="tile-closing">
+        <Fact label={t('home.closing')} rowTestId="tile-closing">
           <AmountText money={money(s.closingMinor)} />
         </Fact>
         {savings && (
-          <Fact label={t('dash.netCashFlow')} testId="savings-cashflow">
+          <Fact label={t('dash.netCashFlow')} rowTestId="savings-cashflow">
             <AmountText money={money(savings.netCashFlowMinor)} />
           </Fact>
         )}
       </dl>
       {balances && (
         <dl className="hero-lines" data-testid="widget-balances">
-          <Fact label={t('dash.holdings')} testId="balances-holdings">
+          <Fact label={t('dash.holdings')} rowTestId="balances-holdings">
             <AmountText money={money(balances.holdingsMinor)} />
           </Fact>
           {balances.restrictedMinor !== null && (
-            <Fact label={t('dash.restricted')} testId="balances-restricted">
+            <Fact label={t('dash.restricted')} rowTestId="balances-restricted">
               <AmountText money={money(balances.restrictedMinor)} />
             </Fact>
           )}
           {/* EP-043 (ADR-031): investment wallets, counted once, never as available cash. */}
           {balances.investmentMinor !== null && (
-            <Fact label={t('dash.investment')} testId="balances-investment">
+            <Fact label={t('dash.investment')} rowTestId="balances-investment">
               <AmountText money={money(balances.investmentMinor)} />
             </Fact>
           )}
           {balances.hasCredit && (
-            <Fact label={t('dash.creditOwed')} testId="balances-owed">
+            <Fact label={t('dash.creditOwed')} rowTestId="balances-owed">
               <AmountText money={money(balances.creditOwedMinor)} />
             </Fact>
           )}
@@ -438,10 +431,10 @@ function Savings({ data, ctx }: { data: WidgetData['savings']; ctx: WidgetContex
     <div className="card home-section" data-testid="widget-savings">
       <h2 className="card-title">{t('dash.savings')}</h2>
       <dl className="facts">
-        <Fact label={t('dash.operatingSavings')} testId="savings-net">
+        <Fact label={t('dash.operatingSavings')} rowTestId="savings-net">
           <AmountText money={money(data.netMinor)} />
         </Fact>
-        <Fact label={t('dash.savingsRate')} testId="savings-rate">
+        <Fact label={t('dash.savingsRate')} rowTestId="savings-rate">
           {data.rateBp === null ? (
             t('dash.savingsRate.none')
           ) : (

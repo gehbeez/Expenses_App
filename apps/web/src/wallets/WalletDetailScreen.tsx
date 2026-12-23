@@ -439,6 +439,7 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
           </p>
           <AmountField
             id="wallet-amount"
+            currency={wallet.currency}
             label={t(panel === 'adjust' ? 'wallet.adjust.actual' : 'wallet.correctOpening.new')}
             value={amount}
             onChange={setAmount}

@@ -16,7 +16,7 @@ import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { EmptyState, FinancialTrendChart, PremiumBalanceCard } from '../components/premium.tsx';
-import { Fact } from '../investments/InvestmentsScreen.tsx';
+import { Fact } from '../components/Fact.tsx';
 import { ValuationStatusLine } from '../investments/parts.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useDates } from '../language/useDates.ts';

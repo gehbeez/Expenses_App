@@ -249,3 +249,49 @@ export function merchantSpending(
       a.month !== b.month ? (a.month < b.month ? 1 : -1) : a.currency < b.currency ? -1 : 1,
     );
 }
+
+/** One merchant's prices within a price group (EP-062, S26). */
+export interface MerchantPrice {
+  /** Null for purchases with no merchant on their receipt. */
+  readonly merchantId: Uuid | null;
+  readonly merchantName: string | null;
+  /** Its lowest price per unit, and the purchase it comes from. */
+  readonly lowest: PricePoint & { readonly perUnitMinor: number };
+  /** Its most recent purchase. */
+  readonly latest: PricePoint & { readonly perUnitMinor: number };
+  readonly count: number;
+}
+
+/**
+ * Lowest prices by merchant within one group (ADR-053): one currency and one comparable unit, so
+ * nothing is converted. Cheapest first, compared exactly, then by name; purchases with no
+ * merchant come last, together.
+ */
+export function merchantPrices(group: PriceGroup): MerchantPrice[] {
+  const byMerchant = new Map<string, (PricePoint & { perUnitMinor: number })[]>();
+  for (const p of group.points) {
+    const key = p.merchantId ?? '';
+    byMerchant.set(key, [...(byMerchant.get(key) ?? []), p]);
+  }
+  const exact = (p: PricePoint) => unitPrice(p.totalMinor, p.quantity, p.unit);
+  const rows = [...byMerchant.values()].map((points) => {
+    let lowest = points[0]!;
+    for (const p of points) if (compareUnitPrices(exact(p), exact(lowest)) < 0) lowest = p;
+    // Points are oldest first, so the last is the latest.
+    const latest = points[points.length - 1]!;
+    return {
+      merchantId: latest.merchantId,
+      // A receipt's typed name is not a merchant (M3), so the group without one has no name.
+      merchantName: latest.merchantId === null ? null : latest.merchantName,
+      lowest,
+      latest,
+      count: points.length,
+    };
+  });
+  return rows.sort(
+    (a, b) =>
+      Number(a.merchantId === null) - Number(b.merchantId === null) ||
+      compareUnitPrices(exact(a.lowest), exact(b.lowest)) ||
+      (a.merchantName ?? '').localeCompare(b.merchantName ?? ''),
+  );
+}

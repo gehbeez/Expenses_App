@@ -21,6 +21,8 @@ export const DASHBOARDS = {
   family: 'S22',
   assets: 'S23',
   investments: 'S24',
+  events: 'S25',
+  prices: 'S26',
   netWorth: 'S27',
 } as const satisfies Record<string, `S${number}`>;
 

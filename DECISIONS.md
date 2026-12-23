@@ -1242,6 +1242,14 @@ PR 14-3, dashboard framework v2 (EP-054, EP-055):
 - S10's wallet, category, tag and event filters stay in the screen, as before. Only the period, currency and trend unit go into the address.
 - S10, S21 and S23 draw their period, custom dates and currency with one shared filter bar, with their own labels, test ids and order. S08 keeps its month buttons. No figure or query changes.
 
+PR 14-4, S27, S24 and the EP-117 screens (EP-044, EP-060, EP-117):
+- S27 Net worth and S24 Investment overview sit under More, after Investments (S34). Their only filter is the currency, kept in the address like the 14-3 dashboards. Web uses `/more/net-worth` and `/more/investment-overview`; Android uses the same paths on the More stack.
+- S24's history covers 12 months, each at its month end and today for the current month. Gold uses the trades and prices dated up to each date. Investment wallets show cost and realized gains only for past months: rates keep no history (ADR-038), so a past value would mean using today's rate for an earlier date (D3). Gains are simple gains over cost, rounded toward zero, never annualized (D5).
+- S27's combined estimate is today's only, at the user's rates, labelled as on S06. The trend stays in the chosen currency, and a month with unpriced gold is marked incomplete.
+- "This is an asset" on Buy in installments replaces the category with the asset's name, type and share. The asset's value when acquired is its full price, and the form saves through `asset.acquireFinanced` (ADR-054).
+- A financed asset's debt holds only the financed principal, because its down payment is an `ASSET_BUY` movement and not a payment. So S15 hides its "Price" and "Down payment" lines and links to the asset, where the full figures are. Such a debt cannot be voided on its own, as a financed purchase's cannot.
+- S33's "Correct the price" is offered while the asset is held and its debt is open and not written off. On web it is bound to its asset (ADR-047); `financed-assets.spec.ts` covers the four moves. Android follows its existing record screens.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

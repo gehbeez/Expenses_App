@@ -11,7 +11,10 @@ import {
 import type { AppDeps, OpenProfile } from './onboarding.ts';
 import type { ProfileSession } from './ports.ts';
 
-/** Settings keys in the profile database (not synced until EP-021 decides). */
+/**
+ * Settings keys in the profile database. Each device keeps its own value here; since EP-103 the
+ * synced profile settings record (D8) wins for any field it holds.
+ */
 export const SETTING_KEYS = Object.freeze({
   includeBalanceExcluded: 'report.includeBalanceExcluded',
   approachingPercent: 'budget.approachingPercent',
@@ -52,19 +55,28 @@ function weekStartOf(text: string | null): WeekStart {
     : 0;
 }
 
-/** The settings every report reads; an unknown or missing value means the default. */
-export async function reportSettings(
-  session: Pick<ProfileSession, 'settings'>,
-): Promise<ReportSettings> {
-  const [include, approaching, week] = await Promise.all([
+export type SettingsSession = Pick<ProfileSession, 'settings' | 'profileSettings'>;
+
+/**
+ * The settings every report reads; an unknown or missing value means the default. EP-103 (D8): a
+ * field the synced record holds wins; a field it leaves null is this device's own.
+ */
+export async function reportSettings(session: SettingsSession): Promise<ReportSettings> {
+  const [synced, include, approaching, week] = await Promise.all([
+    session.profileSettings.get(),
     session.settings.get(SETTING_KEYS.includeBalanceExcluded),
     session.settings.get(SETTING_KEYS.approachingPercent),
     session.settings.get(SETTING_KEYS.weekStart),
   ]);
   return {
-    reporting: { includeBalanceExcluded: include !== 'false' },
-    thresholds: { warnBp: approachingOf(approaching) * 100, limitBp: BUDGET_THRESHOLDS.limitBp },
-    weekStart: weekStartOf(week),
+    reporting: {
+      includeBalanceExcluded: synced?.includeBalanceExcluded ?? include !== 'false',
+    },
+    thresholds: {
+      warnBp: (synced?.approachingPercent ?? approachingOf(approaching)) * 100,
+      limitBp: BUDGET_THRESHOLDS.limitBp,
+    },
+    weekStart: synced?.weekStart ?? weekStartOf(week),
   };
 }
 
@@ -109,8 +121,9 @@ export async function settingsView(open: OpenProfile): Promise<SettingsView> {
 }
 
 /** EP-096: whether dates also show their Hijri date (display only, ADR-005 unchanged). */
-export async function hijriDates(session: Pick<ProfileSession, 'settings'>): Promise<boolean> {
-  return (await session.settings.get(SETTING_KEYS.hijri)) === 'on';
+export async function hijriDates(session: SettingsSession): Promise<boolean> {
+  const synced = await session.profileSettings.get();
+  return synced?.hijri ?? (await session.settings.get(SETTING_KEYS.hijri)) === 'on';
 }
 
 /** EP-096 (D3, D6): turns Hijri dates on or off for the profile. Changes no stored date. */
@@ -119,7 +132,9 @@ export async function changeHijriDates(
   { session }: OpenProfile,
   on: boolean,
 ): Promise<void> {
+  // EP-103: this device's own value and the synced record, which other devices follow (D8).
   await session.settings.set(SETTING_KEYS.hijri, on ? 'on' : 'off');
+  await session.profileSettings.change({ hijri: on });
   deps.events.emit(['settings']);
 }
 
@@ -137,16 +152,21 @@ export async function changeReportSetting(
       SETTING_KEYS.includeBalanceExcluded,
       String(change.includeBalanceExcluded),
     );
+    await session.profileSettings.change({
+      includeBalanceExcluded: change.includeBalanceExcluded,
+    });
   } else if ('approachingPercent' in change) {
     if (!(APPROACHING_PERCENTS as readonly number[]).includes(change.approachingPercent)) {
       throw new RangeError(`approaching threshold ${String(change.approachingPercent)}`);
     }
     await session.settings.set(SETTING_KEYS.approachingPercent, String(change.approachingPercent));
+    await session.profileSettings.change({ approachingPercent: change.approachingPercent });
   } else {
     if (!WEEK_STARTS.includes(change.weekStart)) {
       throw new RangeError(`week start ${String(change.weekStart)}`);
     }
     await session.settings.set(SETTING_KEYS.weekStart, String(change.weekStart));
+    await session.profileSettings.change({ weekStart: change.weekStart });
   }
   deps.events.emit(['settings']);
 }

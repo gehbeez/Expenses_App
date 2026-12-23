@@ -597,4 +597,19 @@ CREATE TABLE IF NOT EXISTS holding_prices (
 CREATE INDEX IF NOT EXISTS holding_prices_owner ON holding_prices (owner_id, id);
 `,
   },
+  {
+    // EP-103: the profile settings that sync, one record per profile (Release 2 plan, D8). A new
+    // empty table; the settings each device already holds stay where they are.
+    version: 26,
+    sql: `
+CREATE TABLE IF NOT EXISTS profile_settings (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 0),
+  deleted_at TEXT,
+  data TEXT NOT NULL CHECK (json_valid(data))
+);
+CREATE INDEX IF NOT EXISTS profile_settings_owner ON profile_settings (owner_id, id);
+`,
+  },
 ];

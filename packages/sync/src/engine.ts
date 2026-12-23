@@ -580,7 +580,18 @@ async function applyRecord(
  * Tables where a clash never waits for review: Home preferences hold no money and are easy to set
  * again (Batch 8, D5).
  */
-const NEWER_WINS_TABLES: ReadonlySet<SyncTable> = new Set(['dashboard_preferences']);
+const NEWER_WINS_TABLES: ReadonlySet<SyncTable> = new Set([
+  'dashboard_preferences',
+  // EP-103 (D8): the profile settings that sync; the latest change of each setting wins.
+  'profile_settings',
+]);
+
+/**
+ * Newer-wins tables whose fields start empty (null): when two devices both create the record
+ * offline, a setting changed on only one of them keeps that change, and a setting changed on both
+ * takes the newer one (EP-103, D8).
+ */
+const EMPTY_BASE_TABLES: ReadonlySet<SyncTable> = new Set(['profile_settings']);
 
 /** Settings tables whose ids are derived, one record per wallet or per profile (Batch 11). */
 const DERIVED_ID_TABLES: ReadonlySet<SyncTable> = new Set(['wallet_details', 'household']);
@@ -603,8 +614,13 @@ async function newerWins(
   const localNewer = String(local['updatedAt']) > String(server['updatedAt']);
   const [first, ...rest] = waiting as [SyncItem, ...SyncItem[]];
   const item = outboxOf(first);
-  // Without the copy the change started from, the newer side keeps every field it holds.
-  const base = item.bases[key] ?? (localNewer ? server : local);
+  const created = item.change.records.some(
+    (r) => r.table === table && r.record.id === id && r.baseVersion === null,
+  );
+  // Without the copy the change started from, the newer side keeps every field it holds; a record
+  // this device created against an empty start merges field by field (EP-103).
+  const base =
+    item.bases[key] ?? (EMPTY_BASE_TABLES.has(table) && created ? {} : localNewer ? server : local);
   const merge = mergeFields(base, local, server, () => (localNewer ? 'local' : 'server'));
   const merged = merge.ok ? merge.merged : server;
   for (const later of rest) await tx.putSyncItem('outbox', later.key, null);

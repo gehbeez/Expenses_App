@@ -15,6 +15,7 @@ import {
   type Tag,
   type Event,
   type DashboardPreferences,
+  type ProfileSettings,
   type MemberBudget,
   type PaymentCard,
   type WalletDetails,
@@ -84,6 +85,8 @@ export interface TableRecords {
   events: Event;
   /** EP-053: Home preferences per form factor (Batch 8, D4). */
   dashboard_preferences: DashboardPreferences;
+  /** EP-103: the profile settings that sync, one record per profile (D8). */
+  profile_settings: ProfileSettings;
   /** EP-038 PR B: repayment schedule versions and their items (ADR-021, ADR-030). */
   debt_schedule_versions: DebtScheduleVersion;
   debt_schedule_items: DebtScheduleItem;
@@ -135,6 +138,7 @@ export const TABLE_NAMES = [
   'tags',
   'events',
   'dashboard_preferences',
+  'profile_settings',
   'debt_schedule_versions',
   'debt_schedule_items',
   'member_budgets',

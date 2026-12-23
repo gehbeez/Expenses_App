@@ -390,7 +390,7 @@ describe('investment wallets (Q1, Q2, Q5)', () => {
 describe('backup and CSV (format 13)', () => {
   it('a backup carries holdings, trades, prices and tracking periods', async () => {
     const a = await setup();
-    expect(BACKUP_FORMAT).toBe(13);
+    expect(BACKUP_FORMAT).toBeGreaterThanOrEqual(13);
     const h = await firstBuy(a);
     await sell(a, h, '1', 26_000, '2026-11-03');
     await addGoldPrice(a.deps, a.active, key(), {

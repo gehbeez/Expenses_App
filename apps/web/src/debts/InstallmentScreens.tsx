@@ -38,8 +38,9 @@ import {
   type InstallmentPurchaseForm,
   type ScheduleEditor,
   type ScheduleIssue,
+  ASSET_KINDS,
 } from '@expense-planner/application';
-import type { CurrencyCode } from '@expense-planner/contracts';
+import type { AssetKind, CurrencyCode } from '@expense-planner/contracts';
 import {
   formatAmount,
   formatLocalDate,
@@ -60,6 +61,7 @@ import {
   useRecordAction,
 } from '../navigation/recordIdentity.tsx';
 import { DebtNotFound } from './DebtNotFound.tsx';
+import { assetHref } from '../assets/parts.ts';
 import { screenHref, useScreenParams } from '../navigation/screenParams.ts';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { useFocusFirstInvalid } from '../components/useFocusFirstInvalid.ts';
@@ -148,6 +150,7 @@ function InstallmentPurchaseForm({ editor: loaded }: { editor: InstallmentPurcha
   const editor = usePinned(loaded, [
     'transactionId',
     'debtId',
+    'assetId',
     'settlementId',
     'movementId',
     'chargeIds',
@@ -186,6 +189,8 @@ function InstallmentPurchaseForm({ editor: loaded }: { editor: InstallmentPurcha
     'schedule',
     'dueDate',
     'interest',
+    'assetName',
+    'ownership',
   ];
   const first = preview.items?.[0];
   const last = preview.items?.at(-1);
@@ -211,19 +216,64 @@ function InstallmentPurchaseForm({ editor: loaded }: { editor: InstallmentPurcha
           );
         }}
       >
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={form.asAsset}
+            onChange={(e) => set({ asAsset: e.target.checked })}
+          />{' '}
+          {t('inst.asAsset')}
+        </label>
+        {form.asAsset && <p className="hint">{t('inst.asAssetHint')}</p>}
         <div className="field">
           <label className="label" htmlFor="inst-what">
-            {t('inst.whatBought')}
+            {t(form.asAsset ? 'inst.assetName' : 'inst.whatBought')}
           </label>
           <input
             id="inst-what"
             className="input"
             value={form.description}
-            aria-invalid={problem === 'note' || undefined}
+            aria-invalid={problem === 'note' || problem === 'assetName' || undefined}
             onChange={(e) => set({ description: e.target.value })}
           />
-          {fieldError('note')}
+          {fieldError('note', 'assetName')}
         </div>
+        {form.asAsset && (
+          <div className="field-row">
+            <div className="field">
+              <label className="label" htmlFor="inst-asset-kind">
+                {t('asset.kind')}
+              </label>
+              <select
+                id="inst-asset-kind"
+                className="input"
+                value={form.assetKind}
+                onChange={(e) => set({ assetKind: e.target.value as AssetKind })}
+              >
+                {ASSET_KINDS.map((kind) => (
+                  <option key={kind} value={kind}>
+                    {t(`asset.kind.${kind}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label className="label" htmlFor="inst-ownership">
+                {t('asset.ownership.yours')}
+              </label>
+              <input
+                id="inst-ownership"
+                className="input"
+                dir="ltr"
+                inputMode="decimal"
+                value={form.ownership}
+                aria-invalid={problem === 'ownership' || undefined}
+                onChange={(e) => set({ ownership: e.target.value })}
+              />
+              {fieldError('ownership')}
+            </div>
+          </div>
+        )}
         <div className="field-row">
           <div className="field">
             <label className="label" htmlFor="inst-price">
@@ -240,26 +290,28 @@ function InstallmentPurchaseForm({ editor: loaded }: { editor: InstallmentPurcha
             />
             {fieldError('amount')}
           </div>
-          <div className="field">
-            <label className="label" htmlFor="inst-category">
-              {t('inst.category')}
-            </label>
-            <select
-              id="inst-category"
-              className="input"
-              value={form.categoryId}
-              aria-invalid={problem === 'category' || undefined}
-              onChange={(e) => set({ categoryId: e.target.value })}
-            >
-              <option value="">—</option>
-              {editor.expenseCategories.map((o) => (
-                <option key={o.category.id} value={o.category.id}>
-                  {o.fullName}
-                </option>
-              ))}
-            </select>
-            {fieldError('category')}
-          </div>
+          {!form.asAsset && (
+            <div className="field">
+              <label className="label" htmlFor="inst-category">
+                {t('inst.category')}
+              </label>
+              <select
+                id="inst-category"
+                className="input"
+                value={form.categoryId}
+                aria-invalid={problem === 'category' || undefined}
+                onChange={(e) => set({ categoryId: e.target.value })}
+              >
+                <option value="">—</option>
+                {editor.expenseCategories.map((o) => (
+                  <option key={o.category.id} value={o.category.id}>
+                    {o.fullName}
+                  </option>
+                ))}
+              </select>
+              {fieldError('category')}
+            </div>
+          )}
         </div>
         <div className="field-row">
           <div className="field">
@@ -1302,8 +1354,24 @@ export function InstallmentSections({ detail }: { detail: DebtDetail }) {
                 }
               />
             )}
-            <Line label={t('inst.summary.price')} value={money(f.originalPriceMinor)} />
-            <Line label={t('inst.summary.down')} value={money(f.downPaymentMinor)} />
+            {detail.sourceAsset && (
+              <Line
+                label={t('inst.asset')}
+                value={
+                  <Link href={assetHref(detail.sourceAsset.id)} data-testid="debt-source-asset">
+                    {detail.sourceAsset.name}
+                  </Link>
+                }
+              />
+            )}
+            {/* EP-117: a financed asset's debt holds the financed principal only; its full price
+                and down payment are on the asset (S33). */}
+            {!detail.sourceAsset && (
+              <>
+                <Line label={t('inst.summary.price')} value={money(f.originalPriceMinor)} />
+                <Line label={t('inst.summary.down')} value={money(f.downPaymentMinor)} />
+              </>
+            )}
             <Line label={t('inst.summary.financed')} value={money(f.originalFinancedMinor)} />
             {f.chargesAddedMinor > 0 && (
               <Line label={t('inst.summary.chargesAdded')} value={money(f.chargesAddedMinor)} />

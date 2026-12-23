@@ -58,3 +58,4 @@ export * from './holdings.ts';
 export * from './investmentScreens.ts';
 export * from './assetDashboard.ts';
 export * from './netWorth.ts';
+export * from './investmentDashboard.ts';

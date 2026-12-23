@@ -23,7 +23,7 @@ import { holdingHref, holdingTitle, purityText, tradeHref, ValuationStatusLine }
 
 export const RATES_HREF = '/more/settings/rates/';
 
-function Fact({
+export function Fact({
   label,
   testId,
   children,
@@ -40,7 +40,7 @@ function Fact({
   );
 }
 
-function GoldTotalsCard({ total }: { total: HoldingTotals }) {
+export function GoldTotalsCard({ total }: { total: HoldingTotals }) {
   const { t } = useLanguage();
   const money = (amountMinor: number) => ({ currency: total.currency, amountMinor });
   const incomplete = total.valued < total.count;
@@ -88,7 +88,7 @@ function GoldTotalsCard({ total }: { total: HoldingTotals }) {
   );
 }
 
-function HoldingListRow({ row }: { row: HoldingRow }) {
+export function HoldingListRow({ row }: { row: HoldingRow }) {
   const { t } = useLanguage();
   const money = (amountMinor: number) => ({ currency: row.holding.currency, amountMinor });
   return (
@@ -136,7 +136,7 @@ function HoldingListRow({ row }: { row: HoldingRow }) {
   );
 }
 
-function WalletTotalsCard({ total }: { total: InvestmentWalletTotals }) {
+export function WalletTotalsCard({ total }: { total: InvestmentWalletTotals }) {
   const { t } = useLanguage();
   const money = (amountMinor: number) => ({ currency: total.costCurrency, amountMinor });
   return (
@@ -183,7 +183,7 @@ function WalletTotalsCard({ total }: { total: InvestmentWalletTotals }) {
   );
 }
 
-function InvestmentWalletListRow({ row }: { row: InvestmentWalletRow }) {
+export function InvestmentWalletListRow({ row }: { row: InvestmentWalletRow }) {
   const { t } = useLanguage();
   const period = row.period;
   const quantity = period === null ? 0 : period.costedMinor + period.uncostedMinor;

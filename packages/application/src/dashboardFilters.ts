@@ -20,6 +20,8 @@ export const DASHBOARDS = {
   debts: 'S21',
   family: 'S22',
   assets: 'S23',
+  investments: 'S24',
+  netWorth: 'S27',
 } as const satisfies Record<string, `S${number}`>;
 
 export type DashboardKey = keyof typeof DASHBOARDS;
@@ -153,4 +155,10 @@ export const STATISTICS_DASHBOARD_RULES: DashboardFilterRules<
 export const BUDGET_DASHBOARD_RULES: DashboardFilterRules<'month'> = {
   ranges: ['month'],
   defaultRange: 'month',
+};
+
+/** S24 and S27 (PR 14-4): figures as of today, so only the currency is a filter. */
+export const CURRENCY_DASHBOARD_RULES: DashboardFilterRules<'today'> = {
+  ranges: ['today'],
+  defaultRange: 'today',
 };

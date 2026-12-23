@@ -30,6 +30,10 @@ export const SCREEN_IDS = [
   'S22',
   // EP-059: Assets dashboard.
   'S23',
+  // EP-060: Investment dashboard.
+  'S24',
+  // EP-044: Net worth dashboard.
+  'S27',
   // EP-095: savings goals.
   'S28',
   // EP-039: events and tags.
@@ -77,6 +81,8 @@ const SCREEN_BACKLOG: Record<ScreenId, [string, ScreenInfo['release']]> = {
   S21: ['EP-057', 'MVP'],
   S22: ['EP-058', 'MVP'],
   S23: ['EP-059', 'MVP'],
+  S24: ['EP-060', 'MVP'],
+  S27: ['EP-044', 'MVP'],
   S28: ['EP-095', 'MVP'],
   S29: ['EP-039', 'MVP'],
   S30: ['EP-039', 'MVP'],
@@ -181,6 +187,9 @@ export const MORE_ITEMS: readonly { screen: ScreenId; path: string; icon: IconNa
   { screen: 'S23', path: '/more/asset-overview', icon: 'reports' },
   // EP-043 (PR D): after the Assets dashboard.
   { screen: 'S34', path: '/more/investments', icon: 'chart' },
+  // Batch 14, PR 14-4: the investment dashboard after Investments, then net worth.
+  { screen: 'S24', path: '/more/investment-overview', icon: 'reports' },
+  { screen: 'S27', path: '/more/net-worth', icon: 'wallets' },
   { screen: 'S29', path: '/more/events', icon: 'event' },
   { screen: 'S30', path: '/more/tags', icon: 'tag' },
   // EP-045: after tags.

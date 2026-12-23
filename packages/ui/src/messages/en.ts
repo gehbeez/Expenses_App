@@ -1296,6 +1296,27 @@ export const en = {
   'conflict.field.deletedAt': 'Deleted',
   'conflict.field.other': 'Other details',
   // EP-016: people (S14) and debts (S15).
+  'contacts.import': 'Import from contacts',
+  'contacts.title': 'Import from contacts',
+  'contacts.hint':
+    'Choose who to add to People. Only their name and one phone number are saved. Nothing else from your address book is kept.',
+  'contacts.loading': 'Reading your contacts…',
+  'contacts.empty': 'No contacts with a name or phone number.',
+  'contacts.denied':
+    'Expense Planner can’t read your contacts. To import, allow Contacts for Expense Planner in your phone’s Settings, under Apps, then Permissions. You can still add people by hand.',
+  'contacts.openSettings': 'Open settings',
+  'contacts.retry': 'Try again',
+  'contacts.error': 'Your contacts couldn’t be read. Try again.',
+  'contacts.search': 'Search contacts',
+  'contacts.list': 'Contacts',
+  'contacts.existing': 'Already in People',
+  'contacts.noPhone': 'No phone number',
+  'contacts.selected': 'Selected: {count}',
+  'contacts.importSelected': 'Import selected',
+  'contacts.noneSelected': 'Choose at least one contact.',
+  'contacts.done': 'People added: {count}',
+  'contacts.importError': 'Some people couldn’t be added. Try again; nobody is added twice.',
+  'contacts.noResults': 'No contacts match your search.',
   'people.add': 'Add person',
   'people.edit': 'Edit person',
   'people.hint':

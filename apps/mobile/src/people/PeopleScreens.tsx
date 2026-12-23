@@ -56,6 +56,20 @@ function groupLabel(person: Person, t: ReturnType<typeof useLanguage>['t']): str
   return person.customGroup;
 }
 
+/** EP-087: starts an import; the contacts permission is asked on the next screen, not here. */
+function ImportButton() {
+  const { t } = useLanguage();
+  const router = useRouter();
+  return (
+    <Button
+      kind="secondary"
+      label={t('contacts.import')}
+      onPress={() => router.push({ pathname: '/people-import', params: {} })}
+      testID="people-import"
+    />
+  );
+}
+
 /** S14 people (EP-016, ADR-028) on the More stack. */
 export function PeopleScreen() {
   const { active } = useServices();
@@ -83,6 +97,7 @@ export function PeopleScreen() {
             onPress={() => router.push(personEditRoute())}
             testID="person-add"
           />
+          <ImportButton />
         </View>
       )}
       {view.isPending ? (
@@ -95,11 +110,14 @@ export function PeopleScreen() {
             icon="people"
             title={t('people.empty')}
             action={
-              <Button
-                label={t('people.add')}
-                onPress={() => router.push(personEditRoute())}
-                testID="person-add"
-              />
+              <View style={styles.actions}>
+                <Button
+                  label={t('people.add')}
+                  onPress={() => router.push(personEditRoute())}
+                  testID="person-add"
+                />
+                <ImportButton />
+              </View>
             }
           />
         </View>

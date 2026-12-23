@@ -18,6 +18,7 @@ export * from './budgets.ts';
 export * from './statistics.ts';
 export * from './refunds.ts';
 export * from './people.ts';
+export * from './contactImport.ts';
 export * from './debts.ts';
 export * from './financedReturns.ts';
 export * from './chargeReturns.ts';

@@ -1,0 +1,54 @@
+# Batch 15 PR 2 (EP-087), English, Android. S14 "Import from contacts": the permission is asked
+# only once the import starts; a contact already in People starts unticked; only the ticked
+# contact is created, with its one number; a second import with the default selection adds
+# nobody.
+# Before the run, add one contact on the emulator (the host does it; Maestro cannot):
+#   adb shell pm clear com.android.providers.contacts
+#   adb shell content insert --uri content://com.android.contacts/raw_contacts \
+#     --bind account_type:n: --bind account_name:n:
+#   adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:1 \
+#     --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:'Nadia Test'
+#   adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:1 \
+#     --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:'0501112233'
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1000'
+- tapOn: 'More'
+- tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S14'
+- tapOn:
+    id: 'more-S14'
+- assertVisible:
+    id: 'people-import'
+- tapOn:
+    id: 'people-import'
+# The system asks now, not before.
+- tapOn:
+    text: 'Allow'
+    optional: true
+- assertVisible: 'Nadia Test · 0501112233'
+- assertVisible: 'Selected: 1'
+- takeScreenshot: docs/design/screenshots/batch-15/android-contacts-import
+- tapOn:
+    id: 'contacts-import'
+- assertVisible:
+    id: 'screen-S14'
+- assertVisible:
+    id: 'person-row-Nadia Test'
+# A second import: Nadia is already in People and starts unticked, so nothing is added.
+- tapOn:
+    id: 'people-import'
+- assertVisible: 'Nadia Test · 0501112233 · Already in People'
+- assertVisible: 'Selected: 0'
+- tapOn:
+    id: 'contacts-import'
+- assertVisible:
+    id: 'contacts-problem'
+- back
+- assertVisible:
+    id: 'person-row-Nadia Test'

@@ -1263,6 +1263,27 @@ export const ar: Record<MessageKey, string> = {
   'conflict.field.deletedAt': 'محذوفة',
   'conflict.field.other': 'تفاصيل أخرى',
   // EP-016: people (S14) and debts (S15).
+  'contacts.import': 'استيراد من جهات الاتصال',
+  'contacts.title': 'استيراد من جهات الاتصال',
+  'contacts.hint':
+    'اختر من تريد إضافته إلى الأشخاص. يُحفظ الاسم ورقم هاتف واحد فقط، ولا يُحتفظ بأي شيء آخر من دفتر العناوين.',
+  'contacts.loading': 'جارٍ قراءة جهات الاتصال…',
+  'contacts.empty': 'لا توجد جهات اتصال لها اسم أو رقم هاتف.',
+  'contacts.denied':
+    'لا يستطيع مخطط المصروفات قراءة جهات الاتصال. للاستيراد، اسمح بجهات الاتصال لمخطط المصروفات من إعدادات الهاتف، في التطبيقات ثم الأذونات. ما زال بإمكانك إضافة الأشخاص يدويًا.',
+  'contacts.openSettings': 'فتح الإعدادات',
+  'contacts.retry': 'إعادة المحاولة',
+  'contacts.error': 'تعذّرت قراءة جهات الاتصال. حاول مرة أخرى.',
+  'contacts.search': 'البحث في جهات الاتصال',
+  'contacts.list': 'جهات الاتصال',
+  'contacts.existing': 'موجود في الأشخاص',
+  'contacts.noPhone': 'بلا رقم هاتف',
+  'contacts.selected': 'المحدد: {count}',
+  'contacts.importSelected': 'استيراد المحدد',
+  'contacts.noneSelected': 'اختر جهة اتصال واحدة على الأقل.',
+  'contacts.done': 'الأشخاص المضافون: {count}',
+  'contacts.importError': 'تعذّرت إضافة بعض الأشخاص. حاول مرة أخرى؛ لن يُضاف أحد مرتين.',
+  'contacts.noResults': 'لا توجد جهات اتصال تطابق البحث.',
   'people.add': 'إضافة شخص',
   'people.edit': 'تعديل الشخص',
   'people.hint':

@@ -28,7 +28,7 @@ describe('dashboard filters in the address', () => {
 
   it('round-trips presets, custom ranges, currency, month, extra choices and wallets', () => {
     const cases = [
-      { range: { kind: 'allTime' as const }, currency: 'USD' },
+      { range: { kind: 'allTime' as const }, currency: 'USD' as const },
       {
         range: { kind: 'custom' as const, period: { from: '2026-01-01', to: '2026-03-31' } },
         currency: null,
@@ -40,7 +40,7 @@ describe('dashboard filters in the address', () => {
     }
     const stats = {
       range: { kind: 'last3Months' as const },
-      currency: 'SAR',
+      currency: 'SAR' as const,
       extra: { unit: 'week' },
       walletIds: ['0190e4a0-0000-7000-8000-000000000001'],
     };

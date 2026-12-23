@@ -5,6 +5,7 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import { AppContext, type AppContextValue } from '../src/app-state/AppProvider.tsx';
 import { AssetOverviewScreen } from '../src/assets/AssetOverviewScreen.tsx';
 import { renderIn } from './helpers.tsx';
+import { resetParams } from './routeParams.ts';
 
 // EP-059: S23 Assets dashboard on Android. The figures are tested in packages/application
 // (assetDashboard.test.ts); here, what shows and where each figure leads.
@@ -13,12 +14,24 @@ jest.mock('@expense-planner/application', () => ({
   assetDashboard: jest.fn(),
 }));
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn() }),
-}));
+jest.mock('expo-router', () => {
+  const route = jest.requireActual<typeof import('./routeParams.ts')>('./routeParams.ts');
+  return {
+    useRouter: () => ({
+      push: mockPush,
+      replace: jest.fn(),
+      back: jest.fn(),
+      setParams: route.setParams,
+    }),
+    useLocalSearchParams: route.useLocalSearchParams,
+  };
+});
 
 const mocked = jest.mocked(application);
-afterEach(() => jest.clearAllMocks());
+afterEach(() => {
+  jest.clearAllMocks();
+  resetParams();
+});
 
 const value: AppContextValue = {
   app: {

@@ -6,9 +6,9 @@ import {
   incomeHistoryTypes,
   statisticsView,
   type StatisticsQuery,
-  type StatisticsRange,
+  STATISTICS_DASHBOARD_RULES,
 } from '@expense-planner/application';
-import { type CurrencyCode, type HistoryFilter } from '@expense-planner/contracts';
+import { type HistoryFilter } from '@expense-planner/contracts';
 import type { MainCategoryTotal, TrendUnit } from '@expense-planner/domain';
 import {
   formatAmount,
@@ -21,6 +21,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { DashboardFilterBar } from '../components/DashboardFilterBar.tsx';
 import { useCategoryLooks } from '../components/categoryLooks.ts';
 import {
   FinancialTrendChart,
@@ -29,6 +30,7 @@ import {
 } from '../components/premium.tsx';
 import { historyHref } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDashboardFilters } from '../navigation/useDashboardFilters.ts';
 import { IncomeReturnLines, RefundLines } from '../refunds/RefundLines.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { IncompleteNotice } from '../components/IncompleteNotice.tsx';
@@ -45,23 +47,39 @@ const UNITS: readonly TrendUnit[] = ['day', 'week', 'month'];
 export function StatisticsScreen() {
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
-  const [query, setQuery] = useState<StatisticsQuery>({
-    range: { kind: 'thisMonth' },
-    currency: null,
+  const [filters, setFilters] = useDashboardFilters('statistics', STATISTICS_DASHBOARD_RULES);
+  // Wallets, categories, tags and events stay on the screen, as before; the period, currency
+  // and trend unit are in the address (dashboard framework v2, PR 14-3).
+  const [facets, setFacets] = useState<
+    Pick<StatisticsQuery, 'walletIds' | 'categoryIds' | 'tagIds' | 'eventIds'>
+  >({
     walletIds: [],
     categoryIds: [],
-    unit: 'day',
   });
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const [dateError, setDateError] = useState(false);
+  const query: StatisticsQuery = {
+    range: filters.range,
+    currency: filters.currency,
+    unit: (filters.extra?.['unit'] ?? 'day') as TrendUnit,
+    ...facets,
+  };
   const view = useQuery({
     queryKey: ['dashboard', 'statistics', query],
     queryFn: () => statisticsView(deps, active, query),
     // Keep the previous result (and the open filter panel) while new filters load.
     placeholderData: (previous) => previous,
   });
-  const set = (changes: Partial<StatisticsQuery>) => setQuery((q) => ({ ...q, ...changes }));
+  const set = (changes: Partial<StatisticsQuery>) => {
+    const { range, currency, unit, ...rest } = changes;
+    if (Object.keys(rest).length > 0) setFacets((f) => ({ ...f, ...rest }));
+    if (range !== undefined || currency !== undefined || unit !== undefined) {
+      setFilters({
+        ...filters,
+        ...(range === undefined ? {} : { range }),
+        ...(currency === undefined ? {} : { currency }),
+        extra: { unit: unit ?? query.unit },
+      });
+    }
+  };
   const looks = useCategoryLooks();
   const s = view.data?.stats ?? null;
   const text = (amountMinor: number | null) =>
@@ -165,33 +183,20 @@ export function StatisticsScreen() {
       </h1>
       <ConflictBanner />
       <IncompleteNotice count={view.data?.unreadable} />
-      <div className="field-row">
-        <div className="field">
-          <label className="label" htmlFor="stats-range">
-            {t('home.period')}
-          </label>
-          <select
-            id="stats-range"
-            className="input"
-            value={query.range.kind}
-            onChange={(e) => {
-              const kind = e.target.value as StatisticsRange['kind'];
-              if (kind === 'custom') {
-                setFrom(s?.period.from ?? '');
-                setTo(s?.period.to ?? '');
-                set({
-                  range: { kind, period: s?.period ?? { from: '2026-01-01', to: '2026-12-31' } },
-                });
-              } else set({ range: { kind } });
-            }}
-          >
-            {RANGES.map((r) => (
-              <option key={r} value={r}>
-                {t(`stats.range.${r}`)}
-              </option>
-            ))}
-          </select>
-        </div>
+      <DashboardFilterBar
+        idPrefix="stats"
+        filters={filters}
+        onChange={setFilters}
+        ranges={RANGES}
+        rangeLabel={t('home.period')}
+        rangeText={(r) => t(`stats.range.${r}`)}
+        period={s?.period ?? null}
+        currencies={view.data?.currencies ?? []}
+        currency={s?.currency ?? null}
+        currencyLabel={t('home.currency')}
+        applyLabel={t('home.apply')}
+        applyClassName="field"
+      >
         <div className="field">
           <label className="label" htmlFor="stats-unit">
             {t('stats.unit')}
@@ -209,75 +214,7 @@ export function StatisticsScreen() {
             ))}
           </select>
         </div>
-        {view.data && view.data.currencies.length > 1 && (
-          <div className="field">
-            <label className="label" htmlFor="stats-currency">
-              {t('home.currency')}
-            </label>
-            <select
-              id="stats-currency"
-              className="input"
-              value={s?.currency ?? ''}
-              onChange={(e) => set({ currency: e.target.value as CurrencyCode })}
-            >
-              {view.data.currencies.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-      </div>
-      {query.range.kind === 'custom' && (
-        <form
-          className="field-row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!from || !to || from > to) {
-              setDateError(true);
-              return;
-            }
-            setDateError(false);
-            set({ range: { kind: 'custom', period: { from, to } } });
-          }}
-        >
-          <div className="field">
-            <label className="label" htmlFor="stats-from">
-              {t('filter.from')}
-            </label>
-            <input
-              id="stats-from"
-              className="input"
-              type="date"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-            />
-          </div>
-          <div className="field">
-            <label className="label" htmlFor="stats-to">
-              {t('filter.to')}
-            </label>
-            <input
-              id="stats-to"
-              className="input"
-              type="date"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-            />
-          </div>
-          <div className="field">
-            <button type="submit" className="button-secondary">
-              {t('home.apply')}
-            </button>
-          </div>
-          {dateError && (
-            <p className="field-error" role="alert">
-              {t('home.error.dates')}
-            </p>
-          )}
-        </form>
-      )}
+      </DashboardFilterBar>
       {view.data && (
         <details className="card">
           <summary>{t('txlist.filters')}</summary>

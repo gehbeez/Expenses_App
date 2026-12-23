@@ -28,6 +28,11 @@ const refOf =
 const filter = text(10_000);
 const localDateTime: Check = (value) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(value);
 
+/** A dashboard's period, custom range and currency, and any choices of its own (PR 14-3). */
+function dashboardParams<E extends Record<string, Check>>(extra: E) {
+  return { range: text(12), from: text(10), to: text(10), currency: text(3), ...extra };
+}
+
 export const SCREENS = {
   /** Row 1: S07 wallet detail. */
   walletDetail: { path: '/wallets/detail/', params: { id: uuid } },
@@ -172,6 +177,16 @@ export const SCREENS = {
     path: '/more/recurring/',
     params: { tab: oneOf('rules', 'upcoming', 'calendar') },
   },
+  // Batch 14, PR 14-3: dashboard filters (packages/application dashboardFilters.ts), which checks
+  // each value again and falls back to its default; here only their length is bounded.
+  /** S08 budgets: the month shown. */
+  budgets: { path: '/budget/', params: { month: text(7) } },
+  /** S10 statistics: period, currency and trend unit. */
+  statistics: { path: '/more/statistics/', params: dashboardParams({ unit: text(5) }) },
+  /** S21 Debt & Installment dashboard. */
+  debtOverview: { path: '/more/debt-overview/', params: dashboardParams({}) },
+  /** S23 Assets dashboard. */
+  assetOverview: { path: '/more/asset-overview/', params: dashboardParams({}) },
 } as const satisfies Record<string, { path: string; params: Record<string, Check> }>;
 
 export type ScreenName = keyof typeof SCREENS;

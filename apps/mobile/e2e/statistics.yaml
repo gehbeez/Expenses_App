@@ -19,6 +19,9 @@ appId: dev.expenseplanner.app
     element:
       text: 'Expenses by category'
 - takeScreenshot: docs/ep-014/android-statistics
+- scrollUntilVisible:
+    element:
+      id: 'ranking-expense-Groceries'
 - tapOn:
     id: 'ranking-expense-Groceries'
 - assertVisible:

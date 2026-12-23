@@ -5,9 +5,9 @@ import {
   historyFilterToParams,
   statisticsView,
   type StatisticsQuery,
-  type StatisticsRange,
+  STATISTICS_DASHBOARD_RULES,
 } from '@expense-planner/application';
-import { type CurrencyCode, type HistoryFilter } from '@expense-planner/contracts';
+import { type HistoryFilter } from '@expense-planner/contracts';
 import type { MainCategoryTotal, TrendUnit } from '@expense-planner/domain';
 import {
   RADIUS,
@@ -35,14 +35,14 @@ import {
 } from '../components/premium.tsx';
 import { CheckList } from '../components/CheckList.tsx';
 import { ChoiceList } from '../components/ChoiceList.tsx';
-import { DateField } from '../components/DateField.tsx';
+import { DashboardFilterBar } from '../components/DashboardFilterBar.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDashboardFilters } from '../navigation/useDashboardFilters.ts';
 import { IncomeReturnLines, RefundLines } from '../refunds/RefundLines.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { ScreenError } from '../components/ScreenError.tsx';
-import { AlertText } from '../components/AlertText.tsx';
 import { IncompleteNotice } from '../components/IncompleteNotice.tsx';
 
 const RANGES = ['thisMonth', 'last3Months', 'thisYear', 'custom'] as const;
@@ -54,22 +54,36 @@ export function StatisticsScreen() {
   const { language, t } = useLanguage();
   const colors = useTheme();
   const router = useRouter();
-  const [query, setQuery] = useState<StatisticsQuery>({
-    range: { kind: 'thisMonth' },
-    currency: null,
-    walletIds: [],
-    categoryIds: [],
-    unit: 'day',
-  });
+  const [filters, setFilters] = useDashboardFilters(STATISTICS_DASHBOARD_RULES);
+  // Wallets, categories, tags and events stay on the screen, as before; the period, currency
+  // and trend unit are in the route (dashboard framework v2, PR 14-3).
+  const [facets, setFacets] = useState<
+    Pick<StatisticsQuery, 'walletIds' | 'categoryIds' | 'tagIds' | 'eventIds'>
+  >({ walletIds: [], categoryIds: [] });
+  const query: StatisticsQuery = {
+    range: filters.range,
+    currency: filters.currency,
+    unit: (filters.extra?.['unit'] ?? 'day') as TrendUnit,
+    ...facets,
+  };
   const [showFilters, setShowFilters] = useState(false);
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
   const view = useQuery({
     queryKey: ['dashboard', 'statistics', query],
     queryFn: () => statisticsView(deps, active, query),
     placeholderData: (previous) => previous,
   });
-  const set = (changes: Partial<StatisticsQuery>) => setQuery((q) => ({ ...q, ...changes }));
+  const set = (changes: Partial<StatisticsQuery>) => {
+    const { range, currency, unit, ...rest } = changes;
+    if (Object.keys(rest).length > 0) setFacets((f) => ({ ...f, ...rest }));
+    if (range !== undefined || currency !== undefined || unit !== undefined) {
+      setFilters({
+        ...filters,
+        ...(range === undefined ? {} : { range }),
+        ...(currency === undefined ? {} : { currency }),
+        extra: { unit: unit ?? query.unit },
+      });
+    }
+  };
   const looks = useCategoryLooks();
   const s = view.data?.stats ?? null;
   const text = (amountMinor: number | null) =>
@@ -158,53 +172,27 @@ export function StatisticsScreen() {
     <Screen title={t('screen.S10')} testID="screen-S10">
       <ConflictBanner />
       <IncompleteNotice count={view.data?.unreadable} />
-      <ChoiceList
-        label={t('home.period')}
-        choices={RANGES.map((r) => ({ value: r, label: t(`stats.range.${r}`) }))}
-        value={query.range.kind}
-        onChange={(v) => {
-          const kind = v as StatisticsRange['kind'];
-          if (kind === 'custom' && s) {
-            setFrom(s.period.from);
-            setTo(s.period.to);
-            set({ range: { kind, period: s.period } });
-          } else if (kind !== 'custom') set({ range: { kind } });
-        }}
-        testID="stats-range"
-      />
-      {query.range.kind === 'custom' && (
-        <View>
-          <DateField label={t('filter.from')} value={from} onChange={setFrom} testID="stats-from" />
-          <DateField label={t('filter.to')} value={to} onChange={setTo} testID="stats-to" />
-          {from > to && (
-            <AlertText style={{ color: colors.expense }}>{t('home.error.dates')}</AlertText>
-          )}
-          <View style={styles.actions}>
-            <Button
-              kind="secondary"
-              label={t('home.apply')}
-              disabled={!from || !to || from > to}
-              onPress={() => set({ range: { kind: 'custom', period: { from, to } } })}
-            />
-          </View>
-        </View>
-      )}
-      <ChoiceList
-        label={t('stats.unit')}
-        choices={UNITS.map((u) => ({ value: u, label: t(`stats.unit.${u}`) }))}
-        value={query.unit}
-        onChange={(v) => set({ unit: v as TrendUnit })}
-        testID="stats-unit"
-      />
-      {view.data && view.data.currencies.length > 1 && (
+      <DashboardFilterBar
+        testIdPrefix="stats"
+        filters={filters}
+        onChange={setFilters}
+        ranges={RANGES}
+        rangeLabel={t('home.period')}
+        rangeText={(r) => t(`stats.range.${r}`)}
+        period={s?.period ?? null}
+        currencies={view.data?.currencies ?? []}
+        currency={s?.currency ?? null}
+        currencyLabel={t('home.currency')}
+        applyLabel={t('home.apply')}
+      >
         <ChoiceList
-          label={t('home.currency')}
-          choices={view.data.currencies.map((c) => ({ value: c, label: c }))}
-          value={s?.currency ?? ''}
-          onChange={(c) => set({ currency: c as CurrencyCode })}
-          testID="stats-currency"
+          label={t('stats.unit')}
+          choices={UNITS.map((u) => ({ value: u, label: t(`stats.unit.${u}`) }))}
+          value={query.unit}
+          onChange={(v) => set({ unit: v as TrendUnit })}
+          testID="stats-unit"
         />
-      )}
+      </DashboardFilterBar>
       <View style={styles.actions}>
         <Button
           kind="secondary"

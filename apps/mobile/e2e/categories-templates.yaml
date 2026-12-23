@@ -82,6 +82,10 @@ appId: dev.expenseplanner.app
 # so a second tap returns to the More menu.
 - tapOn: 'More'
 - tapOn: 'More'
+# More gained Investments (EP-043 PR D); Templates can sit below the fold.
+- scrollUntilVisible:
+    element:
+      text: 'Templates'
 - tapOn: 'Templates'
 - assertVisible: 'Coffee'
 # Batch 2: the row's actions sit under its details, below the fold on a phone.
@@ -110,6 +114,10 @@ appId: dev.expenseplanner.app
 # EP-065 (Batch 7): star a favourite, archive and restore; nothing posts.
 - tapOn: 'More'
 - tapOn: 'More'
+# More gained Investments (EP-043 PR D); Templates can sit below the fold.
+- scrollUntilVisible:
+    element:
+      text: 'Templates'
 - tapOn: 'Templates'
 - tapOn:
     id: 'tpl-star-Coffee'

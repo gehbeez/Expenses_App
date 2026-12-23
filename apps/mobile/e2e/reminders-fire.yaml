@@ -8,6 +8,9 @@ appId: dev.expenseplanner.app
     env:
       OPENING: '1000'
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      text: 'Recurring transactions'
 - tapOn: 'Recurring transactions'
 - scrollUntilVisible:
     element:

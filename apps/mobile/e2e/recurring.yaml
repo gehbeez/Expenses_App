@@ -8,6 +8,9 @@ appId: dev.expenseplanner.app
     env:
       OPENING: '1000'
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      text: 'Recurring transactions'
 - tapOn: 'Recurring transactions'
 - scrollUntilVisible:
     element:
@@ -76,6 +79,9 @@ appId: dev.expenseplanner.app
 # Upcoming: the next six days at 300 each are expected, never recorded.
 - tapOn: 'More'
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      text: 'Recurring transactions'
 - tapOn: 'Recurring transactions'
 - tapOn:
     id: 'rec-tab-upcoming'

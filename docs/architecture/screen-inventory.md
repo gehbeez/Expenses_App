@@ -35,7 +35,7 @@ The full specification of every screen is in [docs/design/SCREEN-INVENTORY.md](.
 | S31 | Merchants | EP-045 | Built (Batch 12 PR A, PR #118) |
 | S32 | Products | EP-045 | Built (Batch 12 PR A, PR #118) |
 | S33 | Assets | EP-042 | Built, part 1 (Batch 12 PR B, PR #120) |
-| S34 | Investments | EP-043 | Local branch (Batch 13 PR D); S24 stays the Investment dashboard (EP-060) |
+| S34 | Investments | EP-043 | Built (Batch 13 PR D, PR #127); S24 stays the Investment dashboard (EP-060) |
 
 ## Reserved dashboard screens
 

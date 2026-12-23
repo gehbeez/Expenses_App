@@ -56,6 +56,10 @@ appId: dev.expenseplanner.app
     id: 'more-S11'
 - takeScreenshot: docs/design/screenshots/premium-batch2/android-categories-${LANG}-${SCHEME}
 - back
+# More gained Investments (EP-043 PR D); Templates can sit below the fold.
+- scrollUntilVisible:
+    element:
+      id: 'more-S12'
 - tapOn:
     id: 'more-S12'
 - assertVisible:

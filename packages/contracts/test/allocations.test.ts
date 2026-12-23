@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   ADR048_DEBT_SCHEMA_VERSION,
+  ASSET_FINANCED_SCHEMA_VERSION,
+  EP117_DEBT_SCHEMA_VERSION,
   ADR048_REFUND_SCHEMA_VERSION,
   ADR048_SETTLEMENT_SCHEMA_VERSION,
   AllocationsSchema,
@@ -17,11 +19,13 @@ import {
 import { MAX_SPLIT_LINES, SPLIT_SCHEMA_VERSION } from '../../domain/src/allocations.ts';
 import {
   ADR048_DEBT_SCHEMA_VERSION as DOMAIN_ADR048_DEBT,
+  EP117_DEBT_SCHEMA_VERSION as DOMAIN_EP117_DEBT,
   ADR048_REFUND_SCHEMA_VERSION as DOMAIN_ADR048_REFUND,
   ADR048_SETTLEMENT_SCHEMA_VERSION as DOMAIN_ADR048_SETTLEMENT,
   EP038_DEBT_SCHEMA_VERSION as DOMAIN_DEBT_VERSION,
   FINANCED_SCHEMA_VERSION,
 } from '../../domain/src/debts.ts';
+import { ASSET_FINANCED_SCHEMA_VERSION as DOMAIN_ASSET_FINANCED } from '../../domain/src/assets.ts';
 import {
   INCOME_RETURN_SCHEMA_VERSION as DOMAIN_INCOME_RETURN,
   INCOME_TRANSACTION_RETURN_SCHEMA_VERSION as DOMAIN_INCOME_TRANSACTION_RETURN,
@@ -86,7 +90,13 @@ describe('split transactions (ADR-022)', () => {
     expect(DOMAIN_ADR048_DEBT).toBe(ADR048_DEBT_SCHEMA_VERSION);
     expect(DOMAIN_ADR048_REFUND).toBe(ADR048_REFUND_SCHEMA_VERSION);
     expect(DOMAIN_ADR048_SETTLEMENT).toBe(ADR048_SETTLEMENT_SCHEMA_VERSION);
-    expect(KNOWN_SCHEMA_VERSIONS.debts).toBe(ADR048_DEBT_SCHEMA_VERSION);
+    // EP-117 (ADR-054): a financed asset's debt is the highest debt version, and its asset the
+    // highest asset version, so an app before EP-117 reads both as newer.
+    expect(KNOWN_SCHEMA_VERSIONS.debts).toBe(EP117_DEBT_SCHEMA_VERSION);
+    expect(ADR048_DEBT_SCHEMA_VERSION).toBeLessThan(EP117_DEBT_SCHEMA_VERSION);
+    expect(DOMAIN_EP117_DEBT).toBe(EP117_DEBT_SCHEMA_VERSION);
+    expect(KNOWN_SCHEMA_VERSIONS.assets).toBe(ASSET_FINANCED_SCHEMA_VERSION);
+    expect(DOMAIN_ASSET_FINANCED).toBe(ASSET_FINANCED_SCHEMA_VERSION);
     // ADR-050 (EP-116): a return of an income transaction is the highest refund version, above
     // ADR-049's return of a charge, so an app with ADR-049 alone reads it as newer.
     expect(KNOWN_SCHEMA_VERSIONS.refunds).toBe(INCOME_TRANSACTION_RETURN_SCHEMA_VERSION);

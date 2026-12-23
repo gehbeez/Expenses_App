@@ -155,6 +155,8 @@ export const LentChargeSchema = z
 
 /** `schemaVersion` of a debt that carries any ADR-048 field (EP-104, EP-105). */
 export const ADR048_DEBT_SCHEMA_VERSION = 3;
+/** `schemaVersion` of a debt that finances an asset (EP-117, ADR-054). */
+export const EP117_DEBT_SCHEMA_VERSION = 4;
 
 /**
  * Money owed to or by the user (ADR-004). The debt is a record outside the ledger: only its
@@ -187,6 +189,8 @@ export const DebtSchema = z
     status: TransactionStatusSchema,
     /** EP-038: the financed purchase this debt pays for (ADR-021). */
     sourceTransactionId: UuidSchema.optional(),
+    /** EP-117 (ADR-054): the asset this debt financed. Never with `sourceTransactionId`. */
+    sourceAssetId: UuidSchema.optional(),
     /** EP-038: the payment made with the purchase, on its date. */
     downPaymentSettlementId: UuidSchema.optional(),
     /** EP-038 (D6): charges on this debt, paid now or added to it. */
@@ -209,6 +213,10 @@ export const DebtSchema = z
   .refine((d) => (d.walletId === null) === (d.movementId === null), {
     message: 'a debt with cash has both a wallet and a movement',
     path: ['movementId'],
+  })
+  .refine((d) => d.sourceAssetId === undefined || d.sourceTransactionId === undefined, {
+    message: 'a debt finances a purchase or an asset, not both',
+    path: ['sourceAssetId'],
   });
 
 /**

@@ -90,6 +90,17 @@ export type AssetIssue =
   | 'conflict'
   | 'notFound'
   | 'upgradeRequired'
+  /** EP-117 (ADR-054): a financed asset changes its cash and date only through its correction. */
+  | 'financed'
+  | 'notFinanced'
+  /** EP-117: the down payment is the whole price, or more. */
+  | 'downPaymentTooLarge'
+  /** EP-117: a correction would leave less owed than was paid. */
+  | 'belowSettled'
+  | 'nothingToCorrect'
+  /** EP-117: a financed asset with an active payment cannot be deleted. */
+  | 'hasPayments'
+  | 'writtenOff'
   | 'generic';
 
 export class AssetError extends Error {
@@ -115,6 +126,20 @@ const LEDGER_PROBLEMS: Record<string, AssetIssue> = {
   soldTooMuch: 'soldTooMuch',
   historicalCost: 'historicalCost',
   residual: 'residual',
+  financed: 'financed',
+  notFinanced: 'notFinanced',
+};
+
+/** EP-117: the debt rules a financed asset's commands share with EP-038 (`debt:` messages). */
+const DEBT_PROBLEMS: Record<string, AssetIssue> = {
+  downPaymentTooLarge: 'downPaymentTooLarge',
+  belowSettled: 'belowSettled',
+  timeline: 'belowSettled',
+  nothingToCorrect: 'nothingToCorrect',
+  purchaseHasPayments: 'hasPayments',
+  writtenOff: 'writtenOff',
+  repaidChanged: 'conflict',
+  currency: 'currencyMismatch',
 };
 
 /** What a screen shows for an error from an asset use case. */
@@ -124,6 +149,9 @@ export function assetIssueOf(error: unknown): AssetIssue {
   const message = error instanceof Error ? error.message : '';
   if (message.startsWith('asset:')) {
     return LEDGER_PROBLEMS[message.slice('asset:'.length)] ?? 'generic';
+  }
+  if (message.startsWith('debt:')) {
+    return DEBT_PROBLEMS[message.slice('debt:'.length).split(' ')[0] ?? ''] ?? 'generic';
   }
   // A repository rule (AssetRowError); application does not import data-access (ADR-014).
   const rule = 'rule' in error ? error.rule : null;
@@ -145,7 +173,7 @@ export function assetIssueOf(error: unknown): AssetIssue {
   return 'generic';
 }
 
-async function run<T>(deps: AppDeps, write: () => Promise<T>): Promise<T> {
+export async function runAssetWrite<T>(deps: AppDeps, write: () => Promise<T>): Promise<T> {
   try {
     const result = await write();
     deps.events.emit(CHANGED);
@@ -446,7 +474,7 @@ export async function saveAsset(
           asset.version,
           uuidV5(idempotencyKey, 'details'),
         );
-  return run(deps, async () => {
+  return runAssetWrite(deps, async () => {
     const existing = editor.asset;
     if (!existing) {
       const acquired = await session.assets.acquire(
@@ -564,7 +592,7 @@ export function disposeAsset(
   const today = localDateOf(deps.clock.now(), profile.timeZone);
   const problem = assetDisposalProblem(asset, wallets, today, form);
   if (problem) return Promise.reject(new AssetError(problem, `invalid sale ${problem}`));
-  return run(deps, () =>
+  return runAssetWrite(deps, () =>
     session.assets.dispose(
       {
         assetId: asset.id,
@@ -593,7 +621,7 @@ export function reopenAsset(
   asset: Pick<Asset, 'id' | 'version'>,
   idempotencyKey: Uuid,
 ): Promise<Asset> {
-  return run(deps, () => session.assets.reopen(asset.id, asset.version, idempotencyKey));
+  return runAssetWrite(deps, () => session.assets.reopen(asset.id, asset.version, idempotencyKey));
 }
 
 /** Q1: an asset with no live cash, with its valuations, ownership changes and links. */
@@ -603,7 +631,7 @@ export function deleteAsset(
   asset: Pick<Asset, 'id' | 'version'>,
   idempotencyKey: Uuid,
 ): Promise<void> {
-  return run(deps, async () => {
+  return runAssetWrite(deps, async () => {
     // Its damage records go with it (repository); their photos and its own go too (ADR-042, D4).
     const events = (await open.session.assets.listEvents()).filter((e) => e.assetId === asset.id);
     await open.session.assets.delete(asset.id, asset.version, idempotencyKey);
@@ -652,7 +680,7 @@ export function addAssetValuation(
   const today = localDateOf(deps.clock.now(), profile.timeZone);
   const problem = assetRowProblem(asset, 'valuation', today, form);
   if (problem) return Promise.reject(new AssetError(problem, `invalid valuation ${problem}`));
-  return run(deps, () =>
+  return runAssetWrite(deps, () =>
     session.assets.addValuation(rowId, {
       assetId: asset.id,
       date: form.date,
@@ -672,7 +700,7 @@ export function addAssetOwnership(
   const today = localDateOf(deps.clock.now(), profile.timeZone);
   const problem = assetRowProblem(asset, 'ownership', today, form);
   if (problem) return Promise.reject(new AssetError(problem, `invalid ownership ${problem}`));
-  return run(deps, () =>
+  return runAssetWrite(deps, () =>
     session.assets.addOwnership(rowId, {
       assetId: asset.id,
       date: form.date,
@@ -687,7 +715,7 @@ export function deleteAssetValuation(
   { session }: OpenProfile,
   row: Pick<AssetValuation, 'id' | 'version'>,
 ): Promise<void> {
-  return run(deps, () => session.assets.deleteValuation(row.id, row.version));
+  return runAssetWrite(deps, () => session.assets.deleteValuation(row.id, row.version));
 }
 
 export function deleteAssetOwnership(
@@ -695,7 +723,7 @@ export function deleteAssetOwnership(
   { session }: OpenProfile,
   row: Pick<AssetOwnership, 'id' | 'version'>,
 ): Promise<void> {
-  return run(deps, () => session.assets.deleteOwnership(row.id, row.version));
+  return runAssetWrite(deps, () => session.assets.deleteOwnership(row.id, row.version));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1055,7 +1083,7 @@ export function sellAsset(
   const sale = { walletId: form.walletId, movementId: ids.movementId, amountMinor: c.netMinor };
   const when = whenOn(form.date, profile.timeZone);
   const note = noteOf(form.note);
-  return run(deps, () =>
+  return runAssetWrite(deps, () =>
     c.basisPointsSold !== null
       ? session.assets.sellPart(
           {
@@ -1101,7 +1129,7 @@ export function undoAssetPartSale(
   saleId: Uuid,
   idempotencyKey: Uuid,
 ): Promise<Asset> {
-  return run(deps, () =>
+  return runAssetWrite(deps, () =>
     session.assets.undoPartSale(asset.id, saleId, asset.version, idempotencyKey),
   );
 }
@@ -1141,7 +1169,7 @@ export async function addAssetCoOwner(
     note: form.note,
   });
   if (problem) return Promise.reject(new AssetError(problem, `invalid co-owner ${problem}`));
-  return run(deps, () =>
+  return runAssetWrite(deps, () =>
     session.assets.addOwnership(rowId, {
       assetId: asset.id,
       date: form.date,
@@ -1187,7 +1215,7 @@ export function saveAssetDamage(
   const today = localDateOf(deps.clock.now(), profile.timeZone);
   const problem = assetDamageProblem(asset, today, form);
   if (problem) return Promise.reject(new AssetError(problem, `invalid damage ${problem}`));
-  return run(deps, () =>
+  return runAssetWrite(deps, () =>
     session.assets.saveEvent(
       id,
       {
@@ -1206,7 +1234,7 @@ export function deleteAssetDamage(
   open: OpenProfile,
   event: Pick<AssetEvent, 'id' | 'version'>,
 ): Promise<void> {
-  return run(deps, async () => {
+  return runAssetWrite(deps, async () => {
     await open.session.assets.deleteEvent(event.id, event.version);
     await removePhotosOf(deps, open, [event.id]);
   });

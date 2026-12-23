@@ -1260,6 +1260,14 @@ PR 14-5, S25 and S26 (EP-061, EP-062):
 - S29's budget bar and date line are shared with S25 on web and Android. S29 looks the same as before.
 - F-10.04 and F-10.05 become Accepted with this PR (D6). The catalog changes once, at the end of the batch, with its counts.
 
+## Batch 15 PR 1: EP-103 implementation notes (2026-12-23)
+Choices made within the approved plan (D8); the owner reviews them with the PR.
+- The four settings live in one synced `profile_settings` record per profile, with an id derived from it (UUID v5), alongside each device's own value. A field the record holds wins; a field it leaves null keeps this device's value. So a device that has not changed a setting since this update, an older app and an older backup all keep their own.
+- Each change on S16 writes this device's value and the record. Language, theme, app lock and the device switch for reminders stay on each device; base currency stays on the profile.
+- Clashes use the Home preferences rule (Batch 8, D5): fields changed on one device keep that change, and a setting changed on both takes the newer change, with no review. When both devices create the record offline, it merges field by field from an empty start.
+- Storage: SQLite migration 26, IndexedDB version 26, backup format 14 (formats 1 to 13 restore with no record), cloud migration 20261223000000_profile_settings.sql (RLS, read-only for clients, writes through `sync-push`). The copied one-row-per-owner index is dropped as on the other tables (EP-100), as the derived id already gives one record.
+- Settings post nothing; sync test 36 checks two devices converging, the newer change winning and no ledger entry.
+
 ## Batch 15 PR 3: EP-074 G1 and G2 (product owner, 2026-12-23)
 The owner put G1 and G2 of the EP-074 gap audit (docs/architecture/ep-074-gap-audit.md) into 15-3; G3 to G6 stay as the audit recommends.
 

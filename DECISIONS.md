@@ -1250,6 +1250,16 @@ PR 14-4, S27, S24 and the EP-117 screens (EP-044, EP-060, EP-117):
 - A financed asset's debt holds only the financed principal, because its down payment is an `ASSET_BUY` movement and not a payment. So S15 hides its "Price" and "Down payment" lines and links to the asset, where the full figures are. Such a debt cannot be voided on its own, as a financed purchase's cannot.
 - S33's "Correct the price" is offered while the asset is held and its debt is open and not written off. On web it is bound to its asset (ADR-047); `financed-assets.spec.ts` covers the four moves. Android follows its existing record screens.
 
+PR 14-5, S25 and S26 (EP-061, EP-062):
+- S25 Events overview sits under More after Events (S29), at `/more/event-overview`. S26 Price overview sits after Products (S32), at `/more/price-overview`. Both keep their filters in the address, like the 14-3 dashboards.
+- S25 shows every event by default. This year, last year and a custom range keep the events whose dates meet the period; an event with no end date runs to today. It shows one currency at a time, and an event's budget only when the budget is in that currency (ADR-045).
+- Each event's figures on S25 are its own S29 figures. The totals add them up. An expense belongs to at most one event (D5), so none counts twice.
+- Spending by person adds up every listed event's shares, as S29 does for one event (EP-040, D9). The people rows, Not attributed and Unallocated add up to the net (F-10.04). Each figure opens S03 on the listed events, the currency, and their expenses and refunds.
+- Each event shows its top three categories, with their share of the event's net, rounded down. No share is shown when the net is zero or below.
+- S26 shows one card per product and comparable unit, in the chosen currency, with the price per unit of each purchase and the lowest price at each merchant. Prices are compared exactly, and the cheapest is listed first. Receipts with only a typed name are grouped as "No merchant" (M3). A note counts the products whose prices are only in other currencies. Nothing is converted (ADR-053).
+- S29's budget bar and date line are shared with S25 on web and Android. S29 looks the same as before.
+- F-10.04 and F-10.05 become Accepted with this PR (D6). The catalog changes once, at the end of the batch, with its counts.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

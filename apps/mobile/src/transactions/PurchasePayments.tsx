@@ -1,6 +1,7 @@
 // EP-017 (ADR-052, D8) on Android, as on web: S04 "Pay from several wallets". 2 to 10 payments in
 // one currency, each with its wallet, amount and an optional card of that wallet. A refused save
 // is said next to Save, as on the rest of S04.
+import { CurrencyAmountInput } from '../components/premium.tsx';
 import {
   parsePositiveAmount,
   type PurchasePaymentForm,
@@ -12,7 +13,6 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import { ChoiceList } from '../components/ChoiceList.tsx';
-import { Field } from '../components/Field.tsx';
 import { WalletSelector, type WalletChoice } from '../components/selectors.tsx';
 import { Text } from '../components/Text.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -79,12 +79,13 @@ export function PurchasePayments({
                 onChange={(walletId) => update(i, { walletId, cardId: '' })}
                 testID={`purchase-wallet-${i}`}
               />
-              <Field
+              <CurrencyAmountInput
+                compact
+                currency={currency ?? ''}
                 label={t('purchase.amount', { n })}
                 value={p.amount}
-                onChangeText={(amount) => update(i, { amount })}
+                onChange={(amount) => update(i, { amount })}
                 keyboardType="numbers-and-punctuation"
-                ltr
                 testID={`purchase-amount-${i}`}
               />
               {cards.length > 0 && (

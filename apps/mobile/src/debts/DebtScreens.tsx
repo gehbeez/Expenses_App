@@ -50,7 +50,7 @@ import { AlertText } from '../components/AlertText.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
 import { RecordRow } from '../components/ListRows.tsx';
-import { CategoryIcon, EmptyState } from '../components/premium.tsx';
+import { CategoryIcon, CurrencyAmountInput, EmptyState } from '../components/premium.tsx';
 import { Card } from '../components/Card.tsx';
 import { ChoiceList } from '../components/ChoiceList.tsx';
 import { DateField } from '../components/DateField.tsx';
@@ -590,12 +590,13 @@ function DebtEditorForm({ editor: loaded }: { editor: DebtEditor }) {
           testID="debt-name"
         />
       )}
-      <Field
+      <CurrencyAmountInput
+        compact
+        currency={form.currency}
         label={t('debt.amount')}
         value={form.amount}
-        onChangeText={(amount) => set({ amount })}
+        onChange={(amount) => set({ amount })}
         keyboardType="decimal-pad"
-        ltr
         error={err('amount', 'belowSettled')}
         testID="debt-amount"
       />
@@ -774,12 +775,13 @@ function PaymentFormView({ editor: loaded }: { editor: PaymentEditor }) {
         error={err('wallet', 'currency')}
         testID="payment-wallet"
       />
-      <Field
+      <CurrencyAmountInput
+        compact
+        currency={debt.currency}
         label={t('payment.amount')}
         value={form.amount}
-        onChangeText={(amount) => set({ amount })}
+        onChange={(amount) => set({ amount })}
         keyboardType="decimal-pad"
-        ltr
         error={err('amount', 'overpayment')}
         testID="payment-amount"
       />
@@ -810,13 +812,14 @@ function PaymentFormView({ editor: loaded }: { editor: PaymentEditor }) {
       {/* ADR-048 (A1): the part paying charges on money lent, prefilled; income when paid. */}
       {editor.unpaidChargesMinor > 0 && (
         <>
-          <Field
+          <CurrencyAmountInput
+            compact
+            currency={debt.currency}
             label={t('payment.charges')}
             hint={t('payment.chargesHint', { amount: text(editor.unpaidChargesMinor) })}
             value={form.charge}
-            onChangeText={(charge) => set({ charge })}
+            onChange={(charge) => set({ charge })}
             keyboardType="decimal-pad"
-            ltr
             error={err('charge', 'chargeOverpayment', 'lentChargesUnpaid')}
             testID="payment-charges"
           />
@@ -835,13 +838,14 @@ function PaymentFormView({ editor: loaded }: { editor: PaymentEditor }) {
           )}
         </>
       )}
-      <Field
+      <CurrencyAmountInput
+        compact
+        currency={debt.currency}
         label={t('payment.interest')}
         hint={t(`payment.interestHint.${debt.direction}`)}
         value={form.interest}
-        onChangeText={(interest) => set({ interest })}
+        onChange={(interest) => set({ interest })}
         keyboardType="decimal-pad"
-        ltr
         error={err('interest')}
         testID="payment-interest"
       />

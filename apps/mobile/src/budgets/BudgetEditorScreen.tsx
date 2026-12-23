@@ -21,7 +21,7 @@ import { useServices } from '../app-state/AppProvider.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import { Icon } from '../components/Icon.tsx';
-import { CategoryIcon } from '../components/premium.tsx';
+import { CategoryIcon, CurrencyAmountInput } from '../components/premium.tsx';
 import { CategoryTreeSelector, Sheet } from '../components/selectors.tsx';
 import { ChoiceList } from '../components/ChoiceList.tsx';
 import { Field } from '../components/Field.tsx';
@@ -99,12 +99,13 @@ function EditorForm({ editor }: { editor: BudgetEditor }) {
         error={err('name')}
         testID="budget-name"
       />
-      <Field
+      <CurrencyAmountInput
+        compact
+        currency={form.currency}
         label={t('bud.amount')}
         value={form.amount}
-        onChangeText={(amount) => set({ amount })}
+        onChange={(amount) => set({ amount })}
         keyboardType="decimal-pad"
-        ltr
         error={err('amount')}
         testID="budget-amount"
       />

@@ -1,6 +1,7 @@
 // ADR-048 (Batch 10 PR B, EP-104) on Android, as on web: Return of an installment purchase. One
 // refund total split between cash back to a wallet and an amount off what is owed, reviewed and
 // then confirmed as one command (D2). The rules and figures live in `@expense-planner/application`.
+import { CurrencyAmountInput } from '../components/premium.tsx';
 import {
   returnEditor,
   returnIssueOf,
@@ -168,25 +169,27 @@ function ReturnFormView({ editor: loaded }: { editor: ReturnEditor }) {
           testID="return-wallet"
         />
         {form.walletId !== '' && (
-          <Field
+          <CurrencyAmountInput
+            compact
+            currency={wallet?.currency ?? ''}
             label={`${t('return.walletAmount')}${wallet ? ` (${wallet.currency})` : ''}`}
             value={form.walletAmount}
-            onChangeText={(walletAmount) => set({ walletAmount })}
+            onChange={(walletAmount) => set({ walletAmount })}
             keyboardType="decimal-pad"
-            ltr
             error={errorFor('amount', 'wallet')}
             testID="return-wallet-amount"
           />
         )}
         {cross && wallet && (
           <>
-            <Field
+            <CurrencyAmountInput
+              compact
+              currency={currency}
               label={t('refund.applied', { currency })}
               hint={t('refund.applied.hint')}
               value={form.appliedAmount}
-              onChangeText={(appliedAmount) => set({ appliedAmount })}
+              onChange={(appliedAmount) => set({ appliedAmount })}
               keyboardType="decimal-pad"
-              ltr
               error={errorFor('appliedAmount', 'amountOrRateNeeded')}
               testID="return-applied"
             />
@@ -202,15 +205,16 @@ function ReturnFormView({ editor: loaded }: { editor: ReturnEditor }) {
           </>
         )}
         {editor.debtPartBlocked === null ? (
-          <Field
+          <CurrencyAmountInput
+            compact
+            currency={editor.debt.currency}
             label={`${t('return.debtAmount')} (${editor.debt.currency})`}
             {...(limitMinor !== null
               ? { hint: t('return.debtLimit', { amount: text(limitMinor) }) }
               : {})}
             value={form.debtAmount}
-            onChangeText={(debtAmount) => set({ debtAmount })}
+            onChange={(debtAmount) => set({ debtAmount })}
             keyboardType="decimal-pad"
-            ltr
             error={errorFor('overOwed')}
             testID="return-debt-amount"
           />

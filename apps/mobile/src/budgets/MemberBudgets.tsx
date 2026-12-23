@@ -32,7 +32,7 @@ import { Card } from '../components/Card.tsx';
 import { ChoiceList } from '../components/ChoiceList.tsx';
 import { Field } from '../components/Field.tsx';
 import { Icon } from '../components/Icon.tsx';
-import { CategoryIcon } from '../components/premium.tsx';
+import { CategoryIcon, CurrencyAmountInput } from '../components/premium.tsx';
 import { Screen } from '../components/Screen.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { CategoryTreeSelector, Sheet } from '../components/selectors.tsx';
@@ -324,12 +324,13 @@ function MemberBudgetFormView({ editor }: { editor: MemberBudgetEditor }) {
         error={err('name')}
         testID="member-name"
       />
-      <Field
+      <CurrencyAmountInput
+        compact
+        currency={form.currency}
         label={t('bud.amount')}
         value={form.amount}
-        onChangeText={(amount) => set({ amount })}
+        onChange={(amount) => set({ amount })}
         keyboardType="decimal-pad"
-        ltr
         error={err('amount')}
         testID="member-amount"
       />

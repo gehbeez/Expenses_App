@@ -1,6 +1,7 @@
 // ADR-049 (EP-113) on Android, as on web: give back a paid charge on money lent. One return,
 // from one wallet in the debt's currency, reviewed and then confirmed as one command. With several
 // payments the user enters each part (P3). The rules live in `@expense-planner/application`.
+import { CurrencyAmountInput } from '../components/premium.tsx';
 import {
   chargeReturnEditor,
   chargeReturnIssueOf,
@@ -131,12 +132,13 @@ function ChargeReturnFormView({ editor: loaded }: { editor: ChargeReturnEditor }
         </Text>
       </Card>
       <View pointerEvents={review === null ? 'auto' : 'none'} style={styles.group}>
-        <Field
+        <CurrencyAmountInput
+          compact
+          currency={currency}
           label={`${t('chargeReturn.amount')} (${currency})`}
           value={form.amount}
-          onChangeText={(amount) => set({ amount })}
+          onChange={(amount) => set({ amount })}
           keyboardType="decimal-pad"
-          ltr
           error={errorFor('amount')}
           testID="charge-return-amount"
         />
@@ -155,7 +157,9 @@ function ChargeReturnFormView({ editor: loaded }: { editor: ChargeReturnEditor }
             <Text style={[styles.title, { color: colors.text }]}>{t('chargeReturn.parts')}</Text>
             <Text style={muted}>{t('chargeReturn.partsHint')}</Text>
             {editor.shares.map((share) => (
-              <Field
+              <CurrencyAmountInput
+                compact
+                currency={currency}
                 key={share.paymentId}
                 label={t('chargeReturn.part', {
                   date: formatLocalDate(share.paymentLocalDate, language, dates),
@@ -163,9 +167,8 @@ function ChargeReturnFormView({ editor: loaded }: { editor: ChargeReturnEditor }
                 })}
                 hint={t('chargeReturn.partCan', { amount: money(share.returnableMinor) })}
                 value={form.parts[share.paymentId] ?? ''}
-                onChangeText={(text) => set({ parts: { ...form.parts, [share.paymentId]: text } })}
+                onChange={(text) => set({ parts: { ...form.parts, [share.paymentId]: text } })}
                 keyboardType="decimal-pad"
-                ltr
                 testID={`charge-return-part-${share.paymentId}`}
               />
             ))}

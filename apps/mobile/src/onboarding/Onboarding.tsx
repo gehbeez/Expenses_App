@@ -16,7 +16,7 @@ import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import { CurrencyPicker } from '../components/CurrencyPicker.tsx';
 import { Field } from '../components/Field.tsx';
-import { BrandMark } from '../components/premium.tsx';
+import { BrandMark, CurrencyAmountInput } from '../components/premium.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { AlertText } from '../components/AlertText.tsx';
@@ -212,13 +212,14 @@ export function Onboarding() {
               testID="wallet-name"
               error={fieldError === 'walletName' ? t('onboarding.error.walletName') : null}
             />
-            <Field
+            <CurrencyAmountInput
+              compact
+              currency={baseCurrency}
               label={t('onboarding.wallet.opening')}
               hint={t('onboarding.wallet.openingHint')}
               value={opening}
-              onChangeText={setOpening}
+              onChange={setOpening}
               keyboardType="numbers-and-punctuation"
-              ltr
               testID="wallet-opening"
               error={
                 fieldError === 'openingBalance'

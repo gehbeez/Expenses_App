@@ -1,0 +1,173 @@
+# Batch 14 PR 14-5, offline: S25 Events overview (EP-061) and S26 Price overview (EP-062). An
+# event with a 100.00 budget and two linked expenses (60 and 15): S25 shows 75.00 net and 25.00
+# left, and its figure opens S03 on the event. A receipt with Rice, 2 kg at 35: S26 shows 35.00
+# per kg at Corner Shop.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '3000'
+
+# S25 with no event: the empty state.
+- tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S25'
+- tapOn:
+    id: 'more-S25'
+- assertVisible:
+    id: 'ev-dash-empty'
+- back
+
+- scrollUntilVisible:
+    element:
+      id: 'more-S29'
+    direction: UP
+- tapOn:
+    id: 'more-S29'
+- tapOn:
+    id: 'event-add'
+- tapOn:
+    id: 'event-name'
+- inputText: 'Trip'
+- pressKey: Enter
+- tapOn:
+    id: 'event-budget'
+- inputText: '100'
+- pressKey: Enter
+- tapOn:
+    id: 'event-save'
+- assertVisible: 'Trip'
+- back
+- back
+- runFlow:
+    file: subflows/event-expense.yaml
+    env: { AMOUNT: '60', EVENT: 'Trip', TAG: 'Travel' }
+- runFlow:
+    file: subflows/event-expense.yaml
+    env: { AMOUNT: '15', EVENT: 'Trip', TAG: 'Travel' }
+
+# S25: the event's net and what is left of its budget.
+- tapOn: 'More'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S25'
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: 'more-S25'
+- tapOn:
+    id: 'more-S25'
+- assertVisible:
+    id: 'ev-dash-net'
+- assertVisible: '.*75\.00.*'
+- assertVisible: '.*25\.00 left.*'
+- takeScreenshot: docs/design/screenshots/batch-14/android-event-overview
+- scrollUntilVisible:
+    element:
+      id: 'ev-dash-event-records'
+- tapOn:
+    id: 'ev-dash-event-records'
+- assertVisible: 'Event: Trip'
+
+# S04 and S18: an expense at Corner Shop with a receipt of 2 kg of Rice at 35.
+- tapOn: 'Add'
+- tapOn:
+    id: 'tx-amount'
+- inputText: '70'
+- pressKey: Enter
+- runFlow: { file: subflows/pick-category.yaml, env: { NAME: 'Groceries' } }
+- scrollUntilVisible:
+    element:
+      id: 'tx-more-details'
+- tapOn:
+    id: 'tx-more-details'
+- scrollUntilVisible:
+    element:
+      id: 'tx-merchant'
+- tapOn:
+    id: 'tx-merchant'
+- tapOn:
+    id: 'tx-merchant-search'
+- inputText: 'Corner Shop'
+- tapOn:
+    id: 'tx-merchant-add'
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- scrollUntilVisible:
+    element:
+      id: 'receipt-add'
+- tapOn:
+    id: 'receipt-add'
+- scrollUntilVisible:
+    element:
+      id: 'receipt-description-0'
+- tapOn:
+    id: 'receipt-description-0'
+- inputText: 'Rice'
+- pressKey: Enter
+- tapOn:
+    id: 'receipt-product-0'
+- tapOn:
+    id: 'receipt-product-0-add'
+- scrollUntilVisible:
+    element:
+      id: 'receipt-quantity-0'
+- tapOn:
+    id: 'receipt-quantity-0'
+- eraseText
+- inputText: '2'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'receipt-unit-0'
+- tapOn:
+    id: 'receipt-unit-0'
+- inputText: 'kg'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'receipt-unitPrice-0'
+- tapOn:
+    id: 'receipt-unitPrice-0'
+- inputText: '35'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'receipt-confirm'
+- tapOn:
+    id: 'receipt-confirm'
+- scrollUntilVisible:
+    element:
+      id: 'receipt-confirm-final'
+- tapOn:
+    id: 'receipt-confirm-final'
+- scrollUntilVisible:
+    element:
+      id: 'receipt-card'
+- assertVisible: 'Confirmed'
+- back
+
+# S26: 35.00 a kilogram, lowest at Corner Shop.
+- tapOn: 'More'
+- runFlow:
+    when:
+      notVisible:
+        id: 'more-S26'
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: 'more-S26'
+- tapOn:
+    id: 'more-S26'
+- assertVisible:
+    id: 'price-dash-row'
+- assertVisible: '.*35\.00.*'
+- assertVisible:
+    id: 'price-dash-merchant-Corner Shop'
+- takeScreenshot: docs/design/screenshots/batch-14/android-price-overview

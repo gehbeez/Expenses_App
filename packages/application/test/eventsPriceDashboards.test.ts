@@ -145,7 +145,13 @@ describe('S25: Events & Trips (EP-061)', () => {
     expect(view.total).toEqual({ grossMinor: 60000, refundsMinor: 5000, netMinor: 55000 });
     const [tripRow, weddingRow] = view.rows;
     expect(tripRow!.flow).toEqual({ grossMinor: 40000, refundsMinor: 5000, netMinor: 35000 });
-    expect(tripRow!.budget).toEqual({ limitMinor: 50000, leftMinor: 15000, utilizationBp: 7000 });
+    expect(tripRow!.budget).toEqual({
+      currency: 'SAR',
+      limitMinor: 50000,
+      spentMinor: 35000,
+      leftMinor: 15000,
+      utilizationBp: 7000,
+    });
     expect(weddingRow!.budget).toBeNull();
     expect(tripRow!.topCategories).toEqual([
       { categoryId: s.dining, netMinor: 25000, shareBp: 7142 },

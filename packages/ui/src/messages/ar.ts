@@ -2973,4 +2973,33 @@ export const ar: Record<MessageKey, string> = {
   'asset.financed.save': 'احفظ السعر',
   'asset.financed.correctHint': 'يتغير ما عليك فقط. الدفعة الأولى ومحافظك تبقى كما هي.',
   'asset.financed.cancel': 'إلغاء',
+  // Batch 14, PR 14-5: S25 Events & Trips (EP-061) and S26 Prices (EP-062).
+  'screen.S25': 'نظرة عامة على المناسبات',
+  'screen.S26': 'نظرة عامة على الأسعار',
+  'evDash.hint':
+    'مناسباتك ورحلاتك جنبًا إلى جنب، بعملة واحدة، بعد خصم المبالغ المستردة. إنفاقها محسوب أصلًا في مصروفاتك، ولا يُضاف إليه شيء هنا.',
+  'evDash.range.allTime': 'كل المناسبات',
+  'evDash.range.thisYear': 'هذه السنة',
+  'evDash.range.lastYear': 'السنة الماضية',
+  'evDash.range.custom': 'فترة مخصصة',
+  'evDash.total': 'صافي الإنفاق على المناسبات',
+  'evDash.events': 'المناسبات',
+  'evDash.eventsCount': 'المناسبات: {count}',
+  'evDash.noneInPeriod': 'لا توجد مناسبة تقع تواريخها في هذه الفترة.',
+  'evDash.noSpending': 'لا إنفاق بـ{currency}',
+  'evDash.topCategories': 'أعلى الفئات',
+  'evDash.share': '{percent} من هذه المناسبة',
+  'evDash.seeAll': 'اعرض هذه المعاملات',
+  'evDash.empty': 'لا توجد مناسبات بعد. أضف واحدة لترى رحلاتك جنبًا إلى جنب.',
+  'evDash.openEvents': 'افتح المناسبات',
+  'priceDash.hint':
+    'أسعار من إيصالاتك المؤكدة. كل بطاقة تقارن منتجًا واحدًا بعملة واحدة ووحدة قابلة للمقارنة، دون أي تحويل.',
+  'priceDash.trend': 'سعر الوحدة في كل شراء',
+  'priceDash.byMerchant': 'أقل سعر لدى كل متجر',
+  'priceDash.merchantLatest': 'الأحدث {price}',
+  'priceDash.purchases': 'المشتريات: {count}',
+  'priceDash.elsewhere': 'منتجات أسعارها بعملات أخرى فقط: {count}. اختر عملة أخرى لعرضها.',
+  'priceDash.empty':
+    'لا توجد أسعار بعد. تأتي الأسعار من الإيصالات المؤكدة التي تذكر بنودها منتجًا.',
+  'priceDash.openProducts': 'افتح المنتجات',
 };

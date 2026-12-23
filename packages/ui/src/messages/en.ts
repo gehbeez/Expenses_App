@@ -3079,6 +3079,36 @@ export const en = {
   'asset.financed.correctHint':
     'Only what you owe changes. The down payment and your wallets stay as they are.',
   'asset.financed.cancel': 'Cancel',
+  // Batch 14, PR 14-5: S25 Events & Trips (EP-061) and S26 Prices (EP-062).
+  'screen.S25': 'Events overview',
+  'screen.S26': 'Price overview',
+  'evDash.hint':
+    'Your events and trips side by side, in one currency, net of refunds. Their spending is already in your expenses; nothing here adds to it.',
+  'evDash.range.allTime': 'All events',
+  'evDash.range.thisYear': 'This year',
+  'evDash.range.lastYear': 'Last year',
+  'evDash.range.custom': 'Custom range',
+  'evDash.total': 'Net spending on events',
+  'evDash.events': 'Events',
+  'evDash.eventsCount': 'Events: {count}',
+  'evDash.noneInPeriod': 'No event has dates in this period.',
+  'evDash.noSpending': 'No spending in {currency}',
+  'evDash.topCategories': 'Top categories',
+  'evDash.share': '{percent} of this event',
+  'evDash.seeAll': 'See these transactions',
+  'evDash.empty': 'No events yet. Add one to see your trips side by side.',
+  'evDash.openEvents': 'Open Events',
+  'priceDash.hint':
+    'Prices from your confirmed receipts. Each card compares one product in one currency and comparable unit; nothing is converted.',
+  'priceDash.trend': 'Price per unit by purchase',
+  'priceDash.byMerchant': 'Lowest price at each merchant',
+  'priceDash.merchantLatest': 'Latest {price}',
+  'priceDash.purchases': 'Purchases: {count}',
+  'priceDash.elsewhere':
+    'Products with prices only in other currencies: {count}. Choose another currency to see them.',
+  'priceDash.empty':
+    'No prices yet. Prices come from confirmed receipts whose items name a product.',
+  'priceDash.openProducts': 'Open Products',
 } as const;
 
 export type MessageKey = keyof typeof en;

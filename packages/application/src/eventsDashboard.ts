@@ -14,7 +14,13 @@ import type {
   Uuid,
 } from '@expense-planner/contracts';
 import { EMPTY_HISTORY_FILTER } from '@expense-planner/contracts';
-import { checkedAdd, checkedSubtract, localDateOf, type Period } from '@expense-planner/domain';
+import {
+  checkedAdd,
+  checkedSubtract,
+  localDateOf,
+  type EventBudgetUse,
+  type Period,
+} from '@expense-planner/domain';
 import type { DashboardFilterRules, DashboardRange } from './dashboardFilters.ts';
 import {
   eventByPerson,
@@ -68,7 +74,7 @@ export interface EventsDashboardRow {
   flow: EventFlow;
   incomeMinor: number;
   /** Its budget, only when the budget is in the chosen currency (ADR-045). */
-  budget: { limitMinor: number; leftMinor: number; utilizationBp: number } | null;
+  budget: EventBudgetUse | null;
   /** Its largest categories, with their share of the event's net in basis points (F-10.05). */
   topCategories: { categoryId: Uuid; netMinor: number; shareBp: number | null }[];
 }
@@ -158,14 +164,7 @@ export async function eventsDashboard(
     for (const c of figures?.byCategory ?? []) {
       categories.set(c.categoryId, checkedAdd(categories.get(c.categoryId) ?? 0, c.netMinor));
     }
-    const budget =
-      summary.budget !== null && summary.budget.currency === currency
-        ? {
-            limitMinor: summary.budget.limitMinor,
-            leftMinor: summary.budget.leftMinor,
-            utilizationBp: summary.budget.utilizationBp,
-          }
-        : null;
+    const budget = summary.budget?.currency === currency ? summary.budget : null;
     return {
       event,
       timing: eventTiming(event, today),

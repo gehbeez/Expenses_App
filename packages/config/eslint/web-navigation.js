@@ -40,6 +40,8 @@ const MIGRATED = [
   'more/asset-overview',
   'more/investment-overview',
   'more/net-worth',
+  'more/event-overview',
+  'more/price-overview',
 ];
 const pattern = `/^\\/(${MIGRATED.map((p) => p.replace('/', '\\/')).join('|')})\\/?[?#]/`;
 const message =

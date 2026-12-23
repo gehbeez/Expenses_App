@@ -190,6 +190,9 @@ export const SCREENS = {
   /** S24 Investment dashboard and S27 Net worth (PR 14-4): only the currency. */
   investmentOverview: { path: '/more/investment-overview/', params: { currency: text(3) } },
   netWorth: { path: '/more/net-worth/', params: { currency: text(3) } },
+  /** S25 Events & Trips (PR 14-5): period and currency; S26 prices: only the currency. */
+  eventOverview: { path: '/more/event-overview/', params: dashboardParams({}) },
+  priceOverview: { path: '/more/price-overview/', params: { currency: text(3) } },
 } as const satisfies Record<string, { path: string; params: Record<string, Check> }>;
 
 export type ScreenName = keyof typeof SCREENS;

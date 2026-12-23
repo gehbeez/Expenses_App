@@ -9,6 +9,7 @@ import {
   type DebtDashboardQuery,
   type DebtDirectionView,
   type DebtRow,
+  PERIOD_DASHBOARD_RULES,
 } from '@expense-planner/application';
 import type { CurrencyCode, DebtDirection, HistoryFilter, Money } from '@expense-planner/contracts';
 import type { DebtNonCashFigures } from '@expense-planner/domain';
@@ -22,14 +23,11 @@ import {
 } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useServices } from '../app-state/AppProvider.tsx';
-import { AlertText } from '../components/AlertText.tsx';
 import { AmountText } from '../components/AmountText.tsx';
 import { Button } from '../components/Button.tsx';
-import { ChoiceList } from '../components/ChoiceList.tsx';
-import { DateField } from '../components/DateField.tsx';
+import { DashboardFilterBar } from '../components/DashboardFilterBar.tsx';
 import { IncompleteNotice } from '../components/IncompleteNotice.tsx';
 import {
   BalanceLines,
@@ -41,11 +39,11 @@ import { Screen } from '../components/Screen.tsx';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { Text } from '../components/Text.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDashboardFilters } from '../navigation/useDashboardFilters.ts';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { debtEditRoute, debtRoute } from './parts.ts';
 
-type RangeKind = DebtDashboardQuery['range']['kind'];
 const RANGES = [...DEBT_DASHBOARD_RANGES, 'custom'] as const;
 
 export function DebtOverviewScreen() {
@@ -53,12 +51,8 @@ export function DebtOverviewScreen() {
   const { t } = useLanguage();
   const colors = useTheme();
   const router = useRouter();
-  const [query, setQuery] = useState<DebtDashboardQuery>({
-    range: { kind: 'thisMonth' },
-    currency: null,
-  });
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [filters, setFilters] = useDashboardFilters(PERIOD_DASHBOARD_RULES);
+  const query: DebtDashboardQuery = { range: filters.range, currency: filters.currency };
   const view = useQuery({
     queryKey: ['debts', 'overview', query],
     queryFn: () => debtDashboard(deps, active, query),
@@ -69,57 +63,21 @@ export function DebtOverviewScreen() {
     <Screen title={t('screen.S21')} testID="screen-S21">
       <ConflictBanner />
       <IncompleteNotice count={data?.unreadable} />
-      {data && (
-        <ChoiceList
-          label={t('debtDash.period')}
-          choices={RANGES.map((r) => ({ value: r, label: t(`debtDash.range.${r}`) }))}
-          value={query.range.kind}
-          onChange={(v) => {
-            const kind = v as RangeKind;
-            if (kind === 'custom') {
-              const period = data.query.period;
-              setFrom(period.from);
-              setTo(period.to);
-              setQuery((q) => ({ ...q, range: { kind, period } }));
-            } else setQuery((q) => ({ ...q, range: { kind } }));
-          }}
-          testID="debt-dash-range"
-        />
-      )}
-      {query.range.kind === 'custom' && (
-        <View>
-          <DateField
-            label={t('filter.from')}
-            value={from}
-            onChange={setFrom}
-            testID="debt-dash-from"
-          />
-          <DateField label={t('filter.to')} value={to} onChange={setTo} testID="debt-dash-to" />
-          {from > to && (
-            <AlertText style={{ color: colors.expense }}>{t('home.error.dates')}</AlertText>
-          )}
-          <View style={styles.actions}>
-            <Button
-              kind="secondary"
-              label={t('debtDash.apply')}
-              disabled={!from || !to || from > to}
-              onPress={() =>
-                setQuery((q) => ({ ...q, range: { kind: 'custom', period: { from, to } } }))
-              }
-              testID="debt-dash-apply"
-            />
-          </View>
-        </View>
-      )}
-      {data && data.currencies.length > 1 && (
-        <ChoiceList
-          label={t('debtDash.currency')}
-          choices={data.currencies.map((c) => ({ value: c, label: c }))}
-          value={data.query.currency}
-          onChange={(c) => setQuery((q) => ({ ...q, currency: c as CurrencyCode }))}
-          testID="debt-dash-currency"
-        />
-      )}
+      <DashboardFilterBar
+        testIdPrefix="debt-dash"
+        filters={filters}
+        onChange={setFilters}
+        ranges={RANGES}
+        rangeLabel={t('debtDash.period')}
+        rangeText={(r) => t(`debtDash.range.${r}`)}
+        period={data?.query.period ?? null}
+        currencies={data?.currencies ?? []}
+        currency={data?.query.currency ?? null}
+        currencyLabel={t('debtDash.currency')}
+        applyLabel={t('debtDash.apply')}
+        applyTestID="debt-dash-apply"
+        controlsShown={data !== undefined && data !== null}
+      />
       {view.isPending ? (
         <Text style={{ color: colors.textMuted }}>{t('common.loading')}</Text>
       ) : view.isError ? (

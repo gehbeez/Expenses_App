@@ -9,6 +9,7 @@ import {
   shiftMonth,
   unarchiveBudget,
   type BudgetCard,
+  BUDGET_DASHBOARD_RULES,
 } from '@expense-planner/application';
 import { RADIUS, SPACE, TYPE, formatMonth, type CategoryLook } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -27,6 +28,7 @@ import { BalanceLines, CategoryIcon, EmptyState } from '../components/premium.ts
 import { Screen } from '../components/Screen.tsx';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
+import { useDashboardFilters } from '../navigation/useDashboardFilters.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import { ScreenError } from '../components/ScreenError.tsx';
 import { AlertText } from '../components/AlertText.tsx';
@@ -38,7 +40,14 @@ export function BudgetScreen() {
   const { language, t } = useLanguage();
   const colors = useTheme();
   const router = useRouter();
-  const [month, setMonth] = useState(() => currentMonth(deps, active));
+  // Dashboard framework v2 (PR 14-3): the month shown is in the route; absent, the current one.
+  const [filters, setFilters] = useDashboardFilters(BUDGET_DASHBOARD_RULES);
+  const [thisMonth] = useState(() => currentMonth(deps, active));
+  const month = filters.month ?? thisMonth;
+  const setMonth = (next: string) => {
+    const rest = { range: filters.range, currency: filters.currency };
+    setFilters(next === thisMonth ? rest : { ...rest, month: next });
+  };
   const [problem, setProblem] = useState<string | null>(null);
   const view = useQuery({
     queryKey: ['dashboard', 'budgets', month],

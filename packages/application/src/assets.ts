@@ -28,6 +28,7 @@ import {
   instantOf,
   livePartSalesOf,
   localDateOf,
+  outstandingOf,
   ownershipOn,
   parsePercentBasisPoints,
   refundCountsInReports,
@@ -806,6 +807,21 @@ export interface AssetDetail extends AssetSummary {
   walletName: string | null;
   saleWalletName: string | null;
   canDelete: boolean;
+  /**
+   * EP-117 (ADR-054): how a financed asset was paid for. Its cost is the full price, the down
+   * payment plus the financed principal; charges are expenses and never part of it.
+   */
+  financed: {
+    debtId: Uuid;
+    counterpartyName: string;
+    priceMinor: number;
+    downPaymentMinor: number;
+    principalMinor: number;
+    /** What is still owed on the debt today. */
+    owedMinor: number;
+    /** The price can be corrected while the asset is held and the debt open (not written off). */
+    canCorrect: boolean;
+  } | null;
   /** EP-042 part 2: damage records, newest first; they post nothing (ADR-029). */
   damage: AssetEvent[];
   /** Co-owners' current shares with their names (archived people included), by share. */
@@ -941,8 +957,27 @@ export async function assetDetail(
         : -1,
   );
   const figures = assetFigures(asset, allValuations, allOwnership, today);
+  let financed: AssetDetail['financed'] = null;
+  if (asset.financing !== undefined) {
+    const debt = await session.debts.get(asset.financing.debtId);
+    if (debt) {
+      const settlements = await session.debts.settlementsOf(debt.id);
+      const person =
+        debt.personId === null ? undefined : people.find((p) => p.id === debt.personId);
+      financed = {
+        debtId: debt.id,
+        counterpartyName: person?.name ?? debt.counterpartyName ?? '',
+        priceMinor: (asset.paidMinor ?? 0) + asset.financing.principalMinor,
+        downPaymentMinor: asset.paidMinor ?? 0,
+        principalMinor: asset.financing.principalMinor,
+        owedMinor: outstandingOf(debt, settlements),
+        canCorrect: asset.disposal === null && debt.status === 'posted' && debt.writeOff === null,
+      };
+    }
+  }
   return {
     asset,
+    financed,
     figures,
     valuations,
     ownership,

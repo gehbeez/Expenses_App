@@ -1530,6 +1530,12 @@ button.category-main {
   white-space: nowrap;
 }
 
+/* The track stays as wide as its column, so a long end label (S27's "Dec 23, 2026") overflows
+   inward over its neighbours rather than past the chart's edge (Batch 14, PR 14-5). */
+.trend-dense .trend-col {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .trend-dense .trend-col:first-child {
   justify-items: start;
 }

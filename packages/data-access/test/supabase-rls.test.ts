@@ -63,6 +63,8 @@ const SETTINGS = [
   'asset_events',
   // EP-043 (ADR-031): manual gold prices post nothing.
   'holding_prices',
+  // EP-103 (D8): the profile settings that sync post nothing.
+  'profile_settings',
 ] as const;
 const FINANCIAL = [
   // EP-017 (ADR-022): a purchase paid from several wallets is a ledger record.

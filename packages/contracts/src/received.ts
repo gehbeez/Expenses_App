@@ -10,6 +10,7 @@ import { HoldingPriceSchema, HoldingSchema, HoldingTradeSchema } from './entitie
 import { BudgetSchema } from './entities/budget.ts';
 import { CategorySchema } from './entities/category.ts';
 import { DashboardPreferencesSchema } from './entities/dashboardPreferences.ts';
+import { ProfileSettingsSchema } from './entities/profileSettings.ts';
 import { DebtSchema, DebtSettlementSchema } from './entities/debt.ts';
 import { DebtScheduleItemSchema, DebtScheduleVersionSchema } from './entities/debtSchedule.ts';
 import { EventSchema } from './entities/event.ts';
@@ -64,6 +65,7 @@ export const RECORD_SCHEMAS = {
   tags: TagSchema,
   events: EventSchema,
   dashboard_preferences: DashboardPreferencesSchema,
+  profile_settings: ProfileSettingsSchema,
   debt_schedule_versions: DebtScheduleVersionSchema,
   debt_schedule_items: DebtScheduleItemSchema,
   member_budgets: MemberBudgetSchema,

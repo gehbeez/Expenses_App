@@ -36,6 +36,7 @@ import {
   EventRepository,
   RecordLinkRepository,
   DashboardPreferencesRepository,
+  ProfileSettingsRepository,
   DebtScheduleRepository,
   CategoryRepository,
   DebtRepository,
@@ -202,6 +203,7 @@ async function device(profileId: Uuid, cloud: Account, options: DeviceOptions = 
     events: new EventRepository(store, ctx),
     links: new RecordLinkRepository(store, ctx),
     dashboardPreferences: new DashboardPreferencesRepository(store, ctx),
+    profileSettings: new ProfileSettingsRepository(store, ctx),
     debtSchedules: new DebtScheduleRepository(store, ctx),
     people: new PersonRepository(store, ctx),
     debts: new DebtRepository(store, ledger, ctx),
@@ -3009,5 +3011,64 @@ describe('EP-021 sync against the local stack', () => {
     expect(walletBalance(await serverEntries(cloud.user.id), cash.id)).toBe(
       100_000 - 10_000 - 10_000 - 5_000,
     );
+  });
+
+  it('36. EP-103: profile settings converge on one record; each setting takes its latest change, never a review', async () => {
+    const cloud = await signedIn('profilesettings');
+    const d1 = await newProfileDevice(cloud);
+    await wallet(d1);
+    await linkNew(d1, cloud);
+    await d1.engine.sync();
+    const d2 = await adopt(cloud, d1.profileId);
+    await d2.engine.sync();
+    const entriesBefore = (await d1.entries()).length;
+    const pause = () => new Promise((r) => setTimeout(r, 5));
+    // Both devices create the record offline, each with a different setting: one record with the
+    // derived id, holding both settings (D8).
+    await d1.profileSettings.change({ weekStart: 1 });
+    await pause();
+    await d2.profileSettings.change({ hijri: true });
+    for (const d of [d1, d2, d2, d1]) await d.engine.sync();
+    for (const d of [d1, d2]) {
+      expect(await d.profileSettings.get()).toMatchObject({
+        weekStart: 1,
+        hijri: true,
+        approachingPercent: null,
+        includeBalanceExcluded: null,
+      });
+      expect(await d.outbox()).toEqual([]);
+      expect((await d.engine.status()).needsReview).toBe(0);
+    }
+    const id = (await d1.profileSettings.get())!.id;
+    const rows = await service.select<{ id: string }>(
+      'profile_settings',
+      `select=id&owner_id=eq.${cloud.user.id}`,
+    );
+    expect(rows).toEqual([{ id }]);
+    // The same setting on both: the newer change wins, with no review; the other setting stays.
+    await d2.profileSettings.change({ approachingPercent: 70 });
+    await pause();
+    await d1.profileSettings.change({ approachingPercent: 90 });
+    for (const d of [d2, d1, d1, d2]) await d.engine.sync();
+    for (const d of [d1, d2]) {
+      expect(await d.profileSettings.get()).toMatchObject({
+        weekStart: 1,
+        hijri: true,
+        approachingPercent: 90,
+      });
+      expect(await d.outbox()).toEqual([]);
+      expect((await d.engine.status()).needsReview).toBe(0);
+    }
+    // An older change arriving after a newer one gives way to it.
+    await d1.profileSettings.change({ includeBalanceExcluded: false });
+    await pause();
+    await d2.profileSettings.change({ includeBalanceExcluded: true });
+    for (const d of [d2, d1, d2, d2, d1]) await d.engine.sync();
+    for (const d of [d1, d2]) {
+      expect((await d.profileSettings.get())!.includeBalanceExcluded).toBe(true);
+      expect((await d.engine.status()).needsReview).toBe(0);
+    }
+    // Settings post nothing.
+    expect((await d1.entries()).length).toBe(entriesBefore);
   });
 });

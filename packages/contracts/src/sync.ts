@@ -54,6 +54,8 @@ export const SYNC_TABLES = [
   'holding_prices',
   // EP-053: settings-class; on a clash the newer change wins (Batch 8, D5).
   'dashboard_preferences',
+  // EP-103: profile settings, settings-class; on a clash the newer change wins (D8).
+  'profile_settings',
   // EP-038 PR B: schedules plan only and never post; after their debts.
   'debt_schedule_versions',
   'debt_schedule_items',

@@ -25,6 +25,7 @@ export * from './analytics.ts';
 export * from './fx.ts';
 export * from './sync.ts';
 export * from './dashboardPreferences.ts';
+export * from './profileSettings.ts';
 export * from './debtSchedules.ts';
 export * from './attribution.ts';
 export * from './cards.ts';

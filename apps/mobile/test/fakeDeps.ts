@@ -49,6 +49,7 @@ export function fakeDeps(initial: Partial<RegistryState> = {}) {
     open(profileId, deviceId) {
       const db = databases.get(profileId) ?? { profile: null, wallets: [] };
       databases.set(profileId, db);
+      let fakeProfileSettings: unknown = null;
       return Promise.resolve({
         profileId,
         movements: {} as ProfileSession['movements'],
@@ -57,6 +58,13 @@ export function fakeDeps(initial: Partial<RegistryState> = {}) {
         dashboardPreferences: {
           get: () => Promise.resolve(null),
         } as unknown as ProfileSession['dashboardPreferences'],
+        profileSettings: {
+          get: () => Promise.resolve(fakeProfileSettings),
+          change: (change: Record<string, unknown>) => {
+            fakeProfileSettings = { ...(fakeProfileSettings ?? {}), ...change };
+            return Promise.resolve(fakeProfileSettings);
+          },
+        } as unknown as ProfileSession['profileSettings'],
         debtSchedules: {
           listAll: () => Promise.resolve({ versions: [], items: [] }),
           listFor: () => Promise.resolve({ versions: [], items: [] }),

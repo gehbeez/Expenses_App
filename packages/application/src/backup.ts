@@ -24,9 +24,10 @@ import type { BackupSnapshot } from './ports.ts';
  * purchases paid from several wallets and receipts. Format 10 (EP-045) keeps it and adds merchants
  * and products. Format 11 (EP-042) keeps it and adds assets, their valuations and ownership
  * changes. Format 12 (EP-042 part 2) adds damage records. Format 13 (EP-043) adds gold holdings,
- * their trades and prices; investment tracking travels in the wallet record.
+ * their trades and prices; investment tracking travels in the wallet record. Format 14 (EP-103)
+ * adds the profile settings that sync.
  */
-export const BACKUP_FORMAT = 13;
+export const BACKUP_FORMAT = 14;
 
 /**
  * Tables added after format 1: people and debts (format 2, EP-016), photos (format 3, EP-094),
@@ -69,6 +70,9 @@ const TABLES_ADDED_LATER: ReadonlySet<string> = new Set([
   'holdings',
   'holding_trades',
   'holding_prices',
+  // EP-103 (format 14): the profile settings that sync; an earlier backup has none, so each
+  // setting keeps this device's own value.
+  'profile_settings',
 ]);
 export const BACKUP_FILE_MARKER = 'expense-planner-backup';
 /**

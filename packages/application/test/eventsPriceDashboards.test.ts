@@ -263,7 +263,7 @@ async function receipt(
       receiptDate: null,
       invoiceNumber: null,
       pricesIncludeTax: true,
-      lines: [{ ...line, categoryId: s.groceries } as ReceiptLine],
+      lines: [{ ...line, categoryId: s.groceries }],
     },
     null,
   );

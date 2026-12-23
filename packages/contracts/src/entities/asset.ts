@@ -24,6 +24,11 @@ export const ASSET_PART_SALE_SCHEMA_VERSION = 2;
 /** EP-042 part 2: a co-owner's row (`personId`) is version 2, so an older app never reads it as yours. */
 export const ASSET_CO_OWNER_SCHEMA_VERSION = 2;
 export const ASSET_EVENT_SCHEMA_VERSION = 1;
+/**
+ * EP-117 (ADR-054): an asset bought with a loan or in installments is stored at version 3, so an
+ * older app, which would read its cost without the financed part, holds it (ADR-051).
+ */
+export const ASSET_FINANCED_SCHEMA_VERSION = 3;
 
 /** What kind of asset it is: a label only, with no rule of its own (Batch 12 plan, section 2). */
 export const AssetKindSchema = z.enum(['vehicle', 'property', 'land', 'other']);
@@ -140,6 +145,15 @@ export const PastAssetDisposalSchema = z.strictObject({
 });
 
 /**
+ * EP-117 (ADR-054): the debt that financed an asset and the principal it financed, after any price
+ * correction. The acquisition cost is the cash paid (`paidMinor`, or 0) plus this principal.
+ */
+export const AssetFinancingSchema = z.strictObject({
+  debtId: UuidSchema,
+  principalMinor: PositiveMinorAmountSchema,
+});
+
+/**
  * An asset (EP-042 part 1; ADR-019, ADR-023). The record posts nothing itself: when it was bought
  * with cash, its `ASSET_BUY` movement does, and a sale's `ASSET_SELL`. Written only by the asset
  * ledger commands, so the asset and its cash stay in step. Its value is the latest valuation, or
@@ -172,6 +186,8 @@ export const AssetSchema = z
     depreciation: AssetDepreciationSchema.nullable().optional(),
     /** Sales of part of the user's share, oldest first; undone ones kept (ADR-029). */
     partSales: z.array(AssetPartSaleSchema).optional(),
+    /** EP-117 (ADR-054): bought with a loan or in installments; absent otherwise. */
+    financing: AssetFinancingSchema.optional(),
     note: NoteSchema,
     disposal: AssetDisposalSchema.nullable(),
     pastDisposals: z.array(PastAssetDisposalSchema),
@@ -185,6 +201,9 @@ export const AssetSchema = z
   )
   .refine((a) => a.movementId === null || (a.historicalCostMinor ?? null) === null, {
     message: 'a historical cost is only for an asset acquired without cash',
+  })
+  .refine((a) => a.financing === undefined || (a.historicalCostMinor ?? null) === null, {
+    message: 'a financed asset has a known cost, never a historical one',
   })
   .refine((a) => !a.depreciation || a.depreciation.residualMinor <= a.valueMinor, {
     message: 'the residual value is at most the value when acquired',
@@ -239,3 +258,4 @@ export type AssetOwnership = z.infer<typeof AssetOwnershipSchema>;
 export type AssetDepreciation = z.infer<typeof AssetDepreciationSchema>;
 export type AssetPartSale = z.infer<typeof AssetPartSaleSchema>;
 export type AssetEvent = z.infer<typeof AssetEventSchema>;
+export type AssetFinancing = z.infer<typeof AssetFinancingSchema>;

@@ -120,6 +120,8 @@ const DEBT_METADATA = new Set([
 /** EP-038 debt fields that only the debt's own commands change. */
 const EP038_DEBT_FIELDS: ReadonlySet<string> = new Set([
   'sourceTransactionId',
+  // EP-117 (ADR-054): the asset a debt financed.
+  'sourceAssetId',
   'downPaymentSettlementId',
   'charges',
   'principalCorrections',
@@ -242,9 +244,14 @@ async function viewOf(open: OpenProfile, group: ConflictGroup): Promise<Conflict
   // EP-042 (Q3): an asset's cash, date, sale or deletion changes only through its own command,
   // with its movement; "Use my version" would apply it without the movement. The user redoes it.
   // A name, kind, value, share or note change is re-applied as `asset.annotate`.
-  const assetCashChange = records.some(
-    (r) => r.table === 'assets' && r.fields.some((f) => f.fieldClass === 'ledger'),
-  );
+  const assetCashChange =
+    records.some((r) => r.table === 'assets' && r.fields.some((f) => f.fieldClass === 'ledger')) ||
+    // EP-117 (ADR-054): a financed asset and its debt change together, only through their own
+    // commands; "Use my version" is never offered for them.
+    (group.changes ?? []).some(
+      (c) =>
+        c.command?.type === 'asset.acquireFinanced' || c.command?.type === 'asset.correctFinanced',
+    );
   // EP-043 (owner, 2026-12-21, section 8): a holding and its trades change only through the
   // holding commands, with their movement; applying one record again would break the position.
   const holdingChange =

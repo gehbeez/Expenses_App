@@ -20,6 +20,8 @@ export const FINANCED_SCHEMA_VERSION = 4;
 
 /** Equal the ADR-048 versions in contracts (EP-104, EP-105). */
 export const ADR048_DEBT_SCHEMA_VERSION = 3;
+/** EP-117 (ADR-054): a debt that finances an asset; matches contracts. */
+export const EP117_DEBT_SCHEMA_VERSION = 4;
 export const ADR048_REFUND_SCHEMA_VERSION = 2;
 export const ADR048_SETTLEMENT_SCHEMA_VERSION = 2;
 
@@ -343,6 +345,9 @@ export function debtSchemaVersion(debt: Debt): number {
     debt.principalCorrections !== undefined ||
     debt.pastWriteOffs !== undefined ||
     debt.writeOff?.kind !== undefined;
+  if (debt.sourceAssetId !== undefined) {
+    return Math.max(debt.schemaVersion, EP117_DEBT_SCHEMA_VERSION);
+  }
   if (hasAdr048Fields(debt)) return Math.max(debt.schemaVersion, ADR048_DEBT_SCHEMA_VERSION);
   return ep038 ? Math.max(debt.schemaVersion, EP038_DEBT_SCHEMA_VERSION) : debt.schemaVersion;
 }

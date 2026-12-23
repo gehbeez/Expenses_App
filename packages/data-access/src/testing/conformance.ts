@@ -3740,6 +3740,90 @@ const CASES: [string, Case][] = [
     },
   ],
   [
+    'financed assets: asset, down payment and debt in one commit; corrected with no cash (EP-117)',
+    async (open, db) => {
+      const store = await open(db);
+      const r = repos(store, 0xe800);
+      await store.transaction((tx) => tx.put('wallets', wallet(1), null));
+      const balanceOf = async () =>
+        balanceFromDayTotals(
+          await store.transaction((tx) => readWalletDayTotals(tx, OWNER)),
+          uuid(1),
+        );
+      const asset = uuid(0xe801);
+      const debtId = uuid(0xe802);
+      const input = {
+        assetId: asset,
+        debtId,
+        name: 'Car',
+        kind: 'vehicle' as const,
+        valueMinor: 100000,
+        ownershipBasisPoints: 10000,
+        note: null,
+        currency: 'SAR' as const,
+        priceMinor: 100000,
+        downPayment: { walletId: uuid(1), movementId: uuid(0xe803), amountMinor: 20000 },
+        personId: null,
+        counterpartyName: 'Dealer',
+        dueDate: null,
+        debtNote: null,
+        charges: [],
+        ...WHEN,
+      };
+      await r.assets.acquireFinanced(input, uuid(0xe8f0));
+      await r.assets.acquireFinanced(input, uuid(0xe8f0));
+      assert((await balanceOf()) === -20000, 'only the down payment moves cash, once');
+      const debt = await r.debts.get(debtId);
+      assert(
+        debt?.principalMinor === 80000 && debt.sourceAssetId === asset && debt.walletId === null,
+        'the debt holds the financed principal with no cash',
+      );
+      assert(
+        (await r.assets.get(asset))?.financing?.principalMinor === 80000,
+        'the asset names its financing',
+      );
+      await rejectsAny(() => r.debts.void(debtId, 0, uuid(0xe8f1)), 'VALIDATION_ERROR');
+      await r.debts.settle(
+        {
+          settlementId: uuid(0xe804),
+          debtId,
+          walletId: uuid(1),
+          movementId: uuid(0xe805),
+          principalMinor: 10000,
+          interest: null,
+          excess: null,
+          note: null,
+          ...WHEN,
+        },
+        uuid(0xe8f2),
+      );
+      assert((await balanceOf()) === -30000, 'a payment lowers the wallet');
+      // A correction that saw no payment is refused; one that saw it is applied, with no cash.
+      const correct = (expectedRepaidMinor: number, key: number) =>
+        r.assets.correctFinanced(
+          {
+            assetId: asset,
+            correctionId: uuid(key + 1),
+            priceMinor: 90000,
+            expectedRepaidMinor,
+            ...WHEN,
+          },
+          0,
+          uuid(key),
+        );
+      await rejectsAny(() => correct(0, 0xe810), 'VERSION_CONFLICT');
+      await correct(10000, 0xe820);
+      assert((await balanceOf()) === -30000, 'a correction moves no cash');
+      assert((await r.debts.get(debtId))?.principalMinor === 70000, 'the debt was corrected');
+      assert(
+        (await r.assets.get(asset))?.financing?.principalMinor === 70000,
+        'the asset cost follows',
+      );
+      await rejectsAny(() => r.assets.delete(asset, 1, uuid(0xe8f3)), 'VALIDATION_ERROR');
+      await store.close();
+    },
+  ],
+  [
     'assets part 2: part sales, selling costs, co-owners and damage (EP-042 part 2)',
     async (open, db) => {
       const store = await open(db);

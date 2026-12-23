@@ -341,6 +341,21 @@ async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Prom
       scope.assets.push(command.payload.assetId);
       if (command.payload.cash) scope.movements.push(command.payload.cash.movementId);
       return scope;
+    case 'asset.acquireFinanced': {
+      // EP-117 (ADR-054): the asset, its debt, the down payment and any charges.
+      const { payload } = command;
+      scope.assets.push(payload.assetId);
+      scope.debts.push(payload.debtId);
+      if (payload.downPayment) scope.movements.push(payload.downPayment.movementId);
+      for (const charge of payload.charges) scope.transactions.push(charge.transactionId);
+      return scope;
+    }
+    case 'asset.correctFinanced': {
+      await addAsset(command.payload.assetId);
+      const asset = await ownedGet('assets', command.payload.assetId);
+      if (asset?.financing) await addDebtWithCharges(asset.financing.debtId);
+      return scope;
+    }
     case 'asset.revise':
       await addAsset(command.payload.assetId);
       if (command.payload.cash) scope.movements.push(command.payload.cash.movementId);
@@ -360,10 +375,16 @@ async function scopeOf(tx: StoreTx, ownerId: Uuid, command: LedgerCommand): Prom
       await addAsset(command.payload.assetId);
       scope.movements.push(command.payload.sale.movementId);
       return scope;
+    case 'asset.void': {
+      await addAsset(command.payload.assetId);
+      // EP-117: a financed asset is voided with its debt and charges, once no payment is active.
+      const asset = await ownedGet('assets', command.payload.assetId);
+      if (asset?.financing) await addDebtWithCharges(asset.financing.debtId);
+      return scope;
+    }
     case 'asset.undoPartSale':
     case 'asset.annotate':
     case 'asset.reopen':
-    case 'asset.void':
       await addAsset(command.payload.assetId);
       return scope;
     case 'holding.buy':

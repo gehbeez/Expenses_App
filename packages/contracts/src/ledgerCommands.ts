@@ -795,6 +795,54 @@ export const AcquireAssetCommandSchema = commandSchema(
 );
 
 /**
+ * EP-117 (ADR-054, ADR-021): an asset bought with a loan or in installments, in one commit: the
+ * asset; the down payment, if any, as an `ASSET_BUY` from a wallet in the asset's currency; a
+ * payable debt for the rest of the price with no cash; and any charges, paid now or added to what
+ * is owed (EP-038). The price is never an expense.
+ */
+export const AcquireFinancedAssetCommandSchema = commandSchema(
+  'asset.acquireFinanced',
+  z.strictObject({
+    assetId: UuidSchema,
+    debtId: UuidSchema,
+    ...assetDetails,
+    currency: CurrencyCodeSchema,
+    /** The full purchase price: the down payment plus the financed principal. */
+    priceMinor: PositiveMinorAmountSchema,
+    downPayment: AssetCashSchema.nullable(),
+    ...counterparty,
+    dueDate: LocalDateSchema.nullable(),
+    reminderDaysBefore: ReminderDaysSchema.nullable().optional(),
+    debtNote: NoteSchema,
+    charges: z.array(DebtChargeInputSchema).max(MAX_PURCHASE_CHARGES),
+    ...occurrence,
+  }),
+).refine(
+  (c) => c.payload.downPayment === null || c.payload.downPayment.amountMinor < c.payload.priceMinor,
+  {
+    message: 'something is left to pay over time',
+    path: ['payload', 'downPayment'],
+  },
+);
+
+/**
+ * EP-117 (ADR-054): corrects a financed asset's price, changing only the financed principal (no
+ * cash), its debt's correction history and the asset's cost. `expectedRepaidMinor` is the
+ * principal repaid as this device saw it; a payment from another device in between sends it to
+ * review (ADR-021).
+ */
+export const CorrectFinancedAssetCommandSchema = commandSchema(
+  'asset.correctFinanced',
+  z.strictObject({
+    assetId: UuidSchema,
+    correctionId: UuidSchema,
+    priceMinor: PositiveMinorAmountSchema,
+    expectedRepaidMinor: MinorAmountSchema,
+    ...occurrence,
+  }),
+).refine((c) => c.expectedVersion !== undefined, requireExpectedVersion);
+
+/**
  * Fixes an acquisition: its date and its cash (wallet, amount, or none). The movement is reversed
  * and replaced (ADR-002), keeping its id. Refused while the asset is sold or closed.
  */
@@ -1050,6 +1098,8 @@ export const LedgerCommandSchema = z.discriminatedUnion('type', [
   AnnotateGroupCommandSchema,
   VoidGroupCommandSchema,
   AcquireAssetCommandSchema,
+  AcquireFinancedAssetCommandSchema,
+  CorrectFinancedAssetCommandSchema,
   ReviseAssetCommandSchema,
   AnnotateAssetCommandSchema,
   DisposeAssetCommandSchema,
@@ -1126,6 +1176,8 @@ export type AnnotateGroupCommand = z.infer<typeof AnnotateGroupCommandSchema>;
 export type VoidGroupCommand = z.infer<typeof VoidGroupCommandSchema>;
 export type GroupInput = RecordGroupCommand['payload'];
 export type AcquireAssetCommand = z.infer<typeof AcquireAssetCommandSchema>;
+export type AcquireFinancedAssetCommand = z.infer<typeof AcquireFinancedAssetCommandSchema>;
+export type CorrectFinancedAssetCommand = z.infer<typeof CorrectFinancedAssetCommandSchema>;
 export type ReviseAssetCommand = z.infer<typeof ReviseAssetCommandSchema>;
 export type AnnotateAssetCommand = z.infer<typeof AnnotateAssetCommandSchema>;
 export type DisposeAssetCommand = z.infer<typeof DisposeAssetCommandSchema>;

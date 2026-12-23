@@ -5,6 +5,8 @@
 // ADR-020 (category and metadata changes post nothing), ADR-025 (refunds).
 import type {
   AcquireAssetCommand,
+  AcquireFinancedAssetCommand,
+  CorrectFinancedAssetCommand,
   AnnotateHoldingCommand,
   BuyHoldingCommand,
   Holding,
@@ -96,7 +98,7 @@ import type {
   VoidGroupCommand,
   Wallet,
 } from '@expense-planner/contracts';
-import { ASSET_PART_SALE_SCHEMA_VERSION } from '../assets.ts';
+import { ASSET_FINANCED_SCHEMA_VERSION, ASSET_PART_SALE_SCHEMA_VERSION } from '../assets.ts';
 import { holdingPosition, isOversold, liveTrades, samePurity } from '../holdings.ts';
 import { checkAllocations, sameAllocations, transactionSchemaVersion } from '../allocations.ts';
 import { categoryFields, spreadOverPayments, type PurchaseLine } from '../receipts.ts';
@@ -1222,8 +1224,9 @@ function reviseDebt(p: Posting, state: LedgerState, c: ReviseDebtCommand): void 
   const existing = existingDebt(state, c.payload.debtId);
   p.checkVersion(existing.version);
   if (existing.writeOff !== null) throw debtError('writtenOff');
-  // EP-038: a financed purchase's debt changes through the purchase's correction (ADR-021).
-  if (existing.sourceTransactionId !== undefined) throw debtError('purchaseLinked');
+  // EP-038: a financed purchase's debt changes through the purchase's correction (ADR-021), and
+  // a financed asset's through the asset's (EP-117, ADR-054).
+  if (isFinancingDebt(existing)) throw debtError('purchaseLinked');
   const input = c.payload;
   // ADR-021: what is owed never falls below what was already paid (charges count, EP-038; and
   // forgiveness and charges on money lent, ADR-048: the principal part never goes below zero).
@@ -1315,7 +1318,7 @@ function annotateDebt(p: Posting, state: LedgerState, c: AnnotateDebtCommand): v
 function voidDebt(p: Posting, state: LedgerState, c: VoidDebtCommand): void {
   const existing = existingDebt(state, c.payload.debtId);
   p.checkVersion(existing.version);
-  if (existing.sourceTransactionId !== undefined) throw debtError('purchaseLinked');
+  if (isFinancingDebt(existing)) throw debtError('purchaseLinked');
   if (activeSettlementsOf(state, existing.id).length > 0) throw debtError('hasSettlements');
   if (existing.movementId !== null) {
     const movement = existingMovement(state, existing.movementId);
@@ -1829,6 +1832,11 @@ function createFinancedPurchase(
   p.draft.debts.push(debt);
 }
 
+/** A debt made by a financed purchase (EP-038) or a financed asset (EP-117): changed only through them. */
+function isFinancingDebt(debt: Pick<Debt, 'sourceTransactionId' | 'sourceAssetId'>): boolean {
+  return debt.sourceTransactionId !== undefined || debt.sourceAssetId !== undefined;
+}
+
 /** The purchase's debt, which a financed purchase always has. */
 function debtOfPurchase(state: LedgerState, purchase: Transaction): Debt {
   const debt = existingDebt(state, purchase.financedByDebtId ?? '');
@@ -1860,7 +1868,7 @@ function checkPurchaseRevise(
 
 /** EP-038: nothing is paid toward a financed purchase before it was bought. */
 function checkPaymentDate(debt: Debt, occurredAt: string): void {
-  if (debt.sourceTransactionId !== undefined && occurredAt < debt.occurredAt) {
+  if (isFinancingDebt(debt) && occurredAt < debt.occurredAt) {
     throw debtError('paymentBeforePurchase');
   }
 }
@@ -3056,6 +3064,140 @@ function acquireAsset(p: Posting, state: LedgerState, c: AcquireAssetCommand): v
 }
 
 /**
+ * EP-117 (ADR-054, ADR-021): an asset bought with a loan or in installments. The asset, its down
+ * payment (`ASSET_BUY`), a payable debt for the rest with no cash, and any charges, in one commit.
+ * The price is never an expense; charges are, once (EP-038).
+ */
+function acquireFinancedAsset(
+  p: Posting,
+  state: LedgerState,
+  c: AcquireFinancedAssetCommand,
+): void {
+  const input = c.payload;
+  if (state.assets.has(input.assetId)) {
+    throw new DomainError('VALIDATION_ERROR', `asset ${input.assetId} exists`);
+  }
+  if (state.debts.has(input.debtId)) {
+    throw new DomainError('VALIDATION_ERROR', `debt ${input.debtId} exists`);
+  }
+  checkCounterparty(input);
+  const paid = input.downPayment?.amountMinor ?? 0;
+  // Something must be left to pay over time.
+  if (paid >= input.priceMinor) throw debtError('downPaymentTooLarge');
+  checkNewCharges({}, input.charges);
+  const when = whenOf(input);
+  const financedMinor = input.priceMinor - paid;
+  const asset: Asset = {
+    id: input.assetId,
+    ownerId: c.actorId,
+    createdAt: c.issuedAt,
+    updatedAt: c.issuedAt,
+    schemaVersion: SCHEMA_VERSION,
+    version: 0,
+    deletedAt: null,
+    deviceId: c.deviceId,
+    ...when,
+    name: input.name,
+    kind: input.kind,
+    currency: input.currency,
+    valueMinor: input.valueMinor,
+    ownershipBasisPoints: input.ownershipBasisPoints,
+    walletId: input.downPayment?.walletId ?? null,
+    movementId: input.downPayment?.movementId ?? null,
+    paidMinor: input.downPayment?.amountMinor ?? null,
+    financing: { debtId: input.debtId, principalMinor: financedMinor },
+    note: input.note,
+    disposal: null,
+    pastDisposals: [],
+    status: 'posted',
+  };
+  const debt: Debt = {
+    id: input.debtId,
+    ownerId: c.actorId,
+    createdAt: c.issuedAt,
+    updatedAt: c.issuedAt,
+    schemaVersion: SCHEMA_VERSION,
+    version: 0,
+    deletedAt: null,
+    deviceId: c.deviceId,
+    ...when,
+    direction: 'payable',
+    personId: input.personId,
+    counterpartyName: input.counterpartyName,
+    principalMinor: financedMinor,
+    currency: input.currency,
+    walletId: null,
+    movementId: null,
+    dueDate: input.dueDate,
+    ...(input.reminderDaysBefore == null ? {} : { reminderDaysBefore: input.reminderDaysBefore }),
+    note: input.debtNote,
+    writeOff: null,
+    status: 'posted',
+    sourceAssetId: input.assetId,
+    charges: input.charges.map((charge) => chargeRecord(charge, when, c.issuedAt)),
+    principalCorrections: [],
+  };
+  if (input.downPayment) {
+    checkNewMovement(state, input.downPayment.movementId);
+    postAssetMovement(p, asset, input.downPayment, 'ASSET_BUY', asset, undefined);
+  }
+  for (const charge of input.charges) postChargeExpense(p, state, debt, charge, when);
+  p.draft.assets.push(asset);
+  p.draft.debts.push(debt);
+}
+
+/**
+ * EP-117 (ADR-054): corrects a financed asset's price. Only the financed principal changes, with
+ * no cash: the debt keeps the correction in its history and the asset's cost follows. What is
+ * owed never goes below zero on any date (ADR-021, ADR-048).
+ */
+function correctFinancedAsset(
+  p: Posting,
+  state: LedgerState,
+  c: CorrectFinancedAssetCommand,
+): void {
+  const input = c.payload;
+  const asset = existingAsset(state, input.assetId);
+  p.checkVersion(asset.version);
+  if (asset.financing === undefined) throw assetError('notFinanced');
+  if (asset.disposal !== null) throw assetError('disposed');
+  const debt = existingDebt(state, asset.financing.debtId);
+  if (debt.sourceAssetId !== asset.id) throw assetError('notFinanced');
+  if (debt.writeOff !== null) throw debtError('writtenOff');
+  checkRepaid(state, debt, input.expectedRepaidMinor);
+  const paid = asset.paidMinor ?? 0;
+  if (paid >= input.priceMinor) throw debtError('downPaymentTooLarge');
+  const financedMinor = input.priceMinor - paid;
+  if (financedMinor === asset.financing.principalMinor) throw debtError('nothingToCorrect');
+  const settlements = activeSettlementsOf(state, debt.id);
+  const corrected = { ...debt, principalMinor: financedMinor };
+  if (outstandingOf(corrected, settlements) < 0) throw debtError('belowSettled');
+  checkTimeline(corrected, settlements, corrected.occurredAt);
+  if ((debt.principalCorrections ?? []).some((k) => k.id === input.correctionId)) {
+    throw new DomainError('VALIDATION_ERROR', `correction ${input.correctionId} exists`);
+  }
+  p.draft.debts.push({
+    ...corrected,
+    principalCorrections: [
+      ...(debt.principalCorrections ?? []),
+      {
+        id: input.correctionId,
+        fromMinor: debt.principalMinor,
+        toMinor: financedMinor,
+        ...whenOf(input),
+        recordedAt: c.issuedAt,
+      },
+    ],
+    version: debt.version + 1,
+    updatedAt: c.issuedAt,
+    deviceId: c.deviceId,
+  });
+  p.draft.assets.push(
+    updatedAsset(asset, { financing: { ...asset.financing, principalMinor: financedMinor } }, c),
+  );
+}
+
+/**
  * Fixes an acquisition's date and cash (A6). The cash movement is reversed and replaced, keeping
  * its id; adding cash posts a new one, removing it voids the old one (as `debt.revise`).
  */
@@ -3063,6 +3205,8 @@ function reviseAsset(p: Posting, state: LedgerState, c: ReviseAssetCommand): voi
   const existing = existingAsset(state, c.payload.assetId);
   p.checkVersion(existing.version);
   if (existing.disposal !== null) throw assetError('disposed');
+  // ADR-054: a financed asset's cash and date stay with its debt; only its correction changes them.
+  if (existing.financing !== undefined) throw assetError('financed');
   const input = c.payload;
   if (input.cash && existing.movementId !== null && input.cash.movementId !== existing.movementId) {
     throw assetError('cashChanged');
@@ -3313,6 +3457,13 @@ function voidAsset(p: Posting, state: LedgerState, c: VoidAssetCommand): void {
   ) {
     throw assetError('hasCash');
   }
+  // ADR-054: a financed asset with no down payment is voided with its debt and charges, and only
+  // while no payment is active, as a financed purchase is (ADR-021).
+  if (existing.financing !== undefined) {
+    const debt = existingDebt(state, existing.financing.debtId);
+    if (activeSettlementsOf(state, debt.id).length > 0) throw debtError('purchaseHasPayments');
+    p.draft.debts.push(p.voided({ ...debt, ...voidedCharges(p, state, debt) }));
+  }
   p.draft.assets.push(p.voided(existing));
 }
 
@@ -3412,6 +3563,10 @@ function run(p: Posting, state: LedgerState, command: LedgerCommand): void {
       return settleDebtEarly(p, state, command);
     case 'asset.acquire':
       return acquireAsset(p, state, command);
+    case 'asset.acquireFinanced':
+      return acquireFinancedAsset(p, state, command);
+    case 'asset.correctFinanced':
+      return correctFinancedAsset(p, state, command);
     case 'asset.revise':
       return reviseAsset(p, state, command);
     case 'asset.annotate':
@@ -3507,6 +3662,12 @@ export function applyLedgerCommand(
       : t,
   );
   draft.debts = draft.debts.map((d) => ({ ...d, schemaVersion: debtSchemaVersion(d) }));
+  // EP-117 (ADR-054): a financed asset is stored at the version an older app holds.
+  draft.assets = draft.assets.map((a) =>
+    a.financing === undefined
+      ? a
+      : { ...a, schemaVersion: Math.max(a.schemaVersion, ASSET_FINANCED_SCHEMA_VERSION) },
+  );
   // ADR-048: refunds off what is owed or from a Return, and payments with a charge part.
   draft.refunds = draft.refunds.map((r) =>
     r.returnsIncome === true

@@ -52,6 +52,10 @@ appId: dev.expenseplanner.app
     commands:
       - tapOn:
           id: 'tab-more'
+# Batch 14 added dashboards to More; Categories can sit below the fold.
+- scrollUntilVisible:
+    element:
+      id: 'more-S11'
 - tapOn:
     id: 'more-S11'
 - takeScreenshot: docs/design/screenshots/premium-batch2/android-categories-${LANG}-${SCHEME}

@@ -16,6 +16,10 @@ appId: dev.expenseplanner.app
 - tapOn: 'Restart'
 - assertVisible: 'المزيد'
 - tapOn: 'المزيد'
+# Batch 14 added dashboards to More; this row can sit below the fold.
+- scrollUntilVisible:
+    element:
+      text: 'الفئات'
 - tapOn: 'الفئات'
 - scrollUntilVisible:
     element:

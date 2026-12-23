@@ -7,6 +7,10 @@ appId: dev.expenseplanner.app
     env:
       OPENING: '500'
 - tapOn: 'More'
+# Batch 14 added dashboards to More; this row can sit below the fold.
+- scrollUntilVisible:
+    element:
+      text: 'Categories'
 - tapOn: 'Categories'
 - tapOn:
     id: 'category-add'

@@ -10,13 +10,13 @@
 |---|---|
 | Catalog version | 1.9 |
 | Last updated | 2026-12-04 |
-| Source Git commit | `2f7b042` on `main` |
+| Source Git commit | `128d1a6` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
-| Implemented | 121 |
-| Partially implemented | 35 |
-| Planned | 21 |
-| Proposed | 8 |
+| Implemented | 133 |
+| Partially implemented | 30 |
+| Planned | 16 |
+| Proposed | 6 |
 | Open decisions | 28 |
 
 <!-- /generated:header -->
@@ -32,11 +32,11 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 188 |
-| Implemented, merged into `main` | 121 |
-| Partially implemented | 35 |
+| Implemented, merged into `main` | 133 |
+| Partially implemented | 30 |
 | of which built only on a local branch | 0 |
-| Approved but not implemented | 22 |
-| Proposed (rules await ADR acceptance) | 8 |
+| Approved but not implemented | 17 |
+| Proposed (rules await ADR acceptance) | 6 |
 | Pending decision, not implemented | 3 |
 | of which missing requirements (no rule or backlog item) | 2 |
 | R1 features | 100 |
@@ -52,16 +52,16 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 3. Transaction Templates | 6 | 6 | 0 | 0 | 0 | 0 | 0 |
 | 4. Recurring Transactions | 11 | 10 | 1 | 0 | 0 | 0 | 0 |
 | 5. Banking and Cards | 6 | 1 | 1 | 0 | 0 | 4 | 0 |
-| 6. Family and People | 7 | 0 | 2 | 2 | 3 | 0 | 0 |
-| 7. Assets | 10 | 7 | 3 | 0 | 0 | 0 | 0 |
-| 8. Loans, Debts and Installments | 9 | 8 | 1 | 0 | 0 | 0 | 0 |
-| 9. Investments | 7 | 6 | 0 | 1 | 0 | 0 | 0 |
-| 10. Events and Trips | 5 | 3 | 0 | 0 | 0 | 2 | 0 |
+| 6. Family and People | 7 | 1 | 1 | 2 | 3 | 0 | 0 |
+| 7. Assets | 10 | 8 | 2 | 0 | 0 | 0 | 0 |
+| 8. Loans, Debts and Installments | 9 | 9 | 0 | 0 | 0 | 0 | 0 |
+| 9. Investments | 7 | 7 | 0 | 0 | 0 | 0 | 0 |
+| 10. Events and Trips | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
 | 11. Tags and Merchants | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
 | 12. Receipts and Attachments | 7 | 4 | 3 | 0 | 0 | 0 | 0 |
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
 | 14. Product and Price Intelligence | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
-| 15. Dashboards and Analytics | 19 | 8 | 6 | 0 | 5 | 0 | 0 |
+| 15. Dashboards and Analytics | 19 | 14 | 4 | 0 | 1 | 0 | 0 |
 | 16. Offline, Synchronization and Security | 22 | 17 | 3 | 0 | 2 | 0 | 0 |
 | 17. Settings and User Experience | 13 | 11 | 2 | 0 | 0 | 0 | 0 |
 | 18. Other Proposals | 3 | 1 | 0 | 0 | 0 | 0 | 2 |
@@ -187,7 +187,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 |---|---|---|---|---|---|---|---|---|---|
 | F-06.01 | 6 | People profiles and contextual roles | Partial | Accepted | P1 | R2 | ADR-028 | EP-016 | F-01.14 |
 | F-06.02 | 6 | Family members | Planned | Accepted | P1 | R2 | ADR-028, ADR-020 | EP-040 | F-06.01 |
-| F-06.03 | 6 | Contacts and groups | Partial | Accepted | P1 | R2 | ADR-028 | EP-016, EP-087 | F-06.01 |
+| F-06.03 | 6 | Contacts and groups | Implemented | Accepted | P1 | R2 | ADR-028 | EP-016, EP-087 | F-06.01 |
 | F-06.04 | 6 | Percentage allocations | Designed | Accepted | P1 | R2 | ADR-028, ADR-020 | EP-036, EP-040 | F-06.01, F-01.14 |
 | F-06.05 | 6 | Amount allocations | Designed | Accepted | P1 | R2 | ADR-028 | EP-036, EP-040 | F-06.04 |
 | F-06.06 | 6 | Family member budgets | Planned | Accepted | P1 | R2 | ADR-028, ADR-006 | EP-040 | F-06.02, F-02.05 |
@@ -198,7 +198,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
 | F-07.01 | 7 | Asset register | Partial | Accepted | P2 | R2 | ADR-019, ADR-023, ADR-029 | EP-042 | F-01.15, F-01.14 |
-| F-07.02 | 7 | Purchase, acquisition and financing | Partial | Accepted | P2 | R2 | ADR-019, ADR-021, ADR-023 | EP-042, EP-038 | F-07.01, F-01.15 |
+| F-07.02 | 7 | Purchase, acquisition and financing | Implemented | Accepted | P2 | R2 | ADR-019, ADR-021, ADR-023, ADR-054 | EP-042, EP-038, EP-117 | F-07.01, F-01.15 |
 | F-07.03 | 7 | Ownership percentages and named co-owners | Implemented | Accepted | P2 | R2 | ADR-023, ADR-029 | EP-042 | F-07.01, F-06.01 |
 | F-07.04 | 7 | Asset expenses and maintenance | Partial | Accepted | P2 | R2 | ADR-019, ADR-020 | EP-042 | F-07.01, F-01.14 |
 | F-07.05 | 7 | Rental and other asset income | Implemented | Accepted | P2 | R2 | ADR-029 | EP-042 | F-07.01, F-01.14 |
@@ -219,7 +219,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-08.05 | 8 | Partial and early repayments | Implemented | Accepted | P1 | R2 | ADR-004, ADR-021, ADR-030 | EP-016, EP-038 | F-08.01 |
 | F-08.06 | 8 | Overdue installments and debt reminders | Implemented | Accepted | P1 | R2 | ADR-030 | EP-038, EP-057 | F-08.04, F-04.11 |
 | F-08.07 | 8 | Settlement history | Implemented | Accepted | P1 | R2 | ADR-004, ADR-021 | EP-016 | F-08.05 |
-| F-08.08 | 8 | Linked purchases, assets and corrections | Partial | Accepted | P1 | R2 | ADR-021 | EP-038 | F-08.02 |
+| F-08.08 | 8 | Linked purchases, assets and corrections | Implemented | Accepted | P1 | R2 | ADR-021 | EP-038 | F-08.02 |
 | F-08.09 | 8 | Debt write-offs | Implemented | Accepted | P1 | R2 | ADR-004 | EP-016 | F-08.01 |
 
 ### Matrix: 9. Investments
@@ -232,7 +232,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-09.04 | 9 | Manual market valuation | Implemented | Accepted | P2 | R2 | ADR-023 | EP-043 | F-09.01 |
 | F-09.05 | 9 | Partial sales and gains | Implemented | Accepted | P2 | R2 | ADR-023 | EP-043 | F-09.03 |
 | F-09.06 | 9 | Foreign-currency holdings | Implemented | Accepted | P2 | R2 | ADR-023, ADR-026, ADR-001 | EP-043 | F-01.10, F-01.04 |
-| F-09.07 | 9 | Investment performance history | Designed | Accepted | P2 | R2 | ADR-031 | EP-060 | F-09.04, F-09.05 |
+| F-09.07 | 9 | Investment performance history | Implemented | Accepted | P2 | R2 | ADR-031 | EP-060 | F-09.04, F-09.05 |
 
 ### Matrix: 10. Events and Trips
 
@@ -241,8 +241,8 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-10.01 | 10 | Events, vacations and trips | Implemented | Accepted | P1 | R2 | ADR-020, ADR-045 | EP-039 | F-01.14 |
 | F-10.02 | 10 | Event budgets and budget versus actual | Implemented | Accepted | P1 | R2 | ADR-045, ADR-006 | EP-039, EP-061 | F-10.01 |
 | F-10.03 | 10 | Linked transactions | Implemented | Accepted | P1 | R2 | ADR-020, ADR-024, ADR-045 | EP-039 | F-10.01, F-01.14 |
-| F-10.04 | 10 | Spending by participant | Proposed | Proposed | P2 | R2 | ADR-045, ADR-028 | EP-039, EP-061 | F-10.03, F-06.04 |
-| F-10.05 | 10 | Event categories and history | Proposed | Proposed | P2 | R2 | ADR-045 | EP-039, EP-061 | F-10.03 |
+| F-10.04 | 10 | Spending by participant | Implemented | Accepted | P2 | R2 | ADR-045, ADR-028 | EP-039, EP-061 | F-10.03, F-06.04 |
+| F-10.05 | 10 | Event categories and history | Implemented | Accepted | P2 | R2 | ADR-045 | EP-039, EP-061 | F-10.03 |
 
 ### Matrix: 11. Tags and Merchants
 
@@ -293,15 +293,15 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
 | F-15.01 | 15 | Main Financial Dashboard | Implemented | Accepted | P0 | R1 | ADR-024 | EP-012, EP-050, EP-051 | F-01.21 |
-| F-15.02 | 15 | Income & Expense Dashboard | Partial | Accepted | P2 | R2 | ADR-024 | EP-014, EP-054 | F-15.12 |
+| F-15.02 | 15 | Income & Expense Dashboard | Implemented | Accepted | P2 | R2 | ADR-024 | EP-014, EP-054 | F-15.12 |
 | F-15.03 | 15 | Assets Dashboard | Implemented | Accepted | P2 | R2 | ADR-024, ADR-023 | EP-059 | F-07.01, F-15.12 |
-| F-15.04 | 15 | Net Worth Dashboard | Planned | Accepted | P2 | R2 | ADR-023, ADR-024 | EP-044 | F-08.01, F-07.01, F-09.01, F-15.12 |
-| F-15.05 | 15 | Budget Dashboard | Partial | Accepted | P2 | R2 | ADR-024 | EP-013, EP-055 | F-02.05, F-15.12 |
+| F-15.04 | 15 | Net Worth Dashboard | Implemented | Accepted | P2 | R2 | ADR-023, ADR-024 | EP-044 | F-08.01, F-07.01, F-09.01, F-15.12 |
+| F-15.05 | 15 | Budget Dashboard | Implemented | Accepted | P2 | R2 | ADR-024 | EP-013, EP-055 | F-02.05, F-15.12 |
 | F-15.06 | 15 | Family Spending Dashboard | Planned | Accepted | P2 | R2 | ADR-024 | EP-058 | F-06.07, F-15.12 |
 | F-15.07 | 15 | Debt & Installment Dashboard | Implemented | Accepted | P1 | R2 | ADR-021, ADR-024 | EP-057 | F-08.02, F-15.12 |
-| F-15.08 | 15 | Investment Dashboard | Planned | Accepted | P2 | R2 | ADR-023, ADR-024 | EP-060 | F-09.05, F-15.12 |
-| F-15.09 | 15 | Events & Trips Dashboard | Planned | Accepted | P2 | R2 | ADR-024 | EP-061 | F-10.03, F-15.12 |
-| F-15.10 | 15 | Merchant & Product Price Analytics Dashboard | Planned | Accepted | P2 | R2 | ADR-024 | EP-062 | F-11.05, F-14.02, F-15.12 |
+| F-15.08 | 15 | Investment Dashboard | Implemented | Accepted | P2 | R2 | ADR-023, ADR-024 | EP-060 | F-09.05, F-15.12 |
+| F-15.09 | 15 | Events & Trips Dashboard | Implemented | Accepted | P2 | R2 | ADR-024 | EP-061 | F-10.03, F-15.12 |
+| F-15.10 | 15 | Merchant & Product Price Analytics Dashboard | Implemented | Accepted | P2 | R2 | ADR-024 | EP-062 | F-11.05, F-14.02, F-15.12 |
 | F-15.11 | 15 | Shared analytics service | Implemented | Accepted | P1 | R1 | ADR-024 | EP-049 | F-01.15, F-01.14, F-16.06 |
 | F-15.12 | 15 | Dashboard and widget registries | Implemented | Accepted | P1 | R1 | ADR-024 | EP-050 | F-15.11 |
 | F-15.13 | 15 | Reusable KPI cards and charts | Partial | Accepted | P1 | R1 | ADR-024, ADR-012 | EP-050 | F-15.12 |
@@ -464,15 +464,15 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 188 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 121 |
-| Partially implemented | 35 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 133 |
+| Partially implemented | 30 |
 | In progress (local branch or open PR) | 0 |
-| Approved but not started | 22 |
-| Proposed | 8 |
+| Approved but not started | 17 |
+| Proposed | 6 |
 | Pending decision | 3 |
 | Blocked | 7 |
 | R1 completion | 72 of 100 features; 69 of 74 backlog items Done |
-| R2 completion | 49 of 86 features; 28 of 43 backlog items Done |
+| R2 completion | 61 of 86 features; 38 of 44 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 1 |
 | Outstanding decisions | 28 |
@@ -1705,13 +1705,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A refusal never blocks manual entry. The address book is never uploaded automatically. Contacts stay local unless the user opts into sync.
 - **Financial Impact:** None.
 - **Dependencies:** F-06.01
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-028. Backlog: EP-016, EP-087. Other: S14, S04, S19
 - **Acceptance Criteria:** Denying permission does not block adding a contact.
-- **Open Questions:** Address-book import moves to EP-087 (owner, 2026-11-15, Batch 6 D3). Built in EP-016 (PR #57, on `main`): S14 with groups, search and archive; a person on S04 (`withPerson`) and a People filter on S19.
+- **Open Questions:** Address-book import moves to EP-087 (owner, 2026-11-15, Batch 6 D3). Built in EP-016 (PR #57, on `main`): S14 with groups, search and archive; a person on S04 (`withPerson`) and a People filter on S19. Address-book import built in EP-087 (Batch 15, PR #137, 128d1a6): Android only; the permission is asked when an import starts, and only the chosen contacts are imported (D9).
 
 #### F-06.04 Percentage allocations
 
@@ -1833,13 +1833,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** The user chooses "Everyday purchase" or "Asset"; the app does not infer it. Purchase-related fees follow ADR-023.
 - **Financial Impact:** Wallet falls by cash paid. No expense or budget effect. Net worth changes only by the amounts involved.
 - **Dependencies:** F-07.01, F-01.15
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
-- **Related References:** ADRs: ADR-019, ADR-021, ADR-023. Backlog: EP-042, EP-038. Other: S23; INV-D5
+- **Related References:** ADRs: ADR-019, ADR-021, ADR-023, ADR-054. Backlog: EP-042, EP-038, EP-117. Other: S23; INV-D5
 - **Acceptance Criteria:** Cash paid toward the price plus principal outstanding equals acquisition cost, and no part of the price is an expense.
-- **Open Questions:** None. Built: bought with cash from a wallet (`ASSET_BUY`) or already owned, and fixing how it was acquired. Financed purchases are EP-117.
+- **Open Questions:** None. Built: bought with cash from a wallet (`ASSET_BUY`) or already owned, and fixing how it was acquired. Financed purchases built in EP-117 (ADR-054; Batch 14, PR #131, 2f7b042, and PR #133, cffc8a3): the down payment leaves the wallet, the full price is the cost, the rest is a debt.
 
 #### F-07.03 Ownership percentages and named co-owners
 
@@ -2171,13 +2171,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Direct edits, voids and later date moves are blocked while repayments are active. The new amount cannot be below principal repaid. A correction versus a repayment across devices goes to review.
 - **Financial Impact:** As shown and confirmed by the user before posting.
 - **Dependencies:** F-08.02
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-021. Backlog: EP-038. Other: S15, S05; INV-D9
 - **Acceptance Criteria:** Both ADR-021 invariants hold after every command. Principal never goes negative.
-- **Open Questions:** None. PR #91 (EP-038 PR A, merged 2026-12-03) builds the correction and the blocks; a correction, rebate or payment made against an older state on another device goes to review. PR #93 (EP-038 PR C, merged 2026-12-04) adds the correction on S15 and the links on S05. The Asset half waits for EP-042.
+- **Open Questions:** None. PR #91 (EP-038 PR A, merged 2026-12-03) builds the correction and the blocks; a correction, rebate or payment made against an older state on another device goes to review. PR #93 (EP-038 PR C, merged 2026-12-04) adds the correction on S15 and the links on S05. The Asset half waits for EP-042. The Asset half is built in EP-117 (ADR-054; Batch 14, PR #131 and PR #133): S15 and S33 link each other, and a price correction changes what is owed and the cost, never a wallet.
 
 #### F-08.09 Debt write-offs
 
@@ -2341,13 +2341,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Labelled as an estimate. Between prices it shows no invented values.
 - **Financial Impact:** None.
 - **Dependencies:** F-09.04, F-09.05
-- **Implementation Status:** Designed
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
 - **Related References:** ADRs: ADR-031. Backlog: EP-060. Other: S24
 - **Acceptance Criteria:** Each point reconciles with the trades and prices of its date.
-- **Open Questions:** None. ADR-031 accepted 2026-12-21; the core is on `main` (Batch 13 PR C, PR #125, 1d7106b), the screens are PR D.
+- **Open Questions:** None. ADR-031 accepted 2026-12-21; the core is on `main` (Batch 13 PR C, PR #125, 1d7106b), the screens are PR D. Built in EP-060 (Batch 14, PR #133, cffc8a3): S24 shows cost, value, realized and unrealized gain per holding and investment wallet by month; simple gain over cost only.
 
 ### Module 10: Events and Trips
 
@@ -2427,13 +2427,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Proposed; rows can overlap unless shares total exactly 100%.
 - **Financial Impact:** None.
 - **Dependencies:** F-10.03, F-06.04
-- **Implementation Status:** Proposed
-- **Approval Status:** Proposed
+- **Implementation Status:** Implemented
+- **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
 - **Related References:** ADRs: ADR-045, ADR-028. Backlog: EP-039, EP-061. Other: S25
 - **Acceptance Criteria:** Participant totals plus unassigned equal the event total.
-- **Open Questions:** None beyond ADR-033's acceptance.
+- **Open Questions:** None. Accepted with EP-061 (Release 2 plan, D6, 2026-12-23) and built in S25 (Batch 14, PR #134, edbdb7a), from EP-040's shares.
 
 #### F-10.05 Event categories and history
 
@@ -2448,13 +2448,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Totals reconcile with S03 for the same filter.
 - **Financial Impact:** None.
 - **Dependencies:** F-10.03
-- **Implementation Status:** Proposed
-- **Approval Status:** Proposed
+- **Implementation Status:** Implemented
+- **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
 - **Related References:** ADRs: ADR-045. Backlog: EP-039, EP-061. Other: S25
 - **Acceptance Criteria:** Category totals reconcile with S03 for the event.
-- **Open Questions:** None beyond ADR-033's acceptance.
+- **Open Questions:** None. Accepted with EP-061 (Release 2 plan, D6, 2026-12-23) and built in S25 (Batch 14, PR #134, edbdb7a).
 
 ### Module 11: Tags and Merchants
 
@@ -3010,13 +3010,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A partial month counts by its share of days. Periods before the first entry or after today are not counted. CSV export waits for EP-027.
 - **Financial Impact:** Read only.
 - **Dependencies:** F-15.12
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
 - **Related References:** ADRs: ADR-024. Backlog: EP-014, EP-054. Other: S10; `packages/domain/test/statistics.test.ts`; `apps/web/test/statistics.spec.ts`; `apps/mobile/e2e/statistics.yaml`; `apps/mobile/test/statistics.test.tsx`; `packages/application/test/statistics.test.ts`
 - **Acceptance Criteria:** Totals reconcile with S03 for the same filters.
-- **Open Questions:** D7: the monthly average crashes the screen near the largest supported amounts (EP-049).
+- **Open Questions:** D7: the monthly average crashes the screen near the largest supported amounts (EP-049). EP-054 moved S10 onto the dashboard framework (Batch 14, PR #132, 3599362); its period, trend unit and custom range survive a reload.
 
 #### F-15.03 Assets Dashboard
 
@@ -3052,13 +3052,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Each wallet, asset, holding and debt counts exactly once. A wallet flagged as an investment is not also a holding.
 - **Financial Impact:** Read only.
 - **Dependencies:** F-08.01, F-07.01, F-09.01, F-15.12
-- **Implementation Status:** Planned
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
 - **Related References:** ADRs: ADR-023, ADR-024. Backlog: EP-044. Other: S27; INV-D10
 - **Acceptance Criteria:** Each item counts exactly once.
-- **Open Questions:** None
+- **Open Questions:** None Built in EP-044 (Batch 14, PR #130, 492018c, and PR #133, cffc8a3): S27 on web and Android.
 
 #### F-15.05 Budget Dashboard
 
@@ -3073,13 +3073,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Nested budgets are never added twice.
 - **Financial Impact:** Read only.
 - **Dependencies:** F-02.05, F-15.12
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
 - **Related References:** ADRs: ADR-024. Backlog: EP-013, EP-055. Other: S08; AT-05
 - **Acceptance Criteria:** AT-05 still passes.
-- **Open Questions:** None
+- **Open Questions:** None EP-055 moved S08 onto the dashboard framework (Batch 14, PR #132, 3599362); AT-05 passes.
 
 #### F-15.06 Family Spending Dashboard
 
@@ -3136,13 +3136,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Value is hidden when a needed rate is missing.
 - **Financial Impact:** Read only.
 - **Dependencies:** F-09.05, F-15.12
-- **Implementation Status:** Planned
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
 - **Related References:** ADRs: ADR-023, ADR-024. Backlog: EP-060. Other: S24
 - **Acceptance Criteria:** Cost basis matches ADR-023's worked examples.
-- **Open Questions:** None
+- **Open Questions:** None Built in EP-060 (Batch 14, PR #133, cffc8a3): S24 on web and Android.
 
 #### F-15.09 Events & Trips Dashboard
 
@@ -3157,13 +3157,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** An expense in two events does not inflate total spending.
 - **Financial Impact:** Read only.
 - **Dependencies:** F-10.03, F-15.12
-- **Implementation Status:** Planned
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
 - **Related References:** ADRs: ADR-024. Backlog: EP-061. Other: S25
 - **Acceptance Criteria:** Event totals reconcile with linked transactions.
-- **Open Questions:** None
+- **Open Questions:** None Built in EP-061 (Batch 14, PR #134, edbdb7a): S25 on web and Android.
 
 #### F-15.10 Merchant & Product Price Analytics Dashboard
 
@@ -3178,13 +3178,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Comparisons stay per currency and unit.
 - **Financial Impact:** Read only.
 - **Dependencies:** F-11.05, F-14.02, F-15.12
-- **Implementation Status:** Planned
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
 - **Related References:** ADRs: ADR-024. Backlog: EP-062. Other: S26
 - **Acceptance Criteria:** No inferred conversion anywhere.
-- **Open Questions:** None
+- **Open Questions:** None Built in EP-062 (Batch 14, PR #134, edbdb7a): S26 on web and Android; per product, unit and currency, never converted.
 
 #### F-15.11 Shared analytics service
 
@@ -4885,6 +4885,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 2.0 | 2026-12-24 | 128d1a6 | Batches 14 and 15 merged (PR #130 to PR #137) and verified (docs/batch-15/verification.md); ADR-054 accepted: F-06.03, F-07.02, F-08.08, F-09.07, F-15.02, F-15.04, F-15.05 and F-15.08 to F-15.10 Implemented; F-10.04 and F-10.05 Accepted and Implemented (D6); EP-044, EP-054, EP-055, EP-060 to EP-062, EP-087, EP-103 and EP-117 Done, EP-074 R2 part Done |
 | 1.9 | 2026-12-22 | a9a4ce5 | Batch 13 PR D merged (PR #127): EP-043 Done; F-09.01 to F-09.06 Implemented (S34 Investments, holding detail, buy and sell, S07 Investment section, web and Android); OD-12 and OD-17 settled by ADR-031; F-09.07 stays Designed for EP-060; no requirement change |
 | 1.9 | 2026-12-21 | 1d7106b | Batch 13 PRs A to C merged (PR #123, 72598a6; PR #124, 9d7cf8d; PR #125, 1d7106b); ADR-029 and ADR-031 accepted: F-07.03 and F-07.05 to F-07.10 Implemented and Accepted (F-07.02 stays Partial for EP-117); F-15.03 Implemented; F-09.01 to F-09.06 Partial and Accepted (core only, screens in PR D); F-09.07 Designed and Accepted; no requirement change |
 | 1.9 | 2026-12-15 | f6f1a55 | EP-017 PR B merged (PR #116), after PR A (PR #115, 91407a1): F-12.03, F-12.05 and F-12.06 Implemented and Accepted (ADR-052); EP-017 Done; no requirement change |
@@ -4969,12 +4970,12 @@ Generated from the repository each time the catalog is built.
 
 | Compared against | Items | Not referenced by any feature |
 |---|---:|---|
-| Backlog items | 117 | EP-079, EP-080, EP-081, EP-082, EP-083, EP-100, EP-101, EP-102, EP-104, EP-105, EP-106, EP-107, EP-108, EP-109, EP-110, EP-111, EP-112, EP-113, EP-103, EP-114, EP-115, EP-116, EP-117 |
-| ADRs | 53 | ADR-036, ADR-037, ADR-046, ADR-047, ADR-048, ADR-049, ADR-050, ADR-051 |
+| Backlog items | 118 | EP-079, EP-080, EP-081, EP-082, EP-083, EP-100, EP-101, EP-102, EP-104, EP-105, EP-106, EP-107, EP-108, EP-109, EP-110, EP-111, EP-112, EP-113, EP-103, EP-114, EP-115, EP-116, EP-118 |
+| ADRs | 54 | ADR-036, ADR-037, ADR-046, ADR-047, ADR-048, ADR-049, ADR-050, ADR-051 |
 | Screens S01 to S27 | 27 | None |
 | Acceptance tests AT-01 to AT-10 | 10 | None |
 | Stored data models | 37 | appLock.ts, asset.ts, attachment.ts, cloudLink.ts, dashboardPreferences.ts, debt.ts, debtSchedule.ts, event.ts, goal.ts, holding.ts, household.ts, memberBudget.ts, merchant.ts, paymentCard.ts, product.ts, profileSettings.ts, receipt.ts, recurring.ts, refund.ts, reminder.ts, tag.ts, transactionGroup.ts, walletDetails.ts |
-| Test files | 368 | apps/mobile/e2e/asset-dashboard.yaml, apps/mobile/e2e/assets-ar.yaml, apps/mobile/e2e/assets-part2.yaml, apps/mobile/e2e/assets.yaml, apps/mobile/e2e/b1-text200.yaml, apps/mobile/e2e/b2-text200.yaml, apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/batch10.yaml, apps/mobile/e2e/batch11-cards.yaml, apps/mobile/e2e/batch11-family-ar.yaml, apps/mobile/e2e/batch11-family.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/cloud-sync.yaml, apps/mobile/e2e/conflict-review.yaml, apps/mobile/e2e/contacts-import.yaml, apps/mobile/e2e/design-review-094.yaml, apps/mobile/e2e/design-review-2a.yaml, apps/mobile/e2e/design-review-2b.yaml, apps/mobile/e2e/design-review-2c.yaml, apps/mobile/e2e/design-review-2d.yaml, apps/mobile/e2e/design-review-2e.yaml, apps/mobile/e2e/design-review-b1.yaml, apps/mobile/e2e/design-review-b2.yaml, apps/mobile/e2e/design-review.yaml, apps/mobile/e2e/ep057-debt-dashboard.yaml, apps/mobile/e2e/ep094-text200.yaml, apps/mobile/e2e/ep113-charge-return.yaml, apps/mobile/e2e/ep116-income-return.yaml, apps/mobile/e2e/event-price-overview.yaml, apps/mobile/e2e/events-ar.yaml, apps/mobile/e2e/events.yaml, apps/mobile/e2e/export-excel-ar.yaml, apps/mobile/e2e/export-excel.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/financed-asset.yaml, apps/mobile/e2e/goals-ar.yaml, apps/mobile/e2e/goals.yaml, apps/mobile/e2e/hijri-ar.yaml, apps/mobile/e2e/hijri.yaml, apps/mobile/e2e/home-b8-ar.yaml, apps/mobile/e2e/home-b8.yaml, apps/mobile/e2e/home-text200.yaml, apps/mobile/e2e/installments-ar.yaml, apps/mobile/e2e/installments-more.yaml, apps/mobile/e2e/installments-text130.yaml, apps/mobile/e2e/installments.yaml, apps/mobile/e2e/investments.yaml, apps/mobile/e2e/merchants-ar.yaml, apps/mobile/e2e/merchants.yaml, apps/mobile/e2e/photos.yaml, apps/mobile/e2e/quick-add-ar.yaml, apps/mobile/e2e/quick-add.yaml, apps/mobile/e2e/receipts.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/reminders-ar.yaml, apps/mobile/e2e/reminders-fire.yaml, apps/mobile/e2e/reminders.yaml, apps/mobile/e2e/restore-repeat.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/s04-text200.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/split-ar.yaml, apps/mobile/e2e/split.yaml, apps/mobile/e2e/tags.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/transactions-text200.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/assetDashboard.test.tsx, apps/mobile/test/assets.test.tsx, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/conflicts.test.tsx, apps/mobile/test/contactImport.test.tsx, apps/mobile/test/designGalleryRoute.test.tsx, apps/mobile/test/eventPriceOverview.test.tsx, apps/mobile/test/events.test.tsx, apps/mobile/test/goals.test.tsx, apps/mobile/test/installmentAsset.test.tsx, apps/mobile/test/investments.test.tsx, apps/mobile/test/merchants.test.tsx, apps/mobile/test/motion.test.tsx, apps/mobile/test/netWorth.test.tsx, apps/mobile/test/newRecordForms.test.tsx, apps/mobile/test/newerVersion.test.tsx, apps/mobile/test/photos.test.tsx, apps/mobile/test/quickAdd.test.tsx, apps/mobile/test/receipts.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/reminders.test.tsx, apps/mobile/test/replacing.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/selectors.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/sync.test.tsx, apps/mobile/test/unsavedLinks.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/add-layout.spec.ts, apps/web/test/asset-dashboard-shots.spec.ts, apps/web/test/asset-dashboard.spec.ts, apps/web/test/assets-part2-shots.spec.ts, apps/web/test/assets-part2.spec.ts, apps/web/test/assets-shots.spec.ts, apps/web/test/assets.spec.ts, apps/web/test/backup.spec.ts, apps/web/test/batch1-layout.spec.ts, apps/web/test/batch10-shots.spec.ts, apps/web/test/batch10.spec.ts, apps/web/test/batch11-shots.spec.ts, apps/web/test/batch11.spec.ts, apps/web/test/chargeReturns.spec.ts, apps/web/test/dashboard-filters.spec.ts, apps/web/test/data.spec.ts, apps/web/test/debtDashboard.spec.ts, apps/web/test/design-components.spec.ts, apps/web/test/design-review.spec.ts, apps/web/test/event-price-dashboards.spec.ts, apps/web/test/events.spec.ts, apps/web/test/financed-assets.spec.ts, apps/web/test/goals.spec.ts, apps/web/test/hijri.spec.ts, apps/web/test/home-batch8.spec.ts, apps/web/test/home-layout.spec.ts, apps/web/test/incomeReturns.spec.ts, apps/web/test/installments.spec.ts, apps/web/test/investments-shots.spec.ts, apps/web/test/investments.spec.ts, apps/web/test/merchants-shots.spec.ts, apps/web/test/merchants.spec.ts, apps/web/test/motion.spec.ts, apps/web/test/new-record-forms.spec.ts, apps/web/test/offline-navigation-b2.spec.ts, apps/web/test/offline-navigation-c.spec.ts, apps/web/test/offline-navigation-debts.spec.ts, apps/web/test/offline-navigation.spec.ts, apps/web/test/photos.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/receipts-shots.spec.ts, apps/web/test/receipts.spec.ts, apps/web/test/record-identity-assets.spec.ts, apps/web/test/record-identity-b2.spec.ts, apps/web/test/record-identity-c.spec.ts, apps/web/test/record-identity-debts.spec.ts, apps/web/test/record-identity.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/reminders.spec.ts, apps/web/test/save-consistency.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/split-shots.spec.ts, apps/web/test/split.spec.ts, apps/web/test/tags.spec.ts, apps/web/test/transactions-layout.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/account.test.ts, packages/application/test/adr048.test.ts, packages/application/test/adr048Import.test.ts, packages/application/test/allocations.test.ts, packages/application/test/assetDashboard.test.ts, packages/application/test/assets-part2.test.ts, packages/application/test/assets.test.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryPicker.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/chargeReturns.test.ts, packages/application/test/contactImport.test.ts, packages/application/test/dashboardFilters.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/debtDashboard.test.ts, packages/application/test/debtSchedules.test.ts, packages/application/test/eventsPriceDashboards.test.ts, packages/application/test/family.test.ts, packages/application/test/financedAssets.test.ts, packages/application/test/financedPurchases.test.ts, packages/application/test/goals.test.ts, packages/application/test/holdings.test.ts, packages/application/test/homeBatch8.test.ts, packages/application/test/incomeTransactionReturns.test.ts, packages/application/test/installmentForms.test.ts, packages/application/test/investmentDashboard.test.ts, packages/application/test/investmentScreens.test.ts, packages/application/test/merchants.test.ts, packages/application/test/netWorth.test.ts, packages/application/test/photos.test.ts, packages/application/test/receiptScreens.test.ts, packages/application/test/receipts.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/reminders.test.ts, packages/application/test/saveConsistency.test.ts, packages/application/test/settings.test.ts, packages/application/test/sync.test.ts, packages/application/test/tagsEvents.test.ts, packages/application/test/xlsx.test.ts, packages/contracts/test/allocations.test.ts, packages/contracts/test/recurring.test.ts, packages/contracts/test/tagsEvents.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/financedScoped.test.ts, packages/data-access/test/heldOut.test.ts, packages/data-access/test/scopedCommit.test.ts, packages/data-access/test/supabase-account.test.ts, packages/domain/test/allocations.test.ts, packages/domain/test/assets-part2.test.ts, packages/domain/test/assets.test.ts, packages/domain/test/attribution.test.ts, packages/domain/test/cards.test.ts, packages/domain/test/dashboardPreferences.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/debtDashboard.test.ts, packages/domain/test/debtSchedules.test.ts, packages/domain/test/financedAssets.test.ts, packages/domain/test/financedPurchases.test.ts, packages/domain/test/financedReturns.test.ts, packages/domain/test/financialPosition.test.ts, packages/domain/test/goals.test.ts, packages/domain/test/holdings.test.ts, packages/domain/test/incomeReturns.test.ts, packages/domain/test/incomeTransactionReturns.test.ts, packages/domain/test/investmentPerformance.test.ts, packages/domain/test/investments.test.ts, packages/domain/test/merchants.test.ts, packages/domain/test/receipts.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/reminders.test.ts, packages/domain/test/sync.test.ts, packages/domain/test/tagsEvents.test.ts, packages/domain/test/wallets.test.ts, packages/sync/test/conflicts.supabase.test.ts, packages/sync/test/engine.test.ts, packages/sync/test/sync.supabase.test.ts, packages/sync/test/uploadRefused.test.ts, packages/ui/test/categoryAppearance.test.ts, packages/ui/test/conflicts.test.ts, packages/ui/test/hijri.test.ts, packages/ui/test/historyChips.test.ts, packages/ui/test/icons.test.ts, packages/ui/test/people.test.ts, packages/ui/test/recordAction.test.ts, packages/ui/test/recurring.test.ts, packages/ui/test/reminders.test.ts, packages/ui/test/tree.test.ts |
+| Test files | 369 | apps/mobile/e2e/asset-dashboard.yaml, apps/mobile/e2e/assets-ar.yaml, apps/mobile/e2e/assets-part2.yaml, apps/mobile/e2e/assets.yaml, apps/mobile/e2e/b1-text200.yaml, apps/mobile/e2e/b2-text200.yaml, apps/mobile/e2e/backup-restore.yaml, apps/mobile/e2e/batch10.yaml, apps/mobile/e2e/batch11-cards.yaml, apps/mobile/e2e/batch11-family-ar.yaml, apps/mobile/e2e/batch11-family.yaml, apps/mobile/e2e/budget-breakdown-ar.yaml, apps/mobile/e2e/budget-breakdown.yaml, apps/mobile/e2e/category-move-ar.yaml, apps/mobile/e2e/category-move.yaml, apps/mobile/e2e/category-search-ar.yaml, apps/mobile/e2e/category-search.yaml, apps/mobile/e2e/category-tree-ar.yaml, apps/mobile/e2e/category-tree.yaml, apps/mobile/e2e/cloud-sync.yaml, apps/mobile/e2e/conflict-review.yaml, apps/mobile/e2e/contacts-import.yaml, apps/mobile/e2e/design-review-094.yaml, apps/mobile/e2e/design-review-2a.yaml, apps/mobile/e2e/design-review-2b.yaml, apps/mobile/e2e/design-review-2c.yaml, apps/mobile/e2e/design-review-2d.yaml, apps/mobile/e2e/design-review-2e.yaml, apps/mobile/e2e/design-review-b1.yaml, apps/mobile/e2e/design-review-b2.yaml, apps/mobile/e2e/design-review.yaml, apps/mobile/e2e/ep057-debt-dashboard.yaml, apps/mobile/e2e/ep094-text200.yaml, apps/mobile/e2e/ep113-charge-return.yaml, apps/mobile/e2e/ep116-income-return.yaml, apps/mobile/e2e/event-price-overview.yaml, apps/mobile/e2e/events-ar.yaml, apps/mobile/e2e/events.yaml, apps/mobile/e2e/export-excel-ar.yaml, apps/mobile/e2e/export-excel.yaml, apps/mobile/e2e/export-import.yaml, apps/mobile/e2e/financed-asset.yaml, apps/mobile/e2e/goals-ar.yaml, apps/mobile/e2e/goals.yaml, apps/mobile/e2e/hijri-ar.yaml, apps/mobile/e2e/hijri.yaml, apps/mobile/e2e/home-b8-ar.yaml, apps/mobile/e2e/home-b8.yaml, apps/mobile/e2e/home-text200.yaml, apps/mobile/e2e/installments-ar.yaml, apps/mobile/e2e/installments-more.yaml, apps/mobile/e2e/installments-text130.yaml, apps/mobile/e2e/installments.yaml, apps/mobile/e2e/investments.yaml, apps/mobile/e2e/merchants-ar.yaml, apps/mobile/e2e/merchants.yaml, apps/mobile/e2e/photos.yaml, apps/mobile/e2e/quick-add-ar.yaml, apps/mobile/e2e/quick-add.yaml, apps/mobile/e2e/receipts.yaml, apps/mobile/e2e/recurring-ar.yaml, apps/mobile/e2e/recurring.yaml, apps/mobile/e2e/refunds-ar.yaml, apps/mobile/e2e/refunds.yaml, apps/mobile/e2e/reminders-ar.yaml, apps/mobile/e2e/reminders-fire.yaml, apps/mobile/e2e/reminders.yaml, apps/mobile/e2e/restore-repeat.yaml, apps/mobile/e2e/s04-arabic.yaml, apps/mobile/e2e/s04-keyboard.yaml, apps/mobile/e2e/s04-text200.yaml, apps/mobile/e2e/settings.yaml, apps/mobile/e2e/split-ar.yaml, apps/mobile/e2e/split.yaml, apps/mobile/e2e/tags.yaml, apps/mobile/e2e/transaction-date-audit-ar.yaml, apps/mobile/e2e/transaction-date-audit.yaml, apps/mobile/e2e/transactions-archived-wallet.yaml, apps/mobile/e2e/transactions-text200.yaml, apps/mobile/e2e/wallet-history-and-currency.yaml, apps/mobile/e2e/wallets-credit-ar.yaml, apps/mobile/e2e/wallets-credit.yaml, apps/mobile/test/assetDashboard.test.tsx, apps/mobile/test/assets.test.tsx, apps/mobile/test/benchmarkRoute.test.tsx, apps/mobile/test/conflicts.test.tsx, apps/mobile/test/contactImport.test.tsx, apps/mobile/test/designGalleryRoute.test.tsx, apps/mobile/test/eventPriceOverview.test.tsx, apps/mobile/test/events.test.tsx, apps/mobile/test/goals.test.tsx, apps/mobile/test/installmentAsset.test.tsx, apps/mobile/test/investments.test.tsx, apps/mobile/test/merchants.test.tsx, apps/mobile/test/motion.test.tsx, apps/mobile/test/netWorth.test.tsx, apps/mobile/test/newRecordForms.test.tsx, apps/mobile/test/newerVersion.test.tsx, apps/mobile/test/photos.test.tsx, apps/mobile/test/quickAdd.test.tsx, apps/mobile/test/receipts.test.tsx, apps/mobile/test/recurring.test.tsx, apps/mobile/test/refunds.test.tsx, apps/mobile/test/reminders.test.tsx, apps/mobile/test/replacing.test.tsx, apps/mobile/test/screenKeyboard.test.tsx, apps/mobile/test/selectors.test.tsx, apps/mobile/test/settings.test.tsx, apps/mobile/test/sync.test.tsx, apps/mobile/test/unsavedLinks.test.tsx, apps/mobile/test/uxStates.test.tsx, apps/web/test/add-layout.spec.ts, apps/web/test/asset-dashboard-shots.spec.ts, apps/web/test/asset-dashboard.spec.ts, apps/web/test/assets-part2-shots.spec.ts, apps/web/test/assets-part2.spec.ts, apps/web/test/assets-shots.spec.ts, apps/web/test/assets.spec.ts, apps/web/test/backup.spec.ts, apps/web/test/batch1-layout.spec.ts, apps/web/test/batch10-shots.spec.ts, apps/web/test/batch10.spec.ts, apps/web/test/batch11-shots.spec.ts, apps/web/test/batch11.spec.ts, apps/web/test/batch15-shots.spec.ts, apps/web/test/chargeReturns.spec.ts, apps/web/test/dashboard-filters.spec.ts, apps/web/test/data.spec.ts, apps/web/test/debtDashboard.spec.ts, apps/web/test/design-components.spec.ts, apps/web/test/design-review.spec.ts, apps/web/test/event-price-dashboards.spec.ts, apps/web/test/events.spec.ts, apps/web/test/financed-assets.spec.ts, apps/web/test/goals.spec.ts, apps/web/test/hijri.spec.ts, apps/web/test/home-batch8.spec.ts, apps/web/test/home-layout.spec.ts, apps/web/test/incomeReturns.spec.ts, apps/web/test/installments.spec.ts, apps/web/test/investments-shots.spec.ts, apps/web/test/investments.spec.ts, apps/web/test/merchants-shots.spec.ts, apps/web/test/merchants.spec.ts, apps/web/test/motion.spec.ts, apps/web/test/new-record-forms.spec.ts, apps/web/test/offline-navigation-b2.spec.ts, apps/web/test/offline-navigation-c.spec.ts, apps/web/test/offline-navigation-debts.spec.ts, apps/web/test/offline-navigation.spec.ts, apps/web/test/photos.spec.ts, apps/web/test/pwa.spec.ts, apps/web/test/receipts-shots.spec.ts, apps/web/test/receipts.spec.ts, apps/web/test/record-identity-assets.spec.ts, apps/web/test/record-identity-b2.spec.ts, apps/web/test/record-identity-c.spec.ts, apps/web/test/record-identity-debts.spec.ts, apps/web/test/record-identity.spec.ts, apps/web/test/recurring.spec.ts, apps/web/test/refunds.spec.ts, apps/web/test/reminders.spec.ts, apps/web/test/save-consistency.spec.ts, apps/web/test/settings.spec.ts, apps/web/test/split-shots.spec.ts, apps/web/test/split.spec.ts, apps/web/test/tags.spec.ts, apps/web/test/transactions-layout.spec.ts, apps/web/test/ux-states.spec.ts, packages/application/test/account.test.ts, packages/application/test/adr048.test.ts, packages/application/test/adr048Import.test.ts, packages/application/test/allocations.test.ts, packages/application/test/assetDashboard.test.ts, packages/application/test/assets-part2.test.ts, packages/application/test/assets.test.ts, packages/application/test/backup.test.ts, packages/application/test/benchmark.test.ts, packages/application/test/categoryPicker.test.ts, packages/application/test/categoryReorganize.test.ts, packages/application/test/chargeReturns.test.ts, packages/application/test/contactImport.test.ts, packages/application/test/dashboardFilters.test.ts, packages/application/test/dataExchange.test.ts, packages/application/test/dayTotals.test.ts, packages/application/test/debtDashboard.test.ts, packages/application/test/debtSchedules.test.ts, packages/application/test/eventsPriceDashboards.test.ts, packages/application/test/family.test.ts, packages/application/test/financedAssets.test.ts, packages/application/test/financedPurchases.test.ts, packages/application/test/goals.test.ts, packages/application/test/holdings.test.ts, packages/application/test/homeBatch8.test.ts, packages/application/test/incomeTransactionReturns.test.ts, packages/application/test/installmentForms.test.ts, packages/application/test/investmentDashboard.test.ts, packages/application/test/investmentScreens.test.ts, packages/application/test/merchants.test.ts, packages/application/test/netWorth.test.ts, packages/application/test/photos.test.ts, packages/application/test/receiptScreens.test.ts, packages/application/test/receipts.test.ts, packages/application/test/recurring.test.ts, packages/application/test/recurringScreens.test.ts, packages/application/test/refunds.test.ts, packages/application/test/reminders.test.ts, packages/application/test/saveConsistency.test.ts, packages/application/test/settings.test.ts, packages/application/test/sync.test.ts, packages/application/test/tagsEvents.test.ts, packages/application/test/xlsx.test.ts, packages/contracts/test/allocations.test.ts, packages/contracts/test/recurring.test.ts, packages/contracts/test/tagsEvents.test.ts, packages/data-access/browser/benchmark.spec.ts, packages/data-access/test/financedScoped.test.ts, packages/data-access/test/heldOut.test.ts, packages/data-access/test/scopedCommit.test.ts, packages/data-access/test/supabase-account.test.ts, packages/domain/test/allocations.test.ts, packages/domain/test/assets-part2.test.ts, packages/domain/test/assets.test.ts, packages/domain/test/attribution.test.ts, packages/domain/test/cards.test.ts, packages/domain/test/dashboardPreferences.test.ts, packages/domain/test/dayTotals.test.ts, packages/domain/test/debtDashboard.test.ts, packages/domain/test/debtSchedules.test.ts, packages/domain/test/financedAssets.test.ts, packages/domain/test/financedPurchases.test.ts, packages/domain/test/financedReturns.test.ts, packages/domain/test/financialPosition.test.ts, packages/domain/test/goals.test.ts, packages/domain/test/holdings.test.ts, packages/domain/test/incomeReturns.test.ts, packages/domain/test/incomeTransactionReturns.test.ts, packages/domain/test/investmentPerformance.test.ts, packages/domain/test/investments.test.ts, packages/domain/test/merchants.test.ts, packages/domain/test/receipts.test.ts, packages/domain/test/recurrence.test.ts, packages/domain/test/refunds.test.ts, packages/domain/test/reminders.test.ts, packages/domain/test/sync.test.ts, packages/domain/test/tagsEvents.test.ts, packages/domain/test/wallets.test.ts, packages/sync/test/conflicts.supabase.test.ts, packages/sync/test/engine.test.ts, packages/sync/test/sync.supabase.test.ts, packages/sync/test/uploadRefused.test.ts, packages/ui/test/categoryAppearance.test.ts, packages/ui/test/conflicts.test.ts, packages/ui/test/hijri.test.ts, packages/ui/test/historyChips.test.ts, packages/ui/test/icons.test.ts, packages/ui/test/people.test.ts, packages/ui/test/recordAction.test.ts, packages/ui/test/recurring.test.ts, packages/ui/test/reminders.test.ts, packages/ui/test/tree.test.ts |
 
 ### Backlog items to features
 
@@ -5096,7 +5097,8 @@ Generated from the repository each time the catalog is built.
 | EP-114 | **None** |
 | EP-115 | **None** |
 | EP-116 | **None** |
-| EP-117 | **None** |
+| EP-117 | F-07.02 |
+| EP-118 | **None** |
 
 ### ADRs to features
 
@@ -5155,6 +5157,7 @@ Generated from the repository each time the catalog is built.
 | ADR-051 | **None** |
 | ADR-052 | F-12.03, F-12.05, F-12.06 |
 | ADR-053 | F-11.03, F-11.04, F-11.05, F-14.01, F-14.02, F-14.03, F-14.04, F-14.05 |
+| ADR-054 | F-07.02 |
 
 ### Screens to features
 
@@ -5410,6 +5413,7 @@ Generated from the repository each time the catalog is built.
 | `apps/web/test/batch10.spec.ts` | **None** |
 | `apps/web/test/batch11-shots.spec.ts` | **None** |
 | `apps/web/test/batch11.spec.ts` | **None** |
+| `apps/web/test/batch15-shots.spec.ts` | **None** |
 | `apps/web/test/budgets.spec.ts` | F-02.05 |
 | `apps/web/test/categories.spec.ts` | F-02.01, F-02.03, F-17.10 |
 | `apps/web/test/chargeReturns.spec.ts` | **None** |

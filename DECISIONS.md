@@ -1268,6 +1268,15 @@ Choices made within the approved plan (D8); the owner reviews them with the PR.
 - Storage: SQLite migration 26, IndexedDB version 26, backup format 14 (formats 1 to 13 restore with no record), cloud migration 20261223000000_profile_settings.sql (RLS, read-only for clients, writes through `sync-push`). The copied one-row-per-owner index is dropped as on the other tables (EP-100), as the derived id already gives one record.
 - Settings post nothing; sync test 36 checks two devices converging, the newer change winning and no ledger entry.
 
+## Batch 15 PR 2: EP-087 implementation notes (2026-12-23)
+Choices made within the approved plan (D9); the owner reviews them with the PR.
+- The permission is asked when the import screen opens, reached only from "Import from contacts" on S14; S14 never asks or reads. Contacts are read with name and phone numbers only, into memory, for that screen. Android only; web is unchanged.
+- Each chosen contact gives one person: its name tidied and cut to 80 characters, and the first number the person form accepts, as typed. A refused number is dropped and the person kept; a contact with no name is named by its number; one with neither is not listed. No group and no note.
+- A contact matches a person who is not deleted (archived ones included) by name, ignoring case and extra spaces, or by phone number compared as digits with a leading 00 read as +, only from 6 digits. A match shows "Already in People" and starts unticked, but can still be ticked.
+- Each contact keeps the id it got when the list opened, so a double tap or a retry adds nobody twice.
+- A refused permission shows how to allow it in Android Settings, with "Open settings" and "Add person"; a read error offers "Try again". After an import S14 shows "Saved", and TalkBack also says "People added: n".
+- `expo-contacts` 58.0.12; the `WRITE_CONTACTS` permission its plugin adds is blocked, so only `READ_CONTACTS` is requested.
+
 ## Batch 15 PR 3: EP-074 G1 and G2 (product owner, 2026-12-23)
 The owner put G1 and G2 of the EP-074 gap audit (docs/architecture/ep-074-gap-audit.md) into 15-3; G3 to G6 stay as the audit recommends.
 

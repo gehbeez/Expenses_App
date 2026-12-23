@@ -17,7 +17,7 @@ import {
   EVENT_NOTE_MAX_LENGTH,
 } from '@expense-planner/application';
 import type { CurrencyCode, Event, Money } from '@expense-planner/contracts';
-import type { EventCurrencyFigures, EventSummary } from '@expense-planner/domain';
+import type { EventBudgetUse, EventCurrencyFigures } from '@expense-planner/domain';
 import {
   RADIUS,
   SPACE,
@@ -70,7 +70,7 @@ import {
 import { useFormInstance } from '../app-state/useFormInstance.ts';
 
 /** "1 Dec 2026 to 5 Dec 2026", or "From 1 Dec 2026" for an open-ended event. */
-function useEventDates() {
+export function useEventDates() {
   const { t, language } = useLanguage();
   const dates = useDates();
   return (event: Pick<Event, 'startDate' | 'endDate'>) => {
@@ -92,19 +92,18 @@ const moneyOf = (currency: CurrencyCode, amountMinor: number): Money => ({
 });
 
 /** Budget versus actual (D6): the bar stops at 0% and 100%; the percent keeps counting. */
-function BudgetBar({
+export function BudgetBar({
   name,
-  summary,
+  budget,
   onHero = false,
 }: {
   name: string;
-  summary: EventSummary;
+  budget: EventBudgetUse | null;
   onHero?: boolean;
 }) {
   const colors = useTheme();
   const { t, language } = useLanguage();
   const fill = useEntrance();
-  const budget = summary.budget;
   if (!budget) return null;
   const percent = percentOf(budget.utilizationBp);
   const width = Math.min(100, percent);
@@ -197,7 +196,7 @@ function EventRowView({ row }: { row: EventRow }) {
       onPress={() => router.push(eventRoute(event.id))}
       testID={`event-row-${event.name}`}
     >
-      <BudgetBar name={event.name} summary={summary} />
+      <BudgetBar name={event.name} budget={summary.budget} />
     </RecordRow>
   );
 }
@@ -381,7 +380,7 @@ function EventDetailView({ detail }: { detail: EventDetail }) {
           amountTestID="event-net"
         >
           {first && lines(first).length > 0 && <BalanceLines lines={lines(first)} />}
-          <BudgetBar name={event.name} summary={summary} onHero />
+          <BudgetBar name={event.name} budget={summary.budget} onHero />
         </PremiumBalanceCard>
       ) : (
         <Card>

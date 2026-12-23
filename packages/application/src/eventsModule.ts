@@ -351,7 +351,12 @@ export async function eventDetail(
     summary,
     participants: people.filter((p): p is Person => p !== null),
     transactions,
-    byPerson: await eventByPerson(open, summary, transactions, refunds),
+    byPerson: await eventByPerson(
+      open,
+      summary.currencies.map((c) => c.currency),
+      transactions,
+      refunds,
+    ),
   };
 }
 
@@ -415,9 +420,13 @@ export async function openEventEditor(
   return { event, form, people, currencies };
 }
 
-async function eventByPerson(
+/**
+ * Spending by person, per currency, from the expenses' shares (EP-040, D9): S29 for one event,
+ * S25 for several (an expense is in at most one event, D5, so none counts twice).
+ */
+export async function eventByPerson(
   open: OpenProfile,
-  summary: EventSummary,
+  currencies: readonly CurrencyCode[],
   transactions: readonly Transaction[],
   refunds: readonly Refund[],
 ): Promise<EventByPerson[]> {
@@ -428,7 +437,7 @@ async function eventByPerson(
   const people = new Map((await open.session.people.list()).map((p) => [p.id, p]));
   const selfId = await open.session.household.selfPersonId();
   const rank = (id: Uuid) => (id === selfId ? 0 : people.get(id)?.groupKey === 'family' ? 1 : 2);
-  return summary.currencies.map(({ currency }) => {
+  return currencies.map((currency) => {
     const spending = personSpending({
       currency,
       expenses: transactions,

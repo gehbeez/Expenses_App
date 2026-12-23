@@ -29,6 +29,8 @@ export * from './merchants.ts';
 export * from './merchantLinks.ts';
 export * from './assetLinks.ts';
 export * from './eventsModule.ts';
+export * from './eventsDashboard.ts';
+export * from './priceDashboard.ts';
 export * from './recurring.ts';
 export * from './recurringScreens.ts';
 export * from './reminders.ts';

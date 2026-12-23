@@ -660,6 +660,29 @@ async function checkBaseline(
       // A debt and its payments post through their movements and interest, checked on their own;
       // a purchase's group holds no money (EP-017).
       problem = own.length === 0 ? null : `${record.id}: a debt record has no entries of its own`;
+      // EP-117 (ADR-054): a financed asset and its debt name each other, in this upload or the
+      // account, in one currency.
+      const pair =
+        table === 'assets' && record['financing'] != null
+          ? (['debts', (record['financing'] as { debtId: Uuid }).debtId, 'sourceAssetId'] as const)
+          : table === 'debts' && typeof record['sourceAssetId'] === 'string'
+            ? (['assets', record['sourceAssetId'], null] as const)
+            : null;
+      if (problem === null && pair !== null) {
+        const [other, otherId, backField] = pair;
+        const found =
+          change.records.find((r) => r.table === other && r.record.id === otherId)?.record ??
+          (await view.get(other, otherId));
+        const partner = found as Record<string, unknown> | null | undefined;
+        problem = !partner
+          ? `${record.id}: its ${other === 'debts' ? 'debt' : 'asset'} is missing`
+          : partner['currency'] !== record['currency'] ||
+              (backField !== null && partner[backField] !== record.id) ||
+              (backField === null &&
+                (partner['financing'] as { debtId?: Uuid } | undefined)?.debtId !== record.id)
+            ? `${record.id}: its financing does not match`
+            : null;
+      }
     } else if (table === 'holding_trades') {
       // EP-043: a trade has no entries of its own; its cash is its movement, which must be in this
       // upload or the account with the trade's wallet, amount and holding, as its command posts it.

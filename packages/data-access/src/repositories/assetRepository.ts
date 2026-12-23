@@ -105,6 +105,29 @@ export class AssetRepository {
     return this.required(input.assetId);
   }
 
+  /** EP-117 (ADR-054): an asset bought with a loan or in installments, with its debt. */
+  async acquireFinanced(
+    input: Payload<'asset.acquireFinanced'>,
+    idempotencyKey: Uuid,
+  ): Promise<Asset> {
+    await this.commit({ type: 'asset.acquireFinanced', payload: input }, idempotencyKey);
+    return this.required(input.assetId);
+  }
+
+  /** EP-117 (ADR-054): corrects a financed asset's price through its financed principal. */
+  async correctFinanced(
+    input: Payload<'asset.correctFinanced'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Asset> {
+    await this.commit(
+      { type: 'asset.correctFinanced', payload: input },
+      idempotencyKey,
+      expectedVersion,
+    );
+    return this.required(input.assetId);
+  }
+
   async revise(
     input: Payload<'asset.revise'>,
     expectedVersion: number,

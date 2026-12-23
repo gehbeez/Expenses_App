@@ -524,6 +524,16 @@ export interface AssetRepositoryPort {
   listValuations(): Promise<AssetValuation[]>;
   listOwnership(): Promise<AssetOwnership[]>;
   acquire(input: AssetPayload<'asset.acquire'>, idempotencyKey: Uuid): Promise<Asset>;
+  /** EP-117 (ADR-054): the asset, its down payment, its debt and charges, in one commit. */
+  acquireFinanced(
+    input: AssetPayload<'asset.acquireFinanced'>,
+    idempotencyKey: Uuid,
+  ): Promise<Asset>;
+  correctFinanced(
+    input: AssetPayload<'asset.correctFinanced'>,
+    expectedVersion: number,
+    idempotencyKey: Uuid,
+  ): Promise<Asset>;
   revise(
     input: AssetPayload<'asset.revise'>,
     expectedVersion: number,

@@ -6,6 +6,7 @@
 // together or to the values. Upcoming recurring costs are a forecast and count nowhere.
 import {
   ASSET_DASHBOARD_RANGES,
+  PERIOD_DASHBOARD_RULES,
   assetDashboard,
   type AssetDashboard,
   type AssetDashboardQuery,
@@ -16,9 +17,10 @@ import { formatBasisPoints } from '@expense-planner/domain';
 import { formatLocalDate } from '@expense-planner/ui';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { AmountText } from '../components/AmountText.tsx';
+import { DashboardFilterBar } from '../components/DashboardFilterBar.tsx';
 import { IncompleteNotice } from '../components/IncompleteNotice.tsx';
 import {
   CategoryIcon,
@@ -30,22 +32,16 @@ import { ScreenError } from '../components/ScreenError.tsx';
 import { historyHref } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useDates } from '../language/useDates.ts';
+import { useDashboardFilters } from '../navigation/useDashboardFilters.ts';
 import { ruleHref } from '../recurring/parts.ts';
 import { ConflictBanner } from '../sync/ConflictReview.tsx';
 import { ASSET_KIND_ICONS, assetEditHref, assetHref, assetsHref } from './parts.ts';
 
-type RangeKind = AssetDashboardQuery['range']['kind'];
-
 export function AssetOverviewScreen() {
   const { deps, active } = useServices();
   const { t } = useLanguage();
-  const [query, setQuery] = useState<AssetDashboardQuery>({
-    range: { kind: 'thisMonth' },
-    currency: null,
-  });
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const [dateError, setDateError] = useState(false);
+  const [filters, setFilters] = useDashboardFilters('assetOverview', PERIOD_DASHBOARD_RULES);
+  const query: AssetDashboardQuery = { range: filters.range, currency: filters.currency };
   const view = useQuery({
     queryKey: ['assets', 'overview', query],
     queryFn: () => assetDashboard(deps, active, query),
@@ -64,105 +60,21 @@ export function AssetOverviewScreen() {
       </div>
       <ConflictBanner />
       <IncompleteNotice count={data?.unreadable} />
-      {data && (
-        <div className="field-row">
-          <div className="field">
-            <label className="label" htmlFor="asset-dash-range">
-              {t('debtDash.period')}
-            </label>
-            <select
-              id="asset-dash-range"
-              className="input"
-              value={query.range.kind}
-              onChange={(e) => {
-                const kind = e.target.value as RangeKind;
-                if (kind === 'custom') {
-                  const period = data.query.period;
-                  setFrom(period.from);
-                  setTo(period.to);
-                  setQuery((q) => ({ ...q, range: { kind, period } }));
-                } else setQuery((q) => ({ ...q, range: { kind } }));
-              }}
-            >
-              {[...ASSET_DASHBOARD_RANGES, 'custom' as const].map((r) => (
-                <option key={r} value={r}>
-                  {t(`debtDash.range.${r}`)}
-                </option>
-              ))}
-            </select>
-          </div>
-          {data.currencies.length > 1 && (
-            <div className="field">
-              <label className="label" htmlFor="asset-dash-currency">
-                {t('debtDash.currency')}
-              </label>
-              <select
-                id="asset-dash-currency"
-                className="input"
-                value={data.query.currency}
-                onChange={(e) =>
-                  setQuery((q) => ({ ...q, currency: e.target.value as CurrencyCode }))
-                }
-              >
-                {data.currencies.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-        </div>
-      )}
-      {query.range.kind === 'custom' && (
-        <form
-          className="field-row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!from || !to || from > to) {
-              setDateError(true);
-              return;
-            }
-            setDateError(false);
-            setQuery((q) => ({ ...q, range: { kind: 'custom', period: { from, to } } }));
-          }}
-        >
-          <div className="field">
-            <label className="label" htmlFor="asset-dash-from">
-              {t('filter.from')}
-            </label>
-            <input
-              id="asset-dash-from"
-              className="input"
-              type="date"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-            />
-          </div>
-          <div className="field">
-            <label className="label" htmlFor="asset-dash-to">
-              {t('filter.to')}
-            </label>
-            <input
-              id="asset-dash-to"
-              className="input"
-              type="date"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-            />
-          </div>
-          <div className="actions actions-start">
-            <button type="submit" className="button-secondary">
-              {t('debtDash.apply')}
-            </button>
-          </div>
-          {dateError && (
-            <p className="field-error" role="alert">
-              {t('home.error.dates')}
-            </p>
-          )}
-        </form>
-      )}
+      <DashboardFilterBar
+        idPrefix="asset-dash"
+        filters={filters}
+        onChange={setFilters}
+        ranges={[...ASSET_DASHBOARD_RANGES, 'custom' as const]}
+        rangeLabel={t('debtDash.period')}
+        rangeText={(r) => t(`debtDash.range.${r}`)}
+        period={data?.query.period ?? null}
+        currencies={data?.currencies ?? []}
+        currency={data?.query.currency ?? null}
+        currencyLabel={t('debtDash.currency')}
+        applyLabel={t('debtDash.apply')}
+        applyClassName="actions actions-start"
+        controlsShown={data !== undefined && data !== null}
+      />
       {view.isPending ? (
         <p role="status">{t('common.loading')}</p>
       ) : view.isError ? (

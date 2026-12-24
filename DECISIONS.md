@@ -1297,6 +1297,10 @@ Choices made within that approval; the owner reviews them with the PR.
 - S04's address gains `amount` (minor units of the card's currency), read only with `to`.
 - Found and fixed on Android: the Add tab took a link naming only a type and a destination as "type only" and dropped the destination, so S07's Buy on an investment wallet (EP-043) opened without it. A link that names a destination now opens a fresh form. A transfer link also never uses its destination as the source.
 
+## Hands-on tests of Batches 12 to 16 (product owner, 2026-12-24)
+- The owner finished the hands-on tests of Batches 12 to 15 and of PR #140 (More grouping, "Pay card"), with no findings reported (docs/batch-13/hands-on-checklist.md, docs/batch-15/hands-on-checklist.md). This closes the hands-on test postponed for Batch 12 (2026-12-20) and pending for Batch 13.
+- Still open before release: the EP-025 screen-reader passes and the Xiaomi phone run (exact model to confirm), and EP-110.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

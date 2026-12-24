@@ -1,5 +1,7 @@
 # Batches 14 and 15: hands-on checklist
 
+**Result (owner, 2026-12-24):** hands-on test done, no findings reported. The boxes below were not ticked one by one.
+
 One pass for both batches (Release 2 plan, D13), on the web app and the Android emulator or a phone, in English and Arabic. Each line says what to do and what you should see. Tick what works; note anything else with the screen and what you did. Screenshots of each screen: docs/design/screenshots/batch-14 and batch-15.
 
 Start from a fresh profile with a wallet of 5,000 in your base currency.

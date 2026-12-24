@@ -1,5 +1,7 @@
 # Batches 12 and 13: hands-on checklist
 
+**Result (owner, 2026-12-24):** hands-on test done, no findings reported. The boxes below were not ticked one by one.
+
 One pass for both batches, on the web app and the Android emulator or a phone, in English and Arabic. Each line says what to do and what you should see. Tick what works; note anything else with the screen and what you did. The full suites are in docs/batch-12/verification.md and docs/batch-13/verification.md. Batches 14 and 15 have their own list: docs/batch-15/hands-on-checklist.md.
 
 Start from a fresh profile with a Cash wallet of 5,000 in your base currency (SAR below).

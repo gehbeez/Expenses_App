@@ -10,13 +10,13 @@
 |---|---|
 | Catalog version | 1.9 |
 | Last updated | 2026-12-04 |
-| Source Git commit | `128d1a6` on `main` |
+| Source Git commit | `8e59e9a` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
-| Implemented | 133 |
-| Partially implemented | 30 |
-| Planned | 16 |
-| Proposed | 6 |
+| Implemented | 165 |
+| Partially implemented | 12 |
+| Planned | 6 |
+| Proposed | 2 |
 | Open decisions | 28 |
 
 <!-- /generated:header -->
@@ -32,11 +32,11 @@ Core finance, categories, budgets, templates, local storage and the two-language
 | Measure | Count |
 |---|---:|
 | Total features documented | 188 |
-| Implemented, merged into `main` | 133 |
-| Partially implemented | 30 |
+| Implemented, merged into `main` | 165 |
+| Partially implemented | 12 |
 | of which built only on a local branch | 0 |
-| Approved but not implemented | 17 |
-| Proposed (rules await ADR acceptance) | 6 |
+| Approved but not implemented | 7 |
+| Proposed (rules await ADR acceptance) | 2 |
 | Pending decision, not implemented | 3 |
 | of which missing requirements (no rule or backlog item) | 2 |
 | R1 features | 100 |
@@ -47,25 +47,25 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Module | Features | Implemented | Partial | Designed | Planned | Proposed | Missing |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 1. Core Financial Management | 22 | 15 | 3 | 4 | 0 | 0 | 0 |
+| 1. Core Financial Management | 22 | 22 | 0 | 0 | 0 | 0 | 0 |
 | 2. Categories and Budgets | 9 | 9 | 0 | 0 | 0 | 0 | 0 |
 | 3. Transaction Templates | 6 | 6 | 0 | 0 | 0 | 0 | 0 |
-| 4. Recurring Transactions | 11 | 10 | 1 | 0 | 0 | 0 | 0 |
-| 5. Banking and Cards | 6 | 1 | 1 | 0 | 0 | 4 | 0 |
-| 6. Family and People | 7 | 1 | 1 | 2 | 3 | 0 | 0 |
-| 7. Assets | 10 | 8 | 2 | 0 | 0 | 0 | 0 |
+| 4. Recurring Transactions | 11 | 11 | 0 | 0 | 0 | 0 | 0 |
+| 5. Banking and Cards | 6 | 5 | 1 | 0 | 0 | 0 | 0 |
+| 6. Family and People | 7 | 7 | 0 | 0 | 0 | 0 | 0 |
+| 7. Assets | 10 | 10 | 0 | 0 | 0 | 0 | 0 |
 | 8. Loans, Debts and Installments | 9 | 9 | 0 | 0 | 0 | 0 | 0 |
 | 9. Investments | 7 | 7 | 0 | 0 | 0 | 0 | 0 |
 | 10. Events and Trips | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
 | 11. Tags and Merchants | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
-| 12. Receipts and Attachments | 7 | 4 | 3 | 0 | 0 | 0 | 0 |
+| 12. Receipts and Attachments | 7 | 6 | 1 | 0 | 0 | 0 | 0 |
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
 | 14. Product and Price Intelligence | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
-| 15. Dashboards and Analytics | 19 | 14 | 4 | 0 | 1 | 0 | 0 |
+| 15. Dashboards and Analytics | 19 | 18 | 1 | 0 | 0 | 0 | 0 |
 | 16. Offline, Synchronization and Security | 22 | 17 | 3 | 0 | 2 | 0 | 0 |
 | 17. Settings and User Experience | 13 | 11 | 2 | 0 | 0 | 0 | 0 |
 | 18. Other Proposals | 3 | 1 | 0 | 0 | 0 | 0 | 2 |
-| 19. Design System and User Experience | 15 | 5 | 10 | 0 | 0 | 0 | 0 |
+| 19. Design System and User Experience | 15 | 11 | 4 | 0 | 0 | 0 | 0 |
 
 <!-- /generated:summary -->
 
@@ -108,8 +108,8 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 |---|---|---|---|---|---|---|---|---|---|
 | F-01.01 | 1 | Wallet management | Implemented | Accepted | P0 | R1 | ADR-001, ADR-002 | EP-007, EP-009, EP-077 | None |
 | F-01.02 | 1 | Cash and bank wallets | Implemented | Accepted | P0 | R1 | ADR-002, ADR-024 | EP-009 | F-01.01 |
-| F-01.03 | 1 | Credit wallets | Partial | Accepted | P0 | R1 | ADR-021, ADR-024, ADR-026 | EP-009, EP-064 | F-01.01 |
-| F-01.04 | 1 | Other wallets and wallet classification | Partial | Accepted | P1 | R1 | ADR-018, ADR-024, ADR-026 | EP-009, EP-051, EP-043 | F-01.01 |
+| F-01.03 | 1 | Credit wallets | Implemented | Accepted | P0 | R1 | ADR-021, ADR-024, ADR-026 | EP-009, EP-064 | F-01.01 |
+| F-01.04 | 1 | Other wallets and wallet classification | Implemented | Accepted | P1 | R1 | ADR-018, ADR-024, ADR-026 | EP-009, EP-051, EP-043 | F-01.01 |
 | F-01.05 | 1 | Opening balance and balance adjustment | Implemented | Accepted | P0 | R1 | ADR-002 | EP-009 | F-01.01, F-01.20 |
 | F-01.06 | 1 | Multiple currencies | Implemented | Accepted | P0 | R1 | ADR-001 | EP-002, EP-006, EP-009 | None |
 | F-01.07 | 1 | Income and expense transactions | Implemented | Accepted | P0 | R1 | ADR-001, ADR-002, ADR-005 | EP-010 | F-01.01, F-02.01, F-01.20 |
@@ -121,12 +121,12 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-01.13 | 1 | Editing, corrections and voiding | Implemented | Accepted | P0 | R1 | ADR-002, ADR-007 | EP-010, EP-078 | F-01.07, F-01.20 |
 | F-01.14 | 1 | Metadata edits and record links | Implemented | Accepted | P0 | R1 | ADR-020, ADR-028 | EP-036, EP-076 | F-01.13 |
 | F-01.15 | 1 | Capital movements | Implemented | Accepted | P0 | R1 | ADR-019, ADR-004 | EP-035 | F-16.05 |
-| F-01.16 | 1 | Refunds linked to an expense | Designed | Accepted | P0 | R1 | ADR-025, ADR-006, ADR-001 | EP-063 | F-01.15, F-01.14 |
-| F-01.17 | 1 | Unlinked refunds | Designed | Accepted | P0 | R1 | ADR-025 | EP-063 | F-01.16 |
-| F-01.18 | 1 | Transfer-fee refunds | Designed | Accepted | P0 | R1 | ADR-025, ADR-003 | EP-063 | F-01.16, F-01.09 |
-| F-01.19 | 1 | Gross, refund and net expense reporting | Designed | Accepted | P0 | R1 | ADR-025, ADR-006, ADR-024 | EP-063, EP-049 | F-01.16, F-15.11 |
+| F-01.16 | 1 | Refunds linked to an expense | Implemented | Accepted | P0 | R1 | ADR-025, ADR-006, ADR-001 | EP-063 | F-01.15, F-01.14 |
+| F-01.17 | 1 | Unlinked refunds | Implemented | Accepted | P0 | R1 | ADR-025 | EP-063 | F-01.16 |
+| F-01.18 | 1 | Transfer-fee refunds | Implemented | Accepted | P0 | R1 | ADR-025, ADR-003 | EP-063 | F-01.16, F-01.09 |
+| F-01.19 | 1 | Gross, refund and net expense reporting | Implemented | Accepted | P0 | R1 | ADR-025, ADR-006, ADR-024 | EP-063, EP-049 | F-01.16, F-15.11 |
 | F-01.20 | 1 | Financial ledger | Implemented | Accepted | P0 | R1 | ADR-002, ADR-007, ADR-018 | EP-003, EP-006, EP-034 | None |
-| F-01.21 | 1 | Balance reconciliation | Partial | Accepted | P0 | R1 | ADR-002, ADR-024 | EP-012, EP-049 | F-01.20 |
+| F-01.21 | 1 | Balance reconciliation | Implemented | Accepted | P0 | R1 | ADR-002, ADR-024 | EP-012, EP-049 | F-01.20 |
 | F-01.22 | 1 | Cash-flow classification | Implemented | Accepted | P1 | R1 | ADR-024, ADR-025 | EP-049 | F-01.15, F-01.16, F-15.11 |
 
 ### Matrix: 2. Categories and Budgets
@@ -167,17 +167,17 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-04.07 | 4 | Recurring transactions screen | Implemented | Accepted | P1 | R1 | ADR-016 | EP-018 | F-04.01 |
 | F-04.08 | 4 | Upcoming recurring transactions | Implemented | Accepted | P1 | R1 | ADR-016 | EP-032 | F-04.04 |
 | F-04.09 | 4 | Template integration | Implemented | Accepted | P1 | R1 | ADR-016, ADR-027 | EP-032, EP-018 | F-04.01, F-03.01 |
-| F-04.10 | 4 | Duplicate prevention across devices | Partial | Accepted | P0 | R1 | ADR-016, ADR-027, ADR-007 | EP-018, EP-019, EP-021 | F-04.04, F-16.08, F-16.10 |
+| F-04.10 | 4 | Duplicate prevention across devices | Implemented | Accepted | P0 | R1 | ADR-016, ADR-027, ADR-007 | EP-018, EP-019, EP-021 | F-04.04, F-16.08, F-16.10 |
 | F-04.11 | 4 | Reminders, calendar and pause until a date | Implemented | Accepted | P2 | R2 | ADR-027, ADR-043 | EP-033 | F-04.08, F-16.07 |
 
 ### Matrix: 5. Banking and Cards
 
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
-| F-05.01 | 5 | Bank account information | Proposed | Proposed | P1 | R2 | ADR-032 | EP-041 | F-01.02 |
-| F-05.02 | 5 | Debit card relationships | Proposed | Proposed | P1 | R2 | ADR-032, ADR-020 | EP-041 | F-05.01, F-01.14 |
-| F-05.03 | 5 | Credit card management and limits | Proposed | Proposed | P1 | R2 | ADR-032, ADR-024, ADR-026 | EP-041 | F-01.03 |
-| F-05.04 | 5 | Billing cycles, statement dates and due dates | Proposed | Proposed | P1 | R2 | ADR-032 | EP-041 | F-05.03 |
+| F-05.01 | 5 | Bank account information | Implemented | Accepted | P1 | R2 | ADR-032 | EP-041 | F-01.02 |
+| F-05.02 | 5 | Debit card relationships | Implemented | Accepted | P1 | R2 | ADR-032, ADR-020 | EP-041 | F-05.01, F-01.14 |
+| F-05.03 | 5 | Credit card management and limits | Implemented | Accepted | P1 | R2 | ADR-032, ADR-024, ADR-026 | EP-041 | F-01.03 |
+| F-05.04 | 5 | Billing cycles, statement dates and due dates | Implemented | Accepted | P1 | R2 | ADR-032 | EP-041 | F-05.03 |
 | F-05.05 | 5 | Outstanding liabilities | Implemented | Accepted | P1 | R1 | ADR-024, ADR-026 | EP-051, EP-064 | F-01.03, F-15.18 |
 | F-05.06 | 5 | Credit card repayments | Partial | Accepted | P1 | R1 | ADR-024, ADR-032 | EP-010, EP-041, EP-049 | F-01.09, F-01.03 |
 
@@ -185,22 +185,22 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
-| F-06.01 | 6 | People profiles and contextual roles | Partial | Accepted | P1 | R2 | ADR-028 | EP-016 | F-01.14 |
-| F-06.02 | 6 | Family members | Planned | Accepted | P1 | R2 | ADR-028, ADR-020 | EP-040 | F-06.01 |
+| F-06.01 | 6 | People profiles and contextual roles | Implemented | Accepted | P1 | R2 | ADR-028 | EP-016 | F-01.14 |
+| F-06.02 | 6 | Family members | Implemented | Accepted | P1 | R2 | ADR-028, ADR-020 | EP-040 | F-06.01 |
 | F-06.03 | 6 | Contacts and groups | Implemented | Accepted | P1 | R2 | ADR-028 | EP-016, EP-087 | F-06.01 |
-| F-06.04 | 6 | Percentage allocations | Designed | Accepted | P1 | R2 | ADR-028, ADR-020 | EP-036, EP-040 | F-06.01, F-01.14 |
-| F-06.05 | 6 | Amount allocations | Designed | Accepted | P1 | R2 | ADR-028 | EP-036, EP-040 | F-06.04 |
-| F-06.06 | 6 | Family member budgets | Planned | Accepted | P1 | R2 | ADR-028, ADR-006 | EP-040 | F-06.02, F-02.05 |
-| F-06.07 | 6 | Spending by person and household analytics | Planned | Accepted | P2 | R2 | ADR-024, ADR-028 | EP-040, EP-058 | F-06.04, F-15.06 |
+| F-06.04 | 6 | Percentage allocations | Implemented | Accepted | P1 | R2 | ADR-028, ADR-020 | EP-036, EP-040 | F-06.01, F-01.14 |
+| F-06.05 | 6 | Amount allocations | Implemented | Accepted | P1 | R2 | ADR-028 | EP-036, EP-040 | F-06.04 |
+| F-06.06 | 6 | Family member budgets | Implemented | Accepted | P1 | R2 | ADR-028, ADR-006 | EP-040 | F-06.02, F-02.05 |
+| F-06.07 | 6 | Spending by person and household analytics | Implemented | Accepted | P2 | R2 | ADR-024, ADR-028 | EP-040, EP-058 | F-06.04, F-15.06 |
 
 ### Matrix: 7. Assets
 
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
-| F-07.01 | 7 | Asset register | Partial | Accepted | P2 | R2 | ADR-019, ADR-023, ADR-029 | EP-042 | F-01.15, F-01.14 |
+| F-07.01 | 7 | Asset register | Implemented | Accepted | P2 | R2 | ADR-019, ADR-023, ADR-029 | EP-042 | F-01.15, F-01.14 |
 | F-07.02 | 7 | Purchase, acquisition and financing | Implemented | Accepted | P2 | R2 | ADR-019, ADR-021, ADR-023, ADR-054 | EP-042, EP-038, EP-117 | F-07.01, F-01.15 |
 | F-07.03 | 7 | Ownership percentages and named co-owners | Implemented | Accepted | P2 | R2 | ADR-023, ADR-029 | EP-042 | F-07.01, F-06.01 |
-| F-07.04 | 7 | Asset expenses and maintenance | Partial | Accepted | P2 | R2 | ADR-019, ADR-020 | EP-042 | F-07.01, F-01.14 |
+| F-07.04 | 7 | Asset expenses and maintenance | Implemented | Accepted | P2 | R2 | ADR-019, ADR-020 | EP-042 | F-07.01, F-01.14 |
 | F-07.05 | 7 | Rental and other asset income | Implemented | Accepted | P2 | R2 | ADR-029 | EP-042 | F-07.01, F-01.14 |
 | F-07.06 | 7 | Asset profitability and performance | Implemented | Accepted | P2 | R2 | ADR-029 | EP-042, EP-059 | F-07.04, F-07.05 |
 | F-07.07 | 7 | Depreciation and revaluation | Implemented | Accepted | P2 | R2 | ADR-023 | EP-042 | F-07.01 |
@@ -258,8 +258,8 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
-| F-12.01 | 12 | Transaction photos, receipt capture and camera | Partial | Accepted | P1 | R2 | ADR-033, ADR-042 | EP-094, EP-017 | F-01.14 |
-| F-12.02 | 12 | Receipt attachments and viewer | Partial | Accepted | P1 | R2 | ADR-033, ADR-042 | EP-094, EP-017 | F-12.01 |
+| F-12.01 | 12 | Transaction photos, receipt capture and camera | Implemented | Accepted | P1 | R2 | ADR-033, ADR-042 | EP-094, EP-017 | F-01.14 |
+| F-12.02 | 12 | Receipt attachments and viewer | Implemented | Accepted | P1 | R2 | ADR-033, ADR-042 | EP-094, EP-017 | F-12.01 |
 | F-12.03 | 12 | Receipt line items, quantities and unit prices | Implemented | Accepted | P1 | R2 | ADR-033, ADR-052 | EP-017 | F-12.02, F-12.04 |
 | F-12.04 | 12 | Multiple category allocations | Implemented | Accepted | P1 | R2 | ADR-022 | EP-048 | F-01.14, F-02.05 |
 | F-12.05 | 12 | Transaction groups | Implemented | Accepted | P1 | R2 | ADR-022, ADR-052 | EP-017 (moved from EP-048, owner 2026-11-30, D1) | F-12.04 |
@@ -297,19 +297,19 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-15.03 | 15 | Assets Dashboard | Implemented | Accepted | P2 | R2 | ADR-024, ADR-023 | EP-059 | F-07.01, F-15.12 |
 | F-15.04 | 15 | Net Worth Dashboard | Implemented | Accepted | P2 | R2 | ADR-023, ADR-024 | EP-044 | F-08.01, F-07.01, F-09.01, F-15.12 |
 | F-15.05 | 15 | Budget Dashboard | Implemented | Accepted | P2 | R2 | ADR-024 | EP-013, EP-055 | F-02.05, F-15.12 |
-| F-15.06 | 15 | Family Spending Dashboard | Planned | Accepted | P2 | R2 | ADR-024 | EP-058 | F-06.07, F-15.12 |
+| F-15.06 | 15 | Family Spending Dashboard | Implemented | Accepted | P2 | R2 | ADR-024 | EP-058 | F-06.07, F-15.12 |
 | F-15.07 | 15 | Debt & Installment Dashboard | Implemented | Accepted | P1 | R2 | ADR-021, ADR-024 | EP-057 | F-08.02, F-15.12 |
 | F-15.08 | 15 | Investment Dashboard | Implemented | Accepted | P2 | R2 | ADR-023, ADR-024 | EP-060 | F-09.05, F-15.12 |
 | F-15.09 | 15 | Events & Trips Dashboard | Implemented | Accepted | P2 | R2 | ADR-024 | EP-061 | F-10.03, F-15.12 |
 | F-15.10 | 15 | Merchant & Product Price Analytics Dashboard | Implemented | Accepted | P2 | R2 | ADR-024 | EP-062 | F-11.05, F-14.02, F-15.12 |
 | F-15.11 | 15 | Shared analytics service | Implemented | Accepted | P1 | R1 | ADR-024 | EP-049 | F-01.15, F-01.14, F-16.06 |
 | F-15.12 | 15 | Dashboard and widget registries | Implemented | Accepted | P1 | R1 | ADR-024 | EP-050 | F-15.11 |
-| F-15.13 | 15 | Reusable KPI cards and charts | Partial | Accepted | P1 | R1 | ADR-024, ADR-012 | EP-050 | F-15.12 |
-| F-15.14 | 15 | Drill-down navigation | Partial | Accepted | P1 | R1 | ADR-024 | EP-012, EP-050 | F-15.12 |
+| F-15.13 | 15 | Reusable KPI cards and charts | Implemented | Accepted | P1 | R1 | ADR-024, ADR-012 | EP-050 | F-15.12 |
+| F-15.14 | 15 | Drill-down navigation | Implemented | Accepted | P1 | R1 | ADR-024 | EP-012, EP-050 | F-15.12 |
 | F-15.15 | 15 | Unified filters | Implemented | Accepted | P1 | R1 | ADR-024 | EP-052 | F-15.11, F-16.06 |
 | F-15.16 | 15 | Widget preferences and ordering | Partial (Home preferences on `main`, PR #87; preferred dashboard waits for a second dashboard) | Accepted | P2 | R2 | ADR-024 | EP-053 | F-15.12 |
 | F-15.17 | 15 | Offline analytics | Implemented | Accepted | P0 | R1 | ADR-024, ADR-015 | EP-012, EP-013, EP-014, EP-031 | F-16.03 |
-| F-15.18 | 15 | Main dashboard indicators | Partial | Accepted | P1 | R1 | ADR-024, ADR-026 | EP-051, EP-056 | F-15.13, F-01.04, F-01.22 |
+| F-15.18 | 15 | Main dashboard indicators | Implemented | Accepted | P1 | R1 | ADR-024, ADR-026 | EP-051, EP-056 | F-15.13, F-01.04, F-01.22 |
 | F-15.19 | 15 | Incomplete-report warning | Implemented | Accepted | P1 | R1 | ADR-022, ADR-024, ADR-025 | EP-049 | F-15.11, F-16.05 |
 
 ### Matrix: 16. Offline, Synchronization and Security
@@ -369,19 +369,19 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 
 | Feature ID | Module | Feature | Implementation Status | Approval Status | Priority | Release | ADR | Backlog ID | Dependencies |
 |---|---|---|---|---|---|---|---|---|---|
-| F-19.01 | 19 | Design foundations | Partial | Accepted | P1 | R1 | ADR-012, ADR-035 | EP-004, EP-070, EP-088 | None |
+| F-19.01 | 19 | Design foundations | Implemented | Accepted | P1 | R1 | ADR-012, ADR-035 | EP-004, EP-070, EP-088 | None |
 | F-19.02 | 19 | Themes | Implemented | Accepted | P2 | R1 | ADR-012 | EP-004, EP-024 | F-19.01 |
-| F-19.03 | 19 | Core components | Partial | Accepted | P1 | R1 | ADR-035 | EP-070, EP-074 | F-19.01 |
-| F-19.04 | 19 | Financial components | Partial | Accepted | P1 | R1 | ADR-035, ADR-024 | EP-070, EP-050, EP-052, EP-018 | F-19.03 |
+| F-19.03 | 19 | Core components | Implemented | Accepted | P1 | R1 | ADR-035 | EP-070, EP-074 | F-19.01 |
+| F-19.04 | 19 | Financial components | Implemented | Accepted | P1 | R1 | ADR-035, ADR-024 | EP-070, EP-050, EP-052, EP-018 | F-19.03 |
 | F-19.05 | 19 | Responsive layouts for mobile, tablet and desktop | Partial | Accepted | P1 | R1 | ADR-035, ADR-024 | EP-072, EP-074, EP-075 | F-19.01 |
 | F-19.06 | 19 | Accessibility target | Partial | Accepted | P0 | R1 | ADR-012, ADR-035 | EP-004, EP-025 | None |
-| F-19.07 | 19 | Localization of the interface | Partial | Accepted | P0 | R1 | ADR-011, ADR-013 | EP-004, EP-069 | F-16.20 |
+| F-19.07 | 19 | Localization of the interface | Implemented | Accepted | P0 | R1 | ADR-011, ADR-013 | EP-004, EP-069 | F-16.20 |
 | F-19.08 | 19 | UX states | Partial | Accepted | P1 | R1 | ADR-035, ADR-007 | EP-071, EP-021, EP-022, EP-074 | F-19.03 |
 | F-19.09 | 19 | Web UI defect fixes and layout guards | Implemented | Accepted | P0 | R1 | ADR-035 | EP-069 | None |
-| F-19.10 | 19 | Iconography | Partial | Accepted | P1 | R1 | ADR-035, ADR-012 | EP-073, EP-088 | F-19.01 |
+| F-19.10 | 19 | Iconography | Implemented | Accepted | P1 | R1 | ADR-035, ADR-012 | EP-073, EP-088 | F-19.01 |
 | F-19.11 | 19 | Navigation architecture | Partial | Accepted | P1 | R1 | ADR-024, ADR-035 | EP-004, EP-050 | F-17.08 |
 | F-19.12 | 19 | Customization | Implemented | Accepted | P2 | R2 | ADR-024 | EP-053, EP-024 | F-15.16, F-19.02 |
-| F-19.13 | 19 | Design documentation and screen inventory | Partial | Accepted | P1 | R1 | ADR-035 | EP-070 | None |
+| F-19.13 | 19 | Design documentation and screen inventory | Implemented | Accepted | P1 | R1 | ADR-035 | EP-070 | None |
 | F-19.14 | 19 | Visual redesign | Implemented | Accepted | P1 | R1 | ADR-012, ADR-035, ADR-040 | EP-088, EP-089, EP-090, EP-091, EP-092, EP-093, EP-098 | F-19.01, F-19.03 |
 | F-19.15 | 19 | Motion and feedback | Implemented | Accepted | P1 | R1 | None | EP-099 | F-19.14 |
 
@@ -464,15 +464,15 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 188 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 133 |
-| Partially implemented | 30 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 165 |
+| Partially implemented | 12 |
 | In progress (local branch or open PR) | 0 |
-| Approved but not started | 17 |
-| Proposed | 6 |
+| Approved but not started | 7 |
+| Proposed | 2 |
 | Pending decision | 3 |
 | Blocked | 7 |
-| R1 completion | 72 of 100 features; 69 of 74 backlog items Done |
-| R2 completion | 61 of 86 features; 38 of 44 backlog items Done |
+| R1 completion | 89 of 100 features; 69 of 74 backlog items Done |
+| R2 completion | 76 of 86 features; 39 of 44 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 1 |
 | Outstanding decisions | 28 |
@@ -561,13 +561,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** ADR-026 removes the warning for credit wallets only. A credit limit is never a balance. A credit card is a wallet, and a loan is a debt; one liability is never both (ADR-021).
 - **Financial Impact:** Purchases are expenses on the purchase date. The balance is the outstanding liability. No stored value changes for the display fix.
 - **Dependencies:** F-01.01
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: ADR-021, ADR-024, ADR-026. Backlog: EP-009, EP-064. Other: S06, S07; `apps/web/src/wallets/WalletsScreen.tsx`; `apps/mobile/src/wallets/WalletsScreen.tsx`
 - **Acceptance Criteria:** A credit wallet below zero shows the amount owed with no warning on web and mobile. Other wallets still warn. No stored value changes.
-- **Open Questions:** None
+- **Open Questions:** None Built in EP-064 (PR #35, 2026-11-06): "Amount owed" with no warning, and the labelled S06 total.
 
 #### F-01.04 Other wallets and wallet classification
 
@@ -582,13 +582,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Optional fields; absence means false; no migration. Availability is never inferred. Credit wallets ignore them. They change no balance.
 - **Financial Impact:** Affects which figures a balance appears in, never the balance.
 - **Dependencies:** F-01.01
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-018, ADR-024, ADR-026. Backlog: EP-009, EP-051, EP-043. Other: S07; `packages/contracts/src/entities/wallet.ts`
 - **Acceptance Criteria:** A flagged wallet moves between the available cash and holdings figures, and each figure reconciles with S06.
-- **Open Questions:** None
+- **Open Questions:** None Built: `includeInAvailableCash` and `isRestricted` in Batch 3 (PR #43, D1); investment tracking in EP-043 as `investmentPeriods` on the wallet (PR #125), with no separate `isInvestment` flag.
 
 #### F-01.05 Opening balance and balance adjustment
 
@@ -834,13 +834,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Applied amounts cannot exceed the original. Not dated before the original. Copies the original's flags. Across currencies, both amounts or an explicit rate are required, never inferred. While refunds are active the original cannot be voided, change kind or flags, or fall below the refunded total. Financed purchases use ADR-021 instead.
 - **Financial Impact:** Wallet up by the wallet amount. Net expenses down by the applied amount in the refund's month. Income unchanged.
 - **Dependencies:** F-01.15, F-01.14
-- **Implementation Status:** Designed
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: ADR-025, ADR-006, ADR-001. Backlog: EP-063. Other: S03, S05, S07; INV-D19 to INV-D22
 - **Acceptance Criteria:** Balances equal the ledger through full, partial and multiple refunds. An excessive or duplicate refund is rejected and changes nothing. Voiding restores every figure.
-- **Open Questions:** Implementation plan to be approved before any code.
+- **Open Questions:** None. Built in EP-063 (PR #34, 2026-11-06; plan approved 2026-11-06), on web and Android.
 
 #### F-01.17 Unlinked refunds
 
@@ -855,13 +855,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Never income. No cap until linked. Linking posts nothing and applies the cap then; it fails if flags differ, or currencies differ without an applied amount or rate. The refund keeps its month, and reports regroup to the original's category.
 - **Financial Impact:** Wallet up. The category's net expenses and any matching budget go down in the refund's month. Income unchanged.
 - **Dependencies:** F-01.16
-- **Implementation Status:** Designed
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: ADR-025. Backlog: EP-063. Other: S03, S05, S07; INV-D21
 - **Acceptance Criteria:** An unlinked refund reduces net expenses and the budget in its month. Linking adds no ledger entry and leaves balances unchanged.
-- **Open Questions:** None
+- **Open Questions:** None Built in EP-063 (PR #34).
 
 #### F-01.18 Transfer-fee refunds
 
@@ -876,13 +876,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Capped at the fee. `transfer.voidWithFeeRefunds` voids the fee refunds and the transfer atomically, with one idempotency key, after showing the effect. The fee cannot fall below the refunded total.
 - **Financial Impact:** As F-01.16. Transfer legs are unaffected.
 - **Dependencies:** F-01.16, F-01.09
-- **Implementation Status:** Designed
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: ADR-025, ADR-003. Backlog: EP-063. Other: S05
 - **Acceptance Criteria:** A fee refund above the fee is rejected. A plain void is blocked while refunds are active. The controlled reversal restores all figures.
-- **Open Questions:** None
+- **Open Questions:** None Built in EP-063 (PR #34).
 
 #### F-01.19 Gross, refund and net expense reporting
 
@@ -897,13 +897,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Net = gross minus refunds, per currency, by the refund's month. No clamping or carry-over. Displayed utilization stops at 0%, with amounts unchanged. Remaining may exceed the limit. Today budgets have no refund logic, although ADR-006 requires it.
 - **Financial Impact:** Operating savings = operating income minus net operating expenses. Annual totals keep actual figures.
 - **Dependencies:** F-01.16, F-15.11
-- **Implementation Status:** Designed
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: ADR-025, ADR-006, ADR-024. Backlog: EP-063, EP-049. Other: S02, S08, S10; INV-D19
 - **Acceptance Criteria:** Worked examples match across months and currencies, including a negative month. S02, S08 and S10 agree.
-- **Open Questions:** None
+- **Open Questions:** None Built in EP-063 (PR #34) and EP-049 (PR #43).
 
 #### F-01.20 Financial ledger
 
@@ -939,13 +939,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Income and expense come from transactions passing `countsInReports`, and balances from ledger entries.
 - **Financial Impact:** Checks only; nothing posts.
 - **Dependencies:** F-01.20
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: ADR-002, ADR-024. Backlog: EP-012, EP-049. Other: S02, S06; INV-D2, INV-D13; `packages/domain/test/dashboard.test.ts`; `packages/application/test/dashboard.test.ts`
 - **Acceptance Criteria:** Aggregates reconcile with the ledger for any chosen range. INV-D2 and INV-D13 pass once EP-049 ships.
-- **Open Questions:** None
+- **Open Questions:** None Cash-flow reconciliation by class built in EP-049 (PR #43).
 
 #### F-01.22 Cash-flow classification
 
@@ -1491,13 +1491,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** The server answers a second copy with IDEMPOTENCY_REPLAY. Different confirmed values are a conflict for review. Timestamps and device id are not compared.
 - **Financial Impact:** Guarantees exactly one posting.
 - **Dependencies:** F-04.04, F-16.08, F-16.10
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: ADR-016, ADR-027, ADR-007. Backlog: EP-018, EP-019, EP-021. Other: AT-03
 - **Acceptance Criteria:** Two devices converge with identical entries after repeated reconnects.
-- **Open Questions:** None. On `main` since PR #39 and PR #41 on one device; across devices it needs sync (EP-019 to EP-021).
+- **Open Questions:** None. On `main` since PR #39 and PR #41 on one device, and across devices since EP-021 (PR #49 and PR #50): a second device's identical occurrence is a replay (DECISIONS, 2026-11-14).
 
 #### F-04.11 Reminders, calendar and pause until a date
 
@@ -1535,13 +1535,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A full account number or IBAN is never stored, and forms reject one. Multiple bank accounts already work as wallets.
 - **Financial Impact:** None.
 - **Dependencies:** F-01.02
-- **Implementation Status:** Proposed
-- **Approval Status:** Proposed
+- **Implementation Status:** Implemented
+- **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-032. Backlog: EP-041. Other: S07
 - **Acceptance Criteria:** A value that looks like a full account number is rejected. No field reaches any report.
-- **Open Questions:** None beyond ADR-032's acceptance.
+- **Open Questions:** None. ADR-032 accepted (Batch 11). Built in EP-041 (PR #108 and PR #109) as a `wallet_details` record (option A, 2026-12-12).
 
 #### F-05.02 Debit card relationships
 
@@ -1556,13 +1556,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A debit card adds no balance of its own. At most the last four digits are stored.
 - **Financial Impact:** None. The wallet holds the balance.
 - **Dependencies:** F-05.01, F-01.14
-- **Implementation Status:** Proposed
-- **Approval Status:** Proposed
+- **Implementation Status:** Implemented
+- **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-032, ADR-020. Backlog: EP-041. Other: S04, S07
 - **Acceptance Criteria:** A card adds no balance, and total balances are unchanged by adding a card.
-- **Open Questions:** Should an expired card warn when used as a label?
+- **Open Questions:** None. ADR-032 accepted. Built in EP-041 (PR #108 and PR #109). An expired card shows "Expired" with a warning, and can still be chosen.
 
 #### F-05.03 Credit card management and limits
 
@@ -1577,13 +1577,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** The limit is never a balance and never available cash. Full number, CVV, PIN and credentials are never stored.
 - **Financial Impact:** None. Remaining limit is display only.
 - **Dependencies:** F-01.03
-- **Implementation Status:** Proposed
-- **Approval Status:** Proposed
+- **Implementation Status:** Implemented
+- **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-032, ADR-024, ADR-026. Backlog: EP-041. Other: S07; INV-D18
 - **Acceptance Criteria:** Available cash never includes a limit. Forbidden fields cannot be entered.
-- **Open Questions:** None beyond ADR-032's acceptance.
+- **Open Questions:** None. ADR-032 accepted. Built in EP-041 (PR #108 and PR #109); limit and cycle belong to the credit wallet (ADR-032), at most the last four digits are stored.
 
 #### F-05.04 Billing cycles, statement dates and due dates
 
@@ -1598,13 +1598,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Dates use the last-day-of-month rule. Nothing comes from a bank, so a statement view is not a bank fact. No posting.
 - **Financial Impact:** None.
 - **Dependencies:** F-05.03
-- **Implementation Status:** Proposed
-- **Approval Status:** Proposed
+- **Implementation Status:** Implemented
+- **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-032. Backlog: EP-041. Other: S07
 - **Acceptance Criteria:** Statement totals match S03 for the same dates and wallet.
-- **Open Questions:** Is a due-date reminder in scope? It would use the EP-033 engine.
+- **Open Questions:** None. ADR-032 accepted. Built in EP-041 (PR #109): statement and due day on the credit wallet, the cycle figures on S07 opening S03 (DECISIONS, 2026-12-13), and an optional due-date reminder.
 
 #### F-05.05 Outstanding liabilities
 
@@ -1646,7 +1646,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-024, ADR-032. Backlog: EP-010, EP-041, EP-049. Other: S04; INV-D14
 - **Acceptance Criteria:** INV-D14 test passes in EP-049: a repayment adds no expense.
-- **Open Questions:** None
+- **Open Questions:** None EP-041 (PR #109) adds the credit panel and cycle figures on S07; no guided "Pay card" action was built, so a repayment stays a transfer.
 
 ### Module 6: Family and People
 
@@ -1663,13 +1663,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Decided by the owner: no module keeps its own person records. `people` ships with EP-016, so no separate contacts table ever exists.
 - **Financial Impact:** None.
 - **Dependencies:** F-01.14
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-028. Backlog: EP-016. Other: S14; `packages/contracts/src/entities/person.ts`; `packages/application/src/people.ts`
 - **Acceptance Criteria:** A person appears once across modules, and removing a role keeps their records.
-- **Open Questions:** None. The phone number syncs with the rest once sync is on (owner, 2026-11-15, Batch 6 D2).
+- **Open Questions:** None. The phone number syncs with the rest once sync is on (owner, 2026-11-15, Batch 6 D2). Roles built: family groups (EP-016), "This is me" and family (EP-040, PR #108 and PR #109).
 
 #### F-06.02 Family members
 
@@ -1684,13 +1684,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Shared accounts and collaborative family ledgers are a non-goal and need separate approval.
 - **Financial Impact:** None.
 - **Dependencies:** F-06.01
-- **Implementation Status:** Planned
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-028, ADR-020. Backlog: EP-040. Other: S14, S22
 - **Acceptance Criteria:** Family members can be added, edited and archived offline.
-- **Open Questions:** None
+- **Open Questions:** None Built in EP-040 (PR #108 and PR #109): the Family group and "Family only" on S14.
 
 #### F-06.03 Contacts and groups
 
@@ -1726,13 +1726,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Must total exactly 100% (10000 basis points). Amounts are recalculated when read, by the largest-remainder method.
 - **Financial Impact:** None on balances. Attribution reports only; total spending counts the transaction once.
 - **Dependencies:** F-06.01, F-01.14
-- **Implementation Status:** Designed
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-028, ADR-020. Backlog: EP-036, EP-040. Other: `docs/architecture/ep-036-plan.md`; INV-D6, INV-D7
 - **Acceptance Criteria:** Shares total exactly 100% and share amounts sum exactly to the transaction.
-- **Open Questions:** None
+- **Open Questions:** None Screens built in EP-040 (PR #109): "For" on S04, split between people in percent.
 
 #### F-06.05 Amount allocations
 
@@ -1747,13 +1747,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Must reconcile exactly to the attributed amount. One set uses one type. Proposed for approval: when the amount changes the edit still succeeds, the set is marked for review, reports show "Unallocated", and nothing rescales silently.
 - **Financial Impact:** None on balances.
 - **Dependencies:** F-06.04
-- **Implementation Status:** Designed
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-028. Backlog: EP-036, EP-040. Other: `docs/architecture/ep-036-plan.md`
 - **Acceptance Criteria:** A mixed or unbalanced set is reported, and no ledger entries are created.
-- **Open Questions:** None. ADR-028 accepted on 2026-11-15, with its amount-change behaviour.
+- **Open Questions:** None. ADR-028 accepted on 2026-11-15, with its amount-change behaviour. Screens built in EP-040 (PR #109): "For" on S04, split between people in amounts.
 
 #### F-06.06 Family member budgets
 
@@ -1768,13 +1768,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Proposed: member budgets never join "total budgeted". This would supersede ADR-006's category-only scope in part.
 - **Financial Impact:** None on money.
 - **Dependencies:** F-06.02, F-02.05
-- **Implementation Status:** Planned
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-028, ADR-006. Backlog: EP-040. Other: S09, S22
 - **Acceptance Criteria:** A member budget matches that person's attributed spending, and total budgeted does not change.
-- **Open Questions:** None. ADR-028 accepted on 2026-11-15.
+- **Open Questions:** None. ADR-028 accepted on 2026-11-15. Built in EP-040 (PR #109): member budgets on S08 and the person's detail.
 
 #### F-06.07 Spending by person and household analytics
 
@@ -1789,13 +1789,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Rows may overlap unless shares total exactly 100%, and the screen says so. Refunds net by the original's shares (proposed).
 - **Financial Impact:** Reporting only.
 - **Dependencies:** F-06.04, F-15.06
-- **Implementation Status:** Planned
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
 - **Related References:** ADRs: ADR-024, ADR-028. Backlog: EP-040, EP-058. Other: S22; INV-D6, INV-D7
 - **Acceptance Criteria:** Person totals reconcile with transaction totals, with shares counted once.
-- **Open Questions:** None
+- **Open Questions:** None Built in EP-058 (PR #109): S22.
 
 ### Module 7: Assets
 
@@ -1812,13 +1812,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Proposed: the type is a label only, and financial treatment does not depend on it.
 - **Financial Impact:** None by itself.
 - **Dependencies:** F-01.15, F-01.14
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
 - **Related References:** ADRs: ADR-019, ADR-023, ADR-029. Backlog: EP-042. Built in Batch 12 PR B (PR #120, f12a8fb) on web and Android, screen S33. Other: S23
 - **Acceptance Criteria:** Assets can be added offline and appear in the Assets dashboard.
-- **Open Questions:** None. S33 lists assets today; the S23 Assets dashboard is EP-059.
+- **Open Questions:** None. Built in EP-042 (PR #120 and PR #123): S33, with the S23 dashboard (EP-059, PR #124).
 
 #### F-07.02 Purchase, acquisition and financing
 
@@ -1875,13 +1875,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Running costs are never capital movements.
 - **Financial Impact:** Normal expense: wallet, expense totals and budgets.
 - **Dependencies:** F-07.01, F-01.14
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
 - **Related References:** ADRs: ADR-019, ADR-020. Backlog: EP-042. Built in Batch 12 PR B (PR #120, f12a8fb) on web and Android, screen S33. Other: S04, S23
 - **Acceptance Criteria:** Linked costs reconcile with S03 and count once in expenses.
-- **Open Questions:** None. Built: the Asset field on S04 (a `forAsset` link that posts nothing), shown on S05 and on the asset's S33 detail.
+- **Open Questions:** None. Built: the Asset field on S04 (a `forAsset` link that posts nothing), shown on S05 and on the asset's S33 detail. Income and costs on S33 built in EP-042 part 2 (PR #123).
 
 #### F-07.05 Rental and other asset income
 
@@ -2578,13 +2578,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Permission only when used, and refusal never blocks saving. Images and PDF, 10 MB per file (blueprint S18).
 - **Financial Impact:** None.
 - **Dependencies:** F-01.14
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-033, ADR-042. Backlog: EP-094, EP-017. Other: S04, S18, docs/architecture/roadmap-draft-2026-11-15.md
 - **Acceptance Criteria:** The attachment remains available offline after creation.
-- **Open Questions:** None beyond ADR-033's acceptance. Photos come first in EP-094 (split from EP-017 on 2026-11-15, R6): device only (R8), in backups but never in CSV (R7).
+- **Open Questions:** None beyond ADR-033's acceptance. Photos come first in EP-094 (split from EP-017 on 2026-11-15, R6): device only (R8), in backups but never in CSV (R7). Receipt capture on S18 built in EP-017 (PR #116).
 
 #### F-12.02 Receipt attachments and viewer
 
@@ -2599,13 +2599,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Removing an attachment changes nothing financial. Templates do not copy receipts.
 - **Financial Impact:** None.
 - **Dependencies:** F-12.01
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R2
 - **Related References:** ADRs: ADR-033, ADR-042. Backlog: EP-094, EP-017. Other: S18
 - **Acceptance Criteria:** Safe deletion: the transaction is unchanged.
-- **Open Questions:** None
+- **Open Questions:** None S18 built in EP-017 (PR #116).
 
 #### F-12.03 Receipt line items, quantities and unit prices
 
@@ -3094,13 +3094,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Shares are counted once.
 - **Financial Impact:** Read only.
 - **Dependencies:** F-06.07, F-15.12
-- **Implementation Status:** Planned
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R2
 - **Related References:** ADRs: ADR-024. Backlog: EP-058. Other: S22
 - **Acceptance Criteria:** Person totals reconcile with transaction totals.
-- **Open Questions:** None
+- **Open Questions:** None Built in EP-058 (PR #109, 2951a7e).
 
 #### F-15.07 Debt & Installment Dashboard
 
@@ -3241,13 +3241,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Colour is never the only signal.
 - **Financial Impact:** None.
 - **Dependencies:** F-15.12
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-024, ADR-012. Backlog: EP-050. Other: S02
 - **Acceptance Criteria:** Existing S02 tests pass unchanged on web and mobile.
-- **Open Questions:** Batch 3 (PR #43, on `main`) extracts S02's sections as widgets and adds a labelled `Fact` figure; S08 and S10 keep their own components (EP-054, EP-055).
+- **Open Questions:** Batch 3 (PR #43, on `main`) extracts S02's sections as widgets and adds a labelled `Fact` figure; S08 and S10 keep their own components (EP-054, EP-055). S08 and S10 moved onto the framework in EP-054 and EP-055 (PR #132).
 
 #### F-15.14 Drill-down navigation
 
@@ -3262,13 +3262,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Each metric carries the filter that lists its records.
 - **Financial Impact:** None.
 - **Dependencies:** F-15.12
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-024. Backlog: EP-012, EP-050. Other: S02, S03
 - **Acceptance Criteria:** Drill-down totals equal the metric.
-- **Open Questions:** Batch 3 (PR #43, on `main`) adds `drillDownFilter`, used by S02, S08 and S10, carrying the currency; a general `DrillDown` component waits for EP-054.
+- **Open Questions:** Batch 3 (PR #43, on `main`) adds `drillDownFilter`, used by S02, S08 and S10, carrying the currency; a general `DrillDown` component waits for EP-054. Every dashboard (S02, S08, S10, S21 to S27) drills down through the shared S19 facets, each list equal to its figure (EP-054, PR #132, and the dashboards' own PRs).
 
 #### F-15.15 Unified filters
 
@@ -3310,7 +3310,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R2
 - **Related References:** ADRs: ADR-024. Backlog: EP-053. Other: S02
 - **Acceptance Criteria:** Preferences survive a restart offline. Two devices cannot create duplicate records.
-- **Open Questions:** Moved to R2, after EP-021, by the owner on 2026-11-08 (D9).
+- **Open Questions:** Moved to R2, after EP-021, by the owner on 2026-11-08 (D9). Several dashboards exist since Batches 11 to 14; a "preferred dashboard" choice is not built yet.
 
 #### F-15.17 Offline analytics
 
@@ -3346,13 +3346,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Available cash: active cash and bank wallets, plus `other` only when classified, never credit, investment, restricted or archived. Terms are never combined into one savings figure.
 - **Financial Impact:** Read only.
 - **Dependencies:** F-15.13, F-01.04, F-01.22
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-024, ADR-026. Backlog: EP-051, EP-056. Other: S02; INV-D3, INV-D18; `packages/application/test/widgets.test.ts`; `apps/web/test/indicators.spec.ts`
 - **Acceptance Criteria:** Each indicator reconciles with its source screen, in both languages, on web and mobile. No placeholder appears.
-- **Open Questions:** Batch 3 (PR #43, on `main`) adds the R1 indicators: balances, savings, net cash flow and budget utilization. Commitments (EP-056) are R2: built in Batch 8 (branch `batch-8`, not yet on `main`) as Home's "Coming up" card: recurring entries waiting for confirmation, recurring dates in the next 7 days and debts due within 7 days or overdue, at most 5 rows in the Home currency, never counted in a figure (D2). Installments join with EP-038.
+- **Open Questions:** Batch 3 (PR #43) adds the R1 indicators: balances, savings, net cash flow and budget utilization. Commitments (EP-056) are on `main` since PR #87 (Batch 8): Home's "Coming up" card, with installments since EP-038 PR B (PR #92).
 
 #### F-15.19 Incomplete-report warning
 
@@ -3838,7 +3838,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-009, ADR-014, ADR-015. Backlog: EP-001, EP-002, EP-019. Other: `.github/workflows/ci.yml`; `eslint.config.js`; `packages/application/README.md`; `packages/config/test/boundaries.test.ts`; `packages/config/test/index.test.ts`; `spikes/portable-core/browser/probes.spec.ts`; `spikes/portable-core/test/probes.test.ts`
 - **Acceptance Criteria:** Lint fails on a forbidden import, and format, lint, typecheck and tests run in CI.
-- **Open Questions:** None
+- **Open Questions:** None `packages/sync` exists since EP-021. `packages/test-fixtures` is still not created; the benchmark seed lives in `packages/data-access/src/testing` (DECISIONS, EP-037).
 
 ### Module 17: Settings and User Experience
 
@@ -4196,13 +4196,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** No hard-coded colours outside the category palette. Existing token values do not change without a decision.
 - **Financial Impact:** None.
 - **Dependencies:** None
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-012, ADR-035. Backlog: EP-004, EP-070, EP-088. Other: `packages/ui/src/tokens.ts`; `packages/ui/test/tokens.test.ts`; `apps/web/src/theme.ts`; `docs/design/DESIGN-SYSTEM.md`
 - **Acceptance Criteria:** Every proposed token has light and dark values, and text pairs pass the contrast test. The category palette joins that test.
-- **Open Questions:** None Batch 2 (PR #42, on `main`) adds the `link` and `disabled` tokens and outlined category swatches (EP-070).
+- **Open Questions:** None Batch 2 (PR #42, on `main`) adds the `link` and `disabled` tokens and outlined category swatches (EP-070). The Premium Fintech tokens, font and themes are built in EP-088 (PR #60; ADR-040).
 
 #### F-19.02 Themes
 
@@ -4238,13 +4238,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** One contract, one implementation per platform. Migrate as screens are touched, with no redesign.
 - **Financial Impact:** None.
 - **Dependencies:** F-19.01
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-035. Backlog: EP-070, EP-074. Other: `apps/mobile/src/components/Button.tsx`; `apps/web/app/globals.css`; `docs/design/DESIGN-SYSTEM.md`
 - **Acceptance Criteria:** Each component has a written contract and an implementation on both platforms, and existing screen tests pass unchanged.
-- **Open Questions:** None Batch 2 (PR #42, on `main`) adds web `Button`, `LinkButton`, `Field`, `Card`, `SegmentedControl` and `ConfirmDialog` (EP-070, EP-071).
+- **Open Questions:** None Batch 2 (PR #42, on `main`) adds web `Button`, `LinkButton`, `Field`, `Card`, `SegmentedControl` and `ConfirmDialog` (EP-070, EP-071). The redesign built the shared components on web and Android (EP-088 to EP-099), and EP-074 G1 and G2 (PR #135) the shared fact line and amount fields. No screen needs a shared table (EP-074 gap audit, G5).
 
 #### F-19.04 Financial components
 
@@ -4259,13 +4259,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Amount inputs reject too many decimals, never round. No chart library without approval. Recurrence controls come with EP-018, KPI cards and charts with EP-050, filters with EP-052.
 - **Financial Impact:** Display only, though a clipped figure misleads (F-19.09).
 - **Dependencies:** F-19.03
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-035, ADR-024. Backlog: EP-070, EP-050, EP-052, EP-018. Other: `packages/ui/src/amount.ts`; `apps/web/src/components/AmountText.tsx`; `apps/mobile/src/components/AmountText.tsx`; `packages/ui/test/amount.test.ts`
 - **Acceptance Criteria:** Each planned module reuses them, and an amount never clips at any width in either language.
-- **Open Questions:** None
+- **Open Questions:** None Charts are drawn as SVG on web and Android (EP-092, PR #64 and PR #66).
 
 #### F-19.05 Responsive layouts for mobile, tablet and desktop
 
@@ -4322,13 +4322,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** See F-16.20. Layouts wrap and never truncate money.
 - **Financial Impact:** None.
 - **Dependencies:** F-16.20
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P0
 - **Release:** R1
 - **Related References:** ADRs: ADR-011, ADR-013. Backlog: EP-004, EP-069. Other: `packages/ui/src/locale.ts`; `apps/mobile/src/language/direction.ts`
 - **Acceptance Criteria:** Layout guards pass in Arabic as well as English.
-- **Open Questions:** None
+- **Open Questions:** None Every screen in the screen inventory works in English and Arabic on web and Android.
 
 #### F-19.08 UX states
 
@@ -4385,13 +4385,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** Icons always have a label or spoken name. Directional icons mirror. A new dependency needs approval.
 - **Financial Impact:** None.
 - **Dependencies:** F-19.01
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-035, ADR-012. Backlog: EP-073, EP-088. Other: `packages/ui/src/icons.ts`; `packages/ui/src/categoryStyle.ts`; `packages/contracts/src/entities/defaultCategories.ts`; `apps/web/src/components/Icon.tsx`; `apps/mobile/src/components/Icon.tsx`
 - **Acceptance Criteria:** Icons appear on all platforms, and pass contrast and mirror correctly.
-- **Open Questions:** Lucide approved by the owner on 2026-11-16 (`lucide-react` and `lucide-react-native` 1.62.0, `react-native-svg` 15.16.0). Built in EP-088 Phase 1, on `main` (PR #60): navigation icons on web and Android, built-in categories mapped from their stored icon names, directional icons mirrored in Arabic. Category icons on screens come with Phase 2.
+- **Open Questions:** Lucide approved by the owner on 2026-11-16 (`lucide-react` and `lucide-react-native` 1.62.0, `react-native-svg` 15.16.0). Built in EP-088 Phase 1, on `main` (PR #60): navigation icons on web and Android, built-in categories mapped from their stored icon names, directional icons mirrored in Arabic. Category icons on screens come with Phase 2. Category icons on screens built in Phase 2 (PR #64 to PR #67).
 
 #### F-19.11 Navigation architecture
 
@@ -4412,7 +4412,7 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Release:** R1
 - **Related References:** ADRs: ADR-024, ADR-035. Backlog: EP-004, EP-050. Other: `packages/ui/src/navigation.ts`; `docs/design/SCREEN-INVENTORY.md`; `docs/design/UI-UX-GUIDELINES.md`
 - **Acceptance Criteria:** Every shipped screen is reachable in at most two steps, with a recorded entry point.
-- **Open Questions:** How should More be grouped?
+- **Open Questions:** How should More be grouped? More is one list of about 25 rows in a fixed order, not grouped; the grouping question is still open.
 
 #### F-19.12 Customization
 
@@ -4448,13 +4448,13 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Business Rules:** A screen's status changes in the same PR as the screen.
 - **Financial Impact:** None.
 - **Dependencies:** None
-- **Implementation Status:** Partial
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P1
 - **Release:** R1
 - **Related References:** ADRs: ADR-035. Backlog: EP-070. Other: `docs/design/DESIGN-SYSTEM.md`; `docs/design/UI-UX-GUIDELINES.md`; `docs/design/SCREEN-INVENTORY.md`; `docs/design/UI-UX-GAP-ANALYSIS.md`
 - **Acceptance Criteria:** The build fails if any of the 27 screens is missing from the inventory, or a link is broken.
-- **Open Questions:** None
+- **Open Questions:** None The screen inventory lists S01 to S34.
 
 #### F-19.14 Visual redesign
 
@@ -4885,6 +4885,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 2.0 | 2026-12-24 | 8e59e9a | Status reconciliation, no requirement change: features built and merged in earlier items but never moved in the catalog are set to Implemented, each checked against the backlog, DECISIONS and the code: F-01.03, F-01.04, F-01.16 to F-01.19, F-01.21, F-04.10, F-05.01 to F-05.04 (and Accepted with ADR-032), F-06.01, F-06.02, F-06.04 to F-06.07, F-07.01, F-07.04, F-12.01, F-12.02, F-15.06, F-15.13, F-15.14, F-15.18, F-19.01, F-19.03, F-19.04, F-19.07, F-19.10 and F-19.13. Still Partial, with their gap noted: F-05.06, F-12.07, F-15.16, F-16.18, F-16.22, F-17.11, F-19.05, F-19.08, F-19.11 |
 | 2.0 | 2026-12-24 | 128d1a6 | Batches 14 and 15 merged (PR #130 to PR #137) and verified (docs/batch-15/verification.md); ADR-054 accepted: F-06.03, F-07.02, F-08.08, F-09.07, F-15.02, F-15.04, F-15.05 and F-15.08 to F-15.10 Implemented; F-10.04 and F-10.05 Accepted and Implemented (D6); EP-044, EP-054, EP-055, EP-060 to EP-062, EP-087, EP-103 and EP-117 Done, EP-074 R2 part Done |
 | 1.9 | 2026-12-22 | a9a4ce5 | Batch 13 PR D merged (PR #127): EP-043 Done; F-09.01 to F-09.06 Implemented (S34 Investments, holding detail, buy and sell, S07 Investment section, web and Android); OD-12 and OD-17 settled by ADR-031; F-09.07 stays Designed for EP-060; no requirement change |
 | 1.9 | 2026-12-21 | 1d7106b | Batch 13 PRs A to C merged (PR #123, 72598a6; PR #124, 9d7cf8d; PR #125, 1d7106b); ADR-029 and ADR-031 accepted: F-07.03 and F-07.05 to F-07.10 Implemented and Accepted (F-07.02 stays Partial for EP-117); F-15.03 Implemented; F-09.01 to F-09.06 Partial and Accepted (core only, screens in PR D); F-09.07 Designed and Accepted; no requirement change |

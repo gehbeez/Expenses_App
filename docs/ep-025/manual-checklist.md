@@ -4,15 +4,24 @@ For the product owner. About 1 to 2 hours in all. Automated checks (axe, keyboar
 Android font scale 2.0) are done; they cannot tell whether the app makes sense when heard. Write each
 finding in the table at the end. A finding needs only the screen, the step and what you heard or saw.
 
-Each pass covers the same core paths, first in English, then in Arabic (S16, Language):
+Updated 2026-12-24 for the final screens (redesign EP-088 to EP-099, and Batches 6 to 15). The tabs are Home, Transactions, Add, Budgets and More; Wallets, Settings and the newer screens are under More.
+
+Each pass covers the same core paths, first in English, then in Arabic (More, Settings, General, Language):
 
 1. **Onboarding (S01):** from a fresh start, choose a language and currency, create a wallet named
    Cash with an opening balance of 100.
-2. **Add an expense (S04):** 12.50 in Groceries, with a note. Save, then hear the detail (S05).
-3. **Transfer (S04):** add a second wallet (S06, Add wallet), then move 20 from Cash to it.
-4. **History (S03):** find the expense with the search, open it, go back.
-5. **Budgets (S08, S09):** create a monthly budget of 200 for Groceries; hear its status.
-6. **Settings (S16):** change the theme, then the language, and back.
+2. **Add an expense (Add tab, S04):** 12.50, then Category opens a sheet with a search: find
+   Groceries and choose it. Add a note under the amount. Save, then hear the detail (S05), with its
+   label-above-value lines.
+3. **Transfer (S04):** add a second wallet (More, Wallets, Add wallet), then on S04 choose Transfer
+   and move 20 from Cash to it, choosing each wallet in its sheet.
+4. **History (Transactions tab, S03):** search for the expense (Enter or the search icon), open the
+   filter sheet and close it, open the expense, go back.
+5. **Budgets (Budgets tab, S08, S09):** create a monthly budget of 200; choose Groceries in the
+   category sheet (check boxes); hear its status and "Left to spend".
+6. **Home (S02):** hear the balance card, the wallet cards, the charts' text and "Coming up".
+7. **Settings (More, Settings, S16):** in General, change the theme, then the language, and back;
+   open a sub-page (for example Backup) and go back.
 
 For every step, check:
 
@@ -49,6 +58,13 @@ For every step, check:
   for headings.
 - Also try: Add to Home Screen, open it from there, turn on Airplane mode and use the app (EP-031).
 - This covers real Safari and VoiceOver for the web app only. The native iOS app waits for EP-086.
+
+## Pass 4: the Xiaomi phone (EP-037 benchmark and core flows, EP-025 D9)
+
+- First check the exact model: Settings, About phone. A Redmi Note 11 Pro is a mid-range phone and a fair test of the targets; a Mi 11 Pro is a flagship, and passing on it would not prove them.
+- Turn on USB debugging (Settings, About phone, tap "MIUI version" or "OS version" 7 times; then Additional settings, Developer options, USB debugging) and connect the phone to this computer.
+- The benchmark build replaces any Expense Planner already installed on the phone. Say so first if it holds data you want to keep: make a backup (More, Settings, Backup) before.
+- I run the EP-037 benchmark (10,000 and 50,000 entries: save at most 500 ms p95, dashboards at most 2 s p95) and the core Maestro flows on the phone, then the quick-add widget and shortcuts on its launcher (EP-097). You only connect the phone and unlock it.
 
 ## Findings
 

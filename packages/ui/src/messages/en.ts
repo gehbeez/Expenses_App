@@ -2168,6 +2168,7 @@ export const en = {
   'credit.statementBalance': 'Statement balance on {date}',
   'credit.inCredit': 'In credit',
   'credit.leftToPay': 'Left to pay on the last statement, worked out from your entries',
+  'credit.pay': 'Pay card',
   'credit.paid': 'Paid',
   'credit.due': 'Due {date}',
   'credit.workedOut':

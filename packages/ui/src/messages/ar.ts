@@ -2102,6 +2102,7 @@ export const ar: Record<MessageKey, string> = {
   'credit.statementBalance': 'رصيد الكشف في {date}',
   'credit.inCredit': 'رصيد دائن',
   'credit.leftToPay': 'المتبقي للسداد من آخر كشف، محسوبًا من قيودك',
+  'credit.pay': 'سداد البطاقة',
   'credit.paid': 'مسدَّد',
   'credit.due': 'يستحق في {date}',
   'credit.workedOut': 'محسوب من قيودك، لا من بنكك. لا يظهر الحد الأدنى للسداد لدى بنكك.',

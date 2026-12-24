@@ -120,6 +120,7 @@ export function requestFromParams(params: URLSearchParams): EditorRequest {
   const type = params.get('type');
   const walletId = params.get('wallet');
   const toWalletId = params.get('to');
+  const amount = params.get('amount');
   const templateId = params.get('template');
   const occurrenceId = params.get('occurrence');
   if (occurrenceId) return { action: 'create', occurrenceId };
@@ -128,6 +129,9 @@ export function requestFromParams(params: URLSearchParams): EditorRequest {
     ...(type === 'expense' || type === 'income' || type === 'transfer' ? { type } : {}),
     ...(walletId ? { walletId } : {}),
     ...(toWalletId ? { toWalletId } : {}),
+    ...(toWalletId && amount && /^[1-9]\d{0,14}$/.test(amount)
+      ? { amountMinor: Number(amount) }
+      : {}),
     ...(templateId ? { templateId } : {}),
   };
 }

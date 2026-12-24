@@ -1,0 +1,57 @@
+# F-05.06 ("Pay card", owner, 2026-12-24): S07 of a credit wallet opens S04 as a transfer into
+# the card from another wallet. Saving lowers what is owed; the Cash balance falls by the same.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '1000'
+- runFlow: subflows/open-wallets.yaml
+- tapOn: 'Add wallet'
+- tapOn:
+    id: 'wallet-name'
+- inputText: 'Visa'
+- pressKey: Enter
+- tapOn:
+    id: 'type-credit'
+- scrollUntilVisible:
+    element:
+      id: 'wallet-opening'
+- tapOn:
+    id: 'wallet-opening'
+- inputText: '-300'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: 'Create wallet'
+- tapOn: 'Create wallet'
+- assertVisible: 'Amount owed'
+- scrollUntilVisible:
+    element:
+      id: 'credit-pay'
+- takeScreenshot: docs/design/screenshots/f-05-06/android-pay-card-s07
+- tapOn:
+    id: 'credit-pay'
+# A transfer from Cash into Visa; nothing is saved yet.
+- assertVisible:
+    id: 'tx-destination'
+- assertVisible:
+    text: '.*Visa.*'
+- assertVisible:
+    text: '.*Cash.*'
+- takeScreenshot: docs/design/screenshots/f-05-06/android-pay-card-s04
+- tapOn:
+    id: 'tx-amount'
+- inputText: '300'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'tx-save'
+- tapOn:
+    id: 'tx-save'
+- assertVisible: 'Audit information'
+- tapOn: 'More'
+- tapOn: 'More'
+- runFlow: subflows/open-wallets.yaml
+- assertVisible: '.*700\.00.*'
+- assertNotVisible: 'Amount owed'

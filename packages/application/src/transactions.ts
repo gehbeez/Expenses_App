@@ -355,6 +355,12 @@ export type EditorRequest =
       walletId?: Uuid;
       /** EP-043: a transfer's destination, preset by S07's Buy on an investment wallet. */
       toWalletId?: Uuid;
+      /**
+       * F-05.06 ("Pay card" on S07): the amount to fill in, in minor units of the destination's
+       * currency. Used only with a transfer to `toWalletId`, and only when the wallet the money
+       * leaves is in that currency; nothing is saved until the user saves.
+       */
+      amountMinor?: number;
       type?: EntryType;
       templateId?: Uuid;
       occurrenceId?: Uuid;
@@ -689,8 +695,29 @@ export async function openTransactionEditor(
       ? (req.walletId as Uuid)
       : (active[0]?.id ?? '');
     form = emptyForm(req.type ?? 'expense', walletId, nowLocal);
-    if (req.type === 'transfer' && req.toWalletId && active.some((w) => w.id === req.toWalletId)) {
-      form = { ...form, destinationWalletId: req.toWalletId };
+    const to = req.type === 'transfer' ? active.find((w) => w.id === req.toWalletId) : undefined;
+    if (to) {
+      // The money cannot leave the wallet it goes to: unless the link named another source,
+      // take the first other active wallet. Paying a card (F-05.06) prefers one in the card's
+      // currency that is not itself a credit wallet.
+      let source = active.find((w) => w.id === req.walletId && w.id !== to.id);
+      if (!source) {
+        const others = active.filter((w) => w.id !== to.id);
+        source =
+          (to.type === 'credit'
+            ? (others.find((w) => w.currency === to.currency && w.type !== 'credit') ??
+              others.find((w) => w.currency === to.currency))
+            : undefined) ?? others[0];
+      }
+      form = { ...form, walletId: source?.id ?? '', destinationWalletId: to.id };
+      if (
+        source?.currency === to.currency &&
+        req.amountMinor !== undefined &&
+        Number.isSafeInteger(req.amountMinor) &&
+        req.amountMinor > 0
+      ) {
+        form = { ...form, amount: amountText(req.amountMinor, to.currency) };
+      }
     }
     if (req.templateId) {
       // FR-005: a template fills the form, dated now; nothing is saved until the user does.

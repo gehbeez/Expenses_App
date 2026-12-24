@@ -420,7 +420,9 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
         )}
 
       {/* EP-041: the credit panel, a bank's details, and the wallet's cards. */}
-      {wallet.type === 'credit' && <CreditPanelCard walletId={wallet.id} />}
+      {wallet.type === 'credit' && (
+        <CreditPanelCard walletId={wallet.id} active={!archived && wallet.deletedAt === null} />
+      )}
       {storedDetails.data && (storedDetails.data.bankName || storedDetails.data.accountLast4) && (
         <Text style={[styles.body, muted]} testID="bank-meta">
           {[

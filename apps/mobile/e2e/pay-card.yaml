@@ -50,8 +50,13 @@ appId: dev.expenseplanner.app
 - tapOn:
     id: 'tx-save'
 - assertVisible: 'Audit information'
+- back
 - tapOn: 'More'
 - tapOn: 'More'
 - runFlow: subflows/open-wallets.yaml
 - assertVisible: '.*700\.00.*'
+# On S07 a credit wallet at exactly zero shows the plain Balance label (EP-064), not Amount owed.
+- tapOn: 'Visa'
+- assertVisible: 'Balance'
 - assertNotVisible: 'Amount owed'
+- takeScreenshot: docs/design/screenshots/f-05-06/android-pay-card-paid

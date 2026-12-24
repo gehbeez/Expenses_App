@@ -32,7 +32,9 @@ appId: dev.expenseplanner.app
     id: 'tab-home'
 - assertVisible:
     id: 'screen-S02'
-# Home as the choice again: a start stays on Home.
+# Home as the choice again: a start stays on Home. The More tab keeps Statistics, which the start
+# opened inside it; a second tap returns to the More hub.
+- tapOn: 'More'
 - tapOn: 'More'
 - scrollUntilVisible:
     element:

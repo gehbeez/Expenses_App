@@ -1,6 +1,6 @@
 import * as application from '@expense-planner/application';
-import { MORE_ITEMS, TABS } from '@expense-planner/ui';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { MESSAGES, MORE_GROUPS, MORE_ITEMS, TABS } from '@expense-planner/ui';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppContext } from '../src/app-state/AppProvider.tsx';
 import { HomeScreen } from '../src/components/HomeScreen.tsx';
@@ -495,6 +495,15 @@ describe('More hub', () => {
     }
     expect(screen.getByText('Statistics')).toBeTruthy();
     expect(screen.queryByRole('radio', { name: 'English' })).toBeNull();
+    // F-19.11: each group has its heading, and holds its own rows.
+    for (const group of MORE_GROUPS) {
+      expect(screen.getByRole('header', { name: MESSAGES.en[group.titleKey] })).toBeTruthy();
+      for (const item of group.items) {
+        expect(
+          within(screen.getByTestId(`more-group-${group.id}`)).getByTestId(`more-${item.screen}`),
+        ).toBeTruthy();
+      }
+    }
   });
 
   it('is translated in Arabic', async () => {

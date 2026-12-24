@@ -114,6 +114,8 @@ export function TransactionEditorScreen({
     request.action === 'create' &&
     request.type !== undefined &&
     request.walletId === undefined &&
+    // A transfer into a named wallet (S07's Buy, Pay card) opens a fresh form.
+    request.toWalletId === undefined &&
     request.templateId === undefined &&
     request.occurrenceId === undefined;
   const base: EditorRequest = typeOnly ? { action: 'create' } : request;

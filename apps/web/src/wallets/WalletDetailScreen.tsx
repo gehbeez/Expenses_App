@@ -231,7 +231,9 @@ function WalletView({ detail, refreshing }: { detail: WalletDetail; refreshing: 
         )}
       </PremiumBalanceCard>
 
-      {wallet.type === 'credit' && <CreditPanelCard walletId={wallet.id} />}
+      {wallet.type === 'credit' && (
+        <CreditPanelCard walletId={wallet.id} active={!archived && wallet.deletedAt === null} />
+      )}
       {storedDetails.data && (storedDetails.data.bankName || storedDetails.data.accountLast4) && (
         <p className="meta-line" data-testid="wallet-bank">
           {[

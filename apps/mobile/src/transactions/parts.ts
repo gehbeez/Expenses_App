@@ -131,7 +131,7 @@ export function editorRoute(request: EditorRequest) {
 
 /** Reads an S04 request from route parameters. */
 export function requestFromParams(params: Record<string, string | undefined>): EditorRequest {
-  const { action, type, id, wallet, to, conflict } = params;
+  const { action, type, id, wallet, to, amount, conflict } = params;
   if ((action === 'edit' || action === 'duplicate') && id) {
     const ref = {
       type: type === 'transfer' ? ('transfer' as const) : ('transaction' as const),
@@ -149,5 +149,7 @@ export function requestFromParams(params: Record<string, string | undefined>): E
     ...(wallet ? { walletId: wallet } : {}),
     // EP-043: a transfer's destination, from S07's Buy on an investment wallet.
     ...(to ? { toWalletId: to } : {}),
+    // F-05.06: the amount S07's "Pay card" fills in, in the card's minor units.
+    ...(to && amount && /^[1-9]\d{0,14}$/.test(amount) ? { amountMinor: Number(amount) } : {}),
   };
 }

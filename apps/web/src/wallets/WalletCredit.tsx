@@ -30,6 +30,7 @@ import { historyHref } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
 import { useDates } from '../language/useDates.ts';
 import { runBound, useRecordAction } from '../navigation/recordIdentity.tsx';
+import { screenHref } from '../navigation/screenParams.ts';
 import { ReminderField } from '../reminders/ReminderField.tsx';
 
 const DETAIL_ERRORS: Partial<Record<WalletProblem, MessageKey>> = {
@@ -130,7 +131,7 @@ export function WalletDetailsFields({
 }
 
 /** S07's credit panel (D12, O2): five figures under their own labels, worked out from entries. */
-export function CreditPanelCard({ walletId }: { walletId: string }) {
+export function CreditPanelCard({ walletId, active: open }: { walletId: string; active: boolean }) {
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
   const dates = useDates();
@@ -213,6 +214,24 @@ export function CreditPanelCard({ walletId }: { walletId: string }) {
       </dl>
       {cycle && <p className="hint">{t('credit.workedOut')}</p>}
       {!cycle && <p className="hint">{t('credit.noCycle')}</p>}
+      {open && (
+        // F-05.06: paying the card is a transfer into it (no expense); S04 opens prefilled and
+        // nothing is saved until the user saves.
+        <div className="actions">
+          <Link
+            className="button-secondary link-button"
+            data-testid="credit-pay"
+            href={screenHref('add', {
+              type: 'transfer',
+              to: walletId,
+              amount:
+                cycle && figures.leftToPayMinor > 0 ? String(figures.leftToPayMinor) : undefined,
+            })}
+          >
+            {t('credit.pay')}
+          </Link>
+        </div>
+      )}
       {current && cycle && (
         <>
           <h3 className="label">

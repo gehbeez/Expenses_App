@@ -152,7 +152,7 @@ export function WalletDetailsFields({
 }
 
 /** S07's credit panel (D12, O2): five figures under their own labels, worked out from entries. */
-export function CreditPanelCard({ walletId }: { walletId: string }) {
+export function CreditPanelCard({ walletId, active: open }: { walletId: string; active: boolean }) {
   const { deps, active } = useServices();
   const { language, t } = useLanguage();
   const dates = useDates();
@@ -229,6 +229,28 @@ export function CreditPanelCard({ walletId }: { walletId: string }) {
           </>
         )}
         {!cycle && <Text style={muted}>{t('credit.noCycle')}</Text>}
+        {open && (
+          // F-05.06: paying the card is a transfer into it (no expense); S04 opens prefilled and
+          // nothing is saved until the user saves.
+          <Button
+            kind="secondary"
+            size="compact"
+            label={t('credit.pay')}
+            testID="credit-pay"
+            onPress={() =>
+              router.push({
+                pathname: '/add',
+                params: {
+                  type: 'transfer',
+                  to: walletId,
+                  ...(cycle && figures.leftToPayMinor > 0
+                    ? { amount: String(figures.leftToPayMinor) }
+                    : {}),
+                },
+              })
+            }
+          />
+        )}
         {current && cycle && (
           <View style={styles.block} testID="credit-cycle">
             <Text style={[styles.bold, { color: colors.text }]}>

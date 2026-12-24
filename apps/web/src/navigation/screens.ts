@@ -26,6 +26,8 @@ const refOf =
   };
 /** An S03 filter value, checked by `historyFilterFromParams` (packages/application). */
 const filter = text(10_000);
+/** A positive amount in minor units, at most 15 digits (F-05.06). */
+const minor: Check = (value) => /^[1-9]\d{0,14}$/.test(value);
 const localDateTime: Check = (value) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(value);
 
 /** A dashboard's period, custom range and currency, and any choices of its own (PR 14-3). */
@@ -44,6 +46,8 @@ export const SCREENS = {
       wallet: uuid,
       /** EP-043: a transfer's destination, from S07's Buy on an investment wallet. */
       to: uuid,
+      /** F-05.06: the amount "Pay card" fills in, in the card's minor units. */
+      amount: minor,
       template: uuid,
       occurrence: uuid,
       edit: refOf('transaction', 'transfer', 'refund'),

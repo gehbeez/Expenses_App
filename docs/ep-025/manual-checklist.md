@@ -62,9 +62,10 @@ For every step, check:
 ## Pass 4: the Xiaomi phone (EP-037 benchmark and core flows, EP-025 D9)
 
 - First check the exact model: Settings, About phone. A Redmi Note 11 Pro is a mid-range phone and a fair test of the targets; a Mi 11 Pro is a flagship, and passing on it would not prove them.
-- Turn on USB debugging (Settings, About phone, tap "MIUI version" or "OS version" 7 times; then Additional settings, Developer options, USB debugging) and connect the phone to this computer.
-- The benchmark build replaces any Expense Planner already installed on the phone. Say so first if it holds data you want to keep: make a backup (More, Settings, Backup) before.
+- Turn on USB debugging (Settings, About phone, tap "MIUI version" or "OS version" 7 times; then Additional settings, Developer options, USB debugging) and connect the phone to this computer. On Xiaomi phones also turn on "Install via USB" and "USB debugging (Security settings)" in Developer options; they may ask you to sign in to a Mi account.
+- The builds replace any Expense Planner already installed on the phone and erase its data, and the Maestro flows reset the app's data again. Say so first if it holds data you want to keep: make a backup (More, Settings, Backup) before.
 - I run the EP-037 benchmark (10,000 and 50,000 entries: save at most 500 ms p95, dashboards at most 2 s p95) and the core Maestro flows on the phone, then the quick-add widget and shortcuts on its launcher (EP-097). You only connect the phone and unlock it.
+- By hand, on the normal build: on S04 add a photo with the camera, save, open it on S05 and zoom (EP-094). The emulator's camera froze, so this has never run on a real phone.
 
 ## Findings
 

@@ -348,6 +348,63 @@ describe('Home preferences (EP-053, D3 to D6)', () => {
   });
 });
 
+describe('Preferred dashboard (F-15.16; owner, 2026-12-24, D1 to D4)', () => {
+  it('is Home by default, and is saved per form factor in the Home record', async () => {
+    const t = await setup();
+    const phone = await homePreferences(t.active, 'phone');
+    expect(phone.preferredDashboard).toBeNull();
+    await saveHomePreferences(t.deps, t.active, phone, { preferredDashboard: 'S10' });
+    expect((await homePreferences(t.active, 'phone')).preferredDashboard).toBe('S10');
+    expect((await homePreferences(t.active, 'desktop')).preferredDashboard).toBeNull();
+    const stored = await t.active.session.dashboardPreferences.get('main', 'phone');
+    expect(stored!.preferredDashboard).toBe('S10');
+    // A new top-level optional field: the schema version stays (ADR-051).
+    expect(stored!.schemaVersion).toBe(KNOWN_SCHEMA_VERSIONS.dashboard_preferences);
+    expect(stored!.schemaVersion).toBe(1);
+  });
+
+  it('other Home changes and Restore default keep it', async () => {
+    const t = await setup();
+    let prefs = await homePreferences(t.active, 'phone');
+    prefs = await saveHomePreferences(t.deps, t.active, prefs, { preferredDashboard: 'S27' });
+    prefs = await saveHomePreferences(t.deps, t.active, prefs, { defaultPeriod: 'week' });
+    expect(prefs.preferredDashboard).toBe('S27');
+    prefs = await resetHomePreferences(t.deps, t.active, prefs);
+    expect(prefs.preferredDashboard).toBe('S27');
+    expect(isDefaultHome(prefs)).toBe(true);
+  });
+
+  it('back to Home leaves the field out, as before F-15.16', async () => {
+    const t = await setup();
+    const prefs = await homePreferences(t.active, 'phone');
+    const set = await saveHomePreferences(t.deps, t.active, prefs, { preferredDashboard: 'S21' });
+    const home = await saveHomePreferences(t.deps, t.active, set, { preferredDashboard: null });
+    expect(home.preferredDashboard).toBeNull();
+    const stored = await t.active.session.dashboardPreferences.get('main', 'phone');
+    expect('preferredDashboard' in stored!).toBe(false);
+  });
+
+  it('keeps a screen this app does not offer, from a newer app (ADR-018)', async () => {
+    const t = await setup();
+    const prefs = await homePreferences(t.active, 'phone');
+    const newer = await saveHomePreferences(t.deps, t.active, prefs, { preferredDashboard: 'S99' });
+    expect(newer.preferredDashboard).toBe('S99');
+    const moved = await saveHomePreferences(t.deps, t.active, newer, {
+      sections: moveHomeSection(newer, 'debts', -1)!,
+    });
+    expect(moved.preferredDashboard).toBe('S99');
+  });
+
+  it('is refused unless it names a screen id, and nothing is stored', async () => {
+    const t = await setup();
+    const prefs = await homePreferences(t.active, 'phone');
+    await expect(
+      saveHomePreferences(t.deps, t.active, prefs, { preferredDashboard: '/more/statistics' }),
+    ).rejects.toThrow();
+    expect(await t.active.session.dashboardPreferences.get('main', 'phone')).toBeNull();
+  });
+});
+
 describe('Home preferences in backups (D6, format 6)', () => {
   const PASS = 'correct horse battery';
   const crypto = { randomBytes: (k: number) => new Uint8Array(randomBytes(k)), iterations: 10_000 };

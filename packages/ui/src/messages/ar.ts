@@ -928,6 +928,12 @@ export const ar: Record<MessageKey, string> = {
   'settings.hijri': 'التاريخ الهجري',
   'settings.hijri.hint':
     'اعرض التاريخ الهجري (أم القرى) بجانب كل تاريخ. تبقى الفترات والتقارير بالتقويم الميلادي.',
+  // F-15.16: the screen the app opens on (owner, 2026-12-24, D1 to D4).
+  'settings.opensWith': 'يفتح على',
+  'settings.opensWith.hint':
+    'الشاشة التي تظهر عند تشغيل التطبيق. تبقى الرئيسية على بُعد نقرة، وتفتح الروابط والاختصارات شاشاتها كما هي.',
+  'settings.opensWith.phone': 'ينطبق على الهواتف والنوافذ الضيقة.',
+  'settings.opensWith.desktop': 'ينطبق على الشاشات العريضة.',
   'settings.weekStart': 'يبدأ الأسبوع يوم',
   'settings.weekStart.hint': 'يُستخدم لـ"هذا الأسبوع" في الرئيسية.',
   'settings.storage': 'التخزين في هذا المتصفح',

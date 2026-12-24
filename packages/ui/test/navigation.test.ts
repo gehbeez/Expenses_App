@@ -3,10 +3,15 @@ import {
   MESSAGES,
   MORE_GROUPS,
   MORE_ITEMS,
+  PREFERRED_DASHBOARDS,
   SCREEN_IDS,
   SCREENS,
   TABS,
+  noteStartPath,
+  preferredDashboardPath,
+  resetStartScreen,
   tabOfPath,
+  takeStartRedirect,
 } from '../src/index.ts';
 
 describe('navigation model (blueprint §5, §19)', () => {
@@ -89,5 +94,56 @@ describe('navigation model (blueprint §5, §19)', () => {
         expect(catalog[tab.a11yLabelKey]).toBeTruthy();
       }
     }
+  });
+});
+
+describe('preferred dashboard (F-15.16; owner, 2026-12-24, D1 to D4)', () => {
+  it('offers Budgets and every dashboard once, each with its More or tab path', () => {
+    expect(PREFERRED_DASHBOARDS.map((d) => d.screen)).toEqual([
+      'S08',
+      'S21',
+      'S27',
+      'S23',
+      'S24',
+      'S10',
+      'S22',
+      'S25',
+      'S26',
+    ]);
+    expect(preferredDashboardPath('S08')).toBe('/budget');
+    expect(preferredDashboardPath('S10')).toBe('/more/statistics');
+    for (const d of PREFERRED_DASHBOARDS.slice(1)) {
+      expect(MORE_ITEMS).toContainEqual(expect.objectContaining(d));
+    }
+  });
+
+  it('opens Home for no choice or a screen this app does not offer', () => {
+    expect(preferredDashboardPath(null)).toBeNull();
+    expect(preferredDashboardPath(undefined)).toBeNull();
+    expect(preferredDashboardPath('S99')).toBeNull();
+    expect(preferredDashboardPath('S06')).toBeNull();
+  });
+
+  it('moves once, only when the app started on Home', () => {
+    resetStartScreen();
+    noteStartPath('/');
+    noteStartPath('/');
+    expect(takeStartRedirect()).toBe(true);
+    expect(takeStartRedirect()).toBe(false);
+  });
+
+  it('never moves when a link or shortcut opened another screen first (D4)', () => {
+    resetStartScreen();
+    noteStartPath('/add');
+    noteStartPath('/');
+    expect(takeStartRedirect()).toBe(false);
+  });
+
+  it('never moves once the user left Home before it loaded', () => {
+    resetStartScreen();
+    noteStartPath('/');
+    noteStartPath('/more/');
+    noteStartPath('/');
+    expect(takeStartRedirect()).toBe(false);
   });
 });

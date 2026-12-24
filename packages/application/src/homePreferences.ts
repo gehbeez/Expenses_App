@@ -60,6 +60,11 @@ export interface HomePreferences {
   version: number | null;
   /** Sections stored by a newer app, kept on every save (ADR-018). */
   stored: DashboardSectionPreference[];
+  /**
+   * The screen the app opens on instead of Home, such as `S10` (F-15.16), or null for Home. Kept
+   * as stored: a screen this app does not offer stays, and the app opens on Home (ADR-018).
+   */
+  preferredDashboard: string | null;
 }
 
 const DASHBOARD = 'main';
@@ -72,6 +77,7 @@ function viewOf(formFactor: FormFactor, record: DashboardPreferences | null): Ho
     defaultCurrency: record?.defaultCurrency ?? null,
     version: record?.version ?? null,
     stored: record?.sections ?? [],
+    preferredDashboard: record?.preferredDashboard ?? null,
   };
 }
 
@@ -92,6 +98,8 @@ export interface HomePreferencesChange {
   sections?: readonly HomeSection[];
   defaultPeriod?: HomePeriodKind;
   defaultCurrency?: CurrencyCode | null;
+  /** Null: Home. */
+  preferredDashboard?: string | null;
 }
 
 /**
@@ -113,6 +121,10 @@ export async function saveHomePreferences(
       defaultPeriod: change.defaultPeriod ?? prefs.defaultPeriod,
       defaultCurrency:
         change.defaultCurrency === undefined ? prefs.defaultCurrency : change.defaultCurrency,
+      preferredDashboard:
+        change.preferredDashboard === undefined
+          ? prefs.preferredDashboard
+          : change.preferredDashboard,
     },
     prefs.version,
   );

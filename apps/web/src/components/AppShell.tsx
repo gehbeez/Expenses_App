@@ -1,6 +1,6 @@
 'use client';
 
-import { TABS, tabOfPath, type IconName, type TabId } from '@expense-planner/ui';
+import { TABS, noteStartPath, tabOfPath, type IconName, type TabId } from '@expense-planner/ui';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
@@ -27,6 +27,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { t } = useLanguage();
   const pathname = usePathname();
   const router = useRouter();
+  // F-15.16 (D4): the preferred dashboard opens only when the app started on Home.
+  noteStartPath(pathname);
   useEffect(() => {
     for (const route of APP_ROUTES) router.prefetch(route);
   }, [router]);

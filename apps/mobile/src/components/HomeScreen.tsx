@@ -38,12 +38,14 @@ import {
   formatDateTime,
   formatLocalDate,
   formatShortDate,
+  preferredDashboardPath,
+  takeStartRedirect,
   toIsolatedText,
   type CategoryLook,
 } from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from './Text.tsx';
 import { useActiveProfile, useServices } from '../app-state/AppProvider.tsx';
@@ -93,6 +95,16 @@ export function HomeScreen() {
     // Keep the previous summary on screen while another period or currency loads.
     placeholderData: (previous) => previous,
   });
+  // F-15.16 (D1): once per app run, a start on Home opens the preferred dashboard. Pushed, so
+  // Back or the Home tab returns to Home.
+  const router = useRouter();
+  const preferred = view.data?.preferences.preferredDashboard;
+  const loaded = view.data !== undefined;
+  useEffect(() => {
+    if (!loaded || !takeStartRedirect()) return;
+    const path = preferredDashboardPath(preferred);
+    if (path) router.push(path);
+  }, [loaded, preferred, router]);
   const name = profile.data?.name;
   return (
     <Screen title={t('screen.S02')} testID="screen-S02">

@@ -52,6 +52,7 @@ const PREFERENCES: application.HomePreferences = {
   defaultCurrency: null,
   version: null,
   stored: [],
+  preferredDashboard: null,
 };
 
 /** The widgets the real registry computes from a summary (EP-050). */

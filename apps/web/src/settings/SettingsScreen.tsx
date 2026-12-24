@@ -30,6 +30,7 @@ import { useAppLock } from '../lock/AppLock.tsx';
 import { installState, promptInstall, subscribePwa } from '../pwa/pwa.ts';
 import { BackupCard, RestoreCard } from './BackupCard.tsx';
 import { DataCard, useExportCsv } from './DataCard.tsx';
+import { OpensWithRow } from './OpensWith.tsx';
 import { SecurityCard } from './SecurityCard.tsx';
 import { photoMegabytes, usePhotoStorage } from '../photos/Photos.tsx';
 
@@ -151,6 +152,7 @@ export function SettingsScreen() {
                 options={THEMES.map((option) => ({ value: option, label: t(`theme.${option}`) }))}
               />
             </ListControlRow>
+            <OpensWithRow onFailed={() => setFailed(true)} />
             <ListControlRow
               icon="money"
               label={

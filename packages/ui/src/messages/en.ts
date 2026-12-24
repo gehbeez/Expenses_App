@@ -948,6 +948,12 @@ export const en = {
   'settings.hijri': 'Hijri dates',
   'settings.hijri.hint':
     'Show the Hijri (Umm al-Qura) date beside every date. Periods and reports stay Gregorian.',
+  // F-15.16: the screen the app opens on (owner, 2026-12-24, D1 to D4).
+  'settings.opensWith': 'Opens with',
+  'settings.opensWith.hint':
+    'The screen shown when you start the app. Home stays one tap away, and links and shortcuts still open their own screen.',
+  'settings.opensWith.phone': 'Applies on phones and narrow windows.',
+  'settings.opensWith.desktop': 'Applies on wide screens.',
   'settings.weekStart': 'Week starts on',
   'settings.weekStart.hint': 'Used for "This week" on Home.',
   'settings.storage': 'Storage in this browser',

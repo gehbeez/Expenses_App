@@ -262,3 +262,62 @@ export const MORE_GROUPS: readonly {
 
 /** Every More destination, in the hub's order. */
 export const MORE_ITEMS: readonly MoreItem[] = MORE_GROUPS.flatMap((group) => group.items);
+
+/** The dashboards besides Home (F-15.16): Budgets, Statistics and S21 to S27. */
+const DASHBOARD_SCREENS: ReadonlySet<ScreenId> = new Set<ScreenId>([
+  'S10',
+  'S21',
+  'S22',
+  'S23',
+  'S24',
+  'S25',
+  'S26',
+  'S27',
+]);
+
+/**
+ * What the app can open on instead of Home (F-15.16; owner, 2026-12-24, D1 to D4): the Budgets
+ * tab, then the dashboards in the More hub's order. The path is the same on web and Android.
+ */
+export const PREFERRED_DASHBOARDS: readonly { screen: ScreenId; path: string }[] = [
+  { screen: 'S08', path: '/budget' },
+  ...MORE_ITEMS.filter((item) => DASHBOARD_SCREENS.has(item.screen)).map(({ screen, path }) => ({
+    screen,
+    path,
+  })),
+];
+
+/** The path of a stored preferred dashboard, or null for Home or a screen this app does not offer. */
+export function preferredDashboardPath(screen: string | null | undefined): string | null {
+  return PREFERRED_DASHBOARDS.find((d) => d.screen === screen)?.path ?? null;
+}
+
+/**
+ * Whether the app should still move from Home to the preferred dashboard (F-15.16, D1 and D4).
+ * Only when the app started on Home, and only until the first move away from it: a link, a
+ * shortcut or a tap that opens another screen first wins, and coming back to Home later stays on
+ * Home. One per app run (a page load on web, a process on Android).
+ */
+let startState: 'undecided' | 'pending' | 'done' = 'undecided';
+
+function isHomePath(path: string): boolean {
+  return (path.replace(/\/+$/, '') || '/') === '/';
+}
+
+/** Called with the current path on every render of the app's shell. */
+export function noteStartPath(path: string): void {
+  if (startState === 'undecided') startState = isHomePath(path) ? 'pending' : 'done';
+  else if (startState === 'pending' && !isHomePath(path)) startState = 'done';
+}
+
+/** True once, when Home has its preferences and the app started on Home; never after. */
+export function takeStartRedirect(): boolean {
+  const pending = startState === 'pending';
+  startState = 'done';
+  return pending;
+}
+
+/** Tests only: a fresh app run. */
+export function resetStartScreen(): void {
+  startState = 'undecided';
+}

@@ -156,6 +156,11 @@ for (const language of ['en', 'ar'] as const) {
 
     await tab(page, 'budget');
     await expect(page.getByTestId('member-budgets-empty')).toBeVisible();
+    // EP-118: S08's budgets load above this link and push it down 224 px. Wait for S08 itself
+    // (the tab click returns while the last screen is still shown), then until nothing on it is
+    // loading, or the click can land on the section instead of the link.
+    await expect(page.locator('[data-screen-id="S08"]')).toBeVisible();
+    await expect(page.locator('main [role="status"]')).toHaveCount(0);
     await page.getByRole('link', { name: t('member.add') }).click();
     await page.locator('#member-person').selectOption({ label: 'Sara' });
     await page.locator('#member-name').fill('Sara');

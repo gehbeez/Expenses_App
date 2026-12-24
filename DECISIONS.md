@@ -1286,6 +1286,17 @@ Choices made within that approval; the owner reviews them with the PR.
 - Every field keeps its label, id or test id, keyboard, parsing, validation and error. A screen that shows an error or hint of its own keeps it, and the field still points to it. Labels that already name the currency keep it.
 - Rates, percentages (a "For" share in percent, an asset share), the S19 amount filter and the credit terms on S07 stay plain. A field whose currency is not yet known (no wallet chosen) shows none.
 
+## More grouping and "Pay card" (product owner, 2026-12-24)
+Approved as proposed, in one PR.
+- F-19.11 (OD-37): More lists its destinations in seven groups by topic: Money (Wallets, Savings goals, Debts, Debt overview, Net worth), Assets and investments (Assets, Assets dashboard, Investments, Investment overview), Planning and reports (Statistics, Recurring, Templates), People and events (People, Family spending, Events, Event overview), Shopping (Merchants, Products, Price overview), Organize (Categories, Tags), App (Settings, Cloud and sync). Screen ids and routes are unchanged.
+- F-05.06: "Pay card" on S07 of a credit wallet opens S04 as a transfer into the card, with what is left to pay on the last statement filled in. Nothing posts until Save; a repayment stays an ordinary transfer and is never an expense (INV-D14).
+
+Choices made within that approval; the owner reviews them with the PR.
+- The money leaves another active wallet: one in the card's currency that is not a credit wallet when there is one, else another in its currency, else the first other wallet. The amount is filled in only when that wallet is in the card's currency, and only while something is left to pay; without a statement cycle it is left empty. The user can change both before saving.
+- "Pay card" shows only on an active credit wallet (not archived or deleted), on web and Android.
+- S04's address gains `amount` (minor units of the card's currency), read only with `to`.
+- Found and fixed on Android: the Add tab took a link naming only a type and a destination as "type only" and dropped the destination, so S07's Buy on an investment wallet (EP-043) opened without it. A link that names a destination now opens a fresh form. A transfer link also never uses its destination as the source.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

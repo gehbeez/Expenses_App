@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { MESSAGES, MORE_ITEMS, SCREEN_IDS, SCREENS, TABS, tabOfPath } from '../src/index.ts';
+import {
+  MESSAGES,
+  MORE_GROUPS,
+  MORE_ITEMS,
+  SCREEN_IDS,
+  SCREENS,
+  TABS,
+  tabOfPath,
+} from '../src/index.ts';
 
 describe('navigation model (blueprint §5, §19)', () => {
   it('has the bottom bar order Home, Transactions, Add, Budgets, More with Add central (R4)', () => {
@@ -35,6 +43,32 @@ describe('navigation model (blueprint §5, §19)', () => {
       expect(item.path.startsWith('/more/')).toBe(true);
     }
     expect(MORE_ITEMS[0]).toEqual({ screen: 'S06', path: '/wallets', icon: 'wallets' });
+  });
+
+  it('groups every More destination once, each group named in both languages (F-19.11)', () => {
+    expect(MORE_GROUPS.map((g) => g.id)).toEqual([
+      'money',
+      'wealth',
+      'planning',
+      'people',
+      'shopping',
+      'organize',
+      'app',
+    ]);
+    const screens = MORE_GROUPS.flatMap((g) => g.items.map((i) => i.screen));
+    expect(new Set(screens).size).toBe(screens.length);
+    expect(MORE_ITEMS.map((i) => i.screen)).toEqual(screens);
+    // Every screen in the inventory with no tab and no parent screen is listed here.
+    const tabScreens = new Set(TABS.map((t) => t.screen));
+    for (const id of ['S06', 'S10', 'S11', 'S12', 'S14', 'S15', 'S16', 'S17', 'S20'] as const) {
+      expect(tabScreens.has(id) || screens.includes(id), id).toBe(true);
+    }
+    for (const group of MORE_GROUPS) {
+      expect(group.items.length).toBeGreaterThan(0);
+      expect(MESSAGES.en[group.titleKey]).toBeTruthy();
+      expect(MESSAGES.ar[group.titleKey]).toBeTruthy();
+      expect(MESSAGES.ar[group.titleKey]).not.toBe(MESSAGES.en[group.titleKey]);
+    }
   });
 
   it('finds the tab of a path: the longest match, wallets under More', () => {

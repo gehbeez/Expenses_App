@@ -10,6 +10,9 @@ appId: dev.expenseplanner.app
     env:
       OPENING: '3000'
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S29'
 - tapOn:
     id: 'more-S29'
 - tapOn:
@@ -43,6 +46,9 @@ appId: dev.expenseplanner.app
 - tapOn: 'Restart'
 - assertVisible: 'المزيد'
 - tapOn: 'المزيد'
+- scrollUntilVisible:
+    element:
+      id: 'more-S29'
 - tapOn:
     id: 'more-S29'
 - assertVisible: 'المناسبات'

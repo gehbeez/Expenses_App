@@ -182,38 +182,83 @@ export function tabOfPath(pathname: string): TabInfo['id'] | null {
   return best?.id ?? null;
 }
 
-/** Destinations listed on the More hub, each with its own route and icon (Batch 2). */
-export const MORE_ITEMS: readonly { screen: ScreenId; path: string; icon: IconName }[] = [
-  { screen: 'S06', path: '/wallets', icon: 'wallets' },
-  { screen: 'S28', path: '/more/goals', icon: 'target' },
-  // EP-042: after savings goals.
-  { screen: 'S33', path: '/more/assets', icon: 'gem' },
-  // EP-059: right after Assets, as S21 follows Debts.
-  { screen: 'S23', path: '/more/asset-overview', icon: 'reports' },
-  // EP-043 (PR D): after the Assets dashboard.
-  { screen: 'S34', path: '/more/investments', icon: 'chart' },
-  // Batch 14, PR 14-4: the investment dashboard after Investments, then net worth.
-  { screen: 'S24', path: '/more/investment-overview', icon: 'reports' },
-  { screen: 'S27', path: '/more/net-worth', icon: 'wallets' },
-  { screen: 'S29', path: '/more/events', icon: 'event' },
-  // Batch 14, PR 14-5: the events dashboard after Events.
-  { screen: 'S25', path: '/more/event-overview', icon: 'reports' },
-  { screen: 'S30', path: '/more/tags', icon: 'tag' },
-  // EP-045: after tags.
-  { screen: 'S31', path: '/more/merchants', icon: 'store' },
-  { screen: 'S32', path: '/more/products', icon: 'basket' },
-  // Batch 14, PR 14-5: price analytics after Products.
-  { screen: 'S26', path: '/more/price-overview', icon: 'chart' },
-  { screen: 'S10', path: '/more/statistics', icon: 'reports' },
-  { screen: 'S11', path: '/more/categories', icon: 'folder' },
-  { screen: 'S12', path: '/more/templates', icon: 'template' },
-  { screen: 'S20', path: '/more/recurring', icon: 'recurring' },
-  { screen: 'S15', path: '/more/debts', icon: 'money' },
-  // EP-057 (D1): right after Debts.
-  { screen: 'S21', path: '/more/debt-overview', icon: 'reports' },
-  { screen: 'S14', path: '/more/people', icon: 'people' },
-  // EP-058 (section 3): after People.
-  { screen: 'S22', path: '/more/family', icon: 'people' },
-  { screen: 'S16', path: '/more/settings', icon: 'settings' },
-  { screen: 'S17', path: '/more/sync', icon: 'sync' },
+type MoreItem = { screen: ScreenId; path: string; icon: IconName };
+
+/**
+ * The More hub's groups (F-19.11, OD-37; owner, 2026-12-24): every destination that is not a tab,
+ * by topic, each dashboard right after its own list. Screen ids and routes are unchanged.
+ */
+export const MORE_GROUPS: readonly {
+  id: 'money' | 'wealth' | 'planning' | 'people' | 'shopping' | 'organize' | 'app';
+  titleKey: MessageKey;
+  items: readonly MoreItem[];
+}[] = [
+  {
+    id: 'money',
+    titleKey: 'more.group.money',
+    items: [
+      { screen: 'S06', path: '/wallets', icon: 'wallets' },
+      { screen: 'S28', path: '/more/goals', icon: 'target' },
+      { screen: 'S15', path: '/more/debts', icon: 'money' },
+      { screen: 'S21', path: '/more/debt-overview', icon: 'reports' },
+      { screen: 'S27', path: '/more/net-worth', icon: 'wallets' },
+    ],
+  },
+  {
+    id: 'wealth',
+    titleKey: 'more.group.wealth',
+    items: [
+      { screen: 'S33', path: '/more/assets', icon: 'gem' },
+      { screen: 'S23', path: '/more/asset-overview', icon: 'reports' },
+      { screen: 'S34', path: '/more/investments', icon: 'chart' },
+      { screen: 'S24', path: '/more/investment-overview', icon: 'reports' },
+    ],
+  },
+  {
+    id: 'planning',
+    titleKey: 'more.group.planning',
+    items: [
+      { screen: 'S10', path: '/more/statistics', icon: 'reports' },
+      { screen: 'S20', path: '/more/recurring', icon: 'recurring' },
+      { screen: 'S12', path: '/more/templates', icon: 'template' },
+    ],
+  },
+  {
+    id: 'people',
+    titleKey: 'more.group.people',
+    items: [
+      { screen: 'S14', path: '/more/people', icon: 'people' },
+      { screen: 'S22', path: '/more/family', icon: 'people' },
+      { screen: 'S29', path: '/more/events', icon: 'event' },
+      { screen: 'S25', path: '/more/event-overview', icon: 'reports' },
+    ],
+  },
+  {
+    id: 'shopping',
+    titleKey: 'more.group.shopping',
+    items: [
+      { screen: 'S31', path: '/more/merchants', icon: 'store' },
+      { screen: 'S32', path: '/more/products', icon: 'basket' },
+      { screen: 'S26', path: '/more/price-overview', icon: 'chart' },
+    ],
+  },
+  {
+    id: 'organize',
+    titleKey: 'more.group.organize',
+    items: [
+      { screen: 'S11', path: '/more/categories', icon: 'folder' },
+      { screen: 'S30', path: '/more/tags', icon: 'tag' },
+    ],
+  },
+  {
+    id: 'app',
+    titleKey: 'more.group.app',
+    items: [
+      { screen: 'S16', path: '/more/settings', icon: 'settings' },
+      { screen: 'S17', path: '/more/sync', icon: 'sync' },
+    ],
+  },
 ];
+
+/** Every More destination, in the hub's order. */
+export const MORE_ITEMS: readonly MoreItem[] = MORE_GROUPS.flatMap((group) => group.items);

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
-import { COLORS, MORE_ITEMS, TABS } from '@expense-planner/ui';
+import { COLORS, MESSAGES, MORE_GROUPS, MORE_ITEMS, TABS } from '@expense-planner/ui';
 import { expect, onboard, test } from './fixtures.ts';
 
 // EP-004 shell after S01 (EP-008): Arabic and English layouts, navigation, themes. Tests move
@@ -157,6 +157,19 @@ test.describe('navigation and accessibility', () => {
       await openTab(page, 'more');
       await page.locator(`a[href^="${item.path}"]`).click();
       await expect(page.locator(`[data-screen-id="${item.screen}"]`), item.path).toBeVisible();
+    }
+  });
+
+  test('More lists its destinations in named groups (F-19.11)', async ({ page }) => {
+    await onboard(page);
+    await openTab(page, 'more');
+    for (const group of MORE_GROUPS) {
+      const section = page.getByRole('region', { name: MESSAGES.en[group.titleKey] });
+      await expect(section).toBeVisible();
+      await expect(section.locator('a[data-more]')).toHaveCount(group.items.length);
+      for (const item of group.items) {
+        await expect(section.locator(`a[data-more="${item.screen}"]`)).toBeVisible();
+      }
     }
   });
 

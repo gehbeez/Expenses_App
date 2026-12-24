@@ -8,6 +8,9 @@ appId: dev.expenseplanner.app
     env:
       OPENING: '3000'
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S29'
 - tapOn:
     id: 'more-S29'
 - assertVisible:
@@ -40,6 +43,9 @@ appId: dev.expenseplanner.app
     file: subflows/expense.yaml
     env: { AMOUNT: '5' }
 - tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S29'
 - tapOn:
     id: 'more-S29'
 - assertVisible: '.*75\.00.*'
@@ -62,8 +68,11 @@ appId: dev.expenseplanner.app
 - runFlow:
     when:
       visible:
-        id: 'more-S29'
+        id: 'screen-more'
     commands:
+      - scrollUntilVisible:
+          element:
+            id: 'more-S29'
       - tapOn:
           id: 'more-S29'
 - tapOn: 'Trip'

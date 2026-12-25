@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
@@ -173,6 +174,42 @@ async function addExpense(page: Page, amount: string, note: string) {
 }
 
 const STACK = 'http://127.0.0.1:54321/**';
+
+/** A query in the local stack's database container (EP-023: account status). */
+function stackSql(query: string): string {
+  return execFileSync(
+    'docker',
+    [
+      'exec',
+      'supabase_db_expense-planner',
+      'psql',
+      '-U',
+      'postgres',
+      '-v',
+      'ON_ERROR_STOP=1',
+      '-tAc',
+      query,
+    ],
+    { encoding: 'utf8' },
+  ).trim();
+}
+
+/** Bans or unbans an account with the local stack's service role, as admin-action does. */
+async function ban(id: string, on: boolean) {
+  const status = JSON.parse(
+    execFileSync('pnpm', ['-s', 'supabase', 'status', '-o', 'json'], {
+      cwd: join(ROOT, '../../..'),
+      encoding: 'utf8',
+    }),
+  ) as { SERVICE_ROLE_KEY: string };
+  const key = status.SERVICE_ROLE_KEY;
+  const response = await fetch(`http://127.0.0.1:54321/auth/v1/admin/users/${id}`, {
+    method: 'PUT',
+    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ban_duration: on ? '876000h' : 'none' }),
+  });
+  expect(response.ok).toBe(true);
+}
 
 test.describe('with the local stack', () => {
   test.skip(process.env['CLOUD_E2E'] !== '1', 'needs the local Supabase stack (CLOUD_E2E=1)');
@@ -424,6 +461,56 @@ test.describe('with the local stack', () => {
     await tab(page, 'wallets');
     await expect(page.locator('.wallet-row[data-wallet="Cash"]')).toContainText('45.00');
     await expect(page.locator('.wallet-row[data-wallet="Bank"]')).toContainText('20.00');
+  });
+
+  test('EP-023 (D6): a suspended account stops syncing and signing in, keeps local data, and resumes once restored', async ({
+    page,
+  }, info) => {
+    test.setTimeout(120_000);
+    const email = `suspend-${info.project.name}-${run}@example.test`;
+    await onboard(page, { opening: '5' });
+    await openS17(page);
+    await signIn(page, email);
+    await page.getByRole('button', { name: 'Link this device' }).click();
+    await expect(page.getByTestId('cloud-linked')).toContainText(email);
+    await expectSynced(page);
+
+    // What the admin-action function does (tested in packages/sync): status, then the ban.
+    const id = stackSql(`SELECT id FROM auth.users WHERE email = '${email}'`);
+    stackSql(
+      `INSERT INTO admin_private.account_status (owner_id, status) VALUES ('${id}', 'suspended')`,
+    );
+    await ban(id, true);
+
+    await addExpense(page, '7', 'While suspended');
+    await openS17(page);
+    await page.getByTestId('sync-now').click();
+    const card = page.getByTestId('sync-status');
+    await expect(card.getByTestId('sync-notice')).toHaveText(
+      tr('en', 'sync.paused.accountSuspended'),
+      { timeout: 20_000 },
+    );
+    await expect(card.getByTestId('sync-waiting')).not.toHaveText(waitingText('en', 0));
+    // Signing in again says the account is suspended, not that the code is wrong.
+    await page.getByTestId('cloud-sign-out').click();
+    await expect(page.getByLabel('Email')).toBeVisible();
+    await signIn(page, email);
+    await expect(page.getByTestId('cloud-problem')).toHaveText(tr('en', 'cloud.problem.suspended'));
+    // Local data is unchanged: the expense is still here.
+    await tab(page, 'transactions');
+    await expect(page.getByText('While suspended')).toBeVisible();
+
+    stackSql(`UPDATE admin_private.account_status SET status = 'active' WHERE owner_id = '${id}'`);
+    await ban(id, false);
+    await openS17(page);
+    await signIn(page, email);
+    await expect(page.getByTestId('cloud-linked')).toBeVisible();
+    await expectSynced(page);
+    expect(
+      stackSql(
+        `SELECT count(*) FROM public.transactions WHERE owner_id = '${id}' AND data->>'note' = 'While suspended'`,
+      ),
+    ).toBe('1');
   });
 
   test('S17 sync status in Arabic: accessible, no sideways scroll', async ({ page }, info) => {

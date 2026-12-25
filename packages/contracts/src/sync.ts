@@ -187,6 +187,15 @@ export const ChangeResultSchema = z.discriminatedUnion('status', [
 export type ChangeResult = z.infer<typeof ChangeResultSchema>;
 
 /**
+ * EP-023: why the server refuses every sync of an account: suspended by an admin (D6), or an
+ * admin account, which never syncs a personal profile (D9). The device pauses; nothing local
+ * changes.
+ */
+export const SyncRefusalSchema = z.enum(['accountSuspended', 'adminAccount']);
+
+export type SyncRefusal = z.infer<typeof SyncRefusalSchema>;
+
+/**
  * Changes are applied in order and the server stops at the first rejection; the changes after it
  * get no result and are sent again later.
  */
@@ -200,6 +209,8 @@ export const PushResponseSchema = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal('formatTooOld'), minDataFormat: z.number().int() }),
   /** Other pushes kept moving the account's data: try again later (D4). */
   z.strictObject({ status: z.literal('retryLater') }),
+  /** EP-023: the account may not sync (D6, D9); nothing was written. */
+  z.strictObject({ status: z.literal('refused'), reason: SyncRefusalSchema }),
 ]);
 
 export type PushResponse = z.infer<typeof PushResponseSchema>;
@@ -216,6 +227,8 @@ export type PullRow = z.infer<typeof PullRowSchema>;
 export const PullPageSchema = z.strictObject({
   minDataFormat: z.number().int(),
   rows: z.array(PullRowSchema),
+  /** EP-023: the account may not sync (D6, D9); `rows` is then empty. */
+  refused: SyncRefusalSchema.optional(),
 });
 
 export type PullPage = z.infer<typeof PullPageSchema>;

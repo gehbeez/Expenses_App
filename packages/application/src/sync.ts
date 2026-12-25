@@ -15,7 +15,8 @@ export const SYNC_INTERVAL_MS = 5 * 60 * 1000;
 export const SYNC_AFTER_COMMIT_MS = 2_000;
 
 /** Why the last sync did not finish. */
-export type SyncProblem = 'network' | 'notSignedIn' | 'unknown';
+/** `suspended` (EP-023, D6): the auth server refuses the account's session; sync stops. */
+export type SyncProblem = 'network' | 'notSignedIn' | 'suspended' | 'unknown';
 
 export interface SyncView {
   /** Linked and signed in, so sync runs. */
@@ -231,8 +232,11 @@ export class SyncController {
       else await work();
       this.failures = 0;
     } catch (error) {
-      if (error instanceof CloudFailure && error.problem === 'notSignedIn') {
-        problem = 'notSignedIn';
+      if (
+        error instanceof CloudFailure &&
+        (error.problem === 'notSignedIn' || error.problem === 'suspended')
+      ) {
+        problem = error.problem;
         this.account = null;
         next = Infinity;
       } else {

@@ -1217,9 +1217,16 @@ export const en = {
     'Sync is paused: some of this data already belongs to another cloud account. Your data stays on this device.',
   'sync.paused.uploadRefused':
     "Sync is paused: this device's data could not be uploaded. Your data stays on this device.",
+  // EP-023 (D6, D9).
+  'sync.paused.accountSuspended':
+    'Sync is turned off for this account. Your data on this device is unchanged.',
+  'sync.paused.adminAccount':
+    'This account is for administration only and cannot sync. Your data stays on this device.',
   'sync.problem.network':
     "Can't reach the server. Changes wait on this device and sync when you're back online.",
   'sync.problem.notSignedIn': 'Your session has ended. Sign in again to keep syncing.',
+  'sync.problem.suspended':
+    'Sync is turned off for this account. Your data on this device is unchanged.',
   'sync.problem.unknown': 'Sync did not finish. It tries again shortly.',
   'cloud.problem.email': 'Enter a valid email address.',
   'cloud.problem.code': 'That code is wrong or has expired.',
@@ -1236,6 +1243,9 @@ export const en = {
   'cloud.problem.accountChanged': 'Another device linked to this account first. Choose again.',
   'cloud.problem.accountConflict': 'This account holds more than one profile. Nothing was changed.',
   'cloud.problem.notConfigured': "Cloud sign-in isn't available in this version of the app.",
+  'cloud.problem.suspended': 'This account is suspended. Your data on this device is unchanged.',
+  'cloud.problem.adminAccount':
+    'This account is for administration only and cannot be linked. Nothing was changed.',
   'cloud.problem.unknown': 'Something went wrong. Nothing was changed.',
   'cat.error.syncPending':
     "Categories arrive with this account's data. You can add your own after that.",

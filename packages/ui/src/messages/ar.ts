@@ -1187,11 +1187,15 @@ export const ar: Record<MessageKey, string> = {
     'المزامنة متوقفة: حدّث التطبيق لمتابعة المزامنة. تبقى بياناتك على هذا الجهاز.',
   'sync.paused.uploadRefused':
     'المزامنة متوقفة: تعذّر رفع بيانات هذا الجهاز. تبقى بياناتك على هذا الجهاز.',
+  'sync.paused.accountSuspended': 'المزامنة متوقفة لهذا الحساب. لم تتغير بياناتك على هذا الجهاز.',
+  'sync.paused.adminAccount':
+    'هذا الحساب مخصص للإدارة فقط ولا يمكنه المزامنة. تبقى بياناتك على هذا الجهاز.',
   'sync.paused.idTaken':
     'المزامنة متوقفة: بعض هذه البيانات يخص حسابًا سحابيًا آخر. تبقى بياناتك على هذا الجهاز.',
   'sync.problem.network':
     'تعذر الوصول إلى الخادم. تنتظر التغييرات على هذا الجهاز وتُزامن عند عودة الاتصال.',
   'sync.problem.notSignedIn': 'انتهت جلستك. سجّل الدخول مجددًا لمتابعة المزامنة.',
+  'sync.problem.suspended': 'المزامنة متوقفة لهذا الحساب. لم تتغير بياناتك على هذا الجهاز.',
   'sync.problem.unknown': 'لم تكتمل المزامنة. ستُعاد المحاولة قريبًا.',
   'cloud.problem.email': 'أدخل بريدًا إلكترونيًا صحيحًا.',
   'cloud.problem.code': 'الرمز غير صحيح أو انتهت صلاحيته.',
@@ -1206,6 +1210,8 @@ export const ar: Record<MessageKey, string> = {
   'cloud.problem.accountChanged': 'ارتبط جهاز آخر بهذا الحساب أولًا. اختر مجددًا.',
   'cloud.problem.accountConflict': 'يحتوي هذا الحساب على أكثر من ملف شخصي. لم يتغير شيء.',
   'cloud.problem.notConfigured': 'تسجيل الدخول السحابي غير متاح في هذا الإصدار من التطبيق.',
+  'cloud.problem.suspended': 'هذا الحساب موقوف. لم تتغير بياناتك على هذا الجهاز.',
+  'cloud.problem.adminAccount': 'هذا الحساب مخصص للإدارة فقط ولا يمكن ربطه. لم يتغير شيء.',
   'cloud.problem.unknown': 'حدث خطأ. لم يتغير شيء.',
   'cat.error.syncPending': 'تصل الفئات مع بيانات هذا الحساب. يمكنك إضافة فئاتك بعد ذلك.',
   // EP-022 conflict review (S17) and its banner.

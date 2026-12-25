@@ -69,6 +69,11 @@ function failure(error: unknown): CloudFailure {
   ) {
     return new CloudFailure('rateLimited', message);
   }
+  // EP-023 (D6): an admin suspended the account. Checked before the 403 below, which the auth
+  // server also answers to a banned sign-in.
+  if (e.code === 'user_banned') {
+    return new CloudFailure('suspended', message);
+  }
   if (e.code === 'otp_expired' || e.code === 'invalid_credentials' || e.status === 403) {
     return new CloudFailure('invalidCode', message);
   }
@@ -191,6 +196,13 @@ export class SupabaseCloudAccount {
       profileId: profile.id,
       changes: [change],
     });
+    // EP-023 (D6, D9): a suspended or admin account links nothing.
+    if (response.status === 'refused') {
+      throw new CloudFailure(
+        response.reason === 'accountSuspended' ? 'suspended' : 'adminAccount',
+        `profile upload: ${response.reason}`,
+      );
+    }
     if (response.status !== 'ok')
       throw new CloudFailure('unknown', `profile upload: ${response.status}`);
     const result = response.results.find((r) => r.key === change.key);

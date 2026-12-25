@@ -221,6 +221,8 @@ export function CloudScreen() {
           signedIn={signedIn}
           onSignedOut={() => {
             sync.forgetAccount();
+            // The resume result names the session just ended; a later visit must not reuse it.
+            queryClient.removeQueries({ queryKey: ['cloud', 'resume'] });
             setSignedInState(null);
             void refresh();
           }}

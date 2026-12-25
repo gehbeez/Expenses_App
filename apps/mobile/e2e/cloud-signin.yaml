@@ -54,6 +54,18 @@ appId: dev.expenseplanner.app
       id: 'cloud-linked'
     timeout: 15000
 - takeScreenshot: docs/ep-020/android-s17-linked
+# Leave S17 and come back: the stored session is opened again (EP-023 PR A: sign-out after this
+# showed the signed-in panel until S17 was reopened).
+- tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S17'
+- tapOn:
+    id: 'more-S17'
+- extendedWaitUntil:
+    visible:
+      id: 'cloud-linked'
+    timeout: 15000
 # Sign out keeps the data and the link.
 - scrollUntilVisible:
     element:

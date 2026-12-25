@@ -246,6 +246,26 @@ test.describe('with the local stack', () => {
     await expect(page.locator('.wallet-row').first()).toBeVisible();
   });
 
+  test('sign out after leaving S17 and coming back shows the sign-in form at once', async ({
+    page,
+  }, info) => {
+    const email = `resume-${info.project.name}-${run}@example.test`;
+    await onboard(page, { opening: '5' });
+    await openS17(page);
+    await signIn(page, email);
+    await page.getByRole('button', { name: 'Link this device' }).click();
+    await expect(page.getByTestId('cloud-linked')).toContainText(email);
+    // Coming back opens the stored session (ResumeSession), whose result is cached.
+    await tab(page, 'home');
+    await openS17(page);
+    await expect(page.getByTestId('cloud-sign-out')).toBeVisible();
+    await page.getByTestId('cloud-sign-out').click();
+    await expect(page.getByLabel('Email')).toBeVisible();
+    await expect(
+      page.getByText(`This device is linked to ${email}.`, { exact: false }),
+    ).toBeVisible();
+  });
+
   test('S01 with an empty account signs out and says to set up first', async ({ page }, info) => {
     const email = `empty-${info.project.name}-${run}@example.test`;
     await page.goto('/');

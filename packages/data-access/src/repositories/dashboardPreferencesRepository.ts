@@ -10,7 +10,7 @@ import type { RepositoryContext } from './context.ts';
 export type DashboardPreferencesInput = Pick<
   DashboardPreferences,
   'dashboardId' | 'formFactor' | 'sections' | 'defaultPeriod' | 'defaultCurrency'
->;
+> & { preferredDashboard?: string | null };
 
 /**
  * Home preferences (EP-053, Batch 8). One record per dashboard and form factor, with an id
@@ -62,6 +62,8 @@ export class DashboardPreferencesRepository {
         sections: input.sections,
         defaultPeriod: input.defaultPeriod,
         defaultCurrency: input.defaultCurrency,
+        // Left out while it is Home, so records written before F-15.16 keep their shape.
+        ...(input.preferredDashboard ? { preferredDashboard: input.preferredDashboard } : {}),
       };
       await tx.put('dashboard_preferences', next, existing ? existing.version : null);
       return next;

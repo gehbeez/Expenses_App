@@ -46,6 +46,16 @@ export const DashboardPreferencesSchema = z
     defaultPeriod: z.enum(['week', 'month']).nullable(),
     /** The currency it opens with when the profile has wallets in it; null: the base currency. */
     defaultCurrency: CurrencyCodeSchema.nullable(),
+    /**
+     * The screen the app opens on instead of Home (F-15.16; owner, 2026-12-24, D1 to D4), such as
+     * `S10`. Absent or null: Home. A screen this app does not offer is kept and not used (ADR-018).
+     * A new top-level optional field, so the schema version stays (ADR-051).
+     */
+    preferredDashboard: z
+      .string()
+      .regex(/^S\d{2}$/)
+      .nullable()
+      .optional(),
   })
   .refine((p) => new Set(p.sections.map((s) => s.id)).size === p.sections.length, {
     message: 'a section is listed once',

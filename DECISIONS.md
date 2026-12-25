@@ -1301,6 +1301,19 @@ Choices made within that approval; the owner reviews them with the PR.
 - The owner finished the hands-on tests of Batches 12 to 15 and of PR #140 (More grouping, "Pay card"), with no findings reported (docs/batch-13/hands-on-checklist.md, docs/batch-15/hands-on-checklist.md). This closes the hands-on test postponed for Batch 12 (2026-12-20) and pending for Batch 13.
 - Still open before release: the EP-025 screen-reader passes and the Xiaomi phone run (exact model to confirm), and EP-110.
 
+## Preferred dashboard (F-15.16, product owner, 2026-12-24)
+The plan is approved with D1 to D4 as recommended, in one PR, with the catalog corrections.
+- D1: the choice applies only when the app starts; the Home tab keeps showing Home.
+- D2: phones and wide screens keep their own choice, as the other Home preferences do.
+- D3: the choice is in S16 General, "Opens with".
+- D4: a link, shortcut or reminder that opens a screen still opens that screen.
+
+Choices made within that approval; the owner reviews them with the PR.
+- The choice is an optional `preferredDashboard` field (a screen id) on the existing Home preferences record. ADR-051 makes a new top-level optional field additive, so the schema version stays 1, rather than going to 2 as the plan said. No migration, cloud change or backup format change; the field is left out while the choice is Home.
+- The choices are Home, Budgets (the tab), then Statistics and the dashboards S21 to S27 in the More hub's order. A screen this app does not offer (from a newer app) is kept and opens Home.
+- The app moves to the chosen screen once per run (a page load on web, a process on Android), only when it started on Home and before any move away from it. The move is a push, so Back returns to Home.
+- Web shows a select in the General row, saying whether it applies to phones or wide screens. Android opens a sub-page with a choice list, as for the base currency.
+
 ## Open items still needing outside input
 - Legal review of Saudi data-protection requirements, cloud region and retention (ADR-008). Its scope now includes family, property and investment data, and any AI provider.
 - Hijri date display: decided as display only (EP-096, 2026-11-15). (The write-off reporting flag is settled by Batch 6 D8.) (Refund rules are now in ADR-025.)

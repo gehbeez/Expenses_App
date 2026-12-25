@@ -658,7 +658,7 @@ export interface DashboardPreferencesPort {
     input: Pick<
       DashboardPreferences,
       'dashboardId' | 'formFactor' | 'sections' | 'defaultPeriod' | 'defaultCurrency'
-    >,
+    > & { preferredDashboard?: string | null },
     expectedVersion: number | null,
   ): Promise<DashboardPreferences>;
 }

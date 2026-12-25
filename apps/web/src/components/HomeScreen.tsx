@@ -15,10 +15,17 @@ import {
   type HomeSectionId,
 } from '@expense-planner/application';
 import { type CurrencyCode, type HistoryFilter, type Money } from '@expense-planner/contracts';
-import { formatAmount, formatLocalDate, toIsolatedText } from '@expense-planner/ui';
+import {
+  formatAmount,
+  formatLocalDate,
+  preferredDashboardPath,
+  takeStartRedirect,
+  toIsolatedText,
+} from '@expense-planner/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { Fragment, useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { useServices } from '../app-state/AppProvider.tsx';
 import { historyHref } from '../history/HistoryScreen.tsx';
 import { useLanguage } from '../language/LanguageProvider.tsx';
@@ -62,6 +69,16 @@ export function HomeScreen() {
     // Keep the previous summary on screen while another period or currency loads.
     placeholderData: (previous) => previous,
   });
+  // F-15.16 (D1): once per app run, a start on Home opens the preferred dashboard. Pushed, so
+  // Back returns to Home.
+  const router = useRouter();
+  const preferred = view.data?.preferences.preferredDashboard;
+  const loaded = view.data !== undefined;
+  useEffect(() => {
+    if (!loaded || !takeStartRedirect()) return;
+    const path = preferredDashboardPath(preferred);
+    if (path) router.push(path);
+  }, [loaded, preferred, router]);
   const name = active.profile.name;
   return (
     <section className="screen screen-wide" data-screen-id="S02" aria-labelledby="screen-title">

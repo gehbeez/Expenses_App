@@ -33,6 +33,7 @@ import { useAppLock } from '../lock/AppLock.tsx';
 import { photoMegabytes, usePhotoStorage } from '../photos/Photos.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { DataCard, useExportCsv } from './DataCard.tsx';
+import { OpensWithRow } from './OpensWith.tsx';
 import { SecurityCard } from './SecurityCard.tsx';
 import { REMINDERS_ROUTE } from '../reminders/ReminderField.tsx';
 import { useReminders } from '../reminders/RemindersProvider.tsx';
@@ -118,6 +119,7 @@ export function SettingsScreen() {
                 />
               </View>
             </ListControlRow>
+            <OpensWithRow />
             <ListLinkRow
               icon="money"
               label={t('settings.currency')}

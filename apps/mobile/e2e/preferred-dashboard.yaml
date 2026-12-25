@@ -1,0 +1,57 @@
+# F-15.16 (owner, 2026-12-24, D1 to D4): S16 General "Opens with". A fresh start opens the chosen
+# dashboard; the Home tab returns to Home; back to Home as the choice, a start stays on Home.
+appId: dev.expenseplanner.app
+---
+- runFlow:
+    file: subflows/onboard.yaml
+    env:
+      OPENING: '100'
+- tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'settings-opens-with'
+- assertVisible:
+    id: 'screen-S16-opens-with'
+- tapOn:
+    id: 'opens-with-S10'
+- assertVisible:
+    id: 'settings-opens-with'
+- assertVisible: 'Statistics'
+- takeScreenshot: docs/design/screenshots/f-15-16/android-settings-opens-with
+# A fresh start opens Statistics, offline.
+- stopApp
+- launchApp
+- assertVisible:
+    id: 'screen-S10'
+- takeScreenshot: docs/design/screenshots/f-15-16/android-start-statistics
+- tapOn:
+    id: 'tab-home'
+- assertVisible:
+    id: 'screen-S02'
+# Home as the choice again: a start stays on Home. The More tab keeps Statistics, which the start
+# opened inside it; a second tap returns to the More hub.
+- tapOn: 'More'
+- tapOn: 'More'
+- scrollUntilVisible:
+    element:
+      id: 'more-S16'
+- tapOn:
+    id: 'more-S16'
+- tapOn:
+    id: 'settings-opens-with'
+- tapOn:
+    id: 'opens-with-'
+- stopApp
+- launchApp
+- assertVisible:
+    id: 'screen-S02'
+- extendedWaitUntil:
+    notVisible:
+      id: 'screen-S10'
+    timeout: 3000
+- assertVisible:
+    id: 'screen-S02'

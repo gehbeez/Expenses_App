@@ -2,7 +2,7 @@
 
 **Backlog ID:** EP-023 (P2, R1)
 **Catalog ID:** F-16.12, Admin portal and audit logging
-**Status:** Approved by the product owner on 2026-12-25 with D1 to D10 as recommended, revision 2 (section 9): two PRs, TOTP on in the local stack, new R2 item EP-085. PR A (server, sync refusals, S17 message) built; PR B (the admin app) follows. Local Supabase stack only. Earlier: deferred on 2026-11-15 until just before the first cloud project.
+**Status:** Approved by the product owner on 2026-12-25 with D1 to D10 as recommended, revision 2 (section 9): two PRs, TOTP on in the local stack, new R2 item EP-085. PR A (server, sync refusals, S17 message) merged (PR #144, f42e5a5); PR B (the admin app, section 10) in an open PR. Local Supabase stack only. Earlier: deferred on 2026-11-15 until just before the first cloud project.
 **Governing ADRs:** ADR-008 (administrators have no access to financial data; no production use before legal review), ADR-007, ADR-018, ADR-009, ADR-014.
 **Depends on:** EP-019 (PR #47). Also uses EP-020 (sign-in) and EP-021 (sync-push). All merged.
 **Blueprint:** §36 Admin Portal, §32 `audit_events`, §35 error envelope.
@@ -179,3 +179,19 @@ Choices made in PR A, within that approval:
 - **The device** pauses with `accountSuspended` or `adminAccount`, keeps its outbox and changes nothing; the pause is checked again on every sync, so a restore lifts it. Signing in to a suspended account says so ("This account is suspended") instead of a wrong-code message. Signing out still works.
 - **Roles** are granted with `node scripts/admin-roles.mjs grant|remove <email> <role>`, against the local stack only (D3).
 - **Found and fixed (S17, on `main` since EP-020):** after leaving S17 and coming back, Sign out kept showing the signed-in panel until S17 was opened again, as the screen reused its cached resume result. Sign-out now drops it, on web and Android, with a test on each that fails without the fix.
+
+---
+
+## 10. PR B as built (the admin app)
+
+Choices made within the approved plan (D1, D4, D5, D10):
+
+- **Shape.** `apps/admin`, a static Next.js export with five screens, A01 to A05 (screen inventories). It depends on `contracts`, `ui`, `@supabase/supabase-js`, Next and React, at the versions the web app uses; no new dependency. It uses no TanStack Query: each screen makes one call. A lint rule (`packages/config/eslint/boundaries.js`) refuses any other workspace package, even as types, and any path into another app or a package's source; `packages/config/test/boundaries.test.ts` covers it.
+- **Answers are parsed.** The admin functions' answers have Zod schemas in `packages/contracts/src/admin.ts`; the app shows only fields those schemas name.
+- **Session.** Kept in the tab (`sessionStorage`), so it ends with the tab and is never the consumer app's. Sign-in sends a code only to an account that exists (`shouldCreateUser: false`).
+- **Second factor.** The first sign-in shows the TOTP key as text to type into an authenticator app (no QR code, which would need a dependency). A factor left half set up is removed before a new one is made. An account without a role is signed out before any factor is made, so non-admins never enroll.
+- **Not allowed.** The app offers only the sections the caller's roles allow, and each section still calls its function; a refusal shows "Not allowed", and the server records it as `denied`.
+- **Look.** The shared colour and spacing tokens, light and dark from the device; system fonts (the admin app does not copy Readex Pro). No screenshots or look review: it is an internal tool, not a consumer screen (R14 covers redesign PRs).
+- **Secrets.** `build` runs the web app's `check-secrets.mjs` on `out/`; a probe with the local service key in a built file fails it.
+- **Tests.** `apps/admin/test/admin.spec.ts` against the local stack (Chromium and Firefox; WebKit cannot reach the stack here), one worker as one test changes the stack-wide minimum data format and sets it back. Not run on CI, which has no stack.
+

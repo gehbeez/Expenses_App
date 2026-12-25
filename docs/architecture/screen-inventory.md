@@ -37,6 +37,18 @@ The full specification of every screen is in [docs/design/SCREEN-INVENTORY.md](.
 | S33 | Assets | EP-042 | Built, part 1 (Batch 12 PR B, PR #120) |
 | S34 | Investments | EP-043 | Built (Batch 13 PR D, PR #127); S24 stays the Investment dashboard (EP-060) |
 
+## Admin portal screens (EP-023)
+
+`apps/admin`, a separate web app for the people who run the service; outside the S-numbering, which is the consumer app's. None shows financial data (ADR-008).
+
+| Screen | Name | Backlog | Status |
+|---|---|---|---|
+| A01 | Admin sign-in (email code, then authenticator) | EP-023 | Built (EP-023 PR B, open PR) |
+| A02 | Account lookup, suspend and restore | EP-023 | Built (EP-023 PR B, open PR) |
+| A03 | Sync health | EP-023 | Built (EP-023 PR B, open PR) |
+| A04 | Configuration (minimum data format) | EP-023 | Built (EP-023 PR B, open PR) |
+| A05 | Audit log | EP-023 | Built (EP-023 PR B, open PR) |
+
 ## Reserved dashboard screens
 
 | Screen | Dashboard | Backlog | Needs |

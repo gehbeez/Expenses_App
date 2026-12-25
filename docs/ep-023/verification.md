@@ -45,3 +45,28 @@ On `main` since EP-020: after S17 was left and opened again, Sign out kept showi
 - iOS: not tested (EP-086).
 - The suspended-account message on Android: S17 shows pause and problem messages through the same shared keys as web, and the web test checks them; no Android flow suspends an account.
 - The admin app (`apps/admin`), its screens, lint boundary and secret check: PR B.
+
+## PR B (the admin app), 2026-12-25
+
+The same local stack (PR A's migration and functions, which match `main`).
+
+| Command | Result |
+|---|---|
+| `pnpm --filter @expense-planner/admin build` | static export of 5 screens; `check-secrets: no server-side key in out/` |
+| `check-secrets.mjs` on a copy of `out/` with the local service key added to one chunk | fails, exit 1, naming the file and `service_role key` |
+| `pnpm --filter @expense-planner/config exec vitest run test/boundaries.test.ts` | 19 of 19 pass, 3 of them the new admin rule |
+| `pnpm --filter @expense-planner/ui exec vitest run` | 222 of 222 pass (the admin message keys in both languages) |
+| `pnpm --filter @expense-planner/admin build:local-cloud`, then `playwright test --project=chromium --project=firefox` | 10 of 10 pass (5 tests in each browser) |
+
+The admin tests (`apps/admin/test/admin.spec.ts`):
+
+1. An account without an admin role is turned away after the email code, before any second factor; no factor is made for it.
+2. `support` and `auditor`: the first sign-in sets up the authenticator; only Accounts and Audit log are offered; a lookup that matches nothing, then one by email in other letter case; suspend needs a reason and a confirmation, bans the auth user and shows Suspended; restore lifts the ban; the audit log lists both with their reasons, and the sign-in; a later sign-in asks for the authenticator code only. Axe on each screen.
+3. `support` only: Configuration, Audit log and Sync health are not offered; opening each by its address shows "Not allowed", and the server records each as `denied`.
+4. and 5. `operations` and `platform`, in English and in Arabic (right to left): sync health counts match the database; the minimum data format refuses 0, asks before 2, is saved, then set back to 1; no sideways scroll and axe at 320 and 1280 px.
+
+### Not done or not tested in PR B
+
+- WebKit: it cannot reach the local stack here (as in EP-020). CI: no local stack, so the admin tests do not run there.
+- Screenshots and a look review: an internal tool, not a consumer screen.
+- iOS: no admin app on mobile.

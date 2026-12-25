@@ -1582,3 +1582,13 @@ Choices made within the approved plan; the owner reviews them with the PR.
 - `pull_changes` now starts with the account check; a later migration that replaces it must keep it.
 - Found on `main` since EP-020 and fixed here, on web and Android: after leaving S17 and coming back, Sign out kept the signed-in panel on screen until S17 was opened again (the screen reused its cached resume result). Local data and the session were never affected. The owner approved fixing it in this PR (2026-12-25).
 
+## EP-023 PR B implementation notes (2026-12-25)
+PR #144 (PR A) merged as f42e5a5; PR B started on the owner's go-ahead. Choices made within the approved plan; the owner reviews them with the PR.
+- `apps/admin` is a static Next.js export using `contracts`, `ui`, `@supabase/supabase-js`, Next and React at the web app's versions; no new dependency. A lint rule refuses every other workspace package, even as types.
+- The first sign-in shows the authenticator key as text, with no QR code, as a QR code needs a dependency.
+- The admin session is kept in the browser tab (`sessionStorage`), apart from the consumer app's, and ends when the tab closes.
+- The sign-in page sends a code only to an account that already exists; it never creates one. An account without a role is signed out before setting up a second factor.
+- The app offers only the sections the caller's roles allow; a section opened by its address still asks the server, which refuses and records it.
+- The admin screens use system fonts and the shared colour tokens, light and dark from the device. No screenshots or look review, as it is an internal tool.
+- The admin browser tests run against the local stack only, so not on CI.
+

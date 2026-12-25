@@ -1,0 +1,33 @@
+{
+  "name": "@expense-planner/admin",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Admin portal (EP-023): static Next.js export, anon key only; every permission is checked on the server.",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3001",
+    "build": "next build && node ../web/scripts/check-secrets.mjs out",
+    "build:local-cloud": "node ../web/scripts/local-cloud-env.mjs next build && node ../web/scripts/check-secrets.mjs out",
+    "roles": "node ../../scripts/admin-roles.mjs",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@expense-planner/contracts": "workspace:*",
+    "@expense-planner/ui": "workspace:*",
+    "@supabase/supabase-js": "2.119.0",
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.64.1",
+    "@types/node": "26.6.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.13.0",
+    "typescript": "6.0.3"
+  }
+}

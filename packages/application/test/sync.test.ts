@@ -170,6 +170,22 @@ describe('SyncController (D8)', () => {
     s.controller.stop();
   });
 
+  it('EP-023 (D6): stops when the account is suspended, and says so, until the next sign-in', async () => {
+    const s = setup();
+    s.fail(new CloudFailure('suspended'));
+    s.controller.start();
+    await advance(0);
+    await advance(SYNC_INTERVAL_MS * 3);
+    expect(s.runs).toHaveLength(1);
+    expect(s.controller.getView().problem).toBe('suspended');
+    s.succeed();
+    s.controller.useAccount({ account: {} as CloudAccountPort, storage: {} as never });
+    await advance(0);
+    expect(s.runs).toHaveLength(2);
+    expect(s.controller.getView().problem).toBeNull();
+    s.controller.stop();
+  });
+
   it('refreshes every screen when rows were pulled, without syncing again for it', async () => {
     const s = setup();
     s.succeed(3);

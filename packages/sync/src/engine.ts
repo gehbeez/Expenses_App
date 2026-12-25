@@ -23,6 +23,7 @@ import {
   type PushResponse,
   type PullPage,
   type RecordRevision,
+  type SyncRefusal,
   type SyncTable,
   type Uuid,
 } from '@expense-planner/contracts';
@@ -54,8 +55,10 @@ export interface SyncTransport {
 /**
  * Why sync stops until something changes. `uploadRefused` (EP-100): the server refused part of
  * the history uploaded at linking; it stays queued and nothing on the device changes.
+ * `accountSuspended` and `adminAccount` (EP-023, D6 and D9): the server refuses every sync of
+ * the account; a restore lifts the first on the next sync.
  */
-export type PauseReason = 'formatTooOld' | 'idTaken' | 'uploadRefused';
+export type PauseReason = 'formatTooOld' | 'idTaken' | 'uploadRefused' | SyncRefusal;
 
 /** Stored under `cloud.sync`. */
 export interface SyncState {
@@ -226,6 +229,7 @@ export class SyncEngine {
       });
       if (response.status === 'formatTooOld') return this.pause('formatTooOld');
       if (response.status === 'retryLater') throw new SyncRetryLater();
+      if (response.status === 'refused') return this.pause(response.reason);
       const byKey = new Map(items.map((i) => [outboxOf(i).change.key, i]));
       let idTaken = false;
       let uploadRefused = false;
@@ -273,6 +277,7 @@ export class SyncEngine {
         Number((await tx.getMeta(CURSOR_META)) ?? '0'),
       );
       const page = await this.transport.pull(cursor, this.pullPage);
+      if (page.refused !== undefined) return this.pause(page.refused);
       if (page.minDataFormat > this.dataFormat) return this.pause('formatTooOld');
       if (page.rows.length === 0) {
         await this.store.transaction(async (tx) => {

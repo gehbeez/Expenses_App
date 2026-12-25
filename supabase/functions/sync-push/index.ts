@@ -17,12 +17,18 @@ const cors = {
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
-/** The signed-in caller, checked by the auth server (a revoked session is refused). */
-async function callerOf(request: Request): Promise<string | null> {
+/**
+ * The signed-in caller, checked by the auth server (a revoked session is refused). `banned`:
+ * an admin suspended the account (EP-023, D6) while its access token is still valid.
+ */
+async function callerOf(request: Request): Promise<string | 'banned' | null> {
   const authorization = request.headers.get('Authorization');
   if (!authorization) return null;
   const response = await fetch(`${url}/auth/v1/user`, { headers: { Authorization: authorization, apikey: anonKey } });
-  if (!response.ok) return null;
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as { error_code?: unknown };
+    return body.error_code === 'user_banned' ? 'banned' : null;
+  }
   const user = (await response.json()) as { id?: unknown };
   return typeof user.id === 'string' ? user.id : null;
 }
@@ -32,6 +38,8 @@ Deno.serve(async (request) => {
   if (request.method !== 'POST') return json(405, { error: 'POST only' });
   const owner = await callerOf(request);
   if (owner === null) return json(401, { error: 'not signed in' });
+  // The account row's status says the same; the ban is what the auth server sees first.
+  if (owner === 'banned') return json(200, { status: 'refused', reason: 'accountSuspended' });
   let body: unknown;
   try {
     body = await request.json();

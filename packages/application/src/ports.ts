@@ -1081,7 +1081,13 @@ export interface SyncTransportPort {
 }
 
 /** Why sync stopped until something changes (ADR-018, EP-019 plan 3d). */
-export type SyncPause = 'formatTooOld' | 'idTaken' | 'uploadRefused';
+export type SyncPause =
+  | 'formatTooOld'
+  | 'idTaken'
+  | 'uploadRefused'
+  /** EP-023 (D6, D9). */
+  | 'accountSuspended'
+  | 'adminAccount';
 
 /** Sync state of one profile, read locally with no request (S17). */
 export interface SyncLocalStatus {

@@ -51,6 +51,10 @@ export type AccountProblem =
   | 'accountConflict'
   /** This build has no cloud configuration. */
   | 'notConfigured'
+  /** EP-023 (D6): an admin suspended the account. */
+  | 'suspended'
+  /** EP-023 (D9): the account is for administration only. */
+  | 'adminAccount'
   | 'unknown';
 
 /** A sign-in or linking problem; `problem` tells the screen which message to show. */
@@ -76,6 +80,10 @@ function accountError(error: unknown): AccountError {
         return new AccountError('rateLimited');
       case 'notSignedIn':
         return new AccountError('notSignedIn');
+      case 'suspended':
+        return new AccountError('suspended');
+      case 'adminAccount':
+        return new AccountError('adminAccount');
       default:
         return new AccountError('unknown', error.message);
     }

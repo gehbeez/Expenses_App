@@ -2,7 +2,7 @@
 
 **Backlog ID:** EP-023 (P2, R1)
 **Catalog ID:** F-16.12, Admin portal and audit logging
-**Status:** Draft, not approved. Deferred by the product owner on 2026-11-15 until just before the first cloud project (DECISIONS.md); review D1 to D10 again then. No code.
+**Status:** Approved by the product owner on 2026-12-25 with D1 to D10 as recommended, revision 2 (section 9): two PRs, TOTP on in the local stack, new R2 item EP-085. PR A (server, sync refusals, S17 message) built; PR B (the admin app) follows. Local Supabase stack only. Earlier: deferred on 2026-11-15 until just before the first cloud project.
 **Governing ADRs:** ADR-008 (administrators have no access to financial data; no production use before legal review), ADR-007, ADR-018, ADR-009, ADR-014.
 **Depends on:** EP-019 (PR #47). Also uses EP-020 (sign-in) and EP-021 (sync-push). All merged.
 **Blueprint:** §36 Admin Portal, §32 `audit_events`, §35 error envelope.
@@ -159,3 +159,23 @@ The stack restart is needed because the new Edge Function is mounted only at `su
 2. The new R2 backlog item EP-085 (system categories, server config and privacy requests in the admin portal).
 3. Turning on TOTP MFA in the local stack's `supabase/config.toml`.
 4. No new dependencies are requested.
+
+---
+
+## 9. Revision 2 (approved 2026-12-25) and PR A as built
+
+Changes from the draft, approved with D1 to D10:
+
+- **Two PRs instead of one (D10).** PR A: the migration, the admin functions, `admin-action`, the sync refusals and the S17 message on web and Android. PR B: `apps/admin`, its Playwright specs, the dependency-boundary lint rule for it and the secret check on its build.
+- **Migration** `supabase/migrations/20261225000000_admin.sql` (the draft's 20261115000000 would sort before migrations already applied).
+- **The leak test covers every current owner table** in `public`, found from the catalog at run time, not a fixed list, so a later table is covered without editing the test.
+
+Choices made in PR A, within that approval:
+
+- **Schema.** The tables live in `admin_private`, which the API does not expose: `roles`, `audit_events`, `account_status`, `sync_activity` and `sync_outcomes` (pushes per hour and outcome). Every privilege on it is revoked from `PUBLIC`, `anon`, `authenticated` and `service_role`. The functions are `public.admin_*` (`SECURITY DEFINER`, `search_path` pinned), because PostgREST serves RPCs only from exposed schemas.
+- **Refusals return, never raise.** A function without the role or at `aal1` returns `{error: 'FORBIDDEN'}` after writing a `denied` audit event; raising would roll the event back. `admin_my_roles` answers at any level, so the app can tell a missing factor from a missing role.
+- **Suspend and restore** (`admin-action`): the caller's own session runs `admin_set_account_status`, which checks the role and `aal2`, writes the status and the audit event in one transaction, and refuses `SELF`, unknown accounts and reasons outside the list. Only then does the function ban (`876000h`) or unban the auth user with the service key, which never leaves the function. Both directions set the status first: it alone stops sync, and a ban that fails is applied on the next call, as the same status returns `changed: false` and writes no new event.
+- **Sync gates.** `ep_push_gate(owner)` (service role) is read by `sync-push` before any change; a banned caller, whose token is still valid until it expires, is refused as suspended from the auth server's `user_banned`. `ep_pull_gate()` starts `pull_changes`, which is now plpgsql and returns `{minDataFormat, rows: [], refused}` when refused. A migration that replaces `pull_changes` must keep the gate. `ep_record_push` counts each push's outcome; a failure there never fails the push.
+- **The device** pauses with `accountSuspended` or `adminAccount`, keeps its outbox and changes nothing; the pause is checked again on every sync, so a restore lifts it. Signing in to a suspended account says so ("This account is suspended") instead of a wrong-code message. Signing out still works.
+- **Roles** are granted with `node scripts/admin-roles.mjs grant|remove <email> <role>`, against the local stack only (D3).
+- **Found and fixed (S17, on `main` since EP-020):** after leaving S17 and coming back, Sign out kept showing the signed-in panel until S17 was opened again, as the screen reused its cached resume result. Sign-out now drops it, on web and Android, with a test on each that fails without the fix.

@@ -46,6 +46,10 @@ export type CloudProblem =
   | 'rateLimited'
   /** No session, or it was revoked. */
   | 'notSignedIn'
+  /** EP-023 (D6): an admin suspended the account; sign-in and sync are refused. */
+  | 'suspended'
+  /** EP-023 (D9): an admin account, which cannot link a profile or sync. */
+  | 'adminAccount'
   | 'unknown';
 
 export class CloudFailure extends Error {

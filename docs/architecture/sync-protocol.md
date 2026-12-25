@@ -27,7 +27,7 @@ One local transaction (`kind: 'change'`) or one baseline page (`kind: 'baseline'
 
 `POST /functions/v1/sync-push` with `{dataFormat, profileId, changes[≤50]}`.
 
-1. The caller is checked with the auth server.
+1. The caller is checked with the auth server. A banned caller (EP-023, D6), whose token can still be valid, gets `{status: 'refused', reason: 'accountSuspended'}`; so does a caller whose account status is suspended (`ep_push_gate`), and an admin account gets `reason: 'adminAccount'` (D9). Nothing is checked or written. Each push's outcome is counted for sync health (`ep_record_push`); a failure to count never fails the push.
 2. Below `sync_config.min_data_format`: `formatTooOld`.
 3. Changes are checked in order against the account's data, each also seeing the changes before it:
    - A known key with the same fingerprint is `replayed` and writes nothing (IDEMPOTENCY_REPLAY). A known key with different content is rejected, unless the change is already held (below).
@@ -41,11 +41,13 @@ One local transaction (`kind: 'change'`) or one baseline page (`kind: 'baseline'
 4. The check stops at the first rejected change; the changes after it get no result.
 5. `apply_push(owner, watermark, writes)` takes the account's advisory lock, refuses (−1) if the watermark moved, then writes everything in one transaction. After 3 tries the answer is `retryLater` (D4), and the function logs the name of a unique constraint that kept refusing, never row data (EP-100). Cloud tables made with `LIKE … INCLUDING ALL` copy the profiles' indexes: a new table drops any copied unique index it should not have, and the schema test checks it (EP-100). A second active profile, where the index `profiles_one_active_per_owner` fails, gives `ACCOUNT_HAS_PROFILE`.
 
+A refused push or pull pauses sync with that reason (`accountSuspended`, `adminAccount`) and changes nothing on the device; the outbox stays. Every sync checks again, so a restore lifts the pause.
+
 The device removes an item only after the server answers `applied` or `replayed`. A rejected item is parked, and later items that write any of its records wait behind it (D5). `ID_TAKEN` and `formatTooOld` pause sync. So does any refusal of a baseline page (`uploadRefused`, EP-100): the baseline holds the device's whole history, so it stays queued and nothing on the device changes, instead of being set aside as refused new records (EP-022, D8). Every sync tries it again.
 
 ## Pull
 
-`rpc pull_changes(after, max_rows ≤ 1000)` returns `{minDataFormat, rows: [{table, seq, data}]}` in `server_seq` order, limited by RLS to the caller's rows. Each page is applied in one local transaction, together with the new cursor (`cloud.cursor`):
+`rpc pull_changes(after, max_rows ≤ 1000)` returns `{minDataFormat, rows: [{table, seq, data}]}` in `server_seq` order, limited by RLS to the caller's rows. It first runs `ep_pull_gate()`, which records the pull for sync health; for a suspended or admin account it returns `rows: []` with `refused` set to the reason (EP-023). A migration that replaces `pull_changes` keeps the gate. Each page is applied in one local transaction, together with the new cursor (`cloud.cursor`):
 
 - Records: a newer version replaces the local one when no outbox item waits for that record, and so does a different copy at the same version (an already-held change, so the device takes the first device's row). When one waits, a settings record whose two sides changed different fields is merged, and the waiting item is rebased on the server version (`mergeFields`). Anything else is kept aside as a `conflict` item, and the local change stays.
 - A table this app does not know, or a record it cannot store, goes to the `holding` items. Each pull tries them again.

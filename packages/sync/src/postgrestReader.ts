@@ -8,13 +8,25 @@ import type {
   LedgerEntry,
   Refund,
   DebtSettlement,
+  SyncRefusal,
   SyncTable,
   Transaction,
   Uuid,
   Wallet,
 } from '@expense-planner/contracts';
-import { cloudTableOf } from '@expense-planner/contracts';
+import { SyncRefusalSchema, cloudTableOf } from '@expense-planner/contracts';
 import type { CloudReader, PushWrites } from './server.ts';
+
+/** EP-023 (D7): what one push came to, counted per hour for sync health. */
+export type PushOutcome =
+  | 'accepted'
+  | 'replay'
+  | 'conflict'
+  | 'rejected'
+  | 'suspended'
+  | 'adminAccount'
+  | 'formatTooOld'
+  | 'retryLater';
 
 export interface ServiceConfig {
   url: string;
@@ -124,6 +136,22 @@ export class PostgrestService {
   /** -1: the account's data moved since `expected` (D4). */
   applyPush(owner: Uuid, expected: number, writes: PushWrites): Promise<number> {
     return this.rpc<number>('apply_push', { owner, expected_seq: expected, writes }).then(Number);
+  }
+
+  /** EP-023 (D6, D9): why the account may not sync, or null. */
+  async pushGate(owner: Uuid): Promise<SyncRefusal | null> {
+    const refusal = await this.rpc<string | null>('ep_push_gate', { owner });
+    const parsed = SyncRefusalSchema.safeParse(refusal);
+    return parsed.success ? parsed.data : null;
+  }
+
+  /** EP-023 (D7): one push's outcome for sync health. Holds no record data. */
+  recordPush(owner: Uuid, outcome: PushOutcome, code: string | null): Promise<void> {
+    return this.rpc<null>('ep_record_push', {
+      p_owner: owner,
+      p_outcome: outcome,
+      p_code: code,
+    }).then(() => undefined);
   }
 
   async minDataFormat(): Promise<number> {

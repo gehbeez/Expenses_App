@@ -1,6 +1,11 @@
 // EP-021: one push request, as the sync-push function handles it (D1, D4).
-import { PushRequestSchema, type PushResponse, type Uuid } from '@expense-planner/contracts';
-import { RpcError, type PostgrestService } from './postgrestReader.ts';
+import {
+  PushRequestSchema,
+  type PushRequest,
+  type PushResponse,
+  type Uuid,
+} from '@expense-planner/contracts';
+import { RpcError, type PostgrestService, type PushOutcome } from './postgrestReader.ts';
 import { checkPush } from './server.ts';
 
 /** Validations against moved data before the push gives up with `retryLater` (D4). */
@@ -22,7 +27,47 @@ export async function handlePush(
 ): Promise<PushReply> {
   const parsed = PushRequestSchema.safeParse(body);
   if (!parsed.success) return { status: 400, body: { error: 'invalid push request' } };
-  const request = parsed.data;
+  // EP-023 (D6, D9): a suspended or admin account is refused before anything is checked.
+  const refusal = await service.pushGate(owner);
+  const reply: PushReply =
+    refusal === null
+      ? await decide(service, owner, parsed.data, log)
+      : { status: 200, body: { status: 'refused', reason: refusal } };
+  const [outcome, code] = outcomeOf(reply.body as PushResponse);
+  // Sync health (D7) never fails a push.
+  await service.recordPush(owner, outcome, code).catch(() => undefined);
+  return reply;
+}
+
+/** What a push came to, and the code of its refusal, if any (EP-023, D7). */
+export function outcomeOf(response: PushResponse): [PushOutcome, string | null] {
+  switch (response.status) {
+    case 'formatTooOld':
+      return ['formatTooOld', 'FORMAT_TOO_OLD'];
+    case 'retryLater':
+      return ['retryLater', null];
+    case 'refused':
+      return response.reason === 'accountSuspended'
+        ? ['suspended', 'ACCOUNT_SUSPENDED']
+        : ['adminAccount', 'ADMIN_ACCOUNT'];
+    case 'ok': {
+      const rejected = response.results.find((r) => r.status === 'rejected');
+      if (rejected?.status === 'rejected') {
+        return [rejected.code === 'VERSION_CONFLICT' ? 'conflict' : 'rejected', rejected.code];
+      }
+      const replays =
+        response.results.length > 0 && response.results.every((r) => r.status === 'replayed');
+      return [replays ? 'replay' : 'accepted', null];
+    }
+  }
+}
+
+async function decide(
+  service: PostgrestService,
+  owner: Uuid,
+  request: PushRequest,
+  log: (line: string) => void,
+): Promise<PushReply> {
   const minDataFormat = await service.minDataFormat();
   if (request.dataFormat < minDataFormat) {
     return { status: 200, body: { status: 'formatTooOld', minDataFormat } };

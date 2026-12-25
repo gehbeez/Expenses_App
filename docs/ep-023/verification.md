@@ -48,6 +48,8 @@ On `main` since EP-020: after S17 was left and opened again, Sign out kept showi
 
 ## PR B (the admin app), 2026-12-25
 
+Merged as PR #145 (88dad3b) after both CI checks passed (`verify` 9m18s, `e2e-web` 23m25s, run 51840454562). EP-023 Done.
+
 The same local stack (PR A's migration and functions, which match `main`).
 
 | Command | Result |

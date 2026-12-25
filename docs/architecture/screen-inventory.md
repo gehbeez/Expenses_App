@@ -43,11 +43,11 @@ The full specification of every screen is in [docs/design/SCREEN-INVENTORY.md](.
 
 | Screen | Name | Backlog | Status |
 |---|---|---|---|
-| A01 | Admin sign-in (email code, then authenticator) | EP-023 | Built (EP-023 PR B, open PR) |
-| A02 | Account lookup, suspend and restore | EP-023 | Built (EP-023 PR B, open PR) |
-| A03 | Sync health | EP-023 | Built (EP-023 PR B, open PR) |
-| A04 | Configuration (minimum data format) | EP-023 | Built (EP-023 PR B, open PR) |
-| A05 | Audit log | EP-023 | Built (EP-023 PR B, open PR) |
+| A01 | Admin sign-in (email code, then authenticator) | EP-023 | Built (EP-023 PR B, PR #145) |
+| A02 | Account lookup, suspend and restore | EP-023 | Built (EP-023 PR B, PR #145) |
+| A03 | Sync health | EP-023 | Built (EP-023 PR B, PR #145) |
+| A04 | Configuration (minimum data format) | EP-023 | Built (EP-023 PR B, PR #145) |
+| A05 | Audit log | EP-023 | Built (EP-023 PR B, PR #145) |
 
 ## Reserved dashboard screens
 

@@ -162,4 +162,37 @@ export default tseslint.config(
       ],
     },
   },
+  /**
+   * EP-023 (D10): the admin portal may use contracts and ui only. It must not import domain,
+   * application, data-access or sync, even as types, so no financial calculation or access to a
+   * user's records can reach it; the admin functions on the server are its only data source.
+   */
+  {
+    files: ['apps/admin/**/*.{ts,tsx,js,mjs}', '**/apps/admin/**/*.{ts,tsx,js,mjs}'],
+    plugins: { '@typescript-eslint': tseslint.plugin },
+    languageOptions: { parser: tseslint.parser },
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                `${SCOPE}/*`,
+                `!${SCOPE}/contracts`,
+                `!${SCOPE}/contracts/*`,
+                `!${SCOPE}/ui`,
+                `!${SCOPE}/ui/*`,
+              ],
+              message: 'EP-023 (D10): apps/admin may depend only on contracts and ui.',
+            },
+            {
+              group: ['**/web/**', '**/mobile/**', '**/packages/*/src/**'],
+              message: 'EP-023 (D10): apps/admin must not reach into other apps or packages.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 );

@@ -1,0 +1,217 @@
+/* EP-023 admin portal: the shared tokens (src/theme.ts), logical properties only, so Arabic
+   mirrors without rules of its own. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: system-ui, 'Segoe UI', 'Noto Sans Arabic', sans-serif;
+  background: var(--color-background);
+  color: var(--color-text);
+  line-height: 1.5;
+}
+a {
+  color: var(--color-link);
+}
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.skip {
+  position: absolute;
+  inset-inline-start: var(--space-sm);
+  inset-block-start: -100px;
+}
+.skip:focus {
+  inset-block-start: var(--space-sm);
+  background: var(--color-surface);
+  padding: var(--space-sm);
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-md) var(--space-lg);
+  background: var(--color-hero);
+  color: var(--color-on-hero);
+}
+.bar .muted {
+  color: var(--color-on-hero-muted);
+  overflow-wrap: anywhere;
+}
+.brand {
+  font-weight: 700;
+}
+.bar-end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+}
+.sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-lg);
+  border-block-end: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+.sections a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch-target);
+  padding-inline: var(--space-md);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  color: var(--color-text);
+}
+.sections a[aria-current='page'] {
+  background: var(--color-accent-soft);
+  font-weight: 700;
+}
+main {
+  max-inline-size: 1000px;
+  margin-inline: auto;
+  padding: var(--space-lg);
+}
+h1 {
+  font-size: 1.5rem;
+  margin-block: 0 var(--space-sm);
+}
+h2 {
+  font-size: 1.125rem;
+  margin-block: 0 var(--space-sm);
+}
+.muted {
+  color: var(--color-text-muted);
+}
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  margin-block: var(--space-md);
+}
+.narrow {
+  max-inline-size: 480px;
+  margin-inline: auto;
+}
+form,
+.action,
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+}
+form:not(.row) label,
+.action label {
+  flex-basis: 100%;
+}
+.row label {
+  flex-basis: 100%;
+}
+input,
+select {
+  min-block-size: var(--touch-target);
+  min-inline-size: 0;
+  flex: 1 1 14rem;
+  padding: var(--space-sm) var(--space-md);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+.button {
+  min-block-size: var(--touch-target);
+  padding-inline: var(--space-lg);
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-text);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.bar .button {
+  color: var(--color-on-hero);
+  background: transparent;
+  border-color: var(--color-on-hero-muted);
+}
+.button.primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border-color: var(--color-accent);
+}
+.button.danger {
+  background: var(--color-expense);
+  color: #fff;
+  border-color: var(--color-expense);
+}
+.button:disabled {
+  color: var(--color-disabled);
+  background: var(--color-surface-alt);
+  border-color: var(--color-disabled);
+  cursor: not-allowed;
+}
+.confirm {
+  flex-basis: 100%;
+  padding: var(--space-md);
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-soft);
+}
+.confirm p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.problem {
+  color: var(--color-expense);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-md);
+  margin: 0 0 var(--space-md);
+}
+.facts dt {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.links {
+  list-style: none;
+  display: grid;
+  gap: var(--space-sm);
+}
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch-target);
+}
+.table-wrap {
+  overflow-x: auto;
+}
+table {
+  border-collapse: collapse;
+  inline-size: 100%;
+}
+th,
+td {
+  text-align: start;
+  padding: var(--space-sm);
+  border-block-end: 1px solid var(--color-border);
+  vertical-align: top;
+}
+td code {
+  overflow-wrap: anywhere;
+}

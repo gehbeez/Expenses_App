@@ -69,7 +69,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Admin
 
-- [ ] **EP-023** (P2, R1) Build protected Next.js admin portal and audit logging. Dependencies: EP-019. **Done when:** Roles enforced server-side; no unrestricted user financial access. **Status:** In progress (plan approved 2026-12-25 with D1 to D10, revision 2: docs/architecture/ep-023-plan.md; two PRs; local Supabase stack only). PR A (server, sync refusals, S17 message on web and Android): open PR. PR B (the admin app) follows. Earlier: deferred on 2026-11-15 until just before the first cloud project.
+- [ ] **EP-023** (P2, R1) Build protected Next.js admin portal and audit logging. Dependencies: EP-019. **Done when:** Roles enforced server-side; no unrestricted user financial access. **Status:** In progress (plan approved 2026-12-25 with D1 to D10, revision 2: docs/architecture/ep-023-plan.md; two PRs; local Supabase stack only). PR A (server, sync refusals, S17 message on web and Android): PR #144 merged 2026-12-25, f42e5a5. PR B (the admin app, `apps/admin`, screens A01 to A05): open PR. Earlier: deferred on 2026-11-15 until just before the first cloud project.
 
 ## Settings
 

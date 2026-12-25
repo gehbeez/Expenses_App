@@ -192,3 +192,38 @@ describe('ADR-014 application boundary rule', () => {
     ).toEqual([]);
   });
 });
+
+describe('EP-023 (D10) admin boundary rule', () => {
+  const ADMIN_FILE = 'apps/admin/src/api.ts';
+
+  it("allows contracts, ui and the admin app's own libraries", async () => {
+    for (const code of [
+      "import { AdminLookupSchema } from '@expense-planner/contracts';",
+      "import { translate } from '@expense-planner/ui';",
+      "import { createClient } from '@supabase/supabase-js';",
+      "import { supabase } from './client.ts';",
+    ]) {
+      expect(await ruleIds(code, ADMIN_FILE)).toEqual([]);
+    }
+  });
+
+  it('rejects domain, application, data-access and sync, even as types', async () => {
+    for (const pkg of ['domain', 'application', 'data-access', 'sync', 'test-fixtures']) {
+      expect(await ruleIds(`import { x } from '@expense-planner/${pkg}';`, ADMIN_FILE)).toEqual([
+        RULE,
+      ]);
+      expect(
+        await ruleIds(`import type { X } from '@expense-planner/${pkg}';`, ADMIN_FILE),
+      ).toEqual([RULE]);
+    }
+  });
+
+  it("rejects reaching into another app or a package's source by path", async () => {
+    for (const path of [
+      '../../web/src/sync/CloudScreen.tsx',
+      '../../../packages/domain/src/ledger.ts',
+    ]) {
+      expect(await ruleIds(`import { x } from '${path}';`, ADMIN_FILE)).toEqual([RULE]);
+    }
+  });
+});

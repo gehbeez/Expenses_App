@@ -46,3 +46,4 @@ export * from './entities/asset.ts';
 export * from './entities/holding.ts';
 export * from './sync.ts';
 export * from './received.ts';
+export * from './admin.ts';

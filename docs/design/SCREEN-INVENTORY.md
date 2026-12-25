@@ -44,6 +44,16 @@ Date: 2026-11-05. Status: part of requirements baseline v1.0 (2026-11-05). S01 t
 | S33 | Assets | Built (web and Android, EP-042, PR #120 and Batch 13 PR A, PR #123) | `/more/assets`, `/asset`, `/asset/edit` | `more/assets`, `asset`, `asset-edit` | EP-042, EP-059 |
 | S34 | Investments | Built (web and Android, EP-043, Batch 13 PR D, PR #127) | `/more/investments`, `/holding`, `/holding/trade` | `more/investments`, `holding`, `holding-trade` | EP-043, EP-060 |
 
+Admin portal (`apps/admin`, web only, EP-023 PR B, open PR), outside the S-numbering:
+
+| Screen | Name | Status | Web route | Backlog |
+|---|---|---|---|---|
+| A01 | Admin sign-in | Built (open PR) | `/` until signed in | EP-023 |
+| A02 | Account lookup | Built (open PR) | `/accounts` | EP-023 |
+| A03 | Sync health | Built (open PR) | `/sync` | EP-023 |
+| A04 | Configuration | Built (open PR) | `/config` | EP-023 |
+| A05 | Audit log | Built (open PR) | `/audit` | EP-023 |
+
 ## Delivered screens
 
 ### S01
@@ -350,6 +360,19 @@ Not built. For each, English and Arabic, web and mobile, and every UX state in t
 - **Navigation:** More (after Assets dashboard); S07 trade rows open their holding; S07's Investment section links to S34.
 - **States:** loading, error with Retry, empty with one action, field errors, not found.
 - **Web and mobile:** the same; Android uses native confirmation dialogs; web binds every holding action to its holding (ADR-047).
+
+### A01 to A05 (admin portal)
+
+**Admin portal.** Feature F-16.12. EP-023, ADR-008. Built in EP-023 PR B (open PR); the server is PR A (PR #144).
+- **Purpose:** the few jobs of the people who run the service, with no access to anyone's financial data. Every permission is checked on the server; the app holds only the anon key.
+- **A01 Sign-in:** email code (no account is created from this page), then the authenticator app: the first sign-in shows a key to add to the app, later ones ask for the code only. An account with no admin role is turned away before any second factor.
+- **A02 Account lookup (`support`):** by exact email or account id, no list; each lookup is audited. Shows the id, email, dates, status, whether a device is linked, whether it is an admin account and the last sync times and refusal. Suspend or Restore with a reason from a fixed list, then a confirmation.
+- **A03 Sync health (`operations`):** counts only: accounts that synced in 24 hours and 7 days, suspended accounts, uploads by result, the latest refusals by account id.
+- **A04 Configuration (`platform`):** the minimum data format, changed after a confirmation.
+- **A05 Audit log (`auditor`):** newest first, 50 at a time, read only.
+- **Navigation:** a header (title, language, signed-in email, Sign out) and only the sections the caller's roles allow. A section opened by its address without the role shows "Not allowed", from the server's refusal.
+- **States:** loading, error with Try again, not found, not allowed, field errors.
+- **Web only:** English and Arabic, light and dark from the device, logical layout so Arabic mirrors; the session is kept in the tab (sessionStorage).
 - **Arabic and English:** yes.
 
 ### S21

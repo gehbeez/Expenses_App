@@ -195,7 +195,9 @@ for (const language of ['en', 'ar'] as const) {
 
     await page.getByRole('button', { name: t('wallet.edit') }).click();
     await page.locator('#wallet-creditLimit').fill('5000');
-    await page.locator('#wallet-statementDay').fill('25');
+    // Never today: on a statement day the day's purchases belong to the statement just closed,
+    // so the current cycle is empty (it failed on CI on 2026-12-25 with a fixed day 25).
+    await page.locator('#wallet-statementDay').fill(String((new Date().getDate() % 28) + 1));
     await page.getByRole('button', { name: t('common.save'), exact: true }).click();
     await expect(page.getByTestId('credit-limit')).toContainText('5,000.00');
     await expect(page.getByTestId('credit-available')).toContainText('5,000.00');

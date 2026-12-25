@@ -69,7 +69,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 
 ## Admin
 
-- [ ] **EP-023** (P2, R1) Build protected Next.js admin portal and audit logging. Dependencies: EP-019. **Done when:** Roles enforced server-side; no unrestricted user financial access. **Status:** Not started; deferred until just before the first cloud project (DECISIONS.md, 2026-11-15). Draft plan, not approved: docs/architecture/ep-023-plan.md.
+- [ ] **EP-023** (P2, R1) Build protected Next.js admin portal and audit logging. Dependencies: EP-019. **Done when:** Roles enforced server-side; no unrestricted user financial access. **Status:** In progress (plan approved 2026-12-25 with D1 to D10, revision 2: docs/architecture/ep-023-plan.md; two PRs; local Supabase stack only). PR A (server, sync refusals, S17 message on web and Android): open PR. PR B (the admin app) follows. Earlier: deferred on 2026-11-15 until just before the first cloud project.
 
 ## Settings
 
@@ -78,6 +78,7 @@ Statuses: Not started / In progress / Blocked / In review / Done. Releases: R1 f
 ## Quality
 
 - [ ] **EP-025** (P0, R1) Cross-platform E2E, security and accessibility suite; WCAG 2.2 AA audit with TalkBack, VoiceOver, keyboard and 200% text on each platform (docs/design/UI-UX-GUIDELINES.md). Dependencies: EP-012,EP-013,EP-021,EP-024,EP-027,EP-028,EP-031,EP-051,EP-052,EP-018,EP-030,EP-032,EP-063,EP-064,EP-069,EP-071,EP-072. **Done when:** AT-01 through AT-10 tested on supported platforms. **Status:** In progress (plan approved 2026-11-15, D1 to D10: web and Android; iOS and real Safari move to EP-086; AT-08 to EP-016, domain level only in R1). PR A merged (PR #55, 2026-11-15). PR B waits for the owner's manual passes (docs/ep-025/manual-checklist.md) and the Xiaomi run, postponed by the owner on 2026-11-15 with no date set; both happen before release.
+- [ ] **EP-085** (P2, R2) Admin portal, later screens (EP-023, D1): the system category catalog, feature flags, app versions and supported currencies, and privacy requests (export and retention workflows wait for the ADR-008 legal review), with the content and privacy roles. Dependencies: EP-023. **Done when:** each screen is role-checked on the server and audited as EP-023's are; no screen shows a user's financial data. **Status:** Not started (owner, 2026-12-25); needs its own plan.
 - [ ] **EP-086** (P0, R1, before any iOS release) iOS and real Safari verification (EP-025, D1): iOS build, the full Maestro suite, VoiceOver, and the web app in real Safari, on a borrowed or rented Mac (paid services only with the owner's approval). Dependencies: EP-025. **Done when:** The EP-025 acceptance matrix passes on iOS and real Safari; the VoiceOver pass is recorded in the accessibility audit. **Status:** Not started. R1 may ship on Android and web first.
 
 ## Release

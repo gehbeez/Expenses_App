@@ -1564,3 +1564,21 @@ Choices made within the approved plan (screens for EP-040, EP-058 and EP-041, we
 - S03 rows name the card by nickname and last four digits; S05 and S07 add its network. The person marked "This is me" reads "Me (Omar)" on every screen (owner, 2026-12-13, below).
 - The member budget form is a record screen (ADR-047); its route is prefetched for offline use without the service worker, which the offline E2E test caught missing.
 - Android: Button takes an optional `expanded` state for the S22 filter and detail toggles.
+
+## EP-023 plan: admin portal (product owner, 2026-12-25)
+The plan in docs/architecture/ep-023-plan.md is approved with D1 to D10 as recommended, revision 2: two PRs in turn, the server with the sync refusals and the S17 message (PR A), then the admin app (PR B), with a stop after each. Local Supabase stack only; no cloud project (ADR-008).
+- D1: five screens: sign-in with MFA, account lookup, sync health, configuration (minimum data format only) and the audit log. System categories, flags, app versions, currencies and privacy requests are a new R2 item, EP-085.
+- D2 and D3: roles `support`, `operations`, `platform` and `auditor`, granted only by a server-side script. D4: TOTP, `aal2` required; turned on in the local stack's `supabase/config.toml`.
+- D5: lookup by exact email or id, no list, every lookup audited. D6: suspend bans the auth user and sets the account's status; sync push and pull are refused and S17 says "Sync is turned off for this account. Your data on this device is unchanged."; the reason is one of security, abuse, user request or other.
+- D7: sync health as counts only. D8: admin changes, lookups, refused calls and sign-ins are audited, kept with no expiry. D9: an admin account cannot link or sync. D10: a static Next.js `apps/admin` importing only contracts and ui, enforced by a lint rule.
+- The leak test covers every current owner table. No new dependency.
+
+## EP-023 PR A implementation notes (2026-12-25)
+Choices made within the approved plan; the owner reviews them with the PR.
+- The admin tables are in a schema the API does not expose (`admin_private`); the functions are `public.admin_*`, as PostgREST serves functions only from exposed schemas, each checking the role and `aal2` itself.
+- A refused admin call returns `FORBIDDEN` after writing its `denied` audit event, instead of raising, which would roll the event back.
+- Suspend and restore both set the account's status first, with its audit event, then change the ban: the status alone stops sync, and a ban that failed is applied by the next call.
+- A suspended account's device pauses sync and keeps every waiting change; nothing on it changes, and a restore lets the next sync go on. Signing in to a suspended account says it is suspended, not that the code is wrong; signing out still works.
+- `pull_changes` now starts with the account check; a later migration that replaces it must keep it.
+- Found on `main` since EP-020 and fixed here, on web and Android: after leaving S17 and coming back, Sign out kept the signed-in panel on screen until S17 was opened again (the screen reused its cached resume result). Local data and the session were never affected. The owner approved fixing it in this PR (2026-12-25).
+

@@ -2,7 +2,7 @@
 
 **Backlog ID:** EP-023 (P2, R1)
 **Catalog ID:** F-16.12, Admin portal and audit logging
-**Status:** Approved by the product owner on 2026-12-25 with D1 to D10 as recommended, revision 2 (section 9): two PRs, TOTP on in the local stack, new R2 item EP-085. PR A (server, sync refusals, S17 message) merged (PR #144, f42e5a5); PR B (the admin app, section 10) in an open PR. Local Supabase stack only. Earlier: deferred on 2026-11-15 until just before the first cloud project.
+**Status:** Approved by the product owner on 2026-12-25 with D1 to D10 as recommended, revision 2 (section 9): two PRs, TOTP on in the local stack, new R2 item EP-085. PR A (server, sync refusals, S17 message) merged (PR #144, f42e5a5); PR B (the admin app, section 10) merged (PR #145, 88dad3b). EP-023 Done. Local Supabase stack only. Earlier: deferred on 2026-11-15 until just before the first cloud project.
 **Governing ADRs:** ADR-008 (administrators have no access to financial data; no production use before legal review), ADR-007, ADR-018, ADR-009, ADR-014.
 **Depends on:** EP-019 (PR #47). Also uses EP-020 (sign-in) and EP-021 (sync-push). All merged.
 **Blueprint:** §36 Admin Portal, §32 `audit_events`, §35 error envelope.

@@ -10,11 +10,11 @@
 |---|---|
 | Catalog version | 1.9 |
 | Last updated | 2026-12-04 |
-| Source Git commit | `f42e5a5` on `main` |
+| Source Git commit | `88dad3b` on `main` |
 | Requirements baseline | v1.0, approved by the product owner on 2026-11-05 |
 | Documented features | 188 |
-| Implemented | 170 |
-| Partially implemented | 8 |
+| Implemented | 171 |
+| Partially implemented | 7 |
 | Planned | 5 |
 | Proposed | 2 |
 | Open decisions | 28 |
@@ -32,8 +32,8 @@ Updated 2026-12-24. The Android and web apps are built and merged for both relea
 | Measure | Count |
 |---|---:|
 | Total features documented | 188 |
-| Implemented, merged into `main` | 170 |
-| Partially implemented | 8 |
+| Implemented, merged into `main` | 171 |
+| Partially implemented | 7 |
 | of which built only on a local branch | 0 |
 | Approved but not implemented | 6 |
 | Proposed (rules await ADR acceptance) | 2 |
@@ -62,7 +62,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | 13. AI Features | 7 | 0 | 0 | 1 | 3 | 3 | 0 |
 | 14. Product and Price Intelligence | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
 | 15. Dashboards and Analytics | 19 | 19 | 0 | 0 | 0 | 0 | 0 |
-| 16. Offline, Synchronization and Security | 22 | 18 | 3 | 0 | 1 | 0 | 0 |
+| 16. Offline, Synchronization and Security | 22 | 19 | 2 | 0 | 1 | 0 | 0 |
 | 17. Settings and User Experience | 13 | 11 | 2 | 0 | 0 | 0 | 0 |
 | 18. Other Proposals | 3 | 1 | 0 | 0 | 0 | 0 | 2 |
 | 19. Design System and User Experience | 15 | 13 | 2 | 0 | 0 | 0 | 0 |
@@ -327,7 +327,7 @@ The rows Implemented, Partial, Approved but not implemented, Proposed and Pendin
 | F-16.09 | 16 | Opt-in sign-in and local-to-cloud linking | Implemented | Accepted | P0 | R1 | ADR-007, ADR-008 | EP-020 | F-16.08 |
 | F-16.10 | 16 | Sync queue, cursors and idempotent push and pull | Implemented | Accepted | P0 | R1 | ADR-007, ADR-018, ADR-020 | EP-021 | F-16.08, F-16.09, F-15.19 |
 | F-16.11 | 16 | Device conflict resolution | Implemented | Accepted | P0 | R1 | ADR-007, ADR-020, ADR-025, ADR-039 | EP-022, EP-084 | F-16.10 |
-| F-16.12 | 16 | Admin portal and audit logging | Partial (server on `main`, PR #144; the admin app in an open PR, EP-023 PR B; not on `main`) | Accepted | P2 | R1 | ADR-008 | EP-023 | F-16.08 |
+| F-16.12 | 16 | Admin portal and audit logging | Implemented | Accepted | P2 | R1 | ADR-008 | EP-023 | F-16.08 |
 | F-16.13 | 16 | CSV export and import | Implemented | Accepted | P0 | R1 | ADR-018 | EP-027, EP-024 | F-01.15, F-01.14, F-01.16 |
 | F-16.14 | 16 | Excel export | Implemented | Accepted | P2 | R2 | None | EP-066 | F-16.13 |
 | F-16.15 | 16 | Encrypted backup and restore | Implemented | Accepted | P0 | R1 | ADR-008, ADR-018 | EP-028, EP-026 | F-01.15, F-01.14, F-01.16, F-16.05 |
@@ -464,14 +464,14 @@ For managing development; it is not a financial dashboard. Every figure comes fr
 | Measure | Evidence |
 |---|---|
 | Total documented features | 188 |
-| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 170 |
-| Partially implemented | 8 |
-| In progress (local branch or open PR) | 1 |
+| Implemented and tested (on `main`, on web and Android; iOS has never been tested) | 171 |
+| Partially implemented | 7 |
+| In progress (local branch or open PR) | 0 |
 | Approved but not started | 6 |
 | Proposed | 2 |
 | Pending decision | 3 |
 | Blocked | 7 |
-| R1 completion | 93 of 100 features; 69 of 74 backlog items Done |
+| R1 completion | 94 of 100 features; 70 of 74 backlog items Done |
 | R2 completion | 77 of 86 features; 39 of 45 backlog items Done |
 | Features completed in the latest release | None; no release has shipped |
 | Open PRs | 1 |
@@ -3617,11 +3617,11 @@ Every entry has the same fields. Scenarios use invented names and amounts, never
 - **Covers:** Admin permissions
 - **Business Value:** Operations without privacy risk.
 - **User Scenario:** An admin manages roles but cannot read a user's transactions.
-- **Functional Requirements:** Server on `main` (EP-023 PR A, PR #144, local stack only): roles, an append-only audit log, account lookup, sync health counts, suspend and restore, the minimum data format, all checked on the server with a second factor; a suspended or admin account cannot sync, and S17 says so. The admin app, `apps/admin` (screens A01 to A05: sign-in with an authenticator, account lookup with suspend and restore, sync health, configuration, audit log), in an open PR (PR B).
+- **Functional Requirements:** Server on `main` (EP-023 PR A, PR #144, local stack only): roles, an append-only audit log, account lookup, sync health counts, suspend and restore, the minimum data format, all checked on the server with a second factor; a suspended or admin account cannot sync, and S17 says so. The admin app, `apps/admin` (screens A01 to A05: sign-in with an authenticator, account lookup with suspend and restore, sync health, configuration, audit log), on `main` (PR B, PR #145, 88dad3b). Both merged 2026-12-25; WebKit and iOS not tested.
 - **Business Rules:** Enforced on the server, not just hidden. Administrators have no access to financial data.
 - **Financial Impact:** None.
 - **Dependencies:** F-16.08
-- **Implementation Status:** Partial (server on `main`, PR #144; the admin app in an open PR, EP-023 PR B; not on `main`)
+- **Implementation Status:** Implemented
 - **Approval Status:** Accepted
 - **Priority:** P2
 - **Release:** R1
@@ -4885,6 +4885,7 @@ This is a standing project rule, also in `AGENTS.md`.
 
 | Version | Date | Commit | Change |
 |---|---|---|---|
+| 2.0 | 2026-12-25 | 88dad3b | No requirement change: EP-023 merged (PR #144, f42e5a5, and PR #145, 88dad3b); F-16.12 Implemented (admin portal and audit logging, screens A01 to A05, local Supabase stack only); EP-023 Done |
 | 2.0 | 2026-12-24 | 93522b0 | No requirement change: F-15.16 Implemented, "Opens with" on S16 (owner, 2026-12-24, D1 to D4); F-19.08 and F-16.22 Implemented, their gaps already closed by EP-071, EP-021, EP-022, EP-099 and EP-021's `packages/sync`; F-12.07 text corrected (asset photos built in EP-042), still Partial; Executive Summary rewritten |
 | 2.0 | 2026-12-24 | 2521384 | No requirement change: F-19.11 Implemented, More grouped by topic (OD-37 settled by the owner); F-05.06 Implemented, "Pay card" on S07 (owner, 2026-12-24) |
 | 2.0 | 2026-12-24 | 8e59e9a | Status reconciliation, no requirement change: features built and merged in earlier items but never moved in the catalog are set to Implemented, each checked against the backlog, DECISIONS and the code: F-01.03, F-01.04, F-01.16 to F-01.19, F-01.21, F-04.10, F-05.01 to F-05.04 (and Accepted with ADR-032), F-06.01, F-06.02, F-06.04 to F-06.07, F-07.01, F-07.04, F-12.01, F-12.02, F-15.06, F-15.13, F-15.14, F-15.18, F-19.01, F-19.03, F-19.04, F-19.07, F-19.10 and F-19.13. Still Partial, with their gap noted: F-05.06, F-12.07, F-15.16, F-16.18, F-16.22, F-17.11, F-19.05, F-19.08, F-19.11 |
